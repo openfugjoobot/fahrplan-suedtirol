@@ -63,36 +63,75 @@ function StopNode({
   );
 }
 
-/** Fahrtabschnitt: Linie plus kompakte Etappeninfo. */
-function RideSegment({ leg, walking }: { leg: Leg; walking: boolean }) {
+/**
+ * Fahrtabschnitt: Linie mit den Zwischenhalten dazwischen, damit der Verlauf
+ * zwischen Start und Ziel in einer durchgehenden Bahn lesbar ist.
+ */
+function RideSegment({
+  leg,
+  walking,
+  showStops,
+  onToggleStops,
+}: {
+  leg: Leg;
+  walking: boolean;
+  showStops: boolean;
+  onToggleStops: () => void;
+}) {
   const lineColor = walking ? "var(--ink-muted)" : "var(--ink)";
+  const lineBackground = walking
+    ? `repeating-linear-gradient(to bottom, ${lineColor} 0 4px, transparent 4px 8px)`
+    : lineColor;
+
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
       <div className="flex justify-center">
-        <span
-          className="w-[3px] rounded-full"
-          style={{
-            background: walking
-              ? `repeating-linear-gradient(to bottom, ${lineColor} 0 4px, transparent 4px 8px)`
-              : lineColor,
-            minHeight: 44,
-          }}
-        />
+        <span className="w-[3px] rounded-full" style={{ background: lineBackground }} />
       </div>
-      <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
-        <div className="flex items-center gap-2">
-          {walking ? (
-            <span className="rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
-              Fußweg
+
+      <div className="mb-1">
+        <div className="rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
+          <div className="flex items-center gap-2">
+            {walking ? (
+              <span className="rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+                Fußweg
+              </span>
+            ) : (
+              <LineBadge line={leg.line} product={leg.product} mot={leg.mot} />
+            )}
+            <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
+              {walking ? "zu Fuß" : `Richtung ${leg.destination || "–"}`}
             </span>
-          ) : (
-            <LineBadge line={leg.line} product={leg.product} mot={leg.mot} />
+            <span className="ml-auto whitespace-nowrap text-[12px] text-[var(--ink-muted)]">{leg.durationMin} min</span>
+          </div>
+
+          {leg.intermediate.length > 0 && (
+            <button
+              type="button"
+              onClick={onToggleStops}
+              aria-expanded={showStops}
+              className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
+            >
+              {showStops ? "Zwischenhalte verbergen" : `${leg.intermediate.length} Zwischenhalte anzeigen`}
+            </button>
           )}
-          <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
-            {walking ? "zu Fuß" : `Richtung ${leg.destination || "–"}`}
-          </span>
-          <span className="ml-auto whitespace-nowrap text-[12px] text-[var(--ink-muted)]">{leg.durationMin} min</span>
         </div>
+
+        {showStops && leg.intermediate.length > 0 && (
+          <ol className="mt-1">
+            {leg.intermediate.map((name, index) => (
+              <li
+                key={`${name}-${index}`}
+                className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3"
+              >
+                <div className="flex items-start justify-center py-1.5">
+                  <span className="size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]" />
+                </div>
+                <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
     </div>
   );
@@ -121,9 +160,8 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
  * Knoten je Halt, Linie je Fahrt, Gehweg gestrichelt, Umstieg als Lücke.
  */
 export function DetailRail({ connection, onClose }: { connection: Connection; onClose: () => void }) {
-  const [showStops, setShowStops] = useState(false);
+  const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
-  const totalIntermediate = connection.legs.reduce((sum, leg) => sum + leg.intermediate.length, 0);
 
   return (
     <section
@@ -166,36 +204,23 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
             );
           }
           if (step.kind === "ride") {
-            return <RideSegment key={`ride-${index}`} leg={step.leg} walking={step.walking} />;
+            const legIndex = connection.legs.indexOf(step.leg);
+            return (
+              <RideSegment
+                key={`ride-${index}`}
+                leg={step.leg}
+                walking={step.walking}
+                showStops={Boolean(openLegs[legIndex])}
+                onToggleStops={() =>
+                  setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
+                }
+              />
+            );
           }
           return <TransferGap key={`transfer-${index}`} waitMinutes={step.waitMinutes} />;
         })}
       </div>
 
-      {totalIntermediate > 0 && (
-        <>
-          <button
-            type="button"
-            onClick={() => setShowStops((previous) => !previous)}
-            aria-expanded={showStops}
-            className="mt-3 flex min-h-11 items-center gap-1.5 border-y border-[var(--line)] py-2 text-left text-[13px] font-semibold text-[var(--brand)]"
-          >
-            {totalIntermediate} Zwischenhalte {showStops ? "verbergen" : "anzeigen"}
-          </button>
-          {showStops && (
-            <ul className="pb-1 pt-1">
-              {connection.legs.flatMap((leg) =>
-                leg.intermediate.map((name, index) => (
-                  <li key={`${name}-${index}`} className="flex items-center gap-2 py-0.5 text-[13px] text-[var(--ink)]">
-                    <span className="size-1.5 shrink-0 rounded-full border border-[var(--ink-muted)]" />
-                    {name}
-                  </li>
-                )),
-              )}
-            </ul>
-          )}
-        </>
-      )}
     </section>
   );
 }
