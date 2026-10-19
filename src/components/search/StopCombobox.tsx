@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { Stop } from "@/domain/stop";
+import { useStops } from "@/hooks/useStops";
+import { InputField } from "@/components/ui/InputField";
+import { Icon } from "@/components/ui/Icon";
+import { storage } from "@/lib/storage";
+import { cn } from "@/lib/cn";
+
+interface StopComboboxProps {
+  label: string;
+  placeholder: string;
+  value: Stop | null;
+  onChange: (stop: Stop | null) => void;
+  /** Called when the field gains focus; used to lift the mobile sheet. */
+  onFocusField?: () => void;
+}
+
+/**
+ * Stop picker with full keyboard support (↑ ↓ Enter Escape), favourites and
+ * the three-character threshold of the original app.
+ */
+export function StopCombobox({ label, placeholder, value, onChange, onFocusField }: StopComboboxProps) {
+  const [query, setQuery] = useState(value?.name ?? "");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [favorites, setFavorites] = useState<Stop[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  const { data: results = [], isFetching } = useStops(query, open && !value);
+
+  useEffect(() => {
+    if (value) setQuery(value.name);
+  }, [value]);
+
+  useEffect(() => {
+    if (open) setFavorites(storage.favorites());
+  }, [open]);
+
+  // close on a real outside click — never on a blur timer, which would fire
+  // after the next field already has focus and swallow its selection
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setActive(-1);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const options = useMemo(() => (query.trim().length >= 3 ? results : favorites), [query, results, favorites]);
+  const showFavorites = query.trim().length < 3;
+
+  const pick = (stop: Stop) => {
+    onChange(stop);
+    setQuery(stop.name);
+    setOpen(false);
+    setActive(-1);
+  };
+
+  const handleKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+      return;
+    }
+    if (!open || options.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((i) => (i + 1) % options.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((i) => (i <= 0 ? options.length - 1 : i - 1));
+    } else if (event.key === "Enter" && active >= 0) {
+      event.preventDefault();
+      pick(options[active]);
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative">
+      <InputField
+        value={query}
+        placeholder={placeholder}
+        aria-label={label}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        spellCheck={false}
+        leading={<Icon name="location" size={22} />}
+        onClear={() => {
+          setQuery("");
+          onChange(null);
+          setOpen(true);
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          onChange(null);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onFocus={() => {
+          setOpen(true);
+          onFocusField?.();
+        }}
+        onKeyDown={handleKey}
+      />
+
+      {open && (showFavorites ? favorites.length > 0 : true) && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Haltestellen"
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-panel)]"
+        >
+          <li className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+            {showFavorites ? "Favoriten" : "Haltestellen"}
+          </li>
+          {options.map((stop, index) => (
+            <li key={stop.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => pick(stop)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--color-text-strong)]",
+                  index === active && "bg-[#eef6f9]",
+                )}
+              >
+                <Icon name="stop" size={22} />
+                <span className="min-w-0 flex-1 truncate">{stop.name}</span>
+                <span
+                  role="button"
+                  tabIndex={-1}
+                  aria-label="Zu Favoriten hinzufügen"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setFavorites(storage.toggleFavorite(stop));
+                  }}
+                >
+                  <Icon name="favorite" size={20} />
+                </span>
+              </button>
+            </li>
+          ))}
+          {!showFavorites && options.length === 0 && !isFetching && (
+            <li className="px-4 py-3 text-sm text-[var(--color-text-muted)]">Keine Haltestelle gefunden</li>
+          )}
+          {isFetching && (
+            <li className="px-4 py-3 text-sm text-[var(--color-text-muted)]">Suche…</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3200:3000"
+    environment:
+      EFA_BASE_URL: https://efa.sta.bz.it/app
+      CACHE_DB_PATH: /app/data/cache.db
+    volumes:
+      - cache-data:/app/data
+
+volumes:
+  cache-data:

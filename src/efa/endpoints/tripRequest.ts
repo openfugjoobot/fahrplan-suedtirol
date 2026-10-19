@@ -1,0 +1,138 @@
+import { efaGet } from "../client";
+import { mapConnections } from "../mappers/trip";
+import { asWire, firstWire, str, type Wire } from "../wire";
+import type { Connection, ConnectionsResult, Session } from "@/domain/connection";
+
+export interface SearchOptions {
+  routeType?: "leasttime" | "leastinterchange" | "leastwalking" | "direct";
+  maxChanges?: number | null;
+  walkingSpeed?: "normal" | "slow" | "fast";
+  noStairs?: boolean;
+  noEscalators?: boolean;
+  noElevators?: boolean;
+  lowPlatformOnly?: boolean;
+  wheelchair?: boolean;
+  bikeTakeAlong?: boolean;
+  longDistance?: boolean;
+  modes?: Array<"train" | "bus" | "cable">;
+}
+
+export interface SearchInput {
+  from: string;
+  to: string;
+  via?: string | null;
+  date: string;
+  time: string;
+  arrival: boolean;
+  options?: SearchOptions;
+}
+
+/**
+ * Maps UI options to EFA parameters. Names and values are copied from the
+ * original client's getMobilitySettings().
+ */
+export function buildOptions(options: SearchOptions = {}): Record<string, unknown> {
+  const params: Record<string, unknown> = {
+    ptOptionsActive: 0,
+    imparedOptionsActive: 0,
+    changeSpeed: "normal",
+    lineRestriction: 400,
+    maxChanges: 9,
+    routeType: "leasttime",
+    itOptionsActive: 1,
+  };
+
+  if (options.routeType) params.routeType = options.routeType;
+  if (options.maxChanges != null) params.maxChanges = options.maxChanges;
+  if (options.walkingSpeed) params.changeSpeed = options.walkingSpeed;
+
+  const impaired =
+    options.noStairs ||
+    options.noEscalators ||
+    options.noElevators ||
+    options.lowPlatformOnly ||
+    options.wheelchair ||
+    options.bikeTakeAlong;
+
+  if (impaired) {
+    params.imparedOptionsActive = 1;
+    params.ptOptionsActive = 1;
+    if (options.noStairs) params.noSolidStairs = 1;
+    if (options.noEscalators) params.noEscalators = 1;
+    if (options.noElevators) params.noElevators = 1;
+    if (options.lowPlatformOnly) params.lowPlatformVhcl = 1;
+    if (options.wheelchair) params.wheelchair = 1;
+    if (options.bikeTakeAlong) params.bikeTakeAlong = 1;
+  }
+
+  if (options.modes && options.modes.length > 0 && options.modes.length < 3) {
+    params.includedMeans = "checkbox";
+    const map: Record<string, string> = { train: "inclMOT_ZUG", bus: "inclMOT_5", cable: "inclMOT_6" };
+    for (const mode of options.modes) {
+      const key = map[mode];
+      if (key) params[key] = true;
+    }
+  }
+
+  return params;
+}
+
+function readParam(body: unknown, name: string): string | null {
+  const list = (body as { parameters?: unknown })?.parameters;
+  const entries = Array.isArray(list) ? list : [];
+  const hit = entries.find((e) => (e as { name?: string })?.name === name);
+  return hit ? String((hit as { value?: unknown }).value ?? "") : null;
+}
+
+export async function fetchConnections(input: SearchInput): Promise<ConnectionsResult> {
+  const params: Record<string, unknown> = {
+    type_origin: "stop",
+    name_origin: input.from,
+    type_destination: "stop",
+    name_destination: input.to,
+    itdDate: input.date,
+    itdTime: input.time,
+    itdDateTimeDepArr: input.arrival ? "arr" : "dep",
+    odvMacro: true,
+    useSuburb: 1,
+    ...buildOptions(input.options),
+  };
+  if (input.via) {
+    params.type_via = "stop";
+    params.name_via = input.via;
+  }
+
+  const result = await efaGet<unknown>("XML_TRIP_REQUEST2", params);
+  if (!result.ok) throw result.error;
+
+  const body = result.data as Wire;
+  const origin = asWire(body.origin);
+  const destination = asWire(body.destination);
+  const session: Session | null = readParam(result.data, "sessionID")
+    ? {
+        sessionId: readParam(result.data, "sessionID") as string,
+        requestId: readParam(result.data, "requestID") ?? "1",
+      }
+    : null;
+
+  return {
+    origin: str(firstWire(asWire(origin.points).point)?.name ?? origin.name) || null,
+    destination: str(firstWire(asWire(destination.points).point)?.name ?? destination.name) || null,
+    connections: mapConnections(result.data),
+    warnings: result.warnings.map((w) => w.message),
+    session,
+  };
+}
+
+export async function fetchConnectionPage(
+  session: Session,
+  direction: "prev" | "next",
+): Promise<Connection[]> {
+  const result = await efaGet<unknown>("XML_TRIP_REQUEST2", {
+    command: direction === "prev" ? "tripPrev" : "tripNext",
+    sessionID: session.sessionId,
+    requestID: session.requestId,
+  });
+  if (!result.ok) throw result.error;
+  return mapConnections(result.data);
+}

@@ -1,0 +1,51 @@
+import type { Stop } from "@/domain/stop";
+
+/** Keys are unchanged from the prototype so existing favourites survive. */
+const FAVORITES_KEY = "sta-mbk:favorites";
+const HISTORY_KEY = "sta-mbk:history";
+
+export interface RecentSearch {
+  from: Stop;
+  to: Stop;
+  at: number;
+}
+
+function read<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // private mode or quota — favourites are a convenience, not state
+  }
+}
+
+export const storage = {
+  favorites: (): Stop[] => read<Stop[]>(FAVORITES_KEY, []),
+  toggleFavorite(stop: Stop): Stop[] {
+    const list = read<Stop[]>(FAVORITES_KEY, []);
+    const next = list.some((s) => s.id === stop.id)
+      ? list.filter((s) => s.id !== stop.id)
+      : [stop, ...list].slice(0, 12);
+    write(FAVORITES_KEY, next);
+    return next;
+  },
+  history: (): RecentSearch[] => read<RecentSearch[]>(HISTORY_KEY, []),
+  pushHistory(from: Stop, to: Stop): RecentSearch[] {
+    const list = read<RecentSearch[]>(HISTORY_KEY, []).filter(
+      (h) => !(h.from.id === from.id && h.to.id === to.id),
+    );
+    const next = [{ from, to, at: Date.now() }, ...list].slice(0, 6);
+    write(HISTORY_KEY, next);
+    return next;
+  },
+};

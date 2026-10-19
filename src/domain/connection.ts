@@ -1,0 +1,45 @@
+import type { Punctuality } from "./punctuality";
+
+export interface StopPoint {
+  name: string;
+  platform: string | null;
+  planned: string | null;
+  realtime: string | null;
+  punctuality: Punctuality;
+  coords?: string;
+  cancelled: boolean;
+}
+
+export interface Leg {
+  line: string;
+  product: string;
+  destination: string;
+  durationMin: number;
+  departure: StopPoint | null;
+  arrival: StopPoint | null;
+  intermediate: string[];
+  path?: string;
+  /** EFA MOT list of this leg, e.g. "5" for bus. */
+  mot?: string;
+}
+
+export interface Connection {
+  depart: string | null;
+  arrive: string | null;
+  duration: string;
+  interchange: number;
+  legs: Leg[];
+}
+
+export interface Session {
+  sessionId: string;
+  requestId: string;
+}
+
+export interface ConnectionsResult {
+  origin: string | null;
+  destination: string | null;
+  connections: Connection[];
+  warnings: string[];
+  session: Session | null;
+}

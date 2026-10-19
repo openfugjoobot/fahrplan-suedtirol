@@ -1,0 +1,53 @@
+/* Design tokens — values taken from the shipped sta_mbk bundle.css and
+   sta_layout main.css. Never introduce a colour outside this file. */
+:root {
+  /* brand */
+  --color-brand: #0d7aac;
+  --color-brand-dark: #005980;
+  --color-brand-light: #6eafcd;
+  --color-magenta: #a80a90;
+  --color-red: #ce0b24;
+  --color-green: #008100;
+  --color-yellow: #ecd84f;
+
+  /* surfaces */
+  --color-surface: #ffffff;
+  --color-surface-alt: #f2f2f2;
+  --color-border: #d9d9d9;
+  --color-text: #6e6e6e;
+  --color-text-strong: #3d3d3d;
+  --color-text-muted: #a6a6a6;
+
+  /* radii */
+  --radius-pill: 24px;
+  --radius-card: 10px;
+  --radius-sheet: 16px;
+
+  /* shadows */
+  --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 32px rgba(0, 0, 0, 0.16);
+  --shadow-panel: 0 2px 14px rgba(0, 0, 0, 0.18);
+
+  /* spacing, 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* type */
+  --font-ui: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 26px;
+
+  /* bars (main.css) */
+  --bar-height: 52px;
+  --bar-height-mobile: 44px;
+  --breakpoint-mobile: 720px;
+}

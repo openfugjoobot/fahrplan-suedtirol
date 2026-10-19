@@ -1,0 +1,14 @@
+# ADR 0003 — Favourites in localStorage, no accounts
+
+## Context
+Accounts would add auth, storage and privacy obligations for a feature that
+only needs "my stops and my last searches".
+
+## Decision
+Favourites and history stay in `localStorage` under the keys the prototype
+already used (`sta-mbk:favorites`, `sta-mbk:history`), so existing users keep
+their data across the cutover.
+
+## Consequences
+- No server-side profile, no GDPR surface for personal data.
+- Data is per device and browser; that limitation is accepted.

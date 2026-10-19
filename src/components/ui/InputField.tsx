@@ -1,0 +1,46 @@
+"use client";
+
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+  leading?: ReactNode;
+  onClear?: () => void;
+  invalid?: boolean;
+}
+
+/** Pill input matching the shipped `.InputField`: 44px, 24px radius, #f2f2f2. */
+export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(
+  { leading, onClear, invalid, className, value, ...rest },
+  ref,
+) {
+  return (
+    <div
+      className={cn(
+        "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--color-surface-alt)] bg-[var(--color-surface-alt)] px-4",
+        "transition-colors focus-within:border-[var(--color-brand)] focus-within:bg-[var(--color-surface)]",
+        invalid && "border-[var(--color-red)]",
+        className,
+      )}
+    >
+      {leading}
+      <input
+        ref={ref}
+        value={value}
+        aria-invalid={invalid || undefined}
+        className="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[var(--color-text-strong)] outline-none placeholder:text-[var(--color-text)]"
+        {...rest}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label="Eingabe löschen"
+          className="rounded-full p-1 hover:bg-black/5"
+        >
+          ×
+        </button>
+      ) : null}
+    </div>
+  );
+});

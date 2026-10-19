@@ -1,0 +1,41 @@
+import type { Departure } from "@/domain/departure";
+import { derivePunctuality } from "@/domain/punctuality";
+import { arr, asWire, num, str } from "../wire";
+
+/** DM entries carry {hour, minute} objects, not clock strings. */
+function clock(dt: unknown): string | null {
+  const value = asWire(dt);
+  const time = str(value.time);
+  if (/^\d{1,2}:\d{2}$/.test(time)) return time;
+  const hour = num(value.hour);
+  const minute = num(value.minute);
+  if (hour == null || minute == null) return null;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/**
+ * Departures keep the real time in the sibling field `realDateTime`.
+ * Reading `dateTime.rtTime` here silently loses every delay — covered by the
+ * fixture test.
+ */
+export function mapDepartures(payload: unknown): Departure[] {
+  const body = asWire(payload);
+  return arr(body.departureList)
+    .map(asWire)
+    .map((entry) => {
+      const planned = clock(entry.dateTime);
+      const realtime = clock(entry.realDateTime);
+      const line = asWire(entry.servingLine);
+      return {
+        line: str(line.number).trim(),
+        product: str(line.product).trim(),
+        destination: str(line.direction || line.destination).trim(),
+        planned,
+        realtime,
+        punctuality: derivePunctuality(planned, realtime, null),
+        platform: str(entry.platformName || entry.platform).trim() || null,
+        countdownMin: num(entry.countdown),
+      };
+    })
+    .filter((departure) => departure.line || departure.destination);
+}

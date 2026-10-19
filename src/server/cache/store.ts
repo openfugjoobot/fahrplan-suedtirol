@@ -1,0 +1,97 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import Database from "better-sqlite3";
+
+export interface CacheStoreOptions {
+  /** ":memory:" for tests, a file path in production. */
+  path?: string;
+  now?: () => number;
+}
+
+/**
+ * TTL cache over SQLite. Survives restarts (unlike the prototype's Map) and
+ * collapses concurrent misses for the same key into one upstream call.
+ */
+export class TtlCache {
+  private readonly db: Database.Database;
+  private readonly now: () => number;
+  private readonly inflight = new Map<string, Promise<unknown>>();
+
+  constructor(options: CacheStoreOptions = {}) {
+    const path = options.path ?? process.env.CACHE_DB_PATH ?? "./data/cache.db";
+    // the build step imports routes before the data directory exists
+    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+    this.db = new Database(path);
+    this.db.pragma("journal_mode = WAL");
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS cache_entries (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+    `);
+    this.now = options.now ?? (() => Date.now());
+  }
+
+  get<T>(key: string): T | null {
+    const row = this.db
+      .prepare("SELECT value, expires_at FROM cache_entries WHERE key = ?")
+      .get(key) as { value: string; expires_at: number } | undefined;
+    if (!row) return null;
+    if (row.expires_at <= this.now()) {
+      this.db.prepare("DELETE FROM cache_entries WHERE key = ?").run(key);
+      return null;
+    }
+    return JSON.parse(row.value) as T;
+  }
+
+  set<T>(key: string, value: T, ttlSec: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO cache_entries (key, value, expires_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at`,
+      )
+      .run(key, JSON.stringify(value), this.now() + ttlSec * 1000);
+  }
+
+  /**
+   * Returns the cached value or computes it once. Concurrent callers with the
+   * same key share the single in-flight promise.
+   */
+  async wrap<T>(key: string, ttlSec: number, compute: () => Promise<T>): Promise<T> {
+    const cached = this.get<T>(key);
+    if (cached !== null) return cached;
+
+    const running = this.inflight.get(key);
+    if (running) return running as Promise<T>;
+
+    const promise = compute()
+      .then((value) => {
+        this.set(key, value, ttlSec);
+        return value;
+      })
+      .finally(() => {
+        this.inflight.delete(key);
+      });
+
+    this.inflight.set(key, promise);
+    return promise;
+  }
+
+  clear(): void {
+    this.db.prepare("DELETE FROM cache_entries").run();
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}
+
+export const TTL = {
+  stops: 300,
+  connections: 60,
+  departures: 30,
+  messages: 120,
+  pins: 300,
+  platforms: 3600,
+} as const;
