@@ -54,12 +54,14 @@ function parseCoords(coords?: string | null): { lat: number; lon: number } | nul
 
 /** Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens. */
 function dotIcon(L: typeof import("leaflet"), muted: boolean, hovered: boolean) {
-  const size = muted && !hovered ? 7 : 11;
+  // Klickziel mindestens 24 px (WCAG 2.2 target-size); der sichtbare Punkt bleibt klein.
+  const dot = muted && !hovered ? 7 : 11;
+  const box = 24;
   return L.divIcon({
-    className: `stop-dot${muted && !hovered ? " stop-dot--muted" : ""}`,
-    html: `<span style="background:${muted && !hovered ? token("--line") : token("--brand")}"></span>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    className: `stop-dot${muted && !hovered ? " stop-dot--muted" : ""} stop-dot--hit`,
+    html: `<span style="background:${muted && !hovered ? token("--line") : token("--brand")};width:${dot}px;height:${dot}px"></span>`,
+    iconSize: [box, box],
+    iconAnchor: [box / 2, box / 2],
   });
 }
 

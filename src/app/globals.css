@@ -69,8 +69,14 @@ a:hover {
    Farben kommen inline aus den Tokens, hier nur Form und Übergang. */
 .stop-dot {
   display: block;
-  border-radius: 999px;
   transition: opacity 120ms ease;
+}
+
+/* Klickziel 24 px, sichtbarer Punkt klein und zentriert (WCAG 2.2). */
+.stop-dot--hit {
+  display: grid !important;
+  place-items: center;
+  border-radius: 999px;
 }
 .stop-dot > span {
   display: block;
