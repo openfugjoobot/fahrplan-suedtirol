@@ -158,7 +158,7 @@ export function TimetableApp() {
       ) : (
         <div className="pointer-events-none relative h-full [&>*]:pointer-events-auto">
 
-          <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
+          <div className="absolute right-3 top-3 z-20 hidden flex-col gap-1.5 md:flex">
             {([
               ["standard", "Standard"],
               ["satellite", "Satellit"],
@@ -182,7 +182,10 @@ export function TimetableApp() {
 
           {tab === "verbindung" && (
             <>
-              <SearchSheet onChange={setForm} onSubmit={runSearch} />
+              {/* Mobil verschwindet die Suchkarte, sobald Ergebnisse da sind. */}
+              <div className={cn(showResult && search.data && isMobile && "hidden")}>
+                <SearchSheet onChange={setForm} onSubmit={runSearch} />
+              </div>
 
               {search.isPending && <BusyBar />}
 
@@ -193,7 +196,14 @@ export function TimetableApp() {
               )}
 
               {showResult && search.data && (
-                <div className="absolute inset-x-0 bottom-0 z-30 flex max-h-[70dvh] gap-3 p-0 md:inset-auto md:bottom-auto md:left-[420px] md:top-5 md:max-h-[calc(100%-2.5rem)] md:p-0">
+                <div
+                  className={cn(
+                    "z-30 flex gap-3 p-0",
+                    "absolute inset-x-0 bottom-0 max-h-[70dvh] md:inset-auto md:bottom-auto md:left-[420px] md:top-5 md:max-h-[calc(100%-2.5rem)] md:p-0",
+                    // Detail auf dem Handy: Liste weicht, damit nichts durchscheint.
+                    selected && isMobile && "hidden",
+                  )}
+                >
                   <div className="flex w-full gap-3 md:w-auto">
                     <ConnectionList
                       origin={search.data.origin}
@@ -214,15 +224,26 @@ export function TimetableApp() {
               )}
 
               {selected && isMobile && (
-                <div className="fixed inset-x-0 bottom-0 z-40 max-h-[82dvh] overflow-y-auto p-2">
+                <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden">
                   <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />
                 </div>
+              )}
+
+              {/* Mobil: Weg zurück zur Trefferliste. */}
+              {selected && isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="fixed inset-x-3 top-[calc(var(--bar-height-mobile)+6px)] z-50 h-11 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] text-[14px] font-semibold text-[var(--brand)] shadow-[var(--shadow-sheet)]"
+                >
+                  Zurück zur Liste
+                </button>
               )}
             </>
           )}
 
           {tab === "abfahrten" && (
-            <div className={cn("absolute inset-x-0 bottom-0 z-20 p-0", "md:inset-auto md:left-4 md:top-5")}>
+            <div className="absolute inset-x-2 top-2 z-20 md:inset-auto md:left-6 md:top-4 md:w-[420px]">
               <DepartureMonitor />
             </div>
           )}

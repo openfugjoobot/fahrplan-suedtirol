@@ -37,8 +37,9 @@ export function ConnectionList({
     <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-9rem)]">
       <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2.5">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
-            {origin ?? "–"} → {destination ?? "–"}
+          <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
+            <span className="block truncate">{origin ?? "–"}</span>
+            <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
           </p>
           <p className="text-[12px] text-[var(--ink-muted)]">
             {connections.length} Verbindungen

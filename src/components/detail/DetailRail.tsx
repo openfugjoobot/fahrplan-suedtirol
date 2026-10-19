@@ -167,7 +167,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
     <section
       role="dialog"
       aria-label="Verbindungsdetails"
-      className="pointer-events-auto flex max-h-full w-full flex-col overflow-y-auto rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] md:w-[360px]"
+      className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] p-4 pb-6 shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-7rem)] md:rounded-[var(--radius-sheet)] md:w-[360px]"
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
@@ -188,7 +188,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
         </button>
       </div>
 
-      <div className="mt-2">
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
             return (

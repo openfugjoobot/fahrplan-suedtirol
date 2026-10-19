@@ -45,11 +45,21 @@ interface SearchSheetProps {
  * Start/Ziel müssen gesetzt sein, sonst ist der Button gesperrt.
  */
 export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
-  const now = useMemo(nowParts, []);
   const [from, setFrom] = useState<Stop | null>(initial?.from ?? null);
   const [to, setTo] = useState<Stop | null>(initial?.to ?? null);
-  const [date, setDate] = useState(initial?.date ?? now.date);
-  const [time, setTime] = useState(initial?.time ?? now.time);
+  // Bewusst leer starten: Server und Client rendern identisch, die Uhrzeit
+  // kommt erst nach dem Mounten dazu (sonst Hydration-Mismatch).
+  const [date, setDate] = useState(initial?.date ?? "");
+  const [time, setTime] = useState(initial?.time ?? "");
+  const [timeReady, setTimeReady] = useState(Boolean(initial?.time));
+
+  useEffect(() => {
+    if (initial?.time) return;
+    const now = nowParts();
+    setDate((current) => current || now.date);
+    setTime((current) => current || now.time);
+    setTimeReady(true);
+  }, [initial?.time]);
   const [arrival, setArrival] = useState(initial?.arrival ?? false);
   const [options, setOptions] = useState<SearchOptions>(initial?.options ?? DEFAULT_FILTERS);
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
@@ -111,7 +121,8 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
               className="ml-auto flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
               aria-expanded={showWhen}
             >
-              {arrival ? "Ankunft" : "jetzt"} · {time}
+              {arrival ? "Ankunft" : "jetzt"}
+              {timeReady && time ? ` · ${time}` : ""}
             </button>
           </div>
 

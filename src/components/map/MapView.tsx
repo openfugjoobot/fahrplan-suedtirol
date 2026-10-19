@@ -208,8 +208,8 @@ export function MapView({
       if (visible && !muted && !hasTooltip) {
         marker.bindTooltip(stop.name, {
           permanent: true,
-          direction: "right",
-          offset: [7, 0],
+          direction: "bottom",
+          offset: [0, 6],
           className: "stop-label",
         });
       } else if (!visible && hasTooltip) {
