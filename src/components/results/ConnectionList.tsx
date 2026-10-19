@@ -1,7 +1,8 @@
 "use client";
 
 import type { Connection } from "@/domain/connection";
-import { ConnectionCard } from "./ConnectionCard";
+import { ConnectionRow } from "./ConnectionRow";
+import { StatePanel } from "@/components/ui/StatePanel";
 
 interface ConnectionListProps {
   origin: string | null;
@@ -13,68 +14,97 @@ interface ConnectionListProps {
   onRefresh: () => void;
   onPage: (direction: "prev" | "next") => void;
   paging: boolean;
+  isLoading?: boolean;
+  error?: Error | null;
+  onRetry?: () => void;
 }
 
+/** Ergebnisfläche: Liste, Paging und die drei Zustände. */
 export function ConnectionList({
   origin,
   destination,
   connections,
   selectedIndex,
   onSelect,
-  onNewSearch,
   onRefresh,
   onPage,
   paging,
+  isLoading = false,
+  error = null,
+  onRetry,
 }: ConnectionListProps) {
   return (
-    <section
-      aria-label="Verbindungen"
-      className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-panel)] md:w-[452px]"
-    >
-      <header className="border-b border-[var(--color-border)] px-4 py-3">
-        <h2 className="text-[15px] font-bold text-[var(--color-text-strong)]">
-          {origin} → {destination}
-        </h2>
-        <div className="mt-1 flex items-center gap-3 text-sm">
-          <span className="text-[var(--color-text-muted)]">{connections.length} Verbindungen</span>
-          <button type="button" onClick={onNewSearch} className="text-[var(--color-brand)]">
-            neue Suche
-          </button>
-          <button
-            type="button"
-            onClick={onRefresh}
-            aria-label="Aktualisieren"
-            className="ml-auto grid size-8 place-items-center rounded-full border border-[var(--color-brand)]"
-          >
-            ↻
-          </button>
-        </div>
-      </header>
-
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
-        {connections.length === 0 && (
-          <p className="px-2 py-6 text-center text-sm text-[var(--color-text-muted)]">
-            Keine Verbindung gefunden.
+    <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-9rem)]">
+      <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[var(--ink)]">
+            {origin ?? "–"} → {destination ?? "–"}
           </p>
-        )}
-        {connections.map((connection, index) => (
-          <ConnectionCard
-            key={`${connection.depart}-${connection.arrive}-${index}`}
-            connection={connection}
-            selected={index === selectedIndex}
-            onSelect={() => onSelect(connection, index)}
-          />
-        ))}
+          <p className="text-[12px] text-[var(--ink-muted)]">
+            {connections.length} Verbindungen
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[12px] text-[var(--ink-muted)]"
+        >
+          Aktualisieren
+        </button>
       </div>
 
-      <footer className="flex border-t border-[var(--color-border)]">
-        <button type="button" onClick={() => onPage("prev")} disabled={paging} className="flex-1 py-3 text-sm text-[var(--color-brand)] disabled:text-[var(--color-text-muted)]">
-          ‹ früher
+      <div className="flex-1 overflow-y-auto overscroll-contain p-1.5">
+        {isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
+
+        {!isLoading && error && (
+          <StatePanel
+            kind="error"
+            title="Fahrplan gerade nicht erreichbar"
+            description="Bitte noch einmal versuchen."
+            details={error.message}
+            action={onRetry ? { label: "Erneut versuchen", onClick: onRetry } : undefined}
+          />
+        )}
+
+        {!isLoading && !error && connections.length === 0 && (
+          <StatePanel
+            kind="empty"
+            title="Keine Verbindung gefunden"
+            description="Versuche eine spätere Abfahrt, ein weiteres Verkehrsmittel oder ein anderes Ziel."
+          />
+        )}
+
+        {!isLoading &&
+          !error &&
+          connections.map((connection, index) => (
+            <ConnectionRow
+              key={`${connection.depart}-${connection.arrive}-${index}`}
+              connection={connection}
+              index={index}
+              selected={selectedIndex === index}
+              onSelect={() => onSelect(connection, index)}
+            />
+          ))}
+      </div>
+
+      <div className="flex gap-2 border-t border-[var(--line)] p-2">
+        <button
+          type="button"
+          disabled={paging}
+          onClick={() => onPage("prev")}
+          className="h-10 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+        >
+          Früher
         </button>
-        <button type="button" onClick={() => onPage("next")} disabled={paging} className="flex-1 border-l border-[var(--color-border)] py-3 text-sm text-[var(--color-brand)] disabled:text-[var(--color-text-muted)]">
-          {paging ? "lade…" : "später ›"}
+        <button
+          type="button"
+          disabled={paging}
+          onClick={() => onPage("next")}
+          className="h-10 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+        >
+          Später
         </button>
-      </footer>
-    </section>
+      </div>
+    </div>
   );
 }
