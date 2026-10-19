@@ -189,7 +189,7 @@ export function SearchPanel({ onChange, onSearch }: SearchPanelProps) {
             </div>
           )}
 
-          <div className="mt-3 border-t border-[#ececec] pt-3">
+          <div className="mt-3 border-t border-[var(--line)] pt-3">
             <div className="mb-2 text-[15px] font-semibold text-[var(--color-text-strong)]">Verkehrsmittel:</div>
             <div className="flex items-center gap-2">
               {MODES.map((mode) => {
@@ -202,7 +202,7 @@ export function SearchPanel({ onChange, onSearch }: SearchPanelProps) {
                     aria-pressed={on}
                     className={cn(
                       "grid size-11 place-items-center rounded-full border bg-white",
-                      on ? "border-[var(--color-brand)] bg-[#eaf4f8]" : "border-[var(--color-border)]",
+                      on ? "border-[var(--color-brand)] bg-[var(--brand-soft)]" : "border-[var(--color-border)]",
                     )}
                     onClick={() =>
                       setModes((current) =>

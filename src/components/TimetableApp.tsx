@@ -113,7 +113,7 @@ export function TimetableApp() {
               {(search.isPending || page.isPending) && <BusyBar />}
 
               {showResult && search.isError && (
-                <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--color-red)] bg-[#fdf1f2] px-4 py-3 text-sm text-[var(--color-red)]">
+                <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--color-red)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--color-red)]">
                   {(search.error as Error).message}
                 </div>
               )}

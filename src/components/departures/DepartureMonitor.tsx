@@ -37,12 +37,12 @@ export function DepartureMonitor() {
       {data && (
         <ul className="max-h-[60vh] overflow-y-auto">
           {data.departures.map((departure, index) => (
-            <li key={`${departure.line}-${departure.planned}-${index}`} className="grid grid-cols-[52px_1fr_auto] items-start gap-3 border-b border-[#ececec] px-4 py-2.5 last:border-b-0">
+            <li key={`${departure.line}-${departure.planned}-${index}`} className="grid grid-cols-[52px_1fr_auto] items-start gap-3 border-b border-[var(--line)] px-4 py-2.5 last:border-b-0">
               <span className="text-base font-bold tabular-nums text-[var(--color-text-strong)]">
                 {departure.realtime ?? departure.planned ?? "–"}
               </span>
               <span className="min-w-0">
-                <span className="mr-2 inline-block rounded bg-[var(--color-brand)] px-2 py-0.5 text-xs font-bold text-white">
+                <span className="mr-2 inline-block rounded bg-[var(--brand)] px-2 py-0.5 text-xs font-bold text-white">
                   {shortLine(departure.line)}
                 </span>
                 <span className="text-sm text-[var(--color-text-strong)]">{departure.destination}</span>

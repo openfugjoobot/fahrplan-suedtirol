@@ -54,11 +54,11 @@ export function MessageList() {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenId(open ? null : message.id)}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-[#f7fbfc]"
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-[var(--brand-soft)]"
               >
                 <span className="flex-1 text-base font-semibold text-[var(--color-text-strong)]">{message.subject}</span>
                 {message.priority !== "normal" && message.priority !== "low" && (
-                  <span className="rounded-full bg-[#fdeef0] px-2.5 py-0.5 text-xs font-bold uppercase text-[var(--color-red)]">
+                  <span className="rounded-full bg-[var(--delay-soft)] px-2.5 py-0.5 text-xs font-bold uppercase text-[var(--color-red)]">
                     {PRIORITY_LABEL[message.priority] ?? message.priority}
                   </span>
                 )}
@@ -78,7 +78,7 @@ export function MessageList() {
 
               {open && (
                 <div
-                  className="border-t border-[#ececec] px-4 pb-4 pt-3 text-sm leading-relaxed text-[var(--color-text-strong)] [&_a]:text-[var(--color-brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2.5"
+                  className="border-t border-[var(--line)] px-4 pb-4 pt-3 text-sm leading-relaxed text-[var(--color-text-strong)] [&_a]:text-[var(--color-brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2.5"
                   // provider-authored HTML from EFA (same source the original renders)
                   dangerouslySetInnerHTML={{ __html: message.html }}
                 />

@@ -9,7 +9,7 @@ interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "s
   invalid?: boolean;
 }
 
-/** Pill input matching the shipped `.InputField`: 44px, 24px radius, #f2f2f2. */
+/** Pill input matching the shipped `.InputField`: 44 px hoch, Pill-Radius, Fläche aus Tokens. */
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(
   { leading, onClear, invalid, className, value, ...rest },
   ref,

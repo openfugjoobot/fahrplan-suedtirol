@@ -105,7 +105,7 @@ export function MapView({ stops = [], connection = null, pins = [], onPickPin, l
       if (!stop.coords) continue;
       const [lon, lat] = stop.coords.split(",").map(Number);
       if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-      L.circleMarker([lat, lon], { radius: 7, color: "#0d7aac", fillColor: "#fff", fillOpacity: 1, weight: 3 })
+      L.circleMarker([lat, lon], { radius: 7, color: "var(--brand)", fillColor: "var(--surface)", fillOpacity: 1, weight: 3 })
         .bindTooltip(stop.name)
         .addTo(group);
       bounds.extend([lat, lon]);
@@ -114,7 +114,7 @@ export function MapView({ stops = [], connection = null, pins = [], onPickPin, l
     for (const pin of pins) {
       const [lon, lat] = pin.coords.split(",").map(Number);
       if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-      L.circleMarker([lat, lon], { radius: 5, color: "#005980", fillColor: "#fff", fillOpacity: 1, weight: 2 })
+      L.circleMarker([lat, lon], { radius: 5, color: "var(--brand-strong)", fillColor: "var(--surface)", fillOpacity: 1, weight: 2 })
         .bindTooltip(`${pin.place}, ${pin.name}`)
         .on("click", () => onPickPin?.(pin))
         .addTo(group);
@@ -124,7 +124,7 @@ export function MapView({ stops = [], connection = null, pins = [], onPickPin, l
       for (const leg of connection.legs) {
         const path = parsePath(leg.path);
         if (path.length > 1) {
-          L.polyline(path, { weight: 5, color: "#0d7aac", opacity: 0.9 }).addTo(group);
+          L.polyline(path, { weight: 5, color: "var(--brand)", opacity: 0.9 }).addTo(group);
           path.forEach((point) => bounds.extend(point));
         }
       }

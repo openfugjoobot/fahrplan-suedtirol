@@ -91,7 +91,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
           <button
             type="button"
             onClick={() => setShowStops((previous) => !previous)}
-            className="mt-2 flex items-center gap-1.5 border-y border-[#ececec] py-2 pl-6 text-left text-sm font-semibold text-[var(--color-brand)]"
+            className="mt-2 flex items-center gap-1.5 border-y border-[var(--line)] py-2 pl-6 text-left text-sm font-semibold text-[var(--color-brand)]"
           >
             <Icon name={showStops ? "minus" : "plus"} size={14} />
             {totalIntermediate} Zwischenhalte {showStops ? "verbergen" : "anzeigen"}

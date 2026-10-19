@@ -142,7 +142,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
           </div>
         </div>
 
-        <footer className="flex justify-between gap-2 border-t border-[var(--color-border)] bg-[#fafafa] px-5 py-3.5">
+        <footer className="flex justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--canvas)] px-5 py-3.5">
           <button type="button" className="rounded-full border border-[var(--color-brand)] px-5 py-2 font-semibold text-[var(--color-brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
             alle zurücksetzen
           </button>
