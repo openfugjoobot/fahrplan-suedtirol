@@ -36,6 +36,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
 
   return (
     <section
+      role="dialog"
       aria-label="Verbindungsdetails"
       className="pointer-events-auto flex max-h-full w-full flex-col overflow-y-auto rounded-[var(--radius-card)] bg-white p-4 shadow-[var(--shadow-panel)] md:w-[330px]"
     >
