@@ -72,14 +72,17 @@ export function TimetableApp() {
   const route = selected?.connection ?? connections[0] ?? null;
 
   return (
-    <AppShell tab={tab} onTabChange={setTab}>
+    <AppShell
+      tab={tab}
+      onTabChange={setTab}
+      map={
+        <MapView stops={mapStops} connection={route} pins={tab === "abfahrten" ? pins : []} layer={layer} onPickPin={(pin) => setPins((current) => current.concat(pin))} />
+      }
+    >
       {tab === "meldungen" ? (
         <MessageList />
       ) : (
-        <div className="relative h-[calc(100dvh-var(--bar-height)-var(--bar-height-mobile))] md:h-[calc(100dvh-var(--bar-height)*2)]">
-          <div className="absolute inset-0 z-0">
-            <MapView stops={mapStops} connection={route} pins={tab === "abfahrten" ? pins : []} layer={layer} onPickPin={(pin) => setPins((current) => current.concat(pin))} />
-          </div>
+        <div className="relative h-full">
 
           <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
             {([

@@ -15,11 +15,66 @@ const NAV: Array<{ id: Tab; label: string }> = [
 interface AppShellProps {
   tab: Tab;
   onTabChange: (tab: Tab) => void;
+  /** The map fills the stage; panels float above it. */
+  map: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Bar heights and the shadow come straight from the shipped main.css. */
-export function AppShell({ tab, onTabChange, children }: AppShellProps) {
+/** Marke und Navigation. Kein eigener Farbwert: alles läuft über Tokens. */
+export function TopBar({ tab, onTabChange, menuOpen, setMenuOpen }: {
+  tab: Tab;
+  onTabChange: (tab: Tab) => void;
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
+}) {
+  return (
+    <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
+      <button
+        type="button"
+        aria-label="Menü"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen(true)}
+        className="flex h-full w-14 flex-col items-center justify-center gap-1.5 md:hidden"
+      >
+        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
+        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
+        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
+      </button>
+
+      <Link
+        href="/"
+        data-testid="brand"
+        onClick={() => onTabChange("verbindung")}
+        className="flex items-center gap-2 px-4 md:pl-6"
+      >
+        <span className="size-7 rounded-[var(--radius-badge)] bg-[var(--brand)]" aria-hidden="true" />
+        <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+          fahrplan<span className="text-[var(--brand)]">·</span>südtirol
+        </span>
+      </Link>
+
+      <nav aria-label="Hauptmenü" className="hidden h-full flex-1 items-center justify-end gap-1 pr-6 md:flex">
+        {NAV.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            aria-current={entry.id === tab ? "page" : undefined}
+            onClick={() => onTabChange(entry.id)}
+            className={cn(
+              "h-9 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+              entry.id === tab && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            )}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
+/** Karte ist die Bühne: sie füllt den Bildschirm, Flächen schweben darüber. */
+export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -27,10 +82,11 @@ export function AppShell({ tab, onTabChange, children }: AppShellProps) {
       const detail = (event as CustomEvent<Tab>).detail;
       if (detail) onTabChange(detail);
     };
-    document.addEventListener("sta:open-departures", () => onTabChange("abfahrten"));
+    const openDepartures = () => onTabChange("abfahrten");
+    document.addEventListener("sta:open-departures", openDepartures);
     document.addEventListener("sta:set-tab", handler);
     return () => {
-      document.removeEventListener("sta:open-departures", () => onTabChange("abfahrten"));
+      document.removeEventListener("sta:open-departures", openDepartures);
       document.removeEventListener("sta:set-tab", handler);
     };
   }, [onTabChange]);
@@ -43,59 +99,36 @@ export function AppShell({ tab, onTabChange, children }: AppShellProps) {
   }, [menuOpen]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--color-surface-alt)]">
-      <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center bg-white shadow-[var(--shadow-bar)] md:h-[var(--bar-height)]">
-        <button
-          type="button"
-          aria-label="Menü"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(true)}
-          className="flex h-full w-14 flex-col items-center justify-center gap-1.5 md:hidden"
-        >
-          <span className="h-0.5 w-5 rounded bg-[var(--color-brand)]" />
-          <span className="h-0.5 w-5 rounded bg-[var(--color-brand)]" />
-          <span className="h-0.5 w-5 rounded bg-[var(--color-brand)]" />
-        </button>
+    <div className="fixed inset-0 flex flex-col bg-[var(--canvas)]">
+      <TopBar tab={tab} onTabChange={onTabChange} menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
 
-        <Link href="/" className="flex items-center gap-2.5 px-4 md:pl-8" onClick={() => onTabChange("verbindung")}>
-          <span className="grid size-8 place-items-center rounded-md bg-[var(--color-brand)] text-lg font-extrabold text-white md:size-9">M</span>
-          <span className="text-[15px] font-bold text-[var(--color-brand)] md:text-[17px]">südtirolmobil</span>
-        </Link>
-
-        <nav aria-label="Hauptmenü" className="hidden h-full flex-1 items-center md:flex">
-          {NAV.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-current={entry.id === tab ? "page" : undefined}
-              onClick={() => onTabChange(entry.id)}
-              className={cn(
-                "flex h-full items-center px-4 text-lg font-light text-[#000]",
-                entry.id === tab && "font-bold text-[var(--color-brand)]",
-              )}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </nav>
-        <div className="md:hidden" />
-      </header>
+      <main className="relative flex-1 overflow-hidden">
+        <div className="absolute inset-0 z-0">{map}</div>
+        <div className="absolute inset-0 z-10">{children}</div>
+      </main>
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex bg-black/35" onClick={() => setMenuOpen(false)}>
-          <nav aria-label="Hauptmenü mobil" className="flex h-full w-[300px] max-w-[85vw] flex-col bg-white pt-2 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <button type="button" aria-label="Menü schließen" onClick={() => setMenuOpen(false)} className="self-end px-4 text-2xl leading-none">×</button>
+          <nav
+            aria-label="Hauptmenü mobil"
+            className="flex h-full w-[300px] max-w-[85vw] flex-col bg-[var(--surface)] pt-2 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button type="button" aria-label="Menü schließen" onClick={() => setMenuOpen(false)} className="self-end px-4 text-2xl leading-none">
+              ×
+            </button>
             {NAV.map((entry) => (
               <button
                 key={entry.id}
                 type="button"
+                aria-current={entry.id === tab ? "page" : undefined}
                 onClick={() => {
                   onTabChange(entry.id);
                   setMenuOpen(false);
                 }}
                 className={cn(
-                  "border-b border-[#ececec] px-4 py-3.5 text-left text-lg font-light text-black",
-                  entry.id === tab && "font-bold",
+                  "border-b border-[var(--line)] px-4 py-3.5 text-left text-[17px] text-[var(--ink)]",
+                  entry.id === tab && "font-semibold",
                 )}
               >
                 {entry.label}
@@ -104,12 +137,6 @@ export function AppShell({ tab, onTabChange, children }: AppShellProps) {
           </nav>
         </div>
       )}
-
-      <main className="relative flex-1">{children}</main>
-
-      <footer className="flex h-[var(--bar-height)] items-center justify-center bg-white text-base font-light text-[#333] shadow-[var(--shadow-bar)]">
-        <span className="px-4">südtirolmobil · Fahrplandaten der STA</span>
-      </footer>
     </div>
   );
 }
