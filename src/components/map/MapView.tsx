@@ -30,7 +30,7 @@ const LAYERS: Record<Layer, { url: string; attribution: string }> = {
   },
 };
 
-const STOPS_ZOOM = 12;
+const STOPS_ZOOM = 11;
 const LABEL_ZOOM = 14;
 const PAN_DEBOUNCE_MS = 250;
 
@@ -401,13 +401,13 @@ export function MapView({
     if (points.length < 2) return;
 
     const bounds = L.latLngBounds(points);
-    // Maße erst im nächsten Frame übernehmen, dann ohne Animation fitten:
-    // MarkerCluster animiert beim Aufbau mit und würde den Zoom sonst überschreiben.
-    requestAnimationFrame(() => {
+    // Erst nach dem Paint fitten: im Frame davor hat die Karte noch keine Maße,
+    // und fitBounds landet dann auf einem viel zu weiten Zoom.
+    window.setTimeout(() => {
       map.invalidateSize();
-      map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14, animate: false });
-      map.once("moveend", () => refresh());
-    });
+      map.fitBounds(bounds, { padding: [20, 20], animate: false });
+      refresh();
+    }, 200);
   }, [connection]);
 
   // Auswahl oder Route geändert: neu zeichnen, ohne neu zu laden.
