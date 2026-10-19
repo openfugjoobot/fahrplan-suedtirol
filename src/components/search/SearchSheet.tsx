@@ -66,7 +66,12 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [showWhen, setShowWhen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [history, setHistory] = useState(() => storage.history());
+  const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
+
+  // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
+  useEffect(() => {
+    setHistory(storage.history());
+  }, []);
 
   const value: SearchFormValue = { from, to, via: null, date, time, arrival, options: { ...options, modes } };
 
@@ -224,7 +229,9 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
           )}
 
           {history.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
+              <div className="flex flex-wrap gap-1.5">
               {history.slice(0, 4).map((entry) => (
                 <button
                   key={`${entry.from.id}-${entry.to.id}`}
@@ -232,12 +239,22 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
                   onClick={() => {
                     setFrom(entry.from);
                     setTo(entry.to);
+                    onSubmit({
+                      from: entry.from,
+                      to: entry.to,
+                      via: null,
+                      date,
+                      time,
+                      arrival,
+                      options: { ...options, modes },
+                    });
                   }}
                   className="h-8 rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] text-[var(--ink-muted)]"
                 >
-                  {entry.from.name} → {entry.to.name}
+                  {entry.from.name.split(",")[0]} → {entry.to.name.split(",")[0]}
                 </button>
               ))}
+              </div>
             </div>
           )}
         </form>
