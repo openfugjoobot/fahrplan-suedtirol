@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
+import { FavoriteChips } from "./FavoriteChips";
 import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
 
 import { storage } from "@/lib/storage";
@@ -173,6 +174,13 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
               </button>
             </div>
           )}
+
+          <FavoriteChips
+            onPick={(stop) => {
+              if (!from) setFrom(stop);
+              else setTo(stop);
+            }}
+          />
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {MODES.map((mode) => {
