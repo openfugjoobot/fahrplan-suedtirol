@@ -138,14 +138,11 @@ export function MapView({
       marker.on("focus", () => setHover(stop, marker, muted));
       marker.on("mouseout", () => clearHover(marker, muted));
       marker.on("blur", () => clearHover(marker, muted));
+      // Klick: Leaflet reicht das DOM-Event mit; Container-Punkt daraus ableiten.
       marker.on("click", (event) => {
-        const point = map.latLngToContainerPoint(event.latlng);
+        const point = event.containerPoint ?? map.latLngToContainerPoint(event.latlng);
         setPopover({ stop, x: point.x, y: point.y });
       });
-
-      if (labelsVisible() && !muted) {
-        marker.bindTooltip(stop.name, { direction: "right", offset: [7, 0], className: "stop-label" });
-      }
 
       markerIndex.current.set(stop.id, { marker, stop, muted });
       return marker;
@@ -173,6 +170,9 @@ export function MapView({
 
     cluster.addLayers(markers);
     applyLabels();
+    // Labels hängen an der Zoomstufe des gerenderten Ausschnitts, nicht am
+    // Zeitpunkt des Aufbaus: nach dem ersten Leaflet-Frame nachziehen.
+    requestAnimationFrame(() => applyLabels());
     setCount(stops.length);
   };
 
@@ -206,7 +206,12 @@ export function MapView({
     for (const { marker, stop, muted } of markerIndex.current.values()) {
       const hasTooltip = Boolean(marker.getTooltip());
       if (visible && !muted && !hasTooltip) {
-        marker.bindTooltip(stop.name, { direction: "right", offset: [7, 0], className: "stop-label" });
+        marker.bindTooltip(stop.name, {
+          permanent: true,
+          direction: "right",
+          offset: [7, 0],
+          className: "stop-label",
+        });
       } else if (!visible && hasTooltip) {
         marker.unbindTooltip();
       }
@@ -263,7 +268,7 @@ export function MapView({
       await import("leaflet/dist/leaflet.css");
       if (cancelled || !containerRef.current || mapRef.current) return;
       LRef.current = L;
-      const map = L.map(containerRef.current, { zoomControl: false, center: [46.62, 11.35], zoom: 11 });
+      const map = L.map(containerRef.current, { zoomControl: false, center: [46.4983, 11.3548], zoom: 14 });
       tileRef.current = L.tileLayer(LAYERS.standard.url, { attribution: LAYERS.standard.attribution, maxZoom: 16 }).addTo(map);
       L.control.zoom({ position: "topright" }).addTo(map);
       // MarkerCluster: übernimmt Pane-Verwaltung und inkrementelles Hinzufügen.

@@ -23,20 +23,20 @@ export async function loadStopsInBounds(bounds: Bounds, zoom: number): Promise<M
   const lon = (bounds.minLon + bounds.maxLon) / 2;
   const latSpanM = (bounds.maxLat - bounds.minLat) * 111_320;
   const lonSpanM = (bounds.maxLon - bounds.minLon) * 111_320 * Math.cos((lat * Math.PI) / 180);
-  const radius = Math.min(10_000, Math.max(500, Math.round(Math.hypot(latSpanM, lonSpanM) / 2)));
+  // EFA arbeitet mit einem Umkreis: der muss das ganze Fenster abdecken,
+  // also halbe Höhe und halbe Breite einzeln prüfen, nicht die Diagonale.
+  const halfHeight = latSpanM / 2;
+  const halfWidth = lonSpanM / 2;
+  const radius = Math.min(10_000, Math.max(500, Math.round(Math.hypot(halfWidth, halfHeight) * 1.1)));
 
   const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), radius: String(radius) });
   const response = await fetch(`/api/map-pins?${params.toString()}`);
   if (!response.ok) throw new Error(`Haltestellen nicht verfügbar (${response.status})`);
   const body = (await response.json()) as { pins: MapPin[] };
 
-  return toMapStops(body.pins).filter(
-    (stop) =>
-      stop.lat >= bounds.minLat &&
-      stop.lat <= bounds.maxLat &&
-      stop.lon >= bounds.minLon &&
-      stop.lon <= bounds.maxLon,
-  );
+  // Kein zusätzlicher Ausschnittsfilter: EFA hat bereits nach Radius gefiltert,
+  // und ein zweiter, engerer Filter verschluckt Grenzfälle an den Rändern.
+  return toMapStops(body.pins);
 }
 
 export function useMapStops(bounds: Bounds | null, zoom: number) {
