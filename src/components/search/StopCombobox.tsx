@@ -53,7 +53,8 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
-  const options = useMemo(() => (query.trim().length >= 3 ? results : favorites), [query, results, favorites]);
+  // Nie mehr als acht Treffer: die Liste bleibt unter der Suchkarte lesbar.
+  const options = useMemo(() => (query.trim().length >= 3 ? results.slice(0, 8) : favorites), [query, results, favorites]);
   const showFavorites = query.trim().length < 3;
 
   const pick = (stop: Stop) => {
@@ -118,9 +119,9 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
           id={listId}
           role="listbox"
           aria-label="Haltestellen"
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-panel)]"
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
         >
-          <li className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+          <li className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             {showFavorites ? "Favoriten" : "Haltestellen"}
           </li>
           {options.map((stop, index) => (
@@ -133,11 +134,14 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                 onClick={() => pick(stop)}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--color-text-strong)]",
-                  index === active && "bg-[#eef6f9]",
+                  index === active && "bg-[var(--brand-soft)]",
                 )}
               >
                 <Icon name="stop" size={22} />
-                <span className="min-w-0 flex-1 truncate">{stop.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
+                  {stop.place ? <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span> : null}
+                </span>
                 <span
                   role="button"
                   tabIndex={-1}
@@ -154,10 +158,10 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
             </li>
           ))}
           {!showFavorites && options.length === 0 && !isFetching && (
-            <li className="px-4 py-3 text-sm text-[var(--color-text-muted)]">Keine Haltestelle gefunden</li>
+            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Keine Haltestelle gefunden</li>
           )}
           {isFetching && (
-            <li className="px-4 py-3 text-sm text-[var(--color-text-muted)]">Suche…</li>
+            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Suche…</li>
           )}
         </ul>
       )}
