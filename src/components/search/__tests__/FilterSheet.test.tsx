@@ -15,7 +15,7 @@ describe("FilterSheet", () => {
   it("resets to defaults", async () => {
     render(<FilterSheet initial={{ ...DEFAULT_FILTERS, routeType: "direct" }} onApply={vi.fn()} onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: /zurücksetzen/i }));
-    expect(screen.getByRole("button", { name: "schnellste" })).toHaveClass("bg-[var(--color-brand)]");
+    expect(screen.getByRole("button", { name: "schnellste" })).toHaveClass("bg-[var(--brand)]");
   });
 
   it("counts active filters", () => {

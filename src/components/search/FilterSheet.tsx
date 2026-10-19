@@ -71,8 +71,8 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
     cn(
       "rounded-full border px-3.5 py-1.5 text-sm",
       on
-        ? "border-[var(--color-brand)] bg-[var(--color-brand)] font-semibold text-white"
-        : "border-[var(--color-border)] bg-white text-[var(--color-text-strong)]",
+        ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-white"
+        : "border-[var(--line)] bg-white text-[var(--ink)]",
     );
 
   return (
@@ -81,16 +81,16 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Filter"
-        className="flex w-[384px] max-w-full flex-col bg-white shadow-[var(--shadow-panel)]"
+        className="flex w-[384px] max-w-full flex-col bg-white shadow-[var(--shadow-sheet)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
-          <h2 className="text-lg font-bold text-[var(--color-text-strong)]">Filter</h2>
+        <header className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
+          <h2 className="text-lg font-bold text-[var(--ink)]">Filter</h2>
           <button type="button" onClick={onClose} aria-label="Schließen" className="text-2xl leading-none">×</button>
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 pb-5">
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--color-text-strong)]">Verbindungsart</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
           <div className="flex flex-wrap gap-2">
             {ROUTE_TYPES.map((route) => (
               <button key={route.id} type="button" className={chip(draft.routeType === route.id)} onClick={() => setDraft({ ...draft, routeType: route.id })}>
@@ -99,7 +99,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             ))}
           </div>
 
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--color-text-strong)]">Umstiege</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Umstiege</h3>
           <div className="flex flex-wrap gap-2">
             {[null, 0, 1, 2].map((value) => (
               <button key={String(value)} type="button" className={chip(draft.maxChanges === value)} onClick={() => setDraft({ ...draft, maxChanges: value })}>
@@ -108,7 +108,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             ))}
           </div>
 
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--color-text-strong)]">Fußweg-Geschwindigkeit</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Fußweg-Geschwindigkeit</h3>
           <div className="flex flex-wrap gap-2">
             {WALKING.map((speed) => (
               <button key={speed.id} type="button" className={chip(draft.walkingSpeed === speed.id)} onClick={() => setDraft({ ...draft, walkingSpeed: speed.id })}>
@@ -117,13 +117,13 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             ))}
           </div>
 
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--color-text-strong)]">Barrierefreiheit</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Barrierefreiheit</h3>
           <div className="flex flex-col gap-2.5">
             {IMPAIRMENTS.map((entry) => (
               <label key={entry.id} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="size-4 accent-[var(--color-brand)]"
+                  className="size-4 accent-[var(--brand)]"
                   checked={Boolean(draft[entry.id])}
                   onChange={(event) => setDraft({ ...draft, [entry.id]: event.target.checked })}
                 />
@@ -133,7 +133,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                className="size-4 accent-[var(--color-brand)]"
+                className="size-4 accent-[var(--brand)]"
                 checked={Boolean(draft.longDistance)}
                 onChange={(event) => setDraft({ ...draft, longDistance: event.target.checked })}
               />
@@ -142,13 +142,13 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
           </div>
         </div>
 
-        <footer className="flex justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--canvas)] px-5 py-3.5">
-          <button type="button" className="rounded-full border border-[var(--color-brand)] px-5 py-2 font-semibold text-[var(--color-brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
+        <footer className="flex justify-between gap-2 border-t border-[var(--line)] bg-[var(--canvas)] px-5 py-3.5">
+          <button type="button" className="rounded-full border border-[var(--brand)] px-5 py-2 font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
             alle zurücksetzen
           </button>
           <button
             type="button"
-            className="rounded-full bg-[var(--color-brand)] px-5 py-2 font-semibold text-white"
+            className="rounded-full bg-[var(--brand)] px-5 py-2 font-semibold text-white"
             onClick={() => {
               onApply(draft);
               onClose();

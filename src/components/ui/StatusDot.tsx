@@ -8,19 +8,19 @@ import { cn } from "@/lib/cn";
 export function StatusDot({ punctuality }: { punctuality: Punctuality }) {
   const tone =
     punctuality.kind === "unknown"
-      ? "bg-[var(--color-text-muted)]"
+      ? "bg-[var(--ink-muted)]"
       : punctuality.delayMin > 0
-        ? "bg-[var(--color-red)]"
-        : "bg-[var(--color-green)]";
+        ? "bg-[var(--cancel)]"
+        : "bg-[var(--ok)]";
   return <span aria-hidden className={cn("inline-block size-2 rounded-full align-middle", tone)} />;
 }
 
 export function PunctualityLabel({ punctuality }: { punctuality: Punctuality }) {
   if (punctuality.kind === "unknown") {
-    return <span className="text-[var(--color-text-muted)]">keine Echtzeit</span>;
+    return <span className="text-[var(--ink-muted)]">keine Echtzeit</span>;
   }
   if (punctuality.delayMin > 0) {
-    return <span className="font-semibold text-[var(--color-red)]">+{punctuality.delayMin} min</span>;
+    return <span className="font-semibold text-[var(--cancel)]">+{punctuality.delayMin} min</span>;
   }
-  return <span className="font-semibold text-[var(--color-green)]">pünktlich</span>;
+  return <span className="font-semibold text-[var(--ok)]">pünktlich</span>;
 }

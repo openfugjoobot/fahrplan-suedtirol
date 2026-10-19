@@ -133,7 +133,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                 onMouseEnter={() => setActive(index)}
                 onClick={() => pick(stop)}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--color-text-strong)]",
+                  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)]",
                   index === active && "bg-[var(--brand-soft)]",
                 )}
               >

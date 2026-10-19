@@ -35,7 +35,7 @@ describe("punctuality rendering", () => {
 
   it("marks unknown state with a muted dot", () => {
     const { container } = render(<StatusDot punctuality={{ kind: "unknown" }} />);
-    expect(container.firstChild).toHaveClass("bg-[var(--color-text-muted)]");
+    expect(container.firstChild).toHaveClass("bg-[var(--ink-muted)]");
   });
 });
 
