@@ -1,91 +1,149 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import type { Priority } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 
-const PRIORITY_LABEL: Record<string, string> = {
+const PRIORITY_LABEL: Record<Priority, string> = {
   veryHigh: "sehr hoch",
   high: "hoch",
   normal: "normal",
   low: "niedrig",
+  veryLow: "sehr niedrig",
 };
 
+/**
+ * Verkehrsmeldungen als Fläche über der Karte: Filter-Pills oben,
+ * jeder Eintrag aufklappbar, Inhalt aus dem EFA-HTML.
+ */
 export function MessageList() {
   const { data, error } = useMessages();
   const [openId, setOpenId] = useState<string | null>(null);
   const [onlyImportant, setOnlyImportant] = useState(false);
 
-  if (error) return <p className="p-6 text-sm text-[var(--cancel)]">{(error as Error).message}</p>;
-  if (!data) return <p className="p-6 text-sm text-[var(--ink-muted)]">Lade Verkehrsmeldungen…</p>;
+  const visible = useMemo(() => {
+    if (!data) return [];
+    return onlyImportant
+      ? data.filter((message) => message.priority === "high" || message.priority === "veryHigh")
+      : data;
+  }, [data, onlyImportant]);
 
-  const visible = onlyImportant
-    ? data.filter((message) => message.priority === "high" || message.priority === "veryHigh")
-    : data;
+  if (error) {
+    return (
+      <div className="p-2 md:p-4">
+        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
+          <p className="text-[14px] font-semibold text-[var(--cancel)]">Meldungen gerade nicht erreichbar</p>
+          <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{(error as Error).message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="p-2 md:p-4">
+        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
+          <p className="text-[13px] text-[var(--ink-muted)]">Lade Verkehrsmeldungen…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-[980px] px-4 pb-16 pt-6">
-      <h1 className="mb-4 text-[26px] font-bold text-[var(--ink)]">Aktuelle Meldungen</h1>
+    <div className="flex h-full flex-col p-2 md:p-4">
+      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]">
+        <header className="border-b border-[var(--line)] px-4 py-3">
+          <h1 className="font-[family-name:var(--font-display)] text-[20px] font-semibold text-[var(--ink)]">
+            Meldungen
+          </h1>
+          <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
+            {data.length} aktuelle Meldungen der STA
+          </p>
+        </header>
 
-      <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setOnlyImportant(false)}
-          className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${onlyImportant ? "border-[var(--line)] bg-white" : "border-[var(--brand)] bg-[var(--brand)] text-white"}`}
-        >
-          Alle ({data.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setOnlyImportant(true)}
-          className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${onlyImportant ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-[var(--line)] bg-white"}`}
-        >
-          Wichtig
-        </button>
-      </div>
+        <div className="flex gap-1.5 px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => setOnlyImportant(false)}
+            aria-pressed={!onlyImportant}
+            className={
+              onlyImportant
+                ? "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                : "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+            }
+          >
+            Alle ({data.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnlyImportant(true)}
+            aria-pressed={onlyImportant}
+            className={
+              onlyImportant
+                ? "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                : "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+            }
+          >
+            Wichtig
+          </button>
+        </div>
 
-      {visible.length === 0 && <p className="text-sm text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>}
+        <div className="flex-1 overflow-y-auto px-2 pb-3">
+          {visible.length === 0 && (
+            <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>
+          )}
 
-      <div className="flex flex-col gap-2.5">
-        {visible.map((message) => {
-          const open = openId === message.id;
-          return (
-            <article key={message.id} className="overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-white">
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenId(open ? null : message.id)}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-[var(--brand-soft)]"
-              >
-                <span className="flex-1 text-base font-semibold text-[var(--ink)]">{message.subject}</span>
-                {message.priority !== "normal" && message.priority !== "low" && (
-                  <span className="rounded-full bg-[var(--delay-soft)] px-2.5 py-0.5 text-xs font-bold uppercase text-[var(--cancel)]">
-                    {PRIORITY_LABEL[message.priority] ?? message.priority}
-                  </span>
-                )}
-                <span className="text-sm text-[var(--ink-muted)]">{open ? "▾" : "▸"}</span>
-              </button>
+          {visible.map((message) => {
+            const open = openId === message.id;
+            const important = message.priority === "high" || message.priority === "veryHigh";
 
-              {(message.title || message.lines.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 text-xs text-[var(--ink-muted)]">
-                  {message.title && message.title !== message.subject && <span>{message.title}</span>}
-                  {message.lines.slice(0, 5).map((line) => (
-                    <span key={line} className="rounded-full bg-[var(--canvas)] px-2 py-0.5 font-semibold text-[var(--ink)]">
-                      {line}
+            return (
+              <article key={message.id} className="border-b border-[var(--line)] last:border-b-0">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : message.id)}
+                  className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-1.5 size-2 shrink-0 rounded-full"
+                    style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
+                      {important && (
+                        <span className="rounded-[var(--radius-badge)] bg-[var(--delay-soft)] px-1.5 py-0.5 font-bold text-[var(--delay)]">
+                          {PRIORITY_LABEL[message.priority]}
+                        </span>
+                      )}
+                      {message.lines.slice(0, 4).map((line) => (
+                        <span
+                          key={line}
+                          className="rounded-[var(--radius-badge)] bg-[var(--canvas)] px-1.5 py-0.5 font-semibold text-[var(--ink)]"
+                        >
+                          {line}
+                        </span>
+                      ))}
                     </span>
-                  ))}
-                </div>
-              )}
+                  </span>
+                  <span aria-hidden="true" className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
+                    {open ? "▾" : "▸"}
+                  </span>
+                </button>
 
-              {open && (
-                <div
-                  className="border-t border-[var(--line)] px-4 pb-4 pt-3 text-sm leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2.5"
-                  // provider-authored HTML from EFA (same source the original renders)
-                  dangerouslySetInnerHTML={{ __html: message.html }}
-                />
-              )}
-            </article>
-          );
-        })}
+                {open && (
+                  <div
+                    className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
+                    // provider-authored HTML from EFA (same source the original renders)
+                    dangerouslySetInnerHTML={{ __html: message.html }}
+                  />
+                )}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
