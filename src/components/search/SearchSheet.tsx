@@ -1,0 +1,228 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Stop } from "@/domain/stop";
+import type { SearchOptions } from "@/efa/endpoints/tripRequest";
+import { StopCombobox } from "./StopCombobox";
+import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
+
+import { storage } from "@/lib/storage";
+
+export interface SearchFormValue {
+  from: Stop | null;
+  to: Stop | null;
+  via: Stop | null;
+  date: string;
+  time: string;
+  arrival: boolean;
+  options: SearchOptions;
+}
+
+const MODES = [
+  { id: "train", label: "Zug" },
+  { id: "bus", label: "Bus" },
+  { id: "cable", label: "Seilbahn" },
+] as const;
+
+function nowParts() {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  };
+}
+
+interface SearchSheetProps {
+  /** Initialwerte; die Fläche hält ihren eigenen Zustand. */
+  initial?: Partial<SearchFormValue>;
+  onChange: (value: SearchFormValue) => void;
+  onSubmit: (value: SearchFormValue) => void;
+}
+
+/**
+ * Suchkarte oben links. Ein einziger Auslöser: der Button.
+ * Start/Ziel müssen gesetzt sein, sonst ist der Button gesperrt.
+ */
+export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
+  const now = useMemo(nowParts, []);
+  const [from, setFrom] = useState<Stop | null>(initial?.from ?? null);
+  const [to, setTo] = useState<Stop | null>(initial?.to ?? null);
+  const [date, setDate] = useState(initial?.date ?? now.date);
+  const [time, setTime] = useState(initial?.time ?? now.time);
+  const [arrival, setArrival] = useState(initial?.arrival ?? false);
+  const [options, setOptions] = useState<SearchOptions>(initial?.options ?? DEFAULT_FILTERS);
+  const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
+  const [showWhen, setShowWhen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [history, setHistory] = useState(() => storage.history());
+
+  const value: SearchFormValue = { from, to, via: null, date, time, arrival, options: { ...options, modes } };
+
+  useEffect(() => {
+    onChange(value);
+  }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ready = Boolean(from && to);
+
+  const submit = useCallback(() => {
+    if (!from || !to) return;
+    setHistory(storage.pushHistory(from, to));
+    onSubmit({ ...value, from, to });
+  }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
+  };
+
+  const toggleMode = (id: "train" | "bus" | "cable") => {
+    setModes((current) =>
+      current.includes(id)
+        ? current.length > 1
+          ? current.filter((mode) => mode !== id)
+          : current
+        : [...current, id],
+    );
+  };
+
+  const filterCount = activeFilterCount({ ...options, modes });
+
+  return (
+    <>
+      {showFilters && (
+        <FilterSheet initial={options} onApply={setOptions} onClose={() => setShowFilters(false)} />
+      )}
+
+      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:inset-auto md:left-6 md:top-4 md:w-[420px] md:p-0">
+        <form
+          aria-label="Verbindungssuche"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+          className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+        >
+          <div className="mb-3 flex items-center gap-2">
+            <span className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">Verbindung</span>
+            <button
+              type="button"
+              onClick={() => setShowWhen((previous) => !previous)}
+              className="ml-auto flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
+              aria-expanded={showWhen}
+            >
+              {arrival ? "Ankunft" : "jetzt"} · {time}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <StopCombobox
+              label="Start"
+              placeholder="Wo bist du?"
+              value={from}
+              onChange={setFrom}
+            />
+
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <StopCombobox label="Ziel" placeholder="Wohin?" value={to} onChange={setTo} />
+              </div>
+              <button
+                type="button"
+                onClick={swap}
+                aria-label="Start und Ziel tauschen"
+                className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+              >
+                <span aria-hidden="true" className="text-[17px] leading-none">⇅</span>
+              </button>
+            </div>
+          </div>
+
+          {showWhen && (
+            <div className="mt-2 flex gap-2">
+              <input
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className="flex-1 rounded-[var(--radius-field)] border border-[var(--line)] px-2 py-1.5 text-sm"
+              />
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className="w-28 rounded-[var(--radius-field)] border border-[var(--line)] px-2 py-1.5 text-sm"
+              />
+              <button
+                type="button"
+                aria-pressed={arrival}
+                onClick={() => setArrival((previous) => !previous)}
+                className="h-9 rounded-[var(--radius-field)] border border-[var(--line)] px-2 text-xs"
+              >
+                Ankunft
+              </button>
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {MODES.map((mode) => {
+              const on = modes.includes(mode.id);
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleMode(mode.id)}
+                  className={
+                    on
+                      ? "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                  }
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowFilters(true)}
+              className="ml-auto h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+            >
+              Filter{filterCount ? ` (${filterCount})` : ""}
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!ready}
+            aria-disabled={!ready}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[var(--line)] disabled:text-[var(--ink-muted)]"
+          >
+            Verbindungen suchen
+          </button>
+
+          {!ready && (
+            <p className="mt-2 text-center text-[12px] text-[var(--ink-muted)]">Start und Ziel wählen</p>
+          )}
+
+          {history.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {history.slice(0, 4).map((entry) => (
+                <button
+                  key={`${entry.from.id}-${entry.to.id}`}
+                  type="button"
+                  onClick={() => {
+                    setFrom(entry.from);
+                    setTo(entry.to);
+                  }}
+                  className="h-8 rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] text-[var(--ink-muted)]"
+                >
+                  {entry.from.name} → {entry.to.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </form>
+      </div>
+    </>
+  );
+}

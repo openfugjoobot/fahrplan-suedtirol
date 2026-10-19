@@ -5,7 +5,7 @@ import type { Connection } from "@/domain/connection";
 import type { MapPin } from "@/domain/mapPin";
 import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
-import { SearchPanel, type SearchFormValue } from "@/components/search/SearchPanel";
+import { SearchSheet, type SearchFormValue } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
@@ -108,7 +108,7 @@ export function TimetableApp() {
 
           {tab === "verbindung" && (
             <>
-              <SearchPanel onChange={setForm} onSearch={runSearch} />
+              <SearchSheet onChange={setForm} onSubmit={runSearch} />
 
               {(search.isPending || page.isPending) && <BusyBar />}
 
