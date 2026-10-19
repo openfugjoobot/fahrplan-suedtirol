@@ -3,6 +3,7 @@
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
 import { StatePanel } from "@/components/ui/StatePanel";
+import { cn } from "@/lib/cn";
 
 interface ConnectionListProps {
   origin: string | null;
@@ -15,6 +16,8 @@ interface ConnectionListProps {
   onPage: (direction: "prev" | "next") => void;
   paging: boolean;
   isLoading?: boolean;
+  /** Volle Breite der übergeordneten Spalte statt schmaler Eigenbreite. */
+  fullWidth?: boolean;
   error?: Error | null;
   onRetry?: () => void;
 }
@@ -30,11 +33,18 @@ export function ConnectionList({
   onPage,
   paging,
   isLoading = false,
+  fullWidth = false,
   error = null,
   onRetry,
 }: ConnectionListProps) {
   return (
-    <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-9rem)]">
+    <div
+      className={cn(
+        "flex max-h-[70dvh] flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+        fullWidth ? "w-full" : "md:w-[330px]",
+        "md:max-h-[calc(100dvh-9rem)]",
+      )}
+    >
       <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2.5">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">

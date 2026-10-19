@@ -199,13 +199,16 @@ export function TimetableApp() {
                 <div
                   className={cn(
                     "z-30 flex gap-3 p-0",
-                    "absolute inset-x-0 bottom-0 max-h-[70dvh] md:inset-auto md:bottom-auto md:left-[420px] md:top-5 md:max-h-[calc(100%-2.5rem)] md:p-0",
-                    // Detail auf dem Handy: Liste weicht, damit nichts durchscheint.
+                    // Mobil: Liste von unten. Desktop: direkt unter der Suchkarte,
+                    // in derselben Spalte — Suche und Treffer bilden eine Einheit.
+                    "absolute inset-x-0 bottom-0 max-h-[70dvh] p-2",
+                    "md:inset-auto md:bottom-auto md:left-6 md:top-[352px] md:w-[420px] md:max-h-[calc(100dvh-20rem)] md:p-0",
                     selected && isMobile && "hidden",
                   )}
                 >
-                  <div className="flex w-full gap-3 md:w-auto">
+                  <div className="flex w-full flex-col gap-3">
                     <ConnectionList
+                      fullWidth
                       origin={search.data.origin}
                       destination={search.data.destination}
                       connections={connections}
@@ -217,7 +220,9 @@ export function TimetableApp() {
                       paging={search.isPending}
                     />
                     {selected && !isMobile && (
-                      <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />
+                      <div className="absolute left-[440px] top-0">
+                        <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />
+                      </div>
                     )}
                   </div>
                 </div>

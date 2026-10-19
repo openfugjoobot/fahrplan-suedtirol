@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Layer as LeafletLayer, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
+import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import type { Connection } from "@/domain/connection";
 import { partitionStops } from "./partitionStops";
 import type { MapStop } from "./toMapStops";
@@ -42,6 +42,14 @@ function parsePath(path?: string): Array<[number, number]> {
     .filter((pair) => pair.length === 2)
     .map(([lon, lat]) => [Number(lat), Number(lon)] as [number, number])
     .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+}
+
+/** EFA liefert "lon,lat"; Leaflet erwartet [lat, lon]. */
+function parseCoords(coords?: string | null): { lat: number; lon: number } | null {
+  if (!coords) return null;
+  const [lon, lat] = coords.split(",").map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return { lat, lon };
 }
 
 /** Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens. */
@@ -95,6 +103,7 @@ export function MapView({
   const LRef = useRef<typeof import("leaflet") | null>(null);
   const tileRef = useRef<LayerRef | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
+  const routeRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
   const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop; muted: boolean }>());
@@ -273,6 +282,12 @@ export function MapView({
       L.control.zoom({ position: "topright" }).addTo(map);
       // MarkerCluster: übernimmt Pane-Verwaltung und inkrementelles Hinzufügen.
       await import("leaflet.markercluster");
+      // Routen liegen unter den Haltestellen, aber über den Kacheln.
+      map.createPane("route");
+      const routePane = map.getPane("route");
+      if (routePane) routePane.style.zIndex = "420";
+      routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+
       clusterRef.current = L.markerClusterGroup({
         showCoverageOnHover: false,
         spiderfyOnMaxZoom: true,
@@ -323,6 +338,77 @@ export function MapView({
     next.bringToBack?.();
     tileRef.current = next;
   }, [layer]);
+
+  // Route zeichnen: Pfad je Etappe als Linie, Start/Umstieg/Ziel als Punkte.
+  useEffect(() => {
+    const L = LRef.current;
+    const group = routeRef.current;
+    if (!L || !group) return;
+    group.clearLayers();
+    if (!connection) return;
+
+    const brand = token("--brand");
+    const surface = token("--surface");
+    const ink = token("--ink");
+
+    const stops: Array<{ lat: number; lon: number; name: string }> = [];
+
+    for (const leg of connection.legs) {
+      const path = parsePath(leg.path);
+      if (path.length > 1) {
+        L.polyline(path, { pane: "route", weight: 5, color: brand, opacity: 0.85, lineCap: "round" }).addTo(group);
+      }
+      const from = parseCoords(leg.departure?.coords);
+      const to = parseCoords(leg.arrival?.coords);
+      if (from) stops.push({ ...from, name: leg.departure?.name ?? "" });
+      if (to) stops.push({ ...to, name: leg.arrival?.name ?? "" });
+    }
+
+    stops.forEach((stop, index) => {
+      const isEnd = index === stops.length - 1;
+      L.circleMarker([stop.lat, stop.lon], {
+        pane: "route",
+        radius: isEnd ? 7 : 5,
+        color: brand,
+        fillColor: isEnd ? brand : surface,
+        fillOpacity: 1,
+        weight: 3,
+      })
+        .bindTooltip(stop.name, { direction: "top", offset: [0, -8], className: "stop-label" })
+        .addTo(group);
+    });
+    void ink;
+  }, [connection]);
+
+  // Erste Verbindung einer Suche ins Bild holen — einmalig, nicht bei jeder Auswahl.
+  const fittedRoute = useRef<Connection | null>(null);
+  useEffect(() => {
+    const L = LRef.current;
+    const map = mapRef.current;
+    if (!L || !map || !connection) return;
+    if (fittedRoute.current === connection) return;
+    // Erst als erledigt markieren, wenn die Karte wirklich da ist.
+    fittedRoute.current = connection;
+
+    const points: Array<[number, number]> = [];
+    for (const leg of connection.legs) {
+      points.push(...parsePath(leg.path));
+      for (const stop of [leg.departure, leg.arrival]) {
+        const coords = parseCoords(stop?.coords);
+        if (coords) points.push([coords.lat, coords.lon]);
+      }
+    }
+    if (points.length < 2) return;
+
+    const bounds = L.latLngBounds(points);
+    // Maße erst im nächsten Frame übernehmen, dann ohne Animation fitten:
+    // MarkerCluster animiert beim Aufbau mit und würde den Zoom sonst überschreiben.
+    requestAnimationFrame(() => {
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14, animate: false });
+      map.once("moveend", () => refresh());
+    });
+  }, [connection]);
 
   // Auswahl oder Route geändert: neu zeichnen, ohne neu zu laden.
   useEffect(() => {
