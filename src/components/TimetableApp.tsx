@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Connection } from "@/domain/connection";
-import type { MapPin } from "@/domain/mapPin";
 import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
 import { SearchSheet, type SearchFormValue } from "@/components/search/SearchSheet";
@@ -11,6 +10,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
 import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
+import type { MapStop } from "@/components/map/toMapStops";
 import { BusyBar } from "@/components/ui/BusyBar";
 import { useConnectionPage, useConnectionSearch } from "@/hooks/useConnections";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -24,7 +24,6 @@ export function TimetableApp() {
   const [form, setForm] = useState<SearchFormValue | null>(EMPTY);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [pins, setPins] = useState<MapPin[]>([]);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
 
   const search = useConnectionSearch();
@@ -68,7 +67,19 @@ export function TimetableApp() {
   }, []);
 
   const connections = page.data ?? search.data?.connections ?? [];
-  const mapStops: Stop[] = form ? [form.from, form.to, form.via].filter((stop): stop is Stop => Boolean(stop)) : [];
+
+  const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
+    if (!stop?.coords) return null;
+    const [lon, lat] = stop.coords.split(",").map(Number);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { id: stop.id, name: stop.name, place: stop.place ?? "", lat, lon };
+  };
+
+  const activeStops = [form?.from, form?.to, form?.via]
+    .map(toMapStop)
+    .filter((stop): stop is MapStop => Boolean(stop));
+  const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
+
   const route = selected?.connection ?? connections[0] ?? null;
 
   return (
@@ -76,13 +87,31 @@ export function TimetableApp() {
       tab={tab}
       onTabChange={setTab}
       map={
-        <MapView stops={mapStops} connection={route} pins={tab === "abfahrten" ? pins : []} layer={layer} onPickPin={(pin) => setPins((current) => current.concat(pin))} />
+        <MapView
+          activeStops={activeStops}
+          activeIds={activeIds}
+          connection={route}
+          layer={layer}
+          onSetStop={(kind, stop) => {
+            const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
+            const now = new Date();
+            setForm((current) => ({
+              from: kind === "start" ? picked : (current?.from ?? null),
+              to: kind === "target" ? picked : (current?.to ?? null),
+              via: current?.via ?? null,
+              date: current?.date ?? now.toISOString().slice(0, 10),
+              time: current?.time ?? now.toTimeString().slice(0, 5),
+              arrival: current?.arrival ?? false,
+              options: current?.options ?? {},
+            }));
+          }}
+        />
       }
     >
       {tab === "meldungen" ? (
         <MessageList />
       ) : (
-        <div className="relative h-full">
+        <div className="pointer-events-none relative h-full [&>*]:pointer-events-auto">
 
           <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
             {([
