@@ -121,15 +121,6 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
         >
           <div className="mb-3 flex items-center gap-2">
             <span className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">Verbindung</span>
-            <button
-              type="button"
-              onClick={() => setShowWhen((previous) => !previous)}
-              className="ml-auto flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
-              aria-expanded={showWhen}
-            >
-              {arrival ? "Ankunft" : "jetzt"}
-              {timeReady && time ? ` · ${time}` : ""}
-            </button>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -156,7 +147,7 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
           </div>
 
           {showWhen && (
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
               <input
                 type="date"
                 value={date}
@@ -208,8 +199,18 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
             })}
             <button
               type="button"
+              onClick={() => setShowWhen((previous) => !previous)}
+              aria-expanded={showWhen}
+              aria-label="Abfahrtszeit wählen"
+              className="ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
+            >
+              {arrival ? "Ankunft" : "jetzt"}
+              {timeReady && time ? ` · ${time}` : ""}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowFilters(true)}
-              className="ml-auto h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+              className="h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
             >
               Filter{filterCount ? ` (${filterCount})` : ""}
             </button>
