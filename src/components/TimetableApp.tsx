@@ -6,6 +6,7 @@ import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
 import { SearchSheet, type SearchFormValue } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
+import { appendUnique } from "@/components/results/appendUnique";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
 import { MessageList } from "@/components/messages/MessageList";
@@ -28,12 +29,14 @@ export function TimetableApp() {
 
   const search = useConnectionSearch();
   const page = useConnectionPage();
+  const [extra, setExtra] = useState<Connection[]>([]);
 
   const runSearch = useCallback(
     (value: SearchFormValue) => {
       if (!value.from || !value.to) return;
       setShowResult(true);
       setSelected(null);
+      setExtra([]);
       search.mutate({
         from: value.from.id,
         to: value.to.id,
@@ -52,7 +55,12 @@ export function TimetableApp() {
     if (!session) return;
     page.mutate(
       { session: session.sessionId, requestId: session.requestId, direction },
-      { onSuccess: (connections) => { if (connections.length) setSelected(null); } },
+      {
+        onSuccess: (incoming) => {
+          setSelected(null);
+          setExtra((current) => appendUnique(current, incoming));
+        },
+      },
     );
   };
 
@@ -66,7 +74,8 @@ export function TimetableApp() {
     }
   }, []);
 
-  const connections = page.data ?? search.data?.connections ?? [];
+  const base = search.data?.connections ?? [];
+  const connections = extra.length ? appendUnique(base, extra) : base;
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop?.coords) return null;
