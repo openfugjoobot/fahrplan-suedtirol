@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
 import { SearchSheet, type SearchFormValue } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { appendUnique } from "@/components/results/appendUnique";
+import { shiftTime } from "@/components/results/shiftTime";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
 import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { BusyBar } from "@/components/ui/BusyBar";
-import { useConnectionPage, useConnectionSearch } from "@/hooks/useConnections";
+import { useConnectionSearch } from "@/hooks/useConnections";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
 
@@ -28,7 +29,6 @@ export function TimetableApp() {
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
 
   const search = useConnectionSearch();
-  const page = useConnectionPage();
   const [extra, setExtra] = useState<Connection[]>([]);
 
   const runSearch = useCallback(
@@ -37,6 +37,7 @@ export function TimetableApp() {
       setShowResult(true);
       setSelected(null);
       setExtra([]);
+      shiftMinutes.current = 0;
       search.mutate({
         from: value.from.id,
         to: value.to.id,
@@ -50,15 +51,50 @@ export function TimetableApp() {
     [search],
   );
 
+  /**
+   * Früher/Später ohne EFA-Session: neue Suche mit um 30 Minuten
+   * verschobener Abfahrtszeit.
+   *
+   * „Später" hängt an die bestehende Liste an (dedupliziert, sortiert),
+   * „Früher" ersetzt sie durch den früheren Ausschnitt — sonst bliebe die
+   * Liste stehen und der Knopf wirkte ohne Effekt.
+   */
+  const shiftMinutes = useRef(0);
+
   const goPage = (direction: "prev" | "next") => {
-    const session = search.data?.session;
-    if (!session) return;
-    page.mutate(
-      { session: session.sessionId, requestId: session.requestId, direction },
+    const current = form;
+    if (!current?.from || !current.to) return;
+
+    shiftMinutes.current += direction === "next" ? 30 : -30;
+
+    let base = current.time;
+    let remaining = Math.abs(shiftMinutes.current);
+    const sign = Math.sign(shiftMinutes.current) || 1;
+    while (remaining > 0) {
+      const step = Math.min(remaining, 720);
+      base = shiftTime(base, sign * step).time;
+      remaining -= step;
+    }
+
+    setSelected(null);
+    search.mutate(
       {
-        onSuccess: (incoming) => {
-          setSelected(null);
-          setExtra((current) => appendUnique(current, incoming));
+        from: current.from.id,
+        to: current.to.id,
+        via: current.via?.id ?? null,
+        date: current.date.replaceAll("-", ""),
+        time: base.replace(":", ""),
+        arrival: current.arrival,
+        options: current.options,
+      },
+      {
+        onSuccess: (result) => {
+          if (direction === "next") {
+            const baseList = extra.length ? extra : (search.data?.connections ?? []);
+            setExtra(appendUnique(baseList, result.connections));
+          } else {
+            setExtra(result.connections);
+          }
         },
       },
     );
@@ -148,7 +184,7 @@ export function TimetableApp() {
             <>
               <SearchSheet onChange={setForm} onSubmit={runSearch} />
 
-              {(search.isPending || page.isPending) && <BusyBar />}
+              {search.isPending && <BusyBar />}
 
               {showResult && search.isError && (
                 <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--color-red)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--color-red)]">
@@ -168,7 +204,7 @@ export function TimetableApp() {
                       onNewSearch={() => { setShowResult(false); setSelected(null); }}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}
-                      paging={page.isPending}
+                      paging={search.isPending}
                     />
                     {selected && !isMobile && (
                       <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />

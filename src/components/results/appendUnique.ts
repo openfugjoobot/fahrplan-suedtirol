@@ -18,5 +18,6 @@ export function appendUnique(existing: Connection[], incoming: Connection[]): Co
     seen.add(id);
     out.push(connection);
   }
-  return out;
+  // Nach Abfahrt sortieren: Seiten kommen in beliebiger Richtung herein.
+  return out.sort((a, b) => (a.depart ?? "").localeCompare(b.depart ?? ""));
 }

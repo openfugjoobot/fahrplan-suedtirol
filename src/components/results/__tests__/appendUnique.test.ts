@@ -18,11 +18,11 @@ describe("appendUnique", () => {
     expect(next.map((c) => c.depart)).toEqual(["10:00", "10:15", "10:30"]);
   });
 
-  test("behält die Reihenfolge der bestehenden Liste", () => {
+  test("sortiert nach Abfahrt, auch wenn frühere Treffer nachkommen", () => {
     const existing = [conn("10:00", "10:30")];
     const next = appendUnique(existing, [conn("09:45", "10:15")]);
 
-    expect(next.map((c) => c.depart)).toEqual(["10:00", "09:45"]);
+    expect(next.map((c) => c.depart)).toEqual(["09:45", "10:00"]);
   });
 
   test("leere Ergänzung ändert nichts", () => {
