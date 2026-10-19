@@ -2,10 +2,19 @@
 @import "../styles/tokens.css";
 
 @theme inline {
-  --color-brand: var(--color-brand);
-  --color-magenta: var(--color-magenta);
-  --color-surface-alt: var(--color-surface-alt);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-delay: var(--delay);
+  --color-cancel: var(--cancel);
+  --color-ok: var(--ok);
   --font-sans: var(--font-ui);
+  --font-display-family: var(--font-display);
 }
 
 * {
@@ -22,13 +31,19 @@ body {
   font-family: var(--font-ui);
   font-size: var(--text-md);
   line-height: 1.45;
-  color: var(--color-text);
-  background: var(--color-surface-alt);
+  color: var(--ink);
+  background: var(--canvas);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Zeiten stehen überall in Spalten. */
+time,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 a {
-  color: var(--color-brand);
+  color: var(--brand);
   text-decoration: none;
 }
 
@@ -37,6 +52,15 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

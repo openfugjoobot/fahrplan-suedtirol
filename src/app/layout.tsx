@@ -1,23 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-
 export const metadata: Metadata = {
-  title: "südtirolmobil · Fahrplan",
+  title: "fahrplan·südtirol",
   description: "Verbindungen, Abfahrten und aktuelle Meldungen für Südtirols öffentliche Verkehrsmittel.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0d7aac",
+  themeColor: "#0D7AAC",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className={inter.variable}>
+    <html lang="de" className={`${fontArchivo.variable} ${fontBricolage.variable}`}>
       <body>{children}</body>
     </html>
   );
