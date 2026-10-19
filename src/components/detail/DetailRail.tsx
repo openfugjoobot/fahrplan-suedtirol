@@ -5,6 +5,7 @@ import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { buildTimeline } from "./buildTimeline";
+import { ShareButton } from "@/components/results/ShareButton";
 
 function durationMin(connection: Connection): string {
   return connection.duration.replace(/^00:/, "").replace(/^0/, "");
@@ -178,6 +179,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
             {durationMin(connection)} min · {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>
         </div>
+        <ShareButton connection={connection} />
         <button
           type="button"
           onClick={onClose}
