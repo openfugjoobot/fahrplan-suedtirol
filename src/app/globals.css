@@ -64,3 +64,47 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Haltestellen- und Cluster-Punkte aus src/components/map/MapView.tsx.
+   Farben kommen inline aus den Tokens, hier nur Form und Übergang. */
+.stop-dot {
+  display: block;
+  border-radius: 999px;
+  transition: opacity 120ms ease;
+}
+.stop-dot > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.stop-dot--muted {
+  opacity: 0.45;
+}
+.stop-dot--muted:hover,
+.stop-dot:focus-visible {
+  opacity: 1;
+}
+.stop-cluster span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 6px rgba(15, 28, 34, 0.25);
+}
+.stop-label {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}

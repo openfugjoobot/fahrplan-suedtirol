@@ -9,21 +9,28 @@ describe("partitionStops", () => {
     { id: "3", name: "C", place: "Bozen", lat: 46.52, lon: 11.37 },
   ];
 
-  test("ohne aktive Haltestelle ist alles normal sichtbar", () => {
-    const { active, dimmed } = partitionStops(stops, []);
+  test("ohne aktive Haltestelle ist alles normal sichtbar, nichts gedämpft", () => {
+    const { active, normal, muted } = partitionStops(stops, []);
     expect(active).toHaveLength(0);
-    expect(dimmed).toHaveLength(3);
+    expect(normal).toHaveLength(3);
+    expect(muted).toHaveLength(0);
+  });
+
+  test("mit Route wird der Rest gedämpft", () => {
+    const { normal, muted } = partitionStops(stops, [], true);
+    expect(normal).toHaveLength(0);
+    expect(muted).toHaveLength(3);
   });
 
   test("Start und Ziel sind aktiv, der Rest ausgegraut", () => {
-    const { active, dimmed } = partitionStops(stops, ["1", null, "3"]);
+    const { active, muted } = partitionStops(stops, ["1", null, "3"]);
     expect(active.map((stop) => stop.id)).toEqual(["1", "3"]);
-    expect(dimmed.map((stop) => stop.id)).toEqual(["2"]);
+    expect(muted.map((stop) => stop.id)).toEqual(["2"]);
   });
 
-  test("unbekannte IDs werden ignoriert", () => {
-    const { active, dimmed } = partitionStops(stops, ["999"]);
+  test("unbekannte IDs grauen alles aus, weil eine Auswahl existiert", () => {
+    const { active, muted } = partitionStops(stops, ["999"]);
     expect(active).toHaveLength(0);
-    expect(dimmed).toHaveLength(3);
+    expect(muted).toHaveLength(3);
   });
 });
