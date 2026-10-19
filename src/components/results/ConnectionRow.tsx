@@ -1,0 +1,79 @@
+"use client";
+
+import type { Connection } from "@/domain/connection";
+import { DelayBadge, LineBadge } from "@/components/ui/DelayBadge";
+import { cn } from "@/lib/cn";
+
+function durationLabel(connection: Connection): string {
+  const minutes = connection.duration.replace(/^00:/, "").replace(/^0/, "");
+  return `${minutes} min`;
+}
+
+/**
+ * Eine Verbindung. Zeiten sind die Hauptinformation: geplante Zeit klein,
+ * erwartete Zeit groß; Verspätung als +N.
+ */
+export function ConnectionRow({
+  connection,
+  index,
+  selected,
+  onSelect,
+}: {
+  connection: Connection;
+  index: number;
+  selected: boolean;
+  onSelect: (index: number) => void;
+}) {
+  const first = connection.legs[0];
+  const last = connection.legs[connection.legs.length - 1];
+  const departure = first?.departure ?? null;
+  const arrival = last?.arrival ?? null;
+  const delayed = departure?.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
+
+  return (
+    <button
+      type="button"
+      data-testid="connection-row"
+      onClick={() => onSelect(index)}
+      aria-pressed={selected}
+      className={cn(
+        "grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
+        selected ? "bg-[var(--brand-soft)]" : "hover:bg-[var(--canvas)]",
+      )}
+    >
+      <span className="flex flex-col">
+        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+          {departure?.realtime ?? connection.depart ?? "–"}
+        </span>
+        <span data-planned className="mt-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+          {departure?.planned ?? connection.depart ?? ""}
+        </span>
+      </span>
+
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5">
+          {connection.legs.slice(0, 4).map((leg, legIndex) => (
+            <LineBadge key={`${leg.line}-${legIndex}`} line={leg.line} product={leg.product} mot={leg.mot} />
+          ))}
+          {connection.interchange > 0 && (
+            <span className="text-[12px] text-[var(--ink-muted)]">{connection.interchange}× umsteigen</span>
+          )}
+        </span>
+        <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
+          <span>{durationLabel(connection)}</span>
+          <DelayBadge punctuality={departure?.punctuality ?? { kind: "unknown" }} />
+          {delayed && <span className="sr-only">Verspätung</span>}
+        </span>
+      </span>
+
+      <span className="flex flex-col items-end">
+        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+          {arrival?.realtime ?? connection.arrive ?? "–"}
+        </span>
+        <span className="mt-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+          {arrival?.planned ?? connection.arrive ?? ""}
+        </span>
+      </span>
+    </button>
+  );
+}

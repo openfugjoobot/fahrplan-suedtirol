@@ -1,0 +1,62 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import type { Connection } from "@/domain/connection";
+import { ConnectionRow } from "../ConnectionRow";
+
+function connection(overrides: Partial<Connection> = {}): Connection {
+  return {
+    depart: "19:20",
+    arrive: "20:02",
+    duration: "00:42",
+    interchange: 1,
+    legs: [
+      {
+        line: "201",
+        product: "Regionalbus",
+        destination: "Meran",
+        durationMin: 22,
+        departure: { name: "Bozen", platform: "A", planned: "19:20", realtime: "19:27", punctuality: { kind: "known", delayMin: 7 }, cancelled: false },
+        arrival: { name: "Meran", platform: null, planned: "20:02", realtime: "20:09", punctuality: { kind: "known", delayMin: 7 }, cancelled: false },
+        intermediate: [],
+        mot: "5",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("ConnectionRow", () => {
+  test("Verspätung erscheint als +N in Bernstein, Planzeit klein daneben", () => {
+    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />);
+
+    expect(screen.getByText("+7")).toHaveStyle({ color: "var(--delay)" });
+    const planned = document.querySelector("[data-planned]");
+    expect(planned).toHaveTextContent("19:20");
+    expect(planned?.className).toContain("text-[var(--ink-muted)]");
+  });
+
+  test("ohne Echtzeitdaten steht Planzeit sichtbar dabei", () => {
+    const withoutRealtime = connection({
+      legs: [
+        {
+          ...connection().legs[0],
+          departure: { name: "Bozen", platform: null, planned: "19:20", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
+          arrival: { name: "Meran", platform: null, planned: "20:02", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
+        },
+      ],
+    });
+
+    render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} />);
+
+    expect(screen.getByText(/Planzeit/)).toBeInTheDocument();
+    expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
+  });
+
+  test("die Zeile ist ein Button und meldet die Auswahl", async () => {
+    const onSelect = vi.fn();
+    render(<ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} />);
+
+    await screen.getByRole("button").click();
+    expect(onSelect).toHaveBeenCalledWith(2);
+  });
+});
