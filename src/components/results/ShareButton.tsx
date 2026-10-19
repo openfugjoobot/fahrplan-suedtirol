@@ -2,18 +2,41 @@
 
 import { useState } from "react";
 import type { Connection } from "@/domain/connection";
+import type { Stop } from "@/domain/stop";
 import { shareText } from "./shareText";
+import { shareUrl } from "./shareUrl";
+
+export interface ShareContext {
+  from: Stop | null;
+  to: Stop | null;
+  date: string;
+  time: string;
+  arrival: boolean;
+}
 
 /**
  * Teilen per Web-Share, mit Clipboard als Rückfallebene und sichtbarer
- * Bestätigung — nie still scheitern.
+ * Bestätigung — nie still scheitern. Teilt Text plus Deep-Link derselben Suche.
  */
-export function ShareButton({ connection, label = "Teilen" }: { connection: Connection; label?: string }) {
+export function ShareButton({
+  connection,
+  context,
+  label = "Teilen",
+}: {
+  connection: Connection;
+  context?: ShareContext;
+  label?: string;
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   const share = async () => {
     const text = shareText(connection);
-    const url = typeof window !== "undefined" ? window.location.href : "";
+    const url =
+      typeof window !== "undefined"
+        ? context
+          ? shareUrl({ base: window.location.origin + window.location.pathname, ...context, connection })
+          : window.location.href
+        : "";
 
     try {
       if (typeof navigator !== "undefined" && navigator.share) {

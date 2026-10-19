@@ -5,7 +5,7 @@ import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { buildTimeline } from "./buildTimeline";
-import { ShareButton } from "@/components/results/ShareButton";
+import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 
 function durationMin(connection: Connection): string {
   return connection.duration.replace(/^00:/, "").replace(/^0/, "");
@@ -160,7 +160,16 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
  * Detailansicht als durchgehendes Etappen-Diagramm (Spec 6.4):
  * Knoten je Halt, Linie je Fahrt, Gehweg gestrichelt, Umstieg als Lücke.
  */
-export function DetailRail({ connection, onClose }: { connection: Connection; onClose: () => void }) {
+export function DetailRail({
+  connection,
+  onClose,
+  shareContext,
+}: {
+  connection: Connection;
+  onClose: () => void;
+  /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
+  shareContext?: ShareContext;
+}) {
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
 
@@ -179,7 +188,7 @@ export function DetailRail({ connection, onClose }: { connection: Connection; on
             {durationMin(connection)} min · {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>
         </div>
-        <ShareButton connection={connection} />
+        <ShareButton connection={connection} context={shareContext} />
         <button
           type="button"
           onClick={onClose}

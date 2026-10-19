@@ -221,7 +221,15 @@ export function TimetableApp() {
                     />
                     {selected && !isMobile && (
                       <div className="absolute left-[440px] top-0">
-                        <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />
+                        <DetailRail
+                          connection={selected.connection}
+                          onClose={() => setSelected(null)}
+                          shareContext={
+                            form
+                              ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
+                              : undefined
+                          }
+                        />
                       </div>
                     )}
                   </div>
@@ -230,7 +238,15 @@ export function TimetableApp() {
 
               {selected && isMobile && (
                 <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden">
-                  <DetailRail connection={selected.connection} onClose={() => setSelected(null)} />
+                  <DetailRail
+                          connection={selected.connection}
+                          onClose={() => setSelected(null)}
+                          shareContext={
+                            form
+                              ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
+                              : undefined
+                          }
+                        />
                 </div>
               )}
 
