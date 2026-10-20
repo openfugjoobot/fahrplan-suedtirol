@@ -22,6 +22,10 @@ function PlatformNote({ platform }: { platform: string | null }) {
   );
 }
 
+/** Eine Achse für alle Blöcke: senkrechte Linie, exakt in der Mitte der 18-px-Spalte. */
+const AXIS_CLASS = "absolute top-0 bottom-0 w-[3px]";
+const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
+
 /** Ein Halt im Diagramm: Knoten + Name + Zeit. */
 function StopNode({
   name,
@@ -51,11 +55,7 @@ function StopNode({
       {/* Knoten sitzt auf der Achse; die Linie läuft vor und hinter ihm weiter,
           damit keine Lücke zwischen den Schritten entsteht. */}
       <div className="relative flex justify-center self-stretch">
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 bottom-0 mx-auto w-[3px] bg-[var(--ink)]"
-          style={{ left: "50%", transform: "translateX(-50%)" }}
-        />
+        <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
         <span
           className={`relative mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`}
           style={{ zIndex: 1 }}
@@ -103,11 +103,7 @@ function RideSegment({
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
       <div className="relative flex justify-center">
-        <span
-          aria-hidden
-          className="absolute inset-y-0 w-[3px]"
-          style={{ background: lineBackground, left: "50%", transform: "translateX(-50%)" }}
-        />
+        <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
       </div>
 
       <div className="mb-1">
@@ -153,7 +149,7 @@ function RideSegment({
                 className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3"
               >
                 <div className="relative flex items-start justify-center self-stretch py-1.5">
-                  <span aria-hidden className="absolute inset-y-0 w-[3px] bg-[var(--ink)]" style={{ left: "50%", transform: "translateX(-50%)" }} />
+                  <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
                   <span className="relative size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
                 </div>
                 <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
@@ -171,7 +167,7 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
       <div className="relative flex flex-col items-center">
-        <span aria-hidden className="absolute inset-y-0 w-[3px] bg-[var(--line)]" style={{ left: "50%", transform: "translateX(-50%)" }} />
+        <span aria-hidden className={`${AXIS_CLASS} bg-[var(--line)]`} style={AXIS_STYLE} />
         <span className="relative my-auto size-2 rounded-full border border-[var(--line)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
       </div>
       <div className="py-2">
