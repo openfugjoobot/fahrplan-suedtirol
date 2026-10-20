@@ -52,9 +52,8 @@ export function Chip({
 }
 
 /**
- * Eine Zeile Pills. Zugeklappt stehen links die ersten `limit` Einträge auf
- * gleicher Breite, rechts daneben der Mehr-Button mit den restlichen Punkten;
- * ein Klick klappt die ganze Liste auf.
+ * Pills in zwei Zeilen: zugeklappt die ersten `limit` Einträge (je zwei pro
+ * Zeile, gleiche Breite), darunter der Mehr-Button; ein Klick klappt alle auf.
  */
 export function ChipRow({
   items,
@@ -69,23 +68,26 @@ export function ChipRow({
   onExpand: () => void;
   expandLabel: string;
 }) {
+  // Zwei Zeilen à zwei Pills: der Grid ergibt das automatisch (2 Spalten).
   const collapsed = items.slice(0, limit);
   const rest = items.length - collapsed.length;
 
   return (
-    <div className={cn("flex", expanded ? "flex-wrap gap-1.5" : "flex-nowrap gap-1.5")}>
-      {(expanded ? items : collapsed).map((item, index) => (
-        <span key={index} className={expanded ? "max-w-full shrink-0" : "min-w-0 flex-1 basis-0"}>
-          {item}
-        </span>
-      ))}
+    <div>
+      <div className={cn("grid gap-1.5", expanded ? "grid-cols-1" : "grid-cols-2")}>
+        {(expanded ? items : collapsed).map((item, index) => (
+          <span key={index} className="min-w-0">
+            {item}
+          </span>
+        ))}
+      </div>
       {!expanded && rest > 0 && (
         <button
           type="button"
           aria-label={expandLabel}
           aria-expanded={false}
           onClick={onExpand}
-          className="inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+          className="mt-1.5 inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
         >
           …
         </button>
