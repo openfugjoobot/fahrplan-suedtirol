@@ -30,41 +30,36 @@ export function motColor(kind: MotKind): string {
 }
 
 /**
- * Ein einzelner Code aus der EFA-Symbolspalte (motType / modes).
- * Symbol 2 S-Bahn, 3 Bus, 6 Zug, 11 Zahnradbahn, 12 Seilbahn.
- * `0`/`1` (Zug, S-Bahn) und `8` (Seil-/Zahnradbahn bei der STA) kommen
- * in Haltestellenlisten zusätzlich vor.
+ * EFA-"Symbol"-Codes (motType in Linien/Abfahrten, modes an Haltestellen):
+ * 8 Seil-/Zahnradbahn, 11 Zahnradbahn, 12 Seilbahn, 0/1/2/6 Zug, 3/5/7 Bus.
+ * `6` steht bei der STA auch auf Regionalbussen — es ist trotzdem kein
+ * Seilbahn-Code und darf `8` nie überstimmen.
  */
-function kindOfCode(code: number): MotKind {
-  if (code === 0 || code === 1 || code === 2 || code === 6) return "train";
-  if (code === 8 || code === 11 || code === 12) return "cableway";
-  if (code >= 50 && code <= 59) return "train";
-  if (code >= 90 && code <= 99) return "walk";
-  return "bus";
-}
+const CABLE_CODES = new Set([8, 11, 12]);
+const TRAIN_CODES = new Set([0, 1, 2, 6]);
 
-/** Zug > Seilbahn > Bus > Fußweg. */
-const PRIORITY: Record<MotKind, number> = { walk: 0, bus: 1, cableway: 2, train: 3 };
-
-/**
- * EFA liefert Codes als Komma-Liste ("5,6,8,17"). Ausgewertet wird **nur** der
- * Code, nie der Name. Bei mehreren Codes gewinnt Zug über Seilbahn über Bus.
- */
-export function motKind(modes: string | undefined): MotKind {
+function parseCodes(modes: string | undefined): number[] {
   // Number("") ist 0 — leere Einträge dürfen nicht als Zug zählen.
-  const codes = String(modes ?? "")
+  return String(modes ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry !== "")
     .map(Number)
     .filter((code) => Number.isFinite(code));
+}
 
+/**
+ * Verkehrsmittel ausschließlich aus den Codes, nie aus dem Namen.
+ * Reihenfolge: Seilbahn (`8`/`11`/`12`) > Zug (`0`/`1`/`2`/`6`) > Bus.
+ * Eine Haltestelle mit Seilbahn-Code zeigt also Seilbahn, auch wenn dort
+ * zusätzlich Busse oder Züge halten; Fußweg zählt nur ohne alles andere.
+ */
+export function motKind(modes: string | undefined): MotKind {
+  const codes = parseCodes(modes);
   if (codes.length === 0) return "bus";
 
-  let best: MotKind = kindOfCode(codes[0]);
-  for (const code of codes.slice(1)) {
-    const kind = kindOfCode(code);
-    if (PRIORITY[kind] > PRIORITY[best]) best = kind;
-  }
-  return best;
+  if (codes.some((code) => CABLE_CODES.has(code))) return "cableway";
+  if (codes.some((code) => TRAIN_CODES.has(code) || (code >= 50 && code <= 59))) return "train";
+  if (codes.some((code) => code >= 90 && code <= 99)) return "walk";
+  return "bus";
 }
