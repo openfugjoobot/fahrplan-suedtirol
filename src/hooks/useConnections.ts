@@ -30,7 +30,7 @@ function toQuery(request: SearchRequest): string {
   for (const key of ["noStairs", "noEscalators", "noElevators", "lowPlatformOnly", "wheelchair", "bikeTakeAlong", "longDistance"] as const) {
     if (options[key]) params.set(key, "1");
   }
-  if (options.modes && options.modes.length > 0 && options.modes.length < 3) {
+  if (options.modes && options.modes.length > 0) {
     params.set("modes", options.modes.join(","));
   }
   return params.toString();
