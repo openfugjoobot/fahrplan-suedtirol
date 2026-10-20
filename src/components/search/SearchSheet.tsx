@@ -114,7 +114,11 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
         <FilterSheet initial={options} onApply={setOptions} onClose={() => setShowFilters(false)} />
       )}
 
-      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:inset-auto md:left-6 md:top-4 md:w-[420px] md:p-0">
+      {/*
+        Positioniert die Karte selbst — außer der Parent hat sie schon in eine
+        Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
+      */}
+      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
         <form
           aria-label="Verbindungssuche"
           onSubmit={(event) => {

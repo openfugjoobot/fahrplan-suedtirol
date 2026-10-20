@@ -36,7 +36,8 @@ export function TimetableApp() {
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
-
+  // showResult in die Messung einbeziehen: das Zeit-Panel der Maske öffnet
+  // sich erst mit der Suche, deshalb ist die Karte vorher kleiner.
   const search = useConnectionSearch();
   const [extra, setExtra] = useState<Connection[]>([]);
 
@@ -193,10 +194,16 @@ export function TimetableApp() {
 
           {tab === "verbindung" && (
             <>
-              {/* Mobil verschwindet die Suchkarte, sobald Ergebnisse da sind. */}
-              <div className={cn(showResult && search.data && isMobile && "hidden")}>
-                <SearchSheet onChange={setForm} onSubmit={runSearch} />
-              </div>
+              {/*
+                Desktop: Suchkarte und Ergebnisliste in EINER Spalte untereinander.
+                Der Abstand entsteht damit im Layout statt aus einer Messung — die
+                Liste kann die Maske nicht mehr überdecken.
+                Mobil: die Suchkarte verschwindet, die Liste liegt unten.
+              */}
+              <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
+                <div className={cn(showResult && search.data && isMobile && "hidden")}>
+                  <SearchSheet onChange={setForm} onSubmit={runSearch} />
+                </div>
 
               {search.isPending && <BusyBar />}
 
@@ -210,10 +217,9 @@ export function TimetableApp() {
                 <div
                   className={cn(
                     "z-30 flex gap-3 p-0",
-                    // Mobil: Liste von unten. Desktop: direkt unter der Suchkarte,
-                    // in derselben Spalte — Suche und Treffer bilden eine Einheit.
                     "absolute inset-x-0 bottom-0 max-h-[70dvh] p-2",
-                    "md:inset-auto md:bottom-auto md:left-6 md:top-[352px] md:w-[420px] md:max-h-[calc(100dvh-20rem)] md:p-0",
+                    // Desktop: fließt in der Spalte unter der Karte, Höhe bleibt im Fenster.
+                    "md:static md:max-h-min md:p-0",
                     selected && isMobile && "hidden",
                   )}
                 >
@@ -246,6 +252,7 @@ export function TimetableApp() {
                   </div>
                 </div>
               )}
+              </div>
 
               {selected && isMobile && (
                 <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden">

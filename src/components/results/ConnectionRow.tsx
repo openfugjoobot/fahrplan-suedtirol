@@ -53,18 +53,24 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5">
-          {connection.legs.slice(0, 4).map((leg, legIndex) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          {connection.legs.slice(0, 3).map((leg, legIndex) => (
             <LineBadge key={`${leg.line}-${legIndex}`} line={leg.line} product={leg.product} mot={leg.mot} icon />
           ))}
-          {connection.interchange > 0 && (
-            <span className="text-[12px] text-[var(--ink-muted)]">{connection.interchange}× umsteigen</span>
+          {connection.legs.length > 3 && (
+            <span className="text-[12px] text-[var(--ink-muted)]" aria-label={`${connection.legs.length - 3} weitere Etappen`}>
+              +{connection.legs.length - 3}
+            </span>
           )}
         </span>
-        <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
             {durationLabel(connection)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Icon name="repeat" size={13} />
+            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </span>
           <DelayBadge punctuality={departure?.punctuality ?? { kind: "unknown" }} />
           {delayed && <span className="sr-only">Verspätung</span>}
