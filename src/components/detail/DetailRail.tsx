@@ -100,16 +100,19 @@ function RideSegment({
         <div className="rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
             {walking ? (
+              // Ein Label, nicht zwei: Fußspuren + "Fußweg" sagen schon alles.
               <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
                 <Icon name="footprints" size={13} />
                 Fußweg
               </span>
             ) : (
-              <LineBadge line={leg.line} product={leg.product} mot={leg.mot} />
+              <>
+                <LineBadge line={leg.line} product={leg.product} mot={leg.mot} />
+                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
+                  Richtung {leg.destination || "–"}
+                </span>
+              </>
             )}
-            <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
-              {walking ? "zu Fuß" : `Richtung ${leg.destination || "–"}`}
-            </span>
             <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--ink-muted)]">
               <Icon name="clock" size={12} />
               {leg.durationMin} min

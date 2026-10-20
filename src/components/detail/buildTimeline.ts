@@ -58,7 +58,9 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
     });
 
     const next = legs[index + 1];
-    if (next) {
+    // Vom Fußweg direkt in den Bus/Zug ist kein Umstieg — man geht zum Halt.
+    // Umstiegsschritte gehören nur zwischen zwei Fahrten.
+    if (next && !isWalking(leg) && !isWalking(next)) {
       steps.push({
         kind: "transfer",
         waitMinutes: waitBetween(leg.arrival, next.departure),
