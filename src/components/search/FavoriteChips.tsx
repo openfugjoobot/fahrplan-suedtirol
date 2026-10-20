@@ -30,14 +30,14 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
 
   if (favorites.length === 0) return null;
 
-  // Zugeklappt: drei Favoriten in einer eigenen, senkrecht scrollbaren Liste.
-  // Ab dem vierten steht darunter der „…"-Button, der alles aufklappt.
+  // Zugeklappt: alle Favoriten in EINER Zeile, horizontal scrollbar.
+  // Ab dem vierten steht am Zeilenende der „…"-Button, der alles aufklappt.
   if (!expanded) {
     return (
       <div className="mt-3">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
-        <div className="max-h-[102px] overflow-y-auto overscroll-contain pr-1">
-          <ul className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-1.5">
+          <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
             {favorites.map((stop) => (
               <li key={stop.id} className="shrink-0">
                 <Chip
@@ -51,18 +51,18 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
               </li>
             ))}
           </ul>
+          {favorites.length > 3 && (
+            <button
+              type="button"
+              aria-label={`alle ${favorites.length} Favoriten anzeigen`}
+              aria-expanded={false}
+              onClick={() => setExpanded(true)}
+              className="inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            >
+              …
+            </button>
+          )}
         </div>
-        {favorites.length > 3 && (
-          <button
-            type="button"
-            aria-label={`alle ${favorites.length} Favoriten anzeigen`}
-            aria-expanded={false}
-            onClick={() => setExpanded(true)}
-            className="mt-1.5 inline-flex h-[26px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-          >
-            …
-          </button>
-        )}
       </div>
     );
   }

@@ -24,7 +24,7 @@ export function Chip({
   icon?: ReactNode;
 }) {
   return (
-    <span className="inline-flex h-[30px] w-full max-w-full min-w-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)]">
+    <span className="inline-flex h-[30px] max-w-full min-w-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)]">
       <button
         type="button"
         onClick={onPick}
