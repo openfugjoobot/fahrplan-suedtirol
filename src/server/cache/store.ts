@@ -19,11 +19,14 @@ export class TtlCache {
 
   constructor(options: CacheStoreOptions = {}) {
     const path = options.path ?? process.env.CACHE_DB_PATH ?? "./data/cache.db";
+    // Beim Next-Build werden die API-Routen einmal ausgeführt; dabei prallen
+    // mehrere SQLite-Handles auf dieselbe Datei (SQLITE_BUSY / SHM-Fehler).
+    // Im Build gibt es keinen Nutzen vom Cache — dort im Speicher arbeiten.
+    const isBuild = process.env.NEXT_PHASE === "phase-production-build";
+    const resolved = isBuild ? ":memory:" : path;
     // the build step imports routes before the data directory exists
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    // busy_timeout: mehrere Prozesse (Build und laufender Container) dürfen
-    // kurz aufeinander warten, statt mit SQLITE_BUSY abzubrechen.
-    this.db = new Database(path, { timeout: 5000 });
+    if (resolved !== ":memory:") mkdirSync(dirname(resolved), { recursive: true });
+    this.db = new Database(resolved, { timeout: 5000 });
     this.db.pragma("journal_mode = WAL");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS cache_entries (

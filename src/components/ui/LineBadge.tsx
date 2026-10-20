@@ -34,9 +34,13 @@ export function LineBadge({
   const kind = motOf(product, mot, modeType);
   if (kind === "walk") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+      // Nur das Icon: das Wort steht schon im Detail als „zu Fuß".
+      <span
+        aria-label="Fußweg"
+        title="Fußweg"
+        className="inline-grid place-items-center rounded-[var(--radius-badge)] border border-[var(--line)] p-1 text-[var(--ink-muted)]"
+      >
         <Icon name="footprints" size={13} className="shrink-0" />
-        Fußweg
       </span>
     );
   }

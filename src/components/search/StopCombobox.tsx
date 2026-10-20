@@ -39,10 +39,17 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
   const listId = useId();
 
   const { data: results = [], isFetching } = useStops(query, open && !value);
+  // Favoriten nur zur Anzeige des Stern-Zustands (Stern gefüllt = gespeichert).
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (value) setQuery(value.name);
   }, [value]);
+
+  useEffect(() => {
+    if (!open) return;
+    setFavoriteIds(new Set(storage.favorites().map((stop) => stop.id)));
+  }, [open]);
 
   // close on a real outside click — never on a blur timer, which would fire
   // after the next field already has focus and swallow its selection
@@ -169,15 +176,22 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                           <span
                             role="button"
                             tabIndex={-1}
-                            aria-label="Zu Favoriten hinzufügen"
-                            className="grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                            aria-label={
+                              favoriteIds.has(stop.id) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"
+                            }
+                            className={
+                              favoriteIds.has(stop.id)
+                                ? "grid size-8 place-items-center rounded-full text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]"
+                                : "grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                            }
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={(event) => {
                               event.stopPropagation();
-                              storage.toggleFavorite(stop);
+                              const next = storage.toggleFavorite(stop);
+                              setFavoriteIds(new Set(next.map((entry) => entry.id)));
                             }}
                           >
-                            <Icon name="star" size={16} />
+                            <Icon name={favoriteIds.has(stop.id) ? "star-filled" : "star"} size={16} />
                           </span>
                         ) : null}
                       </button>
