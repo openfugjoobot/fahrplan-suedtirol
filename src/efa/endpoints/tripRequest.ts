@@ -66,13 +66,13 @@ export function buildOptions(options: SearchOptions = {}): Record<string, unknow
   }
 
   // Verkehrsmittel-Filter wie im offiziellen sta_mbk-Widget: Zug → inclMOT_ZUG,
-  // Bus → inclMOT_BUS (+ inclMOT_6 Regionalbus), Seilbahn → inclMOT_8.
-  // Bewusst auch bei allen drei Modi gesendet, damit jeder Chip wirkt.
+  // Bus → inclMOT_BUS (deckt Stadt- und Regionalbusse ab, inclMOT_6 nicht nötig),
+  // Seilbahn → inclMOT_8. Bewusst auch bei allen drei Modi gesendet.
   if (options.modes && options.modes.length > 0) {
     params.includedMeans = "checkbox";
     const map: Record<string, string[]> = {
       train: ["inclMOT_ZUG"],
-      bus: ["inclMOT_BUS", "inclMOT_6"],
+      bus: ["inclMOT_BUS"],
       cable: ["inclMOT_8"],
     };
     for (const mode of options.modes) {
