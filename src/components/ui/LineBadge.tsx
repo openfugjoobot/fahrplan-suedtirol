@@ -4,8 +4,8 @@
 import { Icon } from "./Icon";
 import { motColor, motIcon, motKind, type MotKind } from "./mot";
 
-/** EFA mode.type eines Fußwegs (motType fehlt dort). */
-export const WALK_MODE_TYPE = "99";
+/** EFA mode.type eines Fußwegs (motType fehlt dort): 100, bei manchen Verbindungen 99. */
+export const WALK_MODE_TYPES = new Set(["99", "100"]);
 
 /**
  * Gattung einer Linie — ausschließlich über EFA-Codes.
@@ -13,7 +13,7 @@ export const WALK_MODE_TYPE = "99";
  * nur der Fußweg wird über `mode.type = 99` erkannt.
  */
 export function motOf(_product: string, mot?: string, modeType?: string): MotKind {
-  if (modeType === WALK_MODE_TYPE) return "walk";
+  if (modeType && WALK_MODE_TYPES.has(modeType)) return "walk";
   return motKind(mot);
 }
 
