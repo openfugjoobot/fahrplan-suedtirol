@@ -33,11 +33,12 @@ export function motColor(kind: MotKind): string {
  * Eine Haltestelle listet alle Codes, die dort halten. Ausgewertet wird nur
  * der Code, nie der Name; bei mehreren gewinnt Zug über Seilbahn über Bus.
  *
- * Symbol-Codes: 0/1/2/6 Zug, 3/5/7 Bus, 8 Seil-/Zahnradbahn, 11 Zahnradbahn,
- * 12 Seilbahn, 9x Fußweg.
+ * Symbol-Codes: 0/1/2 Zug, 3/5/6/7 Bus, 8 Seil-/Zahnradbahn, 11 Sonstige,
+ * 12 Seilbahn, 9x Fußweg. `6` ist bei der STA Regionalbus (413, 131, 132 …)
+ * und darf nie als Zug zählen.
  */
-const CABLE_CODES = new Set([8, 11, 12]);
-const TRAIN_CODES = new Set([0, 1, 2, 6]);
+const CABLE_CODES = new Set([8, 12]);
+const TRAIN_CODES = new Set([0, 1, 2]);
 
 function parseCodes(modes: string | undefined): number[] {
   // Number("") ist 0 — leere Einträge dürfen nicht als Zug zählen.
