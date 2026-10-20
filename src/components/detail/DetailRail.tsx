@@ -188,7 +188,7 @@ export function DetailRail({
     <section
       role="dialog"
       aria-label="Verbindungsdetails"
-      className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] p-4 pb-6 shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-7rem)] md:rounded-[var(--radius-sheet)] md:w-[360px]"
+      className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] p-4 pb-6 shadow-[var(--shadow-sheet)] md:max-h-[calc(100dvh-7rem)] md:rounded-[var(--radius-sheet)] md:w-[420px]"
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>

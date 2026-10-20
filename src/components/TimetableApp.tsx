@@ -237,7 +237,7 @@ export function TimetableApp() {
                       paging={search.isPending}
                     />
                     {selected && !isMobile && (
-                      <div className="absolute left-[440px] top-0">
+                      <div className="absolute left-[432px] top-0">
                         <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}

@@ -57,10 +57,11 @@ export function ShareButton({
     <button
       type="button"
       onClick={share}
-      className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+      aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
+      title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+      className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
     >
-      <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={15} />
-      {state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+      <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={17} />
     </button>
   );
 }

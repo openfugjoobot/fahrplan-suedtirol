@@ -70,8 +70,13 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
 }
 
 /** Fußwege tragen keinen Liniennamen und kein Verkehrsmittel. */
+/** EFA mode.type für Fußwege: 99 oder 100 (motType fehlt dort). */
+const WALK_MODE_TYPES = new Set(["99", "100"]);
+
+/**
+ * Fußweg ausschließlich über den EFA-Code (`mode.type`), nicht über den Namen.
+ * Dieselbe Regel wie in der Ergebnisliste, damit beide Ansichten übereinstimmen.
+ */
 export function isWalking(leg: Leg): boolean {
-  if (leg.line) return false;
-  const product = leg.product.toLowerCase();
-  return product.includes("fuß") || product.includes("zu fuß") || product.includes("walk") || product.includes("piedi");
+  return Boolean(leg.modeType && WALK_MODE_TYPES.has(leg.modeType));
 }

@@ -84,6 +84,7 @@ describe("buildTimeline", () => {
         leg({
           line: "",
           product: "Fußweg",
+          modeType: "100",
           durationMin: 4,
           intermediate: [],
         }),
