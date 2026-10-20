@@ -10,14 +10,24 @@ async function loadStops(query: string): Promise<Stop[]> {
   return body.stops;
 }
 
-/** Autocomplete query: only fires from three characters, like the original. */
+/**
+ * Autocomplete ab drei Zeichen, wie im Original. `placeholderData` hält die
+ * alten Treffer, solange die neue Anfrage läuft — aber **nur** für denselben
+ * Suchbegriff. Sonst blieben beim Weitertippen die Ergebnisse des vorigen
+ * Wortes stehen (z. B. „Bozen" → löschen → „Leifers").
+ */
 export function useStops(query: string, enabled: boolean) {
   const trimmed = query.trim();
+  const key = trimmed.toLowerCase();
   return useQuery({
-    queryKey: ["stops", trimmed.toLowerCase()],
+    queryKey: ["stops", key],
     queryFn: () => loadStops(trimmed),
     enabled: enabled && trimmed.length >= 3,
     staleTime: 5 * 60_000,
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, previousQuery) => {
+      // Platzhalter nur, wenn derselbe Begriff erneut gefragt wird (Refetch).
+      const previousKey = previousQuery?.queryKey?.[1];
+      return previousKey === key ? previous : undefined;
+    },
   });
 }
