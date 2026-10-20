@@ -237,7 +237,9 @@ export function TimetableApp() {
                       paging={search.isPending}
                     />
                     {selected && !isMobile && (
-                      <div className="absolute left-[432px] top-0">
+                      // Höhe bleibt im Fenster: sonst wächst die Details-Spalte über
+                      // den Viewport und der innere Scroller bekommt keine Grenze.
+                      <div className="absolute left-[432px] top-0 max-h-[calc(100dvh-9rem)]">
                         <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}
