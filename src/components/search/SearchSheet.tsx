@@ -169,14 +169,15 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleMode(mode.id)}
+                  aria-label={mode.label}
+                  title={mode.label}
                   className={
                     on
-                      ? "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                      ? "grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                      : "grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
                   }
                 >
-                  <Icon name={mode.icon} size={16} />
-                  {mode.label}
+                  <Icon name={mode.icon} size={17} />
                 </button>
               );
             })}
@@ -192,16 +193,20 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
               }
             >
               <Icon name="clock" size={16} />
-              {timeReady && time ? `${arrival ? "Ankunft" : "jetzt"} · ${time}` : arrival ? "Ankunft" : "jetzt"}
+              {timeReady && time ? time : "jetzt"}
             </button>
             <button
               type="button"
               onClick={() => setShowFilters(true)}
               aria-label={filterCount ? `Filter, ${filterCount} aktiv` : "Filter"}
-              className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+              className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
             >
-              <Icon name="filter" size={15} />
-              Filter{filterCount ? ` (${filterCount})` : ""}
+              <Icon name="filter" size={16} />
+              {filterCount ? (
+                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold leading-4 text-white tabular">
+                  {filterCount}
+                </span>
+              ) : null}
             </button>
           </div>
 
