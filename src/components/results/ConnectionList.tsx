@@ -42,35 +42,35 @@ export function ConnectionList({
   onRetry,
 }: ConnectionListProps) {
   return (
-    <Sheet className="max-h-[70dvh] md:max-h-[calc(100dvh-9rem)]">
-      <SheetHeader>
+    <Sheet className="md:max-h-[calc(100dvh-9rem)]">
+      <SheetHeader className="px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
             <span className="block truncate">{origin ?? "–"}</span>
             <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
           </p>
-          <p className="text-[12px] text-[var(--ink-muted)]">
-            {connections.length === 1 ? "1 Verbindung" : `${connections.length} Verbindungen`}
-          </p>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          aria-label="Verbindungen aktualisieren"
-          title="Aktualisieren"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="repeat" size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={onNewSearch}
-          aria-label="Ergebnisse schließen"
-          title="Schließen"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        {/* Aktionen wie in den Details: eine Flex-Zeile, gleiche Buttongröße. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={onRefresh}
+            aria-label="Verbindungen aktualisieren"
+            title="Aktualisieren"
+            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="repeat" size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={onNewSearch}
+            aria-label="Ergebnisse schließen"
+            title="Schließen"
+            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </div>
       </SheetHeader>
 
       <SheetBody className="p-1.5">
@@ -108,6 +108,8 @@ export function ConnectionList({
       </SheetBody>
 
       <SheetFooter>
+        {/* Früher/Später nebeneinander — ohne flex standen sie untereinander. */}
+        <div className="flex gap-2">
         <button
           type="button"
           disabled={paging}
@@ -126,6 +128,7 @@ export function ConnectionList({
           Später
           <Icon name="arrow-right" size={15} />
         </button>
+        </div>
       </SheetFooter>
     </Sheet>
   );

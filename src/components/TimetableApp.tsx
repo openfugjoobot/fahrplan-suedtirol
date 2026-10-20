@@ -217,9 +217,10 @@ export function TimetableApp() {
                 <div
                   className={cn(
                     "z-30 flex gap-3 p-0",
-                    "absolute inset-x-0 bottom-0 max-h-[70dvh] p-2",
+                    // Mobil: gleiche Fläche wie die Details, von unten bis unter die Topbar.
+                    "absolute inset-x-0 bottom-0 h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden",
                     // Desktop: fließt in der Spalte unter der Karte, Höhe bleibt im Fenster.
-                    "md:static md:max-h-min md:p-0",
+                    "md:static md:h-auto md:max-h-min md:p-0",
                     selected && isMobile && "hidden",
                   )}
                 >
