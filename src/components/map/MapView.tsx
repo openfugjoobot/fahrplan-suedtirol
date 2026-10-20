@@ -5,6 +5,7 @@ import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, Mark
 import type { Connection } from "@/domain/connection";
 import { partitionStops } from "./partitionStops";
 import type { MapStop } from "./toMapStops";
+import type { RouteStop } from "./partitionStops";
 import { motColor, motKind } from "@/components/ui/mot";
 import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
@@ -32,6 +33,8 @@ const LAYERS: Record<Layer, { url: string; attribution: string }> = {
 };
 
 const STOPS_ZOOM = 11;
+/** Beim Einpassen der Route nicht weiter herauszoomen als hier — sonst ist die Haltestellen-Ebene aus. */
+const ROUTE_MIN_ZOOM = 12;
 const LABEL_ZOOM = 14;
 const PAN_DEBOUNCE_MS = 250;
 
@@ -83,6 +86,8 @@ type LayerRef = LeafletLayer & { bringToBack?: () => void };
 interface MapViewProps {
   activeStops: MapStop[];
   activeIds?: Array<string | null | undefined>;
+  /** Halte der offenen Verbindung — werden hervorgehoben, der Rest gedämpft. */
+  routeStops?: RouteStop[];
   connection?: Connection | null;
   layer?: Layer;
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
@@ -102,6 +107,7 @@ interface PopoverState {
 export function MapView({
   activeStops,
   activeIds = [],
+  routeStops = [],
   connection = null,
   layer = "standard",
   onSetStop,
@@ -115,6 +121,7 @@ export function MapView({
   const routeRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
+  const routeStopsRef = useRef<RouteStop[]>([]);
   const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop; muted: boolean }>());
 
   const [popover, setPopover] = useState<PopoverState | null>(null);
@@ -124,6 +131,8 @@ export function MapView({
   // Aktuelle Werte für den asynchronen Ladepfad.
   const stateRef = useRef({ stops: [] as MapStop[], activeIds, activeStops, connection, hovered: null as string | null });
   stateRef.current = { stops: stateRef.current.stops, activeIds, activeStops, connection, hovered: stateRef.current.hovered };
+  // routeStops in einem Ref: draw() läuft asynchron nach dem Laden des Ausschnitts.
+  routeStopsRef.current = routeStops;
 
   /**
    * Baut alle Haltestellen-Marker einmal neu. Läuft beim Laden eines
@@ -139,8 +148,13 @@ export function MapView({
     markerIndex.current.clear();
 
     const { stops, activeIds: ids, activeStops: actives } = stateRef.current;
-    // Ausgrauen nur, wenn tatsächlich eine Auswahl oder Route aktiv ist.
-    const { active, normal, muted } = partitionStops(stops, ids, Boolean(stateRef.current.connection));
+    // Verbindung offen: ihre Halte hervorgehoben, alles andere gedämpft.
+    const { active, normal, muted } = partitionStops(
+      stops,
+      ids,
+      Boolean(stateRef.current.connection),
+      routeStopsRef.current,
+    );
     const markers: Marker[] = [];
 
     const makeMarker = (stop: MapStop, muted: boolean) => {
@@ -415,15 +429,21 @@ export function MapView({
     window.setTimeout(() => {
       map.invalidateSize();
       map.fitBounds(bounds, { padding: [20, 20], animate: false });
+      // Sehr lange Verbindungen würden sonst unter die Haltestellen-Schwelle
+      // zoomen; dann bleibt die Karte ohne Kontext. Lieber enger fitten.
+      const fitted = map.getZoom();
+      if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
       refresh();
     }, 200);
   }, [connection]);
 
   // Auswahl oder Route geändert: neu zeichnen, ohne neu zu laden.
+  // routeStops muss mit in der Liste stehen, sonst zeichnet draw() mit dem
+  // alten Ref, wenn nur die Verbindung wechselt.
   useEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIds, activeStops, connection]);
+  }, [activeIds, activeStops, connection, routeStops]);
 
   return (
     <div className={cn("absolute inset-0", className)}>

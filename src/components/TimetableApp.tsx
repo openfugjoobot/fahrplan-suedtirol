@@ -12,6 +12,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
 import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
+import type { RouteStop } from "@/components/map/partitionStops";
 import type { MapStop } from "@/components/map/toMapStops";
 import { BusyBar } from "@/components/ui/BusyBar";
 import { useConnectionSearch } from "@/hooks/useConnections";
@@ -123,6 +124,16 @@ export function TimetableApp() {
   const base = search.data?.connections ?? [];
   const connections = extra.length ? appendUnique(base, extra) : base;
 
+  // Halte der offenen Verbindung (Start, Umstieg, Ziel) als Zuordnungspunkte
+  // für die Karte: dort werden sie hervorgehoben, der Rest gedämpft.
+  const routeStops = (connection: Connection | null): RouteStop[] => {
+    if (!connection) return [];
+    return connection.legs.flatMap((leg) => [
+      { id: null, coords: leg.departure?.coords ?? null },
+      { id: null, coords: leg.arrival?.coords ?? null },
+    ]);
+  };
+
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop?.coords) return null;
     const [lon, lat] = stop.coords.split(",").map(Number);
@@ -133,9 +144,10 @@ export function TimetableApp() {
   const activeStops = [form?.from, form?.to, form?.via]
     .map(toMapStop)
     .filter((stop): stop is MapStop => Boolean(stop));
-  const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
-
   const route = selected?.connection ?? connections[0] ?? null;
+  // Hervorgehoben wird die offene Verbindung: ihre Halte kommen über die
+  // Koordinaten an MapView (die Legs tragen keine Haltestellen-IDs).
+  const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
 
   return (
     <AppShell
@@ -145,6 +157,7 @@ export function TimetableApp() {
         <MapView
           activeStops={activeStops}
           activeIds={activeIds}
+          routeStops={routeStops(route)}
           connection={route}
           layer={layer}
           onSetStop={(kind, stop) => {
