@@ -11,41 +11,94 @@ export interface Bounds {
   maxLon: number;
 }
 
+const MIN_RADIUS_M = 1500;
+const MAX_RADIUS_M = 25_000;
+/** Sicherheitszuschlag auf die halbe Diagonale des Ausschnitts. */
+const RADIUS_MARGIN = 1.25;
+/** Der Vorlauf lädt 1,5× Bildschirm, damit ein Pan ohne neue Anfrage trifft. */
+export const PREFETCH_FACTOR = 1.5;
+
+function metersPerDegreeLat(): number {
+  return 111_320;
+}
+
 /**
- * Haltestellen für den sichtbaren Ausschnitt. EFA bekommt einen Mittelpunkt
- * und einen Radius; das Ergebnis wird auf den Kartenausschnitt beschnitten.
+ * EFA kennt nur Mittelpunkt + Radius. Der Radius muss die halbe Diagonale des
+ * Ausschnitts abdecken (nicht nur die Höhe), sonst fehlen die Ecken; winzige
+ * Ausschnitte bekommen einen Mindestradius, riesige einen Deckel, damit EFA
+ * überhaupt antwortet.
+ */
+export function radiusForBounds(bounds: Bounds): number {
+  const latMid = (bounds.minLat + bounds.maxLat) / 2;
+  const latM = Math.abs(bounds.maxLat - bounds.minLat) * metersPerDegreeLat();
+  const lonM =
+    Math.abs(bounds.maxLon - bounds.minLon) *
+    metersPerDegreeLat() *
+    Math.cos((latMid * Math.PI) / 180);
+  const halfDiagonal = Math.hypot(latM, lonM) / 2;
+  return Math.round(
+    Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, halfDiagonal * RADIUS_MARGIN)),
+  );
+}
+
+/** Ausschnitt um den Mittelpunkt vergrößern, begrenzt auf gültige Koordinaten. */
+export function padBounds(bounds: Bounds, factor: number): Bounds {
+  const latMid = (bounds.minLat + bounds.maxLat) / 2;
+  const lonMid = (bounds.minLon + bounds.maxLon) / 2;
+  const latHalf = ((bounds.maxLat - bounds.minLat) / 2) * factor;
+  const lonHalf = ((bounds.maxLon - bounds.minLon) / 2) * factor;
+  return {
+    minLat: Math.max(-90, latMid - latHalf),
+    maxLat: Math.min(90, latMid + latHalf),
+    minLon: Math.max(-180, lonMid - lonHalf),
+    maxLon: Math.min(180, lonMid + lonHalf),
+  };
+}
+
+/** Quadratischer Ausschnitt um einen Punkt — passend zum Radius-Request. */
+export function boundsAround(lat: number, lon: number, radiusM: number): Bounds {
+  const latHalf = radiusM / metersPerDegreeLat();
+  const lonHalf = latHalf / Math.cos((lat * Math.PI) / 180);
+  return {
+    minLat: lat - latHalf,
+    maxLat: lat + latHalf,
+    minLon: lon - lonHalf,
+    maxLon: lon + lonHalf,
+  };
+}
+
+/**
+ * Haltestellen für den sichtbaren Ausschnitt. Geladen wird mit Vorlauf: der
+ * Radius deckt 1,5× Bildschirm ab, damit beim Verschieben alles schon da ist.
  * Unter Zoom 12 wird nichts geladen.
  */
 export async function loadStopsInBounds(bounds: Bounds, zoom: number): Promise<MapStop[]> {
   if (zoom < 12) return [];
 
-  const lat = (bounds.minLat + bounds.maxLat) / 2;
-  const lon = (bounds.minLon + bounds.maxLon) / 2;
-  const latSpanM = (bounds.maxLat - bounds.minLat) * 111_320;
-  const lonSpanM = (bounds.maxLon - bounds.minLon) * 111_320 * Math.cos((lat * Math.PI) / 180);
-  // EFA arbeitet mit einem Umkreis: der muss das ganze Fenster abdecken,
-  // also halbe Höhe und halbe Breite einzeln prüfen, nicht die Diagonale.
-  const halfHeight = latSpanM / 2;
-  const halfWidth = lonSpanM / 2;
-  const radius = Math.min(10_000, Math.max(500, Math.round(Math.hypot(halfWidth, halfHeight) * 1.1)));
+  const padded = padBounds(bounds, PREFETCH_FACTOR);
+  const lat = (padded.minLat + padded.maxLat) / 2;
+  const lon = (padded.minLon + padded.maxLon) / 2;
+  const radius = radiusForBounds(padded);
 
-  const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), radius: String(radius) });
+  const params = new URLSearchParams({
+    lat: lat.toFixed(5),
+    lon: lon.toFixed(5),
+    radius: String(radius),
+  });
   const response = await fetch(`/api/map-pins?${params.toString()}`);
   if (!response.ok) throw new Error(`Haltestellen nicht verfügbar (${response.status})`);
   const body = (await response.json()) as { pins: MapPin[] };
 
-  // Kein zusätzlicher Ausschnittsfilter: EFA hat bereits nach Radius gefiltert,
-  // und ein zweiter, engerer Filter verschluckt Grenzfälle an den Rändern.
   return toMapStops(body.pins);
 }
 
 export function useMapStops(bounds: Bounds | null, zoom: number) {
   const rounded = bounds
     ? {
-        minLat: Number(bounds.minLat.toFixed(3)),
-        minLon: Number(bounds.minLon.toFixed(3)),
-        maxLat: Number(bounds.maxLat.toFixed(3)),
-        maxLon: Number(bounds.maxLon.toFixed(3)),
+        minLat: Number(bounds.minLat.toFixed(4)),
+        minLon: Number(bounds.minLon.toFixed(4)),
+        maxLat: Number(bounds.maxLat.toFixed(4)),
+        maxLon: Number(bounds.maxLon.toFixed(4)),
       }
     : null;
 

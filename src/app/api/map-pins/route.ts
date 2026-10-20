@@ -6,7 +6,7 @@ import { upstreamError, validationError } from "@/lib/http";
 const Query = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lon: z.coerce.number().min(-180).max(180),
-  radius: z.coerce.number().int().min(100).max(10000).default(2000),
+  radius: z.coerce.number().int().min(100).max(25000).default(2000),
 });
 
 export async function GET(request: NextRequest) {
