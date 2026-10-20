@@ -65,9 +65,11 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
 
   // Nie mehr als zwölf Treffer: die Liste bleibt unter der Suchkarte lesbar.
   // Haltestellen stehen als Gruppe oben, innerhalb der Gruppe sortiert quality.
+  // Favoriten erscheinen nur im leeren Feld — sucht man, sind es normale Treffer,
+  // die der EFA in der richtigen Reihenfolge (quality) einsortiert.
   const showFavorites = query.trim().length < 3;
   const groups: StopGroup[] = useMemo(
-    () => (showFavorites ? [{ kind: "stop", label: "Favoriten", items: favorites }] : groupStops(results.slice(0, 12))),
+    () => (showFavorites ? [{ kind: "stop", label: "Favoriten", items: favorites.slice(0, 6) }] : groupStops(results.slice(0, 12))),
     [showFavorites, results, favorites],
   );
   const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
