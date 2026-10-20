@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { Chip, ChipRow } from "./ChipRow";
+import { Icon } from "@/components/ui/Icon";
+import { motIcon, motKind } from "@/components/ui/mot";
 
 /**
  * Favoriten als Pills auf der Suchkarte — gleiche Zeile und Bedienung wie
@@ -40,6 +42,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
           <Chip
             key={stop.id}
             muted={false}
+            icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
             label={stop.name}
             title={stop.name}
             onPick={() => onPick(stop)}
