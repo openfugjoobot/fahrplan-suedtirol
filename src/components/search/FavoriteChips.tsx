@@ -30,26 +30,30 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
 
   if (favorites.length === 0) return null;
 
-  // Zugeklappt: alle Favoriten in EINER Zeile, horizontal scrollbar.
-  // Ab dem vierten steht am Zeilenende der „…"-Button, der alles aufklappt.
+  const pill = (stop: (typeof favorites)[number], key: string) => (
+    <Chip
+      key={key}
+      icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
+      label={stop.name}
+      title={stop.name}
+      onPick={() => onPick(stop)}
+      removeLabel={`${stop.name} aus Favoriten entfernen`}
+      onRemove={() => setFavorites(storage.toggleFavorite(stop))}
+    />
+  );
+
+  // Zugeklappt: genau die ersten drei Favoriten in natürlicher Breite
+  // nebeneinander; alles Weitere steckt hinter dem „…"-Button.
   if (!expanded) {
+    const visible = favorites.slice(0, 3);
     return (
       <div className="mt-3">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
-        <div className="flex items-center gap-1.5">
-          {/* Scrollbar erst beim Scrollen/Überfahren zeigen, nicht dauerhaft
-              (WebKit/Chrome über ::-webkit-scrollbar, Firefox über scrollbar-width). */}
-          <ul className="fav-scroll flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">
-            {favorites.map((stop) => (
-              <li key={stop.id} className="shrink-0">
-                <Chip
-                  icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
-                  label={stop.name}
-                  title={stop.name}
-                  onPick={() => onPick(stop)}
-                  removeLabel={`${stop.name} aus Favoriten entfernen`}
-                  onRemove={() => setFavorites(storage.toggleFavorite(stop))}
-                />
+        <div className="flex items-center gap-1.5 overflow-hidden">
+          <ul className="flex min-w-0 flex-1 gap-1.5">
+            {visible.map((stop) => (
+              <li key={stop.id} className="min-w-0 shrink">
+                {pill(stop, stop.id)}
               </li>
             ))}
           </ul>
@@ -69,25 +73,17 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     );
   }
 
-  // Aufgeklappt: dieselbe Zeile, nur ohne Deckel — bei Platzmangel weiterhin
-  // alles nebeneinander und horizontal scrollbar, nicht jede Pill in einer Zeile.
+  // Aufgeklappt: alles wie Fließtext hintereinander, umbrechend in mehrere Zeilen.
   return (
     <div className="mt-3">
       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
-      <ul className="fav-scroll flex gap-1.5 overflow-x-auto pb-0.5">
+      <div className="flex flex-wrap items-start gap-1.5">
         {favorites.map((stop) => (
-          <li key={stop.id} className="shrink-0">
-            <Chip
-              icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
-              label={stop.name}
-              title={stop.name}
-              onPick={() => onPick(stop)}
-              removeLabel={`${stop.name} aus Favoriten entfernen`}
-              onRemove={() => setFavorites(storage.toggleFavorite(stop))}
-            />
-          </li>
+          <div key={stop.id} className="min-w-0 max-w-full">
+            {pill(stop, stop.id)}
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
