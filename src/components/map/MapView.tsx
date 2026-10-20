@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import type { Connection } from "@/domain/connection";
-import { partitionStops } from "./partitionStops";
 import type { MapStop } from "./toMapStops";
-import type { RouteStop } from "./partitionStops";
 import { motColor, motKind } from "@/components/ui/mot";
 import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
@@ -59,16 +57,18 @@ function parseCoords(coords?: string | null): { lat: number; lon: number } | nul
 /**
  * Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens und zeigt das
  * Verkehrsmittel (Bus, Zug, Seilbahn, Fußweg). Hover hebt den Punkt an.
+ * Es gibt keine Dämpfung mehr: alle Haltestellen im Ausschnitt sind gleich
+ * sichtbar, unabhängig davon, ob eine Verbindung offen ist.
  */
-function dotIcon(L: typeof import("leaflet"), muted: boolean, hovered: boolean, mot?: string) {
+function dotIcon(L: typeof import("leaflet"), hovered: boolean, mot?: string) {
   // Klickziel mindestens 24 px (WCAG 2.2 target-size); der sichtbare Punkt bleibt klein.
-  const dot = muted && !hovered ? 7 : 11;
+  const dot = hovered ? 13 : 11;
   const box = 24;
-  const color = muted && !hovered ? token("--line") : motColor(motKind(mot)).includes("var(")
+  const color = motColor(motKind(mot)).includes("var(")
     ? token(motColor(motKind(mot)).slice(4, -1))
     : motColor(motKind(mot));
   return L.divIcon({
-    className: `stop-dot${muted && !hovered ? " stop-dot--muted" : ""} stop-dot--hit`,
+    className: "stop-dot stop-dot--hit",
     html: `<span style="background:${color};width:${dot}px;height:${dot}px"></span>`,
     iconSize: [box, box],
     iconAnchor: [box / 2, box / 2],
@@ -86,8 +86,6 @@ type LayerRef = LeafletLayer & { bringToBack?: () => void };
 interface MapViewProps {
   activeStops: MapStop[];
   activeIds?: Array<string | null | undefined>;
-  /** Halte der offenen Verbindung — werden hervorgehoben, der Rest gedämpft. */
-  routeStops?: RouteStop[];
   connection?: Connection | null;
   layer?: Layer;
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
@@ -107,7 +105,6 @@ interface PopoverState {
 export function MapView({
   activeStops,
   activeIds = [],
-  routeStops = [],
   connection = null,
   layer = "standard",
   onSetStop,
@@ -121,8 +118,7 @@ export function MapView({
   const routeRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
-  const routeStopsRef = useRef<RouteStop[]>([]);
-  const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop; muted: boolean }>());
+  const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop }>());
 
   const [popover, setPopover] = useState<PopoverState | null>(null);
   const [belowZoom, setBelowZoom] = useState(true);
@@ -131,8 +127,6 @@ export function MapView({
   // Aktuelle Werte für den asynchronen Ladepfad.
   const stateRef = useRef({ stops: [] as MapStop[], activeIds, activeStops, connection, hovered: null as string | null });
   stateRef.current = { stops: stateRef.current.stops, activeIds, activeStops, connection, hovered: stateRef.current.hovered };
-  // routeStops in einem Ref: draw() läuft asynchron nach dem Laden des Ausschnitts.
-  routeStopsRef.current = routeStops;
 
   /**
    * Baut alle Haltestellen-Marker einmal neu. Läuft beim Laden eines
@@ -147,42 +141,34 @@ export function MapView({
     cluster.clearLayers();
     markerIndex.current.clear();
 
-    const { stops, activeIds: ids, activeStops: actives } = stateRef.current;
-    // Verbindung offen: ihre Halte hervorgehoben, alles andere gedämpft.
-    const { active, normal, muted } = partitionStops(
-      stops,
-      ids,
-      Boolean(stateRef.current.connection),
-      routeStopsRef.current,
-    );
+    const { stops, activeStops: actives } = stateRef.current;
+    // Alle Haltestellen gleich behandelt — keine Zuordnung zur Verbindung mehr.
     const markers: Marker[] = [];
 
-    const makeMarker = (stop: MapStop, muted: boolean) => {
+    const makeMarker = (stop: MapStop) => {
       const marker: Marker = L.marker([stop.lat, stop.lon], {
-        icon: dotIcon(L, muted, false, stop.mot),
+        icon: dotIcon(L, false, stop.mot),
         title: stop.name,
         alt: stop.name,
         keyboard: true,
         riseOnHover: true,
       });
 
-      marker.on("mouseover", () => setHover(stop, marker, muted));
-      marker.on("focus", () => setHover(stop, marker, muted));
-      marker.on("mouseout", () => clearHover(marker, muted, stop));
-      marker.on("blur", () => clearHover(marker, muted, stop));
+      marker.on("mouseover", () => setHover(stop, marker));
+      marker.on("focus", () => setHover(stop, marker));
+      marker.on("mouseout", () => clearHover(marker, stop.mot));
+      marker.on("blur", () => clearHover(marker, stop.mot));
       // Klick: Leaflet reicht das DOM-Event mit; Container-Punkt daraus ableiten.
       marker.on("click", (event) => {
         const point = event.containerPoint ?? map.latLngToContainerPoint(event.latlng);
         setPopover({ stop, x: point.x, y: point.y });
       });
 
-      markerIndex.current.set(stop.id, { marker, stop, muted });
+      markerIndex.current.set(stop.id, { marker, stop });
       return marker;
     };
 
-    for (const stop of muted) markers.push(makeMarker(stop, true));
-    for (const stop of normal) markers.push(makeMarker(stop, false));
-    for (const stop of active) markers.push(makeMarker(stop, false));
+    for (const stop of stops) markers.push(makeMarker(stop));
 
     for (const stop of actives) {
       markers.push(
@@ -209,17 +195,17 @@ export function MapView({
   };
 
   /** Nur das eine Marker-Icon ersetzen — Hover kostet keinen Neuaufbau. */
-  const setHover = (stop: MapStop, marker: Marker, muted: boolean) => {
+  const setHover = (stop: MapStop, marker: Marker) => {
     if (stateRef.current.hovered === stop.id) return;
     stateRef.current.hovered = stop.id;
-    if (muted) marker.setIcon(dotIcon(LRef.current!, false, true, stop.mot));
+    marker.setIcon(dotIcon(LRef.current!, true, stop.mot));
     marker.setTooltipContent(stop.name);
     marker.openTooltip();
   };
 
-  const clearHover = (marker: Marker, muted: boolean, stop?: MapStop) => {
+  const clearHover = (marker: Marker, mot?: string) => {
     stateRef.current.hovered = null;
-    if (muted) marker.setIcon(dotIcon(LRef.current!, true, false, stop?.mot));
+    marker.setIcon(dotIcon(LRef.current!, false, mot));
     if (!labelsVisible()) marker.closeTooltip();
   };
 
@@ -235,9 +221,9 @@ export function MapView({
    */
   const applyLabels = () => {
     const visible = labelsVisible();
-    for (const { marker, stop, muted } of markerIndex.current.values()) {
+    for (const { marker, stop } of markerIndex.current.values()) {
       const hasTooltip = Boolean(marker.getTooltip());
-      if (visible && !muted && !hasTooltip) {
+      if (visible && !hasTooltip) {
         marker.bindTooltip(stop.name, {
           permanent: true,
           direction: "bottom",
@@ -443,7 +429,7 @@ export function MapView({
   useEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIds, activeStops, connection, routeStops]);
+  }, [activeIds, activeStops, connection]);
 
   return (
     <div className={cn("absolute inset-0", className)}>
