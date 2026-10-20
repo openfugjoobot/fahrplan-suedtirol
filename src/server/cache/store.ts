@@ -21,7 +21,9 @@ export class TtlCache {
     const path = options.path ?? process.env.CACHE_DB_PATH ?? "./data/cache.db";
     // the build step imports routes before the data directory exists
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.db = new Database(path);
+    // busy_timeout: mehrere Prozesse (Build und laufender Container) dürfen
+    // kurz aufeinander warten, statt mit SQLITE_BUSY abzubrechen.
+    this.db = new Database(path, { timeout: 5000 });
     this.db.pragma("journal_mode = WAL");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS cache_entries (

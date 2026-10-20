@@ -34,8 +34,15 @@ export function mapStops(payload: unknown): Stop[] {
       const coords = str(ref.coords);
       const quality = num(point.quality);
       const modes = str(point.modes);
-      // Straßen tragen im Namen schon den Ort; Adressen aus `street` + Hausnummer bauen.
-      const label = kind === "address" && street && building ? `${street} ${building}` : name;
+      // Straßen und Haltestellen tragen den Ort ("Neumarkt, …") schon im Namen;
+      // Adressen bauen ihr Label als "Ort, Straße Hausnummer".
+      const placeName = str(ref.place).trim() || str(point.mainLoc).trim();
+      const addressLabel = kind === "address" && street && building ? `${street} ${building}` : "";
+      const label = addressLabel
+        ? placeName && !addressLabel.startsWith(`${placeName},`)
+          ? `${placeName}, ${addressLabel}`
+          : addressLabel
+        : name;
       // Hausnummern teilen sich die Straßen-ID (ref.id) — eindeutig ist nur der
       // `stateless`-String. Für alles, was keine Haltestelle ist, ist er die ID.
       const stateless = str(point.stateless).trim();
@@ -43,7 +50,7 @@ export function mapStops(payload: unknown): Stop[] {
       return {
         id,
         name: label,
-        place: str(ref.place).trim() || str(point.mainLoc).trim() || undefined,
+        place: placeName || undefined,
         coords: coords || undefined,
         modes: modes || undefined,
         kind,

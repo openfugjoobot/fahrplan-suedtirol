@@ -162,6 +162,8 @@ export function MapView({
       marker.on("click", (event) => {
         const point = event.containerPoint ?? map.latLngToContainerPoint(event.latlng);
         setPopover({ stop, x: point.x, y: point.y });
+        // Klick zeigt das Label ebenfalls, damit der Name ohne Hover lesbar ist.
+        marker.openTooltip();
       });
 
       markerIndex.current.set(stop.id, { marker, stop });
@@ -182,7 +184,7 @@ export function MapView({
           title: stop.name,
           alt: stop.name,
           keyboard: true,
-        }).bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -10], className: "stop-label" }),
+        }).bindTooltip(stop.name, { direction: "top", offset: [0, -10], className: "stop-label" }),
       );
     }
 
@@ -206,33 +208,22 @@ export function MapView({
   const clearHover = (marker: Marker, mot?: string) => {
     stateRef.current.hovered = null;
     marker.setIcon(dotIcon(LRef.current!, false, mot));
-    if (!labelsVisible()) marker.closeTooltip();
+    marker.closeTooltip();
   };
 
-  const labelsVisible = () => {
-    const map = mapRef.current;
-    return Boolean(map && (map.getZoom() >= LABEL_ZOOM || stateRef.current.activeIds.some(Boolean)));
-  };
-
-  /** Labels nur an voll sichtbaren Haltestellen. */
   /**
-   * Labels folgen der Zoomstufe: über LABEL_ZOOM gebunden, darunter entfernt.
-   * Wird nach jedem Zoom und nach dem Aufbau der Ebene aufgerufen.
+   * Labels stehen nicht mehr dauerhaft an jeder Haltestelle: sie erscheinen
+   * nur bei Hover, Fokus (Tastatur) oder Klick. Der Tooltip wird einmalig
+   * gebunden, nicht permanent.
    */
   const applyLabels = () => {
-    const visible = labelsVisible();
     for (const { marker, stop } of markerIndex.current.values()) {
-      const hasTooltip = Boolean(marker.getTooltip());
-      if (visible && !hasTooltip) {
-        marker.bindTooltip(stop.name, {
-          permanent: true,
-          direction: "bottom",
-          offset: [0, 6],
-          className: "stop-label",
-        });
-      } else if (!visible && hasTooltip) {
-        marker.unbindTooltip();
-      }
+      if (marker.getTooltip()) continue;
+      marker.bindTooltip(stop.name, {
+        direction: "bottom",
+        offset: [0, 6],
+        className: "stop-label",
+      });
     }
   };
 

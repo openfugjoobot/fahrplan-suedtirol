@@ -268,16 +268,6 @@ export function TimetableApp() {
                 </div>
               )}
 
-              {/* Mobil: Weg zurück zur Trefferliste. */}
-              {selected && isMobile && (
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="fixed inset-x-3 top-[calc(var(--bar-height-mobile)+6px)] z-50 h-11 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] text-[14px] font-semibold text-[var(--brand)] shadow-[var(--shadow-sheet)]"
-                >
-                  Zurück zur Liste
-                </button>
-              )}
             </>
           )}
 
