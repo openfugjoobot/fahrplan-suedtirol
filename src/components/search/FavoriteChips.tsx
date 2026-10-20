@@ -34,7 +34,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     <div className="mt-3">
       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
       <ChipRow
-        limit={4}
+        limit={6}
         expanded={expanded}
         onExpand={() => setExpanded(true)}
         expandLabel={`alle ${favorites.length} Favoriten anzeigen`}

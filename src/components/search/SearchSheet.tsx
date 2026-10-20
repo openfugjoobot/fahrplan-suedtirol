@@ -251,7 +251,7 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
               <ChipRow
-                limit={4}
+                limit={6}
                 expanded={showAllHistory}
                 onExpand={() => setShowAllHistory(true)}
                 expandLabel={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
