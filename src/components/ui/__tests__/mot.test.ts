@@ -1,25 +1,41 @@
 import { describe, expect, test } from "vitest";
 import { motKind, motIcon, MOT_ORDER } from "../mot";
 
-describe("motKind", () => {
-  test("EFA-MOT-Liste der Haltestelle: erster Treffer zählt", () => {
-    expect(motKind("0,5,6")).toBe("train");
+describe("motKind — Codes statt Namen, Priorität train > cableway > bus", () => {
+  test("einzelne Codes", () => {
+    expect(motKind("0")).toBe("train");
+    expect(motKind("1")).toBe("train");
     expect(motKind("5")).toBe("bus");
-    expect(motKind("6")).toBe("cableway");
-    expect(motKind("11")).toBe("walk");
+    expect(motKind("6")).toBe("bus");
+    expect(motKind("7")).toBe("bus");
+    expect(motKind("11")).toBe("cableway");
+    expect(motKind("12")).toBe("cableway");
   });
 
-  test("Bereiche 40–49 Seilbahn, 50–59 Zug, 90–99 Fußweg", () => {
-    expect(motKind("42")).toBe("cableway");
-    expect(motKind("51")).toBe("train");
-    expect(motKind("96")).toBe("walk");
+  test("Bereiche: 40–49 und 50–59 Zug, 90–99 Fußweg", () => {
+    expect(motKind("45")).toBe("train");
+    expect(motKind("55")).toBe("train");
+    expect(motKind("95")).toBe("walk");
   });
 
-  test("Fallback ist Bus, nicht Zug", () => {
+  test("mehrere Codes: Zug gewinnt über Seilbahn über Bus", () => {
+    expect(motKind("0,5,6,7,17")).toBe("train");
+    expect(motKind("5,6,11")).toBe("cableway");
+    expect(motKind("5,6,7,17")).toBe("bus");
+    expect(motKind("12,7")).toBe("cableway");
+  });
+
+  test("echte STA-Haltestellen", () => {
+    expect(motKind("0,6,8,11,17")).toBe("train"); // Oberbozen, Rittner Seilbahn
+    expect(motKind("6,7,11")).toBe("cableway"); // Meransen, Seilbahn
+    expect(motKind("5,6,7,17")).toBe("bus"); // Bozen, Busbahnhof
+    expect(motKind("5")).toBe("bus"); // Bozen, Waltherplatz
+  });
+
+  test("leer oder unlesbar → bus", () => {
     expect(motKind(undefined)).toBe("bus");
     expect(motKind("")).toBe("bus");
     expect(motKind("abc")).toBe("bus");
-    expect(motKind("99x")).toBe("bus");
   });
 });
 

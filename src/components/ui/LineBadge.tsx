@@ -5,17 +5,11 @@ import { Icon } from "./Icon";
 import { motColor, motIcon, motKind, type MotKind } from "./mot";
 
 /**
- * Gattung einer Linie: der MOT-Code aus dem EFA-Antwort ist maßgeblich,
- * der Produktname dient nur als Rückfallebene.
+ * Gattung einer Linie — ausschließlich über den MOT-Code des EFA.
+ * Der Produktname ("Bus 131") ist irreführend und bleibt unberücksichtigt.
  */
-export function motOf(product: string, mot?: string): MotKind {
-  if (mot !== undefined && mot !== "") return motKind(mot);
-  const value = product.toLowerCase();
-  if (value.includes("seilbahn") || value.includes("funivia") || value.includes("cable")) return "cableway";
-  if (value.includes("fuß") || value.includes("fuss") || value.includes("walk")) return "walk";
-  if (value.includes("tram") || value.includes("straßenbahn")) return "train";
-  if (value.includes("zug") || value.includes("treno") || value.includes("train") || value.includes("regional")) return "train";
-  return "bus";
+export function motOf(_product: string, mot?: string): MotKind {
+  return motKind(mot);
 }
 
 export function LineBadge({
