@@ -21,6 +21,8 @@ export interface Leg {
   path?: string;
   /** EFA MOT list of this leg, e.g. "5" for bus. */
   mot?: string;
+  /** EFA mode.type: 99 ist ein Fußweg (mode.motType fehlt dort). */
+  modeType?: string;
 }
 
 export interface Connection {

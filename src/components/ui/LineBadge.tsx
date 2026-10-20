@@ -4,11 +4,16 @@
 import { Icon } from "./Icon";
 import { motColor, motIcon, motKind, type MotKind } from "./mot";
 
+/** EFA mode.type eines Fußwegs (motType fehlt dort). */
+export const WALK_MODE_TYPE = "99";
+
 /**
- * Gattung einer Linie — ausschließlich über den MOT-Code des EFA.
- * Der Produktname ("Bus 131") ist irreführend und bleibt unberücksichtigt.
+ * Gattung einer Linie — ausschließlich über EFA-Codes.
+ * Der Produktname ("Bus 131") ist irreführend und bleibt unberücksichtigt;
+ * nur der Fußweg wird über `mode.type = 99` erkannt.
  */
-export function motOf(_product: string, mot?: string): MotKind {
+export function motOf(_product: string, mot?: string, modeType?: string): MotKind {
+  if (modeType === WALK_MODE_TYPE) return "walk";
   return motKind(mot);
 }
 
@@ -16,15 +21,28 @@ export function LineBadge({
   line,
   product,
   mot,
+  modeType,
   icon = false,
+  durationMin,
 }: {
   line: string;
   product: string;
   mot?: string;
+  modeType?: string;
   /** Verkehrsmittel-Icon vor der Nummer. */
   icon?: boolean;
+  /** Minuten für den Fußweg, der keine Liniennummer hat. */
+  durationMin?: number;
 }) {
-  const kind = motOf(product, mot);
+  const kind = motOf(product, mot, modeType);
+  if (kind === "walk") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+        <Icon name="footprints" size={13} className="shrink-0" />
+        {typeof durationMin === "number" ? `${durationMin} min` : "Fußweg"}
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-1">
       {icon ? <Icon name={motIcon(kind)} size={15} className="shrink-0" /> : null}

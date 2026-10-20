@@ -28,7 +28,14 @@ function LegBadges({ legs }: { legs: Leg[] }) {
     <span className="flex flex-wrap items-center gap-1.5">
       {shown.map((leg, legIndex) => (
         <span key={`${leg.line}-${legIndex}`} data-testid="leg-badge">
-          <LineBadge line={leg.line} product={leg.product} mot={leg.mot} icon />
+          <LineBadge
+            line={leg.line}
+            product={leg.product}
+            mot={leg.mot}
+            modeType={leg.modeType}
+            durationMin={leg.durationMin}
+            icon
+          />
         </span>
       ))}
       {hidden > 0 && (

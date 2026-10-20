@@ -45,6 +45,8 @@ function parseLeg(raw: unknown): Leg {
     intermediate,
     path: path || undefined,
     mot: mode.motType != null ? str(mode.motType) : undefined,
+    // Fußwege tragen kein motType; ihr mode.type ist 99.
+    modeType: mode.type != null ? str(mode.type) : undefined,
   };
 }
 
