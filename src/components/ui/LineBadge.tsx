@@ -23,6 +23,7 @@ export function LineBadge({
   mot,
   modeType,
   icon = false,
+  durationMin,
 }: {
   line: string;
   product: string;
@@ -30,17 +31,20 @@ export function LineBadge({
   modeType?: string;
   /** Verkehrsmittel-Icon vor der Nummer. */
   icon?: boolean;
+  /** Minuten für Fußwege, die keine Liniennummer haben. */
+  durationMin?: number;
 }) {
   const kind = motOf(product, mot, modeType);
   if (kind === "walk") {
     return (
-      // Nur das Icon: das Wort steht schon im Detail als „zu Fuß".
+      // Fußspuren plus Minuten in Kurzform ("5m") — kein Wort, das spart Platz.
       <span
-        aria-label="Fußweg"
-        title="Fußweg"
-        className="inline-grid place-items-center rounded-[var(--radius-badge)] border border-[var(--line)] p-1 text-[var(--ink-muted)]"
+        aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
+        title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
+        className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)] tabular"
       >
         <Icon name="footprints" size={13} className="shrink-0" />
+        {typeof durationMin === "number" ? `${durationMin}m` : null}
       </span>
     );
   }
