@@ -47,9 +47,19 @@ function StopNode({
         : "border-[var(--ink-muted)] bg-[var(--surface)]";
 
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3">
-      <div className="flex h-full justify-center">
-        <span className={`mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`} />
+    <div className="relative grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3">
+      {/* Knoten sitzt auf der Achse; die Linie läuft vor und hinter ihm weiter,
+          damit keine Lücke zwischen den Schritten entsteht. */}
+      <div className="relative flex justify-center self-stretch">
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-0 bottom-0 mx-auto w-[3px] bg-[var(--ink)]"
+          style={{ left: "50%", transform: "translateX(-50%)" }}
+        />
+        <span
+          className={`relative mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`}
+          style={{ zIndex: 1 }}
+        />
       </div>
       <div className="min-w-0 pb-1">
         <p className="break-words text-[15px] font-semibold text-[var(--ink)]">{name}</p>
@@ -92,8 +102,12 @@ function RideSegment({
 
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-      <div className="flex justify-center">
-        <span className="w-[3px] rounded-full" style={{ background: lineBackground }} />
+      <div className="relative flex justify-center">
+        <span
+          aria-hidden
+          className="absolute inset-y-0 w-[3px]"
+          style={{ background: lineBackground, left: "50%", transform: "translateX(-50%)" }}
+        />
       </div>
 
       <div className="mb-1">
@@ -138,8 +152,9 @@ function RideSegment({
                 key={`${name}-${index}`}
                 className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3"
               >
-                <div className="flex items-start justify-center py-1.5">
-                  <span className="size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]" />
+                <div className="relative flex items-start justify-center self-stretch py-1.5">
+                  <span aria-hidden className="absolute inset-y-0 w-[3px] bg-[var(--ink)]" style={{ left: "50%", transform: "translateX(-50%)" }} />
+                  <span className="relative size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
                 </div>
                 <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
               </li>
@@ -155,10 +170,9 @@ function RideSegment({
 function TransferGap({ waitMinutes }: { waitMinutes: number }) {
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-      <div className="flex flex-col items-center">
-        <span className="w-[3px] flex-1 bg-[var(--line)]" />
-        <span className="size-2 rounded-full border border-[var(--line)] bg-[var(--surface)]" />
-        <span className="w-[3px] flex-1 bg-[var(--line)]" />
+      <div className="relative flex flex-col items-center">
+        <span aria-hidden className="absolute inset-y-0 w-[3px] bg-[var(--line)]" style={{ left: "50%", transform: "translateX(-50%)" }} />
+        <span className="relative my-auto size-2 rounded-full border border-[var(--line)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
       </div>
       <div className="py-2">
         <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">

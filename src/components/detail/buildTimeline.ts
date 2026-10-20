@@ -21,26 +21,41 @@ function waitBetween(arrival: StopPoint | null, departure: StopPoint | null): nu
   return Math.max(0, delta);
 }
 
+/** Zwei Halte gelten als derselbe Ort, wenn Name und Zeit übereinstimmen. */
+function samePlace(a: StopPoint | null, b: StopPoint | null): boolean {
+  if (!a || !b) return false;
+  const time = (p: StopPoint) => p.realtime ?? p.planned ?? "";
+  return a.name.trim() === b.name.trim() && time(a) === time(b);
+}
+
 /**
  * Wandelt eine Verbindung in eine lineare Abfolge für das Etappen-Diagramm:
  * Halt, Fahrt, Halt — und zwischen zwei Etappen ein Umstieg mit Wartezeit.
+ *
+ * Ankunft und Abfahrt am selben Halt erscheinen nur einmal: kommt man zu Fuß
+ * an und fährt dort ab (oder umgekehrt), teilen sich beide Etappen einen Knoten.
  */
 export function buildTimeline(connection: Connection): TimelineStep[] {
   const steps: TimelineStep[] = [];
   const legs = connection.legs;
 
   legs.forEach((leg, index) => {
-    const isFirst = index === 0;
     const isLast = index === legs.length - 1;
+    const next = legs[index + 1];
 
-    steps.push({
-      kind: "stop",
-      stop: leg.departure,
-      name: leg.departure?.name ?? "–",
-      time: leg.departure?.realtime ?? leg.departure?.planned ?? null,
-      planned: leg.departure?.planned ?? null,
-      role: isFirst ? "start" : "interchange",
-    });
+    // Steht hier schon der Ankunftshalt der vorigen Etappe, keinen zweiten Knoten setzen.
+    const previous = steps[steps.length - 1];
+    const rejoinsPrevious = previous?.kind === "stop" && samePlace(previous.stop, leg.departure);
+    if (!rejoinsPrevious) {
+      steps.push({
+        kind: "stop",
+        stop: leg.departure,
+        name: leg.departure?.name ?? "–",
+        time: leg.departure?.realtime ?? leg.departure?.planned ?? null,
+        planned: leg.departure?.planned ?? null,
+        role: index === 0 ? "start" : "interchange",
+      });
+    }
 
     steps.push({
       kind: "ride",
@@ -48,16 +63,18 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
       walking: isWalking(leg),
     });
 
-    steps.push({
-      kind: "stop",
-      stop: leg.arrival,
-      name: leg.arrival?.name ?? "–",
-      time: leg.arrival?.realtime ?? leg.arrival?.planned ?? null,
-      planned: leg.arrival?.planned ?? null,
-      role: isLast ? "end" : "interchange",
-    });
+    const rejoinNext = Boolean(next && samePlace(leg.arrival, next.departure));
+    if (!rejoinNext) {
+      steps.push({
+        kind: "stop",
+        stop: leg.arrival,
+        name: leg.arrival?.name ?? "–",
+        time: leg.arrival?.realtime ?? leg.arrival?.planned ?? null,
+        planned: leg.arrival?.planned ?? null,
+        role: isLast ? "end" : "interchange",
+      });
+    }
 
-    const next = legs[index + 1];
     // Vom Fußweg direkt in den Bus/Zug ist kein Umstieg — man geht zum Halt.
     // Umstiegsschritte gehören nur zwischen zwei Fahrten.
     if (next && !isWalking(leg) && !isWalking(next)) {
@@ -67,6 +84,12 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
       });
     }
   });
+
+  // Der letzte Halt ist das Ziel, auch wenn er zuvor schon einmal stand.
+  const lastStop = [...steps].reverse().find((step) => step.kind === "stop");
+  if (lastStop && lastStop.kind === "stop") lastStop.role = "end";
+  const firstStop = steps.find((step) => step.kind === "stop");
+  if (firstStop && firstStop.kind === "stop") firstStop.role = "start";
 
   return steps;
 }
