@@ -28,8 +28,8 @@ export function Sheet({
       aria-label={ariaLabel}
       className={cn(
         "flex max-h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-        // Mobil: Sheet von unten, volle Breite, runde Oberkanten
-        "h-full rounded-t-[var(--radius-sheet)]",
+        // Mobil: innen randlos, der DragSheet-Rahmen liefert die runden Kanten
+        "h-full rounded-none",
         // Desktop: eigenständige Karte mit vollem Radius und fester Breite
         "md:h-auto md:max-h-[var(--sheet-max-desktop)] md:w-[420px] md:rounded-[var(--radius-sheet)]",
         className,

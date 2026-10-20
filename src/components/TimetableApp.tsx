@@ -14,6 +14,7 @@ import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { BusyBar } from "@/components/ui/BusyBar";
+import { DragSheet } from "@/components/ui/DragSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
@@ -214,13 +215,11 @@ export function TimetableApp() {
               )}
 
               {showResult && search.data && (
-                <div
+                <DragSheet
                   className={cn(
-                    "z-30 flex gap-3 p-0",
-                    // Mobil: gleiche Fläche wie die Details, von unten bis unter die Topbar.
-                    "absolute inset-x-0 bottom-0 h-[var(--sheet-max-mobile)] overflow-hidden",
-                    // Desktop: fließt in der Spalte unter der Karte, Höhe bleibt im Fenster.
-                    "md:static md:h-auto md:max-h-min md:p-0",
+                    "z-30 gap-3 p-0 md:max-h-min md:p-0",
+                    // Desktop: fließt in der Spalte unter der Karte.
+                    "md:relative md:!h-auto",
                     selected && isMobile && "hidden",
                   )}
                 >
@@ -253,14 +252,14 @@ export function TimetableApp() {
                       </div>
                     )}
                   </div>
-                </div>
+                </DragSheet>
               )}
               </div>
 
               {selected && isMobile && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
-                <div className="fixed inset-x-0 bottom-0 z-40 flex h-[var(--sheet-max-mobile)] flex-col overflow-hidden">
+                <DragSheet>
                   <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}
@@ -270,7 +269,7 @@ export function TimetableApp() {
                               : undefined
                           }
                         />
-                </div>
+                </DragSheet>
               )}
 
             </>

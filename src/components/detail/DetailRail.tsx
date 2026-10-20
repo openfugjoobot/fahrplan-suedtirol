@@ -204,7 +204,11 @@ export function DetailRail({
   const timeline = buildTimeline(connection);
 
   return (
-    <Sheet role="dialog" ariaLabel="Verbindungsdetails" className="pointer-events-auto">
+    <Sheet
+      role="dialog"
+      ariaLabel="Verbindungsdetails"
+      className="pointer-events-auto rounded-none md:rounded-[var(--radius-sheet)]"
+    >
       <SheetHeader className="px-4 py-3">
         <div>
           <p className="text-[20px] font-bold tabular text-[var(--ink)]">
