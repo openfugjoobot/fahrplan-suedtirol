@@ -55,11 +55,7 @@ export function ConnectionList({
             <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
           </p>
           <p className="text-[12px] text-[var(--ink-muted)]">
-            {connections.length === 0
-              ? "keine Verbindungen"
-              : connections.length === 1
-                ? "1 Verbindung"
-                : `max. ${Math.min(5, connections.length)} von ${connections.length} Verbindungen`}
+            {connections.length === 1 ? "1 Verbindung" : `${connections.length} Verbindungen`}
           </p>
         </div>
         <button
@@ -105,7 +101,7 @@ export function ConnectionList({
 
         {!isLoading &&
           !error &&
-          connections.slice(0, 5).map((connection, index) => (
+          connections.slice(0, 4).map((connection, index) => (
             <ConnectionRow
               key={`${connection.depart}-${connection.arrive}-${index}`}
               connection={connection}

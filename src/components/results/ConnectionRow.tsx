@@ -1,6 +1,7 @@
 "use client";
 
-import type { Connection } from "@/domain/connection";
+import { useState } from "react";
+import type { Connection, Leg } from "@/domain/connection";
 import { DelayBadge, LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
 
@@ -9,6 +10,45 @@ import { cn } from "@/lib/cn";
 function durationLabel(connection: Connection): string {
   const minutes = connection.duration.replace(/^00:/, "").replace(/^0/, "");
   return `${minutes} min`;
+}
+
+/** So viele Etappen stehen in der Zeile; der Rest steckt hinter `…`. */
+const LEGS_VISIBLE = 3;
+
+/**
+ * Etappen-Badges wie die Favoriten-Pills: zugeklappt die ersten drei in einer
+ * Zeile, danach `…`. Ein Klick klappt alle auf, sie fließen dann zweizeilig um.
+ */
+function LegBadges({ legs }: { legs: Leg[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? legs : legs.slice(0, LEGS_VISIBLE);
+  const hidden = legs.length - shown.length;
+
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {shown.map((leg, legIndex) => (
+        <span key={`${leg.line}-${legIndex}`} data-testid="leg-badge">
+          <LineBadge line={leg.line} product={leg.product} mot={leg.mot} icon />
+        </span>
+      ))}
+      {hidden > 0 && (
+        <button
+          type="button"
+          aria-label={`${hidden} weitere Etappen anzeigen`}
+          aria-expanded={false}
+          data-testid="legs-expand"
+          onClick={(event) => {
+            // Der Klick gehört den Badges, nicht der Zeile (Detailansicht).
+            event.stopPropagation();
+            setExpanded(true);
+          }}
+          className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+        >
+          …
+        </button>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -53,16 +93,7 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-1.5">
-          {connection.legs.slice(0, 3).map((leg, legIndex) => (
-            <LineBadge key={`${leg.line}-${legIndex}`} line={leg.line} product={leg.product} mot={leg.mot} icon />
-          ))}
-          {connection.legs.length > 3 && (
-            <span className="text-[12px] text-[var(--ink-muted)]" aria-label={`${connection.legs.length - 3} weitere Etappen`}>
-              +{connection.legs.length - 3}
-            </span>
-          )}
-        </span>
+        <LegBadges legs={connection.legs} />
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
