@@ -89,6 +89,8 @@ interface MapViewProps {
   connection?: Connection | null;
   layer?: Layer;
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
+  /** Klick/Tipp auf die freie Karte (nicht auf einen Marker). */
+  onMapClick?: () => void;
   className?: string;
 }
 
@@ -105,12 +107,15 @@ interface PopoverState {
 export function MapView({
   activeStops,
   activeIds = [],
+  onMapClick,
   connection = null,
   layer = "standard",
   onSetStop,
   className,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onMapClickRef = useRef(onMapClick);
+  onMapClickRef.current = onMapClick;
   const mapRef = useRef<LeafletMap | null>(null);
   const LRef = useRef<typeof import("leaflet") | null>(null);
   const tileRef = useRef<LayerRef | null>(null);
@@ -160,6 +165,8 @@ export function MapView({
       marker.on("blur", () => clearHover(marker, stop.mot));
       // Klick: Leaflet reicht das DOM-Event mit; Container-Punkt daraus ableiten.
       marker.on("click", (event) => {
+        // Marker-Klick ist kein Karten-Klick: Suchmaske nicht einklappen.
+        if (event.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
         const point = event.containerPoint ?? map.latLngToContainerPoint(event.latlng);
         setPopover({ stop, x: point.x, y: point.y });
         // Klick zeigt das Label ebenfalls, damit der Name ohne Hover lesbar ist.
@@ -307,6 +314,9 @@ export function MapView({
         },
       }).addTo(map);
       mapRef.current = map;
+      // Tipp auf die freie Karte. Callback über Ref lesen, damit die einmal
+      // registrierte Handler-Funktion nicht am alten Closure hängt.
+      map.on("click", () => onMapClickRef.current?.());
       map.on("moveend", refresh);
       map.on("zoomend", () => {
         applyLabels();

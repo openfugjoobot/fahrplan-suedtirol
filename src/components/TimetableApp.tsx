@@ -36,6 +36,8 @@ export function TimetableApp() {
   const [form, setForm] = useState<SearchFormValue | null>(EMPTY);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
+  // Mobil: Suchmaske auf eine Zeile reduziert, sobald man auf die Karte tippt.
+  const [searchCompact, setSearchCompact] = useState(false);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   // showResult in die Messung einbeziehen: das Zeit-Panel der Maske öffnet
   // sich erst mit der Suche, deshalb ist die Karte vorher kleiner.
@@ -148,6 +150,9 @@ export function TimetableApp() {
           activeIds={activeIds}
           connection={route}
           layer={layer}
+          onMapClick={() => {
+            if (isMobile) setSearchCompact(true);
+          }}
           onSetStop={(kind, stop) => {
             const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
             const now = new Date();
@@ -203,7 +208,12 @@ export function TimetableApp() {
               */}
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
                 <div className={cn(showResult && search.data && isMobile && "hidden")}>
-                  <SearchSheet onChange={setForm} onSubmit={runSearch} />
+                  <SearchSheet
+                  onChange={setForm}
+                  onSubmit={runSearch}
+                  compact={isMobile && searchCompact}
+                  onExpand={() => setSearchCompact(false)}
+                />
                 </div>
 
               {search.isPending && <BusyBar />}

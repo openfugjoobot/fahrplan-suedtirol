@@ -10,6 +10,7 @@ import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
+import { cn } from "@/lib/cn";
 
 export interface SearchFormValue {
   from: Stop | null;
@@ -41,13 +42,17 @@ interface SearchSheetProps {
   initial?: Partial<SearchFormValue>;
   onChange: (value: SearchFormValue) => void;
   onSubmit: (value: SearchFormValue) => void;
+  /** Mobile: Maske auf eine Zeile reduziert (Kartenklick). */
+  compact?: boolean;
+  /** Mobile: reduzierter Zustand verlassen (Tipp auf die Zeile). */
+  onExpand?: () => void;
 }
 
 /**
  * Suchkarte oben links. Ein einziger Auslöser: der Button.
  * Start/Ziel müssen gesetzt sein, sonst ist der Button gesperrt.
  */
-export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
+export function SearchSheet({ initial, onChange, onSubmit, compact = false, onExpand }: SearchSheetProps) {
   const [from, setFrom] = useState<Stop | null>(initial?.from ?? null);
   const [to, setTo] = useState<Stop | null>(initial?.to ?? null);
   // Bewusst leer starten: Server und Client rendern identisch, die Uhrzeit
@@ -118,7 +123,28 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
+      {/*
+        Mobil + Kartenklick: nur eine Zeile „Start → Ziel" mit Lupe. Antippen
+        holt die volle Maske zurück. Desktop bleibt unverändert.
+      */}
+      {compact && (
+        <div className="absolute inset-x-0 top-0 z-20 p-2 md:hidden">
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label="Suche bearbeiten"
+            className="flex w-full items-center gap-2 rounded-[var(--radius-sheet)] bg-[var(--surface)] px-3 py-2 text-left shadow-[var(--shadow-sheet)]"
+          >
+            <Icon name="search" size={18} className="shrink-0 text-[var(--brand)]" />
+            <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ink)]">
+              {from?.name ?? "Wo bist du?"}
+              <span className="text-[var(--ink-muted)]"> → {to?.name ?? "Wohin?"}</span>
+            </span>
+          </button>
+        </div>
+      )}
+
+      <div className={cn("absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0", compact && "hidden md:static md:flex")}>
         <form
           aria-label="Verbindungssuche"
           onSubmit={(event) => {
