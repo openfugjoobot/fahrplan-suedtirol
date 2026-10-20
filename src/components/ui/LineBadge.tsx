@@ -44,7 +44,7 @@ export function LineBadge({
         className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)] tabular"
       >
         <Icon name="footprints" size={13} className="shrink-0" />
-        {typeof durationMin === "number" ? `${durationMin}m` : null}
+        {typeof durationMin === "number" ? `${durationMin}′` : null}
       </span>
     );
   }

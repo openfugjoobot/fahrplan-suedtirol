@@ -1,0 +1,62 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Gemeinsame Fläche für Ergebnisliste und Verbindungsdetails.
+ *
+ * Desktop: Karte mit gerundeten Ecken und fester Breite, Höhe im Fenster.
+ * Mobil: Bottom-Sheet mit runden Oberkanten, das die verfügbare Höhe füllt.
+ * Beide Ansichten nutzen dadurch dieselbe Hülle — nur der Inhalt unterscheidet
+ * sich. Die Positionierung übernimmt weiterhin der Aufrufer in TimetableApp.
+ */
+export function Sheet({
+  children,
+  className,
+  ariaLabel,
+  role,
+}: {
+  children: ReactNode;
+  className?: string;
+  ariaLabel?: string;
+  role?: "dialog";
+}) {
+  return (
+    <section
+      role={role}
+      aria-label={ariaLabel}
+      className={cn(
+        "flex max-h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+        // Mobil: Sheet von unten, volle Breite, runde Oberkanten
+        "h-full rounded-t-[var(--radius-sheet)]",
+        // Desktop: eigenständige Karte mit vollem Radius und fester Breite
+        "md:h-auto md:max-h-[calc(100dvh-9rem)] md:w-[420px] md:rounded-[var(--radius-sheet)]",
+        className,
+      )}
+    >
+      {children}
+    </section>
+  );
+}
+
+/** Kopfzeile eines Sheets: Titelblock links, Aktionen rechts. */
+export function SheetHeader({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex items-start justify-between gap-2 border-b border-[var(--line)] px-3 py-2.5", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Scrollbarer Inhaltsbereich — eine Regel für beide Sheets. */
+export function SheetBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}>{children}</div>
+  );
+}
+
+/** Fußzeile mit Aktionen (Paging). */
+export function SheetFooter({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("border-t border-[var(--line)] p-2", className)}>{children}</div>;
+}

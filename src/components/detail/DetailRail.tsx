@@ -7,6 +7,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 
 function durationMin(connection: Connection): string {
   return connection.duration.replace(/^00:/, "").replace(/^0/, "");
@@ -198,12 +199,8 @@ export function DetailRail({
   const timeline = buildTimeline(connection);
 
   return (
-    <section
-      role="dialog"
-      aria-label="Verbindungsdetails"
-      className="pointer-events-auto flex h-full max-h-full w-full min-h-0 flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] p-4 pb-6 shadow-[var(--shadow-sheet)] md:h-auto md:max-h-[calc(100dvh-7rem)] md:rounded-[var(--radius-sheet)] md:w-[420px]"
-    >
-      <div className="mb-2 flex items-start justify-between gap-2">
+    <Sheet role="dialog" ariaLabel="Verbindungsdetails" className="pointer-events-auto">
+      <SheetHeader className="px-4 py-3">
         <div>
           <p className="text-[20px] font-bold tabular text-[var(--ink)]">
             {connection.depart} – {connection.arrive}
@@ -228,9 +225,9 @@ export function DetailRail({
             <Icon name="x" size={18} />
           </button>
         </div>
-      </div>
+      </SheetHeader>
 
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <SheetBody className="px-4 pb-6 pt-2">
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
             return (
@@ -261,8 +258,7 @@ export function DetailRail({
           }
           return <TransferGap key={`transfer-${index}`} waitMinutes={step.waitMinutes} />;
         })}
-      </div>
-
-    </section>
+      </SheetBody>
+    </Sheet>
   );
 }

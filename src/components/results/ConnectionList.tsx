@@ -4,6 +4,7 @@ import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
+import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 
 interface ConnectionListProps {
@@ -41,14 +42,8 @@ export function ConnectionList({
   onRetry,
 }: ConnectionListProps) {
   return (
-    <div
-      className={cn(
-        "flex max-h-[70dvh] flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-        fullWidth ? "w-full" : "md:w-[330px]",
-        "md:max-h-[calc(100dvh-9rem)]",
-      )}
-    >
-      <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2.5">
+    <Sheet className="max-h-[70dvh] md:max-h-[calc(100dvh-9rem)]">
+      <SheetHeader>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
             <span className="block truncate">{origin ?? "–"}</span>
@@ -76,9 +71,9 @@ export function ConnectionList({
         >
           <Icon name="x" size={18} />
         </button>
-      </div>
+      </SheetHeader>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain p-1.5">
+      <SheetBody className="p-1.5">
         {isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
 
         {!isLoading && error && (
@@ -110,9 +105,9 @@ export function ConnectionList({
               onSelect={() => onSelect(connection, index)}
             />
           ))}
-      </div>
+      </SheetBody>
 
-      <div className="flex gap-2 border-t border-[var(--line)] p-2">
+      <SheetFooter>
         <button
           type="button"
           disabled={paging}
@@ -131,7 +126,7 @@ export function ConnectionList({
           Später
           <Icon name="arrow-right" size={15} />
         </button>
-      </div>
-    </div>
+      </SheetFooter>
+    </Sheet>
   );
 }
