@@ -30,10 +30,11 @@ export function motColor(kind: MotKind): string {
 }
 
 /**
- * EFA-"Symbol"-Codes (motType in Linien/Abfahrten, modes an Haltestellen):
- * 8 Seil-/Zahnradbahn, 11 Zahnradbahn, 12 Seilbahn, 0/1/2/6 Zug, 3/5/7 Bus.
- * `6` steht bei der STA auch auf Regionalbussen — es ist trotzdem kein
- * Seilbahn-Code und darf `8` nie überstimmen.
+ * Eine Haltestelle listet alle Codes, die dort halten. Ausgewertet wird nur
+ * der Code, nie der Name; bei mehreren gewinnt Zug über Seilbahn über Bus.
+ *
+ * Symbol-Codes: 0/1/2/6 Zug, 3/5/7 Bus, 8 Seil-/Zahnradbahn, 11 Zahnradbahn,
+ * 12 Seilbahn, 9x Fußweg.
  */
 const CABLE_CODES = new Set([8, 11, 12]);
 const TRAIN_CODES = new Set([0, 1, 2, 6]);
@@ -49,17 +50,15 @@ function parseCodes(modes: string | undefined): number[] {
 }
 
 /**
- * Verkehrsmittel ausschließlich aus den Codes, nie aus dem Namen.
- * Reihenfolge: Seilbahn (`8`/`11`/`12`) > Zug (`0`/`1`/`2`/`6`) > Bus.
- * Eine Haltestelle mit Seilbahn-Code zeigt also Seilbahn, auch wenn dort
- * zusätzlich Busse oder Züge halten; Fußweg zählt nur ohne alles andere.
+ * Zug (`0`/`1`/`2`/`6`) schlägt Seilbahn (`8`/`11`/`12`) schlägt Bus.
+ * Fußweg zählt nur, wenn kein anderes Verkehrsmittel dabei ist.
  */
 export function motKind(modes: string | undefined): MotKind {
   const codes = parseCodes(modes);
   if (codes.length === 0) return "bus";
 
-  if (codes.some((code) => CABLE_CODES.has(code))) return "cableway";
   if (codes.some((code) => TRAIN_CODES.has(code) || (code >= 50 && code <= 59))) return "train";
+  if (codes.some((code) => CABLE_CODES.has(code))) return "cableway";
   if (codes.some((code) => code >= 90 && code <= 99)) return "walk";
   return "bus";
 }
