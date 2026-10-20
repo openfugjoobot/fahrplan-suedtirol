@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
-import { Icon } from "@/components/ui/Icon";
-import { motIcon, motKind } from "@/components/ui/mot";
 import { Chip, ChipRow } from "./ChipRow";
 
 /**
@@ -42,7 +40,6 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
           <Chip
             key={stop.id}
             muted={false}
-            icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
             label={stop.name}
             title={stop.name}
             onPick={() => onPick(stop)}
