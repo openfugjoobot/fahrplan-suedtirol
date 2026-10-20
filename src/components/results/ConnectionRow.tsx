@@ -16,44 +16,61 @@ function durationLabel(connection: Connection): string {
 const LEGS_VISIBLE = 3;
 
 /**
- * Etappen-Badges wie die Favoriten-Pills: zugeklappt die ersten drei in einer
- * Zeile, danach `…`. Ein Klick klappt alle auf, sie fließen dann zweizeilig um.
+ * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
+ * zugeklappt drei Badges in einer Zeile (horizontal scrollbar), der `…`-Button
+ * ist das letzte Glied der Kette; ein Klick klappt alle Badges umbrechend auf.
  */
 function LegBadges({ legs }: { legs: Leg[] }) {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? legs : legs.slice(0, LEGS_VISIBLE);
-  const hidden = legs.length - shown.length;
+  const badge = (leg: Leg, key: string) => (
+    <LineBadge
+      key={key}
+      line={leg.line}
+      product={leg.product}
+      mot={leg.mot}
+      modeType={leg.modeType}
+      durationMin={leg.durationMin}
+      icon
+    />
+  );
+
+  if (expanded) {
+    return (
+      <span className="flex flex-wrap items-center gap-1.5">
+        {legs.map((leg, index) => (
+          <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
+            {badge(leg, `${leg.line}-${index}`)}
+          </span>
+        ))}
+      </span>
+    );
+  }
 
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      {shown.map((leg, legIndex) => (
-        <span key={`${leg.line}-${legIndex}`} data-testid="leg-badge">
-          <LineBadge
-            line={leg.line}
-            product={leg.product}
-            mot={leg.mot}
-            modeType={leg.modeType}
-            durationMin={leg.durationMin}
-            icon
-          />
-        </span>
-      ))}
-      {hidden > 0 && (
-        <button
-          type="button"
-          aria-label={`${hidden} weitere Etappen anzeigen`}
-          aria-expanded={false}
-          data-testid="legs-expand"
-          onClick={(event) => {
-            // Der Klick gehört den Badges, nicht der Zeile (Detailansicht).
-            event.stopPropagation();
-            setExpanded(true);
-          }}
-          className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-        >
-          …
-        </button>
-      )}
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5" data-testid="leg-chain">
+        {legs.slice(0, 3).map((leg, index) => (
+          <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
+            {badge(leg, `${leg.line}-${index}`)}
+          </span>
+        ))}
+        {legs.length > 3 && (
+          <button
+            type="button"
+            aria-label={`alle ${legs.length} Etappen anzeigen`}
+            aria-expanded={false}
+            data-testid="legs-expand"
+            onClick={(event) => {
+              // Der Klick gehört den Badges, nicht der Zeile (Detailansicht).
+              event.stopPropagation();
+              setExpanded(true);
+            }}
+            className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+          >
+            …
+          </button>
+        )}
+      </span>
     </span>
   );
 }
