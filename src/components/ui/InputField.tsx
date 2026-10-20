@@ -29,7 +29,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         ref={ref}
         value={value}
         aria-invalid={invalid || undefined}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[var(--color-text-strong)] outline-none placeholder:text-[var(--color-text)]"
+        className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-[15px] text-[var(--color-text-strong)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--color-text)]"
         {...rest}
       />
       {value ? (

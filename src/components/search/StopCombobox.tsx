@@ -112,9 +112,12 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
         spellCheck={false}
         leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         onClear={() => {
+          // X leert das Feld und schließt die Liste; ein Klick ins Feld
+          // öffnet sie wieder.
           setQuery("");
           onChange(null);
-          setOpen(true);
+          setOpen(false);
+          setActive(-1);
         }}
         onChange={(event) => {
           setQuery(event.target.value);

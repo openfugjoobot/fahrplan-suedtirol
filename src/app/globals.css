@@ -51,9 +51,18 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Fokusrahmen nur für Tastaturnavigation an echten Bedienelementen.
+   Textfelder zeigen ihren Fokus über die Feldfläche (focus-within) — der
+   zusätzliche blaue Kasten ums innere <input> wird nicht mehr gezeichnet. */
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
