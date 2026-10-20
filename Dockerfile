@@ -9,10 +9,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Next führt beim Build die Route-Module aus. Die App-Datenbank gehört dem
-# laufenden Container (eigenes Volume) und darf hier nicht angefasst werden.
-ENV CACHE_DB_PATH=/tmp/build-cache.db
-RUN npm run build
+# Next führt beim Build die Route-Module aus. Das Skript gibt der DB einen
+# eigenen Pfad unter /tmp, sonst kollidiert der Build mit dem laufenden
+# Container, der seine Datenbank im Volume hält ("database is locked").
+RUN npm run build:ci
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:ci": "CACHE_DB_PATH=/tmp/build-cache.db next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

@@ -52,9 +52,9 @@ export function Chip({
 }
 
 /**
- * Pills fließen in einer Zeile und brechen bei Bedarf in eine zweite um —
- * keine Spaltenraster, jedes Element so breit wie sein Inhalt. Der Mehr-Button
- * (`…`) steht am Ende der letzten Zeile; ein Klick klappt alle auf.
+ * Pills fließen zeilenweise und brechen bei Bedarf um — jede so breit wie ihr
+ * Inhalt. Ab `limit + 1` Einträgen ersetzt der `…`-Button den letzten Pill der
+ * sichtbaren Zeilen; ein Klick klappt alle auf.
  */
 export function ChipRow({
   items,
@@ -69,31 +69,25 @@ export function ChipRow({
   onExpand: () => void;
   expandLabel: string;
 }) {
-  const collapsed = items.slice(0, limit);
-  const rest = items.length - collapsed.length;
-
+  const hasMore = !expanded && items.length > limit;
+  // Eine Pill weniger, damit der `…`-Button in derselben Zeile Platz hat.
+  const collapsed = items.slice(0, Math.max(0, limit - 1));
   const shown = expanded ? items : collapsed;
-  // Platz für den Punkt-Button am Zeilenende freihalten, damit er in der
-  // letzten Zeile rechts sitzt statt selbst eine neue Zeile zu beginnen.
-  const spacer = !expanded && rest > 0;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((item, index) => (
-        <span
-          key={index}
-          className={cn("min-w-0 max-w-full", spacer && index === shown.length - 1 && "mr-[38px]")}
-        >
+        <span key={index} className="min-w-0 max-w-full">
           {item}
         </span>
       ))}
-      {!expanded && rest > 0 && (
+      {hasMore && (
         <button
           type="button"
           aria-label={expandLabel}
           aria-expanded={false}
           onClick={onExpand}
-          className="-ml-[38px] inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+          className="inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
         >
           …
         </button>
