@@ -5,5 +5,6 @@ import { cache, TTL } from "../cache";
 export async function findStops(query: string): Promise<Stop[]> {
   const normalized = query.trim();
   if (normalized.length < 3) return [];
-  return cache.wrap(`stops:${normalized.toLowerCase()}`, TTL.stops, () => fetchStops(normalized));
+  // v2: odvSugMacro liefert mehr und anders sortierte Treffer — alter Cache passt nicht.
+  return cache.wrap(`stops:v2:${normalized.toLowerCase()}`, TTL.stops, () => fetchStops(normalized));
 }

@@ -7,7 +7,16 @@ import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
 import { storage } from "@/lib/storage";
 import { motIcon, motKind } from "@/components/ui/mot";
+import { groupStops, type StopGroup } from "./groupStops";
 import { cn } from "@/lib/cn";
+
+/** Icon je Trefferart: Haltestelle zeigt das Verkehrsmittel, Adressen Pin, Straßen Route, POIs Stern. */
+const STOP_KIND_ICON: Record<NonNullable<Stop["kind"]>, Parameters<typeof Icon>[0]["name"]> = {
+  stop: "map-pin",
+  address: "map-pin",
+  street: "route",
+  poi: "star",
+};
 
 interface StopComboboxProps {
   label: string;
@@ -54,9 +63,14 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
-  // Nie mehr als acht Treffer: die Liste bleibt unter der Suchkarte lesbar.
-  const options = useMemo(() => (query.trim().length >= 3 ? results.slice(0, 8) : favorites), [query, results, favorites]);
+  // Nie mehr als zwölf Treffer: die Liste bleibt unter der Suchkarte lesbar.
+  // Haltestellen stehen als Gruppe oben, innerhalb der Gruppe sortiert quality.
   const showFavorites = query.trim().length < 3;
+  const groups: StopGroup[] = useMemo(
+    () => (showFavorites ? [{ kind: "stop", label: "Favoriten", items: favorites }] : groupStops(results.slice(0, 12))),
+    [showFavorites, results, favorites],
+  );
+  const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   const pick = (stop: Stop) => {
     onChange(stop);
@@ -119,46 +133,65 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
         <ul
           id={listId}
           role="listbox"
-          aria-label="Haltestellen"
+          aria-label="Vorschläge"
           className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
         >
-          <li className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-            {showFavorites ? "Favoriten" : "Haltestellen"}
-          </li>
-          {options.map((stop, index) => (
-            <li key={stop.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}>
-              <button
-                type="button"
-                tabIndex={-1}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setActive(index)}
-                onClick={() => pick(stop)}
-                className={cn(
-                  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)]",
-                  index === active && "bg-[var(--brand-soft)]",
-                )}
-              >
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-strong)]">
-                  <Icon name={motIcon(motKind(stop.modes))} size={14} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
-                  {stop.place ? <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span> : null}
-                </span>
-                <span
-                  role="button"
-                  tabIndex={-1}
-                  aria-label="Zu Favoriten hinzufügen"
-                  className="grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setFavorites(storage.toggleFavorite(stop));
-                  }}
-                >
-                  <Icon name="star" size={16} />
-                </span>
-              </button>
+          {groups.map((group) => (
+            <li key={group.kind}>
+              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{group.label}</p>
+              <ul role="presentation">
+                {group.items.map((stop) => {
+                  const index = options.indexOf(stop);
+                  return (
+                    <li key={`${group.kind}-${stop.id}`} id={`${listId}-${index}`} role="option" aria-selected={index === active}>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActive(index)}
+                        onClick={() => pick(stop)}
+                        className={cn(
+                          "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)]",
+                          index === active && "bg-[var(--brand-soft)]",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "grid size-6 shrink-0 place-items-center rounded-full",
+                            stop.kind === "stop" || !stop.kind
+                              ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                              : "bg-[var(--canvas)] text-[var(--ink-muted)]",
+                          )}
+                        >
+                          <Icon
+                            name={stop.kind && stop.kind !== "stop" ? STOP_KIND_ICON[stop.kind] : motIcon(motKind(stop.modes))}
+                            size={14}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
+                          {stop.place ? <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span> : null}
+                        </span>
+                        {stop.kind === "stop" || !stop.kind ? (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            aria-label="Zu Favoriten hinzufügen"
+                            className="grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setFavorites(storage.toggleFavorite(stop));
+                            }}
+                          >
+                            <Icon name="star" size={16} />
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </li>
           ))}
           {!showFavorites && options.length === 0 && !isFetching && (
