@@ -3,6 +3,7 @@
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
 import { StatePanel } from "@/components/ui/StatePanel";
+import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 
 interface ConnectionListProps {
@@ -11,6 +12,7 @@ interface ConnectionListProps {
   connections: Connection[];
   selectedIndex: number | null;
   onSelect: (connection: Connection, index: number) => void;
+  /** Schließt die Ergebnisfläche (X in der Kopfzeile). */
   onNewSearch: () => void;
   onRefresh: () => void;
   onPage: (direction: "prev" | "next") => void;
@@ -29,6 +31,7 @@ export function ConnectionList({
   connections,
   selectedIndex,
   onSelect,
+  onNewSearch,
   onRefresh,
   onPage,
   paging,
@@ -58,9 +61,20 @@ export function ConnectionList({
         <button
           type="button"
           onClick={onRefresh}
-          className="h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[12px] text-[var(--ink-muted)]"
+          aria-label="Verbindungen aktualisieren"
+          title="Aktualisieren"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
         >
-          Aktualisieren
+          <Icon name="repeat" size={16} />
+        </button>
+        <button
+          type="button"
+          onClick={onNewSearch}
+          aria-label="Ergebnisse schließen"
+          title="Schließen"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+        >
+          <Icon name="x" size={18} />
         </button>
       </div>
 
@@ -103,17 +117,19 @@ export function ConnectionList({
           type="button"
           disabled={paging}
           onClick={() => onPage("prev")}
-          className="h-10 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
         >
+          <Icon name="arrow-left" size={15} />
           Früher
         </button>
         <button
           type="button"
           disabled={paging}
           onClick={() => onPage("next")}
-          className="h-10 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
         >
           Später
+          <Icon name="arrow-right" size={15} />
         </button>
       </div>
     </div>

@@ -19,7 +19,7 @@ const ICON_NAMES = [
   // Verkehrsmittel
   "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",
   // Verbindung & Detail
-  "arrow-right", "arrow-left-right", "arrow-up-right", "share-2", "timer", "repeat", "route",
+  "arrow-right", "arrow-left", "arrow-left-right", "arrow-up-right", "share-2", "timer", "repeat", "route",
   "circle", "circle-dot", "circle-check", "ban", "triangle-alert", "corner-down-right",
   // Abfahrten / Status
   "radio", "signal", "wifi-off", "circle-alert", "accessibility", "arrow-up", "arrow-down",
