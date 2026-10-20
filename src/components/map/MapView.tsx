@@ -428,14 +428,21 @@ export function MapView({
       map.invalidateSize();
       if (bottomInset && bottomInset > 0) {
         // Mobil mit offenem Sheet: sichtbar ist nur der obere Teil der Karte.
-        // Die Route zoomen und in diesem Bereich mittig platzieren.
-        map.fitBounds(bounds, { padding: [20, 20], animate: false });
+        // Die Route muss dort hineinpassen: Fit mit Padding, das den Sheet-
+        // Bereich ausgleicht (oben/unten), danach oben zentrieren.
+        const size = map.getSize();
+        const visibleHeight = Math.max(120, size.y - bottomInset);
+        const topPad = 24;
+        const bottomPad = Math.max(24, size.y - visibleHeight + 24);
+        map.fitBounds(bounds, {
+          paddingTopLeft: [24, topPad],
+          paddingBottomRight: [24, bottomPad],
+          animate: false,
+        });
         const fitted = map.getZoom();
         if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
-        const size = map.getSize();
-        const visibleHeight = Math.max(80, size.y - bottomInset);
-        // Verschiebung: den sichtbaren Bereich in der oberen Hälfte des Rests zentrieren.
-        const targetY = visibleHeight / 2;
+        // Endgültig: Zentrum der Route auf die Mitte des oberen Drittels legen.
+        const targetY = visibleHeight / 3;
         const centerPoint = map.latLngToContainerPoint(bounds.getCenter());
         map.panBy([0, Math.round(centerPoint.y - targetY)], { animate: false });
       } else {

@@ -250,7 +250,7 @@ export function TimetableApp() {
 
               {showResult && search.data && (
                 <DragSheet
-                  forcedSnap={isMobile ? listSnap : undefined}
+                  snap={listSnap}
                   onSnapChange={(snap) => {
                     if (!isMobile) return;
                     if (!selected) setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
@@ -303,7 +303,7 @@ export function TimetableApp() {
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
                 <DragSheet
-                  forcedSnap={detailSnap}
+                  snap={detailSnap}
                   onSnapChange={(snap) => setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)))}
                 >
                   <DetailRail

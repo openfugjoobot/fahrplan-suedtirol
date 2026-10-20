@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** Die drei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe. */
@@ -8,16 +8,8 @@ export const SHEET_SNAP = { peek: 0.35, half: 0.62, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
 const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
 
-const STORAGE_KEY = "***";
-
 /** Für Tests exportiert: nächster Rastpunkt zu einem Höhenverhältnis. */
 export const nearestForTest = nearestSnap;
-
-function readStoredSnap(): SheetSnap {
-  if (typeof window === "undefined") return "half";
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  return raw === "peek" || raw === "half" || raw === "full" ? raw : "half";
-}
 
 function nearestSnap(ratio: number): SheetSnap {
   let best: SheetSnap = "half";
@@ -33,59 +25,30 @@ function nearestSnap(ratio: number): SheetSnap {
 }
 
 /**
- * Bottom-Sheet für Mobil mit drei festen Stufen (35 %, 62 %, 100 % der
- * verfügbaren Höhe). Ein Tipp/Klick auf den Griff schaltet eine Stufe weiter
- * (peek → half → full → peek); die Stufe wird lokal gemerkt. Auf Desktop ist
- * das Verhalten unverändert (fester Rahmen, keine Stufen).
+ * Bottom-Sheet für Mobil mit drei Stufen (35 %, 62 %, 100 % der verfügbaren
+ * Höhe). Die Stufe kommt von außen (`snap`) und wird NICHT gemerkt: jede Suche
+ * startet bei „half", die Details bei „full", ein Kartenklick setzt beide auf
+ * „peek". Der Griff ist nur noch eine Zierlinie (kein Umschalten mehr).
  *
  * Hinweis: Eine Ziehgeste war geplant, rastete aber beim Zurückziehen nicht
- * zuverlässig ein — deshalb bewusst Tap-Stufen statt Drag.
+ * zuverlässig ein — deshalb feste Stufen statt Drag.
  */
 export function DragSheet({
   children,
   className,
-  forcedSnap,
+  snap,
   onSnapChange,
 }: {
   children: ReactNode;
   className?: string;
-  /** Von außen gesetzte Stufe (z. B. „peek" nach Kartenklick). */
-  forcedSnap?: SheetSnap;
-  /** Meldet jede Stufenänderung (für Karten-Inset o. ä.). */
+  /** Stufe von außen — die einzige Quelle der Wahrheit. */
+  snap: SheetSnap;
+  /** Meldet die aktuelle Stufe (für Karten-Inset o. ä.). */
   onSnapChange?: (snap: SheetSnap) => void;
 }) {
-  const [snap, setSnap] = useState<SheetSnap>("half");
-
-  useEffect(() => {
-    setSnap(readStoredSnap());
-  }, []);
-
-  // Externe Stufe übernehmen (z. B. Kartenklick -> peek).
-  useEffect(() => {
-    if (forcedSnap) setSnap(forcedSnap);
-  }, [forcedSnap]);
-
   useEffect(() => {
     onSnapChange?.(snap);
   }, [snap, onSnapChange]);
-
-  const cycle = useCallback(() => {
-    setSnap((current) => {
-      const next = SNAP_ORDER[(SNAP_ORDER.indexOf(current) + 1) % SNAP_ORDER.length];
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next);
-      } catch {
-        // Private Mode: Stufe gilt nur für diese Sitzung.
-      }
-      return next;
-    });
-  }, []);
-
-  const label: Record<SheetSnap, string> = {
-    peek: "Sheet auf mittlere Höhe",
-    half: "Sheet vergrößern",
-    full: "Sheet auf halbe Höhe",
-  };
 
   return (
     <div
@@ -99,20 +62,10 @@ export function DragSheet({
       data-snap={snap}
       data-testid="drag-sheet"
     >
-      {/*
-        Griff: dünne Linie, große Trefferfläche. Antippen wechselt die Stufe.
-        Nur mobil sichtbar, damit Desktop-Sheets unverändert aussehen.
-      */}
-      <button
-        type="button"
-        onClick={cycle}
-        aria-label={label[snap]}
-        title={label[snap]}
-        className="flex h-7 shrink-0 items-center justify-center md:hidden"
-        data-testid="drag-handle"
-      >
+      {/* Griff: reine Zierlinie, nur mobil sichtbar. */}
+      <div aria-hidden className="flex h-7 shrink-0 items-center justify-center md:hidden" data-testid="drag-handle">
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
-      </button>
+      </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
     </div>
   );
