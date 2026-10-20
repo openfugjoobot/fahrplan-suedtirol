@@ -42,7 +42,7 @@ export function ConnectionList({
   onRetry,
 }: ConnectionListProps) {
   return (
-    <Sheet className="md:max-h-[calc(100dvh-9rem)]">
+    <Sheet>
       <SheetHeader className="px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">

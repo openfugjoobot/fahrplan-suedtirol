@@ -218,7 +218,7 @@ export function TimetableApp() {
                   className={cn(
                     "z-30 flex gap-3 p-0",
                     // Mobil: gleiche Fläche wie die Details, von unten bis unter die Topbar.
-                    "absolute inset-x-0 bottom-0 h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden",
+                    "absolute inset-x-0 bottom-0 h-[var(--sheet-max-mobile)] overflow-hidden",
                     // Desktop: fließt in der Spalte unter der Karte, Höhe bleibt im Fenster.
                     "md:static md:h-auto md:max-h-min md:p-0",
                     selected && isMobile && "hidden",
@@ -240,7 +240,7 @@ export function TimetableApp() {
                     {selected && !isMobile && (
                       // Höhe bleibt im Fenster: sonst wächst die Details-Spalte über
                       // den Viewport und der innere Scroller bekommt keine Grenze.
-                      <div className="absolute left-[432px] top-0 max-h-[calc(100dvh-9rem)]">
+                      <div className="absolute left-[432px] top-0 max-h-[var(--sheet-max-desktop)]">
                         <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}
@@ -260,7 +260,7 @@ export function TimetableApp() {
               {selected && isMobile && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
-                <div className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(100dvh-var(--bar-height-mobile)-56px)] flex-col overflow-hidden">
+                <div className="fixed inset-x-0 bottom-0 z-40 flex h-[var(--sheet-max-mobile)] flex-col overflow-hidden">
                   <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}

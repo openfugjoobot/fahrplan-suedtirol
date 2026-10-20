@@ -31,7 +31,7 @@ export function Sheet({
         // Mobil: Sheet von unten, volle Breite, runde Oberkanten
         "h-full rounded-t-[var(--radius-sheet)]",
         // Desktop: eigenständige Karte mit vollem Radius und fester Breite
-        "md:h-auto md:max-h-[calc(100dvh-9rem)] md:w-[420px] md:rounded-[var(--radius-sheet)]",
+        "md:h-auto md:max-h-[var(--sheet-max-desktop)] md:w-[420px] md:rounded-[var(--radius-sheet)]",
         className,
       )}
     >

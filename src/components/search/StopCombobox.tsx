@@ -137,7 +137,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
           id={listId}
           role="listbox"
           aria-label="Vorschläge"
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-[var(--suggest-max)] overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
         >
           {groups.map((group) => (
             <li key={group.kind}>

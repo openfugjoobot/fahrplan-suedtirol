@@ -44,7 +44,7 @@ export function DepartureMonitor() {
       )}
 
       {departures.length > 0 && (
-        <ul className="max-h-[55dvh] overflow-y-auto">
+        <ul className="max-h-[var(--list-max-mobile)] overflow-y-auto">
           {departures.map((departure, index) => {
             const delayed = departure.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
             const minutesAway = departure.countdownMin;

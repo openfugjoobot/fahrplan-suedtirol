@@ -57,4 +57,13 @@
   --bar-height: 56px;
   --bar-height-mobile: 52px;
   --breakpoint-mobile: 720px;
+
+  /* Sheet-Höhen — eine Quelle für Liste, Details und Unterseiten */
+  --sheet-gap-top: 4rem;                       /* Desktop: Abstand Topbar → Suchkarte */
+  --sheet-bottom-gap: 5rem;                    /* Desktop: Luft unter dem Sheet */
+  --sheet-max-desktop: calc(100dvh - var(--sheet-gap-top) - var(--sheet-bottom-gap));
+  --sheet-mobile-chrome: calc(var(--bar-height-mobile) + 56px);
+  --sheet-max-mobile: calc(100dvh - var(--sheet-mobile-chrome));
+  --list-max-mobile: 55dvh;                    /* Abfahrtsliste intern scrollbar */
+  --suggest-max: 20rem;                        /* Haltestellen-Vorschläge */
 }
