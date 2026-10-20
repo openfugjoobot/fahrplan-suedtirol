@@ -286,7 +286,8 @@ export function MapView({
       LRef.current = L;
       const map = L.map(containerRef.current, { zoomControl: false, center: [46.4983, 11.3548], zoom: 14 });
       tileRef.current = L.tileLayer(LAYERS.standard.url, { attribution: LAYERS.standard.attribution, maxZoom: 16 }).addTo(map);
-      L.control.zoom({ position: "topright" }).addTo(map);
+      // Keine Zoom-Knöpfe: mobil wäre die Fläche belegt, und Zoom läuft über
+      // Pinch/Drag bzw. am Desktop über Mausrad und Doppelklick.
       // MarkerCluster: übernimmt Pane-Verwaltung und inkrementelles Hinzufügen.
       await import("leaflet.markercluster");
       // Routen liegen unter den Haltestellen, aber über den Kacheln.
