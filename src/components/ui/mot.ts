@@ -29,11 +29,16 @@ export function motColor(kind: MotKind): string {
   return COLORS[kind];
 }
 
-/** Ein einzelner EFA-MOT-Code. STA nutzt: 0/1 Zug, 5–7 Bus, 11/12 Seilbahn, 9x Fußweg. */
+/**
+ * Ein einzelner Code aus der EFA-Symbolspalte (motType / modes).
+ * Symbol 2 S-Bahn, 3 Bus, 6 Zug, 11 Zahnradbahn, 12 Seilbahn.
+ * `0`/`1` (Zug, S-Bahn) und `8` (Seil-/Zahnradbahn bei der STA) kommen
+ * in Haltestellenlisten zusätzlich vor.
+ */
 function kindOfCode(code: number): MotKind {
-  if (code === 0 || code === 1) return "train";
-  if (code === 11 || code === 12) return "cableway";
-  if (code >= 40 && code <= 59) return "train";
+  if (code === 0 || code === 1 || code === 2 || code === 6) return "train";
+  if (code === 8 || code === 11 || code === 12) return "cableway";
+  if (code >= 50 && code <= 59) return "train";
   if (code >= 90 && code <= 99) return "walk";
   return "bus";
 }
@@ -42,20 +47,24 @@ function kindOfCode(code: number): MotKind {
 const PRIORITY: Record<MotKind, number> = { walk: 0, bus: 1, cableway: 2, train: 3 };
 
 /**
- * EFA liefert MOT-Codes als Komma-Liste ("0,5,6,7,17"). Es wird **nur** der
- * Code ausgewertet, nie der Name. Bei mehreren Codes gewinnt Zug über
- * Seilbahn über Bus; Fußweg zählt nur, wenn nichts anderes dabei ist.
+ * EFA liefert Codes als Komma-Liste ("5,6,8,17"). Ausgewertet wird **nur** der
+ * Code, nie der Name. Bei mehreren Codes gewinnt Zug über Seilbahn über Bus.
  */
 export function motKind(modes: string | undefined): MotKind {
-  // Number("") ist 0 — leere Einträge würden sonst als Zug zählen.
+  // Number("") ist 0 — leere Einträge dürfen nicht als Zug zählen.
   const codes = String(modes ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry !== "")
     .map(Number)
     .filter((code) => Number.isFinite(code));
+
   if (codes.length === 0) return "bus";
-  const kinds = codes.map(kindOfCode);
-  // Reducer startet beim ersten echten Code: Zug > Seilbahn > Bus > Fußweg.
-  return kinds.reduce((winner, kind) => (PRIORITY[kind] > PRIORITY[winner] ? kind : winner));
+
+  let best: MotKind = kindOfCode(codes[0]);
+  for (const code of codes.slice(1)) {
+    const kind = kindOfCode(code);
+    if (PRIORITY[kind] > PRIORITY[best]) best = kind;
+  }
+  return best;
 }
