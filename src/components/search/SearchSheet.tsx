@@ -5,9 +5,9 @@ import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
+import { Chip, ChipRow } from "./ChipRow";
 import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
-import { Icon } from "@/components/ui/Icon";
-import type { IconName } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 
@@ -20,9 +20,6 @@ export interface SearchFormValue {
   arrival: boolean;
   options: SearchOptions;
 }
-
-/** Höchstens diese vielen Verläufe in der einen Zeile; der Rest wird ausgepunktet. */
-const MAX_HISTORY_VISIBLE = 3;
 
 const MODES = [
   { id: "bus", label: "Bus", icon: "bus" },
@@ -253,21 +250,20 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
           {history.length > 0 && (
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
-              <div
-                className={
-                  showAllHistory
-                    ? "flex flex-wrap gap-1.5"
-                    : "flex items-center gap-1.5 [&>span]:min-w-0 [&>span]:basis-0 [&>span]:grow [&>span]:shrink [&>span>button:first-child]:min-w-0 [&>span>button:first-child]:overflow-hidden [&>span>button:first-child]:whitespace-nowrap [&>span>button:first-child]:text-ellipsis"
-                }
+              <ChipRow
+                count={history.length}
+                expanded={showAllHistory}
+                onExpand={() => setShowAllHistory(true)}
+                expandLabel={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
               >
-                {(showAllHistory ? history : history.slice(0, MAX_HISTORY_VISIBLE)).map((entry) => (
-                  <span
-                    key={`${entry.from.id}-${entry.to.id}`}
-                    className={`inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--line)] ${showAllHistory ? "shrink-0" : "min-w-0"}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
+                {history.map((entry) => {
+                  const caption = `${entry.from.name.split(",")[0]} → ${entry.to.name.split(",")[0]}`;
+                  return (
+                    <Chip
+                      key={`${entry.from.id}-${entry.to.id}`}
+                      label={caption}
+                      title={caption}
+                      onPick={() => {
                         setFrom(entry.from);
                         setTo(entry.to);
                         onSubmit({
@@ -280,32 +276,12 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
                           options: { ...options, modes },
                         });
                       }}
-                      className="h-8 min-w-0 rounded-l-[var(--radius-pill)] pl-2.5 pr-1.5 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-                    >
-                      {entry.from.name.split(",")[0]} → {entry.to.name.split(",")[0]}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${entry.from.name.split(",")[0]} → ${entry.to.name.split(",")[0]} entfernen`}
-                      onClick={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
-                      className="grid h-8 w-7 place-items-center rounded-r-[var(--radius-pill)] text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-                    >
-                      <Icon name="x" size={13} />
-                    </button>
-                  </span>
-                ))}
-                {!showAllHistory && history.length > MAX_HISTORY_VISIBLE && (
-                  <button
-                    type="button"
-                    aria-label={`${history.length - MAX_HISTORY_VISIBLE} weitere zuletzt gesuchte Verbindungen anzeigen`}
-                    aria-expanded={false}
-                    onClick={() => setShowAllHistory(true)}
-                    className="grid h-7 shrink-0 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-                  >
-                    +{history.length - MAX_HISTORY_VISIBLE}
-                  </button>
-                )}
-              </div>
+                      removeLabel={`${caption} entfernen`}
+                      onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                    />
+                  );
+                })}
+              </ChipRow>
             </div>
           )}
         </form>
