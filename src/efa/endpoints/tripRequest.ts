@@ -86,9 +86,10 @@ function readParam(body: unknown, name: string): string | null {
 
 export async function fetchConnections(input: SearchInput): Promise<ConnectionsResult> {
   const params: Record<string, unknown> = {
-    type_origin: "stop",
+    // "any": Haltestellen, Adressen (stateless-Kennung), Straßen und POIs.
+    type_origin: "any",
     name_origin: input.from,
-    type_destination: "stop",
+    type_destination: "any",
     name_destination: input.to,
     itdDate: input.date,
     itdTime: input.time,
@@ -100,7 +101,7 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     ...buildOptions(input.options),
   };
   if (input.via) {
-    params.type_via = "stop";
+    params.type_via = "any";
     params.name_via = input.via;
   }
 

@@ -28,6 +28,20 @@ describe("mapStops", () => {
     expect(address.coords).toMatch(/,/);
   });
 
+  it("Adressen bekommen die stateless-Kennung, nicht die geteilte Straßen-ID", () => {
+    const addresses = mapStops(macro).filter((stop) => stop.kind === "address");
+    expect(addresses.length).toBeGreaterThan(1);
+    const ids = new Set(addresses.map((stop) => stop.id));
+    expect(ids.size).toBe(addresses.length);
+    for (const address of addresses) expect(address.id).toMatch(/^streetID:/);
+  });
+
+  it("Haltestellen behalten die numerische EFA-ID", () => {
+    for (const stop of mapStops(macro).filter((entry) => entry.kind === "stop")) {
+      expect(stop.id).toMatch(/^\d+$/);
+    }
+  });
+
   it("behält die Server-Reihenfolge, damit gleiche quality stabil bleibt", () => {
     const stops = mapStops(macro);
     const qualities = stops.map((stop) => stop.quality ?? 0);
