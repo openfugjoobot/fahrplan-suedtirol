@@ -14,7 +14,6 @@ export function Chip({
   onPick,
   onRemove,
   removeLabel,
-  muted = true,
   icon,
 }: {
   label: ReactNode;
@@ -22,19 +21,15 @@ export function Chip({
   onPick: () => void;
   onRemove: () => void;
   removeLabel: string;
-  muted?: boolean;
   icon?: ReactNode;
 }) {
   return (
-    <span className="inline-flex h-[30px] max-w-[220px] min-w-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)]">
+    <span className="inline-flex h-[30px] max-w-full min-w-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)]">
       <button
         type="button"
         onClick={onPick}
         title={title}
-        className={cn(
-          "inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-[var(--radius-pill)] pl-2.5 pr-1 text-[12px] hover:bg-[var(--brand-soft)]",
-          muted ? "text-[var(--ink-muted)] hover:text-[var(--ink)]" : "text-[var(--ink)]",
-        )}
+        className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-[var(--radius-pill)] pl-2.5 pr-1 text-[12px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
       >
         {icon}
         <span className="truncate">{label}</span>
@@ -43,7 +38,7 @@ export function Chip({
         type="button"
         aria-label={removeLabel}
         onClick={onRemove}
-        className="grid h-full shrink-0 place-items-center rounded-r-[var(--radius-pill)] pl-1 pr-2 text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+        className="grid h-full shrink-0 place-items-center rounded-r-[var(--radius-pill)] pl-1 pr-2 text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
       >
         <Icon name="x" size={13} />
       </button>
@@ -87,7 +82,7 @@ export function ChipRow({
           aria-label={expandLabel}
           aria-expanded={false}
           onClick={onExpand}
-          className="inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+          className="inline-flex h-[30px] shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
         >
           …
         </button>

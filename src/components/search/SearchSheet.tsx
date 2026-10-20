@@ -251,12 +251,13 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
               <ChipRow
-                limit={5}
+                limit={4}
                 expanded={showAllHistory}
                 onExpand={() => setShowAllHistory(true)}
                 expandLabel={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
                 items={history.map((entry) => {
-                  const caption = `${entry.from.name.split(",")[0]} → ${entry.to.name.split(",")[0]}`;
+                  // Wie bei den Favoriten: Name mit Ort, so wie ihn das EFA liefert.
+                  const caption = `${entry.from.name} → ${entry.to.name}`;
                   return (
                     <Chip
                       key={`${entry.from.id}-${entry.to.id}`}
