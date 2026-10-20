@@ -34,12 +34,11 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     <div className="mt-3">
       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
       <ChipRow
-        count={favorites.length}
+        limit={3}
         expanded={expanded}
         onExpand={() => setExpanded(true)}
         expandLabel={`alle ${favorites.length} Favoriten anzeigen`}
-      >
-        {favorites.map((stop) => (
+        items={favorites.map((stop) => (
           <Chip
             key={stop.id}
             muted={false}
@@ -51,7 +50,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
             onRemove={() => setFavorites(storage.toggleFavorite(stop))}
           />
         ))}
-      </ChipRow>
+      />
     </div>
   );
 }
