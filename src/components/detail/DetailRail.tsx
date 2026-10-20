@@ -5,6 +5,7 @@ import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
+import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -96,19 +97,23 @@ function RideSegment({
   showStops: boolean;
   onToggleStops: () => void;
 }) {
-  const lineColor = walking ? "var(--ink-muted)" : "var(--ink)";
+  // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
+  const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+  const lineColor = motColor(kind);
   const lineBackground = walking
     ? `repeating-linear-gradient(to bottom, ${lineColor} 0 4px, transparent 4px 8px)`
     : lineColor;
 
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-      <div className="relative flex justify-center">
-        <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
-      </div>
+    <>
+      {/* Fahrtzeile: Achse + Etappenkarte. Die linke Zelle trägt die Linie, die
+          rechte die Karte. Zwischenhalte folgen darunter in denselben Spalten. */}
+      <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+        <div className="relative flex justify-center">
+          <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
+        </div>
 
-      <div className="mb-1">
-        <div className="rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
+        <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
             {walking ? (
               // Ein Label, nicht zwei: Fußspuren + "Fußweg" sagen schon alles.
@@ -141,25 +146,25 @@ function RideSegment({
             </button>
           )}
         </div>
-
-        {showStops && leg.intermediate.length > 0 && (
-          <ol className="mt-1">
-            {leg.intermediate.map((name, index) => (
-              <li
-                key={`${name}-${index}`}
-                className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3"
-              >
-                <div className="relative flex items-start justify-center self-stretch py-1.5">
-                  <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
-                  <span className="relative size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
-                </div>
-                <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
-              </li>
-            ))}
-          </ol>
-        )}
       </div>
-    </div>
+
+      {showStops && leg.intermediate.length > 0 && (
+        <ol className="contents">
+          {leg.intermediate.map((name, index) => (
+            <li key={`${name}-${index}`} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+              <div className="relative flex justify-center self-stretch">
+                <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
+                <span
+                  className="relative my-1.5 size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]"
+                  style={{ zIndex: 1 }}
+                />
+              </div>
+              <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 }
 
