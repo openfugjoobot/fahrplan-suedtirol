@@ -257,7 +257,9 @@ export function TimetableApp() {
               </div>
 
               {selected && isMobile && (
-                <div className="fixed inset-x-0 bottom-0 z-40 max-h-[calc(100dvh-var(--bar-height-mobile)-56px)] overflow-hidden">
+                // Feste Höhe statt max-h: die Rail (h-full) braucht einen
+                // begrenzten Elternteil, sonst wächst sie über den Viewport.
+                <div className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(100dvh-var(--bar-height-mobile)-56px)] flex-col overflow-hidden">
                   <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}
