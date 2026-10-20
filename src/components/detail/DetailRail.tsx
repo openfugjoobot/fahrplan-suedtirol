@@ -202,15 +202,19 @@ export function DetailRail({
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>
         </div>
-        <ShareButton connection={connection} context={shareContext} />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Details schließen"
-          className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste
+            (Reload/X) — beide als quadratische Icon-Buttons. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <ShareButton connection={connection} context={shareContext} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Details schließen"
+            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </div>
       </div>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">

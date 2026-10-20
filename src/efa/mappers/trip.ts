@@ -2,7 +2,14 @@ import type { Connection, Leg, StopPoint } from "@/domain/connection";
 import { derivePunctuality } from "@/domain/punctuality";
 import { arr, asWire, num, str } from "../wire";
 
-function parsePoint(point: unknown, usage?: string): (StopPoint & { usage?: string }) | null {
+/** EFA mode.type für Fußwege: 99 oder 100 — dort gibt es keine Echtzeit. */
+const WALK_MODE_TYPES = new Set(["99", "100"]);
+
+function parsePoint(
+  point: unknown,
+  usage?: string,
+  walking = false,
+): (StopPoint & { usage?: string }) | null {
   const p = asWire(point);
   if (!p || Object.keys(p).length === 0) return null;
   const dt = asWire(p.dateTime);
@@ -16,7 +23,9 @@ function parsePoint(point: unknown, usage?: string): (StopPoint & { usage?: stri
     platform: str(p.platformName).trim() || null,
     planned,
     realtime,
-    punctuality: derivePunctuality(planned, realtime, delayMin),
+    // Fußwege haben keine Echtzeit: EFA spiegelt dort nur die Planzeit, ein
+    // "pünktlich" wäre eine Aussage über etwas, das es nicht gibt.
+    punctuality: walking ? { kind: "unknown" } : derivePunctuality(planned, realtime, delayMin),
     coords: str(ref.coords) || undefined,
     cancelled: Boolean(p.cancelled),
     usage,
@@ -25,7 +34,9 @@ function parsePoint(point: unknown, usage?: string): (StopPoint & { usage?: stri
 
 function parseLeg(raw: unknown): Leg {
   const leg = asWire(raw);
-  const points = arr(leg.points).map((point) => parsePoint(asWire(point).point ?? point));
+  const mode = asWire(leg.mode);
+  const walking = WALK_MODE_TYPES.has(str(mode.type).trim());
+  const points = arr(leg.points).map((point) => parsePoint(asWire(point).point ?? point, undefined, walking));
   const typed = points.filter((point): point is StopPoint & { usage?: string } => point !== null);
   const departure = typed.find((point) => point.usage === "departure") ?? typed[0] ?? null;
   const arrival = [...typed].reverse().find((point) => point.usage === "arrival") ?? typed.at(-1) ?? null;
@@ -33,7 +44,6 @@ function parseLeg(raw: unknown): Leg {
   const stopSeq = arr(leg.stopSeq).map((entry) => str(asWire(entry).name)).filter(Boolean);
   const intermediate = stopSeq.filter((name) => name !== departure?.name && name !== arrival?.name);
 
-  const mode = asWire(leg.mode);
   const path = str(leg.path).trim();
   return {
     line: str(mode.number).trim(),
