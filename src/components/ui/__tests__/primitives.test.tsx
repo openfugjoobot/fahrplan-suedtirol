@@ -41,9 +41,9 @@ describe("punctuality rendering", () => {
 
 describe("Icon", () => {
   it("uses the shipped svg as background image", () => {
-    const { container } = render(<Icon name="mot-train" size={30} />);
-    const el = container.firstChild as HTMLElement;
-    expect(el.style.backgroundImage).toContain("data:image/svg+xml");
-    expect(el.style.width).toBe("30px");
+    const { container } = render(<Icon name="train-front" size={30} />);
+    const el = container.firstChild as SVGElement;
+    expect(el.tagName.toLowerCase()).toBe("svg");
+    expect(el.getAttribute("width")).toBe("30");
   });
 });

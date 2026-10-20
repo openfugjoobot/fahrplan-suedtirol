@@ -2,6 +2,8 @@
 
 import type { Connection } from "@/domain/connection";
 import { DelayBadge, LineBadge } from "@/components/ui/DelayBadge";
+import { Icon } from "@/components/ui/Icon";
+
 import { cn } from "@/lib/cn";
 
 function durationLabel(connection: Connection): string {
@@ -53,14 +55,17 @@ export function ConnectionRow({
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
           {connection.legs.slice(0, 4).map((leg, legIndex) => (
-            <LineBadge key={`${leg.line}-${legIndex}`} line={leg.line} product={leg.product} mot={leg.mot} />
+            <LineBadge key={`${leg.line}-${legIndex}`} line={leg.line} product={leg.product} mot={leg.mot} icon />
           ))}
           {connection.interchange > 0 && (
             <span className="text-[12px] text-[var(--ink-muted)]">{connection.interchange}× umsteigen</span>
           )}
         </span>
         <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
-          <span>{durationLabel(connection)}</span>
+          <span className="inline-flex items-center gap-1">
+            <Icon name="clock" size={13} />
+            {durationLabel(connection)}
+          </span>
           <DelayBadge punctuality={departure?.punctuality ?? { kind: "unknown" }} />
           {delayed && <span className="sr-only">Verspätung</span>}
         </span>

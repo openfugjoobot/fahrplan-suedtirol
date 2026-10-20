@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { Icon } from "@/components/ui/Icon";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 
@@ -13,7 +14,12 @@ function durationMin(connection: Connection): string {
 
 function PlatformNote({ platform }: { platform: string | null }) {
   if (!platform) return null;
-  return <span className="text-[12px] text-[var(--ink-muted)]">Gleis {platform}</span>;
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
+      <Icon name="corner-down-right" size={12} />
+      Gleis {platform}
+    </span>
+  );
 }
 
 /** Ein Halt im Diagramm: Knoten + Name + Zeit. */
@@ -94,7 +100,8 @@ function RideSegment({
         <div className="rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
             {walking ? (
-              <span className="rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+                <Icon name="footprints" size={13} />
                 Fußweg
               </span>
             ) : (
@@ -103,7 +110,10 @@ function RideSegment({
             <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
               {walking ? "zu Fuß" : `Richtung ${leg.destination || "–"}`}
             </span>
-            <span className="ml-auto whitespace-nowrap text-[12px] text-[var(--ink-muted)]">{leg.durationMin} min</span>
+            <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--ink-muted)]">
+              <Icon name="clock" size={12} />
+              {leg.durationMin} min
+            </span>
           </div>
 
           {leg.intermediate.length > 0 && (
@@ -148,7 +158,8 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
         <span className="w-[3px] flex-1 bg-[var(--line)]" />
       </div>
       <div className="py-2">
-        <p className="text-[12px] text-[var(--ink-muted)]">
+        <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
+          <Icon name="repeat" size={12} />
           Umstieg{waitMinutes > 0 ? ` · ${waitMinutes} min Zeit` : ""}
         </p>
       </div>
@@ -184,8 +195,11 @@ export function DetailRail({
           <p className="text-[20px] font-bold tabular text-[var(--ink)]">
             {connection.depart} – {connection.arrive}
           </p>
-          <p className="text-[13px] text-[var(--ink-muted)]">
-            {durationMin(connection)} min · {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
+          <p className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+            <Icon name="clock" size={13} />
+            {durationMin(connection)} min
+            <Icon name="repeat" size={13} className="ml-1" />
+            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>
         </div>
         <ShareButton connection={connection} context={shareContext} />
@@ -193,9 +207,9 @@ export function DetailRail({
           type="button"
           onClick={onClose}
           aria-label="Details schließen"
-          className="grid size-9 place-items-center rounded-full text-[20px] leading-none text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
         >
-          ×
+          <Icon name="x" size={18} />
         </button>
       </div>
 

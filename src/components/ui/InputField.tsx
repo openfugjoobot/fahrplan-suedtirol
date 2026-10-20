@@ -2,6 +2,7 @@
 
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Icon } from "./Icon";
 
 interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   leading?: ReactNode;
@@ -36,9 +37,9 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           type="button"
           onClick={onClear}
           aria-label="Eingabe löschen"
-          className="rounded-full p-1 hover:bg-black/5"
+          className="grid size-6 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5"
         >
-          ×
+          <Icon name="x" size={15} />
         </button>
       ) : null}
     </div>

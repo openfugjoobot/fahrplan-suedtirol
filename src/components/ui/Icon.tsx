@@ -1,33 +1,37 @@
-import { ICONS, type IconName } from "./icons";
+/**
+ * The single way to render an icon. Backed by Lucide (ISC), imported through
+ * scripts/import-lucide.mjs — inline SVG, so `currentColor` and `size` work.
+ */
+import type { CSSProperties } from "react";
+import { LUCIDE_ICONS, type LucideName } from "./lucide";
+
+export type IconName = LucideName;
 
 interface IconProps {
   name: IconName;
   size?: number;
   className?: string;
+  style?: CSSProperties;
   /** Decorative icons stay out of the accessibility tree. */
   decorative?: boolean;
 }
 
-/**
- * The single way to render an icon. Backed by the SVGs shipped with the
- * original bundle, so no emoji or ad-hoc paths enter the UI.
- */
-export function Icon({ name, size = 22, className, decorative = true }: IconProps) {
+export function Icon({ name, size = 20, className, style, decorative = true }: IconProps) {
   return (
-    <span
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
       className={className}
       aria-hidden={decorative || undefined}
       role={decorative ? undefined : "img"}
-      style={{
-        display: "inline-block",
-        width: size,
-        height: size,
-        flex: "0 0 auto",
-        backgroundImage: `url("${ICONS[name]}")`,
-        backgroundSize: "contain",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-      }}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: "inline-block", width: size, height: size, flex: "0 0 auto", ...style }}
+      dangerouslySetInnerHTML={{ __html: LUCIDE_ICONS[name] }}
     />
   );
 }

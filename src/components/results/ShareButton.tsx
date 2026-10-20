@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
+import { Icon } from "@/components/ui/Icon";
 import { shareText } from "./shareText";
 import { shareUrl } from "./shareUrl";
 
@@ -56,8 +57,9 @@ export function ShareButton({
     <button
       type="button"
       onClick={share}
-      className="h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+      className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
     >
+      <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={15} />
       {state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
     </button>
   );

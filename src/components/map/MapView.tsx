@@ -5,6 +5,7 @@ import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, Mark
 import type { Connection } from "@/domain/connection";
 import { partitionStops } from "./partitionStops";
 import type { MapStop } from "./toMapStops";
+import { motColor, motKind } from "@/components/ui/mot";
 import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { cn } from "@/lib/cn";
@@ -52,14 +53,20 @@ function parseCoords(coords?: string | null): { lat: number; lon: number } | nul
   return { lat, lon };
 }
 
-/** Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens. */
-function dotIcon(L: typeof import("leaflet"), muted: boolean, hovered: boolean) {
+/**
+ * Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens und zeigt das
+ * Verkehrsmittel (Bus, Zug, Seilbahn, Fußweg). Hover hebt den Punkt an.
+ */
+function dotIcon(L: typeof import("leaflet"), muted: boolean, hovered: boolean, mot?: string) {
   // Klickziel mindestens 24 px (WCAG 2.2 target-size); der sichtbare Punkt bleibt klein.
   const dot = muted && !hovered ? 7 : 11;
   const box = 24;
+  const color = muted && !hovered ? token("--line") : motColor(motKind(mot)).includes("var(")
+    ? token(motColor(motKind(mot)).slice(4, -1))
+    : motColor(motKind(mot));
   return L.divIcon({
     className: `stop-dot${muted && !hovered ? " stop-dot--muted" : ""} stop-dot--hit`,
-    html: `<span style="background:${muted && !hovered ? token("--line") : token("--brand")};width:${dot}px;height:${dot}px"></span>`,
+    html: `<span style="background:${color};width:${dot}px;height:${dot}px"></span>`,
     iconSize: [box, box],
     iconAnchor: [box / 2, box / 2],
   });
@@ -138,7 +145,7 @@ export function MapView({
 
     const makeMarker = (stop: MapStop, muted: boolean) => {
       const marker: Marker = L.marker([stop.lat, stop.lon], {
-        icon: dotIcon(L, muted, false),
+        icon: dotIcon(L, muted, false, stop.mot),
         title: stop.name,
         alt: stop.name,
         keyboard: true,
@@ -147,8 +154,8 @@ export function MapView({
 
       marker.on("mouseover", () => setHover(stop, marker, muted));
       marker.on("focus", () => setHover(stop, marker, muted));
-      marker.on("mouseout", () => clearHover(marker, muted));
-      marker.on("blur", () => clearHover(marker, muted));
+      marker.on("mouseout", () => clearHover(marker, muted, stop));
+      marker.on("blur", () => clearHover(marker, muted, stop));
       // Klick: Leaflet reicht das DOM-Event mit; Container-Punkt daraus ableiten.
       marker.on("click", (event) => {
         const point = event.containerPoint ?? map.latLngToContainerPoint(event.latlng);
@@ -191,14 +198,14 @@ export function MapView({
   const setHover = (stop: MapStop, marker: Marker, muted: boolean) => {
     if (stateRef.current.hovered === stop.id) return;
     stateRef.current.hovered = stop.id;
-    if (muted) marker.setIcon(dotIcon(LRef.current!, false, true));
+    if (muted) marker.setIcon(dotIcon(LRef.current!, false, true, stop.mot));
     marker.setTooltipContent(stop.name);
     marker.openTooltip();
   };
 
-  const clearHover = (marker: Marker, muted: boolean) => {
+  const clearHover = (marker: Marker, muted: boolean, stop?: MapStop) => {
     stateRef.current.hovered = null;
-    if (muted) marker.setIcon(dotIcon(LRef.current!, true, false));
+    if (muted) marker.setIcon(dotIcon(LRef.current!, true, false, stop?.mot));
     if (!labelsVisible()) marker.closeTooltip();
   };
 

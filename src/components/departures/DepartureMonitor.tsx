@@ -6,6 +6,7 @@ import { useDepartures } from "@/hooks/useDepartures";
 import { StopCombobox } from "@/components/search/StopCombobox";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { Icon } from "@/components/ui/Icon";
 import { shortLine, sortDepartures } from "./departureView";
 
 /**
@@ -64,11 +65,21 @@ export function DepartureMonitor() {
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <LineBadge line={shortLine(departure.line)} product={departure.product} />
+                    <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
                     <span className="min-w-0 truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
                   </div>
                   <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-                    {departure.platform ? `Steig ${departure.platform} · ` : ""}
+                    {departure.platform ? (
+                      <>
+                        <span className="inline-flex items-center gap-1">
+                          <Icon name="corner-down-right" size={11} />
+                          Steig {departure.platform}
+                        </span>
+                        {" · "}
+                      </>
+                    ) : (
+                      ""
+                    )}
                     {departure.punctuality.kind === "unknown" ? "Planzeit" : <PunctualityLabel punctuality={departure.punctuality} />}
                   </p>
                 </div>

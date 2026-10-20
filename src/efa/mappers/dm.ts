@@ -29,6 +29,7 @@ export function mapDepartures(payload: unknown): Departure[] {
       return {
         line: str(line.number).trim(),
         product: str(line.product).trim(),
+        mot: str(line.motType).trim() || undefined,
         destination: str(line.direction || line.destination).trim(),
         planned,
         realtime,

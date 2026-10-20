@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
 export type Tab = "verbindung" | "abfahrten" | "meldungen";
 
-const NAV: Array<{ id: Tab; label: string }> = [
-  { id: "verbindung", label: "Verbindungen" },
-  { id: "abfahrten", label: "Abfahrten" },
-  { id: "meldungen", label: "Meldungen" },
+const NAV: Array<{ id: Tab; label: string; icon: IconName }> = [
+  { id: "verbindung", label: "Verbindungen", icon: "route" },
+  { id: "abfahrten", label: "Abfahrten", icon: "clock" },
+  { id: "meldungen", label: "Meldungen", icon: "megaphone" },
 ];
 
 interface AppShellProps {
@@ -34,11 +35,9 @@ export function TopBar({ tab, onTabChange, menuOpen, setMenuOpen }: {
         aria-label="Menü"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen(true)}
-        className="flex h-full w-14 flex-col items-center justify-center gap-1.5 md:hidden"
+        className="flex h-full w-14 items-center justify-center text-[var(--brand)] md:hidden"
       >
-        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
-        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
-        <span className="h-0.5 w-5 rounded bg-[var(--brand)]" />
+        <Icon name="menu" size={22} />
       </button>
 
       <Link
@@ -61,10 +60,11 @@ export function TopBar({ tab, onTabChange, menuOpen, setMenuOpen }: {
             aria-current={entry.id === tab ? "page" : undefined}
             onClick={() => onTabChange(entry.id)}
             className={cn(
-              "h-9 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+              "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
               entry.id === tab && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
             )}
           >
+            <Icon name={entry.icon} size={16} />
             {entry.label}
           </button>
         ))}
@@ -114,8 +114,13 @@ export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
             className="flex h-full w-[300px] max-w-[85vw] flex-col bg-[var(--surface)] pt-2 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <button type="button" aria-label="Menü schließen" onClick={() => setMenuOpen(false)} className="self-end px-4 text-2xl leading-none">
-              ×
+            <button
+              type="button"
+              aria-label="Menü schließen"
+              onClick={() => setMenuOpen(false)}
+              className="self-end px-4 py-2 text-[var(--ink-muted)]"
+            >
+              <Icon name="x" size={22} />
             </button>
             {NAV.map((entry) => (
               <button
@@ -127,10 +132,11 @@ export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
                   setMenuOpen(false);
                 }}
                 className={cn(
-                  "border-b border-[var(--line)] px-4 py-3.5 text-left text-[17px] text-[var(--ink)]",
-                  entry.id === tab && "font-semibold",
+                  "flex items-center gap-3 border-b border-[var(--line)] px-4 py-3.5 text-left text-[17px] text-[var(--ink)]",
+                  entry.id === tab && "font-semibold text-[var(--brand-strong)]",
                 )}
               >
+                <Icon name={entry.icon} size={19} />
                 {entry.label}
               </button>
             ))}

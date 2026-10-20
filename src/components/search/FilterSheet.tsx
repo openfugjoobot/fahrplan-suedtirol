@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { cn } from "@/lib/cn";
+import { Icon } from "@/components/ui/Icon";
 
 export const DEFAULT_FILTERS: SearchOptions = {
   routeType: "leasttime",
@@ -85,8 +86,13 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
-          <h2 className="text-lg font-bold text-[var(--ink)]">Filter</h2>
-          <button type="button" onClick={onClose} aria-label="Schließen" className="text-2xl leading-none">×</button>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--ink)]">
+            <Icon name="filter" size={18} className="text-[var(--brand)]" />
+            Filter
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Schließen" className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
+            <Icon name="x" size={20} />
+          </button>
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 pb-5">
@@ -143,7 +149,8 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         </div>
 
         <footer className="flex justify-between gap-2 border-t border-[var(--line)] bg-[var(--canvas)] px-5 py-3.5">
-          <button type="button" className="rounded-full border border-[var(--brand)] px-5 py-2 font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
+          <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-5 py-2 font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
+            <Icon name="arrow-up-down" size={15} />
             alle zurücksetzen
           </button>
           <button

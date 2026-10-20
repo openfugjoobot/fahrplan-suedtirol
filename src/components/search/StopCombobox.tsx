@@ -6,6 +6,7 @@ import { useStops } from "@/hooks/useStops";
 import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
 import { storage } from "@/lib/storage";
+import { motIcon, motKind } from "@/components/ui/mot";
 import { cn } from "@/lib/cn";
 
 interface StopComboboxProps {
@@ -95,7 +96,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         spellCheck={false}
-        leading={<Icon name="location" size={22} />}
+        leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         onClear={() => {
           setQuery("");
           onChange(null);
@@ -137,7 +138,9 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                   index === active && "bg-[var(--brand-soft)]",
                 )}
               >
-                <Icon name="stop" size={22} />
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-strong)]">
+                  <Icon name={motIcon(motKind(stop.modes))} size={14} />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
                   {stop.place ? <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span> : null}
@@ -146,13 +149,14 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                   role="button"
                   tabIndex={-1}
                   aria-label="Zu Favoriten hinzufügen"
+                  className="grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={(event) => {
                     event.stopPropagation();
                     setFavorites(storage.toggleFavorite(stop));
                   }}
                 >
-                  <Icon name="favorite" size={20} />
+                  <Icon name="star" size={16} />
                 </span>
               </button>
             </li>

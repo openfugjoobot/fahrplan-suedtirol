@@ -6,6 +6,8 @@ import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
+import { Icon } from "@/components/ui/Icon";
+import type { IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 
@@ -19,11 +21,14 @@ export interface SearchFormValue {
   options: SearchOptions;
 }
 
+/** Höchstens diese vielen Verläufe in der einen Zeile; der Rest wird ausgepunktet. */
+const MAX_HISTORY_VISIBLE = 3;
+
 const MODES = [
-  { id: "train", label: "Zug" },
-  { id: "bus", label: "Bus" },
-  { id: "cable", label: "Seilbahn" },
-] as const;
+  { id: "bus", label: "Bus", icon: "bus" },
+  { id: "train", label: "Zug", icon: "train-front" },
+  { id: "cable", label: "Seilbahn", icon: "cable-car" },
+] as const satisfies ReadonlyArray<{ id: "train" | "bus" | "cable"; label: string; icon: IconName }>;
 
 function nowParts() {
   const now = new Date();
@@ -64,9 +69,11 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
   const [arrival, setArrival] = useState(initial?.arrival ?? false);
   const [options, setOptions] = useState<SearchOptions>(initial?.options ?? DEFAULT_FILTERS);
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
+  // Nach dem Mounten geöffnet, damit Datum/Zeit sichtbar sind (Client-only Inhalt).
   const [showWhen, setShowWhen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
@@ -141,35 +148,10 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
                 aria-label="Start und Ziel tauschen"
                 className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
               >
-                <span aria-hidden="true" className="text-[17px] leading-none">⇅</span>
+                <Icon name="arrow-up-down" size={18} />
               </button>
             </div>
           </div>
-
-          {showWhen && (
-            <div className="mt-2 flex items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                className="flex-1 rounded-[var(--radius-field)] border border-[var(--line)] px-2 py-1.5 text-sm"
-              />
-              <input
-                type="time"
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-                className="w-28 rounded-[var(--radius-field)] border border-[var(--line)] px-2 py-1.5 text-sm"
-              />
-              <button
-                type="button"
-                aria-pressed={arrival}
-                onClick={() => setArrival((previous) => !previous)}
-                className="h-9 rounded-[var(--radius-field)] border border-[var(--line)] px-2 text-xs"
-              >
-                Ankunft
-              </button>
-            </div>
-          )}
 
           <FavoriteChips
             onPick={(stop) => {
@@ -189,10 +171,11 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
                   onClick={() => toggleMode(mode.id)}
                   className={
                     on
-                      ? "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                      ? "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
                   }
                 >
+                  <Icon name={mode.icon} size={16} />
                   {mode.label}
                 </button>
               );
@@ -202,19 +185,56 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
               onClick={() => setShowWhen((previous) => !previous)}
               aria-expanded={showWhen}
               aria-label="Abfahrtszeit wählen"
-              className="ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
+              className={
+                timeReady && time
+                  ? "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
+                  : "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+              }
             >
-              {arrival ? "Ankunft" : "jetzt"}
-              {timeReady && time ? ` · ${time}` : ""}
+              <Icon name="clock" size={16} />
+              {timeReady && time ? `${arrival ? "Ankunft" : "jetzt"} · ${time}` : arrival ? "Ankunft" : "jetzt"}
             </button>
             <button
               type="button"
               onClick={() => setShowFilters(true)}
-              className="h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+              aria-label={filterCount ? `Filter, ${filterCount} aktiv` : "Filter"}
+              className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
             >
+              <Icon name="filter" size={15} />
               Filter{filterCount ? ` (${filterCount})` : ""}
             </button>
           </div>
+
+          {showWhen && (
+            <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
+              <input
+                type="date"
+                aria-label="Datum"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className="h-9 min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+              />
+              <input
+                type="time"
+                aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className="h-9 w-28 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+              />
+              <button
+                type="button"
+                aria-pressed={arrival}
+                onClick={() => setArrival((previous) => !previous)}
+                className={
+                  arrival
+                    ? "col-span-2 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                    : "col-span-2 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                }
+              >
+                {arrival ? "Ankunft" : "Ankunft statt Abfahrt"}
+              </button>
+            </div>
+          )}
 
           <button
             type="submit"
@@ -225,36 +245,61 @@ export function SearchSheet({ initial, onChange, onSubmit }: SearchSheetProps) {
             Verbindungen suchen
           </button>
 
-          {!ready && (
-            <p className="mt-2 text-center text-[12px] text-[var(--ink-muted)]">Start und Ziel wählen</p>
-          )}
-
           {history.length > 0 && (
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
-              <div className="flex flex-wrap gap-1.5">
-              {history.slice(0, 4).map((entry) => (
-                <button
-                  key={`${entry.from.id}-${entry.to.id}`}
-                  type="button"
-                  onClick={() => {
-                    setFrom(entry.from);
-                    setTo(entry.to);
-                    onSubmit({
-                      from: entry.from,
-                      to: entry.to,
-                      via: null,
-                      date,
-                      time,
-                      arrival,
-                      options: { ...options, modes },
-                    });
-                  }}
-                  className="h-8 rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] text-[var(--ink-muted)]"
-                >
-                  {entry.from.name.split(",")[0]} → {entry.to.name.split(",")[0]}
-                </button>
-              ))}
+              <div
+                className={
+                  showAllHistory
+                    ? "flex flex-wrap gap-1.5"
+                    : "flex items-center gap-1.5 [&>span]:min-w-0 [&>span]:basis-0 [&>span]:grow [&>span]:shrink [&>span>button:first-child]:min-w-0 [&>span>button:first-child]:overflow-hidden [&>span>button:first-child]:whitespace-nowrap [&>span>button:first-child]:text-ellipsis"
+                }
+              >
+                {(showAllHistory ? history : history.slice(0, MAX_HISTORY_VISIBLE)).map((entry) => (
+                  <span
+                    key={`${entry.from.id}-${entry.to.id}`}
+                    className={`inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--line)] ${showAllHistory ? "shrink-0" : "min-w-0"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFrom(entry.from);
+                        setTo(entry.to);
+                        onSubmit({
+                          from: entry.from,
+                          to: entry.to,
+                          via: null,
+                          date,
+                          time,
+                          arrival,
+                          options: { ...options, modes },
+                        });
+                      }}
+                      className="h-8 min-w-0 rounded-l-[var(--radius-pill)] pl-2.5 pr-1.5 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                    >
+                      {entry.from.name.split(",")[0]} → {entry.to.name.split(",")[0]}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${entry.from.name.split(",")[0]} → ${entry.to.name.split(",")[0]} entfernen`}
+                      onClick={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                      className="grid h-8 w-7 place-items-center rounded-r-[var(--radius-pill)] text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+                    >
+                      <Icon name="x" size={13} />
+                    </button>
+                  </span>
+                ))}
+                {!showAllHistory && history.length > MAX_HISTORY_VISIBLE && (
+                  <button
+                    type="button"
+                    aria-label={`${history.length - MAX_HISTORY_VISIBLE} weitere zuletzt gesuchte Verbindungen anzeigen`}
+                    aria-expanded={false}
+                    onClick={() => setShowAllHistory(true)}
+                    className="grid h-7 shrink-0 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                  >
+                    +{history.length - MAX_HISTORY_VISIBLE}
+                  </button>
+                )}
               </div>
             </div>
           )}

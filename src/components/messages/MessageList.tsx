@@ -3,6 +3,22 @@
 import { useMemo, useState } from "react";
 import type { Priority } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
+import { Icon, type IconName } from "@/components/ui/Icon";
+
+/** Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel. */
+const TOPIC_ICONS: Array<{ id: IconName; pattern: RegExp }> = [
+  { id: "construction", pattern: /baustelle|sperrung|umleitung|bauarbeiten|lavori|deviazione|cantiere/i },
+  { id: "traffic-cone", pattern: /haltestelle.*nicht|fermata.*non|ersatzhaltestelle/i },
+  { id: "arrow-down-up", pattern: /aufzug|lift|ascensore|barriere/i },
+  { id: "cloud-rain", pattern: /wetter|schnee|regen|maltempo|neve/i },
+  { id: "snowflake", pattern: /winter|seilbahn.*revision|funivia.*revision/i },
+  { id: "megaphone", pattern: /veranstaltung|manifestazione|evento|fest/i },
+];
+
+function topicIcon(message: { subject: string; title: string }): IconName | null {
+  const haystack = `${message.subject} ${message.title}`;
+  return TOPIC_ICONS.find((entry) => entry.pattern.test(haystack))?.id ?? null;
+}
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   veryHigh: "sehr hoch",
@@ -105,11 +121,19 @@ export function MessageList() {
                   onClick={() => setOpenId(open ? null : message.id)}
                   className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="mt-1.5 size-2 shrink-0 rounded-full"
-                    style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
-                  />
+                  {topicIcon(message) ? (
+                    <Icon
+                      name={topicIcon(message)!}
+                      size={16}
+                      className="mt-0.5 shrink-0"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 size-2 shrink-0 rounded-full"
+                      style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
+                    />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
@@ -128,8 +152,8 @@ export function MessageList() {
                       ))}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-                    {open ? "▾" : "▸"}
+                  <span aria-hidden="true" className="mt-0.5 text-[var(--ink-muted)]">
+                    <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
                   </span>
                 </button>
 

@@ -40,6 +40,13 @@ export const storage = {
     return next;
   },
   history: (): RecentSearch[] => read<RecentSearch[]>(HISTORY_KEY, []),
+  removeHistory(fromId: string, toId: string): RecentSearch[] {
+    const next = read<RecentSearch[]>(HISTORY_KEY, []).filter(
+      (h) => !(h.from.id === fromId && h.to.id === toId),
+    );
+    write(HISTORY_KEY, next);
+    return next;
+  },
   pushHistory(from: Stop, to: Stop): RecentSearch[] {
     const list = read<RecentSearch[]>(HISTORY_KEY, []).filter(
       (h) => !(h.from.id === from.id && h.to.id === to.id),

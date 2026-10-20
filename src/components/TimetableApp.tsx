@@ -17,6 +17,15 @@ import { BusyBar } from "@/components/ui/BusyBar";
 import { useConnectionSearch } from "@/hooks/useConnections";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
+import { Icon, type IconName } from "@/components/ui/Icon";
+
+/** Kartenstil je Knopf — Label bleibt als aria-label. */
+const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast", IconName> = {
+  standard: "map",
+  satellite: "globe",
+  topographic: "layers",
+  contrast: "circle-dot",
+};
 
 const EMPTY: SearchFormValue | null = null;
 
@@ -170,12 +179,14 @@ export function TimetableApp() {
                 type="button"
                 aria-pressed={layer === id}
                 onClick={() => setLayer(id)}
+                title={label}
+                aria-label={label}
                 className={cn(
-                  "rounded-md border bg-white px-2 py-1 text-xs shadow-[var(--shadow-panel)]",
-                  layer === id ? "border-[var(--color-brand)] font-semibold text-[var(--color-brand)]" : "border-[var(--color-border)]",
+                  "grid size-9 place-items-center rounded-md border bg-white shadow-[var(--shadow-panel)]",
+                  layer === id ? "border-[var(--color-brand)] text-[var(--color-brand)]" : "border-[var(--color-border)] text-[var(--ink-muted)]",
                 )}
               >
-                {label}
+                <Icon name={LAYER_ICONS[id]} size={17} />
               </button>
             ))}
           </div>

@@ -6,6 +6,8 @@ export interface MapStop {
   place: string;
   lat: number;
   lon: number;
+  /** EFA MOT-Liste der Haltestelle, für das Verkehrsmittel-Icon. */
+  mot?: string;
 }
 
 /**
@@ -22,7 +24,7 @@ export function toMapStops(pins: MapPin[]): MapStop[] {
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
     if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
     seen.add(pin.id);
-    out.push({ id: pin.id, name: pin.name, place: pin.place, lat, lon });
+    out.push({ id: pin.id, name: pin.name, place: pin.place, lat, lon, mot: pin.mot || undefined });
   }
 
   return out;
