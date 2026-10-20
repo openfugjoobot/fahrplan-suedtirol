@@ -28,14 +28,13 @@ interface StopComboboxProps {
 }
 
 /**
- * Stop picker with full keyboard support (↑ ↓ Enter Escape), favourites and
- * the three-character threshold of the original app.
+ * Stop picker with full keyboard support (↑ ↓ Enter Escape), a star action for
+ * favourites and the three-character threshold of the original app.
  */
 export function StopCombobox({ label, placeholder, value, onChange, onFocusField }: StopComboboxProps) {
   const [query, setQuery] = useState(value?.name ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [favorites, setFavorites] = useState<Stop[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
@@ -44,10 +43,6 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
   useEffect(() => {
     if (value) setQuery(value.name);
   }, [value]);
-
-  useEffect(() => {
-    if (open) setFavorites(storage.favorites());
-  }, [open]);
 
   // close on a real outside click — never on a blur timer, which would fire
   // after the next field already has focus and swallow its selection
@@ -65,13 +60,9 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
 
   // Nie mehr als zwölf Treffer: die Liste bleibt unter der Suchkarte lesbar.
   // Haltestellen stehen als Gruppe oben, innerhalb der Gruppe sortiert quality.
-  // Favoriten erscheinen nur im leeren Feld — sucht man, sind es normale Treffer,
-  // die der EFA in der richtigen Reihenfolge (quality) einsortiert.
-  const showFavorites = query.trim().length < 3;
-  const groups: StopGroup[] = useMemo(
-    () => (showFavorites ? [{ kind: "stop", label: "Favoriten", items: favorites.slice(0, 6) }] : groupStops(results.slice(0, 12))),
-    [showFavorites, results, favorites],
-  );
+  // Favoriten erscheinen hier grundsätzlich nicht — sie leben als Pills auf der
+  // Suchkarte und im Autocomplete nur als Stern-Aktion an der Zeile.
+  const groups: StopGroup[] = useMemo(() => groupStops(results.slice(0, 12)), [results]);
   const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   const pick = (stop: Stop) => {
@@ -131,7 +122,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
         onKeyDown={handleKey}
       />
 
-      {open && (showFavorites ? favorites.length > 0 : true) && (
+      {open && (
         <ul
           id={listId}
           role="listbox"
@@ -183,7 +174,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={(event) => {
                               event.stopPropagation();
-                              setFavorites(storage.toggleFavorite(stop));
+                              storage.toggleFavorite(stop);
                             }}
                           >
                             <Icon name="star" size={16} />
@@ -196,7 +187,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
               </ul>
             </li>
           ))}
-          {!showFavorites && options.length === 0 && !isFetching && (
+          {options.length === 0 && !isFetching && query.trim().length >= 3 && (
             <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Keine Haltestelle gefunden</li>
           )}
           {isFetching && (

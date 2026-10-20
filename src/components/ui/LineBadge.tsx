@@ -23,7 +23,6 @@ export function LineBadge({
   mot,
   modeType,
   icon = false,
-  durationMin,
 }: {
   line: string;
   product: string;
@@ -31,15 +30,13 @@ export function LineBadge({
   modeType?: string;
   /** Verkehrsmittel-Icon vor der Nummer. */
   icon?: boolean;
-  /** Minuten für den Fußweg, der keine Liniennummer hat. */
-  durationMin?: number;
 }) {
   const kind = motOf(product, mot, modeType);
   if (kind === "walk") {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
         <Icon name="footprints" size={13} className="shrink-0" />
-        {typeof durationMin === "number" ? `${durationMin} min` : "Fußweg"}
+        Fußweg
       </span>
     );
   }

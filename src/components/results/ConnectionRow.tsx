@@ -33,7 +33,6 @@ function LegBadges({ legs }: { legs: Leg[] }) {
             product={leg.product}
             mot={leg.mot}
             modeType={leg.modeType}
-            durationMin={leg.durationMin}
             icon
           />
         </span>
