@@ -123,28 +123,7 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      {/*
-        Mobil + Kartenklick: nur eine Zeile „Start → Ziel" mit Lupe. Antippen
-        holt die volle Maske zurück. Desktop bleibt unverändert.
-      */}
-      {compact && (
-        <div className="absolute inset-x-0 top-0 z-20 p-2 md:hidden">
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label="Suche bearbeiten"
-            className="flex w-full items-center gap-2 rounded-[var(--radius-sheet)] bg-[var(--surface)] px-3 py-2 text-left shadow-[var(--shadow-sheet)]"
-          >
-            <Icon name="search" size={18} className="shrink-0 text-[var(--brand)]" />
-            <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ink)]">
-              {from?.name ?? "Wo bist du?"}
-              <span className="text-[var(--ink-muted)]"> → {to?.name ?? "Wohin?"}</span>
-            </span>
-          </button>
-        </div>
-      )}
-
-      <div className={cn("absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0", compact && "hidden md:static md:flex")}>
+      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
         <form
           aria-label="Verbindungssuche"
           onSubmit={(event) => {
@@ -155,6 +134,15 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
         >
           <div className="mb-3 flex items-center gap-2">
             <span className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">Verbindung</span>
+            {compact && onExpand ? (
+              <button
+                type="button"
+                onClick={onExpand}
+                className="ml-auto text-[12px] font-semibold text-[var(--brand)]"
+              >
+                bearbeiten
+              </button>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -180,15 +168,18 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             </div>
           </div>
 
-          <FavoriteChips
-            onPick={(stop) => {
-              if (!from) setFrom(stop);
-              else setTo(stop);
-            }}
-          />
+          {!compact && (
+            <FavoriteChips
+              onPick={(stop) => {
+                if (!from) setFrom(stop);
+                else setTo(stop);
+              }}
+            />
+          )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {MODES.map((mode) => {
+          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
+            {!compact &&
+              MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (
                 <button
@@ -237,7 +228,7 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             </button>
           </div>
 
-          {showWhen && (
+          {showWhen && !compact && (
             <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
               <input
                 type="date"
@@ -272,12 +263,15 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             type="submit"
             disabled={!ready}
             aria-disabled={!ready}
-            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[var(--line)] disabled:text-[var(--ink-muted)]"
+            className={cn(
+              "mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[var(--line)] disabled:text-[var(--ink-muted)]",
+              compact ? "h-10 text-[14px]" : "h-12",
+            )}
           >
             Verbindungen suchen
           </button>
 
-          {history.length > 0 && (
+          {!compact && history.length > 0 && (
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
               <ChipRow
