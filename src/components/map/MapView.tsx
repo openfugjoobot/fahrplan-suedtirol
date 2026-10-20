@@ -91,6 +91,11 @@ interface MapViewProps {
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
   /** Klick/Tipp auf die freie Karte (nicht auf einen Marker). */
   onMapClick?: () => void;
+  /**
+   * Anteil der Kartenhöhe, den das mobile Sheet unten belegt. Gesetzt heißt:
+   * Route im oberen Drittel zentrieren statt frei einzupassen.
+   */
+  bottomInset?: number;
   className?: string;
 }
 
@@ -108,6 +113,7 @@ export function MapView({
   activeStops,
   activeIds = [],
   onMapClick,
+  bottomInset,
   connection = null,
   layer = "standard",
   onSetStop,
@@ -416,18 +422,30 @@ export function MapView({
     if (points.length < 2) return;
 
     const bounds = L.latLngBounds(points);
-    // Erst nach dem Paint fitten: im Frame davor hat die Karte noch keine Maße,
-    // und fitBounds landet dann auf einem viel zu weiten Zoom.
+    // Erst nach dem Paint fitten/zentrieren: im Frame davor hat die Karte noch
+    // keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
     window.setTimeout(() => {
       map.invalidateSize();
-      map.fitBounds(bounds, { padding: [20, 20], animate: false });
-      // Sehr lange Verbindungen würden sonst unter die Haltestellen-Schwelle
-      // zoomen; dann bleibt die Karte ohne Kontext. Lieber enger fitten.
-      const fitted = map.getZoom();
-      if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
+      if (bottomInset && bottomInset > 0) {
+        // Mobil mit offenem Sheet: sichtbar ist nur der obere Teil der Karte.
+        // Die Route zoomen und in diesem Bereich mittig platzieren.
+        map.fitBounds(bounds, { padding: [20, 20], animate: false });
+        const fitted = map.getZoom();
+        if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
+        const size = map.getSize();
+        const visibleHeight = Math.max(80, size.y - bottomInset);
+        // Verschiebung: den sichtbaren Bereich in der oberen Hälfte des Rests zentrieren.
+        const targetY = visibleHeight / 2;
+        const centerPoint = map.latLngToContainerPoint(bounds.getCenter());
+        map.panBy([0, Math.round(centerPoint.y - targetY)], { animate: false });
+      } else {
+        map.fitBounds(bounds, { padding: [20, 20], animate: false });
+        const fitted = map.getZoom();
+        if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
+      }
       refresh();
     }, 200);
-  }, [connection]);
+  }, [connection, bottomInset]);
 
   // Auswahl oder Route geändert: neu zeichnen, ohne neu zu laden.
   // routeStops muss mit in der Liste stehen, sonst zeichnet draw() mit dem

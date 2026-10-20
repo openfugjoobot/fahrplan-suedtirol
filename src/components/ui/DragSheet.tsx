@@ -44,15 +44,30 @@ function nearestSnap(ratio: number): SheetSnap {
 export function DragSheet({
   children,
   className,
+  forcedSnap,
+  onSnapChange,
 }: {
   children: ReactNode;
   className?: string;
+  /** Von außen gesetzte Stufe (z. B. „peek" nach Kartenklick). */
+  forcedSnap?: SheetSnap;
+  /** Meldet jede Stufenänderung (für Karten-Inset o. ä.). */
+  onSnapChange?: (snap: SheetSnap) => void;
 }) {
   const [snap, setSnap] = useState<SheetSnap>("half");
 
   useEffect(() => {
     setSnap(readStoredSnap());
   }, []);
+
+  // Externe Stufe übernehmen (z. B. Kartenklick -> peek).
+  useEffect(() => {
+    if (forcedSnap) setSnap(forcedSnap);
+  }, [forcedSnap]);
+
+  useEffect(() => {
+    onSnapChange?.(snap);
+  }, [snap, onSnapChange]);
 
   const cycle = useCallback(() => {
     setSnap((current) => {

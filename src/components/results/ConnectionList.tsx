@@ -96,7 +96,7 @@ export function ConnectionList({
 
         {!isLoading &&
           !error &&
-          connections.slice(0, 4).map((connection, index) => (
+          connections.slice(0, 5).map((connection, index) => (
             <ConnectionRow
               key={`${connection.depart}-${connection.arrive}-${index}`}
               connection={connection}

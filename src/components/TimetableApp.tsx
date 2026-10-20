@@ -30,6 +30,17 @@ const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast",
 
 const EMPTY: SearchFormValue | null = null;
 
+/** Stufen-Anteile wie in DragSheet (peek 35 %, half 62 %, full 100 %). */
+function snapRatio(snap: "peek" | "half" | "full"): number {
+  return snap === "peek" ? 0.35 : snap === "half" ? 0.62 : 1;
+}
+
+/** Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und 56 px Luft. */
+function sheetMaxMobile(): number {
+  if (typeof window === "undefined") return 0;
+  return Math.max(0, window.innerHeight - 52 - 56);
+}
+
 export function TimetableApp() {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<Tab>("verbindung");
@@ -38,6 +49,11 @@ export function TimetableApp() {
   const [showResult, setShowResult] = useState(false);
   // Mobil: Suchmaske auf eine Zeile reduziert, sobald man auf die Karte tippt.
   const [searchCompact, setSearchCompact] = useState(false);
+  // Mobil: Stufen der Sheets. Ergebnis Suche -> "half", Kartenklick -> "peek".
+  const [listSnap, setListSnap] = useState<"peek" | "half" | "full">("half");
+  const [detailSnap, setDetailSnap] = useState<"peek" | "half" | "full">("full");
+  // Höhe, die das offene Sheet unten belegt — die Karte zentriert darin nicht.
+  const [sheetInset, setSheetInset] = useState(0);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   // showResult in die Messung einbeziehen: das Zeit-Panel der Maske öffnet
   // sich erst mit der Suche, deshalb ist die Karte vorher kleiner.
@@ -49,6 +65,10 @@ export function TimetableApp() {
       if (!value.from || !value.to) return;
       setShowResult(true);
       setSelected(null);
+      // Nach einer Suche: Liste auf halber Höhe, Details geschlossen.
+      setListSnap("half");
+      setDetailSnap("full");
+      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
       setExtra([]);
       shiftMinutes.current = 0;
       search.mutate({
@@ -151,8 +171,12 @@ export function TimetableApp() {
           connection={route}
           layer={layer}
           onMapClick={() => {
-            if (isMobile) setSearchCompact(true);
+            if (!isMobile) return;
+            setSearchCompact(true);
+            setListSnap("peek");
+            setDetailSnap("peek");
           }}
+          bottomInset={isMobile ? sheetInset : undefined}
           onSetStop={(kind, stop) => {
             const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
             const now = new Date();
@@ -226,10 +250,16 @@ export function TimetableApp() {
 
               {showResult && search.data && (
                 <DragSheet
+                  forcedSnap={isMobile ? listSnap : undefined}
+                  onSnapChange={(snap) => {
+                    if (!isMobile) return;
+                    if (!selected) setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
+                  }}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     // Desktop: fließt in der Spalte unter der Karte.
                     "md:relative md:!h-auto",
+                    // Mobil: offene Details ersetzen die Liste.
                     selected && isMobile && "hidden",
                   )}
                 >
@@ -240,7 +270,10 @@ export function TimetableApp() {
                       destination={search.data.destination}
                       connections={connections}
                       selectedIndex={selected?.index ?? null}
-                      onSelect={(connection, index) => setSelected({ connection, index })}
+                      onSelect={(connection, index) => {
+                        setSelected({ connection, index });
+                        setDetailSnap("full");
+                      }}
                       onNewSearch={() => { setShowResult(false); setSelected(null); }}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}
@@ -269,7 +302,10 @@ export function TimetableApp() {
               {selected && isMobile && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
-                <DragSheet>
+                <DragSheet
+                  forcedSnap={detailSnap}
+                  onSnapChange={(snap) => setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)))}
+                >
                   <DetailRail
                           connection={selected.connection}
                           onClose={() => setSelected(null)}

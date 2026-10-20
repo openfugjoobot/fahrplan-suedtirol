@@ -102,8 +102,8 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     itdDateTimeDepArr: input.arrival ? "arr" : "dep",
     odvMacro: true,
     useSuburb: 1,
-    // Nur vier Verbindungen vom Server holen — mehr zeigt die Liste ohnehin nicht.
-    calcNumberOfTrips: 4,
+    // Fünf Verbindungen vom Server holen — mehr zeigt die Liste ohnehin nicht.
+    calcNumberOfTrips: 5,
     ...buildOptions(input.options),
   };
   if (input.via) {
