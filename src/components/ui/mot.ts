@@ -18,7 +18,7 @@ const COLORS: Record<MotKind, string> = {
   train: "var(--line-train)",
   bus: "var(--line-bus)",
   cableway: "var(--line-cable)",
-  walk: "var(--ink-muted)",
+  walk: "var(--line-walk)",
 };
 
 export function motIcon(kind: MotKind): IconName {
@@ -48,6 +48,23 @@ function parseCodes(modes: string | undefined): number[] {
     .filter((entry) => entry !== "")
     .map(Number)
     .filter((code) => Number.isFinite(code));
+}
+
+/**
+ * Eine Linie/Etappe aus dem Trip-Request liefert `mode.type` statt `motType`:
+ * 99/100 Fußweg, 0/1/2/6 Zug (6 = Regionalzug!), 3/5/7 Bus, 8/12 Seilbahn.
+ * Diese Codes werden **vor** dem Namens-Fallback ausgewertet.
+ */
+export function motKindFromModeType(modeType: string | undefined): MotKind | null {
+  const raw = String(modeType ?? "").trim();
+  if (raw === "") return null;
+  const code = Number(raw);
+  if (!Number.isFinite(code)) return null;
+  if (code === 99 || code === 100 || (code >= 90 && code < 99)) return "walk";
+  if (code === 0 || code === 1 || code === 2 || code === 6) return "train";
+  if (code === 8 || code === 11 || code === 12) return "cableway";
+  if (code === 3 || code === 5 || code === 7) return "bus";
+  return null;
 }
 
 /**

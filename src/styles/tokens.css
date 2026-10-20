@@ -21,10 +21,11 @@
   --cancel: #B3261E;
   --ok: #1D7A4C;
 
-  /* Linienfarben nach Verkehrsmittel */
-  --line-train: #3B3F42;
-  --line-bus: #0D7AAC;
-  --line-cable: #B3261E;
+  /* Linienfarben nach Verkehrsmittel — überall gleich (Badge, Karte, Detail) */
+  --line-train: #1F3A93;   /* Zug: tiefes Blau */
+  --line-bus: #0D7AAC;     /* Bus: Haus-Blauf */
+  --line-cable: #C2410C;   /* Seilbahn: Orange */
+  --line-walk: #5B6B73;    /* Fußweg: neutrales Grau */
   --line-tram: #1D7A4C;
 
   /* Form */

@@ -118,7 +118,7 @@ function RideSegment({
               </span>
             ) : (
               <>
-                <LineBadge line={leg.line} product={leg.product} mot={leg.mot} />
+                <LineBadge line={leg.line} product={leg.product} mot={leg.mot} icon />
                 <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
                   Richtung {leg.destination || "–"}
                 </span>

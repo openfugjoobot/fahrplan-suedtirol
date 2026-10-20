@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { motKind, motIcon, MOT_ORDER } from "../mot";
+import { motKind, motIcon, motKindFromModeType, MOT_ORDER } from "../mot";
 
 describe("motKind — Codes statt Namen, Zug > Seilbahn > Bus", () => {
   test("einzelne Codes", () => {
@@ -53,5 +53,25 @@ describe("motIcon", () => {
 
   test("Reihenfolge für Filter-Chips", () => {
     expect([...MOT_ORDER]).toEqual(["bus", "train", "cableway", "walk"]);
+  });
+});
+
+describe("motKindFromModeType — Trip-Request", () => {
+  test("modes.type: 99/100 Fußweg, 6 Zug, 3 Bus, 8/12 Seilbahn", () => {
+    expect(motKindFromModeType("99")).toBe("walk");
+    expect(motKindFromModeType("100")).toBe("walk");
+    expect(motKindFromModeType("6")).toBe("train");
+    expect(motKindFromModeType("0")).toBe("train");
+    expect(motKindFromModeType("3")).toBe("bus");
+    expect(motKindFromModeType("5")).toBe("bus");
+    expect(motKindFromModeType("7")).toBe("bus");
+    expect(motKindFromModeType("8")).toBe("cableway");
+    expect(motKindFromModeType("12")).toBe("cableway");
+  });
+
+  test("unbekannt oder leer → null (Aufrufer entscheidet weiter)", () => {
+    expect(motKindFromModeType(undefined)).toBeNull();
+    expect(motKindFromModeType("")).toBeNull();
+    expect(motKindFromModeType("abc")).toBeNull();
   });
 });

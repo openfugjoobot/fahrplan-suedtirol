@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
-import { motColor, motKind } from "@/components/ui/mot";
+import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
 import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { cn } from "@/lib/cn";
@@ -356,7 +356,11 @@ export function MapView({
     for (const leg of connection.legs) {
       const path = parsePath(leg.path);
       if (path.length > 1) {
-        L.polyline(path, { pane: "route", weight: 5, color: brand, opacity: 0.85, lineCap: "round" }).addTo(group);
+        // Jede Etappe in der Farbe ihres Verkehrsmittels — wie Badge und Detail.
+        // Legs liefern mode.type statt motType.
+        const legKind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+        const legColor = token(motColor(legKind).slice(4, -1));
+        L.polyline(path, { pane: "route", weight: 5, color: legColor, opacity: 0.85, lineCap: "round" }).addTo(group);
       }
       const from = parseCoords(leg.departure?.coords);
       const to = parseCoords(leg.arrival?.coords);

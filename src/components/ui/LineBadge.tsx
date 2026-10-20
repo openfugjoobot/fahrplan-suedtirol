@@ -2,18 +2,18 @@
 
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
-import { motColor, motIcon, motKind, type MotKind } from "./mot";
+import { motColor, motIcon, motKind, motKindFromModeType, type MotKind } from "./mot";
 
-/** EFA mode.type eines Fußwegs (motType fehlt dort): 100, bei manchen Verbindungen 99. */
-export const WALK_MODE_TYPES = new Set(["99", "100"]);
+
 
 /**
- * Gattung einer Linie — ausschließlich über EFA-Codes.
- * Der Produktname ("Bus 131") ist irreführend und bleibt unberücksichtigt;
- * nur der Fußweg wird über `mode.type = 99` erkannt.
+ * Gattung einer Linie — ausschließlich über EFA-Codes, nie über den Produktnamen.
+ * Erst `mode.type` (Trip-Request), dann `motType` (Abfahrten/Haltestellen).
  */
 export function motOf(_product: string, mot?: string, modeType?: string): MotKind {
-  if (modeType && WALK_MODE_TYPES.has(modeType)) return "walk";
+  // Im Trip-Request steht der Verkehrsmittelcode in mode.type, nicht in motType.
+  const fromMode = motKindFromModeType(modeType);
+  if (fromMode) return fromMode;
   return motKind(mot);
 }
 
@@ -41,7 +41,8 @@ export function LineBadge({
       <span
         aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
         title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
-        className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)] tabular"
+        className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] px-1.5 py-0.5 text-[12px] font-semibold text-white tabular"
+        style={{ background: motColor("walk") }}
       >
         <Icon name="footprints" size={13} className="shrink-0" />
         {typeof durationMin === "number" ? `${durationMin}′` : null}
