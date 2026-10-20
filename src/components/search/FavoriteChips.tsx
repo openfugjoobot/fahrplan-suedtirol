@@ -42,17 +42,18 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     />
   );
 
-  // Zugeklappt: genau die ersten drei Favoriten in natürlicher Breite
-  // nebeneinander; alles Weitere steckt hinter dem „…"-Button.
+  // Zugeklappt: drei Pills in natürlicher Breite nebeneinander, Texte komplett.
+  // Passt die Zeile nicht, wird sie horizontal scrollbar — der „…"-Button sitzt
+  // fest am rechten Rand und klappt die volle Liste auf.
   if (!expanded) {
     const visible = favorites.slice(0, 3);
     return (
       <div className="mt-3">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
-        <div className="flex items-center gap-1.5 overflow-hidden">
-          <ul className="flex min-w-0 flex-1 gap-1.5">
+        <div className="flex items-center gap-1.5">
+          <ul className="fav-scroll flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">
             {visible.map((stop) => (
-              <li key={stop.id} className="min-w-0 shrink">
+              <li key={stop.id} className="shrink-0">
                 {pill(stop, stop.id)}
               </li>
             ))}

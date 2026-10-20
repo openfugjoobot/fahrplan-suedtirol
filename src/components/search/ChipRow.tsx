@@ -24,7 +24,7 @@ export function Chip({
   icon?: ReactNode;
 }) {
   return (
-    <span className="inline-flex h-[30px] w-auto max-w-full shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)]">
+    <span className="inline-flex h-[30px] w-auto min-w-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)]">
       <button
         type="button"
         onClick={onPick}
@@ -32,7 +32,7 @@ export function Chip({
         className="inline-flex h-full min-w-0 max-w-full items-center gap-1.5 rounded-l-[var(--radius-pill)] pl-2.5 pr-1 text-[12px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
       >
         {icon}
-        <span className="truncate">{label}</span>
+        <span className="whitespace-nowrap">{label}</span>
       </button>
       <button
         type="button"
