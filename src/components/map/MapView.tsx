@@ -86,6 +86,10 @@ export function MapView({
 
   /** Per Tipp geöffnetes Popup bleibt stehen (kein Hover-Close). */
   const popoverPinnedRef = useRef(false);
+  /** Haltestelle, deren Popup gerade festgepinnt ist (überlebt Redraws). */
+  const pinnedStopIdRef = useRef<string | null>(null);
+  /** Zählt eigene Kartenbewegungen (Zentrieren), die die Sperre nicht lösen. */
+  const programmaticMoveRef = useRef(0);
   /** Marker wurde gerade angetippt — Karten-Handler soll dann nicht reagieren. */
   const markerClickRef = useRef(false);
   /** Aktueller Stop-Auswahl-Callback (Popup-Handler bleiben sonst veraltet). */
@@ -111,6 +115,9 @@ export function MapView({
    * Inhalt des Leaflet-Popups: Name plus die beiden Aktionen. Als DOM-Knoten,
    * damit die Klicks ohne React-Umweg beim Callback landen.
    */
+  /** Kennung des zuletzt gezeichneten Haltestellensatzes. */
+  const drawnKeysRef = useRef<string>("");
+
   const stopPopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement => {
     const wrap = document.createElement("div");
     wrap.className = "stop-popup__body";
@@ -161,11 +168,28 @@ export function MapView({
     const cluster = clusterRef.current;
     if (!L || !map || !cluster) return;
 
-    cluster.clearLayers();
-    markerIndex.current.clear();
-
     const { stops, activeStops: actives } = stateRef.current;
-    // Alle Haltestellen gleich behandelt — keine Zuordnung zur Verbindung mehr.
+
+    /*
+      Inkrementell zeichnen: bestehende Marker bleiben im Cluster, es kommen
+      nur neue dazu, verschwundene fliegen raus.
+      Vorher wurde bei jedem `refresh()` (nach jedem Verschieben) alles
+      gelöscht und neu gebaut. Das riss ein offenes Popup mit, und am Rand des
+      Ausschnitts ändert sich beim Schieben praktisch immer die Trefferliste —
+      der Vergleich ganzer ID-Listen half deshalb nicht.
+    */
+    const wanted = new Set(stops.map((stop) => stop.id));
+
+    // Raus, was nicht mehr im Ausschnitt liegt. Über eine Kopie iterieren:
+    // Löschen während der Iteration leert sonst die Map, und danach gilt
+    // jeder Marker als „neu“ (kompletter Neuaufbau bei jedem Pan).
+    for (const [id, entry] of [...markerIndex.current]) {
+      if (wanted.has(id)) continue;
+      cluster.removeLayer(entry.marker);
+      markerIndex.current.delete(id);
+    }
+
+    // Rein, was neu ist. Reihenfolge der stops = Reihenfolge der Marker.
     const markers: Marker[] = [];
 
     const makeMarker = (stop: MapStop) => {
@@ -191,22 +215,34 @@ export function MapView({
         autoPan: false,
         maxWidth: 240,
       });
+      /*
+        Hover zeigt das Popup nur auf Geräten mit echtem Zeiger. Auf Touch
+        erzeugt der Browser synthetische mouseover/mouseout-Paare — das machte
+        das Popup direkt nach dem Tippen wieder zu.
+      */
+      const hoverOpensPopup = () => window.matchMedia("(hover: hover)").matches;
       marker.on("mouseover", () => {
         setHover(stop, marker);
-        if (!marker.isPopupOpen()) marker.openPopup();
+        if (hoverOpensPopup() && !marker.isPopupOpen()) marker.openPopup();
       });
       marker.on("focus", () => {
         setHover(stop, marker);
-        if (!marker.isPopupOpen()) marker.openPopup();
+        if (hoverOpensPopup() && !marker.isPopupOpen()) marker.openPopup();
       });
+      /*
+        Kein Schließen bei mouseout/blur mehr. Ein Popup gehört hier zur
+        Haltestelle, nicht zum Zeiger — und auf dem Touchscreen feuert
+        `mouseout` direkt nach dem Tipp, weil der „Finger“ verschwindet.
+        Geschlossen wird nur durch: anderen Marker wählen, Karte bewegem,
+        oder eine Aktion im Popup.
+      */
       marker.on("mouseout", () => {
-        // Festgepinnte Popups (per Tipp) bleiben stehen.
+        if (popoverPinnedRef.current) return;
         clearHover(marker, stop.mot);
-        if (!popoverPinnedRef.current) marker.closePopup();
       });
       marker.on("blur", () => {
+        if (popoverPinnedRef.current) return;
         clearHover(marker, stop.mot);
-        if (!popoverPinnedRef.current) marker.closePopup();
       });
       marker.on("click", () => {
         markerClickRef.current = true;
@@ -214,30 +250,68 @@ export function MapView({
           markerClickRef.current = false;
         }, 0);
         popoverPinnedRef.current = true;
+        pinnedStopIdRef.current = stop.id;
         setHover(stop, marker);
-        marker.openPopup();
         onStopClickRef.current?.();
-        // Haltestelle in den sichtbaren Bereich über dem Sheet holen.
+
+        /*
+          Popup nach der Bewegung öffnen. Der eigentliche Grund, warum es
+          vorher verschwand, war aber nicht die Animation, sondern `refresh()`:
+          es baute 250 ms nach dem Verschieben alle Marker neu und riss das
+          Popup mit. Das ist oben behoben (draw() nur bei geänderter Auswahl);
+          das späte Öffnen bleibt, weil es ohne Flackern sauberer aussieht.
+        */
+        const openWhenSettled = () => {
+          window.requestAnimationFrame(() => {
+            if (!popoverPinnedRef.current) return;
+            if (!marker.isPopupOpen()) marker.openPopup();
+          });
+        };
+
         const map = mapRef.current;
-        if (map) {
-          const size = map.getSize();
-          const inset = Math.max(0, bottomInsetRef.current ?? 0);
-          const padTop = Math.max(0, topInsetRef.current ?? 0) + 12;
-          const targetY = padTop + Math.max(120, size.y - inset - padTop) / 2;
-          const point = map.latLngToContainerPoint(marker.getLatLng());
-          map.panBy(
-            [Math.round(point.x - size.x / 2), Math.round(point.y - targetY)],
-            { animate: true, duration: 0.4 },
-          );
+        const size = map?.getSize();
+        if (!map || !size) {
+          openWhenSettled();
+          return;
         }
+
+        // Haltestelle in den sichtbaren Bereich über dem Sheet holen.
+        const inset = Math.max(0, bottomInsetRef.current ?? 0);
+        const padTop = Math.max(0, topInsetRef.current ?? 0) + 12;
+        const targetY = padTop + Math.max(120, size.y - inset - padTop) / 2;
+        const point = map.latLngToContainerPoint(marker.getLatLng());
+        const dx = Math.round(point.x - size.x / 2);
+        const dy = Math.round(point.y - targetY);
+
+        // Schon mittig: keine Bewegung, also auch kein Warten.
+        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
+          openWhenSettled();
+          return;
+        }
+
+        programmaticMoveRef.current += 1;
+        map.once("moveend", () => {
+          programmaticMoveRef.current = Math.max(0, programmaticMoveRef.current - 1);
+          openWhenSettled();
+        });
+        map.panBy([dx, dy], { animate: true, duration: 0.4 });
       });
 
       markerIndex.current.set(stop.id, { marker, stop });
       return marker;
     };
 
-    for (const stop of stops) markers.push(makeMarker(stop));
+    // Nur fehlende Marker erzeugen; vorhandene bleiben samt Popup stehen.
+    for (const stop of stops) {
+      if (markerIndex.current.has(stop.id)) continue;
+      markers.push(makeMarker(stop));
+    }
 
+    // Aktive Haltestellen (Start/Ziel/Zwischenziel) als eigene Ringe. Sie
+    // werden weiterhin komplett neu gesetzt — sie tragen kein Popup.
+    cluster.eachLayer((layer) => {
+      if ((layer as unknown as { __active?: boolean }).__active) cluster.removeLayer(layer);
+    });
     for (const stop of actives) {
       markers.push(
         L.marker([stop.lat, stop.lon], {
@@ -252,10 +326,25 @@ export function MapView({
           keyboard: true,
         }).bindTooltip(stop.name, { direction: "top", offset: [0, -10], className: "stop-label" }),
       );
+      (markers[markers.length - 1] as unknown as { __active?: boolean }).__active = true;
     }
 
     cluster.addLayers(markers);
     applyLabels();
+
+    /*
+      markercluster.js erzeugt beim Hinzufügen die DOM-Knoten der Gruppe neu —
+      auch für unveränderte Marker. Ein offenes Popup überlebt das nicht,
+      deshalb nach dem Zeichnen den gepinnten Stop wieder aufmachen.
+    */
+    if (popoverPinnedRef.current && pinnedStopIdRef.current) {
+      const entry = markerIndex.current.get(pinnedStopIdRef.current);
+      if (entry) {
+        window.requestAnimationFrame(() => {
+          if (popoverPinnedRef.current && !entry.marker.isPopupOpen()) entry.marker.openPopup();
+        });
+      }
+    }
     // Labels hängen an der Zoomstufe des gerenderten Ausschnitts, nicht am
     // Zeitpunkt des Aufbaus: nach dem ersten Leaflet-Frame nachziehen.
     requestAnimationFrame(() => applyLabels());
@@ -401,20 +490,35 @@ export function MapView({
       // schließen — aber nicht, wenn die Haltestelle gerade selbst das
       // Verschieben ausgelöst hat (Zentrieren per Tipp), sonst verschwindet
       // das Popover im selben Moment, in dem es erscheint.
-      // Karte bewegt: ein festgepinntes Popup gehört zur alten Position.
+      /*
+        Karte vom NUTZER bewegt: festgepinntes Popup lösen. Das eigene
+        Zentrieren nach einem Haltestellen-Tipp darf die Sperre nicht
+        aufheben — sonst schließt der Mouse-Out das Popup sofort wieder
+        (genau das war der „erscheint kurz und verschwindet“-Effekt).
+        Leaflet unterscheidet das nicht, deshalb der Zähler.
+      */
       map.on("movestart", () => {
+        if (programmaticMoveRef.current > 0) return;
         popoverPinnedRef.current = false;
       });
       map.on("zoomstart", () => {
+        if (programmaticMoveRef.current > 0) return;
         popoverPinnedRef.current = false;
       });
       map.on("click", () => {
         popoverPinnedRef.current = false;
       });
+      /*
+        Ein Ladevorgang pro Bewegung, nicht zwei: `zoomend` feuert bei einer
+        Zoom-Geste ZUSÄTZLICH zum `moveend`. Beide riefen `refresh()` auf,
+        dadurch wurden Haltestellen doppelt geholt und zweimal gezeichnet.
+        `refresh()` entprellt zwar, aber die beiden Aufrufe lagen knapp
+        auseinander und der zweite Lauf verwarf die Arbeit des ersten.
+        Jetzt: `moveend` lädt, `zoomend` zeichnet nur die Labels nach.
+      */
       map.on("moveend", refresh);
       map.on("zoomend", () => {
         applyLabels();
-        refresh();
       });
       // Genau ein erster Lauf: Container hat erst nach dem ersten Frame Maße,
       // und draw() braucht den Cluster, der erst nach dem dynamischen Import steht.
