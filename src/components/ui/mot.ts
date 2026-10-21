@@ -1,7 +1,7 @@
 import type { IconName } from "./Icon";
 
 /** Verkehrsmittel einer Linie oder Haltestelle — unabhängig von der EFA-Schreibweise. */
-export type MotKind = "train" | "bus" | "cableway" | "walk";
+export type MotKind = "train" | "bus" | "replacement" | "cableway" | "walk";
 
 /** Reihenfolge der Filter-Chips in der Suchmaske. */
 export const MOT_ORDER = ["bus", "train", "cableway", "walk"] as const satisfies readonly MotKind[];
@@ -9,6 +9,7 @@ export const MOT_ORDER = ["bus", "train", "cableway", "walk"] as const satisfies
 const ICONS: Record<MotKind, IconName> = {
   train: "train-front",
   bus: "bus",
+  replacement: "bus",
   cableway: "cable-car",
   walk: "footprints",
 };
@@ -17,6 +18,7 @@ const ICONS: Record<MotKind, IconName> = {
 const COLORS: Record<MotKind, string> = {
   train: "var(--line-train)",
   bus: "var(--line-bus)",
+  replacement: "var(--line-replacement)",
   cableway: "var(--line-cable)",
   walk: "var(--line-walk)",
 };
@@ -55,6 +57,17 @@ function parseCodes(modes: string | undefined): number[] {
  * 99/100 Fußweg, 0/1/2/6 Zug (6 = Regionalzug!), 3/5/7 Bus, 8/12 Seilbahn.
  * Diese Codes werden **vor** dem Namens-Fallback ausgewertet.
  */
+/** EFA-Liniencode 17 = Ersatzbus (Schienenersatzverkehr / Bus-Ersatz). */
+const REPLACEMENT_CODE = "17";
+
+/**
+ * Gattung aus dem EFA-Liniencode (`mode.code`): 17 ist ein Ersatzbus und
+ * bekommt eine eigene Farbe, obwohl mode.type ein normaler Bus (3) ist.
+ */
+export function motKindFromCode(code: string | undefined): MotKind | null {
+  return String(code ?? "").trim() === REPLACEMENT_CODE ? "replacement" : null;
+}
+
 export function motKindFromModeType(modeType: string | undefined): MotKind | null {
   const raw = String(modeType ?? "").trim();
   if (raw === "") return null;

@@ -25,6 +25,7 @@
   --line-train: #1F3A93;   /* Zug: tiefes Blau */
   --line-bus: #0D7AAC;     /* Bus: Haus-Blauf */
   --line-cable: #C2410C;   /* Seilbahn: Orange */
+  --line-replacement: #F08C00; /* Ersatzbus (EFA-Code 17): helles Orange */
   --line-walk: #5B6B73;    /* Fußweg: neutrales Grau */
   --line-tram: #1D7A4C;
 
