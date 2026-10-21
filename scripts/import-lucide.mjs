@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 const ICON_NAMES = [
   // Suche & Formular
-  "search", "map-pin", "arrow-up-down", "clock", "filter", "x", "plus", "chevron-down",
+  "search", "map-pin", "arrow-up-down", "clock", "filter", "x", "plus", "chevron-down", "chevron-right",
   "sliders-horizontal", "calendar", "settings-2",
   // Verkehrsmittel
   "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",

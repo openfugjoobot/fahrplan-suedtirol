@@ -27,7 +27,7 @@ function connection(overrides: Partial<Connection> = {}): Connection {
 
 describe("ConnectionRow", () => {
   test("Verspätung erscheint als +N in Bernstein, Planzeit klein daneben", () => {
-    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />);
+    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />);
 
     expect(screen.getByText("+7")).toHaveStyle({ color: "var(--delay)" });
     const planned = document.querySelector("[data-planned]");
@@ -46,17 +46,33 @@ describe("ConnectionRow", () => {
       ],
     });
 
-    render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} />);
+    render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />);
 
     expect(screen.queryByText(/Planzeit/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
   });
 
-  test("die Zeile ist ein Button und meldet die Auswahl", async () => {
+  test("die Zeile meldet die Auswahl, öffnet aber keine Details", async () => {
     const onSelect = vi.fn();
-    render(<ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} />);
+    const onOpen = vi.fn();
+    render(
+      <ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} onOpen={onOpen} />,
+    );
 
-    await screen.getByRole("button").click();
+    await screen.getByTestId("connection-row").click();
     expect(onSelect).toHaveBeenCalledWith(2);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  test("der Griff rechts öffnet die Details, ohne die Karte umzustellen", async () => {
+    const onSelect = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} onOpen={onOpen} />,
+    );
+
+    await screen.getByRole("button", { name: /Details zu 19:20–20:02 öffnen/ }).click();
+    expect(onOpen).toHaveBeenCalledWith(2);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

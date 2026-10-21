@@ -84,11 +84,15 @@ export function ConnectionRow({
   index,
   selected,
   onSelect,
+  onOpen,
 }: {
   connection: Connection;
   index: number;
   selected: boolean;
+  /** Zeile antippen: diese Verbindung auf der Karte zeigen. */
   onSelect: (index: number) => void;
+  /** Pfeil rechts: Details öffnen. */
+  onOpen: (index: number) => void;
 }) {
   const first = connection.legs[0];
   const last = connection.legs[connection.legs.length - 1];
@@ -97,17 +101,29 @@ export function ConnectionRow({
   const delayed = departure?.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
 
   return (
+    /*
+      Zwei getrennte Klickziele: die Zeile wählt die Verbindung auf der Karte
+      aus, der schmale Griff rechts öffnet die Details. Die Auswahl ist bewusst
+      ein `<button>` und der Griff ein Geschwister — verschachtelte Buttons
+      wären ungültiges HTML und für Tastatur/Screenreader nicht mehr trennbar.
+    */
+    <div
+      className={cn(
+        "flex w-full items-stretch rounded-[var(--radius-field)]",
+        "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+        selected
+          ? "bg-[var(--brand-soft)] shadow-[inset_3px_0_0_0_var(--brand)]"
+          : "hover:bg-[var(--canvas)]",
+      )}
+    >
     <button
       type="button"
       data-testid="connection-row"
       onClick={() => onSelect(index)}
       aria-pressed={selected}
       className={cn(
-        "grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
-        "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-        selected
-          ? "bg-[var(--brand-soft)] shadow-[inset_3px_0_0_0_var(--brand)]"
-          : "hover:bg-[var(--canvas)] active:bg-[var(--brand-soft)]/60",
+        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-l-[var(--radius-field)] px-3 py-3 text-left",
+        "active:bg-[var(--brand-soft)]/60",
       )}
     >
       <span className="flex flex-col">
@@ -153,5 +169,24 @@ export function ConnectionRow({
         </span>
       </span>
     </button>
+
+    {/* Griff für die Details: schmal, aber 44 px breit als Klickziel. */}
+    <button
+      type="button"
+      data-testid="connection-open"
+      onClick={() => onOpen(index)}
+      aria-label={`Details zu ${connection.depart ?? "–"}–${connection.arrive ?? "–"} öffnen`}
+      title="Details"
+      className={cn(
+        "grid w-11 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l",
+        "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+        selected
+          ? "border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
+          : "border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--canvas)]",
+      )}
+    >
+      <Icon name="chevron-right" size={18} />
+    </button>
+    </div>
   );
 }

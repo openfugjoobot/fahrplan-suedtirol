@@ -419,7 +419,8 @@ export function MapView({
     void ink;
   }, [connection]);
 
-  // Erste Verbindung einer Suche ins Bild holen — einmalig, nicht bei jeder Auswahl.
+  // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss
+  // die ganze Route sichtbar werden, nicht nur die vorherige Ansicht behalten.
   const fittedRoute = useRef<Connection | null>(null);
   useEffect(() => {
     const L = LRef.current;
@@ -444,6 +445,8 @@ export function MapView({
     // keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
     window.setTimeout(() => {
       map.invalidateSize();
+      // Bei jedem Wechsel neu einpassen: Zoom und Zentrum werden pro Option
+      // frisch gerechnet, damit die ganze Route im sichtbaren Bereich liegt.
       // Route exakt in den SICHTBAREN Kartenbereich einpassen (über dem Sheet).
       // fitBounds allein rechnet gegen die volle Kartenhöhe; deshalb hier auf
       // Zoomebene rechnen: sichtbare Breite/Höhe in Pixel, Route in Pixel
@@ -482,18 +485,36 @@ export function MapView({
     }, 200);
   }, [connection, bottomInset]);
 
-  // Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): dorthin schauen.
+  /*
+    Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.
+    der eigene Standort wird gezeigt und exakt in die Mitte des SICHTBAREN
+    Kartenbereichs gelegt — das Sheet ist im Modus immer „peek“ und deckt den
+    unteren Teil ab. `setView` allein zentriert auf die volle Kartenhöhe, dann
+    liegt der Punkt hinter dem Sheet.
+  */
   useEffect(() => {
     const map = mapRef.current;
     const coords = parseCoords(focusPoint);
     if (!map || !coords || connection) return;
     window.setTimeout(() => {
       map.invalidateSize();
-      map.setView([coords.lat, coords.lon], focusZoom, { animate: false });
+      const zoom = clampZoom(map, focusZoom);
+      map.setView([coords.lat, coords.lon], zoom, { animate: false });
+
+      // Sichtbaren Bereich bestimmen: oben Luft, unten das Sheet.
+      const size = map.getSize();
+      const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
+      const padTop = 24;
+      const visibleH = Math.max(120, size.y - inset - padTop);
+      // Punkt-Pixel gegen das gewünschte Zentrum verschieben.
+      const point = map.latLngToContainerPoint([coords.lat, coords.lon]);
+      const targetX = size.x / 2;
+      const targetY = padTop + visibleH / 2;
+      map.panBy([Math.round(point.x - targetX), Math.round(point.y - targetY)], { animate: false });
       refresh();
     }, 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection]);
+  }, [focusPoint, focusZoom, connection, bottomInset]);
 
   // Route geändert: Linien/Hervorhebungen neu zeichnen. Bewusst NICHT bei
   // activeIds/activeStops — ein Neuaufbau der Marker würde ein offenes

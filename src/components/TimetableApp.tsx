@@ -29,7 +29,10 @@ export function TimetableApp() {
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   const {
     form,
+    active,
     selected,
+    selectConnection,
+    openConnection,
     setSelected,
     showResult,
     searchCompact,
@@ -79,7 +82,8 @@ export function TimetableApp() {
   const activeStops = [form?.from, form?.to, form?.via]
     .map(toMapStop)
     .filter((stop): stop is MapStop => Boolean(stop));
-  const route = selected?.connection ?? connections[0] ?? null;
+  // Karte zeigt die angetippte Verbindung; ohne Tipp die erste als Vorschau.
+  const route = active?.connection ?? connections[0] ?? null;
   const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
 
   return (
@@ -217,8 +221,9 @@ export function TimetableApp() {
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       departuresUpdatedAt={nearbyUpdatedAt}
                       departuresFetching={nearbyFetching}
-                      selectedIndex={selected?.index ?? null}
-                      onSelect={(connection, index) => setSelected({ connection, index })}
+                      selectedIndex={active?.index ?? null}
+                      onSelect={selectConnection}
+                      onOpen={openConnection}
                       onClose={clearSearch}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}

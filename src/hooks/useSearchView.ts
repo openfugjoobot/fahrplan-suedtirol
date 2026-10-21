@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
@@ -35,6 +35,12 @@ function blurActive(): void {
  */
 export function useSearchView() {
   const [form, setForm] = useState<SearchFormValue | null>(null);
+  /**
+   * Zwei Zustände mit Absicht: `active` ist die Verbindung, die auf der Karte
+   * liegt (Tipp auf eine Zeile), `selected` die, deren Details offen sind
+   * (Tipp auf den Griff rechts). Karte und Detail dürfen auseinanderlaufen.
+   */
+  const [active, setActive] = useState<{ connection: Connection; index: number } | null>(null);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
@@ -82,6 +88,7 @@ export function useSearchView() {
       blurActive();
       setShowResult(true);
       setSelected(null);
+      setActive(null);
       // Nach einer Suche: Maske zu, Sheets klein. Aufgezogen wird auf Tipp —
       // so bleibt die Karte bedienbar und das Ergebnis drängt sich nicht auf.
       setSearchCompact(true);
@@ -156,6 +163,7 @@ export function useSearchView() {
   const changeForm = useCallback((value: SearchFormValue) => {
     setForm(value);
     setSelected(null);
+    setActive(null);
     setShowResult(Boolean(value.to) || (value.to === null && Boolean(value.from)));
   }, []);
 
@@ -166,6 +174,7 @@ export function useSearchView() {
   const clearSearch = useCallback(() => {
     setForm(null);
     setSelected(null);
+    setActive(null);
     setShowResult(false);
     setExtra([]);
     shiftMinutes.current = 0;
@@ -175,6 +184,31 @@ export function useSearchView() {
     setSearchCompact(false);
     search.reset();
   }, [search]);
+
+  /**
+   * Abfahrts-/Standortmodus: es gibt keine Liste, die das Sheet aufziehen
+   * könnte — hier soll die Haltestelle sichtbar bleiben, also klein (peek).
+   * Die Karte ist damit der Hauptdarsteller, das Sheet die Beilage.
+   */
+  useEffect(() => {
+    const departuresMode = Boolean(form?.from) && !form?.to;
+    if (!departuresMode) return;
+    setListSnap("peek");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(form?.from) && !form?.to]);
+
+  /** Zeile angetippt: diese Verbindung auf die Karte legen, Details bleiben zu. */
+  const selectConnection = useCallback((connection: Connection, index: number) => {
+    setActive({ connection, index });
+  }, []);
+
+  /** Griff angetippt: Details dieser Verbindung öffnen (Karte folgt mit). */
+  const openConnection = useCallback((connection: Connection, index: number) => {
+    setActive({ connection, index });
+    setSelected({ connection, index });
+  }, []);
 
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
@@ -285,6 +319,7 @@ export function useSearchView() {
 
         setForm(next);
         setSelected(null);
+        setActive(null);
         blurActive();
 
         if (next.from && next.to) {
@@ -320,8 +355,11 @@ export function useSearchView() {
 
   return {
     form,
+    active,
     selected,
     setSelected,
+    selectConnection,
+    openConnection,
     showResult,
     setShowResult,
     searchCompact,
