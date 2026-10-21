@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
+import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 
 export const DEFAULT_FILTERS: SearchOptions = {
   routeType: "leasttime",
@@ -78,24 +79,25 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
 
   return (
     <div className="absolute inset-0 z-50 flex bg-black/30" onClick={onClose}>
-      <section
+      <Sheet
         role="dialog"
-        aria-modal="true"
-        aria-label="Filter"
-        className="flex w-[384px] max-w-full flex-col bg-white shadow-[var(--shadow-sheet)]"
-        onClick={(event) => event.stopPropagation()}
+        ariaLabel="Filter"
+        // Mobil: eigenes Bottom-Sheet, Desktop wie die übrigen Karten breit
+        className="max-h-[85dvh] md:max-h-[var(--sheet-max-desktop)] md:w-[420px]"
       >
-        <header className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--ink)]">
+        <SheetHeader className="px-4 pt-3 pb-2.5">
+          <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
             <Icon name="filter" size={18} className="text-[var(--brand)]" />
             Filter
           </h2>
-          <button type="button" onClick={onClose} aria-label="Schließen" className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
-            <Icon name="x" size={20} />
-          </button>
-        </header>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={onClose} aria-label="Schließen" className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+        </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-5 pb-5">
+        <SheetBody className="px-4 pb-5">
           <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
           <div className="flex flex-wrap gap-2">
             {ROUTE_TYPES.map((route) => (
@@ -146,16 +148,16 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
               mit Fernverkehr
             </label>
           </div>
-        </div>
+        </SheetBody>
 
-        <footer className="flex justify-between gap-2 border-t border-[var(--line)] bg-[var(--canvas)] px-5 py-3.5">
-          <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-5 py-2 font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
+        <SheetFooter className="flex justify-between gap-2 px-4 py-3">
+          <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-4 py-2 text-[13px] font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
             <Icon name="arrow-up-down" size={15} />
-            alle zurücksetzen
+            zurücksetzen
           </button>
           <button
             type="button"
-            className="rounded-full bg-[var(--brand)] px-5 py-2 font-semibold text-white"
+            className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-white"
             onClick={() => {
               onApply(draft);
               onClose();
@@ -163,8 +165,8 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
           >
             Anwenden
           </button>
-        </footer>
-      </section>
+        </SheetFooter>
+      </Sheet>
     </div>
   );
 }

@@ -274,6 +274,9 @@ export function TimetableApp() {
                   // Abfahrten verhalten sich wie Verbindungen: nach dem Auslösen
                   // klappt die Maske zu, die Liste geht auf half.
                   onTriggered={() => {
+                    // Tastatur schließen, egal ob Verbindungen oder Abfahrten.
+                    const active = document.activeElement as HTMLElement | null;
+                    if (active && typeof active.blur === "function") active.blur();
                     if (!isMobile) return;
                     setSearchCompact(true);
                     setShowResult(true);
@@ -303,6 +306,9 @@ export function TimetableApp() {
               {(showResult && (search.data || departuresMode)) && (
                 <DragSheet
                   snap={listSnap}
+                  // Kein Griff: die Kopfzeile soll bündig an der Sheet-Kante sitzen
+                  // (gleiche Optik wie die Details).
+                  handle={false}
                   onSnapChange={(snap) => {
                     if (!isMobile) return;
                     if (!selected) setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
@@ -326,9 +332,11 @@ export function TimetableApp() {
                     selected && isMobile && "hidden",
                   )}
                 >
-                  {/* Wrapper füllt das Sheet: ohne min-h-0/h-full wächst der Inhalt
-                      über den Rahmen und der innere Scroller bekommt keine Grenze. */}
-                  <div className="flex h-full min-h-0 w-full flex-col gap-3">
+                  {/*
+                    Mobil keine Zwischenschicht (sonst rutscht die Kopfzeile um den
+                    Griff-Abstand nach unten); Desktop braucht sie für die Spalte.
+                  */}
+                  <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
                       fullWidth
                       origin={form?.from?.name ?? search.data?.origin ?? null}

@@ -39,6 +39,7 @@ export function DragSheet({
   snap,
   onSnapChange,
   onInteract,
+  handle = true,
 }: {
   children: ReactNode;
   className?: string;
@@ -48,6 +49,8 @@ export function DragSheet({
   onSnapChange?: (snap: SheetSnap) => void;
   /** Wird beim ersten Scrollen/Tippen im Inhalt gerufen (Sheet nach „full"). */
   onInteract?: () => void;
+  /** Griff-Linie oben (nur wo sie gebraucht wird). */
+  handle?: boolean;
 }) {
   useEffect(() => {
     onSnapChange?.(snap);
@@ -69,7 +72,8 @@ export function DragSheet({
       onPointerDownCapture={() => onInteract?.()}
       onWheelCapture={() => onInteract?.()}
     >
-      {/* Griff: reine Zierlinie, nur mobil sichtbar. */}
+      {/* Griff: reine Zierlinie, nur mobil und nur wo gesetzt. */}
+      {handle && (
       <div
         aria-hidden
         className="flex h-4 shrink-0 items-center justify-center pt-1 md:hidden"
@@ -77,6 +81,7 @@ export function DragSheet({
       >
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
       </div>
+      )}
       {/*
         Erste Interaktion im Inhalt (Tippen oder Scrollen) meldet das Sheet nach
         außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst

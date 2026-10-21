@@ -52,18 +52,18 @@ export function ConnectionList({
   const departuresMode = departures !== null;
   return (
     <Sheet className="md:rounded-[var(--radius-sheet)]">
-      <SheetHeader className="px-4 py-3">
+      <SheetHeader className="px-4 pt-3 pb-2.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
-            <span className="block truncate">{origin ?? "–"}</span>
-            {!departuresMode && (
-              <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
-            )}
-            {departuresMode && (
-              <span className="block truncate text-[var(--ink-muted)]">
-                {departuresSingleStop ? "Abfahrten" : "Abfahrten in der Nähe"}
-              </span>
-            )}
+          {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
+          <p className="truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
+            {origin ?? "–"}
+          </p>
+          <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--ink-muted)]">
+            {departuresMode
+              ? departuresSingleStop
+                ? "Abfahrten"
+                : "Abfahrten in der Nähe"
+              : `→ ${destination ?? "–"}`}
           </p>
         </div>
         {/* Aktionen wie in den Details: eine Flex-Zeile, gleiche Buttongröße. */}

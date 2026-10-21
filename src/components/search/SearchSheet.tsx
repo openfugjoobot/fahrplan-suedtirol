@@ -209,7 +209,7 @@ export function SearchSheet({
             />
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
             {MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (
@@ -259,7 +259,7 @@ export function SearchSheet({
             </button>
           </div>
 
-          {showWhen && (
+          {showWhen && !compact && (
             <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
               <input
                 type="date"

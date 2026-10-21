@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Priority } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 
 /** Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel. */
 const TOPIC_ICONS: Array<{ id: IconName; pattern: RegExp }> = [
@@ -67,15 +68,19 @@ export function MessageList() {
 
   return (
     <div className="flex h-full flex-col p-2 md:p-4">
-      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]">
-        <header className="border-b border-[var(--line)] px-4 py-3">
-          <h1 className="font-[family-name:var(--font-display)] text-[20px] font-semibold text-[var(--ink)]">
-            Meldungen
-          </h1>
-          <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-            {data.length} aktuelle Meldungen der STA
-          </p>
-        </header>
+      {/* Gleiches Sheet wie Suche/Details, nur mit eigenem Inhalt. */}
+      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
+      <Sheet className="max-h-full md:w-full">
+        <SheetHeader className="px-4 pt-3 pb-2.5">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">
+              Meldungen
+            </h1>
+            <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
+              {data.length} aktuelle Meldungen der STA
+            </p>
+          </div>
+        </SheetHeader>
 
         <div className="flex gap-1.5 px-3 py-2.5">
           <button
@@ -104,7 +109,7 @@ export function MessageList() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-2 pb-3">
+        <SheetBody className="px-2 pb-3">
           {visible.length === 0 && (
             <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>
           )}
@@ -167,7 +172,8 @@ export function MessageList() {
               </article>
             );
           })}
-        </div>
+        </SheetBody>
+      </Sheet>
       </div>
     </div>
   );

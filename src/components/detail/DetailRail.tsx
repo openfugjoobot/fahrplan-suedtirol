@@ -224,13 +224,14 @@ export function DetailRail({
       ariaLabel="Verbindungsdetails"
       className="pointer-events-auto rounded-none md:rounded-[var(--radius-sheet)]"
     >
-      <SheetHeader className="px-4 py-3">
-        <div>
-          <p className="text-[20px] font-bold tabular text-[var(--ink)]">
+      <SheetHeader className="px-4 pt-3 pb-2.5">
+        <div className="min-w-0 flex-1">
+          {/* Referenz-Kopfzeile: 15px Titel, 12px Unterzeile, 12px Abstand oben. */}
+          <p className="truncate text-[15px] font-semibold leading-tight tabular text-[var(--ink)]">
             {connection.depart} – {connection.arrive}
           </p>
-          <p className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
-            <Icon name="clock" size={13} />
+          <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] leading-tight text-[var(--ink-muted)]">
+            <Icon name="clock" size={12} />
             {(() => {
               // Dauer in Stunden, sobald sie eine Stunde überschreitet.
               const total = connection.legs.reduce((sum, leg) => sum + (leg.durationMin || 0), 0);
@@ -238,7 +239,7 @@ export function DetailRail({
               const m = total % 60;
               return h > 0 ? `${h}:${String(m).padStart(2, "0")} h` : `${m} min`;
             })()}
-            <Icon name="repeat" size={13} className="ml-1" />
+            <Icon name="repeat" size={12} className="ml-1" />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>
         </div>
