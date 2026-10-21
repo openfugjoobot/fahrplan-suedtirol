@@ -85,7 +85,8 @@ export function DragSheet({
     ? `${dragHeight}px`
     : snap === "full"
       ? topOffset === 0
-        ? "calc(100dvh - 8px)"
+        ? // Bis unter die Topbar — nicht darüber: dort liegt die Navigation.
+          "calc(100dvh - var(--bar-height-mobile) - 8px)"
         : "var(--sheet-max-mobile-full)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 

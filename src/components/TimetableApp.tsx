@@ -147,6 +147,10 @@ export function TimetableApp() {
           onMapClick={() => {
             if (isMobile) collapseAll();
           }}
+          // Haltestelle antippen wirkt mobil wie ein Kartenklick: Maske zu.
+          onStopClick={() => {
+            if (isMobile) collapseAll();
+          }}
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile && tab === "verbindung" ? chromeTop : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}

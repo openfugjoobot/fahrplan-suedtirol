@@ -4,7 +4,11 @@ import type { MapStop } from "./toMapStops";
 import { Icon } from "@/components/ui/Icon";
 import { motIcon, motKind, motColor } from "@/components/ui/mot";
 
-/** Hover-/Fokus-Popover einer Haltestelle mit den beiden Auswahl-Aktionen. */
+/**
+ * Einziges Haltestellen-Popover: erscheint bei Hover, Fokus und Tipp.
+ * Kompakt gehalten — Name, zwei Aktionen, keine Ortszeile (die steht in der
+ * Suche, auf der Karte nimmt sie nur Platz weg).
+ */
 export function StopPopover({
   stop,
   onSetStart,
@@ -15,27 +19,27 @@ export function StopPopover({
   onSetTarget: (stop: MapStop) => void;
 }) {
   return (
-    <div className="w-[240px] rounded-[var(--radius-field)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sheet)]">
-      <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--ink)]">
-        <Icon name={motIcon(motKind(stop.mot))} size={15} style={{ color: motColor(motKind(stop.mot)) }} />
+    <div className="w-[208px] rounded-[var(--radius-field)] bg-[var(--surface)] p-2 shadow-[var(--shadow-panel)]">
+      <p className="flex items-center gap-1.5 text-[13px] font-semibold leading-tight text-[var(--ink)]">
+        <Icon name={motIcon(motKind(stop.mot))} size={13} style={{ color: motColor(motKind(stop.mot)) }} />
         <span className="min-w-0 truncate">{stop.name}</span>
       </p>
-      {stop.place ? <p className="text-[12px] text-[var(--ink-muted)]">{stop.place}</p> : null}
-      <div className="mt-2 flex gap-2">
+      <div className="mt-1.5 flex gap-1.5">
         <button
           type="button"
           onClick={() => onSetStart(stop)}
-          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          aria-label={`${stop.name} als Start`}
+          title="Als Start"
+          className="grid h-7 w-8 shrink-0 place-items-center rounded-[var(--radius-badge)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
         >
-          <Icon name="map-pin" size={14} />
-          Als Start
+          <Icon name="map-pin" size={13} />
         </button>
         <button
           type="button"
           onClick={() => onSetTarget(stop)}
-          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-[var(--radius-field)] bg-[var(--brand)] text-[13px] font-semibold text-white"
+          className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-badge)] bg-[var(--brand)] text-[12px] font-semibold text-white"
         >
-          <Icon name="arrow-right" size={14} />
+          <Icon name="arrow-right" size={12} />
           Als Ziel
         </button>
       </div>
