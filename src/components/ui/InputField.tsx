@@ -20,9 +20,11 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
   return (
     <div
       className={cn(
-        "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--color-surface-alt)] bg-[var(--color-surface-alt)] px-4",
-        "transition-colors focus-within:border-[var(--color-brand)] focus-within:bg-[var(--color-surface)]",
-        invalid && "border-[var(--color-red)]",
+        "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",
+        // Fokus: Rahmen zieht mit kurzer Bewegung nach, Fläche wird weiß.
+        "transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+        "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_3px_var(--brand-soft)]",
+        invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_3px_var(--delay-soft)]",
         className,
       )}
     >
@@ -31,7 +33,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         ref={ref}
         value={value}
         aria-invalid={invalid || undefined}
-        className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-[15px] text-[var(--color-text-strong)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--color-text)]"
+        className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-[15px] text-[var(--ink)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--ink-muted)]"
         {...rest}
       />
       {trailing}

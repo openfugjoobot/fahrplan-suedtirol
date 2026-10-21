@@ -62,6 +62,8 @@ export function useSearchView() {
     // „Ankunft" aktiv: statt Abfahrten die Ankünfte anzeigen.
     Boolean(form?.arrival),
   );
+  /** Letzte erfolgreiche Abfahrts-Antwort: Zeitstempel für „vor X s aktualisiert“. */
+  const nearbyUpdatedAt = nearby.dataUpdatedAt || null;
   const nearbyDepartures = useMemo(
     () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
     [nearby.data],
@@ -184,6 +186,23 @@ export function useSearchView() {
     setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
   }, []);
 
+  /**
+   * Nutzer hat am Griff gezogen: Stufe übernehmen und Inset nachziehen.
+   * Die Liste ist das Sheet, das die Karte unten begrenzt — auch wenn das
+   * Detail darüber liegt, ist ihre Kante die untere für die Karte.
+   */
+  const settleList = useCallback(
+    (snap: SheetSnap) => {
+      setListSnap(snap);
+      onSnapChange(snap);
+    },
+    [onSnapChange],
+  );
+
+  const settleDetail = useCallback((snap: SheetSnap) => {
+    setDetailSnap(snap);
+  }, []);
+
   /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste halb. */
   const onTriggered = useCallback(() => {
     blurActive();
@@ -283,6 +302,8 @@ export function useSearchView() {
     connections,
     search,
     nearbyDepartures,
+    nearbyUpdatedAt,
+    nearbyFetching: nearby.isFetching,
     departuresMode,
     isStopPick,
     runSearch,
@@ -294,6 +315,8 @@ export function useSearchView() {
     raiseDetail,
     locate,
     onSnapChange,
+    settleList,
+    settleDetail,
     onTriggered,
     setStop,
   };

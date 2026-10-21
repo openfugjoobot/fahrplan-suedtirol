@@ -93,6 +93,7 @@ select:focus-visible {
   height: 100%;
   border-radius: 999px;
   box-shadow: 0 0 0 1.5px #fff;
+  animation: fp-fade-in var(--motion-base) var(--ease-out) both;
 }
 .stop-dot--muted {
   opacity: 0.45;
@@ -148,6 +149,236 @@ select:focus-visible {
 .fav-scroll::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 999px;
+}
+
+/* -------------------------------------------------------------------------
+   Bewegung.
+   Regeln: Bewegung erklärt eine Zustandsänderung (etwas kommt, etwas ändert
+   sich, etwas wird ausgewählt) — sie dekoriert nichts. Alles unter 320 ms.
+   `prefers-reduced-motion` oben schaltet die Dauern auf ~0; hier zusätzlich
+   die Endzustände explizit, damit nichts unsichtbar „hängen“ bleibt.
+   ------------------------------------------------------------------------- */
+
+@keyframes fp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fp-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Verspätung ändert sich: kurz nach vorn treten, dann zurück. */
+@keyframes fp-bump {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Neue Zeile in einer laufend aktualisierten Liste. */
+@keyframes fp-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ladezeile: Licht wandert über einen Platzhalter. */
+@keyframes fp-sweep {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Listen-Erscheinen: gestaffelt, aber gedeckelt (--i ist der Index).
+   Nach dem achten Eintrag gleichzeitig — sonst wartet man auf die Liste.
+   ------------------------------------------------------------------------- */
+.fp-stagger > * {
+  animation: fp-fade-up var(--motion-slow) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 7) * 40ms);
+}
+
+/*
+  Gestaffeltes Erscheinen in Listen. Die Verzögerung hängt am Element selbst
+  (--i), nicht am Elternknoten: der muss `fp-stagger` nicht kennen, und die
+  Animation läuft überall dort, wo die Liste neu aufgebaut wird — auch beim
+  Blättern und beim Wechsel der Haltestelle.
+*/
+.fp-stagger-in,
+[data-animate-row] {
+  animation: fp-fade-up var(--motion-slow) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 7) * 40ms);
+}
+
+/* Abfahrtszeilen: etwas kürzerer Weg, sie kommen häufiger nach. */
+[data-animate-row="departure"] {
+  animation-name: fp-row-in;
+}
+
+/* -------------------------------------------------------------------------
+   Sheet-Stufen (DragSheet).
+   `height` ist animierbar, weil die Stufen aus Tokens kommen; auf Desktop
+   ist das Sheet statisch und die Regel greift nicht.
+   ------------------------------------------------------------------------- */
+@media (max-width: 719px) {
+  .fp-sheet {
+    transition: height var(--motion-slow) var(--ease-spring);
+    will-change: height;
+  }
+  /* Während des Ziehens keine Beschleunigungskurve — der Finger führt. */
+  .fp-sheet[data-dragging="true"] {
+    transition: none;
+  }
+  .fp-sheet-handle {
+    transition:
+      transform var(--motion-base) var(--ease-out),
+      background-color var(--motion-base) var(--ease-out);
+  }
+  .fp-sheet[data-dragging="true"] .fp-sheet-handle {
+    transform: scaleX(1.15);
+    background-color: var(--brand-light);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Detail-Achse: die Strecke „fährt“ beim Öffnen von oben nach unten ein.
+   Die Achse ist nur der Startpunkt — die Knoten ploppen danach versetzt.
+   ------------------------------------------------------------------------- */
+.fp-axis-draw {
+  animation: fp-axis-grow var(--motion-slow) var(--ease-out) both;
+  transform-origin: top center;
+}
+
+@keyframes fp-axis-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.fp-node-in {
+  animation: fp-pop var(--motion-base) var(--ease-spring) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms + 80ms);
+}
+
+/* -------------------------------------------------------------------------
+   Abfahrtsmonitor: „jetzt“ pulsiert, Zeilentakt läuft weiter.
+   ------------------------------------------------------------------------- */
+/* Fortschrittsstreifen in der BusyBar: ein Licht wandert am unteren Rand. */
+@keyframes fp-busy-sweep {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
+}
+
+.fp-busy-sweep {
+  animation: fp-busy-sweep 1.2s var(--ease-in-out) infinite;
+}
+
+.fp-now-dot {
+  position: relative;
+}
+.fp-now-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ok);
+  opacity: 0;
+  animation: fp-now-ping 2.4s var(--ease-out) infinite;
+}
+
+@keyframes fp-now-ping {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.6);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.fp-late-badge {
+  animation: fp-bump var(--motion-base) var(--ease-out);
+}
+
+/* -------------------------------------------------------------------------
+   Ladeplatzhalter statt Text „wird gesucht“.
+   ------------------------------------------------------------------------- */
+.fp-skeleton {
+  border-radius: 6px;
+  background-image: linear-gradient(
+    90deg,
+    var(--line) 0%,
+    var(--canvas) 45%,
+    var(--line) 90%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: fp-sweep 1.4s var(--ease-in-out) infinite;
+}
+
+/* Kartenmarker beim Zoomen: blenden ein, statt zu springen. */
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-stagger > *,
+  .fp-axis-draw,
+  .fp-node-in,
+  .fp-late-badge,
+  .stop-dot > span {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .fp-now-dot::after,
+  .fp-skeleton,
+  .fp-busy-sweep {
+    animation: none !important;
+  }
 }
 
 /* Leaflet-Popup der Haltestellen: gleiche Optik wie die übrigen Karten. */

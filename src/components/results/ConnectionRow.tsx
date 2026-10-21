@@ -104,7 +104,10 @@ export function ConnectionRow({
       aria-pressed={selected}
       className={cn(
         "grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
-        selected ? "bg-[var(--brand-soft)]" : "hover:bg-[var(--canvas)]",
+        "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+        selected
+          ? "bg-[var(--brand-soft)] shadow-[inset_3px_0_0_0_var(--brand)]"
+          : "hover:bg-[var(--canvas)] active:bg-[var(--brand-soft)]/60",
       )}
     >
       <span className="flex flex-col">

@@ -1,10 +1,37 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { shortLine } from "./departureView";
+
+/**
+ * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
+ * und man sieht, dass die Liste lebt und nicht eingefroren ist.
+ */
+const REFETCH_SECONDS = 30;
+
+function Freshness({ updatedAt, isFetching }: { updatedAt: number | null; isFetching: boolean }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (!updatedAt) return <span>lädt…</span>;
+  const age = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
+  const label = age < 5 ? "gerade aktualisiert" : `vor ${age} s aktualisiert`;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className={`size-1.5 rounded-full ${isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]"}`}
+      />
+      {label}
+    </span>
+  );
+}
 
 export interface NearbyGroup {
   stopName: string;
@@ -33,20 +60,49 @@ function clock(departure: Departure): string {
   return departure.realtime ?? departure.planned ?? "–";
 }
 
-/** Eine Abfahrtszeile: Zeit, Linie, Ziel, Steig. */
-function DepartureRow({ departure }: { departure: Departure }) {
-  const delayed = departure.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
+/**
+ * Verspätung als eigene Komponente: ändert sich die Zahl, gibt es einen
+ * kurzen Hüpfer. Der Effekt hängt an `key` — neue Zahl, neues Element,
+ * Animation läuft genau einmal pro Änderung.
+ */
+function LateDelta({ minutes }: { minutes: number }) {
   return (
-    <li className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-2">
+    <span
+      key={minutes}
+      className="fp-late-badge inline-flex items-center rounded-[var(--radius-badge)] px-1 font-bold"
+      style={{ color: "var(--delay)", background: "var(--delay-soft)" }}
+    >
+      +{minutes}
+    </span>
+  );
+}
+
+/**
+ * Eine Abfahrtszeile: Zeit, Linie, Ziel, Steig.
+ * Abfahrten in unter einer Minute bekommen den pulsierenden „jetzt“-Punkt —
+ * das ist die Information, für die man den Monitor überhaupt öffnet.
+ */
+function DepartureRow({ departure, index }: { departure: Departure; index: number }) {
+  const delayed = departure.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
+  const minutesAway = departure.countdownMin;
+  const now = typeof minutesAway === "number" && minutesAway <= 0;
+  return (
+    <li
+      data-animate-row="departure"
+      style={{ "--i": index } as React.CSSProperties}
+      className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-2"
+    >
       <div className="text-right">
-        <p className="text-[16px] font-bold leading-none tabular text-[var(--ink)]">{clock(departure)}</p>
+        {/* „jetzt“ ersetzt die Uhrzeit nicht — der Punkt sagt nur: es fährt. */}
+        <p className="inline-flex items-center gap-1.5 text-[16px] font-bold leading-none tabular text-[var(--ink)]">
+          {now ? <span className="fp-now-dot size-1.5 rounded-full bg-[var(--ok)]" aria-hidden /> : null}
+          {clock(departure)}
+        </p>
         {/* Planzeit, Verspätung direkt dahinter: "17:28 +2" — wie in Liste und Detail. */}
         {delayed && departure.planned ? (
           <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
             {departure.planned}
-            <span className="font-bold" style={{ color: "var(--delay)" }}>
-              +{departure.punctuality.kind === "known" ? departure.punctuality.delayMin : 0}
-            </span>
+            <LateDelta minutes={departure.punctuality.kind === "known" ? departure.punctuality.delayMin : 0} />
           </p>
         ) : null}
       </div>
@@ -72,11 +128,17 @@ function DepartureRow({ departure }: { departure: Departure }) {
  */
 export function NearbyDepartures({
   departures,
+  updatedAt = null,
+  isFetching = false,
   singleStop = false,
 }: {
   departures: Departure[];
   /** Alle Abfahrten gehören zu einer Haltestelle: keine Gruppenköpfe. */
   singleStop?: boolean;
+  /** Zeitpunkt der letzten erfolgreichen Antwort — für „vor X s aktualisiert“. */
+  updatedAt?: number | null;
+  /** Aktualisierung läuft gerade. */
+  isFetching?: boolean;
 }) {
   const groups = useMemo(() => {
     const grouped = groupNearby(departures, singleStop ? Number.POSITIVE_INFINITY : PER_STOP);
@@ -91,6 +153,10 @@ export function NearbyDepartures({
 
   return (
     <div className="divide-y divide-[var(--line)]">
+      <p className="flex items-center justify-between px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
+        <Freshness updatedAt={updatedAt} isFetching={isFetching} />
+        <span>Aktualisierung alle {REFETCH_SECONDS} s</span>
+      </p>
       {groups.map((group) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
           {!singleStop && (
@@ -100,7 +166,11 @@ export function NearbyDepartures({
           )}
           <ul>
             {group.departures.map((departure, index) => (
-              <DepartureRow key={`${departure.line}-${departure.planned}-${index}`} departure={departure} />
+              <DepartureRow
+                key={`${departure.line}-${departure.planned}-${index}`}
+                departure={departure}
+                index={index}
+              />
             ))}
           </ul>
         </section>

@@ -40,6 +40,8 @@ export function TimetableApp() {
     connections,
     search,
     nearbyDepartures,
+    nearbyUpdatedAt,
+    nearbyFetching,
     departuresMode,
     isStopPick,
     runSearch,
@@ -51,6 +53,8 @@ export function TimetableApp() {
     raiseDetail,
     locate,
     onSnapChange,
+    settleList,
+    settleDetail,
     onTriggered,
     setStop,
   } = useSearchView();
@@ -122,7 +126,7 @@ export function TimetableApp() {
                 aria-label={label}
                 className={cn(
                   "grid size-9 place-items-center rounded-md border bg-white shadow-[var(--shadow-panel)]",
-                  layer === id ? "border-[var(--color-brand)] text-[var(--color-brand)]" : "border-[var(--color-border)] text-[var(--ink-muted)]",
+                  layer === id ? "border-[var(--brand)] text-[var(--brand)] shadow-[var(--shadow-panel)]" : "border-[var(--line)] text-[var(--ink-muted)]",
                 )}
               >
                 <Icon name={LAYER_ICONS[id]} size={17} />
@@ -157,7 +161,7 @@ export function TimetableApp() {
               {search.isPending && <BusyBar />}
 
               {showResult && search.isError && (
-                <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--color-red)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--color-red)]">
+                <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--cancel)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--cancel)]">
                   {(search.error as Error).message}
                 </div>
               )}
@@ -172,6 +176,9 @@ export function TimetableApp() {
                     if (!isMobile) return;
                     if (!selected) onSnapChange(snap);
                   }}
+                  // Am Griff gezogen: Stufe übernehmen (Liste + Karten-Inset),
+                  // Sheet schließt und die Suche bleibt zu.
+                  onSnapSettled={settleList}
                   // Mit offener Maske: Tipp auf das kleine Sheet holt es auf half
                   // und klappt die Maske zu (sonst würden sich beide überdecken).
                   // Tipp auf ein gepeektes Sheet holt es immer auf half —
@@ -182,8 +189,10 @@ export function TimetableApp() {
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     // Desktop: fließt in der Spalte unter der Karte.
                     "md:relative md:!h-auto",
-                    // Mobil: offene Details ersetzen die Liste.
-                    selected && isMobile && "hidden",
+                    // Mobil: offene Details legen sich über die Liste.
+                    // `invisible` statt `hidden`: die Liste behält ihre Geometrie,
+                    // dadurch kann sie beim Schließen nicht „aufploppen“.
+                    selected && isMobile && "invisible",
                   )}
                 >
                   {/*
@@ -198,6 +207,8 @@ export function TimetableApp() {
                       departures={departuresMode ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
+                      departuresUpdatedAt={nearbyUpdatedAt}
+                      departuresFetching={nearbyFetching}
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => setSelected({ connection, index })}
                       onNewSearch={() => setSelected(null)}
@@ -233,6 +244,7 @@ export function TimetableApp() {
                   onSnapChange={onSnapChange}
                   // Wie bei der Liste: kleines Detail -> Tipp holt es auf half.
                   onInteract={raiseDetail}
+                  onSnapSettled={settleDetail}
                 >
                   <DetailRail
                           connection={selected.connection}

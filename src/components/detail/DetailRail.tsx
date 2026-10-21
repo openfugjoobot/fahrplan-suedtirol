@@ -22,7 +22,7 @@ function PlatformNote({ platform }: { platform: string | null }) {
 }
 
 /** Eine Achse für alle Blöcke: senkrechte Linie, exakt in der Mitte der 18-px-Spalte. */
-const AXIS_CLASS = "absolute top-0 bottom-0 w-[3px]";
+const AXIS_CLASS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
 const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 
 /** Ein Halt im Diagramm: Knoten + Name + Zeit. */
@@ -33,6 +33,7 @@ function StopNode({
   planned,
   punctuality,
   role,
+  index = 0,
 }: {
   name: string;
   platform: string | null;
@@ -40,6 +41,8 @@ function StopNode({
   planned: string | null;
   punctuality: Parameters<typeof PunctualityLabel>[0]["punctuality"];
   role: "start" | "interchange" | "end";
+  /** Position im Diagramm — taktet das Einblenden der Knoten. */
+  index?: number;
 }) {
   const delayed = punctuality.kind === "known" && punctuality.delayMin >= 2;
   const nodeClass =
@@ -56,8 +59,8 @@ function StopNode({
       <div className="relative flex justify-center self-stretch">
         <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
         <span
-          className={`relative mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`}
-          style={{ zIndex: 1 }}
+          className={`fp-node-in relative mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`}
+          style={{ zIndex: 1, "--i": index } as React.CSSProperties}
         />
       </div>
       <div className="min-w-0 pb-1">
@@ -97,11 +100,14 @@ function RideSegment({
   walking,
   showStops,
   onToggleStops,
+  index = 0,
 }: {
   leg: Leg;
   walking: boolean;
   showStops: boolean;
   onToggleStops: () => void;
+  /** Position im Diagramm — Zwischenhalte takten daran weiter. */
+  index?: number;
 }) {
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
   const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
@@ -169,8 +175,8 @@ function RideSegment({
               <div className="relative flex justify-center self-stretch">
                 <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
                 <span
-                  className="relative my-1.5 size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]"
-                  style={{ zIndex: 1 }}
+                  className="fp-node-in relative my-1.5 size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]"
+                  style={{ zIndex: 1, "--i": index } as React.CSSProperties}
                 />
               </div>
               <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
@@ -263,6 +269,7 @@ export function DetailRail({
                 planned={step.planned}
                 punctuality={step.stop?.punctuality ?? { kind: "unknown" }}
                 role={step.role}
+                index={index}
               />
             );
           }
@@ -274,6 +281,7 @@ export function DetailRail({
                 leg={step.leg}
                 walking={step.walking}
                 showStops={Boolean(openLegs[legIndex])}
+                index={index}
                 onToggleStops={() =>
                   setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
                 }

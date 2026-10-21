@@ -2,6 +2,7 @@
 
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
+import { ConnectionSkeleton } from "./ConnectionSkeleton";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
@@ -26,6 +27,10 @@ interface ConnectionListProps {
   departures?: Departure[] | null;
   /** Die Abfahrten gehören zu genau einer gewählten Haltestelle. */
   departuresSingleStop?: boolean;
+  /** Zeitpunkt der letzten Abfahrts-Antwort (ms) — für „vor X s aktualisiert“. */
+  departuresUpdatedAt?: number | null;
+  /** Abfahrten werden gerade nachgeladen. */
+  departuresFetching?: boolean;
   /** Überschrift im Abfahrtsmodus: "Abfahrten" oder "Ankünfte". */
   departuresLabel?: string;
 }
@@ -47,6 +52,8 @@ export function ConnectionList({
   departures = null,
   departuresSingleStop = false,
   departuresLabel = "Abfahrten",
+  departuresUpdatedAt = null,
+  departuresFetching = false,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -90,9 +97,26 @@ export function ConnectionList({
 
       <SheetBody className={departuresMode ? "" : "p-1.5"}>
         {departuresMode ? (
-          <NearbyDepartures departures={departures ?? []} singleStop={departuresSingleStop} />
+          <NearbyDepartures
+            departures={departures ?? []}
+            singleStop={departuresSingleStop}
+            updatedAt={departuresUpdatedAt}
+            isFetching={departuresFetching}
+          />
         ) : null}
-        {!departuresMode && isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
+        {!departuresMode && isLoading && <ConnectionSkeleton rows={4} />}
+
+        {/* Nachladen (Blättern, Aktualisieren): die alte Liste bleibt stehen,
+            darüber nur ein schmaler Streifen — nichts springt. */}
+        {!departuresMode && !isLoading && paging && connections.length > 0 && (
+          <div
+            role="status"
+            aria-label="Weitere Verbindungen werden geladen"
+            className="sticky top-0 z-10 h-0.5 overflow-hidden bg-[var(--canvas)]"
+          >
+            <span className="fp-busy-sweep block h-full w-full bg-[linear-gradient(90deg,transparent,var(--brand),transparent)] bg-[length:45%_100%] bg-no-repeat" />
+          </div>
+        )}
 
         {!departuresMode && !isLoading && error && (
           <StatePanel
@@ -116,13 +140,18 @@ export function ConnectionList({
           !isLoading &&
           !error &&
           connections.slice(0, 5).map((connection, index) => (
-            <ConnectionRow
+            <div
               key={`${connection.depart}-${connection.arrive}-${index}`}
-              connection={connection}
-              index={index}
-              selected={selectedIndex === index}
-              onSelect={() => onSelect(connection, index)}
-            />
+              style={{ "--i": index } as React.CSSProperties}
+              data-animate-row=""
+            >
+              <ConnectionRow
+                connection={connection}
+                index={index}
+                selected={selectedIndex === index}
+                onSelect={() => onSelect(connection, index)}
+              />
+            </div>
           ))}
       </SheetBody>
 

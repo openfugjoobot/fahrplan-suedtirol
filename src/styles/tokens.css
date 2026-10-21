@@ -5,6 +5,7 @@
   --brand: #0D7AAC;
   --brand-strong: #005980;
   --brand-soft: #E6F2F8;
+  --brand-light: #7FB3D0;
 
   /* Text */
   --ink: #0F1C22;
@@ -29,13 +30,49 @@
   --line-walk: #5B6B73;    /* Fußweg: neutrales Grau */
   --line-tram: #1D7A4C;
 
+  /* Kompatibilitäts-Aliase (`--color-*`).
+     Mehrere Komponenten haben nach dem Palette-Umbau noch die alten Namen
+     benutzt; diese waren nirgends definiert und fielen still auf „inherit“
+     bzw. „transparent“ zurück (u. a. der Auswahlrahmen der Verbindung).
+     Sie zeigen auf die semantischen Tokens, damit es genau eine Quelle gibt. */
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-dark: var(--brand-strong);
+  --color-brand-light: var(--brand-light);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--canvas);
+  --color-border: var(--line);
+  --color-text: var(--ink-muted);
+  --color-text-muted: var(--ink-muted);
+  --color-text-strong: var(--ink);
+  --color-red: var(--cancel);
+
+  /* Auswahl der offenen Verbindung.
+     Magenta war als Marke gemeint, kollidiert aber mit der Akzentfarbe
+     (Orange) für „jetzt“; der Rahmen nutzt deshalb das Markenblau. */
+  --select: var(--brand);
+  --select-ring: 0 0 0 1px var(--brand);
+
   /* Form */
   --radius-field: 12px;
+  --radius-card: 14px;
   --radius-sheet: 18px;
   --radius-pill: 999px;
   --radius-badge: 6px;
 
   --shadow-sheet: 0 1px 2px rgba(15, 28, 34, 0.06), 0 12px 40px rgba(15, 28, 34, 0.14);
+  --shadow-panel: 0 1px 2px rgba(15, 28, 34, 0.08), 0 4px 14px rgba(15, 28, 34, 0.10);
+
+  /* Bewegung — eine Sprache für die ganze Oberfläche.
+     Kurz und mit Nachdruck: Dinge rutschen, sie schweben nicht. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Leichter Überschwung — nur für Sheets und Knoten, nie für Text. */
+  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
 
   /* Abstandsraster 4 px */
   --space-1: 4px;
