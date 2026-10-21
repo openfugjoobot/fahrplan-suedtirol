@@ -199,9 +199,16 @@ export function useSearchView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(form?.from) && !form?.to]);
 
-  /** Zeile angetippt: diese Verbindung auf die Karte legen, Details bleiben zu. */
+  /**
+   * Zeile angetippt: Verbindung auf die Karte legen, Details bleiben zu.
+   * Danach geht die Liste zurück auf peek — die Karte ist der Blickfang, die
+   * Liste wartet unten als Griff. Das Aufziehen des Sheets durch denselben
+   * Tipp wird damit wieder rückgängig gemacht.
+   */
   const selectConnection = useCallback((connection: Connection, index: number) => {
     setActive({ connection, index });
+    setListSnap("peek");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
   }, []);
 
   /** Griff angetippt: Details dieser Verbindung öffnen (Karte folgt mit). */

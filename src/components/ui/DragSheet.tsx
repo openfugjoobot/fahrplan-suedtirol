@@ -47,6 +47,7 @@ export function DragSheet({
   onInteract,
   onSnapSettled,
   handle = true,
+  topOffset,
 }: {
   children: ReactNode;
   className?: string;
@@ -61,6 +62,12 @@ export function DragSheet({
   onInteract?: () => boolean | void;
   /** Nutzer hat am Griff gezogen: neue Stufe nach dem Einrasten. */
   onSnapSettled?: (snap: SheetSnap) => void;
+  /**
+   * Höhe, die oben über dem Sheet liegt (mobil). Standard: die gemessene
+   * Suchmaske. Ansichten ohne Maske (Meldungen) setzen 0 und öffnen bis
+   * ganz nach oben.
+   */
+  topOffset?: number;
   /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
 }) {
@@ -77,7 +84,9 @@ export function DragSheet({
   const height = dragging
     ? `${dragHeight}px`
     : snap === "full"
-      ? "var(--sheet-max-mobile-full)"
+      ? topOffset === 0
+        ? "calc(100dvh - 8px)"
+        : "var(--sheet-max-mobile-full)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
   // Pointer-Events am Griff: mousedown/touchstart deckt auch Browser ab, in

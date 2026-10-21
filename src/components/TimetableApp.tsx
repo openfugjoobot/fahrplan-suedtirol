@@ -140,7 +140,9 @@ export function TimetableApp() {
           activeIds={activeIds}
           connection={route}
           focusPoint={departuresMode ? form?.from?.coords ?? null : null}
-          focusZoom={departuresMode ? 15 : undefined}
+          // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
+          // auf der Stadtkarte. 17 zeigt Straßen und Steige.
+          focusZoom={departuresMode ? 17 : undefined}
           layer={layer}
           onMapClick={() => {
             if (isMobile) collapseAll();
@@ -240,8 +242,10 @@ export function TimetableApp() {
                   // und klappt die Maske zu (sonst würden sich beide überdecken).
                   // Tipp auf ein gepeektes Sheet holt es immer auf half —
                   // egal ob die Maske offen oder zu ist.
-                  // true = nur aufgezogen, Klick im Inhalt schlucken.
-                  onInteract={() => (isMobile ? raiseList() : false)}
+                  // Kein automatisches Aufziehen mehr: ein Tipp auf eine Zeile
+                  // wählt nur aus, ein Tipp auf den Griff öffnet Details. Die
+                  // Liste aufziehen kann man weiterhin selbst (Griff, Tipp).
+                  onInteract={() => false}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     // Desktop: fließt in der Spalte unter der Karte.
