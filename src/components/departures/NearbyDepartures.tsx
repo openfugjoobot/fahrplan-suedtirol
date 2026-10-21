@@ -40,8 +40,14 @@ function DepartureRow({ departure }: { departure: Departure }) {
     <li className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-2">
       <div className="text-right">
         <p className="text-[16px] font-bold leading-none tabular text-[var(--ink)]">{clock(departure)}</p>
+        {/* Planzeit, Verspätung direkt dahinter: "17:28 +2" — wie in Liste und Detail. */}
         {delayed && departure.planned ? (
-          <p className="mt-0.5 text-[11px] leading-none tabular text-[var(--ink-muted)]">{departure.planned}</p>
+          <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
+            {departure.planned}
+            <span className="font-bold" style={{ color: "var(--delay)" }}>
+              +{departure.punctuality.kind === "known" ? departure.punctuality.delayMin : 0}
+            </span>
+          </p>
         ) : null}
       </div>
       <div className="min-w-0">

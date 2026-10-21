@@ -9,6 +9,8 @@ const Query = z.object({
   /** "lon,lat" — dann Abfahrten aller Haltestellen im Umkreis. */
   coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
   radius: z.coerce.number().int().min(100).max(2000).optional(),
+  /** Ankünfte statt Abfahrten. */
+  arrivals: z.enum(["1", "0"]).optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -20,6 +22,7 @@ export async function GET(request: NextRequest) {
       await getDepartures(parsed.data.stop, parsed.data.limit, {
         coord: parsed.data.coord,
         radius: parsed.data.radius,
+        arrivals: parsed.data.arrivals === "1",
       }),
     );
   } catch (error) {

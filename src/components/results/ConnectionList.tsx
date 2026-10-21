@@ -26,6 +26,8 @@ interface ConnectionListProps {
   departures?: Departure[] | null;
   /** Die Abfahrten gehören zu genau einer gewählten Haltestelle. */
   departuresSingleStop?: boolean;
+  /** Überschrift im Abfahrtsmodus: "Abfahrten" oder "Ankünfte". */
+  departuresLabel?: string;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -44,6 +46,7 @@ export function ConnectionList({
   onRetry,
   departures = null,
   departuresSingleStop = false,
+  departuresLabel = "Abfahrten",
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -57,8 +60,8 @@ export function ConnectionList({
           <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--ink-muted)]">
             {departuresMode
               ? departuresSingleStop
-                ? "Abfahrten"
-                : "Abfahrten in der Nähe"
+                ? departuresLabel
+                : `${departuresLabel} in der Nähe`
               : `→ ${destination ?? "–"}`}
           </p>
         </div>

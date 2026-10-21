@@ -12,14 +12,16 @@ export function useDepartures(
   coord?: string | null,
   radius = 500,
   limit = 25,
+  arrivals = false,
 ) {
   const key = coord ?? stopId;
   return useQuery({
-    queryKey: ["departures", key, coord ? radius : null],
+    queryKey: ["departures", key, coord ? radius : null, arrivals],
     enabled: Boolean(key),
     refetchInterval: 30_000,
     queryFn: async (): Promise<DeparturesResult> => {
       const params = new URLSearchParams({ stop: stopId ?? coord ?? "", limit: String(limit) });
+      if (arrivals) params.set("arrivals", "1");
       if (coord) {
         params.set("coord", coord);
         params.set("radius", String(radius));

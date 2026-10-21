@@ -6,7 +6,7 @@ import type { Departure } from "@/domain/departure";
 export async function fetchDepartures(
   stop: string,
   limit = 25,
-  options: { coord?: string; radius?: number } = {},
+  options: { coord?: string; radius?: number; arrivals?: boolean } = {},
 ): Promise<{ stop: string | null; departures: Departure[] }> {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -35,7 +35,8 @@ export async function fetchDepartures(
     limit,
     itdDate: `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`,
     itdTime: `${pad(now.getHours())}${pad(now.getMinutes())}`,
-    itdDateTimeDepArr: "dep",
+    // "arr": Ankünfte statt Abfahrten (nur Start gewählt, Ankunft aktiv).
+    itdDateTimeDepArr: options.arrivals ? "arr" : "dep",
   });
   if (!result.ok) throw result.error;
   const body = result.data as Wire;
