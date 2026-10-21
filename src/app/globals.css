@@ -107,6 +107,70 @@ select:focus-visible {
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
 */
+/*
+  Haltestellen-Popup (Leaflet-Hausmittel). Kompakt: Name plus zwei Aktionen.
+  Leaflet setzt Position und Rand-Abstand, hier kommt nur die Optik.
+*/
+.leaflet-popup.stop-popup .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-panel);
+  padding: 0;
+}
+
+.leaflet-popup.stop-popup .leaflet-popup-content {
+  margin: 0;
+  width: auto;
+  min-width: 168px;
+}
+
+.leaflet-popup.stop-popup .leaflet-popup-tip {
+  box-shadow: none;
+}
+
+.stop-popup__body {
+  padding: 8px 10px 10px;
+}
+
+.stop-popup__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+
+.stop-popup__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stop-popup__btn {
+  flex: 1;
+  height: 28px;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stop-popup__btn:hover {
+  background: var(--brand-soft);
+}
+
+.stop-popup__btn--primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
 .stop-cluster span {
   display: block;
   width: 100%;

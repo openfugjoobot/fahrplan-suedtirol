@@ -17,7 +17,6 @@ import {
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
 import { motKindForLeg } from "@/components/ui/mot";
-import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { cn } from "@/lib/cn";
 
@@ -54,13 +53,6 @@ interface MapViewProps {
   className?: string;
 }
 
-interface PopoverState {
-  stop: MapStop;
-  x: number;
-  y: number;
-  /** Per Klick/Tipp geöffnet — bleibt offen, bis man woanders hinklickt. */
-  pinned?: boolean;
-}
 
 /**
  * Karte mit Haltestellen-Ebene: laden nach Ausschnitt, ab Zoom 15 beschriften,
@@ -92,11 +84,8 @@ export function MapView({
   const runRef = useRef(0);
   const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop }>());
 
-  const [popover, setPopover] = useState<PopoverState | null>(null);
-  // Handler an den Leaflet-Markern bleiben über Render hinweg bestehen — sie
-  // lesen den aktuellen Wert deshalb über die Ref.
-  const popoverRef = useRef<PopoverState | null>(null);
-  popoverRef.current = popover;
+  /** Per Tipp geöffnetes Popup bleibt stehen (kein Hover-Close). */
+  const popoverPinnedRef = useRef(false);
   /** Marker wurde gerade angetippt — Karten-Handler soll dann nicht reagieren. */
   const markerClickRef = useRef(false);
   /** Aktueller Stop-Auswahl-Callback (Popup-Handler bleiben sonst veraltet). */
@@ -104,8 +93,7 @@ export function MapView({
   onSetStopRef.current = onSetStop;
   /** Haltestelle angetippt — dieselbe Wirkung wie ein Klick auf die Karte. */
   const onStopClickRef = useRef(onStopClick);
-  /** Zähler: während des Zentrierens das Popover nicht schließen. */
-  const suppressCloseRef = useRef(0);
+
   // Insets auch in den Leaflet-Handlern aktuell halten (sie werden einmalig
   // gebunden und sehen keine neuen Props).
   const bottomInsetRef = useRef<number>(bottomInset ?? 0);
@@ -118,6 +106,50 @@ export function MapView({
   // Aktuelle Werte für den asynchronen Ladepfad.
   const stateRef = useRef({ stops: [] as MapStop[], activeIds, activeStops, connection, hovered: null as string | null });
   stateRef.current = { stops: stateRef.current.stops, activeIds, activeStops, connection, hovered: stateRef.current.hovered };
+
+  /**
+   * Inhalt des Leaflet-Popups: Name plus die beiden Aktionen. Als DOM-Knoten,
+   * damit die Klicks ohne React-Umweg beim Callback landen.
+   */
+  const stopPopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement => {
+    const wrap = document.createElement("div");
+    wrap.className = "stop-popup__body";
+
+    const title = document.createElement("p");
+    title.className = "stop-popup__title";
+    title.textContent = stop.name;
+    wrap.appendChild(title);
+
+    const row = document.createElement("div");
+    row.className = "stop-popup__actions";
+
+    const startBtn = document.createElement("button");
+    startBtn.type = "button";
+    startBtn.className = "stop-popup__btn";
+    startBtn.setAttribute("aria-label", `${stop.name} als Start`);
+    startBtn.textContent = "Start";
+    startBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      L.DomEvent.stopPropagation(event);
+      onSetStopRef.current?.("start", stop);
+      mapRef.current?.closePopup();
+    });
+
+    const targetBtn = document.createElement("button");
+    targetBtn.type = "button";
+    targetBtn.className = "stop-popup__btn stop-popup__btn--primary";
+    targetBtn.textContent = "Ziel";
+    targetBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      L.DomEvent.stopPropagation(event);
+      onSetStopRef.current?.("target", stop);
+      mapRef.current?.closePopup();
+    });
+
+    row.append(startBtn, targetBtn);
+    wrap.appendChild(row);
+    return wrap;
+  };
 
   /**
    * Baut alle Haltestellen-Marker einmal neu. Läuft beim Laden eines
@@ -146,45 +178,46 @@ export function MapView({
       });
 
       /*
-        Eine Fläche für alles: Hover zeigt das Popover, Klick pinnt es fest
-        (mobil gibt es kein Hover). Früher lag zusätzlich ein Leaflet-Popup
-        darüber — damit standen zwei Kästen mit gleichem Inhalt untereinander.
+        Popover mit Leaflet-Hausmitteln: Leaflet platziert, hält im Kartenrand
+        und räumt selbst auf. Vorher lag hier ein React-Overlay, das gegen die
+        z-Indizes der Leaflet-Panes kämpfte (Marker 600) und nur mit z-500
+        sichtbar blieb.
+        Hover öffnet das Popup, Tipp pinnt es fest.
       */
-      const openPopoverFor = (markerRef: Marker, pinned: boolean) => {
-        const map = mapRef.current;
-        if (!map) return;
-        const point = map.latLngToContainerPoint(markerRef.getLatLng());
-        setHover(stop, markerRef);
-        setPopover({ stop, x: point.x, y: point.y - 12, pinned });
-      };
+      marker.bindPopup(() => stopPopupNode(L, stop), {
+        closeButton: false,
+        offset: [0, -10],
+        className: "stop-popup",
+        autoPan: false,
+        maxWidth: 240,
+      });
       marker.on("mouseover", () => {
-        if (popoverRef.current?.pinned) return;
-        openPopoverFor(marker, false);
+        setHover(stop, marker);
+        if (!marker.isPopupOpen()) marker.openPopup();
       });
       marker.on("focus", () => {
-        if (popoverRef.current?.pinned) return;
-        openPopoverFor(marker, false);
+        setHover(stop, marker);
+        if (!marker.isPopupOpen()) marker.openPopup();
       });
       marker.on("mouseout", () => {
-        if (popoverRef.current?.pinned) return;
+        // Festgepinnte Popups (per Tipp) bleiben stehen.
         clearHover(marker, stop.mot);
+        if (!popoverPinnedRef.current) marker.closePopup();
       });
       marker.on("blur", () => {
-        if (popoverRef.current?.pinned) return;
         clearHover(marker, stop.mot);
+        if (!popoverPinnedRef.current) marker.closePopup();
       });
       marker.on("click", () => {
         markerClickRef.current = true;
         window.setTimeout(() => {
           markerClickRef.current = false;
         }, 0);
-        openPopoverFor(marker, true);
+        popoverPinnedRef.current = true;
+        setHover(stop, marker);
+        marker.openPopup();
         onStopClickRef.current?.();
-        /*
-          Haltestelle zentrieren — aber im sichtbaren Bereich über dem Sheet,
-          nicht in der Mitte der vollen Kartenhöhe. Zoom bleibt, damit man den
-          Kontext nicht verliert.
-        */
+        // Haltestelle in den sichtbaren Bereich über dem Sheet holen.
         const map = mapRef.current;
         if (map) {
           const size = map.getSize();
@@ -192,19 +225,11 @@ export function MapView({
           const padTop = Math.max(0, topInsetRef.current ?? 0) + 12;
           const targetY = padTop + Math.max(120, size.y - inset - padTop) / 2;
           const point = map.latLngToContainerPoint(marker.getLatLng());
-          suppressCloseRef.current += 1;
-          map.once("moveend", () => {
-            suppressCloseRef.current = Math.max(0, suppressCloseRef.current - 1);
-            // Position des Popovers nach dem Verschieben nachziehen.
-            const p = map.latLngToContainerPoint(marker.getLatLng());
-            setPopover({ stop, x: p.x, y: Math.max(0, p.y - 12), pinned: true });
-          });
           map.panBy(
             [Math.round(point.x - size.x / 2), Math.round(point.y - targetY)],
             { animate: true, duration: 0.4 },
           );
         }
-        // (Maske schließen steht oben, direkt nach dem Öffnen des Popovers.)
       });
 
       markerIndex.current.set(stop.id, { marker, stop });
@@ -247,7 +272,6 @@ export function MapView({
   const clearHover = (marker: Marker, mot?: string) => {
     stateRef.current.hovered = null;
     marker.setIcon(dotIcon(LRef.current!, false, mot));
-    setPopover(null);
   };
 
   /**
@@ -377,13 +401,15 @@ export function MapView({
       // schließen — aber nicht, wenn die Haltestelle gerade selbst das
       // Verschieben ausgelöst hat (Zentrieren per Tipp), sonst verschwindet
       // das Popover im selben Moment, in dem es erscheint.
+      // Karte bewegt: ein festgepinntes Popup gehört zur alten Position.
       map.on("movestart", () => {
-        if (suppressCloseRef.current > 0) return;
-        setPopover(null);
+        popoverPinnedRef.current = false;
       });
       map.on("zoomstart", () => {
-        if (suppressCloseRef.current > 0) return;
-        setPopover(null);
+        popoverPinnedRef.current = false;
+      });
+      map.on("click", () => {
+        popoverPinnedRef.current = false;
       });
       map.on("moveend", refresh);
       map.on("zoomend", () => {
@@ -442,7 +468,16 @@ export function MapView({
         // Legs liefern mode.type statt motType.
         const legKind = motKindForLeg(leg);
         const legColor = motColorValue(legKind);
-        L.polyline(path, { pane: "route", weight: 5, color: legColor, opacity: 0.85, lineCap: "round" }).addTo(group);
+        L.polyline(path, {
+          pane: "route",
+          weight: 5,
+          color: legColor,
+          opacity: 0.85,
+          lineCap: "round",
+          // Fußweg gestrichelt: man sieht sofort, dass man das zu Fuß geht.
+          // Längere Striche (10/8) bleiben bei Zoom 14 noch erkennbar.
+          ...(legKind === "walk" ? { dashArray: "1 9", lineCap: "round" as const } : {}),
+        }).addTo(group);
       }
       const from = parseCoords(leg.departure?.coords);
       const to = parseCoords(leg.arrival?.coords);
@@ -451,14 +486,20 @@ export function MapView({
     }
 
     stops.forEach((stop, index) => {
+      /*
+        Start und Ziel unterscheidbar: Start gefüllt, Ziel als kräftiger Ring
+        mit weißem Kern, Umstiege klein und offen. Vorher waren Start und
+        Umstieg identisch (beide weiß gefüllt).
+      */
+      const isStart = index === 0;
       const isEnd = index === stops.length - 1;
       L.circleMarker([stop.lat, stop.lon], {
         pane: "route",
-        radius: isEnd ? 7 : 5,
+        radius: isEnd ? 8 : isStart ? 7 : 5,
         color: brand,
-        fillColor: isEnd ? brand : surface,
+        fillColor: isStart ? brand : surface,
         fillOpacity: 1,
-        weight: 3,
+        weight: isEnd ? 4 : 3,
       })
         .bindTooltip(stop.name, { direction: "top", offset: [0, -8], className: "stop-label" })
         .addTo(group);
@@ -468,14 +509,20 @@ export function MapView({
 
   // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss
   // die ganze Route sichtbar werden, nicht nur die vorherige Ansicht behalten.
-  const fittedRoute = useRef<Connection | null>(null);
+  const fittedRoute = useRef<string | null>(null);
   useEffect(() => {
     const L = LRef.current;
     const map = mapRef.current;
     if (!L || !map || !connection) return;
-    if (fittedRoute.current === connection) return;
-    // Erst als erledigt markieren, wenn die Karte wirklich da ist.
-    fittedRoute.current = connection;
+    /*
+      Neu einpassen bei: neuer Verbindung ODER geänderter Sheet-Höhe.
+      Vorher lief es nur bei neuer Verbindung — nach dem Tipp auf eine Zeile
+      geht das Sheet auf peek zurück, die Karte rechnete aber weiter mit dem
+      alten, größeren Inset und die Route lag links unter dem Sheet.
+    */
+    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}-${bottomInset ?? 0}-${topInset ?? 0}`;
+    if (fittedRoute.current === fitKey) return;
+    fittedRoute.current = fitKey;
 
     const points: Array<[number, number]> = [];
     for (const leg of connection.legs) {
@@ -579,35 +626,6 @@ export function MapView({
       <p className="pointer-events-none absolute bottom-2 left-3 z-10 text-[11px] text-[var(--ink-muted)]">
         {belowZoom ? "Näher zoomen für Haltestellen" : `${count} Haltestellen im Ausschnitt`}
       </p>
-      {popover && (
-        <div
-          /*
-            `z-[500]`: Leaflet vergibt seinen Panes eigene z-Indizes (Marker 600,
-            Popup 700). Mit z-30 lag das Popover unter Kacheln und Markern —
-            es war da, nur unsichtbar.
-            `pointer-events-auto`: die Karte selbst ist klickdurchlässig.
-          */
-          className="pointer-events-auto absolute z-[500] -translate-x-1/2 -translate-y-full pb-2"
-          // Horizontal geklemmt: der 208px breite Kasten darf nicht aus dem
-          // Kartenrand laufen (halbe Breite = 104px + Rand).
-          style={{
-            left: `clamp(112px, ${popover.x}px, calc(100% - 112px))`,
-            top: popover.y,
-          }}
-        >
-          <StopPopover
-            stop={popover.stop}
-            onSetStart={(stop) => {
-              onSetStop?.("start", stop);
-              setPopover(null);
-            }}
-            onSetTarget={(stop) => {
-              onSetStop?.("target", stop);
-              setPopover(null);
-            }}
-          />
-        </div>
-      )}
     </div>
   );
 }
