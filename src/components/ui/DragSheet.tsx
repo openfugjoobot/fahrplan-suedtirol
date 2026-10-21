@@ -8,10 +8,18 @@ export const SHEET_SNAP = { peek: 0.35, half: 0.62, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
 const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
 
-/** Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und Luft (wie globals). */
+/**
+ * Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und minus der Höhe, die
+ * die Suchmaske aktuell belegt (`--chrome-top`, gemessen in `TimetableApp`).
+ * Voll aufgezogen endet das Sheet damit unter der Maske statt dahinter.
+ */
 function availableHeight(): number {
   if (typeof window === "undefined") return 0;
-  return Math.max(0, window.innerHeight - 52 - 56);
+  const chrome = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
+  );
+  const top = Number.isFinite(chrome) && chrome > 0 ? chrome : 52 + 56;
+  return Math.max(0, window.innerHeight - top - 8);
 }
 
 function nearestSnap(px: number): SheetSnap {
@@ -68,7 +76,9 @@ export function DragSheet({
   const dragging = dragHeight !== null;
   const height = dragging
     ? `${dragHeight}px`
-    : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
+    : snap === "full"
+      ? "var(--sheet-max-mobile-full)"
+      : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
   // Pointer-Events am Griff: mousedown/touchstart deckt auch Browser ab, in
   // denen Pointer Events auf Leaflet-Overlays zickig sind. `setPointerCapture`

@@ -136,10 +136,11 @@ export function MessageList() {
   return (
     <div className="flex h-full flex-col md:p-4">
       {/*
-        Mobil dasselbe Bottom-Sheet wie Liste und Details: halbe Höhe, Griff,
-        bündig an den Kanten. Desktop bleibt es die Karte in der Mitte.
+        Meldungen öffnen gleich ganz (full): man liest sie, man scrollt nicht
+        erst suchend. Mobil dasselbe Bottom-Sheet wie Liste und Details, oben
+        endet es unter der Suchmaske. Desktop bleibt es die Karte in der Mitte.
       */}
-      <DragSheet snap="half" className="md:static md:h-auto">
+      <DragSheet snap="full" className="md:static md:h-auto">
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
         <Sheet className="max-h-full md:w-full">
           <SheetHeader className="px-4 pt-3 pb-2.5">

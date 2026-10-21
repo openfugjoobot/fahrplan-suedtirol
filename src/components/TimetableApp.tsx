@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
@@ -62,6 +62,50 @@ export function TimetableApp() {
     setStop,
   } = useSearchView();
 
+  /**
+   * Höhe der Suchmaske über der Karte (mobil). Die Karte muss Route und
+   * Fokuspunkt darunter einpassen — sonst verschwindet der obere Teil hinter
+   * der eingeklappten Maske.
+   */
+  const [chromeTop, setChromeTop] = useState(0);
+  const searchCardRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!isMobile) {
+      setChromeTop(0);
+      document.documentElement.style.removeProperty("--chrome-top");
+      return;
+    }
+    /*
+      Die Suchkarte steht in einem absolut positionierten Container; dessen
+      Ref füllt das Layout (Höhe 0, Kante unter der Topbar). Gemessen wird
+      deshalb das Formular selbst — erst nach dem ersten Paint, sonst ist die
+      Geometrie noch nicht geschrieben.
+    */
+    const measure = () => {
+      const form = document.querySelector<HTMLFormElement>('form[aria-label="Verbindungssuche"]');
+      if (!form) return;
+      const bottom = Math.max(0, Math.round(form.getBoundingClientRect().bottom + 8));
+      setChromeTop(bottom);
+      // Dieselbe Zahl als CSS-Variable: Sheets enden beim Aufziehen unter der
+      // Maske (--sheet-max-mobile-full).
+      document.documentElement.style.setProperty("--chrome-top", `${bottom}px`);
+    };
+    // Zweimal: einmal nach dem Paint, einmal verzögert für nachgeladene Zeilen.
+    const frame = window.requestAnimationFrame(measure);
+    const lateMeasure = window.setTimeout(measure, 300);
+    const observer = new ResizeObserver(measure);
+    const form = document.querySelector('form[aria-label="Verbindungssuche"]');
+    if (form) observer.observe(form);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(lateMeasure);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      document.documentElement.style.removeProperty("--chrome-top");
+    };
+  }, [isMobile, searchCompact, tab]);
+
   // deep link: /?from=&to= preselects a shared search
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -102,6 +146,7 @@ export function TimetableApp() {
             if (isMobile) collapseAll();
           }}
           bottomInset={isMobile ? sheetInset : undefined}
+          topInset={isMobile && tab === "verbindung" ? chromeTop : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -153,7 +198,7 @@ export function TimetableApp() {
                 überdecken sich nicht.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
-                <div>
+                <div ref={searchCardRef}>
                   <div data-map-overlay className="pointer-events-auto">
                     <SearchSheet
                     // Kontrolliert: was in form steht, steht in den Feldern.

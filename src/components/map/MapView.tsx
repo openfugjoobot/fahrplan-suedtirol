@@ -38,6 +38,11 @@ interface MapViewProps {
    */
   bottomInset?: number;
   /**
+   * Höhe, die die eingeklappte Suchmaske oben belegt (mobil). Die Route wird
+   * darunter eingepasst, sonst verschwindet ihr oberer Teil hinter der Maske.
+   */
+  topInset?: number;
+  /**
    * Punkt, auf den die Karte schaut, wenn keine Verbindung gezeichnet wird
    * (Abfahrtsmodus: der Startpunkt). Format "lon,lat".
    */
@@ -62,6 +67,7 @@ export function MapView({
   activeIds = [],
   onMapClick,
   bottomInset,
+  topInset = 0,
   focusPoint = null,
   focusZoom = 15,
   connection = null,
@@ -454,9 +460,11 @@ export function MapView({
       const size = map.getSize();
       const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
       const padX = 24;
-      const padTop = 24;
+      // Oben: eingeklappte Suchmaske plus Luft. Unten: das Sheet.
+      const padTop = (topInset > 0 ? topInset : 0) + 12;
+      const padBottom = 24;
       const visibleW = Math.max(80, size.x - padX * 2);
-      const visibleH = Math.max(80, size.y - inset - padTop - 24);
+      const visibleH = Math.max(80, size.y - inset - padTop - padBottom);
 
       const fitVisible = () => {
         // Route im aktuellen Zoom in Pixel projizieren und den Faktor bestimmen,
@@ -483,7 +491,7 @@ export function MapView({
       fitVisible();
       refresh();
     }, 200);
-  }, [connection, bottomInset]);
+  }, [connection, bottomInset, topInset]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.
@@ -504,7 +512,7 @@ export function MapView({
       // Sichtbaren Bereich bestimmen: oben Luft, unten das Sheet.
       const size = map.getSize();
       const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
-      const padTop = 24;
+      const padTop = (topInset > 0 ? topInset : 0) + 12;
       const visibleH = Math.max(120, size.y - inset - padTop);
       // Punkt-Pixel gegen das gewünschte Zentrum verschieben.
       const point = map.latLngToContainerPoint([coords.lat, coords.lon]);
@@ -514,7 +522,7 @@ export function MapView({
       refresh();
     }, 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection, bottomInset]);
+  }, [focusPoint, focusZoom, connection, bottomInset, topInset]);
 
   // Route geändert: Linien/Hervorhebungen neu zeichnen. Bewusst NICHT bei
   // activeIds/activeStops — ein Neuaufbau der Marker würde ein offenes

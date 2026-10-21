@@ -102,6 +102,10 @@
   --sheet-max-desktop: calc(100dvh - var(--sheet-gap-top) - var(--sheet-bottom-gap));
   --sheet-mobile-chrome: calc(var(--bar-height-mobile) + 56px);
   --sheet-max-mobile: calc(100dvh - var(--sheet-mobile-chrome));
+  /* Ganz aufgezogen: bis unter die Suchmaske. --chrome-top wird zur Laufzeit
+     gemessen; der Fallback ist Topbar + Maske. */
+  --chrome-top: 188px;
+  --sheet-max-mobile-full: calc(100dvh - var(--chrome-top) - 8px);
   --list-max-mobile: 55dvh;                    /* Abfahrtsliste intern scrollbar */
   --suggest-max: 20rem;                        /* Haltestellen-Vorschläge */
 }
