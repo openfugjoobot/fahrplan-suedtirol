@@ -154,17 +154,17 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
           }}
           className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
-          {compact && onExpand ? (
-            // Zugeklappt: nur die Felder plus Pfeil zum Aufklappen.
+          {onExpand ? (
+            // Pfeil in beiden Zuständen: zugeklappt öffnet, aufgeklappt schließt.
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
                 onClick={onExpand}
-                aria-label="Suche erweitern"
-                title="Suche erweitern"
+                aria-label={compact ? "Suche erweitern" : "Suche zuklappen"}
+                title={compact ? "Suche erweitern" : "Suche zuklappen"}
                 className="grid size-7 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
               >
-                <Icon name="chevron-down" size={18} />
+                <Icon name={compact ? "chevron-down" : "chevron-up"} size={18} />
               </button>
             </div>
           ) : null}

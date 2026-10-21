@@ -263,7 +263,8 @@ export function TimetableApp() {
                   }}
                   onSubmit={runSearch}
                   compact={isMobile && searchCompact}
-                  onExpand={() => setSearchCompact(false)}
+                  // Pfeil toggelt: zugeklappt öffnet, aufgeklappt schließt.
+                  onExpand={() => setSearchCompact((current) => !current)}
                 />
                 </div>
 
