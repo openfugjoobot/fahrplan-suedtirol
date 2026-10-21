@@ -35,7 +35,7 @@ describe("ConnectionRow", () => {
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
   });
 
-  test("ohne Echtzeitdaten steht Planzeit sichtbar dabei", () => {
+  test("ohne Echtzeitdaten bleibt die Verspätung leer", () => {
     const withoutRealtime = connection({
       legs: [
         {
@@ -48,7 +48,7 @@ describe("ConnectionRow", () => {
 
     render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} />);
 
-    expect(screen.getByText(/Planzeit/)).toBeInTheDocument();
+    expect(screen.queryByText(/Planzeit/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
   });
 

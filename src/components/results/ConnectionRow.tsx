@@ -133,9 +133,6 @@ export function ConnectionRow({
             <Icon name="repeat" size={13} />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </span>
-          {departure?.punctuality.kind === "unknown" ? (
-            <span className="text-[12px] text-[var(--ink-muted)]">Planzeit</span>
-          ) : null}
           {delayed ? (
             <span className="sr-only">
               Verspätung {departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0} Minuten

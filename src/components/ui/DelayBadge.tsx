@@ -3,11 +3,10 @@
 import type { Punctuality } from "@/domain/punctuality";
 import { motOf, LineBadge } from "@/components/ui/LineBadge";
 
-/** Abweichung ab zwei Minuten, sonst nichts. Ohne Echtzeit: „Planzeit". */
+/** Abweichung ab zwei Minuten, sonst nichts. */
 export function DelayBadge({ punctuality }: { punctuality: Punctuality }) {
-  if (punctuality.kind === "unknown") {
-    return <span className="text-[12px] text-[var(--ink-muted)]">Planzeit</span>;
-  }
+  // Ohne Echtzeitdaten bleibt die Stelle leer.
+  if (punctuality.kind === "unknown") return null;
   if (punctuality.delayMin < 2) return null;
   return (
     <span
