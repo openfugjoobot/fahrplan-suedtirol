@@ -126,21 +126,24 @@ select:focus-visible {
     0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff;
 }
 
-/* Horizontale Favoriten-Zeile: Scrollbar nur bei Bedarf sichtbar. */
+/*
+  Horizontale Kette (Favoriten, Verlauf, Etappen): Scrollbar dauerhaft dünn.
+  Vorher wurde sie erst bei Hover/Fokus eingeblendet — dadurch änderte sich die
+  Zeilenhöhe und die Anzeige sprang. Gleiche Höhe, gleicher Platz, immer.
+*/
 .fav-scroll {
-  scrollbar-width: none;           /* Firefox: komplett aus */
-  -ms-overflow-style: none;        /* alte Edge/IE */
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Platz für den 4px-Balken reservieren, damit nichts springt */
+  padding-bottom: 4px;
 }
 .fav-scroll::-webkit-scrollbar {
-  height: 0;                       /* Chrome/Safari: unsichtbar */
-}
-.fav-scroll:hover,
-.fav-scroll:focus-within {
-  scrollbar-width: thin;
-}
-.fav-scroll:hover::-webkit-scrollbar,
-.fav-scroll:focus-within::-webkit-scrollbar {
   height: 4px;
+}
+.fav-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 .fav-scroll::-webkit-scrollbar-thumb {
   background: var(--line);

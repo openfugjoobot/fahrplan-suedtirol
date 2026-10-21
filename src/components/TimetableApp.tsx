@@ -49,7 +49,8 @@ export function TimetableApp() {
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
   // Mobil: Suchmaske auf eine Zeile reduziert, sobald man auf die Karte tippt.
-  const [searchCompact, setSearchCompact] = useState(false);
+  // Mobil startet die Suchmaske zugeklappt; Tipp auf den Pfeil öffnet sie.
+  const [searchCompact, setSearchCompact] = useState(true);
   // Mobil: Stufen der Sheets. Ergebnis Suche -> "half", Kartenklick -> "peek".
   const [listSnap, setListSnap] = useState<"peek" | "half" | "full">("half");
   const [detailSnap, setDetailSnap] = useState<"peek" | "half" | "full">("full");

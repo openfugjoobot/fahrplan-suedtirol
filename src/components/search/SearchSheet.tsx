@@ -154,18 +154,20 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
           }}
           className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
-          <div className="mb-3 flex items-center gap-2">
-            <span className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">Verbindung</span>
-            {compact && onExpand ? (
+          {compact && onExpand ? (
+            // Zugeklappt: nur die Felder plus Pfeil zum Aufklappen.
+            <div className="mb-2 flex justify-end">
               <button
                 type="button"
                 onClick={onExpand}
-                className="ml-auto text-[12px] font-semibold text-[var(--brand)]"
+                aria-label="Suche erweitern"
+                title="Suche erweitern"
+                className="grid size-7 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
               >
-                bearbeiten
+                <Icon name="chevron-down" size={18} />
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           <div className="flex flex-col gap-2">
             <StopCombobox
