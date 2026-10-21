@@ -90,17 +90,25 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
 
   // Nur Start gesetzt: die Liste zeigt Abfahrten, also auch so beschriften.
   const departuresOnly = Boolean(from) && !to;
-  const ready = Boolean(from && to) || departuresOnly;
 
-  const submit = useCallback(() => {
+  /**
+   * Automatisch suchen: jede Änderung (Start, Ziel, Zeit, Filter, Verkehrsmittel)
+   * löst nach kurzer Pause einen Durchlauf aus. Nur Start => Abfahrten,
+   * Start+Ziel => Verbindungen. Der Verlauf wird erst beim Auslösen geschrieben.
+   */
+  const trigger = useCallback(
+    (current: SearchFormValue) => {
+      if (!current.from) return;
+      if (current.to) setHistory(storage.pushHistory(current.from, current.to));
+      onSubmit(current);
+    },
+    [onSubmit],
+  );
+
+  useEffect(() => {
     if (!from) return;
-    // Nur Start: Abfahrten anzeigen, nichts in den Verlauf schreiben.
-    if (!to) {
-      onSubmit({ ...value, from, to: null });
-      return;
-    }
-    setHistory(storage.pushHistory(from, to));
-    onSubmit({ ...value, from, to });
+    const timer = window.setTimeout(() => trigger(value), 450);
+    return () => window.clearTimeout(timer);
   }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const swap = () => {
@@ -149,8 +157,9 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
         <form
           aria-label="Verbindungssuche"
           onSubmit={(event) => {
+            // Kein Suchbutton mehr: Enter löst sofort aus.
             event.preventDefault();
-            submit();
+            if (from) trigger(value);
           }}
           className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
@@ -282,18 +291,6 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
               </button>
             </div>
           )}
-
-          <button
-            type="submit"
-            disabled={!ready}
-            aria-disabled={!ready}
-            className={cn(
-              "mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[var(--line)] disabled:text-[var(--ink-muted)]",
-              compact ? "h-10 text-[14px]" : "h-12",
-            )}
-          >
-            {departuresOnly ? "Abfahrten anzeigen" : "Verbindungen suchen"}
-          </button>
 
           {!compact && history.length > 0 && (
             /*

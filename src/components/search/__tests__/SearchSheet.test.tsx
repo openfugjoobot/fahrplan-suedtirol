@@ -11,15 +11,17 @@ const wrap = (ui: React.ReactNode) => (
 const stop = (id: string, name: string) => ({ id, name, place: "Bozen" }) as never;
 
 describe("SearchSheet", () => {
-  test("Suche ist erst möglich, wenn Start und Ziel gesetzt sind", async () => {
+  test("ohne Suchbutton: ohne Start wird nichts ausgelöst", async () => {
+    vi.useFakeTimers();
     const onSubmit = vi.fn();
     render(wrap(<SearchSheet onChange={() => {}} onSubmit={onSubmit} />));
 
-    const button = screen.getByRole("button", { name: /verbindungen suchen/i });
-    expect(button).toBeDisabled();
+    // Es gibt keinen Submit-Button mehr — gesucht wird automatisch.
+    expect(screen.queryByRole("button", { name: /verbindungen suchen/i })).not.toBeInTheDocument();
 
-    await userEvent.click(button);
+    vi.advanceTimersByTime(1000);
     expect(onSubmit).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   test("Verkehrsmittel-Chip ist per Tastatur umschaltbar", async () => {
