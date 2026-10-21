@@ -73,14 +73,13 @@ export function LineBadge({
   const kind = motKindFromCode(code) ?? motOf(product, mot, modeType);
   if (kind === "walk") {
     return (
-      // Fußspuren plus Minuten in Kurzform ("5m") — kein Wort, das spart Platz.
+      // Nur die Minuten in Kurzform ("14′") — wie Bus und Bahn ohne Zusatz-Icon.
       <span
         aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
         title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
-        className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] px-1.5 py-0.5 text-[12px] font-semibold text-white tabular"
+        className="inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-[12px] font-semibold text-white tabular"
         style={{ background: motColor("walk") }}
       >
-        <Icon name="footprints" size={13} className="shrink-0" />
         {typeof durationMin === "number" ? `${durationMin}′` : null}
       </span>
     );
