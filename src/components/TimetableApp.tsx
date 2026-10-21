@@ -264,6 +264,8 @@ export function TimetableApp() {
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
                 <div>
                   <SearchSheet
+                  // Kontrolliert: was in form steht, steht in den Feldern.
+                  initial={form ?? undefined}
                   onChange={(value) => {
                     setForm(value);
                     // Moduswechsel: neue Suche verwerfen, damit Liste/Abfahrten

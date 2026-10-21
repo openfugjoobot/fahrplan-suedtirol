@@ -38,24 +38,26 @@ describe("SearchSheet", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
-  test("Start und Ziel tauschen die Felder", async () => {
+  test("Start und Ziel tauschen meldet getauschte Werte", async () => {
+    const onChange = vi.fn();
     render(
       wrap(
         <SearchSheet
           initial={{ from: stop("1", "Bozen"), to: stop("2", "Meran") }}
-          onChange={() => {}}
+          onChange={onChange}
           onSubmit={() => {}}
         />,
       ),
     );
 
-    const [start, target] = screen.getAllByRole("combobox");
-    expect(start).toHaveValue("Bozen");
+    expect(screen.getAllByRole("combobox")[0]).toHaveValue("Bozen");
 
     await userEvent.click(screen.getByRole("button", { name: /start und ziel tauschen/i }));
 
-    expect(screen.getAllByRole("combobox")[0]).toHaveValue("Meran");
-    expect(screen.getAllByRole("combobox")[1]).toHaveValue("Bozen");
-    void target;
+    // Kontrolliert: die Maske gibt die getauschten Werte nach außen, der
+    // Parent entscheidet über die Anzeige.
+    const last = onChange.mock.calls.at(-1)?.[0];
+    expect(last.from.name).toBe("Meran");
+    expect(last.to.name).toBe("Bozen");
   });
 });

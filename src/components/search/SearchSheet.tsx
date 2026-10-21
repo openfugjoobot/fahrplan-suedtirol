@@ -62,8 +62,11 @@ export function SearchSheet({
   onExpandRequest,
   onTriggered,
 }: SearchSheetProps) {
-  const [from, setFrom] = useState<Stop | null>(initial?.from ?? null);
-  const [to, setTo] = useState<Stop | null>(initial?.to ?? null);
+  // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
+  // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
+  // zweiter State dazwischenfunkt.
+  const from = initial?.from ?? null;
+  const to = initial?.to ?? null;
   // Bewusst leer starten: Server und Client rendern identisch, die Uhrzeit
   // kommt erst nach dem Mounten dazu (sonst Hydration-Mismatch).
   const [date, setDate] = useState(initial?.date ?? "");
@@ -92,6 +95,9 @@ export function SearchSheet({
   }, []);
 
   const value: SearchFormValue = { from, to, via: null, date, time, arrival, options: { ...options, modes } };
+
+  const setFrom = (next: Stop | null) => onChange({ ...value, from: next });
+  const setTo = (next: Stop | null) => onChange({ ...value, to: next });
 
   useEffect(() => {
     onChange(value);
@@ -122,8 +128,9 @@ export function SearchSheet({
   }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const swap = () => {
-    setFrom(to);
-    setTo(from);
+    // Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich
+    // gegenseitig überschreiben (jeder kennt nur den alten Wert des anderen).
+    onChange({ ...value, from: to, to: from });
   };
 
   /** Verlaufseintrag übernehmen und sofort suchen (gleiche Regel wie „suchen"). */

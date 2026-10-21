@@ -149,3 +149,49 @@ select:focus-visible {
   background: var(--line);
   border-radius: 999px;
 }
+
+/* Leaflet-Popup der Haltestellen: gleiche Optik wie die übrigen Karten. */
+.leaflet-popup.stop-popup .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-sheet);
+  padding: 0;
+}
+.leaflet-popup.stop-popup .leaflet-popup-content {
+  margin: 0;
+  width: 220px;
+}
+.stop-popup__body {
+  padding: 10px 12px 12px;
+}
+.stop-popup__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-popup__place {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.stop-popup__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.stop-popup__btn {
+  flex: 1;
+  height: 34px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.stop-popup__btn--primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
