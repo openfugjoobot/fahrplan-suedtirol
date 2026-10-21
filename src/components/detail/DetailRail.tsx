@@ -6,13 +6,10 @@ import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
+import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
-
-function durationMin(connection: Connection): string {
-  return connection.duration.replace(/^00:/, "").replace(/^0/, "");
-}
 
 function PlatformNote({ platform }: { platform: string | null }) {
   if (!platform) return null;
@@ -232,13 +229,7 @@ export function DetailRail({
           </p>
           <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} />
-            {(() => {
-              // Dauer in Stunden, sobald sie eine Stunde überschreitet.
-              const total = connection.legs.reduce((sum, leg) => sum + (leg.durationMin || 0), 0);
-              const h = Math.floor(total / 60);
-              const m = total % 60;
-              return h > 0 ? `${h}:${String(m).padStart(2, "0")} h` : `${m} min`;
-            })()}
+            {formatDuration(connectionMinutes(connection.legs))}
             <Icon name="repeat" size={12} className="ml-1" />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>

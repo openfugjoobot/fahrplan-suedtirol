@@ -31,7 +31,6 @@ const LAYERS: Record<Layer, { url: string; attribution: string }> = {
 };
 
 const STOPS_ZOOM = 11;
-const LABEL_ZOOM = 14;
 const PAN_DEBOUNCE_MS = 250;
 
 function parsePath(path?: string): Array<[number, number]> {

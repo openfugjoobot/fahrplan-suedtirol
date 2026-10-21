@@ -6,32 +6,12 @@ import { cn } from "@/lib/cn";
 /** Die drei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe. */
 export const SHEET_SNAP = { peek: 0.35, half: 0.62, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
-const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
-
-/** Für Tests exportiert: nächster Rastpunkt zu einem Höhenverhältnis. */
-export const nearestForTest = nearestSnap;
-
-function nearestSnap(ratio: number): SheetSnap {
-  let best: SheetSnap = "half";
-  let bestDelta = Infinity;
-  for (const snap of SNAP_ORDER) {
-    const delta = Math.abs(SHEET_SNAP[snap] - ratio);
-    if (delta < bestDelta) {
-      best = snap;
-      bestDelta = delta;
-    }
-  }
-  return best;
-}
 
 /**
- * Bottom-Sheet für Mobil mit drei Stufen (35 %, 62 %, 100 % der verfügbaren
- * Höhe). Die Stufe kommt von außen (`snap`) und wird NICHT gemerkt: jede Suche
- * startet bei „half", die Details bei „full", ein Kartenklick setzt beide auf
- * „peek". Der Griff ist nur noch eine Zierlinie (kein Umschalten mehr).
- *
- * Hinweis: Eine Ziehgeste war geplant, rastete aber beim Zurückziehen nicht
- * zuverlässig ein — deshalb feste Stufen statt Drag.
+ * Bottom-Sheet für Mobil mit drei festen Stufen (35 %, 62 %, 100 % der
+ * verfügbaren Höhe). Die Stufe kommt von außen (`snap`) und wird nicht
+ * gespeichert: nach einer Suche „half", ein Kartenklick „peek".
+ * Der Griff ist eine Zierlinie; auf Desktop ist das Sheet statisch.
  */
 export function DragSheet({
   children,

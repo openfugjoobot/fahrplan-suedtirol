@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
@@ -103,8 +103,6 @@ export function SearchSheet({
     onChange(value);
   }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Nur Start gesetzt: die Liste zeigt Abfahrten, also auch so beschriften.
-  const departuresOnly = Boolean(from) && !to;
 
   /**
    * Automatisch suchen: jede Änderung (Start, Ziel, Zeit, Filter, Verkehrsmittel)

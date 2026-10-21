@@ -6,18 +6,8 @@ import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
+import { formatDuration } from "@/lib/duration";
 
-/** Dauer aus der EFA-Uhr ("03:36"): unter einer Stunde Minuten, sonst Stunden. */
-function durationLabel(connection: Connection): string {
-  const [h, m] = connection.duration.split(":");
-  const hours = Number(h);
-  const minutes = Number(m);
-  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return connection.duration;
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")} h` : `${minutes} min`;
-}
-
-/** So viele Etappen stehen in der Zeile; der Rest steckt hinter `…`. */
-const LEGS_VISIBLE = 3;
 
 /**
  * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
@@ -139,7 +129,7 @@ export function ConnectionRow({
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
-            {durationLabel(connection)}
+            {formatDuration(connection.duration)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Icon name="repeat" size={13} />

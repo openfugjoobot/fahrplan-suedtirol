@@ -259,7 +259,8 @@ export function TimetableApp() {
                 Desktop: Suchkarte und Ergebnisliste in EINER Spalte untereinander.
                 Der Abstand entsteht damit im Layout statt aus einer Messung — die
                 Liste kann die Maske nicht mehr überdecken.
-                Mobil: die Suchkarte verschwindet, die Liste liegt unten.
+                Mobil: Suchmaske oben (zugeklappt), Sheets unten — sie
+                überdecken sich nicht.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
                 <div>
@@ -340,7 +341,6 @@ export function TimetableApp() {
                   */}
                   <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
-                      fullWidth
                       origin={form?.from?.name ?? search.data?.origin ?? null}
                       destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}

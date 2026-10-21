@@ -1,14 +1,21 @@
 import { describe, expect, test, vi } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
-import { DragSheet, SHEET_SNAP, nearestForTest } from "@/components/ui/DragSheet";
+import { render } from "@testing-library/react";
+import { DragSheet, SHEET_SNAP } from "@/components/ui/DragSheet";
 
 describe("DragSheet", () => {
-  test("rastet auf den nächsten Punkt", () => {
-    expect(nearestForTest(0.3)).toBe("peek");
-    expect(nearestForTest(0.5)).toBe("half");
-    expect(nearestForTest(0.95)).toBe("full");
-  });
-  test("drei Rastpunkte definiert", () => {
+  test("drei feste Stufen sind definiert", () => {
     expect(Object.keys(SHEET_SNAP)).toEqual(["peek", "half", "full"]);
+    expect(SHEET_SNAP.peek).toBeLessThan(SHEET_SNAP.half);
+    expect(SHEET_SNAP.half).toBeLessThan(SHEET_SNAP.full);
+  });
+
+  test("Stufe kommt von außen und wird gemeldet", () => {
+    const onSnapChange = vi.fn();
+    render(
+      <DragSheet snap="peek" onSnapChange={onSnapChange}>
+        <p>Inhalt</p>
+      </DragSheet>,
+    );
+    expect(onSnapChange).toHaveBeenCalledWith("peek");
   });
 });

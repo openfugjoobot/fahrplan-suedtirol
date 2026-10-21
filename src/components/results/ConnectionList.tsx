@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
 import type { Departure } from "@/domain/departure";
-import { cn } from "@/lib/cn";
 
 interface ConnectionListProps {
   origin: string | null;
@@ -21,8 +20,6 @@ interface ConnectionListProps {
   onPage: (direction: "prev" | "next") => void;
   paging: boolean;
   isLoading?: boolean;
-  /** Volle Breite der übergeordneten Spalte statt schmaler Eigenbreite. */
-  fullWidth?: boolean;
   error?: Error | null;
   onRetry?: () => void;
   /** Nur Start gewählt: Abfahrten der Haltestellen im Umkreis statt Verbindungen. */
@@ -43,7 +40,6 @@ export function ConnectionList({
   onPage,
   paging,
   isLoading = false,
-  fullWidth = false,
   error = null,
   onRetry,
   departures = null,
