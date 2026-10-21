@@ -109,18 +109,16 @@ export function ConnectionRow({
     >
       <span className="flex flex-col">
         {/* Echtzeit + Verspätung nebeneinander: "10:31 +2" */}
-        <span className="flex items-baseline gap-1">
-          <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
-            {departure?.realtime ?? connection.depart ?? "–"}
-          </span>
+        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+          {departure?.realtime ?? connection.depart ?? "–"}
+        </span>
+        <span data-planned className="mt-1 flex items-baseline gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+          {departure?.planned ?? connection.depart ?? ""}
           {delayed ? (
-            <span className="text-[13px] font-bold leading-none tabular" style={{ color: "var(--delay)" }}>
+            <span className="font-bold" style={{ color: "var(--delay)" }}>
               +{departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0}
             </span>
           ) : null}
-        </span>
-        <span data-planned className="mt-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
-          {departure?.planned ?? connection.depart ?? ""}
         </span>
       </span>
 

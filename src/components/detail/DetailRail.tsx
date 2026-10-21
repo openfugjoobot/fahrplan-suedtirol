@@ -72,15 +72,17 @@ function StopNode({
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
-        <p className="flex items-baseline justify-end gap-1">
-          <span className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? "–"}</span>
-          {delayed && punctuality.kind === "known" ? (
-            <span className="text-[12px] font-bold tabular" style={{ color: "var(--delay)" }}>
-              +{punctuality.delayMin}
-            </span>
-          ) : null}
-        </p>
-        {delayed && planned ? <p className="text-[12px] tabular text-[var(--ink-muted)]">{planned}</p> : null}
+        <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? "–"}</p>
+        {planned ? (
+          <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
+            {planned}
+            {delayed && punctuality.kind === "known" ? (
+              <span className="font-bold" style={{ color: "var(--delay)" }}>
+                +{punctuality.delayMin}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     </div>
   );
