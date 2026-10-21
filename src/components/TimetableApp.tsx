@@ -49,6 +49,7 @@ export function TimetableApp() {
     expandSearch,
     raiseList,
     raiseDetail,
+    locate,
     onSnapChange,
     onTriggered,
     setStop,
@@ -146,6 +147,7 @@ export function TimetableApp() {
                     onChange={changeForm}
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
+                    onLocate={locate}
                     compact={isMobile && searchCompact}
                     // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.
                     onExpandRequest={expandSearch}
@@ -174,9 +176,8 @@ export function TimetableApp() {
                   // und klappt die Maske zu (sonst würden sich beide überdecken).
                   // Tipp auf ein gepeektes Sheet holt es immer auf half —
                   // egal ob die Maske offen oder zu ist.
-                  onInteract={() => {
-                    if (isMobile) raiseList();
-                  }}
+                  // true = nur aufgezogen, Klick im Inhalt schlucken.
+                  onInteract={() => (isMobile ? raiseList() : false)}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     // Desktop: fließt in der Spalte unter der Karte.
@@ -196,6 +197,7 @@ export function TimetableApp() {
                       connections={connections}
                       departures={departuresMode ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
+                      departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => setSelected({ connection, index })}
                       onNewSearch={() => setSelected(null)}

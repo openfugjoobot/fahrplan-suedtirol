@@ -48,6 +48,8 @@ interface SearchSheetProps {
   onExpandRequest?: () => void;
   /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
   onTriggered?: () => void;
+  /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
+  onLocate?: (kind: "start" | "target") => void;
 }
 
 /**
@@ -61,6 +63,7 @@ export function SearchSheet({
   compact = false,
   onExpandRequest,
   onTriggered,
+  onLocate,
 }: SearchSheetProps) {
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
   // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
@@ -188,11 +191,18 @@ export function SearchSheet({
               placeholder="Wo bist du?"
               value={from}
               onChange={setFrom}
+              onLocate={onLocate ? () => onLocate("start") : undefined}
             />
 
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <StopCombobox label="Ziel" placeholder="Wohin?" value={to} onChange={setTo} />
+                <StopCombobox
+                  label="Ziel"
+                  placeholder="Wohin?"
+                  value={to}
+                  onChange={setTo}
+                  onLocate={onLocate ? () => onLocate("target") : undefined}
+                />
               </div>
               <button
                 type="button"

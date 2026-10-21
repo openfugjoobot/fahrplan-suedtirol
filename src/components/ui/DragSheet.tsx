@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** Die drei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe. */
@@ -27,11 +27,17 @@ export function DragSheet({
   snap: SheetSnap;
   /** Meldet die aktuelle Stufe (für Karten-Inset o. ä.). */
   onSnapChange?: (snap: SheetSnap) => void;
-  /** Wird beim ersten Scrollen/Tippen im Inhalt gerufen (Sheet nach „full"). */
-  onInteract?: () => void;
+  /**
+   * Erste Interaktion im Inhalt. Gibt `true` zurück, wenn das Sheet dabei
+   * aufgezogen wurde — dann wird der folgende Klick im Inhalt geschluckt.
+   */
+  onInteract?: () => boolean | void;
   /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
 }) {
+  // Ein Tipp, der nur das Sheet aufzieht, darf im Inhalt nichts auslösen.
+  const swallowClickRef = useRef(false);
+
   useEffect(() => {
     onSnapChange?.(snap);
   }, [snap, onSnapChange]);
@@ -49,7 +55,13 @@ export function DragSheet({
       data-testid="drag-sheet"
       // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
       // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
-      onPointerDownCapture={() => onInteract?.()}
+      onPointerDownCapture={() => {
+        // Aufziehen (peek -> half) ist eine eigene Geste: den folgenden Klick
+        // im Inhalt schlucken, damit er nicht zusätzlich eine Zeile auswählt.
+        const raised = onInteract?.() === true;
+        swallowClickRef.current = raised;
+        if (raised) window.setTimeout(() => (swallowClickRef.current = false), 400);
+      }}
       onWheelCapture={() => onInteract?.()}
     >
       {/* Griff: reine Zierlinie, nur mobil und nur wo gesetzt. */}
@@ -67,7 +79,16 @@ export function DragSheet({
         außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst
         selbst abfangen und das Sheet nichts merkt.
       */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
+      <div
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onScrollCapture={onInteract}
+        onClickCapture={(event) => {
+          if (!swallowClickRef.current) return;
+          swallowClickRef.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
         {children}
       </div>
     </div>

@@ -25,13 +25,22 @@ interface StopComboboxProps {
   onChange: (stop: Stop | null) => void;
   /** Called when the field gains focus; used to lift the mobile sheet. */
   onFocusField?: () => void;
+  /** Aktuelle GPS-Position übernehmen; ohne Callback kein GPS-Knopf. */
+  onLocate?: () => void;
 }
 
 /**
  * Stop picker with full keyboard support (↑ ↓ Enter Escape), a star action for
  * favourites and the three-character threshold of the original app.
  */
-export function StopCombobox({ label, placeholder, value, onChange, onFocusField }: StopComboboxProps) {
+export function StopCombobox({
+  label,
+  placeholder,
+  value,
+  onChange,
+  onFocusField,
+  onLocate,
+}: StopComboboxProps) {
   const [query, setQuery] = useState(value?.name ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -45,6 +54,7 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
   useEffect(() => {
     if (value) setQuery(value.name);
   }, [value]);
+
 
   useEffect(() => {
     if (!open) return;
@@ -111,6 +121,19 @@ export function StopCombobox({ label, placeholder, value, onChange, onFocusField
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         spellCheck={false}
         leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
+        trailing={
+          onLocate ? (
+            <button
+              type="button"
+              onClick={() => onLocate()}
+              aria-label={`${label}: aktuelle Position verwenden`}
+              title="Aktuelle Position"
+              className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5"
+            >
+              <Icon name="locate-fixed" size={17} />
+            </button>
+          ) : null
+        }
         onClear={() => {
           // X leert das Feld und schließt die Liste; ein Klick ins Feld
           // öffnet sie wieder.

@@ -37,11 +37,14 @@ export function useSearchView() {
   const [form, setForm] = useState<SearchFormValue | null>(null);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [searchCompact, setSearchCompact] = useState(true);
+  // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
+  // oder per Kartenklick.
+  const [searchCompact, setSearchCompact] = useState(false);
   const [listSnap, setListSnap] = useState<SheetSnap>("half");
   const [detailSnap, setDetailSnap] = useState<SheetSnap>("half");
   const [sheetInset, setSheetInset] = useState(0);
   const [extra, setExtra] = useState<Connection[]>([]);
+  const [locating, setLocating] = useState<"start" | "target" | null>(null);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -56,6 +59,8 @@ export function useSearchView() {
     500,
     // Eine gewählte Haltestelle: mehr Abfahrten (bis 50 laut API).
     isStopPick ? 50 : 60,
+    // „Ankunft" aktiv: statt Abfahrten die Ankünfte anzeigen.
+    Boolean(form?.arrival),
   );
   const nearbyDepartures = useMemo(
     () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
@@ -161,15 +166,17 @@ export function useSearchView() {
 
   /** Tipp auf ein kleines Sheet: auf halbe Höhe, Suche zu. */
   const raiseList = useCallback(() => {
-    if (listSnap !== "peek") return;
+    if (listSnap !== "peek") return false;
     setSearchCompact(true);
     setListSnap("half");
+    return true;
   }, [listSnap]);
 
   const raiseDetail = useCallback(() => {
-    if (detailSnap !== "peek") return;
+    if (detailSnap !== "peek") return false;
     setSearchCompact(true);
     setDetailSnap("half");
+    return true;
   }, [detailSnap]);
 
   /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
@@ -185,6 +192,68 @@ export function useSearchView() {
     setListSnap("half");
     setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
   }, []);
+
+  /**
+   * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
+   * Abfrage sofort ausloesen — unten erscheinen die Abfahrten (bzw. beim Ziel
+   * die Verbindungen ab dieser Position).
+   */
+  const locate = useCallback(
+    async (kind: "start" | "target") => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) return;
+      setLocating(kind);
+      try {
+        const position = await new Promise<GeolocationPosition | null>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve(pos),
+            () => resolve(null),
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+          );
+        });
+        if (!position) return;
+
+        const lon = position.coords.longitude.toFixed(6);
+        const lat = position.coords.latitude.toFixed(6);
+        // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
+        const here: Stop = {
+          id: `${lon},${lat}`,
+          name: "Dein Standort",
+          place: "",
+          coords: `${lon},${lat}`,
+          kind: "address",
+        };
+
+        const current = form;
+        const now = new Date();
+        const next: SearchFormValue = {
+          from: kind === "start" ? here : (current?.from ?? null),
+          to: kind === "target" ? here : (current?.to ?? null),
+          via: current?.via ?? null,
+          date: current?.date ?? now.toISOString().slice(0, 10),
+          time: current?.time ?? now.toTimeString().slice(0, 5),
+          arrival: current?.arrival ?? false,
+          options: current?.options ?? {},
+        };
+
+        setForm(next);
+        setSelected(null);
+        blurActive();
+
+        if (next.from && next.to) {
+          runSearch(next);
+        } else if (next.from) {
+          // Nur Start: Abfahrten rund um die Position, Maske zu, Liste halb.
+          setShowResult(true);
+          setSearchCompact(true);
+          setListSnap("half");
+          setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+        }
+      } finally {
+        setLocating(null);
+      }
+    },
+    [form, runSearch],
+  );
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
@@ -223,6 +292,7 @@ export function useSearchView() {
     expandSearch,
     raiseList,
     raiseDetail,
+    locate,
     onSnapChange,
     onTriggered,
     setStop,

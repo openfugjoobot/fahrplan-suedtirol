@@ -6,13 +6,15 @@ import { Icon } from "./Icon";
 
 interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   leading?: ReactNode;
+  /** Zusatzaktion rechts vor dem X (z. B. GPS-Position übernehmen). */
+  trailing?: ReactNode;
   onClear?: () => void;
   invalid?: boolean;
 }
 
 /** Pill input matching the shipped `.InputField`: 44 px hoch, Pill-Radius, Fläche aus Tokens. */
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(
-  { leading, onClear, invalid, className, value, ...rest },
+  { leading, trailing, onClear, invalid, className, value, ...rest },
   ref,
 ) {
   return (
@@ -32,6 +34,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-[15px] text-[var(--color-text-strong)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--color-text)]"
         {...rest}
       />
+      {trailing}
       {value ? (
         <button
           type="button"
