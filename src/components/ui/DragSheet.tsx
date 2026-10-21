@@ -63,7 +63,11 @@ export function DragSheet({
       data-testid="drag-sheet"
     >
       {/* Griff: reine Zierlinie, nur mobil sichtbar. */}
-      <div aria-hidden className="flex h-7 shrink-0 items-center justify-center md:hidden" data-testid="drag-handle">
+      <div
+        aria-hidden
+        className="flex h-4 shrink-0 items-center justify-center pt-1 md:hidden"
+        data-testid="drag-handle"
+      >
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>

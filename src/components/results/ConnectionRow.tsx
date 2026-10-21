@@ -48,7 +48,10 @@ function LegBadges({ legs }: { legs: Leg[] }) {
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5" data-testid="leg-chain">
+      <span
+        className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
+        data-testid="leg-chain"
+      >
         {legs.slice(0, 3).map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
             {badge(leg, `${leg.line}-${index}`)}
@@ -66,6 +69,7 @@ function LegBadges({ legs }: { legs: Leg[] }) {
               setExpanded(true);
             }}
             className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            style={{ marginRight: 2 }}
           >
             …
           </button>

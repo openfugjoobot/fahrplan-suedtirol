@@ -31,8 +31,6 @@ const LAYERS: Record<Layer, { url: string; attribution: string }> = {
 };
 
 const STOPS_ZOOM = 11;
-/** Beim Einpassen der Route nicht weiter herauszoomen als hier — sonst ist die Haltestellen-Ebene aus. */
-const ROUTE_MIN_ZOOM = 12;
 const LABEL_ZOOM = 14;
 const PAN_DEBOUNCE_MS = 250;
 
@@ -52,6 +50,13 @@ function parseCoords(coords?: string | null): { lat: number; lon: number } | nul
   const [lon, lat] = coords.split(",").map(Number);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   return { lat, lon };
+}
+
+/** Zoom auf die Grenzen der Karte begrenzen (Leaflet erlaubt fractional). */
+function clampZoom(map: LeafletMap, zoom: number): number {
+  const min = map.getMinZoom();
+  const max = map.getMaxZoom();
+  return Math.min(Number.isFinite(max) ? max : zoom, Math.max(Number.isFinite(min) ? min : zoom, zoom));
 }
 
 /**
@@ -426,30 +431,40 @@ export function MapView({
     // keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
     window.setTimeout(() => {
       map.invalidateSize();
-      if (bottomInset && bottomInset > 0) {
-        // Mobil mit offenem Sheet: sichtbar ist nur der obere Teil der Karte.
-        // Die Route muss dort hineinpassen: Fit mit Padding, das den Sheet-
-        // Bereich ausgleicht (oben/unten), danach oben zentrieren.
-        const size = map.getSize();
-        const visibleHeight = Math.max(120, size.y - bottomInset);
-        const topPad = 24;
-        const bottomPad = Math.max(24, size.y - visibleHeight + 24);
-        map.fitBounds(bounds, {
-          paddingTopLeft: [24, topPad],
-          paddingBottomRight: [24, bottomPad],
-          animate: false,
-        });
-        const fitted = map.getZoom();
-        if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
-        // Endgültig: Zentrum der Route auf die Mitte des oberen Drittels legen.
-        const targetY = visibleHeight / 3;
-        const centerPoint = map.latLngToContainerPoint(bounds.getCenter());
-        map.panBy([0, Math.round(centerPoint.y - targetY)], { animate: false });
-      } else {
-        map.fitBounds(bounds, { padding: [20, 20], animate: false });
-        const fitted = map.getZoom();
-        if (fitted < ROUTE_MIN_ZOOM) map.setZoom(ROUTE_MIN_ZOOM, { animate: false });
-      }
+      // Route exakt in den SICHTBAREN Kartenbereich einpassen (über dem Sheet).
+      // fitBounds allein rechnet gegen die volle Kartenhöhe; deshalb hier auf
+      // Zoomebene rechnen: sichtbare Breite/Höhe in Pixel, Route in Pixel
+      // projizieren und den Zoom so wählen, dass alles hineinpasst.
+      const size = map.getSize();
+      const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
+      const padX = 24;
+      const padTop = 24;
+      const visibleW = Math.max(80, size.x - padX * 2);
+      const visibleH = Math.max(80, size.y - inset - padTop - 24);
+
+      const fitVisible = () => {
+        // Route im aktuellen Zoom in Pixel projizieren und den Faktor bestimmen,
+        // der nötig ist, damit sie in den sichtbaren Bereich passt.
+        const nw = map.latLngToContainerPoint(bounds.getNorthWest());
+        const se = map.latLngToContainerPoint(bounds.getSouthEast());
+        const w = Math.max(1, Math.abs(se.x - nw.x));
+        const h = Math.max(1, Math.abs(se.y - nw.y));
+        const scale = Math.min(visibleW / w, visibleH / h);
+        if (Number.isFinite(scale) && scale > 0) {
+          const target = map.getZoom() + Math.log2(scale);
+          map.setZoom(clampZoom(map, target), { animate: false });
+        }
+        // Zentrum der Route auf die Mitte des sichtbaren Bereichs legen.
+        const center = map.latLngToContainerPoint(bounds.getCenter());
+        const targetX = padX + visibleW / 2;
+        const targetY = padTop + visibleH / 2;
+        map.panBy([Math.round(center.x - targetX), Math.round(center.y - targetY)], { animate: false });
+      };
+
+      map.fitBounds(bounds, { padding: [padX, padX], animate: false });
+      // Zweimal nachrechnen: nach dem ersten Zoom stimmen Pixelmaße neu.
+      fitVisible();
+      fitVisible();
       refresh();
     }, 200);
   }, [connection, bottomInset]);
