@@ -27,8 +27,6 @@ interface StopComboboxProps {
   onFocusField?: () => void;
   /** Aktuelle GPS-Position übernehmen; ohne Callback kein GPS-Knopf. */
   onLocate?: () => void;
-  /** Ohne Standort-Knopf (mobil zugeklappt: die Zeile ist knapp). */
-  hideLocate?: boolean;
 }
 
 /**
@@ -42,7 +40,6 @@ export function StopCombobox({
   onChange,
   onFocusField,
   onLocate,
-  hideLocate = false,
 }: StopComboboxProps) {
   const [query, setQuery] = useState(value?.name ?? "");
   const [open, setOpen] = useState(false);
@@ -128,7 +125,7 @@ export function StopCombobox({
         spellCheck={false}
         leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         trailing={
-          onLocate && !hideLocate ? (
+          onLocate ? (
             <button
               type="button"
               onClick={() => onLocate()}

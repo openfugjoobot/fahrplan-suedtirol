@@ -183,47 +183,32 @@ export function SearchSheet({
           onPointerDown={() => {
             if (compact) onExpandRequest?.();
           }}
-          className={cn(
-            "search-card w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
-            // Zugeklappt enger: 12 statt 16 px Rand.
-            compact ? "p-3" : "p-4",
-          )}
+          className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
-          {/*
-            Zugeklappt: Start und Ziel gleich breit in einer Zeile, der
-            Richtungswechsel sitzt als eigener Knopf rechts daneben (nicht
-            zwischen den Feldern — das quetschte beide).
-            Aufgeklappt: Stapel, Richtungswechsel rechts am Zielfeld.
-          */}
-          <div className={cn("search-fields flex gap-2", compact ? "items-center" : "flex-col")}>
-            <div className={cn("min-w-0", compact ? "flex-1" : "")}>
-              <StopCombobox
-                label="Start"
-                placeholder={compact ? "Start" : "Wo bist du?"}
-                value={from}
-                onChange={setFrom}
-                onLocate={onLocate ? () => onLocate("start") : undefined}
-                hideLocate={compact}
-              />
-            </div>
+          <div className="flex flex-col gap-2">
+            <StopCombobox
+              label="Start"
+              placeholder="Wo bist du?"
+              value={from}
+              onChange={setFrom}
+              onLocate={onLocate ? () => onLocate("start") : undefined}
+            />
 
-            <div className={cn("flex items-center gap-2", compact && "contents")}>
+            <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <StopCombobox
                   label="Ziel"
-                  placeholder={compact ? "Ziel" : "Wohin?"}
+                  placeholder="Wohin?"
                   value={to}
                   onChange={setTo}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
-                  hideLocate={compact}
                 />
               </div>
               <button
                 type="button"
                 onClick={swap}
                 aria-label="Start und Ziel tauschen"
-                title="Start und Ziel tauschen"
-                className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
               >
                 <Icon name="arrow-up-down" size={18} />
               </button>
@@ -239,7 +224,7 @@ export function SearchSheet({
             />
           )}
 
-          <div className={cn("search-actions mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
+          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
             {MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (
