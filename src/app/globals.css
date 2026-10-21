@@ -103,6 +103,55 @@ select:focus-visible {
   opacity: 1;
 }
 /*
+  Suchmaske auf- und zuklappen.
+  Zugeklappt: Felder in einer Zeile. Aufgeklappt: Stapel, Chips, Moduszeile.
+  Übergänge ruhig halten, damit der Wechsel nicht springt.
+*/
+.search-card {
+  transition:
+    padding var(--motion-base) var(--ease-out),
+    border-radius var(--motion-base) var(--ease-out);
+}
+
+/* Die Zeile unter den Feldern (Modi, Zeit, Filter) fährt ein, statt zu poppen. */
+.search-actions {
+  animation: search-actions-in var(--motion-slow) var(--ease-spring) both;
+  transform-origin: top;
+}
+
+@keyframes search-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Zusatzblöcke (Favoriten, Verlauf) gleiten kurz nach. */
+.search-extra {
+  animation: fp-fade-up var(--motion-slow) var(--ease-out) both;
+}
+
+/* Felder wechseln Zeile/Spalte: kurze, ruhige Bewegung statt Sprung. */
+.search-fields {
+  transition: gap var(--motion-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-card,
+  .search-fields {
+    transition: none !important;
+  }
+  .search-actions,
+  .search-extra {
+    animation: none !important;
+  }
+}
+
+/*
   Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.

@@ -20,7 +20,8 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
   return (
     <div
       className={cn(
-        "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",
+        // `h-10` statt `h-11`: 40 px reichen und sparen in der Maske Höhe.
+        "flex h-10 items-center gap-2 rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-3.5",
         // Fokus: Rahmen zieht mit kurzer Bewegung nach, Fläche wird weiß.
         "transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
         "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_3px_var(--brand-soft)]",
