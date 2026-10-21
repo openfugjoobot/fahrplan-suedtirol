@@ -108,9 +108,15 @@ export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>
-        {/* Der Inhalt liegt über der Karte; `pointer-events-auto` hier statt bei
-            jedem Konsumenten — sonst fängt Leaflet die Klicks ab (Meldungen). */}
-        <div className="pointer-events-none absolute inset-0 z-10 [&>*]:pointer-events-auto">{children}</div>
+        {/*
+          Der Inhalt liegt über der Karte und ist standardmäßig klickdurchlässig.
+          Nur echte Flächen (`[data-map-overlay]`) fangen Klicks ab — sonst
+          deckt die Overlay-Ebene die ganze Karte ab und Leaflet bekommt nichts
+          mehr: die Karte lässt sich dann weder ziehen noch antippen.
+        */}
+        <div className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto">
+          {children}
+        </div>
       </main>
 
       {menuOpen && (

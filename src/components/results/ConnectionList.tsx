@@ -60,7 +60,7 @@ export function ConnectionList({
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
-    <Sheet className="md:rounded-[var(--radius-sheet)]">
+    <Sheet className="md:rounded-[var(--radius-sheet)]" data-map-overlay>
       <SheetHeader className="px-4 pt-3 pb-2.5">
         <div className="min-w-0 flex-1">
           {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}

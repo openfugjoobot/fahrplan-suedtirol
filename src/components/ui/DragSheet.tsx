@@ -103,9 +103,14 @@ export function DragSheet({
 
   return (
     <div
+      // Marker für die Overlay-Ebene: dieses Sheet fängt Klicks, alles andere
+      // darüber bleibt für die Karte durchlässig.
+      data-map-overlay=""
       className={cn(
         // Mobil: Bottom-Sheet mit Stufen, Desktop: unverändert (statisch im Layout)
-        "fp-sheet fixed inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+        // `pointer-events-auto`: die Overlay-Ebene schaltet nur auf Klickdurchlass,
+        // die Fläche selbst muss weiter bedienbar sein.
+        "fp-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
         "md:static md:h-auto md:rounded-none md:bg-transparent md:shadow-none",
         className,
       )}
@@ -115,7 +120,11 @@ export function DragSheet({
       data-testid="drag-sheet"
       // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
       // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
-      onPointerDownCapture={() => {
+      onPointerDownCapture={(event) => {
+        // Geste am Griff gehört dem Ziehen — nicht dem Aufziehen per Tipp.
+        // Sonst würde jedes Anfassen des Griffs das Sheet auf „half“ heben und
+        // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
+        if ((event.target as HTMLElement).closest("[data-testid='drag-handle']")) return;
         // Aufziehen (peek -> half) ist eine eigene Geste: den folgenden Klick
         // im Inhalt schlucken, damit er nicht zusätzlich eine Zeile auswählt.
         const raised = onInteract?.() === true;

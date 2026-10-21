@@ -40,8 +40,10 @@ export function useSearchView() {
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
   // oder per Kartenklick.
   const [searchCompact, setSearchCompact] = useState(false);
-  const [listSnap, setListSnap] = useState<SheetSnap>("half");
-  const [detailSnap, setDetailSnap] = useState<SheetSnap>("half");
+  // Sheets starten immer klein (peek). Aufgezogen wird bewusst: Tipp oder
+  // Griff — nicht automatisch, sonst verdeckt das Sheet die Karte.
+  const [listSnap, setListSnap] = useState<SheetSnap>("peek");
+  const [detailSnap, setDetailSnap] = useState<SheetSnap>("peek");
   const [sheetInset, setSheetInset] = useState(0);
   const [extra, setExtra] = useState<Connection[]>([]);
   const [locating, setLocating] = useState<"start" | "target" | null>(null);
@@ -80,11 +82,12 @@ export function useSearchView() {
       blurActive();
       setShowResult(true);
       setSelected(null);
-      // Nach einer Suche: Maske klappt zu, Liste halb, Details halb.
+      // Nach einer Suche: Maske zu, Sheets klein. Aufgezogen wird auf Tipp —
+      // so bleibt die Karte bedienbar und das Ergebnis drängt sich nicht auf.
       setSearchCompact(true);
-      setListSnap("half");
-      setDetailSnap("half");
-      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+      setListSnap("peek");
+      setDetailSnap("peek");
+      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
       setExtra([]);
       shiftMinutes.current = 0;
       search.mutate({
@@ -170,11 +173,16 @@ export function useSearchView() {
     setDetailSnap("peek");
   }, []);
 
-  /** Tipp auf ein kleines Sheet: auf halbe Höhe, Suche zu. */
+  /**
+   * Tipp auf ein kleines Sheet: auf halbe Höhe, Suche zu.
+   * Gibt zurück, ob das Sheet dabei aufgezogen wurde — dann wird der Klick
+   * im Inhalt geschluckt, damit er nicht zusätzlich eine Zeile auswählt.
+   */
   const raiseList = useCallback(() => {
     if (listSnap !== "peek") return false;
     setSearchCompact(true);
     setListSnap("half");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
     return true;
   }, [listSnap]);
 
@@ -207,13 +215,13 @@ export function useSearchView() {
     setDetailSnap(snap);
   }, []);
 
-  /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste halb. */
+  /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste klein (peek). */
   const onTriggered = useCallback(() => {
     blurActive();
     setSearchCompact(true);
     setShowResult(true);
-    setListSnap("half");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+    setListSnap("peek");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
   }, []);
 
   /**
@@ -265,11 +273,11 @@ export function useSearchView() {
         if (next.from && next.to) {
           runSearch(next);
         } else if (next.from) {
-          // Nur Start: Abfahrten rund um die Position, Maske zu, Liste halb.
+          // Nur Start: Abfahrten rund um die Position, Maske zu, Liste klein.
           setShowResult(true);
           setSearchCompact(true);
-          setListSnap("half");
-          setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+          setListSnap("peek");
+          setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
         }
       } finally {
         setLocating(null);

@@ -16,16 +16,18 @@ export function Sheet({
   className,
   ariaLabel,
   role,
+  ...rest
 }: {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
   role?: "dialog";
-}) {
+} & React.HTMLAttributes<HTMLElement>) {
   return (
     <section
       role={role}
       aria-label={ariaLabel}
+      {...rest}
       className={cn(
         "flex max-h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
         // Mobil: innen randlos, der DragSheet-Rahmen liefert die runden Kanten

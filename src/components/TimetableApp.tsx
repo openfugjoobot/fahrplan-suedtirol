@@ -104,8 +104,13 @@ export function TimetableApp() {
       {tab === "meldungen" ? (
         <MessageList />
       ) : (
+        /*
+          Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
+          klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
+          und Sheets) fangen Klicks — sonst wäre die Karte tot.
+        */
         <div
-          className="relative h-full"
+          className="pointer-events-none relative h-full"
           data-search-open={isMobile && !searchCompact ? "true" : "false"}
         >
 
@@ -144,7 +149,8 @@ export function TimetableApp() {
               */}
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
                 <div>
-                  <SearchSheet
+                  <div data-map-overlay className="pointer-events-auto">
+                    <SearchSheet
                     // Kontrolliert: was in form steht, steht in den Feldern.
                     initial={form ?? undefined}
                     onChange={changeForm}
@@ -153,8 +159,9 @@ export function TimetableApp() {
                     onLocate={locate}
                     compact={isMobile && searchCompact}
                     // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.
-                    onExpandRequest={expandSearch}
-                                  />
+                      onExpandRequest={expandSearch}
+                    />
+                  </div>
                 </div>
 
               {showResult && search.isError && (
@@ -167,10 +174,11 @@ export function TimetableApp() {
                   im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}
               {(showResult && (search.data || departuresMode || search.isPending)) && (
                 <DragSheet
+                  data-map-overlay
                   snap={listSnap}
-                  // Kein Griff: die Kopfzeile soll bündig an der Sheet-Kante sitzen
-                  // (gleiche Optik wie die Details).
-                  handle={false}
+                  // Griff wie in den Details: die Lasche ist auch die Ziehfläche
+                  // und die sichtbare Einladung, das Sheet aufzuziehen.
+                  handle
                   onSnapChange={(snap) => {
                     if (!isMobile) return;
                     if (!selected) onSnapChange(snap);
@@ -241,6 +249,7 @@ export function TimetableApp() {
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
                 <DragSheet
+                  data-map-overlay
                   snap={detailSnap}
                   onSnapChange={onSnapChange}
                   // Wie bei der Liste: kleines Detail -> Tipp holt es auf half.
