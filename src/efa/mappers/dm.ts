@@ -26,7 +26,12 @@ export function mapDepartures(payload: unknown): Departure[] {
       const planned = clock(entry.dateTime);
       const realtime = clock(entry.realDateTime);
       const line = asWire(entry.servingLine);
+      // Umkreissuche liefert x/y (lon/lat) direkt am Eintrag; stopID ist eine ID.
+      const x = str(entry.x).trim();
+      const y = str(entry.y).trim();
       return {
+        stopName: str(entry.stopName).trim() || undefined,
+        stopCoords: x && y ? `${x},${y}` : undefined,
         line: str(line.number).trim(),
         product: str(line.product).trim(),
         mot: str(line.motType).trim() || undefined,

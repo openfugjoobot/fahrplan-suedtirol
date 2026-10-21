@@ -5,7 +5,10 @@ import { upstreamError, validationError } from "@/lib/http";
 
 const Query = z.object({
   stop: z.string().min(1),
-  limit: z.coerce.number().int().min(1).max(50).default(25),
+  limit: z.coerce.number().int().min(1).max(80).default(25),
+  /** "lon,lat" — dann Abfahrten aller Haltestellen im Umkreis. */
+  coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
+  radius: z.coerce.number().int().min(100).max(2000).optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -13,7 +16,12 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return validationError(parsed.error);
 
   try {
-    return NextResponse.json(await getDepartures(parsed.data.stop, parsed.data.limit));
+    return NextResponse.json(
+      await getDepartures(parsed.data.stop, parsed.data.limit, {
+        coord: parsed.data.coord,
+        radius: parsed.data.radius,
+      }),
+    );
   } catch (error) {
     return upstreamError(error);
   }

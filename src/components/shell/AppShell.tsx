@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
-export type Tab = "verbindung" | "abfahrten" | "meldungen";
+export type Tab = "verbindung" | "meldungen";
 
+/**
+ * Eine Suchansicht für beides: Start allein zeigt Abfahrten, Start + Ziel
+ * zeigt Verbindungen. Der alte Abfahrten-Tab ist deshalb entfallen.
+ */
 const NAV: Array<{ id: Tab; label: string; icon: IconName }> = [
-  { id: "verbindung", label: "Verbindungen", icon: "route" },
-  { id: "abfahrten", label: "Abfahrten", icon: "clock" },
+  { id: "verbindung", label: "Suche", icon: "route" },
   { id: "meldungen", label: "Meldungen", icon: "megaphone" },
 ];
 
@@ -82,7 +85,8 @@ export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
       const detail = (event as CustomEvent<Tab>).detail;
       if (detail) onTabChange(detail);
     };
-    const openDepartures = () => onTabChange("abfahrten");
+    // „Abfahrten öffnen" heißt jetzt: Suchansicht, dort nur Start wählen.
+    const openDepartures = () => onTabChange("verbindung");
     document.addEventListener("sta:open-departures", openDepartures);
     document.addEventListener("sta:set-tab", handler);
     return () => {

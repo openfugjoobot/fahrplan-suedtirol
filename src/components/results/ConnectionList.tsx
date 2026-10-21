@@ -5,6 +5,8 @@ import { ConnectionRow } from "./ConnectionRow";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
+import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
+import type { Departure } from "@/domain/departure";
 import { cn } from "@/lib/cn";
 
 interface ConnectionListProps {
@@ -23,6 +25,8 @@ interface ConnectionListProps {
   fullWidth?: boolean;
   error?: Error | null;
   onRetry?: () => void;
+  /** Nur Start gewählt: Abfahrten der Haltestellen im Umkreis statt Verbindungen. */
+  departures?: Departure[] | null;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -40,14 +44,21 @@ export function ConnectionList({
   fullWidth = false,
   error = null,
   onRetry,
+  departures = null,
 }: ConnectionListProps) {
+  const departuresMode = departures !== null;
   return (
     <Sheet className="md:rounded-[var(--radius-sheet)]">
       <SheetHeader className="px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
             <span className="block truncate">{origin ?? "–"}</span>
-            <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
+            {!departuresMode && (
+              <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
+            )}
+            {departuresMode && (
+              <span className="block truncate text-[var(--ink-muted)]">Abfahrten in der Nähe</span>
+            )}
           </p>
         </div>
         {/* Aktionen wie in den Details: eine Flex-Zeile, gleiche Buttongröße. */}
@@ -73,10 +84,13 @@ export function ConnectionList({
         </div>
       </SheetHeader>
 
-      <SheetBody className="p-1.5">
-        {isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
+      <SheetBody className={departuresMode ? "" : "p-1.5"}>
+        {departuresMode ? (
+          <NearbyDepartures departures={departures ?? []} />
+        ) : null}
+        {!departuresMode && isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
 
-        {!isLoading && error && (
+        {!departuresMode && !isLoading && error && (
           <StatePanel
             kind="error"
             title="Fahrplan gerade nicht erreichbar"
@@ -86,7 +100,7 @@ export function ConnectionList({
           />
         )}
 
-        {!isLoading && !error && connections.length === 0 && (
+        {!departuresMode && !isLoading && !error && connections.length === 0 && (
           <StatePanel
             kind="empty"
             title="Keine Verbindung gefunden"
@@ -94,7 +108,8 @@ export function ConnectionList({
           />
         )}
 
-        {!isLoading &&
+        {!departuresMode &&
+          !isLoading &&
           !error &&
           connections.slice(0, 5).map((connection, index) => (
             <ConnectionRow
@@ -107,6 +122,7 @@ export function ConnectionList({
           ))}
       </SheetBody>
 
+      {!departuresMode && (
       <SheetFooter>
         {/* Früher/Später nebeneinander — ohne flex standen sie untereinander. */}
         <div className="flex gap-2">
@@ -130,6 +146,7 @@ export function ConnectionList({
         </button>
         </div>
       </SheetFooter>
+      )}
     </Sheet>
   );
 }

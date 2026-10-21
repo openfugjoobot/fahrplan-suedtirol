@@ -101,6 +101,13 @@ interface MapViewProps {
    * Route im oberen Drittel zentrieren statt frei einzupassen.
    */
   bottomInset?: number;
+  /**
+   * Punkt, auf den die Karte schaut, wenn keine Verbindung gezeichnet wird
+   * (Abfahrtsmodus: der Startpunkt). Format "lon,lat".
+   */
+  focusPoint?: string | null;
+  /** Zoom für den Fokuspunkt (Standard 15). */
+  focusZoom?: number;
   className?: string;
 }
 
@@ -119,6 +126,8 @@ export function MapView({
   activeIds = [],
   onMapClick,
   bottomInset,
+  focusPoint = null,
+  focusZoom = 15,
   connection = null,
   layer = "standard",
   onSetStop,
@@ -468,6 +477,19 @@ export function MapView({
       refresh();
     }, 200);
   }, [connection, bottomInset]);
+
+  // Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): dorthin schauen.
+  useEffect(() => {
+    const map = mapRef.current;
+    const coords = parseCoords(focusPoint);
+    if (!map || !coords || connection) return;
+    window.setTimeout(() => {
+      map.invalidateSize();
+      map.setView([coords.lat, coords.lon], focusZoom, { animate: false });
+      refresh();
+    }, 200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPoint, focusZoom, connection]);
 
   // Auswahl oder Route geändert: neu zeichnen, ohne neu zu laden.
   // routeStops muss mit in der Liste stehen, sonst zeichnet draw() mit dem

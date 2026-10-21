@@ -1,6 +1,9 @@
 import type { Punctuality } from "./punctuality";
 
 export interface Departure {
+  /** Haltestelle, an der die Abfahrt stattfindet (bei Umkreissuche mehrere). */
+  stopName?: string;
+  stopCoords?: string;
   line: string;
   product: string;
   /** EFA MOT-Code der Linie, z. B. "0" Zug, "5" Bus, "6" Seilbahn. */

@@ -12,18 +12,19 @@ describe("AppShell", () => {
 
     expect(screen.getByTestId("brand")).toHaveTextContent("fahrplan·südtirol");
     expect(screen.getByRole("navigation", { name: "Hauptmenü" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Abfahrten" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suche" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Meldungen" })).toBeInTheDocument();
     expect(screen.getByTestId("map")).toBeInTheDocument();
   });
 
   test("der aktive Tab ist als aktuell markiert", () => {
     render(
-      <AppShell tab="abfahrten" onTabChange={() => {}} map={<div />}>
+      <AppShell tab="meldungen" onTabChange={() => {}} map={<div />}>
         Panel
       </AppShell>,
     );
 
-    expect(screen.getByRole("button", { name: "Abfahrten" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Verbindungen" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: "Meldungen" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Suche" })).not.toHaveAttribute("aria-current");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import { AppShell, type Tab } from "@/components/shell/AppShell";
@@ -9,13 +9,14 @@ import { ConnectionList } from "@/components/results/ConnectionList";
 import { appendUnique } from "@/components/results/appendUnique";
 import { shiftTime } from "@/components/results/shiftTime";
 import { DetailRail } from "@/components/detail/DetailRail";
-import { DepartureMonitor } from "@/components/departures/DepartureMonitor";
 import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { BusyBar } from "@/components/ui/BusyBar";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
+import { useDepartures } from "@/hooks/useDepartures";
+import { sortDepartures } from "@/components/departures/departureView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -58,6 +59,15 @@ export function TimetableApp() {
   // showResult in die Messung einbeziehen: das Zeit-Panel der Maske öffnet
   // sich erst mit der Suche, deshalb ist die Karte vorher kleiner.
   const search = useConnectionSearch();
+  // Nur Start gewählt: Abfahrten der Haltestellen rund um den Startpunkt.
+  const startCoord = form?.from?.coords ?? null;
+  const nearby = useDepartures(form?.from?.id ?? null, startCoord, 500);
+  const nearbyDepartures = useMemo(
+    () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
+    [nearby.data],
+  );
+  // Abfahrtsmodus: Start gesetzt, Ziel leer.
+  const departuresMode = Boolean(form?.from) && !form?.to;
   const [extra, setExtra] = useState<Connection[]>([]);
 
   const runSearch = useCallback(
@@ -169,6 +179,8 @@ export function TimetableApp() {
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}
+          focusPoint={departuresMode ? form?.from?.coords ?? null : null}
+          focusZoom={departuresMode ? 15 : undefined}
           layer={layer}
           onMapClick={() => {
             if (!isMobile) return;
@@ -233,7 +245,13 @@ export function TimetableApp() {
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
                 <div className={cn(showResult && search.data && isMobile && "hidden")}>
                   <SearchSheet
-                  onChange={setForm}
+                  onChange={(value) => {
+                    setForm(value);
+                    // Moduswechsel: neue Suche verwerfen, damit Liste/Abfahrten
+                    // nicht die alten Treffer weiterzeigen.
+                    setSelected(null);
+                    if (!value.to || !value.from) setShowResult(value.to === null && Boolean(value.from));
+                  }}
                   onSubmit={runSearch}
                   compact={isMobile && searchCompact}
                   onExpand={() => setSearchCompact(false)}
@@ -248,7 +266,7 @@ export function TimetableApp() {
                 </div>
               )}
 
-              {showResult && search.data && (
+              {(showResult && (search.data || departuresMode)) && (
                 <DragSheet
                   snap={listSnap}
                   onSnapChange={(snap) => {
@@ -268,9 +286,10 @@ export function TimetableApp() {
                   <div className="flex h-full min-h-0 w-full flex-col gap-3">
                     <ConnectionList
                       fullWidth
-                      origin={search.data.origin}
-                      destination={search.data.destination}
+                      origin={form?.from?.name ?? search.data?.origin ?? null}
+                      destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}
+                      departures={departuresMode ? nearbyDepartures : null}
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => {
                         setSelected({ connection, index });
@@ -323,11 +342,6 @@ export function TimetableApp() {
             </>
           )}
 
-          {tab === "abfahrten" && (
-            <div className="absolute inset-x-2 top-2 z-20 md:inset-auto md:left-6 md:top-4 md:w-[420px]">
-              <DepartureMonitor />
-            </div>
-          )}
         </div>
       )}
     </AppShell>
