@@ -344,13 +344,9 @@ export function MapView({
         iconCreateFunction: (clusterGroup) => {
           const count = clusterGroup.getChildCount();
           const size = count < 5 ? 26 : count < 20 ? 32 : count < 60 ? 38 : 44;
-          const dots = count < 5 ? 2 : count < 20 ? 3 : count < 60 ? 4 : 5;
-          const ring = Array.from({ length: dots })
-            .map(() => "<i></i>")
-            .join("");
           return L.divIcon({
             className: `stop-cluster stop-cluster--${size}`,
-            html: `<span>${ring}</span>`,
+            html: "<span></span>",
             iconSize: [size, size],
             iconAnchor: [size / 2, size / 2],
           });
@@ -585,11 +581,17 @@ export function MapView({
       </p>
       {popover && (
         <div
-          className="absolute z-30 -translate-x-1/2 -translate-y-full pb-2"
-          // Horizontal geklemmt: der 240px breite Kasten darf nicht aus dem
-          // Kartenrand laufen (halbe Breite = 120px + Rand).
+          /*
+            `z-[500]`: Leaflet vergibt seinen Panes eigene z-Indizes (Marker 600,
+            Popup 700). Mit z-30 lag das Popover unter Kacheln und Markern —
+            es war da, nur unsichtbar.
+            `pointer-events-auto`: die Karte selbst ist klickdurchlässig.
+          */
+          className="pointer-events-auto absolute z-[500] -translate-x-1/2 -translate-y-full pb-2"
+          // Horizontal geklemmt: der 208px breite Kasten darf nicht aus dem
+          // Kartenrand laufen (halbe Breite = 104px + Rand).
           style={{
-            left: `clamp(124px, ${popover.x}px, calc(100% - 124px))`,
+            left: `clamp(112px, ${popover.x}px, calc(100% - 112px))`,
             top: popover.y,
           }}
         >

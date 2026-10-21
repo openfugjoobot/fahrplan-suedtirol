@@ -103,42 +103,18 @@ select:focus-visible {
   opacity: 1;
 }
 /*
-  Cluster ohne Zähl-Ziffer: ein Ring aus Punkten, deren Anzahl die Dichte
-  andeutet. Die Zahl stand vorher im Mittelpunkt und wechselte beim kleinsten
-  Verschieben — jetzt bleibt die Fläche ruhig und lesbar.
+  Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
+  danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
+  die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
 */
 .stop-cluster span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
+  display: block;
   width: 100%;
   height: 100%;
   border-radius: 999px;
   background: var(--brand);
+  opacity: 0.92;
   box-shadow: 0 1px 6px rgba(15, 28, 34, 0.25);
-}
-
-.stop-cluster span i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: #fff;
-}
-
-/* Wenige Haltestellen: zwei Punkte nebeneinander, damit die Form ruhig bleibt. */
-.stop-cluster--26 span {
-  gap: 4px;
-}
-
-.stop-cluster span i:nth-child(n + 4) {
-  display: none;
-}
-
-.stop-cluster--38 span i:nth-child(n + 4),
-.stop-cluster--44 span i:nth-child(n + 5) {
-  display: block;
 }
 
 /*
