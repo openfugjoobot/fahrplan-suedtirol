@@ -48,6 +48,8 @@ function parseLeg(raw: unknown): Leg {
   return {
     line: str(mode.number).trim(),
     product: str(mode.product || mode.name).trim(),
+    symbol: str(mode.symbol).trim() || undefined,
+    code: str(mode.code).trim() || undefined,
     destination: str(mode.destination).trim(),
     durationMin: num(leg.timeMinute) ?? 0,
     departure,

@@ -2,14 +2,18 @@
 
 import { useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
-import { DelayBadge, LineBadge } from "@/components/ui/DelayBadge";
+import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
 
+/** Dauer aus der EFA-Uhr ("03:36"): unter einer Stunde Minuten, sonst Stunden. */
 function durationLabel(connection: Connection): string {
-  const minutes = connection.duration.replace(/^00:/, "").replace(/^0/, "");
-  return `${minutes} min`;
+  const [h, m] = connection.duration.split(":");
+  const hours = Number(h);
+  const minutes = Number(m);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return connection.duration;
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")} h` : `${minutes} min`;
 }
 
 /** So viele Etappen stehen in der Zeile; der Rest steckt hinter `…`. */
@@ -27,6 +31,8 @@ function LegBadges({ legs }: { legs: Leg[] }) {
       key={key}
       line={leg.line}
       product={leg.product}
+      symbol={leg.symbol}
+      code={leg.code}
       mot={leg.mot}
       modeType={leg.modeType}
       durationMin={leg.durationMin}
@@ -112,8 +118,16 @@ export function ConnectionRow({
       )}
     >
       <span className="flex flex-col">
-        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
-          {departure?.realtime ?? connection.depart ?? "–"}
+        {/* Echtzeit + Verspätung nebeneinander: "10:31 +2" */}
+        <span className="flex items-baseline gap-1">
+          <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+            {departure?.realtime ?? connection.depart ?? "–"}
+          </span>
+          {delayed ? (
+            <span className="text-[13px] font-bold leading-none tabular" style={{ color: "var(--delay)" }}>
+              +{departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0}
+            </span>
+          ) : null}
         </span>
         <span data-planned className="mt-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
           {departure?.planned ?? connection.depart ?? ""}
@@ -131,8 +145,14 @@ export function ConnectionRow({
             <Icon name="repeat" size={13} />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </span>
-          <DelayBadge punctuality={departure?.punctuality ?? { kind: "unknown" }} />
-          {delayed && <span className="sr-only">Verspätung</span>}
+          {departure?.punctuality.kind === "unknown" ? (
+            <span className="text-[12px] text-[var(--ink-muted)]">Planzeit</span>
+          ) : null}
+          {delayed ? (
+            <span className="sr-only">
+              Verspätung {departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0} Minuten
+            </span>
+          ) : null}
         </span>
       </span>
 

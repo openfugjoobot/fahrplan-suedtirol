@@ -2,7 +2,7 @@
 
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
-import { motColor, motIcon, motKind, motKindFromModeType, type MotKind } from "./mot";
+import { motColor, motIcon, motKind, motKindFromCode, motKindFromModeType, type MotKind } from "./mot";
 
 
 
@@ -10,6 +10,36 @@ import { motColor, motIcon, motKind, motKindFromModeType, type MotKind } from ".
  * Gattung einer Linie — ausschließlich über EFA-Codes, nie über den Produktnamen.
  * Erst `mode.type` (Trip-Request), dann `motType` (Abfahrten/Haltestellen).
  */
+/**
+ * Gattungskürzel eines Zuges für die Anzeige: EFA liefert `symbol` ("REG",
+ * "RE", "RB", "IC" …) und `product` ("Regionalzug", "Intercity" …). Bevorzugt
+ * das Symbol, sonst eine kurze Ableitung aus dem Produkt.
+ */
+function trainPrefix(symbol: string | undefined, product: string): string | null {
+  const raw = (symbol ?? "").trim().toUpperCase();
+  if (raw) {
+    const map: Record<string, string> = {
+      REG: "R",
+      REGIO: "R",
+      RE: "RE",
+      RB: "RB",
+      IC: "IC",
+      EC: "EC",
+      RJ: "RJ",
+      S: "S",
+      SB: "S",
+    };
+    return map[raw] ?? (raw.length <= 3 ? raw : raw.slice(0, 3));
+  }
+  const name = product.toLowerCase();
+  if (name.includes("regionalzug")) return "R";
+  if (name.includes("regional")) return "R";
+  if (name.includes("intercity")) return "IC";
+  if (name.includes("eurocity")) return "EC";
+  if (name.includes("s-bahn")) return "S";
+  return null;
+}
+
 export function motOf(_product: string, mot?: string, modeType?: string): MotKind {
   // Im Trip-Request steht der Verkehrsmittelcode in mode.type, nicht in motType.
   const fromMode = motKindFromModeType(modeType);
@@ -24,9 +54,15 @@ export function LineBadge({
   modeType,
   icon = false,
   durationMin,
+  symbol,
+  code,
 }: {
   line: string;
   product: string;
+  /** EFA-Liniensymbol ("REG", "RE", …) für die Gattung vor der Nummer. */
+  symbol?: string;
+  /** EFA-Liniencode: 17 = Ersatzbus. */
+  code?: string;
   mot?: string;
   modeType?: string;
   /** Verkehrsmittel-Icon vor der Nummer. */
@@ -34,7 +70,7 @@ export function LineBadge({
   /** Minuten für Fußwege, die keine Liniennummer haben. */
   durationMin?: number;
 }) {
-  const kind = motOf(product, mot, modeType);
+  const kind = motKindFromCode(code) ?? motOf(product, mot, modeType);
   if (kind === "walk") {
     return (
       // Fußspuren plus Minuten in Kurzform ("5m") — kein Wort, das spart Platz.
@@ -49,13 +85,16 @@ export function LineBadge({
       </span>
     );
   }
+  // Züge tragen ihre Gattung vor der Nummer: "R 17147", "RE 4".
+  const prefix = kind === "train" ? trainPrefix(symbol, product) : null;
   return (
     <span className="inline-flex items-center gap-1">
       {icon ? <Icon name={motIcon(kind)} size={15} className="shrink-0" /> : null}
       <span
-        className="inline-grid h-6 min-w-[34px] place-items-center rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
+        className="inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
         style={{ background: motColor(kind) }}
       >
+        {prefix ? <span className="font-semibold opacity-90">{prefix}</span> : null}
         {line || "–"}
       </span>
     </span>

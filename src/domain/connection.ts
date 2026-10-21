@@ -13,6 +13,10 @@ export interface StopPoint {
 export interface Leg {
   line: string;
   product: string;
+  /** EFA-Liniensymbol, z. B. "REG" für Regionalzug. */
+  symbol?: string;
+  /** EFA-Liniencode (mode.code), z. B. "17" für Ersatzbus. */
+  code?: string;
   destination: string;
   durationMin: number;
   departure: StopPoint | null;
