@@ -23,6 +23,14 @@ const COLORS: Record<MotKind, string> = {
   walk: "var(--line-walk)",
 };
 
+/**
+ * Gattung einer Etappe/Linie in einer Regel: Ersatzbus-Code (17) vor dem
+ * Verkehrsmittel-Code aus dem Trip-Request (`mode.type`) vor `motType`.
+ */
+export function motKindForLeg(leg: { code?: string; modeType?: string; mot?: string }): MotKind {
+  return motKindFromCode(leg.code) ?? motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+}
+
 export function motIcon(kind: MotKind): IconName {
   return ICONS[kind];
 }

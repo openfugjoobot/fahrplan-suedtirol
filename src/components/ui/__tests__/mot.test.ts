@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { motKind, motIcon, motKindFromModeType, MOT_ORDER } from "../mot";
+import { motKind, motIcon, motKindFromModeType, motKindForLeg, MOT_ORDER } from "../mot";
 
 describe("motKind — Codes statt Namen, Zug > Seilbahn > Bus", () => {
   test("einzelne Codes", () => {
@@ -73,5 +73,17 @@ describe("motKindFromModeType — Trip-Request", () => {
     expect(motKindFromModeType(undefined)).toBeNull();
     expect(motKindFromModeType("")).toBeNull();
     expect(motKindFromModeType("abc")).toBeNull();
+  });
+});
+
+describe("motKindForLeg — eine Regel für Etappen", () => {
+  test("Ersatzbus-Code schlägt mode.type", () => {
+    expect(motKindForLeg({ code: "17", modeType: "3" })).toBe("replacement");
+  });
+  test("mode.type schlägt motType", () => {
+    expect(motKindForLeg({ modeType: "6", mot: "5" })).toBe("train");
+  });
+  test("fällt auf motType zurück", () => {
+    expect(motKindForLeg({ mot: "0" })).toBe("train");
   });
 });
