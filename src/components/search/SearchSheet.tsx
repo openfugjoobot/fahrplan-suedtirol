@@ -42,17 +42,26 @@ interface SearchSheetProps {
   initial?: Partial<SearchFormValue>;
   onChange: (value: SearchFormValue) => void;
   onSubmit: (value: SearchFormValue) => void;
-  /** Mobile: Maske auf eine Zeile reduziert (Kartenklick). */
+  /** Mobile: Maske zugeklappt (nur Start/Ziel). */
   compact?: boolean;
-  /** Mobile: reduzierter Zustand verlassen (Tipp auf die Zeile). */
-  onExpand?: () => void;
+  /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
+  onExpandRequest?: () => void;
+  /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
+  onTriggered?: () => void;
 }
 
 /**
  * Suchkarte oben links. Ein einziger Auslöser: der Button.
  * Start/Ziel müssen gesetzt sein, sonst ist der Button gesperrt.
  */
-export function SearchSheet({ initial, onChange, onSubmit, compact = false, onExpand }: SearchSheetProps) {
+export function SearchSheet({
+  initial,
+  onChange,
+  onSubmit,
+  compact = false,
+  onExpandRequest,
+  onTriggered,
+}: SearchSheetProps) {
   const [from, setFrom] = useState<Stop | null>(initial?.from ?? null);
   const [to, setTo] = useState<Stop | null>(initial?.to ?? null);
   // Bewusst leer starten: Server und Client rendern identisch, die Uhrzeit
@@ -101,8 +110,9 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
       if (!current.from) return;
       if (current.to) setHistory(storage.pushHistory(current.from, current.to));
       onSubmit(current);
+      onTriggered?.();
     },
-    [onSubmit],
+    [onSubmit, onTriggered],
   );
 
   useEffect(() => {
@@ -161,23 +171,12 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             event.preventDefault();
             if (from) trigger(value);
           }}
+          // Tipp auf die weiße Fläche (auch zwischen den Feldern) öffnet die Maske.
+          onPointerDown={() => {
+            if (compact) onExpandRequest?.();
+          }}
           className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
-          {onExpand ? (
-            // Pfeil in beiden Zuständen: zugeklappt öffnet, aufgeklappt schließt.
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                onClick={onExpand}
-                aria-label={compact ? "Suche erweitern" : "Suche zuklappen"}
-                title={compact ? "Suche erweitern" : "Suche zuklappen"}
-                className="grid size-7 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-              >
-                <Icon name={compact ? "chevron-down" : "chevron-up"} size={18} />
-              </button>
-            </div>
-          ) : null}
-
           <div className="flex flex-col gap-2">
             <StopCombobox
               label="Start"
@@ -210,9 +209,8 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             />
           )}
 
-          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
-            {!compact &&
-              MODES.map((mode) => {
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (
                 <button
@@ -261,7 +259,7 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
             </button>
           </div>
 
-          {showWhen && !compact && (
+          {showWhen && (
             <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
               <input
                 type="date"

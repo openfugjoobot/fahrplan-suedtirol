@@ -67,7 +67,7 @@ function StopNode({
         <p className="break-words text-[15px] font-semibold text-[var(--ink)]">{name}</p>
         <div className="flex flex-wrap items-center gap-x-2">
           <PlatformNote platform={platform} />
-          {punctuality.kind === "known" ? (
+          {punctuality.kind === "known" && !delayed ? (
             <span className="text-[12px]">
               <PunctualityLabel punctuality={punctuality} />
             </span>
@@ -75,7 +75,14 @@ function StopNode({
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
-        <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? "–"}</p>
+        <p className="flex items-baseline justify-end gap-1">
+          <span className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? "–"}</span>
+          {delayed && punctuality.kind === "known" ? (
+            <span className="text-[12px] font-bold tabular" style={{ color: "var(--delay)" }}>
+              +{punctuality.delayMin}
+            </span>
+          ) : null}
+        </p>
         {delayed && planned ? <p className="text-[12px] tabular text-[var(--ink-muted)]">{planned}</p> : null}
       </div>
     </div>
@@ -123,7 +130,15 @@ function RideSegment({
               </span>
             ) : (
               <>
-                <LineBadge line={leg.line} product={leg.product} mot={leg.mot} icon />
+                <LineBadge
+                  line={leg.line}
+                  product={leg.product}
+                  mot={leg.mot}
+                  modeType={leg.modeType}
+                  symbol={leg.symbol}
+                  code={leg.code}
+                  icon
+                />
                 <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
                   Richtung {leg.destination || "–"}
                 </span>
@@ -216,7 +231,13 @@ export function DetailRail({
           </p>
           <p className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
             <Icon name="clock" size={13} />
-            {durationMin(connection)} min
+            {(() => {
+              // Dauer in Stunden, sobald sie eine Stunde überschreitet.
+              const total = connection.legs.reduce((sum, leg) => sum + (leg.durationMin || 0), 0);
+              const h = Math.floor(total / 60);
+              const m = total % 60;
+              return h > 0 ? `${h}:${String(m).padStart(2, "0")} h` : `${m} min`;
+            })()}
             <Icon name="repeat" size={13} className="ml-1" />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </p>

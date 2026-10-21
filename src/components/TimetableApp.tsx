@@ -82,10 +82,14 @@ export function TimetableApp() {
   const runSearch = useCallback(
     (value: SearchFormValue) => {
       if (!value.from || !value.to) return;
+      // Mobil: Tastatur schließen, sobald eine Suche ausgelöst wurde.
+      if (typeof document !== "undefined") {
+        const active = document.activeElement as HTMLElement | null;
+        if (active && typeof active.blur === "function") active.blur();
+      }
       setShowResult(true);
       setSelected(null);
-      // Nach einer Suche: Suchmaske bleibt sichtbar (zugeklappt), Liste halb,
-      // Details halb; aufgeklappt wird die Suche erst per Klick.
+      // Nach einer Suche: Maske klappt zu, Liste halb, Details halb.
       setSearchCompact(true);
       setListSnap("half");
       setDetailSnap("half");
@@ -220,7 +224,10 @@ export function TimetableApp() {
       {tab === "meldungen" ? (
         <MessageList />
       ) : (
-        <div className="pointer-events-none relative h-full [&>*]:pointer-events-auto">
+        <div
+          className="pointer-events-none relative h-full [&>*]:pointer-events-auto"
+          data-search-open={isMobile && !searchCompact ? "true" : "false"}
+        >
 
           <div className="absolute right-3 top-3 z-20 hidden flex-col gap-1.5 md:flex">
             {([
@@ -264,20 +271,23 @@ export function TimetableApp() {
                     setSelected(null);
                     if (!value.to || !value.from) setShowResult(value.to === null && Boolean(value.from));
                   }}
+                  // Abfahrten verhalten sich wie Verbindungen: nach dem Auslösen
+                  // klappt die Maske zu, die Liste geht auf half.
+                  onTriggered={() => {
+                    if (!isMobile) return;
+                    setSearchCompact(true);
+                    setShowResult(true);
+                    setListSnap("half");
+                    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+                  }}
                   onSubmit={runSearch}
                   compact={isMobile && searchCompact}
-                  // Aufklappen: Sheets auf peek, damit die Suche Platz hat.
-                  // Zuklappen: zurück auf halb (Details bleiben, wo sie sind).
-                  onExpand={() => {
-                    setSearchCompact((current) => {
-                      const opening = current;
-                      if (opening) {
-                        setListSnap("peek");
-                      } else {
-                        setListSnap("half");
-                      }
-                      return !current;
-                    });
+                  // Tipp auf die Maske klappt sie auf; alle Sheets gehen auf peek,
+                  // damit sich Suche und Liste nicht überdecken.
+                  onExpandRequest={() => {
+                    setSearchCompact(false);
+                    setListSnap("peek");
+                    setDetailSnap("peek");
                   }}
                 />
                 </div>
@@ -296,6 +306,17 @@ export function TimetableApp() {
                   onSnapChange={(snap) => {
                     if (!isMobile) return;
                     if (!selected) setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
+                  }}
+                  // Mit offener Maske: Tipp auf das kleine Sheet holt es auf half
+                  // und klappt die Maske zu (sonst würden sich beide überdecken).
+                  // Tipp auf ein gepeektes Sheet holt es immer auf half —
+                  // egal ob die Maske offen oder zu ist.
+                  onInteract={() => {
+                    if (!isMobile) return;
+                    if (listSnap === "peek") {
+                      setSearchCompact(true);
+                      setListSnap("half");
+                    }
                   }}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
@@ -351,6 +372,16 @@ export function TimetableApp() {
                 <DragSheet
                   snap={detailSnap}
                   onSnapChange={(snap) => setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)))}
+                  // Gleiche Regel wie bei der Liste: kleines Detail + offene
+                  // Maske -> Tipp holt das Detail auf half und schließt die Maske.
+                  // Gleiche Regel für die Details.
+                  onInteract={() => {
+                    if (!isMobile) return;
+                    if (detailSnap === "peek") {
+                      setSearchCompact(true);
+                      setDetailSnap("half");
+                    }
+                  }}
                 >
                   <DetailRail
                           connection={selected.connection}

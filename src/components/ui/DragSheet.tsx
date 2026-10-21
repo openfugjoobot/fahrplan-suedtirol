@@ -64,6 +64,10 @@ export function DragSheet({
       style={{ height: `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})` }}
       data-snap={snap}
       data-testid="drag-sheet"
+      // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
+      // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
+      onPointerDownCapture={() => onInteract?.()}
+      onWheelCapture={() => onInteract?.()}
     >
       {/* Griff: reine Zierlinie, nur mobil sichtbar. */}
       <div
@@ -73,13 +77,12 @@ export function DragSheet({
       >
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
       </div>
-      {/* Erste Interaktion im Inhalt (Tippen oder Scrollen) öffnet das Sheet. */}
-      <div
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
-        onPointerDown={onInteract}
-        onWheel={onInteract}
-        onScrollCapture={onInteract}
-      >
+      {/*
+        Erste Interaktion im Inhalt (Tippen oder Scrollen) meldet das Sheet nach
+        außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst
+        selbst abfangen und das Sheet nichts merkt.
+      */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
         {children}
       </div>
     </div>
