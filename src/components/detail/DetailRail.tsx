@@ -128,11 +128,19 @@ function RideSegment({
         <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
             {walking ? (
-              // Ein Label, nicht zwei: Fußspuren + "Fußweg" sagen schon alles.
-              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--ink-muted)]">
-                <Icon name="footprints" size={13} />
-                Fußweg
-              </span>
+              // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
+              // „Fußweg" bleibt als Text dahinter, damit die Etappe lesbar ist.
+              <>
+                <LineBadge
+                  line=""
+                  product={leg.product}
+                  modeType={leg.modeType}
+                  code={leg.code}
+                  durationMin={leg.durationMin}
+                  icon
+                />
+                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">Fußweg</span>
+              </>
             ) : (
               <>
                 <LineBadge

@@ -159,6 +159,23 @@ export function useSearchView() {
     setShowResult(Boolean(value.to) || (value.to === null && Boolean(value.from)));
   }, []);
 
+  /**
+   * X: Suche verwerfen — Formular leeren, Ergebnisse weg, Sheets schließen.
+   * Danach steht die Suchmaske offen und leer da, als wäre nichts gewesen.
+   */
+  const clearSearch = useCallback(() => {
+    setForm(null);
+    setSelected(null);
+    setShowResult(false);
+    setExtra([]);
+    shiftMinutes.current = 0;
+    setListSnap("peek");
+    setDetailSnap("peek");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    setSearchCompact(false);
+    search.reset();
+  }, [search]);
+
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
     setSearchCompact(true);
@@ -322,6 +339,7 @@ export function useSearchView() {
     goPage,
     changeForm,
     collapseAll,
+    clearSearch,
     expandSearch,
     raiseList,
     raiseDetail,

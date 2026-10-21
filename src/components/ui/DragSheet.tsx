@@ -56,8 +56,7 @@ export function DragSheet({
   /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
 }) {
-  // Ein Tipp, der nur das Sheet aufzieht, darf im Inhalt nichts auslösen.
-  const swallowClickRef = useRef(false);
+
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const drag = useRef<{ startY: number; startHeight: number; target: HTMLElement } | null>(null);
@@ -110,8 +109,10 @@ export function DragSheet({
         // Mobil: Bottom-Sheet mit Stufen, Desktop: unverändert (statisch im Layout)
         // `pointer-events-auto`: die Overlay-Ebene schaltet nur auf Klickdurchlass,
         // die Fläche selbst muss weiter bedienbar sein.
-        "fp-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden rounded-t-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-        "md:static md:h-auto md:rounded-none md:bg-transparent md:shadow-none",
+        // Gleiche Breite und Kanten wie die Suchkarte oben: 8 px Luft zum
+        // Bildschirmrand, alle vier Ecken gerundet.
+        "fp-sheet pointer-events-auto fixed inset-x-2 bottom-2 z-40 flex flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+        "md:static md:inset-x-auto md:bottom-auto md:h-auto md:rounded-none md:bg-transparent md:shadow-none",
         className,
       )}
       style={{ height }}
@@ -121,15 +122,19 @@ export function DragSheet({
       // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
       // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
       onPointerDownCapture={(event) => {
+        const target = event.target as HTMLElement;
         // Geste am Griff gehört dem Ziehen — nicht dem Aufziehen per Tipp.
         // Sonst würde jedes Anfassen des Griffs das Sheet auf „half“ heben und
         // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
-        if ((event.target as HTMLElement).closest("[data-testid='drag-handle']")) return;
-        // Aufziehen (peek -> half) ist eine eigene Geste: den folgenden Klick
-        // im Inhalt schlucken, damit er nicht zusätzlich eine Zeile auswählt.
-        const raised = onInteract?.() === true;
-        swallowClickRef.current = raised;
-        if (raised) window.setTimeout(() => (swallowClickRef.current = false), 400);
+        if (target.closest("[data-testid='drag-handle']")) return;
+        // Automatisch aufgezogen wird nur aus dem Inhalt heraus (Zeile, Liste).
+        // Klicks im Kopf (Titel, Aktualisieren, X) heben nichts an — dort gibt
+        // es nichts zu „öffnen“.
+        if (!target.closest("[data-sheet-lift]")) return;
+        // Aufziehen (peek -> half) ist eine eigene Geste. Der folgende Klick
+        // wird NICHT geschluckt: der Tipp auf eine Zeile soll sie sofort
+        // auswählen (Details öffnen) — man will nicht zweimal tippen.
+        onInteract?.();
       }}
       onWheelCapture={() => onInteract?.()}
     >
@@ -154,16 +159,7 @@ export function DragSheet({
         außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst
         selbst abfangen und das Sheet nichts merkt.
       */}
-      <div
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
-        onScrollCapture={onInteract}
-        onClickCapture={(event) => {
-          if (!swallowClickRef.current) return;
-          swallowClickRef.current = false;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-      >
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
         {children}
       </div>
     </div>

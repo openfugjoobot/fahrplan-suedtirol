@@ -90,6 +90,7 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
   return (
     <li
       data-animate-row="departure"
+      data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
       className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-2"
     >

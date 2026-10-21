@@ -15,8 +15,11 @@ interface ConnectionListProps {
   connections: Connection[];
   selectedIndex: number | null;
   onSelect: (connection: Connection, index: number) => void;
-  /** Schließt die Ergebnisfläche (X in der Kopfzeile). */
-  onNewSearch: () => void;
+  /**
+   * X in der Kopfzeile: Maske leeren und Sheet schließen.
+   * Kopfklicks heben das Sheet nicht an — nur Zeilen, Griff und Neuladen tun das.
+   */
+  onClose: () => void;
   onRefresh: () => void;
   onPage: (direction: "prev" | "next") => void;
   paging: boolean;
@@ -44,7 +47,7 @@ export function ConnectionList({
   connections,
   selectedIndex,
   onSelect,
-  onNewSearch,
+  onClose,
   onRefresh,
   onPage,
   paging,
@@ -88,7 +91,7 @@ export function ConnectionList({
           </button>
           <button
             type="button"
-            onClick={onNewSearch}
+            onClick={onClose}
             aria-label="Ergebnisse schließen"
             title="Schließen"
             className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
@@ -98,7 +101,12 @@ export function ConnectionList({
         </div>
       </SheetHeader>
 
-      <SheetBody className={departuresMode ? "" : "p-1.5"}>
+      {/*
+        `data-sheet-lift`: ein Tipp irgendwo im Inhalt holt das Sheet auf halbe
+        Höhe — außer auf einer Zeile, die selbst ihre Aktion hat. Klicks im
+        Kopf heben nichts an.
+      */}
+      <SheetBody className={departuresMode ? "" : "p-1.5"} data-sheet-lift>
         {departuresMode ? (
           <NearbyDepartures
             departures={departures ?? []}
@@ -150,12 +158,14 @@ export function ConnectionList({
               style={{ "--i": index } as React.CSSProperties}
               data-animate-row=""
             >
-              <ConnectionRow
-                connection={connection}
-                index={index}
-                selected={selectedIndex === index}
-                onSelect={() => onSelect(connection, index)}
-              />
+              <div data-sheet-row>
+                <ConnectionRow
+                  connection={connection}
+                  index={index}
+                  selected={selectedIndex === index}
+                  onSelect={() => onSelect(connection, index)}
+                />
+              </div>
             </div>
           ))}
       </SheetBody>

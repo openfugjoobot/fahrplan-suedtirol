@@ -52,9 +52,15 @@ export function SheetHeader({ children, className }: { children: ReactNode; clas
 }
 
 /** Scrollbarer Inhaltsbereich — eine Regel für beide Sheets. */
-export function SheetBody({ children, className }: { children: ReactNode; className?: string }) {
+export function SheetBody({
+  children,
+  className,
+  ...rest
+}: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}>{children}</div>
+    <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)} {...rest}>
+      {children}
+    </div>
   );
 }
 

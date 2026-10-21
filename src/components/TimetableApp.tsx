@@ -47,6 +47,7 @@ export function TimetableApp() {
     goPage,
     changeForm,
     collapseAll,
+    clearSearch,
     expandSearch,
     raiseList,
     raiseDetail,
@@ -218,7 +219,7 @@ export function TimetableApp() {
                       departuresFetching={nearbyFetching}
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => setSelected({ connection, index })}
-                      onNewSearch={() => setSelected(null)}
+                      onClose={clearSearch}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}
                       paging={search.isPending && !search.isIdle}

@@ -51,8 +51,11 @@ export function StopCombobox({
   // Favoriten nur zur Anzeige des Stern-Zustands (Stern gefüllt = gespeichert).
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
+  // Feldinhalt folgt der Auswahl — auch wenn sie geleert wird (X = neue Suche).
+  // Vorher blieb der alte Text stehen, weil nur ein gesetztes `value` den
+  // Suchbegriff überschrieb.
   useEffect(() => {
-    if (value) setQuery(value.name);
+    setQuery(value?.name ?? "");
   }, [value]);
 
 

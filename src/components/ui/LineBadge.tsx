@@ -72,15 +72,20 @@ export function LineBadge({
 }) {
   const kind = motKindFromCode(code) ?? motOf(product, mot, modeType);
   if (kind === "walk") {
+    // Fußweg sieht aus wie jede andere Linie: Icon + Badge in gleicher Höhe und
+    // gleicher Mindestbreite. Vorher war es ein flacher Kasten ohne Icon und
+    // damit in Liste und Details deutlich kleiner als Bus und Bahn.
     return (
-      // Nur die Minuten in Kurzform ("14′") — wie Bus und Bahn ohne Zusatz-Icon.
-      <span
-        aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
-        title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
-        className="inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-[12px] font-semibold text-white tabular"
-        style={{ background: motColor("walk") }}
-      >
-        {typeof durationMin === "number" ? `${durationMin}′` : null}
+      <span className="inline-flex items-center gap-1">
+        {icon ? <Icon name={motIcon("walk")} size={15} className="shrink-0" /> : null}
+        <span
+          aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
+          title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
+          className="inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
+          style={{ background: motColor("walk") }}
+        >
+          {typeof durationMin === "number" ? `${durationMin}′` : null}
+        </span>
       </span>
     );
   }
