@@ -2,7 +2,7 @@
 
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
-import { ConnectionSkeleton } from "./ConnectionSkeleton";
+import { SketchMap } from "@/components/ui/SketchMap";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
@@ -31,6 +31,8 @@ interface ConnectionListProps {
   departuresUpdatedAt?: number | null;
   /** Abfahrten werden gerade nachgeladen. */
   departuresFetching?: boolean;
+  /** Klartext auf der Skizzenkarte im Ladezustand. */
+  loadingLabel?: string;
   /** Überschrift im Abfahrtsmodus: "Abfahrten" oder "Ankünfte". */
   departuresLabel?: string;
 }
@@ -54,6 +56,7 @@ export function ConnectionList({
   departuresLabel = "Abfahrten",
   departuresUpdatedAt = null,
   departuresFetching = false,
+  loadingLabel = "Verbindungen werden gesucht",
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -104,7 +107,13 @@ export function ConnectionList({
             isFetching={departuresFetching}
           />
         ) : null}
-        {!departuresMode && isLoading && <ConnectionSkeleton rows={4} />}
+        {/* Ladezustand: Skizzenkarte statt Liste — dieselbe Form wie das
+            Ergebnis, damit der Wechsel kein Bruch ist. */}
+        {!departuresMode && isLoading && (
+          <div className="flex min-h-0 flex-1 flex-col justify-start p-2">
+            <SketchMap label={loadingLabel} />
+          </div>
+        )}
 
         {/* Nachladen (Blättern, Aktualisieren): die alte Liste bleibt stehen,
             darüber nur ein schmaler Streifen — nichts springt. */}

@@ -5,6 +5,7 @@ import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { shortLine } from "./departureView";
+import { SketchMap } from "@/components/ui/SketchMap";
 
 /**
  * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
@@ -144,6 +145,16 @@ export function NearbyDepartures({
     const grouped = groupNearby(departures, singleStop ? Number.POSITIVE_INFINITY : PER_STOP);
     return grouped;
   }, [departures, singleStop]);
+
+  // Erste Antwort steht noch aus: Skizzenkarte, nicht „keine Abfahrten“.
+  // Nur ohne Daten — beim 30-s-Refetch bleibt die Liste stehen.
+  if (groups.length === 0 && !updatedAt) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col justify-start p-2">
+        <SketchMap label="Abfahrten werden geladen" />
+      </div>
+    );
+  }
 
   if (groups.length === 0) {
     return (

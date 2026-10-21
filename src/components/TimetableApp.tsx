@@ -9,7 +9,6 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { MessageList } from "@/components/messages/MessageList";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
-import { BusyBar } from "@/components/ui/BusyBar";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -158,15 +157,15 @@ export function TimetableApp() {
                                   />
                 </div>
 
-              {search.isPending && <BusyBar />}
-
               {showResult && search.isError && (
                 <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--cancel)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--cancel)]">
                   {(search.error as Error).message}
                 </div>
               )}
 
-              {(showResult && (search.data || departuresMode)) && (
+              {/* Auch während der Abfrage offen: dann steht die Skizzenkarte
+                  im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}
+              {(showResult && (search.data || departuresMode || search.isPending)) && (
                 <DragSheet
                   snap={listSnap}
                   // Kein Griff: die Kopfzeile soll bündig an der Sheet-Kante sitzen
@@ -214,7 +213,9 @@ export function TimetableApp() {
                       onNewSearch={() => setSelected(null)}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}
-                      paging={search.isPending}
+                      paging={search.isPending && !search.isIdle}
+                      isLoading={search.isPending && connections.length === 0}
+                      loadingLabel={form?.arrival ? "Ankünfte werden gesucht" : "Verbindungen werden gesucht"}
                     />
                     {selected && !isMobile && (
                       // Höhe bleibt im Fenster: sonst wächst die Details-Spalte über

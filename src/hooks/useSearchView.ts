@@ -145,11 +145,15 @@ export function useSearchView() {
     [form, search, extra],
   );
 
-  /** Formular geändert (Maske, Karte, Verlauf): Auswahl verwerfen, Modus prüfen. */
+  /**
+   * Formular geändert (Maske, Karte, Verlauf): Auswahl verwerfen, Modus prüfen.
+   * Start und Ziel gesetzt: das Sheet öffnet sofort und zeigt die Skizzenkarte,
+   * bis die Verbindungen da sind — nicht erst, wenn die Antwort eintrifft.
+   */
   const changeForm = useCallback((value: SearchFormValue) => {
     setForm(value);
     setSelected(null);
-    if (!value.to || !value.from) setShowResult(value.to === null && Boolean(value.from));
+    setShowResult(Boolean(value.to) || (value.to === null && Boolean(value.from)));
   }, []);
 
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
