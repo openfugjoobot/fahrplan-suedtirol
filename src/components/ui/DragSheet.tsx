@@ -38,6 +38,7 @@ export function DragSheet({
   className,
   snap,
   onSnapChange,
+  onInteract,
 }: {
   children: ReactNode;
   className?: string;
@@ -45,6 +46,8 @@ export function DragSheet({
   snap: SheetSnap;
   /** Meldet die aktuelle Stufe (für Karten-Inset o. ä.). */
   onSnapChange?: (snap: SheetSnap) => void;
+  /** Wird beim ersten Scrollen/Tippen im Inhalt gerufen (Sheet nach „full"). */
+  onInteract?: () => void;
 }) {
   useEffect(() => {
     onSnapChange?.(snap);
@@ -70,7 +73,15 @@ export function DragSheet({
       >
         <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      {/* Erste Interaktion im Inhalt (Tippen oder Scrollen) öffnet das Sheet. */}
+      <div
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onPointerDown={onInteract}
+        onWheel={onInteract}
+        onScrollCapture={onInteract}
+      >
+        {children}
+      </div>
     </div>
   );
 }

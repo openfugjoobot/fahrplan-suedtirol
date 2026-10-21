@@ -53,7 +53,7 @@ export function TimetableApp() {
   const [searchCompact, setSearchCompact] = useState(true);
   // Mobil: Stufen der Sheets. Ergebnis Suche -> "half", Kartenklick -> "peek".
   const [listSnap, setListSnap] = useState<"peek" | "half" | "full">("half");
-  const [detailSnap, setDetailSnap] = useState<"peek" | "half" | "full">("full");
+  const [detailSnap, setDetailSnap] = useState<"peek" | "half" | "full">("half");
   // Höhe, die das offene Sheet unten belegt — die Karte zentriert darin nicht.
   const [sheetInset, setSheetInset] = useState(0);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
@@ -84,9 +84,11 @@ export function TimetableApp() {
       if (!value.from || !value.to) return;
       setShowResult(true);
       setSelected(null);
-      // Nach einer Suche: Liste auf halber Höhe, Details geschlossen.
+      // Nach einer Suche: Suchmaske bleibt sichtbar (zugeklappt), Liste halb,
+      // Details halb; aufgeklappt wird die Suche erst per Klick.
+      setSearchCompact(true);
       setListSnap("half");
-      setDetailSnap("full");
+      setDetailSnap("half");
       setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
       setExtra([]);
       shiftMinutes.current = 0;
@@ -193,6 +195,7 @@ export function TimetableApp() {
           layer={layer}
           onMapClick={() => {
             if (!isMobile) return;
+            // Egal welcher Zustand: Karte antippen heißt alles klein + Suche zu.
             setSearchCompact(true);
             setListSnap("peek");
             setDetailSnap("peek");
@@ -252,7 +255,7 @@ export function TimetableApp() {
                 Mobil: die Suchkarte verschwindet, die Liste liegt unten.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
-                <div className={cn(showResult && search.data && isMobile && "hidden")}>
+                <div>
                   <SearchSheet
                   onChange={(value) => {
                     setForm(value);
@@ -263,8 +266,19 @@ export function TimetableApp() {
                   }}
                   onSubmit={runSearch}
                   compact={isMobile && searchCompact}
-                  // Pfeil toggelt: zugeklappt öffnet, aufgeklappt schließt.
-                  onExpand={() => setSearchCompact((current) => !current)}
+                  // Aufklappen: Sheets auf peek, damit die Suche Platz hat.
+                  // Zuklappen: zurück auf halb (Details bleiben, wo sie sind).
+                  onExpand={() => {
+                    setSearchCompact((current) => {
+                      const opening = current;
+                      if (opening) {
+                        setListSnap("peek");
+                      } else {
+                        setListSnap("half");
+                      }
+                      return !current;
+                    });
+                  }}
                 />
                 </div>
 
@@ -304,7 +318,7 @@ export function TimetableApp() {
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => {
                         setSelected({ connection, index });
-                        setDetailSnap("full");
+                        setDetailSnap("half");
                       }}
                       onNewSearch={() => { setShowResult(false); setSelected(null); }}
                       onRefresh={() => form && runSearch(form)}
