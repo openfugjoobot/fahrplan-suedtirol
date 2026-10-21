@@ -47,7 +47,8 @@ interface SearchSheetProps {
   /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
   onExpandRequest?: () => void;
   /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
-  onTriggered?: () => void;
+  /** `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten). */
+  onTriggered?: (withTarget: boolean) => void;
   /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
   onLocate?: (kind: "start" | "target") => void;
 }
@@ -117,7 +118,7 @@ export function SearchSheet({
       if (!current.from) return;
       if (current.to) setHistory(storage.pushHistory(current.from, current.to));
       onSubmit(current);
-      onTriggered?.();
+      onTriggered?.(Boolean(current.to));
     },
     [onSubmit, onTriggered],
   );

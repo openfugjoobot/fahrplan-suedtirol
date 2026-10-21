@@ -89,12 +89,16 @@ export function useSearchView() {
       setShowResult(true);
       setSelected(null);
       setActive(null);
-      // Nach einer Suche: Maske zu, Sheets klein. Aufgezogen wird auf Tipp —
-      // so bleibt die Karte bedienbar und das Ergebnis drängt sich nicht auf.
+      /*
+        Nach einer Suche: Maske zu, Liste GANZ auf. Die Ergebnisse sind der
+        Grund für die Suche — man will sie sehen, nicht erst antippen.
+        Sobald eine Verbindung gewählt wird, geht die Liste auf peek zurück.
+      */
       setSearchCompact(true);
-      setListSnap("peek");
+      setListSnap("full");
       setDetailSnap("peek");
-      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("full")));
+      // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
       search.mutate({
@@ -161,11 +165,25 @@ export function useSearchView() {
    * bis die Verbindungen da sind — nicht erst, wenn die Antwort eintrifft.
    */
   const changeForm = useCallback((value: SearchFormValue) => {
+    const hadTarget = Boolean(form?.to);
     setForm(value);
     setSelected(null);
     setActive(null);
     setShowResult(Boolean(value.to) || (value.to === null && Boolean(value.from)));
-  }, []);
+
+    /*
+      Ziel gelöscht: die Route gehört zur alten Abfrage und wäre gelogen.
+      Weg damit — die Karte zeigt dann wieder die Abfahrts-Haltestelle
+      (Abfahrtsmodus), zentriert und näher herangezoomt.
+    */
+    if (hadTarget && !value.to) {
+      setExtra([]);
+      search.reset();
+      setListSnap("peek");
+      setDetailSnap("peek");
+      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    }
+  }, [form?.to, search]);
 
   /**
    * X: Suche verwerfen — Formular leeren, Ergebnisse weg, Sheets schließen.
@@ -274,12 +292,18 @@ export function useSearchView() {
   }, []);
 
   /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste klein (peek). */
-  const onTriggered = useCallback(() => {
+  /**
+   * Abfrage ausgelöst (automatisch nach Eingabe, Enter oder GPS): Maske zu.
+   * Mit Ziel öffnet die Liste GANZ (Ergebnisse sind der Zweck der Suche),
+   * nur beim Start allein bleibt sie klein, damit die Karte sichtbar ist.
+   */
+  const onTriggered = useCallback((withTarget: boolean) => {
     blurActive();
     setSearchCompact(true);
     setShowResult(true);
-    setListSnap("peek");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    const snap: SheetSnap = withTarget ? "full" : "peek";
+    setListSnap(snap);
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
   }, []);
 
   /**

@@ -126,8 +126,12 @@ export function TimetableApp() {
   const activeStops = [form?.from, form?.to, form?.via]
     .map(toMapStop)
     .filter((stop): stop is MapStop => Boolean(stop));
-  // Karte zeigt die angetippte Verbindung; ohne Tipp die erste als Vorschau.
-  const route = active?.connection ?? connections[0] ?? null;
+  /*
+    Karte zeigt die angetippte Verbindung; ohne Tipp die erste als Vorschau —
+    aber nur im Verbindungsmodus. Ohne Ziel gehört keine Route mehr auf die
+    Karte: dann sollen die Abfahrten der Start-Haltestelle zu sehen sein.
+  */
+  const route = departuresMode ? null : (active?.connection ?? connections[0] ?? null);
   const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
 
   return (
