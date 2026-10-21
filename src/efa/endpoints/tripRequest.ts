@@ -90,13 +90,26 @@ function readParam(body: unknown, name: string): string | null {
   return hit ? String((hit as { value?: unknown }).value ?? "") : null;
 }
 
+/**
+ * Orte fuer den Trip-Request aufbereiten. Koordinaten ("lon,lat", z. B. der
+ * GPS-Standort) brauchen `type=coord` und das volle Kartenformat
+ * "lon:lat:WGS84[DD.ddddd]" — mit `any` liefert EFA eine leere Liste.
+ */
+function place(value: string): { type: "any" | "coord"; name: string } {
+  const coord = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(value.trim());
+  if (!coord) return { type: "any", name: value };
+  return { type: "coord", name: `${coord[1]}:${coord[2]}:WGS84[DD.ddddd]` };
+}
+
 export async function fetchConnections(input: SearchInput): Promise<ConnectionsResult> {
+  const originPlace = place(input.from);
+  const destinationPlace = place(input.to);
   const params: Record<string, unknown> = {
     // "any": Haltestellen, Adressen (stateless-Kennung), Straßen und POIs.
-    type_origin: "any",
-    name_origin: input.from,
-    type_destination: "any",
-    name_destination: input.to,
+    type_origin: originPlace.type,
+    name_origin: originPlace.name,
+    type_destination: destinationPlace.type,
+    name_destination: destinationPlace.name,
     itdDate: input.date,
     itdTime: input.time,
     itdDateTimeDepArr: input.arrival ? "arr" : "dep",

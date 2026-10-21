@@ -1,16 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { findStops } from "@/server/usecases/stops";
-import { upstreamError, validationError } from "@/lib/http";
+import { findStops, findStopsNearby } from "@/server/usecases/stops";
+import { badRequest, upstreamError, validationError } from "@/lib/http";
 
-const Query = z.object({ q: z.string().trim().min(3, "mindestens 3 Zeichen") });
+const Query = z.object({
+  q: z.string().trim().optional(),
+  /** "lon,lat" — naechste Haltestellen zum GPS-Punkt statt Textsuche. */
+  coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
+});
 
 export async function GET(request: NextRequest) {
-  const parsed = Query.safeParse({ q: request.nextUrl.searchParams.get("q") ?? "" });
+  const parsed = Query.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return validationError(parsed.error);
 
   try {
-    return NextResponse.json({ stops: await findStops(parsed.data.q) });
+    if (parsed.data.coord) {
+      const [lon, lat] = parsed.data.coord.split(",").map(Number);
+      return NextResponse.json({ stops: await findStopsNearby(lat, lon) });
+    }
+    const query = parsed.data.q ?? "";
+    if (query.trim().length < 3) return badRequest("q: mindestens 3 Zeichen");
+    return NextResponse.json({ stops: await findStops(query) });
   } catch (error) {
     return upstreamError(error);
   }
