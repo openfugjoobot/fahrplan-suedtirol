@@ -2,88 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
+import {
+  LAYERS,
+  PAN_DEBOUNCE_MS,
+  STOPS_ZOOM,
+  clampZoom,
+  dotIcon,
+  motColorValue,
+  parseCoords,
+  parsePath,
+  token,
+  type Layer,
+} from "./mapLayer";
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
-import { motColor, motKind, motKindForLeg } from "@/components/ui/mot";
+import { motKindForLeg } from "@/components/ui/mot";
 import { StopPopover } from "./StopPopover";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { cn } from "@/lib/cn";
 
-type Layer = "standard" | "satellite" | "topographic" | "contrast";
-
-const LAYERS: Record<Layer, { url: string; attribution: string }> = {
-  standard: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
-  },
-  satellite: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; Maxar",
-  },
-  topographic: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
-  },
-  contrast: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
-  },
-};
-
-const STOPS_ZOOM = 11;
-const PAN_DEBOUNCE_MS = 250;
-
-function parsePath(path?: string): Array<[number, number]> {
-  if (!path) return [];
-  return path
-    .split(/\s+/)
-    .map((pair) => pair.split(","))
-    .filter((pair) => pair.length === 2)
-    .map(([lon, lat]) => [Number(lat), Number(lon)] as [number, number])
-    .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
-}
-
-/** EFA liefert "lon,lat"; Leaflet erwartet [lat, lon]. */
-function parseCoords(coords?: string | null): { lat: number; lon: number } | null {
-  if (!coords) return null;
-  const [lon, lat] = coords.split(",").map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { lat, lon };
-}
-
-/** Zoom auf die Grenzen der Karte begrenzen (Leaflet erlaubt fractional). */
-function clampZoom(map: LeafletMap, zoom: number): number {
-  const min = map.getMinZoom();
-  const max = map.getMaxZoom();
-  return Math.min(Number.isFinite(max) ? max : zoom, Math.max(Number.isFinite(min) ? min : zoom, zoom));
-}
-
-/**
- * Punkt-Icon einer Haltestelle; Farbe kommt aus den Tokens und zeigt das
- * Verkehrsmittel (Bus, Zug, Seilbahn, Fußweg). Hover hebt den Punkt an.
- * Es gibt keine Dämpfung mehr: alle Haltestellen im Ausschnitt sind gleich
- * sichtbar, unabhängig davon, ob eine Verbindung offen ist.
- */
-function dotIcon(L: typeof import("leaflet"), hovered: boolean, mot?: string) {
-  // Klickziel mindestens 24 px (WCAG 2.2 target-size); der sichtbare Punkt bleibt klein.
-  const dot = hovered ? 13 : 11;
-  const box = 24;
-  const color = motColor(motKind(mot)).includes("var(")
-    ? token(motColor(motKind(mot)).slice(4, -1))
-    : motColor(motKind(mot));
-  return L.divIcon({
-    className: "stop-dot stop-dot--hit",
-    html: `<span style="background:${color};width:${dot}px;height:${dot}px"></span>`,
-    iconSize: [box, box],
-    iconAnchor: [box / 2, box / 2],
-  });
-}
-
-/** SVG in Leaflet versteht keine CSS-Variablen — Tokens einmal auflösen. */
-function token(name: string): string {
-  if (typeof window === "undefined") return "";
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
 
 type LayerRef = LeafletLayer & { bringToBack?: () => void };
 
@@ -457,7 +394,7 @@ export function MapView({
         // Jede Etappe in der Farbe ihres Verkehrsmittels — wie Badge und Detail.
         // Legs liefern mode.type statt motType.
         const legKind = motKindForLeg(leg);
-        const legColor = token(motColor(legKind).slice(4, -1));
+        const legColor = motColorValue(legKind);
         L.polyline(path, { pane: "route", weight: 5, color: legColor, opacity: 0.85, lineCap: "round" }).addTo(group);
       }
       const from = parseCoords(leg.departure?.coords);

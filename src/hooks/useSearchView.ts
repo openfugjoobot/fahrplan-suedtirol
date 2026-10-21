@@ -1,0 +1,230 @@
+"use client";
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { Connection } from "@/domain/connection";
+import type { Stop } from "@/domain/stop";
+import type { SearchFormValue } from "@/components/search/SearchSheet";
+import { useConnectionSearch } from "@/hooks/useConnections";
+import { useDepartures } from "@/hooks/useDepartures";
+import { sortDepartures } from "@/components/departures/departureView";
+import { appendUnique } from "@/components/results/appendUnique";
+import { shiftTime } from "@/components/results/shiftTime";
+import type { SheetSnap } from "@/components/ui/DragSheet";
+
+/** Stufen-Anteile wie in DragSheet (peek 35 %, half 62 %, full 100 %). */
+export function snapRatio(snap: SheetSnap): number {
+  return snap === "peek" ? 0.35 : snap === "half" ? 0.62 : 1;
+}
+
+/** Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und 56 px Luft. */
+export function sheetMaxMobile(): number {
+  if (typeof window === "undefined") return 0;
+  return Math.max(0, window.innerHeight - 52 - 56);
+}
+
+/** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
+function blurActive(): void {
+  if (typeof document === "undefined") return;
+  const active = document.activeElement as HTMLElement | null;
+  if (active && typeof active.blur === "function") active.blur();
+}
+
+/**
+ * Zustand und Abläufe der Suchansicht: Formular, Treffer, Paging, Abfahrten
+ * im Umkreis, Sheet-Stufen. Die Darstellung liegt in `TimetableApp`.
+ */
+export function useSearchView() {
+  const [form, setForm] = useState<SearchFormValue | null>(null);
+  const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [searchCompact, setSearchCompact] = useState(true);
+  const [listSnap, setListSnap] = useState<SheetSnap>("half");
+  const [detailSnap, setDetailSnap] = useState<SheetSnap>("half");
+  const [sheetInset, setSheetInset] = useState(0);
+  const [extra, setExtra] = useState<Connection[]>([]);
+  const shiftMinutes = useRef(0);
+
+  const search = useConnectionSearch();
+
+  // Nur Start gewählt: Abfahrten. Bei gesuchter Haltestelle genau diese,
+  // bei Adresse/Straße/POI die Haltestellen im Umkreis der Koordinate.
+  const start = form?.from ?? null;
+  const isStopPick = Boolean(start) && (!start?.kind || start.kind === "stop");
+  const nearby = useDepartures(
+    isStopPick ? start?.id ?? null : null,
+    isStopPick ? null : start?.coords ?? null,
+    500,
+    // Eine gewählte Haltestelle: mehr Abfahrten (bis 50 laut API).
+    isStopPick ? 50 : 60,
+  );
+  const nearbyDepartures = useMemo(
+    () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
+    [nearby.data],
+  );
+
+  // Abfahrtsmodus: Start gesetzt, Ziel leer.
+  const departuresMode = Boolean(form?.from) && !form?.to;
+  const base = search.data?.connections ?? [];
+  const connections = extra.length ? appendUnique(base, extra) : base;
+
+  const runSearch = useCallback(
+    (value: SearchFormValue) => {
+      if (!value.from || !value.to) return;
+      blurActive();
+      setShowResult(true);
+      setSelected(null);
+      // Nach einer Suche: Maske klappt zu, Liste halb, Details halb.
+      setSearchCompact(true);
+      setListSnap("half");
+      setDetailSnap("half");
+      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+      setExtra([]);
+      shiftMinutes.current = 0;
+      search.mutate({
+        from: value.from.id,
+        to: value.to.id,
+        via: value.via?.id ?? null,
+        date: value.date.replaceAll("-", ""),
+        time: value.time.replace(":", ""),
+        arrival: value.arrival,
+        options: value.options,
+      });
+    },
+    [search],
+  );
+
+  /**
+   * Früher/Später ohne EFA-Session: neue Suche mit um 30 Minuten
+   * verschobener Abfahrtszeit. „Später" hängt an, „Früher" ersetzt.
+   */
+  const goPage = useCallback(
+    (direction: "prev" | "next") => {
+      const current = form;
+      if (!current?.from || !current.to) return;
+
+      shiftMinutes.current += direction === "next" ? 30 : -30;
+      let baseTime = current.time;
+      let remaining = Math.abs(shiftMinutes.current);
+      const sign = Math.sign(shiftMinutes.current) || 1;
+      while (remaining > 0) {
+        const step = Math.min(remaining, 720);
+        baseTime = shiftTime(baseTime, sign * step).time;
+        remaining -= step;
+      }
+
+      setSelected(null);
+      search.mutate(
+        {
+          from: current.from.id,
+          to: current.to.id,
+          via: current.via?.id ?? null,
+          date: current.date.replaceAll("-", ""),
+          time: baseTime.replace(":", ""),
+          arrival: current.arrival,
+          options: current.options,
+        },
+        {
+          onSuccess: (result) => {
+            if (direction === "next") {
+              const baseList = extra.length ? extra : (search.data?.connections ?? []);
+              setExtra(appendUnique(baseList, result.connections));
+            } else {
+              setExtra(result.connections);
+            }
+          },
+        },
+      );
+    },
+    [form, search, extra],
+  );
+
+  /** Formular geändert (Maske, Karte, Verlauf): Auswahl verwerfen, Modus prüfen. */
+  const changeForm = useCallback((value: SearchFormValue) => {
+    setForm(value);
+    setSelected(null);
+    if (!value.to || !value.from) setShowResult(value.to === null && Boolean(value.from));
+  }, []);
+
+  /** Kartenklick: Suche zuklappen, beide Sheets klein. */
+  const collapseAll = useCallback(() => {
+    setSearchCompact(true);
+    setListSnap("peek");
+    setDetailSnap("peek");
+  }, []);
+
+  /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
+  const expandSearch = useCallback(() => {
+    setSearchCompact(false);
+    setListSnap("peek");
+    setDetailSnap("peek");
+  }, []);
+
+  /** Tipp auf ein kleines Sheet: auf halbe Höhe, Suche zu. */
+  const raiseList = useCallback(() => {
+    if (listSnap !== "peek") return;
+    setSearchCompact(true);
+    setListSnap("half");
+  }, [listSnap]);
+
+  const raiseDetail = useCallback(() => {
+    if (detailSnap !== "peek") return;
+    setSearchCompact(true);
+    setDetailSnap("half");
+  }, [detailSnap]);
+
+  /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
+  const onSnapChange = useCallback((snap: SheetSnap) => {
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
+  }, []);
+
+  /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste halb. */
+  const onTriggered = useCallback(() => {
+    blurActive();
+    setSearchCompact(true);
+    setShowResult(true);
+    setListSnap("half");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+  }, []);
+
+  /** Haltestelle aus dem Karten-Popup übernehmen. */
+  const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
+    const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
+    const now = new Date();
+    setForm((current) => ({
+      from: kind === "start" ? picked : (current?.from ?? null),
+      to: kind === "target" ? picked : (current?.to ?? null),
+      via: current?.via ?? null,
+      date: current?.date ?? now.toISOString().slice(0, 10),
+      time: current?.time ?? now.toTimeString().slice(0, 5),
+      arrival: current?.arrival ?? false,
+      options: current?.options ?? {},
+    }));
+  }, []);
+
+  return {
+    form,
+    selected,
+    setSelected,
+    showResult,
+    setShowResult,
+    searchCompact,
+    listSnap,
+    detailSnap,
+    sheetInset,
+    connections,
+    search,
+    nearbyDepartures,
+    departuresMode,
+    isStopPick,
+    runSearch,
+    goPage,
+    changeForm,
+    collapseAll,
+    expandSearch,
+    raiseList,
+    raiseDetail,
+    onSnapChange,
+    onTriggered,
+    setStop,
+  };
+}
