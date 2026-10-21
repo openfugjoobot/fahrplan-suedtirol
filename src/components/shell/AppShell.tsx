@@ -108,7 +108,9 @@ export function AppShell({ tab, onTabChange, map, children }: AppShellProps) {
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>
-        <div className="pointer-events-none absolute inset-0 z-10">{children}</div>
+        {/* Der Inhalt liegt über der Karte; `pointer-events-auto` hier statt bei
+            jedem Konsumenten — sonst fängt Leaflet die Klicks ab (Meldungen). */}
+        <div className="pointer-events-none absolute inset-0 z-10 [&>*]:pointer-events-auto">{children}</div>
       </main>
 
       {menuOpen && (

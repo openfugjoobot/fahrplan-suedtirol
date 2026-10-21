@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Priority } from "@/domain/message";
+import type { Priority, TrafficMessage } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { DragSheet } from "@/components/ui/DragSheet";
+import { cn } from "@/lib/cn";
 
 /** Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel. */
 const TOPIC_ICONS: Array<{ id: IconName; pattern: RegExp }> = [
@@ -29,21 +31,86 @@ const PRIORITY_LABEL: Record<Priority, string> = {
   veryLow: "sehr niedrig",
 };
 
+/** Rang für die Sortierung: hohe Priorität zuerst. */
+const PRIORITY_RANK: Record<Priority, number> = {
+  veryHigh: 0,
+  high: 1,
+  normal: 2,
+  low: 3,
+  veryLow: 4,
+};
+
+type PriorityFilter = "all" | "important";
+
+/** ISO-Datum ("2026-08-29") in deutsches Kurzformat. */
+function formatDay(iso?: string): string | null {
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-");
+  if (!year || !month || !day) return null;
+  return `${day}.${month}.${year.slice(2)}`;
+}
+
+/** Gültigkeitszeitraum als Text: "ab 29.08.26", "bis 31.07.27" oder Spanne. */
+function validityLabel(message: TrafficMessage): string | null {
+  const from = formatDay(message.validFrom);
+  const to = formatDay(message.validTo);
+  if (from && to) return `${from} – ${to}`;
+  if (from) return `ab ${from}`;
+  if (to) return `bis ${to}`;
+  return null;
+}
+
+/** Gilt die Meldung heute? (ohne Grenzen: ja) */
+function validToday(message: TrafficMessage, today: string): boolean {
+  if (message.validFrom && message.validTo) return message.validFrom <= today && today <= message.validTo;
+  if (message.validFrom) return message.validFrom <= today;
+  if (message.validTo) return today <= message.validTo;
+  return true;
+}
+
+function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 /**
- * Verkehrsmeldungen als Fläche über der Karte: Filter-Pills oben,
- * jeder Eintrag aufklappbar, Inhalt aus dem EFA-HTML.
+ * Verkehrsmeldungen im selben Sheet wie Suche und Details: Suchfeld
+ * (Liniennummer oder Freitext), Prioritätsfilter, nur heute gültige,
+ * sortiert nach Priorität und Gültigkeitsbeginn.
  */
 export function MessageList() {
   const { data, error } = useMessages();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [onlyImportant, setOnlyImportant] = useState(false);
+  const [query, setQuery] = useState("");
+  const [priority, setPriority] = useState<PriorityFilter>("all");
+  const [onlyToday, setOnlyToday] = useState(false);
+
+  const today = todayIso();
 
   const visible = useMemo(() => {
     if (!data) return [];
-    return onlyImportant
-      ? data.filter((message) => message.priority === "high" || message.priority === "veryHigh")
-      : data;
-  }, [data, onlyImportant]);
+    const needle = query.trim().toLowerCase();
+
+    return data
+      .filter((message) => {
+        if (priority === "important" && !(message.priority === "high" || message.priority === "veryHigh")) {
+          return false;
+        }
+        if (onlyToday && !validToday(message, today)) return false;
+        if (!needle) return true;
+        // Suche über Linien, Betreff und Text — Liniennummern treffen exakt.
+        // HTML-Text einbeziehen: Stichworte wie "Seilbahn" stehen oft nur im Inhalt.
+        const plain = message.html.replace(/<[^>]*>/g, " ");
+        const haystack = `${message.subject} ${message.title} ${message.lines.join(" ")} ${plain}`.toLowerCase();
+        return haystack.includes(needle);
+      })
+      .sort((a, b) => {
+        const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+        if (byPriority !== 0) return byPriority;
+        // Innerhalb derselben Priorität: frühester Gültigkeitsbeginn zuerst.
+        return (a.validFrom ?? "9999").localeCompare(b.validFrom ?? "9999");
+      });
+  }, [data, query, priority, onlyToday, today]);
 
   if (error) {
     return (
@@ -67,114 +134,146 @@ export function MessageList() {
   }
 
   return (
-    <div className="flex h-full flex-col p-2 md:p-4">
-      {/* Gleiches Sheet wie Suche/Details, nur mit eigenem Inhalt. */}
+    <div className="flex h-full flex-col md:p-4">
+      {/*
+        Mobil dasselbe Bottom-Sheet wie Liste und Details: halbe Höhe, Griff,
+        bündig an den Kanten. Desktop bleibt es die Karte in der Mitte.
+      */}
+      <DragSheet snap="half" className="md:static md:h-auto">
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
-      <Sheet className="max-h-full md:w-full">
-        <SheetHeader className="px-4 pt-3 pb-2.5">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">
-              Meldungen
-            </h1>
-            <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
-              {data.length} aktuelle Meldungen der STA
-            </p>
+        <Sheet className="max-h-full md:w-full">
+          <SheetHeader className="px-4 pt-3 pb-2.5">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">
+                Meldungen
+              </h1>
+            </div>
+          </SheetHeader>
+
+          <div className="px-3 pt-2.5">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Linie oder Stichwort…"
+              aria-label="Meldungen durchsuchen"
+              className="h-10 w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--brand)]"
+            />
           </div>
-        </SheetHeader>
 
-        <div className="flex gap-1.5 px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => setOnlyImportant(false)}
-            aria-pressed={!onlyImportant}
-            className={
-              onlyImportant
-                ? "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
-                : "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-            }
-          >
-            Alle ({data.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setOnlyImportant(true)}
-            aria-pressed={onlyImportant}
-            className={
-              onlyImportant
-                ? "h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                : "h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
-            }
-          >
-            Wichtig
-          </button>
-        </div>
+          <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
+            <button
+              type="button"
+              onClick={() => setPriority("all")}
+              aria-pressed={priority === "all"}
+              className={cn(
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                priority === "all"
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
+                  : "border-[var(--line)] text-[var(--ink-muted)]",
+              )}
+            >
+              Alle
+            </button>
+            <button
+              type="button"
+              onClick={() => setPriority("important")}
+              aria-pressed={priority === "important"}
+              className={cn(
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                priority === "important"
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
+                  : "border-[var(--line)] text-[var(--ink-muted)]",
+              )}
+            >
+              Wichtig
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnlyToday((current) => !current)}
+              aria-pressed={onlyToday}
+              className={cn(
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                onlyToday
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
+                  : "border-[var(--line)] text-[var(--ink-muted)]",
+              )}
+            >
+              heute
+            </button>
+          </div>
 
-        <SheetBody className="px-2 pb-3">
-          {visible.length === 0 && (
-            <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>
-          )}
+          <SheetBody className="px-2 pb-3">
+            {visible.length === 0 && (
+              <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>
+            )}
 
-          {visible.map((message) => {
-            const open = openId === message.id;
-            const important = message.priority === "high" || message.priority === "veryHigh";
+            {visible.map((message) => {
+              const open = openId === message.id;
+              const important = message.priority === "high" || message.priority === "veryHigh";
+              const validity = validityLabel(message);
 
-            return (
-              <article key={message.id} className="border-b border-[var(--line)] last:border-b-0">
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => setOpenId(open ? null : message.id)}
-                  className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
-                >
-                  {topicIcon(message) ? (
-                    <Icon
-                      name={topicIcon(message)!}
-                      size={16}
-                      className="mt-0.5 shrink-0"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 size-2 shrink-0 rounded-full"
-                      style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
+              return (
+                <article key={message.id} className="border-b border-[var(--line)] last:border-b-0">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : message.id)}
+                    className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
+                  >
+                    {topicIcon(message) ? (
+                      <Icon name={topicIcon(message)!} size={16} className="mt-0.5 shrink-0" />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 size-2 shrink-0 rounded-full"
+                        style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
+                      />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
+                        {important && (
+                          <span className="rounded-[var(--radius-badge)] bg-[var(--delay-soft)] px-1.5 py-0.5 font-bold text-[var(--delay)]">
+                            {PRIORITY_LABEL[message.priority]}
+                          </span>
+                        )}
+                        {/* Gültigkeit sofort sichtbar, nicht erst beim Aufklappen. */}
+                        {validity && (
+                          <span className="inline-flex items-center gap-1 text-[11px]">
+                            <Icon name="calendar" size={11} />
+                            {validity}
+                          </span>
+                        )}
+                        {message.lines.slice(0, 4).map((line) => (
+                          <span
+                            key={line}
+                            className="rounded-[var(--radius-badge)] bg-[var(--canvas)] px-1.5 py-0.5 font-semibold text-[var(--ink)]"
+                          >
+                            {line}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="mt-0.5 text-[var(--ink-muted)]">
+                      <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
+                    </span>
+                  </button>
+
+                  {open && (
+                    <div
+                      className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
+                      // provider-authored HTML from EFA (same source the original renders)
+                      dangerouslySetInnerHTML={{ __html: message.html }}
                     />
                   )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
-                      {important && (
-                        <span className="rounded-[var(--radius-badge)] bg-[var(--delay-soft)] px-1.5 py-0.5 font-bold text-[var(--delay)]">
-                          {PRIORITY_LABEL[message.priority]}
-                        </span>
-                      )}
-                      {message.lines.slice(0, 4).map((line) => (
-                        <span
-                          key={line}
-                          className="rounded-[var(--radius-badge)] bg-[var(--canvas)] px-1.5 py-0.5 font-semibold text-[var(--ink)]"
-                        >
-                          {line}
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                  <span aria-hidden="true" className="mt-0.5 text-[var(--ink-muted)]">
-                    <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
-                  </span>
-                </button>
-
-                {open && (
-                  <div
-                    className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
-                    // provider-authored HTML from EFA (same source the original renders)
-                    dangerouslySetInnerHTML={{ __html: message.html }}
-                  />
-                )}
-              </article>
-            );
-          })}
-        </SheetBody>
-      </Sheet>
+                </article>
+              );
+            })}
+          </SheetBody>
+        </Sheet>
       </div>
+      </DragSheet>
     </div>
   );
 }

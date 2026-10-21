@@ -102,7 +102,7 @@ export function TimetableApp() {
         <MessageList />
       ) : (
         <div
-          className="pointer-events-none relative h-full [&>*]:pointer-events-auto"
+          className="relative h-full"
           data-search-open={isMobile && !searchCompact ? "true" : "false"}
         >
 
