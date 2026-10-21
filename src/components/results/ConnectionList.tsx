@@ -27,6 +27,8 @@ interface ConnectionListProps {
   onRetry?: () => void;
   /** Nur Start gewählt: Abfahrten der Haltestellen im Umkreis statt Verbindungen. */
   departures?: Departure[] | null;
+  /** Die Abfahrten gehören zu genau einer gewählten Haltestelle. */
+  departuresSingleStop?: boolean;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -45,6 +47,7 @@ export function ConnectionList({
   error = null,
   onRetry,
   departures = null,
+  departuresSingleStop = false,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -57,7 +60,9 @@ export function ConnectionList({
               <span className="block truncate text-[var(--ink-muted)]">→ {destination ?? "–"}</span>
             )}
             {departuresMode && (
-              <span className="block truncate text-[var(--ink-muted)]">Abfahrten in der Nähe</span>
+              <span className="block truncate text-[var(--ink-muted)]">
+                {departuresSingleStop ? "Abfahrten" : "Abfahrten in der Nähe"}
+              </span>
             )}
           </p>
         </div>
@@ -86,7 +91,7 @@ export function ConnectionList({
 
       <SheetBody className={departuresMode ? "" : "p-1.5"}>
         {departuresMode ? (
-          <NearbyDepartures departures={departures ?? []} />
+          <NearbyDepartures departures={departures ?? []} singleStop={departuresSingleStop} />
         ) : null}
         {!departuresMode && isLoading && <StatePanel kind="loading" title="Verbindungen werden gesucht" description="Das dauert einen Moment." />}
 

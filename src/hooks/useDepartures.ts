@@ -7,14 +7,19 @@ import type { DeparturesResult } from "@/domain/departure";
  * Abfahrten einer Haltestelle oder — mit `coord` — aller Haltestellen im
  * Umkreis (für die zusammengelegte Ansicht „nur Start gewählt").
  */
-export function useDepartures(stopId: string | null, coord?: string | null, radius = 500) {
+export function useDepartures(
+  stopId: string | null,
+  coord?: string | null,
+  radius = 500,
+  limit = 25,
+) {
   const key = coord ?? stopId;
   return useQuery({
     queryKey: ["departures", key, coord ? radius : null],
     enabled: Boolean(key),
     refetchInterval: 30_000,
     queryFn: async (): Promise<DeparturesResult> => {
-      const params = new URLSearchParams({ stop: stopId ?? coord ?? "", limit: "60" });
+      const params = new URLSearchParams({ stop: stopId ?? coord ?? "", limit: String(limit) });
       if (coord) {
         params.set("coord", coord);
         params.set("radius", String(radius));

@@ -59,9 +59,17 @@ export function TimetableApp() {
   // showResult in die Messung einbeziehen: das Zeit-Panel der Maske öffnet
   // sich erst mit der Suche, deshalb ist die Karte vorher kleiner.
   const search = useConnectionSearch();
-  // Nur Start gewählt: Abfahrten der Haltestellen rund um den Startpunkt.
-  const startCoord = form?.from?.coords ?? null;
-  const nearby = useDepartures(form?.from?.id ?? null, startCoord, 500);
+  // Nur Start gewählt: Abfahrten. Bei gesuchter Haltestelle genau diese,
+  // bei Adresse/Straße/POI die Haltestellen im Umkreis der Koordinate.
+  const start = form?.from ?? null;
+  const isStopPick = Boolean(start) && (!start?.kind || start.kind === "stop");
+  const nearby = useDepartures(
+    isStopPick ? start?.id ?? null : null,
+    isStopPick ? null : start?.coords ?? null,
+    500,
+    // Eine gewählte Haltestelle: mehr Abfahrten (bis 50 laut API).
+    isStopPick ? 50 : 60,
+  );
   const nearbyDepartures = useMemo(
     () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
     [nearby.data],
@@ -290,6 +298,7 @@ export function TimetableApp() {
                       destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}
                       departures={departuresMode ? nearbyDepartures : null}
+                      departuresSingleStop={isStopPick}
                       selectedIndex={selected?.index ?? null}
                       onSelect={(connection, index) => {
                         setSelected({ connection, index });

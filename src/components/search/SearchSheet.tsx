@@ -88,10 +88,17 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
     onChange(value);
   }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ready = Boolean(from && to);
+  // Nur Start gesetzt: die Liste zeigt Abfahrten, also auch so beschriften.
+  const departuresOnly = Boolean(from) && !to;
+  const ready = Boolean(from && to) || departuresOnly;
 
   const submit = useCallback(() => {
-    if (!from || !to) return;
+    if (!from) return;
+    // Nur Start: Abfahrten anzeigen, nichts in den Verlauf schreiben.
+    if (!to) {
+      onSubmit({ ...value, from, to: null });
+      return;
+    }
     setHistory(storage.pushHistory(from, to));
     onSubmit({ ...value, from, to });
   }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -283,7 +290,7 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
               compact ? "h-10 text-[14px]" : "h-12",
             )}
           >
-            Verbindungen suchen
+            {departuresOnly ? "Abfahrten anzeigen" : "Verbindungen suchen"}
           </button>
 
           {!compact && history.length > 0 && (

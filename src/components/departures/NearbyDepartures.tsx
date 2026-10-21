@@ -64,8 +64,18 @@ function DepartureRow({ departure }: { departure: Departure }) {
  * Abfahrten im gemeinsamen Sheet: Haltestellen im Umkreis des Startpunkts,
  * jeweils die nächsten drei Abfahrten.
  */
-export function NearbyDepartures({ departures }: { departures: Departure[] }) {
-  const groups = useMemo(() => groupNearby(departures), [departures]);
+export function NearbyDepartures({
+  departures,
+  singleStop = false,
+}: {
+  departures: Departure[];
+  /** Alle Abfahrten gehören zu einer Haltestelle: keine Gruppenköpfe. */
+  singleStop?: boolean;
+}) {
+  const groups = useMemo(() => {
+    const grouped = groupNearby(departures, singleStop ? Number.POSITIVE_INFINITY : PER_STOP);
+    return grouped;
+  }, [departures, singleStop]);
 
   if (groups.length === 0) {
     return (
@@ -77,9 +87,11 @@ export function NearbyDepartures({ departures }: { departures: Departure[] }) {
     <div className="divide-y divide-[var(--line)]">
       {groups.map((group) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
-          <p className="bg-[var(--canvas)] px-4 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
-            {group.stopName}
-          </p>
+          {!singleStop && (
+            <p className="bg-[var(--canvas)] px-4 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+              {group.stopName}
+            </p>
+          )}
           <ul>
             {group.departures.map((departure, index) => (
               <DepartureRow key={`${departure.line}-${departure.planned}-${index}`} departure={departure} />
