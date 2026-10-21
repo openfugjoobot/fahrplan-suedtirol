@@ -2,7 +2,7 @@
 
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
-import { SketchMap } from "@/components/ui/SketchMap";
+import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
@@ -107,13 +107,9 @@ export function ConnectionList({
             isFetching={departuresFetching}
           />
         ) : null}
-        {/* Ladezustand: Skizzenkarte statt Liste — dieselbe Form wie das
-            Ergebnis, damit der Wechsel kein Bruch ist. */}
-        {!departuresMode && isLoading && (
-          <div className="flex min-h-0 flex-1 flex-col justify-start p-2">
-            <SketchMap label={loadingLabel} />
-          </div>
-        )}
+        {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim
+            Eintreffen der Ergebnisse nichts springt. */}
+        {!departuresMode && isLoading && <ListLoading label={loadingLabel} rows={5} />}
 
         {/* Nachladen (Blättern, Aktualisieren): die alte Liste bleibt stehen,
             darüber nur ein schmaler Streifen — nichts springt. */}

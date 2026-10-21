@@ -5,7 +5,7 @@ import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { shortLine } from "./departureView";
-import { SketchMap } from "@/components/ui/SketchMap";
+import { ListLoading } from "@/components/ui/ListLoading";
 
 /**
  * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
@@ -149,11 +149,7 @@ export function NearbyDepartures({
   // Erste Antwort steht noch aus: Skizzenkarte, nicht „keine Abfahrten“.
   // Nur ohne Daten — beim 30-s-Refetch bleibt die Liste stehen.
   if (groups.length === 0 && !updatedAt) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col justify-start p-2">
-        <SketchMap label="Abfahrten werden geladen" />
-      </div>
-    );
+    return <ListLoading label="Abfahrten werden geladen" variant="departure" rows={7} />;
   }
 
   if (groups.length === 0) {

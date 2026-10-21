@@ -304,61 +304,27 @@ select:focus-visible {
    Abfahrtsmonitor: „jetzt“ pulsiert, Zeilentakt läuft weiter.
    ------------------------------------------------------------------------- */
 /*
-  Skizzenkarte (Ladezustand im Sheet).
-  Die Route zeichnet sich, die Haltestellen kommen versetzt, ein Licht
-  wandert über die Fläche. Reines SVG/CSS — keine Bilder, keine Kacheln.
+  Ladebalken in der Liste: atmen versetzt, damit die Fläche lebt.
+  `--i` steuert den Versatz.
 */
-.sketch-route {
-  stroke-dasharray: 400;
-  stroke-dashoffset: 400;
-  animation: sketch-draw 1.9s var(--ease-in-out) infinite;
+.fp-bar {
+  animation: fp-bar-breathe 1.4s var(--ease-in-out) infinite;
+  animation-delay: calc(min(var(--i, 0), 6) * 90ms);
 }
 
-@keyframes sketch-draw {
-  0% {
-    stroke-dashoffset: 400;
-    opacity: 0.35;
-  }
-  55% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  85% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.2;
-  }
-}
-
-.sketch-stop {
-  animation: sketch-stop-in 2.2s var(--ease-out) infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes sketch-stop-in {
+@keyframes fp-bar-breathe {
   0%,
-  8% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  22% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-  32%,
-  74% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  90%,
   100% {
-    opacity: 0;
-    transform: scale(1);
+    opacity: 0.55;
   }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Statusspruch wechselt: kurz einblenden statt hart umspringen. */
+.fp-status-swap {
+  animation: fp-fade-up 260ms var(--ease-out) both;
 }
 
 .sketch-shimmer {
@@ -450,19 +416,15 @@ select:focus-visible {
   .fp-now-dot::after,
   .fp-skeleton,
   .fp-busy-sweep,
-  .sketch-shimmer,
-  .sketch-route,
-  .sketch-stop {
+  .sketch-shimmer {
     animation: none !important;
   }
-  /* Ohne Bewegung: Route fertig gezeichnet, Punkte sichtbar. */
-  .sketch-route {
-    stroke-dashoffset: 0 !important;
-    opacity: 1 !important;
+  .fp-bar {
+    animation: none !important;
+    opacity: 0.8 !important;
   }
-  .sketch-stop {
-    opacity: 1 !important;
-    transform: none !important;
+  .fp-status-swap {
+    animation: none !important;
   }
 }
 
