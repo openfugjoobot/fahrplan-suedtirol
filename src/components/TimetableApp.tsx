@@ -263,7 +263,9 @@ export function TimetableApp() {
                     selected && isMobile && "hidden",
                   )}
                 >
-                  <div className="flex w-full flex-col gap-3">
+                  {/* Wrapper füllt das Sheet: ohne min-h-0/h-full wächst der Inhalt
+                      über den Rahmen und der innere Scroller bekommt keine Grenze. */}
+                  <div className="flex h-full min-h-0 w-full flex-col gap-3">
                     <ConnectionList
                       fullWidth
                       origin={search.data.origin}

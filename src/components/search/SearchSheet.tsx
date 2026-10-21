@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
-import { Chip, ChipRow } from "./ChipRow";
+import { Chip } from "./ChipRow";
 import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
@@ -99,6 +99,21 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
   const swap = () => {
     setFrom(to);
     setTo(from);
+  };
+
+  /** Verlaufseintrag übernehmen und sofort suchen (gleiche Regel wie „suchen"). */
+  const pickHistory = (entry: { from: Stop; to: Stop }) => {
+    setFrom(entry.from);
+    setTo(entry.to);
+    onSubmit({
+      from: entry.from,
+      to: entry.to,
+      via: null,
+      date,
+      time,
+      arrival,
+      options: { ...options, modes },
+    });
   };
 
   const toggleMode = (id: "train" | "bus" | "cable") => {
@@ -272,40 +287,63 @@ export function SearchSheet({ initial, onChange, onSubmit, compact = false, onEx
           </button>
 
           {!compact && history.length > 0 && (
+            /*
+              Zuletzt gesucht wie die Favoriten: zugeklappt eine horizontal
+              scrollbare Kette mit vollem Text, der „…"-Button ist das letzte
+              Glied; ein Klick klappt alle umbrechend auf.
+            */
             <div className="mt-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
-              <ChipRow
-                limit={4}
-                expanded={showAllHistory}
-                onExpand={() => setShowAllHistory(true)}
-                expandLabel={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
-                items={history.map((entry) => {
-                  // Wie bei den Favoriten: Name mit Ort, so wie ihn das EFA liefert.
-                  const caption = `${entry.from.name} → ${entry.to.name}`;
-                  return (
-                    <Chip
-                      key={`${entry.from.id}-${entry.to.id}`}
-                      label={caption}
-                      title={caption}
-                      onPick={() => {
-                        setFrom(entry.from);
-                        setTo(entry.to);
-                        onSubmit({
-                          from: entry.from,
-                          to: entry.to,
-                          via: null,
-                          date,
-                          time,
-                          arrival,
-                          options: { ...options, modes },
-                        });
-                      }}
-                      removeLabel={`${caption} entfernen`}
-                      onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
-                    />
-                  );
-                })}
-              />
+              {showAllHistory ? (
+                <div className="flex flex-wrap items-start gap-1.5">
+                  {history.map((entry) => {
+                    const caption = `${entry.from.name} → ${entry.to.name}`;
+                    return (
+                      <div key={`${entry.from.id}-${entry.to.id}`} className="min-w-0 max-w-full">
+                        <Chip
+                          label={caption}
+                          title={caption}
+                          onPick={() => pickHistory(entry)}
+                          removeLabel={`${caption} entfernen`}
+                          onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {history.map((entry) => {
+                      const caption = `${entry.from.name} → ${entry.to.name}`;
+                      return (
+                        <li key={`${entry.from.id}-${entry.to.id}`} className="shrink-0">
+                          <Chip
+                            label={caption}
+                            title={caption}
+                            onPick={() => pickHistory(entry)}
+                            removeLabel={`${caption} entfernen`}
+                            onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                          />
+                        </li>
+                      );
+                    })}
+                    {history.length > 3 && (
+                      <li className="shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
+                          aria-expanded={false}
+                          onClick={() => setShowAllHistory(true)}
+                          className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                        >
+                          …
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </form>
