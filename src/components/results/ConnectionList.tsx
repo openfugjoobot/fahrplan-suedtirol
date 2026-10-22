@@ -173,6 +173,8 @@ export function ConnectionList({
               style={{ "--i": index } as React.CSSProperties}
               data-animate-row=""
             >
+              {/* `data-sheet-row`: eigene Aktion. Ein Tipp hier wählt die
+                  Verbindung — er soll nicht zusätzlich das Sheet aufziehen. */}
               <div data-sheet-row>
                 <ConnectionRow
                   connection={connection}

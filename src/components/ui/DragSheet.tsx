@@ -160,11 +160,14 @@ export function DragSheet({
           nichts. Der Kopf (Titel, X, Aktualisieren) bleibt ausgenommen, dort
           liegt nichts zum Öffnen. Markierte Zeilen ziehen weiterhin zuerst.
         */
+        /*
+          Zeilen mit eigener Aktion (`data-sheet-row`) ziehen nicht auf. Sonst
+          öffnet der Tipp das Sheet und die Zeilenaktion setzt es im selben
+          Moment auf peek zurück — man sieht ein kurzes Aufblitzen.
+        */
+        if (target.closest("[data-sheet-row]")) return;
         const inBody = !target.closest("[data-sheet-head]");
         if (!target.closest("[data-sheet-lift]") && !inBody) return;
-        // Aufziehen (peek -> half) ist eine eigene Geste. Der folgende Klick
-        // wird NICHT geschluckt: der Tipp auf eine Zeile soll sie sofort
-        // auswählen (Details öffnen) — man will nicht zweimal tippen.
         onInteract?.();
       }}
       onWheelCapture={() => onInteract?.()}

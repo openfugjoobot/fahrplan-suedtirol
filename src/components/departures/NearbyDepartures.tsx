@@ -119,6 +119,10 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
   return (
     <li
       data-animate-row="departure"
+      /*
+        Abfahrtszeile ist selbst eine Aktion (nichts zu öffnen): sie darf das
+        Sheet nicht aufziehen, sonst blitzt es beim Scrollen/Tippen auf.
+      */
       data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
       className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-2"
