@@ -26,6 +26,8 @@ export function shareUrl({ base, from, to, date, time, arrival, options }: Share
   if (date) url.searchParams.set("date", date);
   if (time) url.searchParams.set("time", time);
   if (arrival) url.searchParams.set("arr", "1");
+
+  // Nur Nicht-Standard-Filter in den Link — Defaults werden weggelassen
   if (options) {
     if (options.routeType && options.routeType !== "leasttime") url.searchParams.set("routeType", options.routeType);
     if (options.maxChanges != null) url.searchParams.set("maxChanges", String(options.maxChanges));
@@ -33,7 +35,8 @@ export function shareUrl({ base, from, to, date, time, arrival, options }: Share
     for (const key of ["noStairs", "noEscalators", "noElevators", "lowPlatformOnly", "wheelchair", "bikeTakeAlong", "longDistance"] as const) {
       if (options[key]) url.searchParams.set(key, "1");
     }
-    if (options.modes && options.modes.length > 0) {
+    // modes: nur mitschicken, wenn nicht alle drei aktiv (Default = alle)
+    if (options.modes && options.modes.length > 0 && options.modes.length < 3) {
       url.searchParams.set("modes", options.modes.join(","));
     }
   }
