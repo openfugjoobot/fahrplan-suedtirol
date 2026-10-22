@@ -44,6 +44,7 @@ export function TimetableApp() {
     nearbyDepartures,
     nearbyUpdatedAt,
     nearbyFetching,
+    refetchNearby,
     locating,
     departuresMode,
     isStopPick,
@@ -296,7 +297,19 @@ export function TimetableApp() {
                       onSelect={selectConnection}
                       onOpen={openConnection}
                       onClose={closeResults}
-                      onRefresh={() => form && runSearch(form)}
+                      /*
+                        Im Abfahrtsmodus gibt es keine Verbindungssuche zum
+                        Wiederholen — dort lädt der Knopf die Abfahrten neu.
+                        Vorher lief er in beiden Fällen auf runSearch und tat
+                        bei Abfahrten nichts.
+                      */
+                      onRefresh={() => {
+                        if (departuresMode) {
+                          void refetchNearby();
+                          return;
+                        }
+                        if (form) runSearch(form);
+                      }}
                       onPage={goPage}
                       paging={search.isPending && !search.isIdle}
                       isLoading={search.isPending && connections.length === 0}

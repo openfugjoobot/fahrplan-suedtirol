@@ -95,7 +95,10 @@ export function LineBadge({
     <span className="inline-flex items-center gap-1">
       {icon ? <Icon name={motIcon(kind)} size={15} className="shrink-0" /> : null}
       <span
-        className="inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
+        // `whitespace-nowrap`: Zugbezeichnungen („R 16734") dürfen nicht
+        // umbrechen. Vorher standen Gattung und Nummer untereinander, sobald
+        // die Spalte schmal war.
+        className="inline-flex h-6 min-w-[34px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
         style={{ background: motColor(kind) }}
       >
         {prefix ? <span className="font-semibold opacity-90">{prefix}</span> : null}

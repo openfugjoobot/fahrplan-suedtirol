@@ -88,20 +88,16 @@ export function ListLoading({
               style={{ "--i": index } as React.CSSProperties}
               // Gleiche Spalten wie die echten Abfahrtszeilen, damit beim
               // Eintreffen der Daten nichts seitlich springt.
-              className="grid grid-cols-[64px_68px_1fr_auto] items-center gap-x-3 px-4 py-2.5"
+              // Gleiche Spalten wie die echten Zeilen (Zeit | Linie+Ziel | Steig).
+              className="grid grid-cols-[64px_1fr_auto] items-center gap-x-3 px-4 py-2.5"
             >
               <div className="flex flex-col items-end gap-1.5">
                 <Bar className="h-4 w-12" index={index} />
                 <Bar className="h-2.5 w-8" index={index + 1} />
               </div>
-              <div className="flex items-center">
-                <Bar className="h-6 w-11 rounded-[var(--radius-badge)]" index={index} />
-              </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <Bar className="h-3.5 w-32" index={index + 1} />
-                </div>
-                <Bar className="h-2.5 w-16" index={index + 2} />
+              <div className="flex min-w-0 items-center gap-2">
+                <Bar className="h-6 w-11 shrink-0 rounded-[var(--radius-badge)]" index={index} />
+                <Bar className="h-3.5 w-32" index={index + 1} />
               </div>
             </div>
           ) : (

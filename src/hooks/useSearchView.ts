@@ -84,6 +84,8 @@ export function useSearchView() {
   );
   /** Letzte erfolgreiche Abfahrts-Antwort: Zeitstempel für „vor X s aktualisiert“. */
   const nearbyUpdatedAt = nearby.dataUpdatedAt || null;
+  /** Neu laden der Abfahrten (Aktualisieren-Knopf im Kopf der Liste). */
+  const refetchNearby = nearby.refetch;
   const nearbyDepartures = useMemo(
     () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
     [nearby.data],
@@ -435,6 +437,7 @@ export function useSearchView() {
     nearbyDepartures,
     nearbyUpdatedAt,
     nearbyFetching: nearby.isFetching,
+    refetchNearby,
     locating,
     departuresMode,
     isStopPick,

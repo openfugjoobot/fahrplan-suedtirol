@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { timeDisplay } from "@/lib/timeLabel";
-import { Icon } from "@/components/ui/Icon";
 import { shortLine } from "./departureView";
 import { ListLoading } from "@/components/ui/ListLoading";
 
@@ -12,8 +11,6 @@ import { ListLoading } from "@/components/ui/ListLoading";
  * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
  * und man sieht, dass die Liste lebt und nicht eingefroren ist.
  */
-const REFETCH_SECONDS = 30;
-
 function Freshness({ updatedAt, isFetching }: { updatedAt: number | null; isFetching: boolean }) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -69,10 +66,6 @@ export function groupNearby(departures: Departure[], perStop = Number.POSITIVE_I
     groups.set(key, list);
   }
   return [...groups.entries()].map(([stopName, items]) => ({ stopName, departures: items }));
-}
-
-function clock(departure: Departure): string {
-  return departure.realtime ?? departure.planned ?? "–";
 }
 
 /**
@@ -133,12 +126,13 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
       data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
       /*
-        Feste Spalten statt `auto_1fr_auto`: Zeit, Linie, Ziel und Steig
-        beginnen dadurch in jeder Zeile an derselben Kante. Vorher richtete
-        sich der Zieltext nach der Breite des Linien-Badges („6" vs. „111"),
-        was die Liste unruhig wirken ließ.
+        Feste Spalten: Zeit, dann EINE Spalte für Verkehrsmittel + Badge + Ziel,
+        dann Steig. Vorher stand das Badge in einer eigenen 68-px-Spalte — bei
+        Zügen („R 16734") wurde es dadurch umgebrochen und sah kaputt aus.
+        In einer Zeile wächst die Badge-Spalte mit ihrem Inhalt, das Ziel
+        beginnt trotzdem überall an derselben Kante.
       */
-      className="grid grid-cols-[64px_68px_1fr_auto] items-center gap-x-3 px-4 py-2"
+      className="grid grid-cols-[64px_1fr_auto] items-center gap-x-3 px-4 py-2"
     >
       <div className="text-right">
         {/*
@@ -157,13 +151,15 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
           <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
         ) : null}
       </div>
-      {/* Linie: eigene, feste Spalte — Badge linksbündig, damit alle Ziele
-          an derselben Kante beginnen. */}
-      <div className="flex items-center">
+      {/*
+        Verkehrsmittel, Badge und Ziel in EINER Zeile: das Badge bekommt genau
+        so viel Platz wie nötig (`shrink-0`), das Ziel nimmt den Rest und wird
+        bei Bedarf gekürzt. So bleibt lange Zugbezeichnungen wie „R 16734"
+        intakt, und alle Ziele beginnen an derselben Kante.
+      */}
+      <div className="flex min-w-0 items-center gap-2">
         <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
-      </div>
-      <div className="min-w-0">
-        <span className="block truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
+        <span className="min-w-0 truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
       </div>
       {platform ? (
         /*
@@ -256,9 +252,10 @@ export function NearbyDepartures({
 
   return (
     <div className="divide-y divide-[var(--line)]">
-      <p className="flex items-center justify-between px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
+      {/* Nur die Aktualität — rechts, damit sie an derselben Kante wie die
+          Steig-Angaben der Zeilen sitzt. */}
+      <p className="flex items-center justify-end px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
         <Freshness updatedAt={updatedAt} isFetching={isFetching} />
-        <span>Aktualisierung alle {REFETCH_SECONDS} s</span>
       </p>
       {groups.map((group) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
