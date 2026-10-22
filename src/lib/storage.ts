@@ -1,4 +1,5 @@
 import type { Stop } from "@/domain/stop";
+import { withStoredName } from "./stopLabel";
 
 /** Keys are unchanged from the prototype so existing favourites survive. */
 const FAVORITES_KEY = "sta-mbk:favorites";
@@ -33,9 +34,11 @@ export const storage = {
   favorites: (): Stop[] => read<Stop[]>(FAVORITES_KEY, []),
   toggleFavorite(stop: Stop): Stop[] {
     const list = read<Stop[]>(FAVORITES_KEY, []);
+    // Gespeichert wird der vollständige Name mit Ort („Bozen, Busbahnhof“).
+    const stored = withStoredName(stop);
     const next = list.some((s) => s.id === stop.id)
       ? list.filter((s) => s.id !== stop.id)
-      : [stop, ...list].slice(0, 12);
+      : [stored, ...list].slice(0, 12);
     write(FAVORITES_KEY, next);
     return next;
   },
@@ -51,7 +54,8 @@ export const storage = {
     const list = read<RecentSearch[]>(HISTORY_KEY, []).filter(
       (h) => !(h.from.id === from.id && h.to.id === to.id),
     );
-    const next = [{ from, to, at: Date.now() }, ...list].slice(0, 6);
+    // Auch der Verlauf speichert vollständige Namen, damit die Chips eindeutig sind.
+    const next = [{ from: withStoredName(from), to: withStoredName(to), at: Date.now() }, ...list].slice(0, 6);
     write(HISTORY_KEY, next);
     return next;
   },

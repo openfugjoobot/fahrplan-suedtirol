@@ -3,7 +3,14 @@ export type StopKind = "stop" | "address" | "street" | "poi";
 
 export interface Stop {
   id: string;
+  /** Anzeigename ohne Ortspräfix (der Ort steht in `place`). */
   name: string;
+  /**
+   * Vollständiger Name wie von EFA geliefert („Bozen, Busbahnhof“). Wird
+   * gespeichert (Favoriten, Verlauf) und geteilt — dort muss eindeutig sein,
+   * welcher Busbahnhof gemeint ist.
+   */
+  fullName?: string;
   place?: string;
   coords?: string;
   /** EFA MOT list, e.g. "0,5,6" */

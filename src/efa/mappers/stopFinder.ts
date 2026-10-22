@@ -62,7 +62,14 @@ export function mapStops(payload: unknown): Stop[] {
       const id = kind === "stop" ? str(ref.id || stateless).trim() : stateless || str(ref.id).trim();
       return {
         id,
+        /*
+          `name` ist der Anzeigename (ohne Ortspräfix, der Ort steht in
+          `place`). `fullName` behält den vollständigen EFA-Namen für alles,
+          was gespeichert oder geteilt wird: ein Favorit „Busbahnhof“ allein
+          wäre nicht zuzuordnen — es gibt vier davon.
+        */
         name: label,
+        fullName: name,
         place: placeName || undefined,
         coords: coords || undefined,
         modes: modes || undefined,
