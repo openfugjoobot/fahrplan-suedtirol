@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
+import { ShareButton } from "./ShareButton";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
@@ -218,22 +219,33 @@ export function ConnectionRow({
     </button>
 
     {/*
-      Die gewählte Zeile zeigt rechts einen 44 px breiten Weiter-Pfeil. Rein
-      visuell (Zeile führt schon in die Details) — er markiert die Auswahl und
-      zeigt die Richtung an. Als Button gehalten, damit die Fläche für
-      Screenreader und Tests benannt bleibt.
+      Die gewählte Zeile: ganz rechts ein Share-Button für diese Verbindung,
+      daneben der Weiter-Pfeil (Details).
     */}
     {selected && (
-      <button
-        type="button"
-        data-testid="connection-share"
-        onClick={() => onSelect(index)}
-        aria-label="Details öffnen"
-        title="Details"
-        className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
-      >
-        <Icon name="chevron-right" size={18} />
-      </button>
+      <>
+        <ShareButton
+          connection={connection}
+          context={{
+            from: { id: "", name: "–", place: "", coords: "", kind: "stop" },
+            to: { id: "", name: "–", place: "", coords: "", kind: "stop" },
+            date: "",
+            time: "",
+            arrival: false
+          }}
+          label="Verbindung teilen"
+        />
+        <button
+          type="button"
+          data-testid="connection-share"
+          onClick={() => onSelect(index)}
+          aria-label="Details öffnen"
+          title="Details"
+          className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
+        >
+          <Icon name="chevron-right" size={18} />
+        </button>
+      </>
     )}
 
     </div>

@@ -196,6 +196,27 @@ export function MapView({
         list.appendChild(row);
       }
       target.appendChild(list);
+
+      // Share-Button für diese Haltestelle
+      const shareRow = document.createElement("div");
+      shareRow.className = "stop-popup__share-row";
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "stop-popup__share-btn";
+      shareBtn.textContent = "Teilen";
+      shareBtn.onclick = async () => {
+        const text = "Nächste Abfahrten ab " + stop.name;
+        const url = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({ text, url });
+          } else {
+            await navigator.clipboard.writeText(text + "\n" + url);
+          }
+        } catch {}
+      };
+      shareRow.appendChild(shareBtn);
+      target.appendChild(shareRow);
     } catch {
       const loading = target.querySelector(".stop-popup__deps-loading");
       loading?.remove();

@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
 import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
-import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
+import { ShareButton, type ShareContext, shareLegText } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 
@@ -186,6 +186,11 @@ function RideSegment({
 
         <div data-testid="leg-card" className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
+            <ShareButton
+              leg={leg}
+              label="Etappe teilen"
+            />
+            <span className="sr-only">Etappe teilen</span>
             {walking ? (
               // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
               // „Fußweg" bleibt als Text dahinter, damit die Etappe lesbar ist.
