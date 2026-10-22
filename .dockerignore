@@ -5,3 +5,13 @@ playwright-report
 data
 *.log
 .git
+
+# Nicht in den Build-Kontext: kostet bei jedem Deploy Layer-Größe, wird im
+# Image nicht gebraucht. Ohne diese Zeilen wuchs der Build-Cache pro Deploy
+# um hunderte MB (docs/, e2e-Tests, Reports, TypeScript-Zwischenstand).
+docs
+e2e
+.github
+*.tsbuildinfo
+README.md
+CONTRIBUTING.md
