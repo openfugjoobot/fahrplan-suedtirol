@@ -251,6 +251,20 @@ export function useSearchView() {
     setDetailSnap("peek");
   }, []);
 
+  /**
+   * X in Liste/Abfahrten: nur das Sheet schließen. Das Formular bleibt
+   * stehen, damit man denselben Suchbegriff sofort wieder öffnen kann —
+   * vorher leerte `clearSearch` alles, und man musste neu tippen.
+   */
+  const closeResults = useCallback(() => {
+    setSelected(null);
+    setActive(null);
+    setShowResult(false);
+    setListSnap("peek");
+    setDetailSnap("peek");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+  }, []);
+
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
   const expandSearch = useCallback(() => {
     setSearchCompact(false);
@@ -417,6 +431,7 @@ export function useSearchView() {
     goPage,
     changeForm,
     collapseAll,
+    closeResults,
     clearSearch,
     expandSearch,
     raiseList,

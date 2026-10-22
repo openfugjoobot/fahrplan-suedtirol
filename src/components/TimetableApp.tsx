@@ -51,6 +51,7 @@ export function TimetableApp() {
     goPage,
     changeForm,
     collapseAll,
+    closeResults,
     clearSearch,
     expandSearch,
     raiseList,
@@ -294,7 +295,7 @@ export function TimetableApp() {
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
                       onOpen={openConnection}
-                      onClose={clearSearch}
+                      onClose={closeResults}
                       onRefresh={() => form && runSearch(form)}
                       onPage={goPage}
                       paging={search.isPending && !search.isIdle}
