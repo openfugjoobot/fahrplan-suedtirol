@@ -53,7 +53,6 @@ describe("buildTimeline", () => {
     expect(steps.map((step) => step.kind)).toEqual([
       "stop",
       "ride",
-      "stop",
       "transfer",
       "stop",
       "ride",

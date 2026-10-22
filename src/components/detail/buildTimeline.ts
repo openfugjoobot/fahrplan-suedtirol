@@ -33,8 +33,7 @@ function waitBetween(arrival: StopPoint | null, departure: StopPoint | null): nu
 /** Zwei Halte gelten als derselbe Ort, wenn Name und Zeit übereinstimmen. */
 function samePlace(a: StopPoint | null, b: StopPoint | null): boolean {
   if (!a || !b) return false;
-  const time = (p: StopPoint) => p.realtime ?? p.planned ?? "";
-  return a.name.trim() === b.name.trim() && time(a) === time(b);
+  return a.name.trim() === b.name.trim();
 }
 
 /**

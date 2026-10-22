@@ -18,6 +18,9 @@ import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
 import { motKindForLeg } from "@/components/ui/mot";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
+import { nextDepartures } from "./nextDepartures";
+import type { Departure } from "@/domain/departure";
+import { localNow } from "@/lib/zone";
 import { cn } from "@/lib/cn";
 
 
@@ -124,6 +127,111 @@ export function MapView({
   /** Kennung des zuletzt gezeichneten Haltestellensatzes. */
   const drawnKeysRef = useRef<string>("");
 
+  /**
+   * Gemeinsamer Header: Name + Ort.
+   */
+  const stopHeaderNode = (stop: MapStop): HTMLElement => {
+    const wrap = document.createElement("div");
+    wrap.className = "stop-popup__header";
+
+    const title = document.createElement("p");
+    title.className = "stop-popup__title";
+    title.textContent = stop.name;
+    wrap.appendChild(title);
+
+    if (stop.place) {
+      const place = document.createElement("p");
+      place.className = "stop-popup__place";
+      place.textContent = stop.place;
+      wrap.appendChild(place);
+    }
+    return wrap;
+  };
+
+  /**
+   * Lädt Abfahrten und patcht sie in ein offenes Popup (HTMLElement).
+   * Wird vom "popupopen"-Event des Markers aufgerufen.
+   */
+  const loadDeparturesIntoPopup = async (stop: MapStop, target: HTMLElement) => {
+    try {
+      const now = localNow();
+      const query = new URLSearchParams({
+        stop: stop.id,
+        limit: "6",
+        date: now.date.replaceAll("-", ""),
+        time: now.time.replace(":", ""),
+      });
+      const response = await fetch(`/api/departures?${query}`);
+      if (!response.ok) return;
+      const body = (await response.json()) as { departures?: Departure[] };
+      const nowTime = localNow().time;
+      const next = nextDepartures(body.departures ?? [], nowTime, 3);
+      if (next.length === 0) {
+        const loading = target.querySelector(".stop-popup__deps-loading");
+        loading?.remove();
+        return;
+      }
+      const loading = target.querySelector(".stop-popup__deps-loading");
+      loading?.remove();
+
+      const list = document.createElement("div");
+      list.className = "stop-popup__deps";
+      for (const departure of next) {
+        const row = document.createElement("p");
+        row.className = "stop-popup__dep";
+
+        const time = document.createElement("span");
+        time.className = "stop-popup__dep-time";
+        time.textContent = departure.realtime ?? departure.planned ?? "–";
+
+        const line = document.createElement("span");
+        line.className = "stop-popup__dep-line";
+        line.textContent = departure.line || departure.product;
+
+        const destination = document.createElement("span");
+        destination.className = "stop-popup__dep-dest";
+        destination.textContent = departure.destination;
+
+        row.append(time, line, destination);
+        list.appendChild(row);
+      }
+      target.appendChild(list);
+    } catch {
+      const loading = target.querySelector(".stop-popup__deps-loading");
+      loading?.remove();
+    }
+  };
+
+  /**
+   * Popover für Karten-Pins (Haltestellen): Header + Ladezeile, Abfahrten per
+   * popupopen-Event nachladen.
+   */
+  const stopPopupWithDeparturesNode = (
+    L: typeof import("leaflet"),
+    stop: MapStop,
+  ): HTMLElement => {
+    const wrap = document.createElement("div");
+    wrap.className = "stop-popup__body";
+    wrap.appendChild(stopHeaderNode(stop));
+
+    // Nur echte Haltestellen-IDs (660...) haben Abfahrten
+    if (!/^\d{3,}$/.test(stop.id)) return wrap;
+
+    const loading = document.createElement("p");
+    loading.className = "stop-popup__deps-loading";
+    loading.textContent = "Abfahrten …";
+    wrap.appendChild(loading);
+    wrap.dataset.stopId = stop.id;
+
+    return wrap;
+  };
+
+  /**
+   * Route-Knoten (Umstiege, Start, Ziel): nur Header, keine Abfahrten.
+   */
+  const routePopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement =>
+    stopHeaderNode(stop);
+
   const stopPopupNode = (
     L: typeof import("leaflet"),
     stop: MapStop,
@@ -229,12 +337,20 @@ export function MapView({
         sichtbar blieb.
         Hover öffnet das Popup, Tipp pinnt es fest.
       */
-      marker.bindPopup(() => stopPopupNode(L, stop), {
+      marker.bindPopup(() => stopPopupWithDeparturesNode(L, stop), {
         closeButton: false,
         offset: [0, -10],
         className: "stop-popup",
         autoPan: false,
         maxWidth: 240,
+      });
+      marker.on("popupopen", () => {
+        const popup = marker.getPopup();
+        if (!popup) return;
+        const content = popup.getContent();
+        if (content instanceof HTMLElement && content.dataset.stopId) {
+          void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
+        }
       });
       /*
         Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur
@@ -637,7 +753,7 @@ export function MapView({
         lat: stop.lat,
         lon: stop.lon,
       };
-      marker.bindPopup(() => stopPopupNode(L, mapStop, true), {
+      marker.bindPopup(() => routePopupNode(L, mapStop), {
         closeButton: false,
         offset: [0, -8],
         className: "stop-popup",
