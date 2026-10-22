@@ -14,10 +14,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 function PlatformNote({ platform }: { platform: string | null }) {
   if (!platform) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
-      <Icon name="corner-down-right" size={12} />
-      Gleis {platform}
-    </span>
+    <span className="text-[12px] text-[var(--ink-muted)]">Gleis {platform}</span>
   );
 }
 
@@ -31,6 +28,7 @@ function StopNode({
   platform,
   clock,
   planned,
+  hasRealtime,
   punctuality,
   role,
   index = 0,
@@ -39,6 +37,8 @@ function StopNode({
   platform: string | null;
   clock: string | null;
   planned: string | null;
+  /** Nur mit echter Echtzeit darf „pünktlich" stehen. */
+  hasRealtime: boolean;
   punctuality: Parameters<typeof PunctualityLabel>[0]["punctuality"];
   role: "start" | "interchange" | "end";
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
@@ -67,11 +67,6 @@ function StopNode({
         <p className="break-words text-[15px] font-semibold text-[var(--ink)]">{name}</p>
         <div className="flex flex-wrap items-center gap-x-2">
           <PlatformNote platform={platform} />
-          {punctuality.kind === "known" && !delayed ? (
-            <span className="text-[12px]">
-              <PunctualityLabel punctuality={punctuality} />
-            </span>
-          ) : null}
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
@@ -81,16 +76,16 @@ function StopNode({
           Planzeit + +N, keine Echtzeit -> nur die Planzeit.
         */}
         <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? planned ?? "–"}</p>
-        {!clock || !planned ? null : delayed && punctuality.kind === "known" ? (
+        {hasRealtime && planned && delayed && punctuality.kind === "known" ? (
           <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
             {planned}
             <span className="font-bold" style={{ color: "var(--delay)" }}>
               +{punctuality.delayMin}
             </span>
           </p>
-        ) : (
+        ) : hasRealtime ? (
           <p className="text-[12px] font-semibold text-[var(--ok)]">pünktlich</p>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -280,6 +275,7 @@ export function DetailRail({
                 platform={step.stop?.platform ?? null}
                 clock={step.time}
                 planned={step.planned}
+                hasRealtime={step.hasRealtime}
                 punctuality={step.stop?.punctuality ?? { kind: "unknown" }}
                 role={step.role}
                 index={index}

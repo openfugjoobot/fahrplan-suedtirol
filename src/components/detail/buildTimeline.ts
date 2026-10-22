@@ -1,7 +1,16 @@
 import type { Connection, Leg, StopPoint } from "@/domain/connection";
 
 export type TimelineStep =
-  | { kind: "stop"; stop: StopPoint | null; name: string; time: string | null; planned: string | null; role: "start" | "interchange" | "end" }
+  | {
+      kind: "stop";
+      stop: StopPoint | null;
+      name: string;
+      time: string | null;
+      planned: string | null;
+      /** Echte Echtzeit vorhanden — nur dann darf „pünktlich" stehen. */
+      hasRealtime: boolean;
+      role: "start" | "interchange" | "end";
+    }
   | { kind: "ride"; leg: Leg; walking: boolean }
   | { kind: "transfer"; waitMinutes: number };
 
@@ -53,6 +62,7 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
         name: leg.departure?.name ?? "–",
         time: leg.departure?.realtime ?? leg.departure?.planned ?? null,
         planned: leg.departure?.planned ?? null,
+        hasRealtime: Boolean(leg.departure?.realtime),
         role: index === 0 ? "start" : "interchange",
       });
     }
@@ -71,6 +81,7 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
         name: leg.arrival?.name ?? "–",
         time: leg.arrival?.realtime ?? leg.arrival?.planned ?? null,
         planned: leg.arrival?.planned ?? null,
+        hasRealtime: Boolean(leg.arrival?.realtime),
         role: isLast ? "end" : "interchange",
       });
     }
