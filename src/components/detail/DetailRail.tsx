@@ -75,17 +75,35 @@ function StopNode({
           Echtzeit + pünktlich -> „pünktlich", Echtzeit + Verspätung ->
           Planzeit + +N, keine Echtzeit -> nur die Planzeit.
         */}
-        <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? planned ?? "–"}</p>
-        {hasRealtime && planned && delayed && punctuality.kind === "known" ? (
-          <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
-            {planned}
-            <span className="font-bold" style={{ color: "var(--delay)" }}>
-              +{punctuality.delayMin}
-            </span>
-          </p>
-        ) : hasRealtime ? (
-          <p className="text-[12px] font-semibold text-[var(--ok)]">pünktlich</p>
-        ) : null}
+        {/*
+          Maßgeblich ist `punctuality.kind` (nur „known“ = echte Prognose aus
+          EFA `monitored`). Ohne Prognose steht unten die Planzeit, auch wenn
+          EFA eine Pseudo-Echtzeit mitschickt. Verfrühung zählt wie Verspätung:
+          oben Echtzeit, unten Planzeit + Vorzeichen.
+        */}
+        {(() => {
+          const hasForecast = punctuality.kind === "known";
+          const delta = hasForecast ? punctuality.delayMin : 0;
+          return (
+            <>
+              <p className="text-[15px] font-bold tabular text-[var(--ink)]">
+                {hasForecast ? (clock ?? planned ?? "–") : (planned ?? clock ?? "–")}
+              </p>
+              {hasForecast && delta !== 0 ? (
+                <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
+                  {planned}
+                  <span className="font-bold" style={{ color: "var(--delay)" }}>
+                    {delta > 0 ? `+${delta}` : delta}
+                  </span>
+                </p>
+              ) : hasForecast ? (
+                <p className="text-[12px] font-semibold text-[var(--ok)]">pünktlich</p>
+              ) : planned ? (
+                <p className="text-[12px] tabular text-[var(--ink-muted)]">{planned === clock ? null : planned}</p>
+              ) : null}
+            </>
+          );
+        })()}
       </div>
     </div>
   );

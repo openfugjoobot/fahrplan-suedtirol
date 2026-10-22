@@ -127,6 +127,14 @@ export function MapView({
     title.textContent = stop.name;
     wrap.appendChild(title);
 
+    // Ort klein darunter — wie in der Vorschlagsliste der Suche.
+    if (stop.place) {
+      const place = document.createElement("p");
+      place.className = "stop-popup__place";
+      place.textContent = stop.place;
+      wrap.appendChild(place);
+    }
+
     const row = document.createElement("div");
     row.className = "stop-popup__actions";
 

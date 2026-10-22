@@ -17,6 +17,11 @@ function parsePoint(
   const realtime = str(dt.rtTime) || null;
   const controlled = asWire(p.controlled);
   const delayMin = num(controlled.delayMinutes);
+  /*
+    `monitored` steht im EFA-XML direkt am Haltepunkt (nicht unter dateTime):
+    "1" = echtzeitüberwacht, "0" = keine Prognose. Fußwege tragen es nie.
+  */
+  const monitored = str(p.monitored).trim() || null;
   const ref = asWire(p.ref);
   return {
     name: str(p.name),
@@ -25,7 +30,7 @@ function parsePoint(
     realtime,
     // Fußwege haben keine Echtzeit: EFA spiegelt dort nur die Planzeit, ein
     // "pünktlich" wäre eine Aussage über etwas, das es nicht gibt.
-    punctuality: walking ? { kind: "unknown" } : derivePunctuality(planned, realtime, delayMin),
+    punctuality: walking ? { kind: "unknown" } : derivePunctuality(planned, realtime, delayMin, monitored),
     coords: str(ref.coords) || undefined,
     cancelled: Boolean(p.cancelled),
     usage,

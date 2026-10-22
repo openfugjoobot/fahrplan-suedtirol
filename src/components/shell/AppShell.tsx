@@ -47,7 +47,12 @@ export function TopBar({ tab, onTabChange, menuOpen, setMenuOpen }: {
         href="/"
         data-testid="brand"
         onClick={() => onTabChange("verbindung")}
-        className="flex items-center gap-2 px-4 md:pl-6"
+        /*
+          Mobil: Logo direkt am Menü (8 px statt 16 px Außenabstand). Das
+          Burgermenü ist 56 px breit und bringt selbst Luft mit; zwei
+          zusätzliche Innenabstände wirken dort wie eine Lücke.
+        */
+        className="flex items-center gap-2 pl-2 pr-4 md:gap-2.5 md:pl-6"
       >
         <span className="size-7 rounded-[var(--radius-badge)] bg-[var(--brand)]" aria-hidden="true" />
         <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">

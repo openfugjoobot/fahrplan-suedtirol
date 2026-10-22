@@ -15,6 +15,19 @@ const KIND_BY_ANY_TYPE: Record<string, StopKind> = {
  * Art bekommt hier ihren `kind` und ihre `quality`, damit die UI gruppieren
  * und sortieren kann. Punkte ohne brauchbare Koordinate oder ID fallen weg.
  */
+/**
+ * Haltestellennamen kommen als "Ort, Haltestelle" (`Gossensaß (Brenner),
+ * Bahnhof Gossensass`). Der Ort steht separat in `place`; in der Liste wäre er
+ * sonst doppelt und drängt den eigentlichen Namen ab. Entfernt wird nur ein
+ * exakt passendes Präfix, nie ein Teilwort.
+ */
+function stripPlacePrefix(name: string, place: string): string {
+  if (!place) return name;
+  const prefix = `${place}, `;
+  if (name.length > prefix.length && name.startsWith(prefix)) return name.slice(prefix.length).trim();
+  return name;
+}
+
 export function mapStops(payload: unknown): Stop[] {
   const body = asWire(payload);
   const finder = asWire(body.stopFinder);
@@ -42,7 +55,7 @@ export function mapStops(payload: unknown): Stop[] {
         ? placeName && !addressLabel.startsWith(`${placeName},`)
           ? `${placeName}, ${addressLabel}`
           : addressLabel
-        : name;
+        : stripPlacePrefix(name, placeName);
       // Hausnummern teilen sich die Straßen-ID (ref.id) — eindeutig ist nur der
       // `stateless`-String. Für alles, was keine Haltestelle ist, ist er die ID.
       const stateless = str(point.stateless).trim();

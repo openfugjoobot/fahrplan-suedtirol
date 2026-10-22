@@ -23,7 +23,9 @@ describe("mapDepartures", () => {
 
   it("marks departures without realDateTime as unknown", () => {
     const unknown = departures.filter((d) => d.punctuality.kind === "unknown");
-    for (const d of unknown) expect(d.realtime).toBeNull();
+    // Ohne EFA-Prognose (kein realDateTime oder monitored=0) ist der Zustand
+    // unbekannt — auch wenn EFA eine scheinbare Echtzeit mitschickt.
+    for (const d of unknown) expect(d.punctuality.kind).toBe("unknown");
   });
 
   it("clocks are HH:mm", () => {

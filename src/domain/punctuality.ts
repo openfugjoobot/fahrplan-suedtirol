@@ -19,18 +19,34 @@ function toMinutes(clock: string): number | null {
 
 /**
  * Derives punctuality from the fields EFA actually provides.
- * `delayMin` from `controlled.delayMinutes` wins when present; otherwise the
- * difference between planned and real clock is used, with midnight rollover.
+ *
+ * `monitored` ist die verlässliche Aussage: nur bei `"1"` liefert EFA eine
+ * echte Prognose. Fehlt das Attribut, gilt: Echtzeit und Planzeit
+ * auseinander => überwacht, gleich => nicht überwacht. Ohne diese Regel galt
+ * eine Linie ohne Echtzeit als „pünktlich“, weil EFA dort die Planzeit als
+ * Echtzeit mitschickt.
+ *
+ * `delayMin` aus `controlled.delayMinutes` hat Vorrang, danach die Differenz
+ * zwischen Plan- und Echtzeit (mit Mitternachts-Rollover).
  */
 export function derivePunctuality(
   planned?: string | null,
   realtime?: string | null,
   delayMin?: number | null,
+  monitored?: string | null,
 ): Punctuality {
+  if (!planned || !realtime) return { kind: "unknown" };
+
+  const flag = String(monitored ?? "").trim();
+  const differs = planned !== realtime;
+  // Explizites "0": keine Echtzeit, egal was die Zeiten sagen.
+  if (flag === "0") return { kind: "unknown" };
+  // Kein Attribut: nur dann überwacht, wenn sich die Zeiten unterscheiden.
+  if (flag !== "1" && !differs) return { kind: "unknown" };
+
   if (typeof delayMin === "number" && Number.isFinite(delayMin)) {
     return { kind: "known", delayMin };
   }
-  if (!planned || !realtime) return { kind: "unknown" };
 
   const plannedMin = toMinutes(planned);
   const realtimeMin = toMinutes(realtime);

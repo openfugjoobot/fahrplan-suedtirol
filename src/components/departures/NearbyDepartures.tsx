@@ -74,7 +74,7 @@ function LateDelta({ minutes }: { minutes: number }) {
       className="fp-late-badge inline-flex items-center rounded-[var(--radius-badge)] px-1 font-bold"
       style={{ color: "var(--delay)", background: "var(--delay-soft)" }}
     >
-      +{minutes}
+      {minutes > 0 ? `+${minutes}` : minutes}
     </span>
   );
 }

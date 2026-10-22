@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -12,11 +12,24 @@ import { timeDisplay } from "@/lib/timeLabel";
 
 /**
  * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
- * zugeklappt drei Badges in einer Zeile (horizontal scrollbar), der `…`-Button
- * ist das letzte Glied der Kette; ein Klick klappt alle Badges umbrechend auf.
+ * alle Etappen in einer Zeile (horizontal scrollbar), der `…`-Button klappt
+ * sie umbrechend auf. Der Button erscheint nur, wenn die Kette wirklich über
+ * den Rand läuft — bei zwei Etappen gäbe es nichts zu öffnen.
  */
 function LegBadges({ legs }: { legs: Leg[] }) {
   const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const chainRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const element = chainRef.current;
+    if (!element || expanded) return;
+    const check = () => setOverflowing(element.scrollWidth > element.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [legs, expanded]);
   const badge = (leg: Leg, key: string) => (
     <LineBadge
       key={key}
@@ -46,6 +59,7 @@ function LegBadges({ legs }: { legs: Leg[] }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span
+        ref={chainRef}
         className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
         data-testid="leg-chain"
       >
@@ -59,7 +73,7 @@ function LegBadges({ legs }: { legs: Leg[] }) {
           Der Punkt-Knopf bleibt als letztes Glied: er klappt die Kette
           umbrechend auf, damit man ohne Wischen alles auf einen Blick sieht.
         */}
-        {legs.length > 1 && (
+        {overflowing && (
           <button
             type="button"
             aria-label="alle Etappen untereinander anzeigen"
@@ -157,7 +171,7 @@ export function ConnectionRow({
           <span data-planned className="mt-1 flex items-baseline gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
             {departure?.planned ?? ""}
             <span className="font-bold" style={{ color: "var(--delay)" }}>
-              +{departureTime.delayMin}
+              {departureTime.delayMin > 0 ? `+${departureTime.delayMin}` : departureTime.delayMin}
             </span>
           </span>
         ) : null}
@@ -192,7 +206,7 @@ export function ConnectionRow({
           <span className="mt-1 flex items-baseline justify-end gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
             {arrival?.planned ?? ""}
             <span className="font-bold" style={{ color: "var(--delay)" }}>
-              +{arrivalTime.delayMin}
+              {arrivalTime.delayMin > 0 ? `+${arrivalTime.delayMin}` : arrivalTime.delayMin}
             </span>
           </span>
         ) : null}

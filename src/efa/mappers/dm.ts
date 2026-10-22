@@ -25,6 +25,8 @@ export function mapDepartures(payload: unknown): Departure[] {
     .map((entry) => {
       const planned = clock(entry.dateTime);
       const realtime = clock(entry.realDateTime);
+      // "1"/"0" direkt am Eintrag: ob EFA für diese Fahrt eine Prognose hat.
+      const monitored = str(entry.monitored).trim() || null;
       const line = asWire(entry.servingLine);
       // Umkreissuche liefert x/y (lon/lat) direkt am Eintrag; stopID ist eine ID.
       const x = str(entry.x).trim();
@@ -38,7 +40,7 @@ export function mapDepartures(payload: unknown): Departure[] {
         destination: str(line.direction || line.destination).trim(),
         planned,
         realtime,
-        punctuality: derivePunctuality(planned, realtime, null),
+        punctuality: derivePunctuality(planned, realtime, null, monitored),
         platform: str(entry.platformName || entry.platform).trim() || null,
         countdownMin: num(entry.countdown),
       };

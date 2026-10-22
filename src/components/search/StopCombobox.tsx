@@ -128,7 +128,18 @@ export function StopCombobox({
           onLocate ? (
             <button
               type="button"
-              onClick={() => onLocate()}
+              /*
+                Vor dem Abholen der Position die eigene Liste schliessen und den
+                Suchbegriff verwerfen. Sonst blieb die Vorschlagsliste mit dem
+                alten Begriff („Dein Standort“) offen und lief in den
+                Leerzustand „Keine Haltestelle gefunden“.
+              */
+              onClick={() => {
+                setQuery("");
+                setOpen(false);
+                setActive(-1);
+                onLocate();
+              }}
               aria-label={`${label}: aktuelle Position verwenden`}
               title="Aktuelle Position"
               className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5"
@@ -163,7 +174,13 @@ export function StopCombobox({
           id={listId}
           role="listbox"
           aria-label="Vorschläge"
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-[var(--suggest-max)] overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
+          /*
+            z-[1200]: die Suche steht auf dem Desktop als Spalte über der
+            Ergebnisliste (Sheet z-30). z-40 war ein eigener Stacking-Kontext
+            darunter — die Vorschläge verschwanden hinter dem Sheet.
+            Leaflet endet bei 700, also liegt das Feld-Overlay sicher darüber.
+          */
+          className="absolute inset-x-0 top-full z-[1200] mt-1 max-h-[var(--suggest-max)] overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
         >
           {groups.map((group) => (
             <li key={group.kind}>
@@ -230,10 +247,16 @@ export function StopCombobox({
               </ul>
             </li>
           ))}
-          {options.length === 0 && !isFetching && query.trim().length >= 3 && (
+          {/*
+            Leerzustand nur, wenn wirklich gesucht wurde: Begriff lang genug,
+            keine feste Auswahl. Vorher stand „Keine Haltestelle gefunden“
+            auch bei „Dein Standort“ im Feld — ein Ortsname, der nie gesucht
+            werden konnte.
+          */}
+          {options.length === 0 && !isFetching && !value && query.trim().length >= 3 && (
             <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Keine Haltestelle gefunden</li>
           )}
-          {isFetching && (
+          {isFetching && !value && query.trim().length >= 3 && (
             <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Suche…</li>
           )}
         </ul>

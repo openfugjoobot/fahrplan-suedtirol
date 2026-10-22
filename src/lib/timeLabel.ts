@@ -13,12 +13,20 @@ export function timeDisplay(
   planned: string | null | undefined,
   punctuality: Punctuality,
 ): { main: string; sub: "punctual" | "delay" | "none"; delayMin: number } {
-  const hasRealtime = Boolean(realtime);
-  if (!hasRealtime) {
-    return { main: planned ?? "–", sub: "none", delayMin: 0 };
+  /*
+    Maßgeblich ist `punctuality.kind`: „known“ heißt, EFA hat eine echte
+    Prognose (monitored). Ohne Prognose steht unten die Planzeit — auch dann,
+    wenn EFA eine Pseudo-Echtzeit mitschickt, die der Planzeit gleicht.
+  */
+  if (punctuality.kind !== "known") {
+    return { main: realtime ?? planned ?? "–", sub: "none", delayMin: 0 };
   }
-  if (punctuality.kind === "known" && punctuality.delayMin > 0) {
-    return { main: realtime as string, sub: "delay", delayMin: punctuality.delayMin };
+  if (punctuality.delayMin !== 0) {
+    return {
+      main: realtime ?? planned ?? "–",
+      sub: "delay",
+      delayMin: punctuality.delayMin,
+    };
   }
-  return { main: realtime as string, sub: "punctual", delayMin: 0 };
+  return { main: realtime ?? planned ?? "–", sub: "punctual", delayMin: 0 };
 }
