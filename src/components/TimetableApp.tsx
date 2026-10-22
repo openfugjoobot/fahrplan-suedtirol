@@ -53,7 +53,6 @@ export function TimetableApp() {
     clearSearch,
     expandSearch,
     raiseList,
-    raiseDetail,
     locate,
     onSnapChange,
     settleList,
@@ -315,8 +314,9 @@ export function TimetableApp() {
                   data-map-overlay
                   snap={detailSnap}
                   onSnapChange={onSnapChange}
-                  // Wie bei der Liste: kleines Detail -> Tipp holt es auf half.
-                  onInteract={raiseDetail}
+                  // Details öffnen klein (peek): die Karte soll den Großteil
+                  // des Bildschirms behalten. Aufgezogen wird per Griff.
+                  onInteract={() => false}
                   onSnapSettled={settleDetail}
                 >
                   <DetailRail

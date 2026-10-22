@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Die drei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe. */
-export const SHEET_SNAP = { peek: 0.35, half: 0.62, full: 1 } as const;
+/**
+ * Zwei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe.
+ * `half` ist entfallen: entweder klein (Blick auf die Karte) oder ganz
+ * (Inhalt lesen). Eine Zwischenstufe brauchte niemand mehr.
+ */
+export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
-const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
+const SNAP_ORDER: SheetSnap[] = ["peek", "full"];
 
 /**
  * Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und minus der Höhe, die
@@ -22,12 +26,14 @@ function availableHeight(): number {
   return Math.max(0, window.innerHeight - top - 8);
 }
 
+/**
+ * Einrasten nach dem Ziehen: unter 62 % zurück auf peek, darüber ganz auf.
+ * Mit nur zwei Stufen ist das ehrlicher als „nächstgelegene“ — man zieht
+ * entweder kurz (Abbruch) oder ganz auf.
+ */
 function nearestSnap(px: number): SheetSnap {
   const max = availableHeight() || 1;
-  const ratio = px / max;
-  return SNAP_ORDER.reduce((best, snap) =>
-    Math.abs(SHEET_SNAP[snap] - ratio) < Math.abs(SHEET_SNAP[best] - ratio) ? snap : best,
-  );
+  return px / max >= 0.62 ? "full" : "peek";
 }
 
 /**

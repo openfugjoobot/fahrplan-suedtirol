@@ -11,9 +11,9 @@ import { appendUnique } from "@/components/results/appendUnique";
 import { shiftTime } from "@/components/results/shiftTime";
 import type { SheetSnap } from "@/components/ui/DragSheet";
 
-/** Stufen-Anteile wie in DragSheet (peek 35 %, half 62 %, full 100 %). */
+/** Stufen-Anteile wie in DragSheet (peek 35 %, full 100 %). */
 export function snapRatio(snap: SheetSnap): number {
-  return snap === "peek" ? 0.35 : snap === "half" ? 0.62 : 1;
+  return snap === "peek" ? 0.35 : 1;
 }
 
 /** Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und 56 px Luft. */
@@ -250,22 +250,21 @@ export function useSearchView() {
   }, []);
 
   /**
-   * Tipp auf ein kleines Sheet: auf halbe Höhe, Suche zu.
-   * Gibt zurück, ob das Sheet dabei aufgezogen wurde — dann wird der Klick
-   * im Inhalt geschluckt, damit er nicht zusätzlich eine Zeile auswählt.
+   * Tipp auf ein kleines Sheet: ganz auf, Suche zu.
+   * Gibt zurück, ob das Sheet dabei aufgezogen wurde.
    */
   const raiseList = useCallback(() => {
     if (listSnap !== "peek") return false;
     setSearchCompact(true);
-    setListSnap("half");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("half")));
+    setListSnap("full");
+    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("full")));
     return true;
   }, [listSnap]);
 
   const raiseDetail = useCallback(() => {
     if (detailSnap !== "peek") return false;
     setSearchCompact(true);
-    setDetailSnap("half");
+    setDetailSnap("full");
     return true;
   }, [detailSnap]);
 
