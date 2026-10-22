@@ -6,7 +6,7 @@ import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
-import { ShareButton } from "./ShareButton";
+
 import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
 import type { Departure } from "@/domain/departure";
 
@@ -94,23 +94,6 @@ export function ConnectionList({
           >
             <Icon name="repeat" size={16} />
           </button>
-          <ShareButton
-            connection={{
-              depart: origin ?? "–",
-              arrive: destination ?? "–",
-              duration: "0",
-              interchange: 0,
-              legs: []
-            }}
-            context={{
-              from: { id: "", name: origin ?? "–", place: "", coords: "", kind: "stop" },
-              to: { id: "", name: destination ?? "–", place: "", coords: "", kind: "stop" },
-              date: "",
-              time: "",
-              arrival: false
-            }}
-            label="Suche teilen"
-          />
           <button
             type="button"
             onClick={onClose}
