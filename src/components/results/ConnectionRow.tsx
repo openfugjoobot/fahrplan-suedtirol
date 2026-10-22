@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -11,85 +10,34 @@ import { timeDisplay } from "@/lib/timeLabel";
 
 
 /**
- * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
- * alle Etappen in einer Zeile (horizontal scrollbar), der `…`-Button klappt
- * sie umbrechend auf. Der Button erscheint nur, wenn die Kette wirklich über
- * den Rand läuft — bei zwei Etappen gäbe es nichts zu öffnen.
+ * Etappen-Badges: alle Etappen in einer Zeile, horizontal scrollbar.
+ *
+ * Früher gab es zusätzlich einen `…`-Knopf, der die Kette umbrechend aufklappte.
+ * Der ist entfallen: er war mitten in der Zeile ein drittes Klickziel, und in
+ * einer scrollbaren Leiste wusste man nie, ob der Knopf „mehr” oder „anders”
+ * bedeutet. Es bleibt beim Wischen.
  */
 function LegBadges({ legs }: { legs: Leg[] }) {
-  const [expanded, setExpanded] = useState(false);
-  const [overflowing, setOverflowing] = useState(false);
-  const chainRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const element = chainRef.current;
-    if (!element || expanded) return;
-    const check = () => setOverflowing(element.scrollWidth > element.clientWidth + 1);
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [legs, expanded]);
-  const badge = (leg: Leg, key: string) => (
-    <LineBadge
-      key={key}
-      line={leg.line}
-      product={leg.product}
-      symbol={leg.symbol}
-      code={leg.code}
-      mot={leg.mot}
-      modeType={leg.modeType}
-      durationMin={leg.durationMin}
-      icon
-    />
-  );
-
-  if (expanded) {
-    return (
-      <span className="flex flex-wrap items-center gap-1.5">
-        {legs.map((leg, index) => (
-          <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
-            {badge(leg, `${leg.line}-${index}`)}
-          </span>
-        ))}
-      </span>
-    );
-  }
-
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span
-        ref={chainRef}
-        className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
         data-testid="leg-chain"
+        className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-2"
       >
         {legs.map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
-            {badge(leg, `${leg.line}-${index}`)}
+            <LineBadge
+              line={leg.line}
+              product={leg.product}
+              symbol={leg.symbol}
+              code={leg.code}
+              mot={leg.mot}
+              modeType={leg.modeType}
+              durationMin={leg.durationMin}
+              icon
+            />
           </span>
         ))}
-        {/*
-          Kette ist jetzt vollständig (alle Etappen, horizontal scrollbar).
-          Der Punkt-Knopf bleibt als letztes Glied: er klappt die Kette
-          umbrechend auf, damit man ohne Wischen alles auf einen Blick sieht.
-        */}
-        {overflowing && (
-          <button
-            type="button"
-            aria-label="alle Etappen untereinander anzeigen"
-            aria-expanded={false}
-            data-testid="legs-expand"
-            onClick={(event) => {
-              // Der Klick gehört den Badges, nicht der Zeile (Detailansicht).
-              event.stopPropagation();
-              setExpanded(true);
-            }}
-            className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-            style={{ marginRight: 2 }}
-          >
-            …
-          </button>
-        )}
       </span>
     </span>
   );
