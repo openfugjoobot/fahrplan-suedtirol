@@ -259,11 +259,11 @@ export function useSearchView() {
     setActive({ connection, index });
     setSelected({ connection, index });
     /*
-      Mobil ersetzt das Detail die Ergebnisliste. Ohne das Aufziehen stünde es
-      nur als 35-%-Streifen unten, obwohl der Nutzer gerade etwas angetippt
-      hat, das er lesen will.
+      Mobil öffnet das Detail klein (peek): die Karte bleibt der Hauptteil des
+      Bildschirms, die Liste darunter ist zugeklappt. Aufgezogen wird bewusst
+      am Griff — sonst verdeckt ein Tipp sofort die halbe Karte.
     */
-    setDetailSnap("full");
+    setDetailSnap("peek");
   }, []);
 
   /**

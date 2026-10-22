@@ -372,11 +372,11 @@ export function TimetableApp() {
                   <DetailRail
                           connection={selected.connection}
                           /*
-                            Mobil ersetzt das Detail die Liste. Deshalb heißt
-                            der Knopf „Zurück" statt „X": die Suche ist nicht
-                            weg, nur die Liste ist gerade hinter dem Detail.
+                            Mobil öffnet das Detail klein (peek) über der Liste:
+                            Karte bleibt sichtbar, aufgezogen wird am Griff.
+                            Der X-Knopf schließt wieder zur Liste — kein
+                            Zurück-Pfeil (Entscheidung Ivan, 2026-10-22).
                           */
-                          backLabel="Zurück"
                           onClose={backToList}
                           shareContext={
                             form
