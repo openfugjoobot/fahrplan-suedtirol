@@ -82,7 +82,22 @@ export function StopCombobox({
   // Haltestellen stehen als Gruppe oben, innerhalb der Gruppe sortiert quality.
   // Favoriten erscheinen hier grundsätzlich nicht — sie leben als Pills auf der
   // Suchkarte und im Autocomplete nur als Stern-Aktion an der Zeile.
-  const groups: StopGroup[] = useMemo(() => groupStops(results.slice(0, 12)), [results]);
+  /*
+    Mehr Treffer durchreichen als vorher (12). EFA liefert oft 30+ Vorschläge,
+    und der gesuchte Ort steht nicht immer oben: „Vintl“ etwa brachte den
+    Bahnhof erst an Position 33, weil zuerst alle Orte mit „Vintl“ im
+    Ortsnamen kamen. Die Gruppen sortieren nach `quality`, die Liste ist
+    scrollbar.
+  */
+  const groups: StopGroup[] = useMemo(
+    /*
+      Erst sortieren, dann abschneiden: sonst fällt ein passender Treffer weg,
+      der nur wegen der EFA-Rohreihenfolge weit hinten stand („Bahnhof Vintl“
+      kam dort an Position 33).
+    */
+    () => groupStops(results).map((group) => ({ ...group, items: group.items.slice(0, 8) })),
+    [results],
+  );
   const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   const pick = (stop: Stop) => {

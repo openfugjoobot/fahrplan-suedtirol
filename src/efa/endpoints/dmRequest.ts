@@ -1,3 +1,4 @@
+import { efaDate, efaTime } from "@/lib/zone";
 import { efaGet } from "../client";
 import { mapDepartures } from "../mappers/dm";
 import type { Wire } from "../wire";
@@ -9,7 +10,6 @@ export async function fetchDepartures(
   options: { coord?: string; radius?: number; arrivals?: boolean } = {},
 ): Promise<{ stop: string | null; departures: Departure[] }> {
   const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
   // Mit Koordinate: Abfahrten aller Haltestellen im Umkreis (type_dm=coord).
   const byCoord = Boolean(options.coord);
   const coordParam = options.coord ?? "";
@@ -33,8 +33,9 @@ export async function fetchDepartures(
     inclMOT_ZUG: "true",
     inclMOT_8: "true",
     limit,
-    itdDate: `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`,
-    itdTime: `${pad(now.getHours())}${pad(now.getMinutes())}`,
+    // Zeitzone des Fahrplans, nicht die des Containers (der läuft in UTC).
+    itdDate: efaDate(now),
+    itdTime: efaTime(now),
     // "arr": Ankünfte statt Abfahrten (nur Start gewählt, Ankunft aktiv).
     itdDateTimeDepArr: options.arrivals ? "arr" : "dep",
   });

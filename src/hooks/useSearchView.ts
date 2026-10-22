@@ -10,6 +10,7 @@ import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { shiftTime } from "@/components/results/shiftTime";
 import type { SheetSnap } from "@/components/ui/DragSheet";
+import { localNow } from "@/lib/zone";
 
 /** Stufen-Anteile wie in DragSheet (peek 35 %, full 100 %). */
 export function snapRatio(snap: SheetSnap): number {
@@ -225,6 +226,14 @@ export function useSearchView() {
    */
   const selectConnection = useCallback((connection: Connection, index: number) => {
     setActive({ connection, index });
+    /*
+      Zeile antippen heißt: diese Verbindung auf der Karte zeigen — sonst
+      nichts. Die Details öffnen sich ausschließlich über den Pfeil; vorher
+      blieben sie mobil über der Liste stehen, wenn man schon eine Verbindung
+      offen hatte.
+    */
+    setSelected(null);
+    setDetailSnap("peek");
     setListSnap("peek");
     setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
   }, []);
@@ -336,13 +345,13 @@ export function useSearchView() {
         };
 
         const current = form;
-        const now = new Date();
+        const now = localNow();
         const next: SearchFormValue = {
           from: kind === "start" ? here : (current?.from ?? null),
           to: kind === "target" ? here : (current?.to ?? null),
           via: current?.via ?? null,
-          date: current?.date ?? now.toISOString().slice(0, 10),
-          time: current?.time ?? now.toTimeString().slice(0, 5),
+          date: current?.date ?? now.date,
+          time: current?.time ?? now.time,
           arrival: current?.arrival ?? false,
           options: current?.options ?? {},
         };
@@ -371,13 +380,13 @@ export function useSearchView() {
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
     const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
-    const now = new Date();
+    const now = localNow();
     setForm((current) => ({
       from: kind === "start" ? picked : (current?.from ?? null),
       to: kind === "target" ? picked : (current?.to ?? null),
       via: current?.via ?? null,
-      date: current?.date ?? now.toISOString().slice(0, 10),
-      time: current?.time ?? now.toTimeString().slice(0, 5),
+      date: current?.date ?? now.date,
+      time: current?.time ?? now.time,
       arrival: current?.arrival ?? false,
       options: current?.options ?? {},
     }));
