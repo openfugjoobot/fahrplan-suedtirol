@@ -133,8 +133,20 @@ export function TimetableApp() {
     aber nur im Verbindungsmodus. Ohne Ziel gehört keine Route mehr auf die
     Karte: dann sollen die Abfahrten der Start-Haltestelle zu sehen sein.
   */
-  const route = departuresMode ? null : (active?.connection ?? connections[0] ?? null);
-  const activeIds = [form?.from?.id, form?.to?.id, form?.via?.id];
+  /*
+    Nur solange die Ergebnisse offen sind. Wird das Verbindungsfenster per X
+    geschlossen, bleibt `form` stehen (damit man denselben Suchbegriff wieder
+    öffnen kann) — die Route gehörte dann aber zur geschlossenen Liste, bliebe
+    als Geisterlinie auf der Karte und würde die Haltestellen weiter dämpfen
+    (`fp-dimmed` hängt an `connection`).
+  */
+  const route = departuresMode || !showResult ? null : (active?.connection ?? connections[0] ?? null);
+  /*
+    Ausgegraut wird nur, was zu einer GEZEIGTEN Verbindung gehört. Ohne
+    Verbindung gehören die Haltestellen der (noch) gefüllten Felder ins Bild —
+    auch nach dem Schließen des Fensters ist dann keine mehr abgeblendet.
+  */
+  const activeIds = route ? [form?.from?.id, form?.to?.id, form?.via?.id] : [];
 
   return (
     <AppShell
