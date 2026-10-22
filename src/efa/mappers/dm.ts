@@ -41,7 +41,12 @@ export function mapDepartures(payload: unknown): Departure[] {
         planned,
         realtime,
         punctuality: derivePunctuality(planned, realtime, null, monitored),
-        platform: str(entry.platformName || entry.platform).trim() || null,
+        /*
+          Nur `platformName` ist der Steig („A", „1A", „2"). `platform` ist
+          eine interne Bauwerksnummer („5023") und für Fahrgäste wertlos —
+          steht `platformName` leer, gibt es keinen Steig zu zeigen.
+        */
+        platform: str(entry.platformName).trim() || null,
         countdownMin: num(entry.countdown),
       };
     })

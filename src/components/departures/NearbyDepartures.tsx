@@ -63,6 +63,28 @@ function clock(departure: Departure): string {
 }
 
 /**
+ * Nur echte Steig-Bezeichnungen anzeigen: 1–3 Zeichen, alphanumerisch
+ * („A", „2", „1A"). EFA liefert in manchen Antworten eine interne Nummer
+ * („5029") statt des Steigs — die ist für Fahrgäste wertlos.
+ */
+function realPlatform(platform: string | null): string | null {
+  const value = (platform ?? "").trim();
+  if (!value) return null;
+  return /^[A-Za-z0-9]{1,3}$/.test(value) ? value : null;
+}
+
+/** Countdown nur bei echter Prognose und innerhalb von 15 Minuten. */
+const COUNTDOWN_LIMIT_MIN = 15;
+
+function countdownLabel(departure: Departure): string | null {
+  if (departure.punctuality.kind !== "known") return null;
+  const minutes = departure.countdownMin;
+  if (typeof minutes !== "number" || !Number.isFinite(minutes)) return null;
+  if (minutes > COUNTDOWN_LIMIT_MIN) return null;
+  return minutes <= 0 ? "jetzt" : `${minutes} min`;
+}
+
+/**
  * Verspätung als eigene Komponente: ändert sich die Zahl, gibt es einen
  * kurzen Hüpfer. Der Effekt hängt an `key` — neue Zahl, neues Element,
  * Animation läuft genau einmal pro Änderung.
@@ -86,22 +108,22 @@ function LateDelta({ minutes }: { minutes: number }) {
  */
 function DepartureRow({ departure, index }: { departure: Departure; index: number }) {
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
-  const delayed = departure.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
-  const minutesAway = departure.countdownMin;
-  const now = typeof minutesAway === "number" && minutesAway <= 0;
+  const platform = realPlatform(departure.platform);
+  const countdown = countdownLabel(departure);
   return (
     <li
       data-animate-row="departure"
       data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
-      className="grid grid-cols-[auto_1fr] items-center gap-x-3 px-4 py-2"
+      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-2"
     >
       <div className="text-right">
-        {/* „jetzt“ ersetzt die Uhrzeit nicht — der Punkt sagt nur: es fährt. */}
-        <p className="inline-flex items-center gap-1.5 text-[16px] font-bold leading-none tabular text-[var(--ink)]">
-          {now ? <span className="fp-now-dot size-1.5 rounded-full bg-[var(--ok)]" aria-hidden /> : null}
-          {time.main}
-        </p>
+        {/*
+          Countdown ersetzt die Uhr — nur bei echter Echtzeit und innerhalb
+          von 15 Minuten („5 min", „jetzt"). Ohne Prognose bleibt die Uhrzeit,
+          auch wenn die Abfahrt gleich ist.
+        */}
+        <p className="text-[16px] font-bold leading-none tabular text-[var(--ink)]">{countdown ?? time.main}</p>
         {/* Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel). */}
         {time.sub === "delay" ? (
           <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
@@ -117,13 +139,10 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
           <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
           <span className="min-w-0 truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
         </div>
-        {departure.platform ? (
-          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
-            <Icon name="corner-down-right" size={11} />
-            Steig {departure.platform}
-          </p>
-        ) : null}
       </div>
+      {platform ? (
+        <span className="text-right text-[11px] leading-tight text-[var(--ink-muted)]">Steig {platform}</span>
+      ) : null}
     </li>
   );
 }
