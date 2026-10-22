@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { timeDisplay } from "@/lib/timeLabel";
@@ -40,14 +40,20 @@ export interface NearbyGroup {
   departures: Departure[];
 }
 
-const PER_STOP = 3;
+/**
+ * Anfangs sichtbare Abfahrten pro Haltestelle. Der Rest kommt beim Scrollen
+ * nach — so bleibt die Liste beim Öffnen kurz und man sieht mehrere
+ * Haltestellen gleichzeitig.
+ */
+const PER_STOP_INITIAL = 10;
 
 /**
- * Abfahrten nahegelegener Haltestellen: pro Haltestelle höchstens drei
- * Abfahrten, sortiert nach Zeit. Die Reihenfolge der Haltestellen kommt vom
- * EFA (Umkreissuche, nächste zuerst).
+ * Abfahrten nahegelegener Haltestellen, gruppiert und (innerhalb der Gruppe)
+ * chronologisch. Die Reihenfolge der Haltestellen kommt vom EFA (nächste
+ * zuerst). `perStop` begrenzt die mitgeführten Einträge je Haltestelle;
+ * ohne Angabe bleiben alle erhalten (für das Nachladen beim Scrollen).
  */
-export function groupNearby(departures: Departure[], perStop = PER_STOP): NearbyGroup[] {
+export function groupNearby(departures: Departure[], perStop = Number.POSITIVE_INFINITY): NearbyGroup[] {
   const groups = new Map<string, Departure[]>();
   for (const departure of departures) {
     const key = departure.stopName ?? "Haltestelle";
@@ -154,6 +160,28 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
 }
 
 /**
+ * Unsichtbarer Auslöser am Gruppenende: erscheint er im Blickfeld, werden
+ * weitere Abfahrten eingeblendet. `rootMargin` lädt etwas vor, damit beim
+ * Weiterscrollen keine Lücke entsteht.
+ */
+function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onVisible();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [onVisible]);
+  return <div ref={ref} aria-hidden className="h-1" />;
+}
+
+/**
  * Abfahrten im gemeinsamen Sheet: Haltestellen im Umkreis des Startpunkts,
  * jeweils die nächsten drei Abfahrten.
  */
@@ -171,10 +199,23 @@ export function NearbyDepartures({
   /** Aktualisierung läuft gerade. */
   isFetching?: boolean;
 }) {
-  const groups = useMemo(() => {
-    const grouped = groupNearby(departures, singleStop ? Number.POSITIVE_INFINITY : PER_STOP);
-    return grouped;
-  }, [departures, singleStop]);
+  const groups = useMemo(() => groupNearby(departures), [departures]);
+
+  /*
+    Sichtbare Abfahrten je Haltestelle. Beim ersten Rendern 10; erreicht der
+    Scroll das Ende einer Gruppe, kommen weitere 10 dazu.
+    Bei einer einzelnen Haltestelle gilt dasselbe — die API liefert bis 80,
+    mehr gibt EFA nicht her.
+  */
+  const [visible, setVisible] = useState<Record<string, number>>({});
+  const limitFor = (stopName: string) => visible[stopName] ?? PER_STOP_INITIAL;
+
+  const showMore = useCallback((stopName: string) => {
+    setVisible((current) => ({
+      ...current,
+      [stopName]: (current[stopName] ?? PER_STOP_INITIAL) + PER_STOP_INITIAL,
+    }));
+  }, []);
 
   // Erste Antwort steht noch aus: Skizzenkarte, nicht „keine Abfahrten“.
   // Nur ohne Daten — beim 30-s-Refetch bleibt die Liste stehen.
@@ -202,7 +243,7 @@ export function NearbyDepartures({
             </p>
           )}
           <ul>
-            {group.departures.map((departure, index) => (
+            {group.departures.slice(0, limitFor(group.stopName)).map((departure, index) => (
               <DepartureRow
                 key={`${departure.line}-${departure.planned}-${index}`}
                 departure={departure}
@@ -210,6 +251,9 @@ export function NearbyDepartures({
               />
             ))}
           </ul>
+          {group.departures.length > limitFor(group.stopName) ? (
+            <LoadMoreSentinel onVisible={() => showMore(group.stopName)} />
+          ) : null}
         </section>
       ))}
     </div>

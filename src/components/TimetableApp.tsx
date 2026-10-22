@@ -44,6 +44,7 @@ export function TimetableApp() {
     nearbyDepartures,
     nearbyUpdatedAt,
     nearbyFetching,
+    locating,
     departuresMode,
     isStopPick,
     runSearch,
@@ -298,6 +299,12 @@ export function TimetableApp() {
                       onPage={goPage}
                       paging={search.isPending && !search.isIdle}
                       isLoading={search.isPending && connections.length === 0}
+                      /*
+                        GPS-Ortung braucht oft ein paar Sekunden. Während sie
+                        läuft, zeigt die Liste die Skeleton-Zeilen statt eines
+                        leeren Sheets — so sieht man, dass etwas passiert.
+                      */
+                      locating={Boolean(locating)}
                       loadingLabel={form?.arrival ? "Ankünfte werden gesucht" : "Verbindungen werden gesucht"}
                     />
                     {selected && !isMobile && (

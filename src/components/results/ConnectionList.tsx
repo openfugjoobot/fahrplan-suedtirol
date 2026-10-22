@@ -27,6 +27,8 @@ interface ConnectionListProps {
   onPage: (direction: "prev" | "next") => void;
   paging: boolean;
   isLoading?: boolean;
+  /** GPS-Ortung läuft: Skeleton zeigen, damit nichts leer wirkt. */
+  locating?: boolean;
   error?: Error | null;
   onRetry?: () => void;
   /** Nur Start gewählt: Abfahrten der Haltestellen im Umkreis statt Verbindungen. */
@@ -56,6 +58,7 @@ export function ConnectionList({
   onPage,
   paging,
   isLoading = false,
+  locating = false,
   error = null,
   onRetry,
   departures = null,
@@ -111,7 +114,10 @@ export function ConnectionList({
         Kopf heben nichts an.
       */}
       <SheetBody className={departuresMode ? "" : "p-1.5"} data-sheet-lift>
-        {departuresMode ? (
+        {departuresMode && locating && !(departures ?? []).length ? (
+          <ListLoading label="Standort wird ermittelt" variant="departure" rows={6} />
+        ) : null}
+        {departuresMode && !(locating && !(departures ?? []).length) ? (
           <NearbyDepartures
             departures={departures ?? []}
             singleStop={departuresSingleStop}
@@ -121,7 +127,12 @@ export function ConnectionList({
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim
             Eintreffen der Ergebnisse nichts springt. */}
-        {!departuresMode && isLoading && <ListLoading label={loadingLabel} rows={5} />}
+        {!departuresMode && (isLoading || locating) && !connections.length && (
+          <ListLoading
+            label={locating ? "Standort wird ermittelt" : loadingLabel}
+            rows={5}
+          />
+        )}
 
         {/* Nachladen (Blättern, Aktualisieren): die alte Liste bleibt stehen,
             darüber nur ein schmaler Streifen — nichts springt. */}

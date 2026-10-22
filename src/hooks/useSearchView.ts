@@ -401,6 +401,7 @@ export function useSearchView() {
     nearbyDepartures,
     nearbyUpdatedAt,
     nearbyFetching: nearby.isFetching,
+    locating,
     departuresMode,
     isStopPick,
     runSearch,
