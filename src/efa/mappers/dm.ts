@@ -14,19 +14,47 @@ function clock(dt: unknown): string | null {
 }
 
 /**
- * Departures keep the real time in the sibling field `realDateTime`.
- * Reading `dateTime.rtTime` here silently loses every delay — covered by the
- * fixture test.
+ * Abfahrten tragen drei Zeitknoten:
+ * - `itdDateTime`            Abfahrtszeit (bei Prognose die erwartete)
+ * - `itdDateTimeBaseTimetable` Planzeit laut Fahrplan
+ * - `itdRTDateTime`          tatsächliche Echtzeit-Prognose (nur wenn überwacht)
+ *
+ * Ob eine Prognose existiert, sagt `realtimeTripStatus="MONITORED"` am
+ * `itdDeparture`. Früher wurde hier `monitored` gelesen — dieses Attribut
+ * gibt es in der DM-Antwort nicht, deshalb galt alles als „keine Echtzeit"
+ * und weder Countdown noch „pünktlich" erschienen.
  */
+/** `realtimeTripStatus` kann mehrere Werte enthalten ("EXTRA_STOPS|MONITORED"). */
+export function isMonitoredStatus(raw: unknown): boolean {
+  const status = str(raw).trim().toUpperCase();
+  return status.includes("MONITORED") && !status.includes("NOTMONITORED");
+}
+
 export function mapDepartures(payload: unknown): Departure[] {
   const body = asWire(payload);
   return arr(body.departureList)
     .map(asWire)
     .map((entry) => {
-      const planned = clock(entry.dateTime);
-      const realtime = clock(entry.realDateTime);
-      // "1"/"0" direkt am Eintrag: ob EFA für diese Fahrt eine Prognose hat.
-      const monitored = str(entry.monitored).trim() || null;
+      /*
+        `realtimeTripStatus` kann aus mehreren Werten bestehen
+        ("EXTRA_STOPS|MONITORED"), deshalb auf Teiltreffer prüfen statt auf
+        Gleichheit. "NOTMONITORED" enthält MONITORED als Teilstring, daher
+        erst das Negativ ausschliessen.
+      */
+      const isMonitored = isMonitoredStatus(entry.realtimeTripStatus);
+      const status = str(entry.realtimeTripStatus).trim().toUpperCase();
+
+      // Planzeit aus der Fahrplanbasis, nicht aus der Anzeigezeit.
+      /*
+        Plan- und Echtzeit je nach Quelle:
+        - echte EFA-XML-Antwort: `itdDateTimeBaseTimetable` + `itdRTDateTime`
+        - JSON-Fixtures/ältere Aufrufe: `dateTime` + `realDateTime`
+        Beides wird bedient, damit die Tests gegen dieselbe Logik laufen.
+      */
+      const planned = clock(entry.itdDateTimeBaseTimetable) ?? clock(entry.dateTime);
+      const rtNode = clock(entry.itdRTDateTime) ?? clock(entry.realDateTime) ?? clock(entry.dateTime);
+      const realtime = isMonitored ? rtNode : null;
+      const monitored = isMonitored ? "1" : status === "NOTMONITORED" ? "0" : null;
       const line = asWire(entry.servingLine);
       // Umkreissuche liefert x/y (lon/lat) direkt am Eintrag; stopID ist eine ID.
       const x = str(entry.x).trim();

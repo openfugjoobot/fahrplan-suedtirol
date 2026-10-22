@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import dmOk from "@/efa/__fixtures__/dm.ok.json";
-import { mapDepartures } from "../dm";
+import { isMonitoredStatus, mapDepartures } from "../dm";
 
 describe("mapDepartures", () => {
   const departures = mapDepartures(dmOk);
@@ -33,5 +33,14 @@ describe("mapDepartures", () => {
       if (d.planned) expect(d.planned).toMatch(/^\d{2}:\d{2}$/);
       if (d.realtime) expect(d.realtime).toMatch(/^\d{2}:\d{2}$/);
     }
+  });
+});
+
+describe("isMonitoredStatus", () => {
+  it("erkennt auch zusammengesetzte Statuswerte", () => {
+    expect(isMonitoredStatus("MONITORED")).toBe(true);
+    expect(isMonitoredStatus("EXTRA_STOPS|MONITORED")).toBe(true);
+    expect(isMonitoredStatus("NOTMONITORED")).toBe(false);
+    expect(isMonitoredStatus("")).toBe(false);
   });
 });

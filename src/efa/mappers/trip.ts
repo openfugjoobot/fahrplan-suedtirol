@@ -1,5 +1,6 @@
 import type { Connection, Leg, StopPoint } from "@/domain/connection";
 import { derivePunctuality } from "@/domain/punctuality";
+import { isMonitoredStatus } from "./dm";
 import { arr, asWire, num, str } from "../wire";
 
 /** EFA mode.type für Fußwege: 99 oder 100 — dort gibt es keine Echtzeit. */
@@ -9,6 +10,8 @@ function parsePoint(
   point: unknown,
   usage?: string,
   walking = false,
+  modeRealtime?: unknown,
+  legStatus?: unknown,
 ): (StopPoint & { usage?: string }) | null {
   const p = asWire(point);
   if (!p || Object.keys(p).length === 0) return null;
@@ -18,10 +21,14 @@ function parsePoint(
   const controlled = asWire(p.controlled);
   const delayMin = num(controlled.delayMinutes);
   /*
-    `monitored` steht im EFA-XML direkt am Haltepunkt (nicht unter dateTime):
-    "1" = echtzeitüberwacht, "0" = keine Prognose. Fußwege tragen es nie.
+    In der Trip-Antwort steht die Prognose am Leg selbst:
+    `legs[].realtimeStatus === "MONITORED"` (kann zusammengesetzt sein,
+    z. B. "EXTRA_STOPS|MONITORED"). Fehlt es, gilt `leg.mode.realtime === "1"`.
+    `rtTime` allein reicht nicht — EFA füllt es auch mit der Planzeit.
   */
-  const monitored = str(p.monitored).trim() || null;
+  const legFlag = isMonitoredStatus(legStatus) || str(legStatus).trim() === "1";
+  const modeFlag = str(modeRealtime).trim() === "1";
+  const monitored = legFlag || modeFlag ? "1" : "0";
   const ref = asWire(p.ref);
   return {
     name: str(p.name),
@@ -41,7 +48,9 @@ function parseLeg(raw: unknown): Leg {
   const leg = asWire(raw);
   const mode = asWire(leg.mode);
   const walking = WALK_MODE_TYPES.has(str(mode.type).trim());
-  const points = arr(leg.points).map((point) => parsePoint(asWire(point).point ?? point, undefined, walking));
+  const points = arr(leg.points).map((point) =>
+    parsePoint(asWire(point).point ?? point, undefined, walking, mode.realtime, leg.realtimeStatus),
+  );
   const typed = points.filter((point): point is StopPoint & { usage?: string } => point !== null);
   const departure = typed.find((point) => point.usage === "departure") ?? typed[0] ?? null;
   const arrival = [...typed].reverse().find((point) => point.usage === "arrival") ?? typed.at(-1) ?? null;

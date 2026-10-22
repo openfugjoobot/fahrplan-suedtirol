@@ -118,7 +118,12 @@ export function MapView({
   /** Kennung des zuletzt gezeichneten Haltestellensatzes. */
   const drawnKeysRef = useRef<string>("");
 
-  const stopPopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement => {
+  const stopPopupNode = (
+    L: typeof import("leaflet"),
+    stop: MapStop,
+    /** Umstiegshaltestelle einer Verbindung: nur Name/Ort, keine Aktionen. */
+    informative = false,
+  ): HTMLElement => {
     const wrap = document.createElement("div");
     wrap.className = "stop-popup__body";
 
@@ -134,6 +139,8 @@ export function MapView({
       place.textContent = stop.place;
       wrap.appendChild(place);
     }
+
+    if (informative) return wrap;
 
     const row = document.createElement("div");
     row.className = "stop-popup__actions";
@@ -571,7 +578,7 @@ export function MapView({
     const surface = token("--surface");
     const ink = token("--ink");
 
-    const stops: Array<{ lat: number; lon: number; name: string }> = [];
+    const stops: Array<{ lat: number; lon: number; name: string; platform: string | null }> = [];
 
     for (const leg of connection.legs) {
       const path = parsePath(leg.path);
@@ -593,30 +600,76 @@ export function MapView({
       }
       const from = parseCoords(leg.departure?.coords);
       const to = parseCoords(leg.arrival?.coords);
-      if (from) stops.push({ ...from, name: leg.departure?.name ?? "" });
-      if (to) stops.push({ ...to, name: leg.arrival?.name ?? "" });
+      const fromName = leg.departure?.name ?? "";
+      const toName = leg.arrival?.name ?? "";
+      if (from) stops.push({ ...from, name: fromName, platform: leg.departure?.platform ?? null });
+      if (to) stops.push({ ...to, name: toName, platform: leg.arrival?.platform ?? null });
     }
 
+    /*
+      Knoten der Route. Umstiege tragen ihren Namen dauerhaft (permanent:true),
+      weil sie der Grund sind, warum die Route überhaupt Umwege fährt.
+      Ein Tipp öffnet dasselbe Popover wie an der Haltestelle, hier aber nur
+      informativ (Name, Ort, Gleis) — Aktionen für Start/Ziel ergäben an einem
+      Umstieg der laufenden Verbindung keinen Sinn.
+    */
+    const seenNames = new Set<string>();
     stops.forEach((stop, index) => {
-      /*
-        Start und Ziel unterscheidbar: Start gefüllt, Ziel als kräftiger Ring
-        mit weißem Kern, Umstiege klein und offen. Vorher waren Start und
-        Umstieg identisch (beide weiß gefüllt).
-      */
       const isStart = index === 0;
       const isEnd = index === stops.length - 1;
-      L.circleMarker([stop.lat, stop.lon], {
+      const marker = L.circleMarker([stop.lat, stop.lon], {
         pane: "route",
         radius: isEnd ? 8 : isStart ? 7 : 5,
         color: brand,
         fillColor: isStart ? brand : surface,
         fillOpacity: 1,
         weight: isEnd ? 4 : 3,
-      })
-        .bindTooltip(stop.name, { direction: "top", offset: [0, -8], className: "stop-label" })
-        .addTo(group);
+      });
+
+      if (isStart || isEnd) {
+        marker.bindTooltip(stop.name, { direction: "top", offset: [0, -8], className: "stop-label" });
+      } else if (!seenNames.has(stop.name)) {
+        seenNames.add(stop.name);
+        marker.bindTooltip(stop.name, {
+          direction: "top",
+          offset: [0, -8],
+          className: "stop-label",
+          permanent: true,
+        });
+      }
+
+      const mapStop: MapStop = {
+        id: `route-${index}`,
+        name: stop.name,
+        place: "",
+        lat: stop.lat,
+        lon: stop.lon,
+      };
+      marker.bindPopup(() => stopPopupNode(L, mapStop, true), {
+        closeButton: false,
+        offset: [0, -8],
+        className: "stop-popup",
+        autoPan: true,
+        maxWidth: 240,
+      });
+
+      marker.addTo(group);
     });
     void ink;
+  }, [connection]);
+
+  /*
+    Haltestellen und Cluster dämpfen, solange eine Route gezeigt wird: der
+    Blick soll auf der Linie liegen. Der Pane gehört Leaflet, deshalb per
+    Klasse statt über React.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const pane = map.getPane("markerPane");
+    if (!pane) return;
+    pane.classList.toggle("fp-dimmed", Boolean(connection));
+    return () => pane.classList.remove("fp-dimmed");
   }, [connection]);
 
   // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss

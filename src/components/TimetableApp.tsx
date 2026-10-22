@@ -249,10 +249,13 @@ export function TimetableApp() {
                   // und klappt die Maske zu (sonst würden sich beide überdecken).
                   // Tipp auf ein gepeektes Sheet holt es immer auf half —
                   // egal ob die Maske offen oder zu ist.
-                  // Kein automatisches Aufziehen mehr: ein Tipp auf eine Zeile
-                  // wählt nur aus, ein Tipp auf den Griff öffnet Details. Die
-                  // Liste aufziehen kann man weiterhin selbst (Griff, Tipp).
-                  onInteract={() => false}
+                  /*
+                    Tipp auf die Tabelle bei kleinem Sheet: ganz aufziehen, damit
+                    man in Ruhe weiterwählen kann. Der Klick, der das Aufziehen
+                    auslöst, wird geschluckt (Rückgabe true) — sonst würde er
+                    zusätzlich eine Zeile auswählen.
+                  */
+                  onInteract={() => (isMobile ? raiseList() : false)}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     // Desktop: fließt in der Spalte unter der Karte.

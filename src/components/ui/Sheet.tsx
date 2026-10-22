@@ -43,9 +43,16 @@ export function Sheet({
 }
 
 /** Kopfzeile eines Sheets: Titelblock links, Aktionen rechts. */
-export function SheetHeader({ children, className }: { children: ReactNode; className?: string }) {
+export function SheetHeader({
+  children,
+  className,
+  ...rest
+}: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex items-start justify-between gap-2 border-b border-[var(--line)] px-3 py-2.5", className)}>
+    <div
+      className={cn("flex items-start justify-between gap-2 border-b border-[var(--line)] px-3 py-2.5", className)}
+      {...rest}
+    >
       {children}
     </div>
   );

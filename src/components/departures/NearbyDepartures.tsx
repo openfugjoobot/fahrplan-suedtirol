@@ -141,7 +141,13 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
         </div>
       </div>
       {platform ? (
-        <span className="text-right text-[11px] leading-tight text-[var(--ink-muted)]">Steig {platform}</span>
+        /*
+          `whitespace-nowrap`: die Auto-Spalte darf nicht auf 0 px schrumpfen,
+          sonst wird „Steig D" zwar gerendert, aber unsichtbar zusammengedrückt.
+        */
+        <span className="whitespace-nowrap text-right text-[11px] leading-tight text-[var(--ink-muted)]">
+          Steig {platform}
+        </span>
       ) : null}
     </li>
   );

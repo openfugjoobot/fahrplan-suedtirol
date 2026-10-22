@@ -153,10 +153,15 @@ export function DragSheet({
         // Sonst würde jedes Anfassen des Griffs das Sheet auf „half“ heben und
         // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
         if (target.closest("[data-testid='drag-handle']")) return;
-        // Automatisch aufgezogen wird nur aus dem Inhalt heraus (Zeile, Liste).
-        // Klicks im Kopf (Titel, Aktualisieren, X) heben nichts an — dort gibt
-        // es nichts zu „öffnen“.
-        if (!target.closest("[data-sheet-lift]")) return;
+        /*
+          Aufziehen aus dem Inhalt: jeder Tipp unterhalb des Kopfes zählt, nicht
+          nur auf markierten Zeilen. Vorher brauchte es ein `[data-sheet-lift]` —
+          ein Tipp zwischen zwei Zeilen oder auf eine Überschrift tat dann
+          nichts. Der Kopf (Titel, X, Aktualisieren) bleibt ausgenommen, dort
+          liegt nichts zum Öffnen. Markierte Zeilen ziehen weiterhin zuerst.
+        */
+        const inBody = !target.closest("[data-sheet-head]");
+        if (!target.closest("[data-sheet-lift]") && !inBody) return;
         // Aufziehen (peek -> half) ist eine eigene Geste. Der folgende Klick
         // wird NICHT geschluckt: der Tipp auf eine Zeile soll sie sofort
         // auswählen (Details öffnen) — man will nicht zweimal tippen.

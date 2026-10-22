@@ -103,6 +103,22 @@ select:focus-visible {
   opacity: 1;
 }
 /*
+  Route aktiv: Haltestellen und Cluster treten zurück, damit die Linie der
+  Blickfang ist. `filter` statt `opacity`, weil es auch die farbigen Punkte
+  entsättigt — sie sollen nicht mehr mit den Linienfarben konkurrieren.
+*/
+.leaflet-marker-pane.fp-dimmed {
+  filter: grayscale(0.75) opacity(0.45);
+  transition: filter var(--motion-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-marker-pane.fp-dimmed {
+    transition: none;
+  }
+}
+
+/*
   Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
