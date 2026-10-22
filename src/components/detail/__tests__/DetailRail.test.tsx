@@ -57,11 +57,12 @@ describe("DetailRail", () => {
     expect(end.className).toContain("border-[3px]");
   });
 
-  it("trennt Teilstrecken: jede Fahrt trägt ihren Farbbalken", () => {
+  it("jede Teilstrecke hat ihre eigene Karte, ohne Farbbalken", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
     const legs = screen.getAllByTestId("leg-card");
     expect(legs).toHaveLength(1);
-    expect(legs[0].querySelector("[data-testid=leg-bar]")).not.toBeNull();
+    // Der farbige Rand an der Karte war zu laut — bewusst wieder entfernt.
+    expect(screen.queryByTestId("leg-bar")).toBeNull();
   });
 
   it("zeigt am Umstieg eine Lücke statt einer durchgehenden Achse", () => {

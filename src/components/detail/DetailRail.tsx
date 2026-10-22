@@ -63,10 +63,27 @@ function StopNode({
       {/* Knoten sitzt auf der Achse; die Linie läuft vor und hinter ihm weiter,
           damit keine Lücke zwischen den Schritten entsteht. */}
       <div className="relative flex justify-center self-stretch">
-        <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
+        {/*
+          Start und Ziel sind Enden der Kette: dort läuft die Achse nicht über
+          den Knoten hinaus. Sie beginnt genau am Startknoten und endet am
+          Zielknoten — sonst lugt oben bzw. unten ein Stummel heraus.
+        */}
+        {role === "start" ? (
+          <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, top: "10px", background: "var(--ink)" }} />
+        ) : role === "end" ? (
+          <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, bottom: "auto", height: "10px", background: "var(--ink)" }} />
+        ) : (
+          <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
+        )}
         <span
           data-testid={`timeline-node-${role}`}
-          className={`fp-node-in relative mt-1 size-4 shrink-0 rounded-full ${nodeClass}`}
+          /*
+            `z-10` gehört hierher, nicht in die Klassen-Tabelle: ohne eigenen
+            Stapelkontext verschluckt die Achse (3 px, darüber im DOM) den
+            Halo. Im Screenshot war der Start-Punkt deshalb zur Hälfte
+            abgeschnitten.
+          */
+          className={`fp-node-in relative z-10 mt-1 shrink-0 rounded-full ${nodeClass}`}
           style={{ zIndex: 1, "--i": index } as React.CSSProperties}
         />
       </div>
@@ -150,15 +167,7 @@ function RideSegment({
           <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
         </div>
 
-        {/* Farbbalken links: die Kette der Verkehrsmittel ist schon am Rand
-            ablesbar, ohne dass man die Badges liest. */}
-        <div data-testid="leg-card" className="relative mb-1 overflow-hidden rounded-[var(--radius-field)] bg-[var(--canvas)] py-2 pl-3.5 pr-3">
-          <span
-            data-testid="leg-bar"
-            aria-hidden
-            className="absolute inset-y-0 left-0 w-[3px]"
-            style={{ background: lineColor }}
-          />
+        <div data-testid="leg-card" className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
             {walking ? (
               // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
@@ -239,16 +248,13 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
         Teilstrecken optisch getrennt — vorher lief die Linie durch und alles
         wirkte wie eine einzige Fahrt.
       */}
-      <div data-testid="timeline-gap" className="relative flex flex-col items-center">
-        <span aria-hidden className="fp-axis-draw absolute left-[9px] top-0 h-2 w-[3px] -translate-x-1/2 bg-[var(--line)]" />
-        <span
-          aria-hidden
-          className="my-1 h-[22px] w-[3px] -translate-x-0 rounded-full"
-          style={{
-            background: "repeating-linear-gradient(to bottom, var(--line) 0 3px, transparent 3px 6px)",
-          }}
-        />
-        <span aria-hidden className="fp-axis-draw absolute bottom-0 left-[9px] h-2 w-[3px] -translate-x-1/2 bg-[var(--line)]" />
+      {/*
+        Echte Lücke zwischen zwei Fahrten: hier läuft KEINE Linie. Nur ein
+        kleiner, blasser Punkt markiert den Bruch — sonst sähe der Umstieg wie
+        eine durchgehende Fahrt aus.
+      */}
+      <div data-testid="timeline-gap" className="relative flex items-center justify-center">
+        <span aria-hidden className="my-2 h-6 w-[3px] rounded-full bg-[var(--line)]/60" />
       </div>
       <div className="py-2">
         <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
@@ -269,21 +275,9 @@ export function DetailRail({
   onClose,
   shareContext,
   backLabel,
-  nav,
 }: {
   connection: Connection;
   onClose: () => void;
-  /**
-   * Blättern zwischen den Verbindungen der Liste: rechts der Detailfläche ein
-   * schmaler Streifen, dessen Pfeile auf die Zeile davor/danach zeigen. Damit
-   * hängt das Detail sichtbar an der Liste, statt ein eigener Kasten zu sein.
-   */
-  nav?: {
-    index: number;
-    total: number;
-    onPrev: () => void;
-    onNext: () => void;
-  };
   /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
   shareContext?: ShareContext;
   /**
@@ -340,42 +334,7 @@ export function DetailRail({
         </div>
       </SheetHeader>
 
-      {nav && (
-        /*
-          Blätterleiste am rechten Rand der Detailfläche (Desktop). Sie sitzt
-          im Rand, nicht über dem Inhalt, und braucht deshalb etwas Padding
-          rechts am Body — siehe `pr-12` unten.
-        */
-        <div className="pointer-events-none absolute right-1.5 top-0 z-10 flex h-full flex-col items-center justify-center gap-1.5">
-          <button
-            type="button"
-            data-testid="detail-prev"
-            disabled={nav.index === 0}
-            onClick={nav.onPrev}
-            aria-label="vorherige Verbindung"
-            title="Vorherige Verbindung"
-            className="pointer-events-auto grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] disabled:opacity-30 md:size-7"
-          >
-            <Icon name="chevron-up" size={15} />
-          </button>
-          <span className="text-center text-[10px] leading-none text-[var(--ink-muted)] tabular">
-            {nav.index + 1}/{nav.total}
-          </span>
-          <button
-            type="button"
-            data-testid="detail-next"
-            disabled={nav.index === nav.total - 1}
-            onClick={nav.onNext}
-            aria-label="nächste Verbindung"
-            title="Nächste Verbindung"
-            className="pointer-events-auto grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] disabled:opacity-30 md:size-7"
-          >
-            <Icon name="chevron-down" size={15} />
-          </button>
-        </div>
-      )}
-
-      <SheetBody className={cn("pb-6 pt-2", nav ? "pl-4 pr-11" : "px-4")}>
+      <SheetBody className="px-4 pb-6 pt-2">
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
             return (

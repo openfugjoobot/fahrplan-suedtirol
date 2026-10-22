@@ -145,28 +145,10 @@ export function TimetableApp() {
     der Liste, mobil im Bottom-Sheet. Beide haben dieselben Daten und dasselbe
     X — sonst laufen die zwei Ansichten auseinander.
   */
-  /** Zeile davor/danach — blättert die Liste durch, Detail bleibt offen. */
-  const stepConnection = (delta: number) => {
-    if (!selected) return;
-    const next = connections[selected.index + delta];
-    if (!next) return;
-    selectConnection(next, selected.index + delta);
-  };
-
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
       onClose={backToList}
-      nav={
-        !isMobile && connections.length > 1
-          ? {
-              index: selected.index,
-              total: connections.length,
-              onPrev: () => stepConnection(-1),
-              onNext: () => stepConnection(1),
-            }
-          : undefined
-      }
       shareContext={
         form
           ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
