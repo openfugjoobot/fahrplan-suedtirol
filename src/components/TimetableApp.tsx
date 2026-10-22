@@ -14,6 +14,8 @@ import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import type { SearchFormValue } from "@/components/search/SearchSheet";
+import { localNow } from "@/lib/zone";
 
 /** Kartenstil je Knopf — Label bleibt als aria-label. */
 const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast", IconName> = {
@@ -108,15 +110,71 @@ export function TimetableApp() {
     };
   }, [isMobile, searchCompact, tab]);
 
-  // deep link: /?from=&to= preselects a shared search
+  /**
+   * Deep-Link /?from=&to=&date=&time=&arr= : dieselbe Suche direkt ausführen.
+   *
+   * Vorher wurden die Parameter nur gelesen und dann verworfen — der Link
+   * schaltete bloß auf den Such-Tab, die Maske blieb leer. Jetzt werden die
+   * Haltestellen aufgelöst, ins Formular geschrieben und die Suche gestartet.
+   * IDs können EFA-Haltestellen (`66002143`) oder Koordinaten (`lon,lat`,
+   * GPS-Standort) sein; bei Koordinaten übernimmt `findStopsNearby` die
+   * nächstgelegene Haltestelle.
+   */
+  const deepLinkApplied = useRef(false);
   useEffect(() => {
+    if (deepLinkApplied.current) return;
+    deepLinkApplied.current = true;
+
     const params = new URLSearchParams(window.location.search);
     const from = params.get("from");
     const to = params.get("to");
-    if (from && to) {
-      document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
-    }
-  }, []);
+    if (!from || !to) return;
+    document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
+
+    const asStop = (id: string, name: string): Stop => {
+      if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(id)) {
+        // Koordinaten: liegt der Punkt nicht auf einer Haltestelle, ist es
+        // der Standort selbst (wie beim GPS-Knopf).
+        return { id, name: "Dein Standort", place: "", coords: id, kind: "address" };
+      }
+      return { id, name, place: "", kind: "stop" };
+    };
+
+    /** Namen zu einer fremden ID holen — die Maske soll nicht nur Zahlen zeigen. */
+    const lookup = async (id: string): Promise<Stop> => {
+      try {
+        const response = await fetch(`/api/stops?q=${encodeURIComponent(id)}`);
+        if (response.ok) {
+          const body = (await response.json()) as { stops: Stop[] };
+          const exact = body.stops?.find((stop) => stop.id === id) ?? body.stops?.[0];
+          if (exact) return exact;
+        }
+      } catch {
+        // Ohne Netz bleibt die ID stehen — die Suche läuft trotzdem.
+      }
+      return asStop(id, id);
+    };
+
+    void (async () => {
+      const [fromStop, toStop] = await Promise.all([lookup(from), lookup(to)]);
+      const now = localNow();
+      const date = params.get("date") ?? now.date;
+      const time = params.get("time") ?? now.time;
+      const value: SearchFormValue = {
+        from: fromStop,
+        to: toStop,
+        via: null,
+        date,
+        time,
+        arrival: params.get("arr") === "1",
+        options: {},
+      };
+      // `changeForm` schreibt das Formular und setzt die Ansicht; `runSearch`
+      // startet die Abfrage — genau der Weg wie ein Klick auf „suchen".
+      changeForm(value);
+      runSearch(value);
+    })();
+  }, [changeForm, runSearch]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop?.coords) return null;
