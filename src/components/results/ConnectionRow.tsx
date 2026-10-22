@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -18,11 +19,60 @@ import { timeDisplay } from "@/lib/timeLabel";
  * bedeutet. Es bleibt beim Wischen.
  */
 function LegBadges({ legs }: { legs: Leg[] }) {
+  const chainRef = useRef<HTMLSpanElement>(null);
+  /**
+   * Wisch-Hinweis nur, wenn es wirklich etwas zu wischen gibt. Der Fade am
+   * rechten Rand verschwindet, sobald man am Ende angekommen ist — sonst
+   * behauptet er weiter „hier geht es weiter".
+   */
+  const [more, setMore] = useState({ right: false, left: false });
+
+  const measure = useCallback(() => {
+    const el = chainRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setMore({
+      right: max > 1 && el.scrollLeft < max - 1,
+      left: el.scrollLeft > 1,
+    });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const el = chainRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [measure, legs]);
+
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span
+        ref={chainRef}
         data-testid="leg-chain"
-        className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-2"
+        data-more-right={more.right ? "true" : undefined}
+        data-more-left={more.left ? "true" : undefined}
+        className={cn(
+          "fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-2",
+          /*
+            Fade statt harter Kante: rechts ein weicher Verlauf in der
+            Zeilenfarbe, links erst nach dem ersten Wischen. Beides über
+            Masken, damit der Verlauf auf jedem Hintergrund passt (weiß bei
+            Hover, brand-soft bei Auswahl).
+          */
+          more.right && more.left
+            ? "[mask-image:linear-gradient(to_right,transparent,black_22px,black_calc(100%-34px),transparent)]"
+            : more.right
+              ? "[mask-image:linear-gradient(to_right,black_calc(100%-34px),transparent)]"
+              : more.left
+                ? "[mask-image:linear-gradient(to_right,transparent,black_22px)]"
+                : undefined,
+        )}
       >
         {legs.map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">

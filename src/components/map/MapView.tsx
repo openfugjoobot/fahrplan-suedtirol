@@ -615,9 +615,9 @@ export function MapView({
     /*
       Knoten der Route. Umstiege tragen ihren Namen dauerhaft (permanent:true),
       weil sie der Grund sind, warum die Route überhaupt Umwege fährt.
-      Ein Tipp öffnet dasselbe Popover wie an der Haltestelle, hier aber nur
-      informativ (Name, Ort, Gleis) — Aktionen für Start/Ziel ergäben an einem
-      Umstieg der laufenden Verbindung keinen Sinn.
+      Kein Popover auf diesen Knoten: der Name steht schon permanent daneben,
+      ein zweites Overlay mit demselben Text fing nur Klicks ab und verdeckte
+      beim Antippen die eigene Route.
     */
     const seenNames = new Set<string>();
     stops.forEach((stop, index) => {
@@ -643,21 +643,6 @@ export function MapView({
           permanent: true,
         });
       }
-
-      const mapStop: MapStop = {
-        id: `route-${index}`,
-        name: stop.name,
-        place: "",
-        lat: stop.lat,
-        lon: stop.lon,
-      };
-      marker.bindPopup(() => stopPopupNode(L, mapStop, true), {
-        closeButton: false,
-        offset: [0, -8],
-        className: "stop-popup",
-        autoPan: true,
-        maxWidth: 240,
-      });
 
       marker.addTo(group);
     });
