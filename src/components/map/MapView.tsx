@@ -39,6 +39,11 @@ interface MapViewProps {
    */
   bottomInset?: number;
   /**
+   * Breite, die links von der Suchspalte belegt ist (Desktop). Die Karte
+   * zentriert Route und Fokuspunkt dann im REST, also rechts daneben.
+   */
+  leftInset?: number;
+  /**
    * Höhe, die die eingeklappte Suchmaske oben belegt (mobil). Die Route wird
    * darunter eingepasst, sonst verschwindet ihr oberer Teil hinter der Maske.
    */
@@ -65,6 +70,7 @@ export function MapView({
   onStopClick,
   bottomInset,
   topInset = 0,
+  leftInset = 0,
   focusPoint = null,
   focusZoom = 15,
   connection = null,
@@ -733,7 +739,13 @@ export function MapView({
         }
         // Zentrum der Route auf die Mitte des sichtbaren Bereichs legen.
         const center = map.latLngToContainerPoint(bounds.getCenter());
-        const targetX = padX + visibleW / 2;
+        /*
+          Desktop: links steht die Suchspalte. Der sichtbare Kartenbereich
+          beginnt erst rechts davon — Ziel ist die Mitte DIESES Bereichs,
+          nicht die Mitte der ganzen Karte.
+        */
+        const left = Math.max(0, leftInset) + padX;
+        const targetX = left + Math.max(80, size.x - left - padX) / 2;
         const targetY = padTop + visibleH / 2;
         map.panBy([Math.round(center.x - targetX), Math.round(center.y - targetY)], { animate: false });
       };
@@ -744,7 +756,7 @@ export function MapView({
       fitVisible();
       refresh();
     }, 200);
-  }, [connection, bottomInset, topInset]);
+  }, [connection, bottomInset, topInset, leftInset]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.
@@ -769,13 +781,15 @@ export function MapView({
       const visibleH = Math.max(120, size.y - inset - padTop);
       // Punkt-Pixel gegen das gewünschte Zentrum verschieben.
       const point = map.latLngToContainerPoint([coords.lat, coords.lon]);
-      const targetX = size.x / 2;
+      // Wie bei der Route: auf dem Desktop rechts der Suchspalte zentrieren.
+      const left = Math.max(0, leftInset) + 12;
+      const targetX = left + Math.max(80, size.x - left - 12) / 2;
       const targetY = padTop + visibleH / 2;
       map.panBy([Math.round(point.x - targetX), Math.round(point.y - targetY)], { animate: false });
       refresh();
     }, 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection, bottomInset, topInset]);
+  }, [focusPoint, focusZoom, connection, bottomInset, topInset, leftInset]);
 
   // Route geändert: Linien/Hervorhebungen neu zeichnen. Bewusst NICHT bei
   // activeIds/activeStops — ein Neuaufbau der Marker würde ein offenes

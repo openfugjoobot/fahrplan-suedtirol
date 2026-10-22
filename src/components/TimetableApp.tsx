@@ -156,6 +156,11 @@ export function TimetableApp() {
           }}
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile && tab === "verbindung" ? chromeTop : 0}
+          /*
+            Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Die Karte
+            zentriert Route und Haltestelle deshalb rechts davon.
+          */
+          leftInset={!isMobile && tab === "verbindung" ? 444 : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -258,8 +263,13 @@ export function TimetableApp() {
                   onInteract={() => (isMobile ? raiseList() : false)}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
-                    // Desktop: fließt in der Spalte unter der Karte.
-                    "md:relative md:!h-auto",
+                    /*
+                      Desktop: fließt in der Spalte, bekommt aber eine
+                      Höhenbegrenzung. Vorher wuchs die Liste mit dem Inhalt
+                      über den Viewport hinaus und wurde am Fensterrand
+                      abgeschnitten, ohne eigenen Scroller.
+                    */
+                    "md:relative md:!h-auto md:max-h-[calc(100dvh-var(--sheet-gap-top)-1rem)] md:min-h-0",
                     // Mobil: offene Details legen sich über die Liste.
                     // `invisible` statt `hidden`: die Liste behält ihre Geometrie,
                     // dadurch kann sie beim Schließen nicht „aufploppen“.
