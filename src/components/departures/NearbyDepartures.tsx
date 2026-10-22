@@ -48,6 +48,13 @@ export interface NearbyGroup {
 const PER_STOP_INITIAL = 10;
 
 /**
+ * Nahegelegene Haltestellen (Umkreissuche) zeigen nur drei Abfahrten je
+ * Haltestelle — sonst verdrängt die nächste Haltestelle alles andere.
+ * Eine bewusst gewählte Haltestelle zeigt 10, der Rest kommt beim Scrollen.
+ */
+const PER_STOP_NEARBY = 3;
+
+/**
  * Abfahrten nahegelegener Haltestellen, gruppiert und (innerhalb der Gruppe)
  * chronologisch. Die Reihenfolge der Haltestellen kommt vom EFA (nächste
  * zuerst). `perStop` begrenzt die mitgeführten Einträge je Haltestelle;
@@ -125,7 +132,13 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
       */
       data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
-      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-2"
+      /*
+        Feste Spalten statt `auto_1fr_auto`: Zeit, Linie, Ziel und Steig
+        beginnen dadurch in jeder Zeile an derselben Kante. Vorher richtete
+        sich der Zieltext nach der Breite des Linien-Badges („6" vs. „111"),
+        was die Liste unruhig wirken ließ.
+      */
+      className="grid grid-cols-[64px_68px_1fr_auto] items-center gap-x-3 px-4 py-2"
     >
       <div className="text-right">
         {/*
@@ -144,11 +157,13 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
           <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
         ) : null}
       </div>
+      {/* Linie: eigene, feste Spalte — Badge linksbündig, damit alle Ziele
+          an derselben Kante beginnen. */}
+      <div className="flex items-center">
+        <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
+      </div>
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
-          <span className="min-w-0 truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
-        </div>
+        <span className="block truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
       </div>
       {platform ? (
         /*
@@ -211,15 +226,21 @@ export function NearbyDepartures({
     Bei einer einzelnen Haltestelle gilt dasselbe — die API liefert bis 80,
     mehr gibt EFA nicht her.
   */
+  const initial = singleStop ? PER_STOP_INITIAL : PER_STOP_NEARBY;
   const [visible, setVisible] = useState<Record<string, number>>({});
-  const limitFor = (stopName: string) => visible[stopName] ?? PER_STOP_INITIAL;
+  const limitFor = (stopName: string) => visible[stopName] ?? initial;
 
-  const showMore = useCallback((stopName: string) => {
-    setVisible((current) => ({
-      ...current,
-      [stopName]: (current[stopName] ?? PER_STOP_INITIAL) + PER_STOP_INITIAL,
-    }));
-  }, []);
+  const showMore = useCallback(
+    (stopName: string) => {
+      // Bei nahen Haltestellen wächst nichts: drei Zeilen pro Haltestelle.
+      if (!singleStop) return;
+      setVisible((current) => ({
+        ...current,
+        [stopName]: (current[stopName] ?? PER_STOP_INITIAL) + PER_STOP_INITIAL,
+      }));
+    },
+    [singleStop],
+  );
 
   // Erste Antwort steht noch aus: Skizzenkarte, nicht „keine Abfahrten“.
   // Nur ohne Daten — beim 30-s-Refetch bleibt die Liste stehen.

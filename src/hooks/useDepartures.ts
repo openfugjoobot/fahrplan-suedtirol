@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { DeparturesResult } from "@/domain/departure";
+import type { TransportMode } from "@/domain/transportModes";
 
 /**
  * Abfahrten einer Haltestelle oder — mit `coord` — aller Haltestellen im
@@ -13,15 +14,22 @@ export function useDepartures(
   radius = 500,
   limit = 25,
   arrivals = false,
+  /** Verkehrsmittel-Filter und Zeit aus der Suchmaske. */
+  filters: { modes?: TransportMode[]; date?: string; time?: string } = {},
 ) {
   const key = coord ?? stopId;
+  const modesKey = (filters.modes ?? []).join(",");
   return useQuery({
-    queryKey: ["departures", key, coord ? radius : null, arrivals],
+    queryKey: ["departures", key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time],
     enabled: Boolean(key),
     refetchInterval: 30_000,
     queryFn: async (): Promise<DeparturesResult> => {
       const params = new URLSearchParams({ stop: stopId ?? coord ?? "", limit: String(limit) });
       if (arrivals) params.set("arrivals", "1");
+      if (modesKey && filters.modes && filters.modes.length < 3) params.set("modes", modesKey);
+      // Zeit nur senden, wenn eine gewählt ist — sonst gilt „jetzt“ (EFA-Zone).
+      if (filters.date) params.set("date", filters.date.replace(/-/g, ""));
+      if (filters.time) params.set("time", filters.time.replace(":", ""));
       if (coord) {
         params.set("coord", coord);
         params.set("radius", String(radius));

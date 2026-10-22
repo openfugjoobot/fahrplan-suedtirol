@@ -1,4 +1,6 @@
 import { efaDate, efaTime } from "@/lib/zone";
+import type { TransportMode } from "@/domain/transportModes";
+import { MODE_PARAMS } from "@/domain/transportModes";
 import { efaGet } from "../client";
 import { mapDepartures } from "../mappers/dm";
 import type { Wire } from "../wire";
@@ -7,7 +9,16 @@ import type { Departure } from "@/domain/departure";
 export async function fetchDepartures(
   stop: string,
   limit = 25,
-  options: { coord?: string; radius?: number; arrivals?: boolean } = {},
+  options: {
+    coord?: string;
+    radius?: number;
+    arrivals?: boolean;
+    /** Verkehrsmittel-Filter wie in der Suchmaske; leer = alle. */
+    modes?: TransportMode[];
+    /** Fahrplanzeit "YYYYMMDD" / "HHMM"; ohne Angabe: jetzt (Europe/Rome). */
+    date?: string;
+    time?: string;
+  } = {},
 ): Promise<{ stop: string | null; departures: Departure[] }> {
   const now = new Date();
   // Mit Koordinate: Abfahrten aller Haltestellen im Umkreis (type_dm=coord).
@@ -28,14 +39,23 @@ export async function fetchDepartures(
     calcOneDirection: 1,
     dmLineSelectionAll: 1,
     // Wie im Prototyp: Verkehrsmittel explizit erlauben.
+    /*
+      Verkehrsmittel-Filter wie bei den Verbindungen: nur die gewählten
+      Parameter senden. Alle drei => kein Filter, EFA zeigt alles.
+      Vorher waren Bus/Zug/Seilbahn hier fest eingeschaltet, der Filter der
+      Suchmaske wirkte deshalb nur auf Verbindungen.
+    */
     includedMeans: "checkbox",
-    inclMOT_BUS: "true",
-    inclMOT_ZUG: "true",
-    inclMOT_8: "true",
+    ...(options.modes && options.modes.length > 0 && options.modes.length < 3
+      ? Object.fromEntries(options.modes.flatMap((mode) => MODE_PARAMS[mode].map((key) => [key, true])))
+      : { inclMOT_BUS: "true", inclMOT_ZUG: "true", inclMOT_8: "true" }),
     limit,
-    // Zeitzone des Fahrplans, nicht die des Containers (der läuft in UTC).
-    itdDate: efaDate(now),
-    itdTime: efaTime(now),
+    /*
+      Zeitzone des Fahrplans, nicht die des Containers (der läuft in UTC).
+      Wählt man in der Maske eine Zeit, gilt die — sonst „jetzt“.
+    */
+    itdDate: options.date ?? efaDate(now),
+    itdTime: options.time ?? efaTime(now),
     // "arr": Ankünfte statt Abfahrten (nur Start gewählt, Ankunft aktiv).
     itdDateTimeDepArr: options.arrivals ? "arr" : "dep",
   });
@@ -44,6 +64,7 @@ export async function fetchDepartures(
   const events = Array.isArray(body?.departureList) ? body.departureList : [];
   return {
     stop: events[0]?.stopName ?? null,
-    departures: mapDepartures(result.data),
+    // Nur der angefragte Tag: EFA hängt sonst den Folgetag an.
+    departures: mapDepartures(result.data, options.date ?? efaDate(now)),
   };
 }

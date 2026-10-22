@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDepartures } from "@/server/usecases/departures";
+import { parseModes } from "@/domain/transportModes";
 import { upstreamError, validationError } from "@/lib/http";
 
 const Query = z.object({
@@ -11,6 +12,11 @@ const Query = z.object({
   radius: z.coerce.number().int().min(100).max(2000).optional(),
   /** Ankünfte statt Abfahrten. */
   arrivals: z.enum(["1", "0"]).optional(),
+  /** Verkehrsmittel: "train,bus,cable" — wie der Filter der Suchmaske. */
+  modes: z.string().optional(),
+  /** Fahrplanzeit aus der Maske; ohne Angabe „jetzt“ in Europe/Rome. */
+  date: z.string().regex(/^\d{8}$/).optional(),
+  time: z.string().regex(/^\d{4}$/).optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -23,6 +29,9 @@ export async function GET(request: NextRequest) {
         coord: parsed.data.coord,
         radius: parsed.data.radius,
         arrivals: parsed.data.arrivals === "1",
+        modes: parseModes(parsed.data.modes),
+        date: parsed.data.date,
+        time: parsed.data.time,
       }),
     );
   } catch (error) {

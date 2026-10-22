@@ -70,6 +70,17 @@ export function useSearchView() {
     isStopPick ? 50 : 60,
     // „Ankunft" aktiv: statt Abfahrten die Ankünfte anzeigen.
     Boolean(form?.arrival),
+    /*
+      Derselbe Filter und dieselbe Zeit wie bei den Verbindungen: schaltet man
+      „Bus" aus, verschwinden auch die Bus-Abfahrten. Die Maske schickt nach
+      jeder Änderung eine neue Abfrage (Trigger), der React-Query-Key enthält
+      die Werte.
+    */
+    {
+      modes: form?.options?.modes,
+      date: form?.date ? form.date.replace(/-/g, "") : undefined,
+      time: form?.time ? form.time : undefined,
+    },
   );
   /** Letzte erfolgreiche Abfahrts-Antwort: Zeitstempel für „vor X s aktualisiert“. */
   const nearbyUpdatedAt = nearby.dataUpdatedAt || null;

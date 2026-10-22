@@ -2,6 +2,16 @@ import type { Departure } from "@/domain/departure";
 import { derivePunctuality } from "@/domain/punctuality";
 import { arr, asWire, num, str } from "../wire";
 
+/** Tag eines itdDateTime-Knotens als "YYYYMMDD". */
+function dayKey(dt: unknown): string | null {
+  const value = asWire(dt);
+  const year = num(value.year);
+  const month = num(value.month);
+  const day = num(value.day);
+  if (year == null || month == null || day == null) return null;
+  return `${year}${String(month).padStart(2, "0")}${String(day).padStart(2, "0")}`;
+}
+
 /** DM entries carry {hour, minute} objects, not clock strings. */
 function clock(dt: unknown): string | null {
   const value = asWire(dt);
@@ -30,10 +40,22 @@ export function isMonitoredStatus(raw: unknown): boolean {
   return status.includes("MONITORED") && !status.includes("NOTMONITORED");
 }
 
-export function mapDepartures(payload: unknown): Departure[] {
+export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
   const body = asWire(payload);
+  const wanted = onlyDay?.replace(/-/g, "") ?? null;
   return arr(body.departureList)
     .map(asWire)
+    /*
+      EFA hängt an dieselbe Antwort den Folgetag an (bei dünnem Fahrplan ab
+      den Abendstunden). Ohne Tagesvergleich erscheint „05:35" von morgen wie
+      eine Abfahrt in wenigen Minuten. Deshalb nur Einträge des angefragten
+      Tages durchreichen.
+    */
+    .filter((entry) => {
+      if (!wanted) return true;
+      const key = dayKey(entry.dateTime) ?? dayKey(entry.realDateTime);
+      return key == null || key === wanted;
+    })
     .map((entry) => {
       /*
         `realtimeTripStatus` kann aus mehreren Werten bestehen
