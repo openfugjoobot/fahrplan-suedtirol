@@ -8,7 +8,7 @@ import { useConnectionSearch } from "@/hooks/useConnections";
 import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
-import { shiftTime } from "@/components/results/shiftTime";
+import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
 import type { SheetSnap } from "@/components/ui/DragSheet";
 import { localNow } from "@/lib/zone";
 
@@ -129,48 +129,48 @@ export function useSearchView() {
   );
 
   /**
-   * Früher/Später ohne EFA-Session: neue Suche mit um 30 Minuten
-   * verschobener Abfahrtszeit. „Später" hängt an, „Früher" ersetzt.
+   * Früher/Später ohne EFA-Session: neue Suche mit verschobener Abfahrtszeit
+   * (siehe PAGE_MINUTES in lib/shiftDateTime — eine Stunde pro Seite).
    */
   const goPage = useCallback(
     (direction: "prev" | "next") => {
       const current = form;
       if (!current?.from || !current.to) return;
 
-      shiftMinutes.current += direction === "next" ? 30 : -30;
-      let baseTime = current.time;
-      let remaining = Math.abs(shiftMinutes.current);
-      const sign = Math.sign(shiftMinutes.current) || 1;
-      while (remaining > 0) {
-        const step = Math.min(remaining, 720);
-        baseTime = shiftTime(baseTime, sign * step).time;
-        remaining -= step;
-      }
+      /*
+        Gesamtverschiebung ab der Suchzeit rechnen — Datum mit, sonst bliebe
+        eine Abfrage um 23:50 auf dem alten Tag stehen und EFA lieferte die
+        schon gezeigten Verbindungen noch einmal („Später" tat dann nichts).
+      */
+      shiftMinutes.current += direction === "next" ? PAGE_MINUTES : -PAGE_MINUTES;
+      const shifted = shiftDateTime(current.date, current.time, shiftMinutes.current);
 
+      /*
+        Liste leeren: die neue Seite ersetzt die alte. Vorher blieben die alten
+        Zeilen stehen, während der neue Treffer (der erste der nächsten Seite)
+        angehängt wurde — die Liste sah unverändert aus.
+      */
+      setExtra([]);
       setSelected(null);
+      setActive(null);
       search.mutate(
         {
           from: current.from.id,
           to: current.to.id,
           via: current.via?.id ?? null,
-          date: current.date.replaceAll("-", ""),
-          time: baseTime.replace(":", ""),
+          date: shifted.date.replaceAll("-", ""),
+          time: shifted.time.replace(":", ""),
           arrival: current.arrival,
           options: current.options,
         },
         {
           onSuccess: (result) => {
-            if (direction === "next") {
-              const baseList = extra.length ? extra : (search.data?.connections ?? []);
-              setExtra(appendUnique(baseList, result.connections));
-            } else {
-              setExtra(result.connections);
-            }
+            setExtra(result.connections);
           },
         },
       );
     },
-    [form, search, extra],
+    [form, search],
   );
 
   /**
@@ -232,45 +232,27 @@ export function useSearchView() {
   }, [Boolean(form?.from) && !form?.to]);
 
   /**
-   * Zeile angetippt: Verbindung auf die Karte legen, Details bleiben zu.
-   * Danach geht die Liste zurück auf peek — die Karte ist der Blickfang, die
-   * Liste wartet unten als Griff. Das Aufziehen des Sheets durch denselben
-   * Tipp wird damit wieder rückgängig gemacht.
+   * Zeile angetippt: Verbindung auf die Karte legen und ihre Details öffnen.
+   * Ein Tipp, ein Ergebnis — vorher hing das Detail an einem eigenen Pfeil,
+   * und man musste zweimal auf dieselbe Zeile zielen.
    */
   const selectConnection = useCallback((connection: Connection, index: number) => {
     setActive({ connection, index });
+    setSelected({ connection, index });
     /*
-      Zeile antippen heißt: diese Verbindung auf der Karte zeigen — sonst
-      nichts. Die Details öffnen sich ausschließlich über den Pfeil; vorher
-      blieben sie mobil über der Liste stehen, wenn man schon eine Verbindung
-      offen hatte.
+      Mobil öffnet das Detail klein (peek): die Karte bleibt der Hauptteil des
+      Bildschirms. Aufgezogen wird am Griff. Desktop zeigt das Detail ohnehin
+      in voller Spaltenhöhe, dort ist die Stufe ohne Wirkung.
     */
-    setSelected(null);
     setDetailSnap("peek");
     setListSnap("peek");
     setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
   }, []);
 
   /**
-   * Details dieser Verbindung öffnen (Karte folgt mit) — Desktop über den
-   * Pfeil, mobil über die Zeile selbst.
-   */
-  const openConnection = useCallback((connection: Connection, index: number) => {
-    setActive({ connection, index });
-    setSelected({ connection, index });
-    /*
-      Mobil öffnet das Detail klein (peek): die Karte bleibt der Hauptteil des
-      Bildschirms, die Liste darunter ist zugeklappt. Aufgezogen wird bewusst
-      am Griff — sonst verdeckt ein Tipp sofort die halbe Karte.
-    */
-    setDetailSnap("peek");
-  }, []);
-
-  /**
    * Zurück aus dem Detail: Liste wieder zeigen, Route bleibt auf der Karte.
-   * Mobil liegt das Detail dabei über der Liste, deshalb geht es nicht auf
-   * „peek" zurück (dann bliebe es sichtbar über einer Liste, die man kaum
-   * sieht), sondern wird geschlossen.
+   * Detail zu, Liste auf peek — mobil ist das der Streifen unten, auf dem
+   * Desktop steht die Liste wieder in der Spalte.
    */
   const backToList = useCallback(() => {
     setSelected(null);
@@ -445,7 +427,6 @@ export function useSearchView() {
     selected,
     setSelected,
     selectConnection,
-    openConnection,
     backToList,
     showResult,
     setShowResult,

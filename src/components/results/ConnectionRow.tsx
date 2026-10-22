@@ -6,7 +6,6 @@ import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
-import { isMobileViewport } from "@/hooks/useIsMobile";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
 
@@ -105,18 +104,16 @@ export function ConnectionRow({
   index,
   selected,
   onSelect,
-  onOpen,
 }: {
   connection: Connection;
   index: number;
   selected: boolean;
   /**
-   * Zeile antippen. Mobil: Details öffnen (ein Ziel pro Zeile). Desktop:
-   * Verbindung auf der Karte zeigen, Details hängen am Pfeil rechts.
+   * Zeile antippen: Verbindung auf die Karte legen UND Details öffnen.
+   * Ein Ziel pro Zeile — der schmale Pfeil als zweites Ziel war die häufigste
+   * Fehlbedienung.
    */
   onSelect: (index: number) => void;
-  /** Pfeil rechts (nur Desktop): Details öffnen. */
-  onOpen: (index: number) => void;
 }) {
   const first = connection.legs[0];
   const last = connection.legs[connection.legs.length - 1];
@@ -153,28 +150,16 @@ export function ConnectionRow({
     <button
       type="button"
       data-testid="connection-row"
-      onClick={() => {
-        /*
-          Mobil gibt es nur ein Klickziel: die Zeile führt in die Details.
-          Der Pfeil als zweites, 32 px schmales Ziel war die häufigste
-          Fehlbedienung — man wollte das Detail und landete auf der Karte.
-        */
-        if (isMobileViewport()) {
-          onOpen(index);
-          return;
-        }
-        onSelect(index);
-      }}
+      onClick={() => onSelect(index)}
       aria-pressed={selected}
-      aria-haspopup={isMobileViewport() ? "dialog" : undefined}
+      aria-haspopup="dialog"
       className={cn(
         /*
-          Mobil: die Zeile nimmt die volle Breite (kein Pfeil mehr), damit sie
-          selbst die Trefferfläche ist. Desktop: Platz für den Pfeil rechts.
+          Die Zeile ist auf beiden Größen die volle Trefferfläche: kein
+          abgetrennter Pfeil mehr, der 32 px schmal war.
         */
-        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left",
-        "rounded-[var(--radius-field)] active:bg-[var(--brand-soft)]/60",
-        "md:rounded-l-[var(--radius-field)] md:rounded-r-none",
+        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
+        "active:bg-[var(--brand-soft)]/60",
       )}
     >
       <span className="flex flex-col">
@@ -235,39 +220,24 @@ export function ConnectionRow({
     </button>
 
     {/*
-      Mobil: die gewählte Zeile zeigt rechts eine 44 px breite Aktion. Ohne
-      Auswahl bleibt die Zeile sauber — ein Tipp führt ja schon in die Details.
+      Die gewählte Zeile zeigt rechts einen 44 px breiten Weiter-Pfeil. Rein
+      visuell (Zeile führt schon in die Details) — er markiert die Auswahl und
+      zeigt die Richtung an. Als Button gehalten, damit die Fläche für
+      Screenreader und Tests benannt bleibt.
     */}
     {selected && (
       <button
         type="button"
         data-testid="connection-share"
-        onClick={() => onOpen(index)}
+        onClick={() => onSelect(index)}
         aria-label="Details öffnen"
         title="Details"
-        className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10 md:hidden"
+        className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
       >
         <Icon name="chevron-right" size={18} />
       </button>
     )}
 
-    {/* Griff für die Details: schmal, aber 44 px breit als Klickziel. */}
-    <button
-      type="button"
-      data-testid="connection-open"
-      onClick={() => onOpen(index)}
-      aria-label={`Details zu ${connection.depart ?? "–"}–${connection.arrive ?? "–"} öffnen`}
-      title="Details"
-      className={cn(
-        "grid w-8 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l max-md:hidden",
-        "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-        selected
-          ? "border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
-          : "border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--canvas)]",
-      )}
-    >
-      <Icon name="chevron-right" size={18} />
-    </button>
     </div>
   );
 }

@@ -14,10 +14,8 @@ interface ConnectionListProps {
   destination: string | null;
   connections: Connection[];
   selectedIndex: number | null;
-  /** Zeile antippen: Verbindung auf der Karte zeigen (keine Details). */
+  /** Zeile antippen: Verbindung auf die Karte UND ihre Details öffnen. */
   onSelect: (connection: Connection, index: number) => void;
-  /** Griff rechts: Details öffnen. */
-  onOpen: (connection: Connection, index: number) => void;
   /**
    * X in der Kopfzeile: Maske leeren und Sheet schließen.
    * Kopfklicks heben das Sheet nicht an — nur Zeilen, Griff und Neuladen tun das.
@@ -52,7 +50,6 @@ export function ConnectionList({
   connections,
   selectedIndex,
   onSelect,
-  onOpen,
   onClose,
   onRefresh,
   onPage,
@@ -181,7 +178,6 @@ export function ConnectionList({
                   index={index}
                   selected={selectedIndex === index}
                   onSelect={() => onSelect(connection, index)}
-                  onOpen={() => onOpen(connection, index)}
                 />
               </div>
             </div>

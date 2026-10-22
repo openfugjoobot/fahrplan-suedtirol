@@ -32,7 +32,6 @@ export function TimetableApp() {
     active,
     selected,
     selectConnection,
-    openConnection,
     backToList,
     setSelected,
     showResult,
@@ -141,6 +140,23 @@ export function TimetableApp() {
     als Geisterlinie auf der Karte und würde die Haltestellen weiter dämpfen
     (`fp-dimmed` hängt an `connection`).
   */
+  /*
+    Detailansicht einmal definiert: Desktop zeigt sie in der Spalte anstelle
+    der Liste, mobil im Bottom-Sheet. Beide haben dieselben Daten und dasselbe
+    X — sonst laufen die zwei Ansichten auseinander.
+  */
+  const rail = selected ? (
+    <DetailRail
+      connection={selected.connection}
+      onClose={backToList}
+      shareContext={
+        form
+          ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
+          : undefined
+      }
+    />
+  ) : null;
+
   const route = departuresMode || !showResult ? null : (active?.connection ?? connections[0] ?? null);
   /*
     Ausgegraut wird nur, was zu einer GEZEIGTEN Verbindung gehört. Ohne
@@ -289,7 +305,13 @@ export function TimetableApp() {
                     // Mobil: offene Details legen sich über die Liste.
                     // `invisible` statt `hidden`: die Liste behält ihre Geometrie,
                     // dadurch kann sie beim Schließen nicht „aufploppen“.
-                    selected && isMobile && "invisible",
+                    /*
+                      Detail offen: die Liste macht Platz. Mobil bleibt sie
+                      unsichtbar stehen (siehe oben, `invisible` statt
+                      `hidden`), damit sie beim Zurückgehen nicht aufploppt;
+                      Desktop bekommt an ihrer Stelle das Detail.
+                    */
+                    selected && "invisible",
                   )}
                 >
                   {/*
@@ -308,7 +330,6 @@ export function TimetableApp() {
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
-                      onOpen={openConnection}
                       onClose={closeResults}
                       /*
                         Im Abfahrtsmodus gibt es keine Verbindungssuche zum
@@ -334,25 +355,24 @@ export function TimetableApp() {
                       locating={Boolean(locating)}
                       loadingLabel={form?.arrival ? "Ankünfte werden gesucht" : "Verbindungen werden gesucht"}
                     />
-                    {selected && !isMobile && (
-                      // Höhe bleibt im Fenster: sonst wächst die Details-Spalte über
-                      // den Viewport und der innere Scroller bekommt keine Grenze.
-                      <div className="absolute left-[432px] top-0 max-h-[var(--sheet-max-desktop)]">
-                        <DetailRail
-                          connection={selected.connection}
-                          onClose={() => setSelected(null)}
-                          shareContext={
-                            form
-                              ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
-                              : undefined
-                          }
-                        />
-                      </div>
-                    )}
                   </div>
                 </DragSheet>
               )}
               </div>
+
+              {/*
+                Desktop: das Detail nimmt den Platz der Liste ein. Eine Spalte,
+                ein Zustand — der Blick muss nicht zwischen zwei Kästen
+                springen, und die Liste verschwindet wirklich, statt unter dem
+                Detail weiterzustehen.
+              */}
+              {selected && !isMobile && (
+                <div className="absolute left-6 top-[var(--sheet-gap-top)] z-30 w-[420px]">
+                  <div className="max-h-[var(--sheet-max-desktop)] overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
+                    {rail}
+                  </div>
+                </div>
+              )}
 
               {selected && isMobile && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
@@ -369,21 +389,7 @@ export function TimetableApp() {
                   onInteract={() => false}
                   onSnapSettled={settleDetail}
                 >
-                  <DetailRail
-                          connection={selected.connection}
-                          /*
-                            Mobil öffnet das Detail klein (peek) über der Liste:
-                            Karte bleibt sichtbar, aufgezogen wird am Griff.
-                            Der X-Knopf schließt wieder zur Liste — kein
-                            Zurück-Pfeil (Entscheidung Ivan, 2026-10-22).
-                          */
-                          onClose={backToList}
-                          shareContext={
-                            form
-                              ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
-                              : undefined
-                          }
-                        />
+                  {rail}
                 </DragSheet>
               )}
 

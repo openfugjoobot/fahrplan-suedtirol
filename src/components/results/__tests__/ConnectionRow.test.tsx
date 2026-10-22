@@ -1,22 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-
-/**
- * Mobil (max-width: 720px) antwortet matchMedia anders — so lässt sich der
- * eine vs. zwei Klickziele-Fall ohne Browser prüfen.
- */
-function setViewport(mobile: boolean) {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: mobile,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
-}
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "../ConnectionRow";
 
@@ -44,7 +27,7 @@ function connection(overrides: Partial<Connection> = {}): Connection {
 
 describe("ConnectionRow", () => {
   test("Verspätung erscheint als +N in Bernstein, Planzeit klein daneben", () => {
-    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />);
+    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />);
 
     // Abfahrt UND Ankunft sind verspätet -> zwei "+7" (groß: Echtzeit, klein: Planzeit).
     const deltas = screen.getAllByText("+7");
@@ -66,72 +49,35 @@ describe("ConnectionRow", () => {
       ],
     });
 
-    render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />);
+    render(<ConnectionRow connection={withoutRealtime} index={0} selected={false} onSelect={() => {}} />);
 
     expect(screen.queryByText(/Planzeit/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
   });
 
-  test("die Zeile meldet die Auswahl, öffnet aber keine Details", async () => {
+  test("die Zeile öffnet die Details mit einem einzigen Tipp", async () => {
     const onSelect = vi.fn();
-    const onOpen = vi.fn();
-    render(
-      <ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} onOpen={onOpen} />,
-    );
+    render(<ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} />);
 
     await screen.getByTestId("connection-row").click();
     expect(onSelect).toHaveBeenCalledWith(2);
-    expect(onOpen).not.toHaveBeenCalled();
   });
 
-  test("der Griff rechts öffnet die Details, ohne die Karte umzustellen", async () => {
-    const onSelect = vi.fn();
-    const onOpen = vi.fn();
-    render(
-      <ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} onOpen={onOpen} />,
-    );
-
-    await screen.getByRole("button", { name: /Details zu 19:20–20:02 öffnen/ }).click();
-    expect(onOpen).toHaveBeenCalledWith(2);
-    expect(onSelect).not.toHaveBeenCalled();
+  test("der schmale Desktop-Pfeil ist entfallen", () => {
+    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />);
+    expect(screen.queryByTestId("connection-open")).not.toBeInTheDocument();
+    expect(screen.getByTestId("connection-row")).toHaveAttribute("aria-haspopup", "dialog");
   });
 
-  test("mobil führt der Zeilentipp direkt in die Details", async () => {
-    setViewport(true);
-    const onSelect = vi.fn();
-    const onOpen = vi.fn();
-    render(
-      <ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} onOpen={onOpen} />,
-    );
-
-    await screen.getByTestId("connection-row").click();
-    expect(onOpen).toHaveBeenCalledWith(2);
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  test("mobil erscheint der Pfeil erst in der gewählten Zeile", () => {
-    setViewport(true);
+  test("die gewählte Zeile zeigt den Weiter-Pfeil als 44-px-Fläche", () => {
     const { rerender } = render(
-      <ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />,
+      <ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />,
     );
     expect(screen.queryByTestId("connection-share")).not.toBeInTheDocument();
 
-    rerender(
-      <ConnectionRow connection={connection()} index={0} selected onSelect={() => {}} onOpen={() => {}} />,
-    );
-    expect(screen.getByTestId("connection-share")).toBeInTheDocument();
-  });
-
-  test("desktop wählt die Zeile weiterhin nur aus", async () => {
-    setViewport(false);
-    const onSelect = vi.fn();
-    const onOpen = vi.fn();
-    render(
-      <ConnectionRow connection={connection()} index={1} selected={false} onSelect={onSelect} onOpen={onOpen} />,
-    );
-
-    await screen.getByTestId("connection-row").click();
-    expect(onSelect).toHaveBeenCalledWith(1);
-    expect(onOpen).not.toHaveBeenCalled();
+    rerender(<ConnectionRow connection={connection()} index={0} selected onSelect={() => {}} />);
+    const arrow = screen.getByTestId("connection-share");
+    expect(arrow).toBeInTheDocument();
+    expect(arrow.className).toContain("w-11");
   });
 });
