@@ -137,8 +137,12 @@ export function SearchSheet({
 
   /** Verlaufseintrag übernehmen und sofort suchen (gleiche Regel wie „suchen"). */
   const pickHistory = (entry: { from: Stop; to: Stop }) => {
-    setFrom(entry.from);
-    setTo(entry.to);
+    /*
+      Beide Felder in EINEM onChange setzen. Zwei Aufrufe hintereinander bauen
+      jeweils aus demselben alten `value` — der zweite überschreibt den ersten,
+      und der Start fiel weg (derselbe Fehler wie beim Tausch-Knopf).
+    */
+    onChange({ ...value, from: entry.from, to: entry.to });
     onSubmit({
       from: entry.from,
       to: entry.to,
