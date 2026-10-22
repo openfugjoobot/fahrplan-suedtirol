@@ -251,10 +251,30 @@ export function useSearchView() {
     setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
   }, []);
 
-  /** Griff angetippt: Details dieser Verbindung öffnen (Karte folgt mit). */
+  /**
+   * Details dieser Verbindung öffnen (Karte folgt mit) — Desktop über den
+   * Pfeil, mobil über die Zeile selbst.
+   */
   const openConnection = useCallback((connection: Connection, index: number) => {
     setActive({ connection, index });
     setSelected({ connection, index });
+    /*
+      Mobil ersetzt das Detail die Ergebnisliste. Ohne das Aufziehen stünde es
+      nur als 35-%-Streifen unten, obwohl der Nutzer gerade etwas angetippt
+      hat, das er lesen will.
+    */
+    setDetailSnap("full");
+  }, []);
+
+  /**
+   * Zurück aus dem Detail: Liste wieder zeigen, Route bleibt auf der Karte.
+   * Mobil liegt das Detail dabei über der Liste, deshalb geht es nicht auf
+   * „peek" zurück (dann bliebe es sichtbar über einer Liste, die man kaum
+   * sieht), sondern wird geschlossen.
+   */
+  const backToList = useCallback(() => {
+    setSelected(null);
+    setDetailSnap("peek");
   }, []);
 
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
@@ -426,6 +446,7 @@ export function useSearchView() {
     setSelected,
     selectConnection,
     openConnection,
+    backToList,
     showResult,
     setShowResult,
     searchCompact,

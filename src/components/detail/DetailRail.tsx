@@ -10,6 +10,7 @@ import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { cn } from "@/lib/cn";
 
 function PlatformNote({ platform }: { platform: string | null }) {
   if (!platform) return null;
@@ -240,11 +241,18 @@ export function DetailRail({
   connection,
   onClose,
   shareContext,
+  backLabel,
 }: {
   connection: Connection;
   onClose: () => void;
   /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
   shareContext?: ShareContext;
+  /**
+   * Mobil: statt eines X ein Zurück-Pfeil mit Beschriftung. Das Detail hat die
+   * Liste ersetzt — „schließen" würde die ganze Ergebnisansicht verwerfen,
+   * „zurück" heißt: Liste wieder her, Route bleibt.
+   */
+  backLabel?: string;
 }) {
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
@@ -275,10 +283,20 @@ export function DetailRail({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Details schließen"
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            aria-label={backLabel ? backLabel : "Details schließen"}
+            className={cn(
+              "grid h-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]",
+              backLabel ? "mr-1 w-auto gap-1 px-2.5 pr-3" : "size-9",
+            )}
           >
-            <Icon name="x" size={18} />
+            {backLabel ? (
+              <span className="inline-flex items-center gap-1 text-[13px] font-medium">
+                <Icon name="arrow-left" size={17} />
+                {backLabel}
+              </span>
+            ) : (
+              <Icon name="x" size={18} />
+            )}
           </button>
         </div>
       </SheetHeader>

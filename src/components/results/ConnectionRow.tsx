@@ -6,6 +6,7 @@ import { LineBadge } from "@/components/ui/DelayBadge";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
+import { isMobileViewport } from "@/hooks/useIsMobile";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
 
@@ -109,9 +110,12 @@ export function ConnectionRow({
   connection: Connection;
   index: number;
   selected: boolean;
-  /** Zeile antippen: diese Verbindung auf der Karte zeigen. */
+  /**
+   * Zeile antippen. Mobil: Details öffnen (ein Ziel pro Zeile). Desktop:
+   * Verbindung auf der Karte zeigen, Details hängen am Pfeil rechts.
+   */
   onSelect: (index: number) => void;
-  /** Pfeil rechts: Details öffnen. */
+  /** Pfeil rechts (nur Desktop): Details öffnen. */
   onOpen: (index: number) => void;
 }) {
   const first = connection.legs[0];
@@ -149,11 +153,28 @@ export function ConnectionRow({
     <button
       type="button"
       data-testid="connection-row"
-      onClick={() => onSelect(index)}
+      onClick={() => {
+        /*
+          Mobil gibt es nur ein Klickziel: die Zeile führt in die Details.
+          Der Pfeil als zweites, 32 px schmales Ziel war die häufigste
+          Fehlbedienung — man wollte das Detail und landete auf der Karte.
+        */
+        if (isMobileViewport()) {
+          onOpen(index);
+          return;
+        }
+        onSelect(index);
+      }}
       aria-pressed={selected}
+      aria-haspopup={isMobileViewport() ? "dialog" : undefined}
       className={cn(
-        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-l-[var(--radius-field)] px-3 py-3 text-left",
-        "active:bg-[var(--brand-soft)]/60",
+        /*
+          Mobil: die Zeile nimmt die volle Breite (kein Pfeil mehr), damit sie
+          selbst die Trefferfläche ist. Desktop: Platz für den Pfeil rechts.
+        */
+        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left",
+        "rounded-[var(--radius-field)] active:bg-[var(--brand-soft)]/60",
+        "md:rounded-l-[var(--radius-field)] md:rounded-r-none",
       )}
     >
       <span className="flex flex-col">
@@ -213,6 +234,23 @@ export function ConnectionRow({
       </span>
     </button>
 
+    {/*
+      Mobil: die gewählte Zeile zeigt rechts eine 44 px breite Aktion. Ohne
+      Auswahl bleibt die Zeile sauber — ein Tipp führt ja schon in die Details.
+    */}
+    {selected && (
+      <button
+        type="button"
+        data-testid="connection-share"
+        onClick={() => onOpen(index)}
+        aria-label="Details öffnen"
+        title="Details"
+        className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10 md:hidden"
+      >
+        <Icon name="chevron-right" size={18} />
+      </button>
+    )}
+
     {/* Griff für die Details: schmal, aber 44 px breit als Klickziel. */}
     <button
       type="button"
@@ -221,7 +259,7 @@ export function ConnectionRow({
       aria-label={`Details zu ${connection.depart ?? "–"}–${connection.arrive ?? "–"} öffnen`}
       title="Details"
       className={cn(
-        "grid w-8 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l",
+        "grid w-8 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l max-md:hidden",
         "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
         selected
           ? "border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"

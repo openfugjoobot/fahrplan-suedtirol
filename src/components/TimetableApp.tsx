@@ -33,6 +33,7 @@ export function TimetableApp() {
     selected,
     selectConnection,
     openConnection,
+    backToList,
     setSelected,
     showResult,
     searchCompact,
@@ -360,14 +361,23 @@ export function TimetableApp() {
                   data-map-overlay
                   snap={detailSnap}
                   onSnapChange={onSnapChange}
-                  // Details öffnen klein (peek): die Karte soll den Großteil
-                  // des Bildschirms behalten. Aufgezogen wird per Griff.
+                  /*
+                    Kein Aufziehen per Tipp im Inhalt: das Detail hat die volle
+                    Höhe, es gibt nichts zu heben. Gezogen wird nur am Griff,
+                    und Zuklappen heißt hier „zurück zur Liste".
+                  */
                   onInteract={() => false}
                   onSnapSettled={settleDetail}
                 >
                   <DetailRail
                           connection={selected.connection}
-                          onClose={() => setSelected(null)}
+                          /*
+                            Mobil ersetzt das Detail die Liste. Deshalb heißt
+                            der Knopf „Zurück" statt „X": die Suche ist nicht
+                            weg, nur die Liste ist gerade hinter dem Detail.
+                          */
+                          backLabel="Zurück"
+                          onClose={backToList}
                           shareContext={
                             form
                               ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
