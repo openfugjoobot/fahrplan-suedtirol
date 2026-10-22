@@ -145,10 +145,28 @@ export function TimetableApp() {
     der Liste, mobil im Bottom-Sheet. Beide haben dieselben Daten und dasselbe
     X — sonst laufen die zwei Ansichten auseinander.
   */
+  /** Zeile davor/danach — blättert die Liste durch, Detail bleibt offen. */
+  const stepConnection = (delta: number) => {
+    if (!selected) return;
+    const next = connections[selected.index + delta];
+    if (!next) return;
+    selectConnection(next, selected.index + delta);
+  };
+
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
       onClose={backToList}
+      nav={
+        !isMobile && connections.length > 1
+          ? {
+              index: selected.index,
+              total: connections.length,
+              onPrev: () => stepConnection(-1),
+              onNext: () => stepConnection(1),
+            }
+          : undefined
+      }
       shareContext={
         form
           ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
@@ -306,12 +324,12 @@ export function TimetableApp() {
                     // `invisible` statt `hidden`: die Liste behält ihre Geometrie,
                     // dadurch kann sie beim Schließen nicht „aufploppen“.
                     /*
-                      Detail offen: die Liste macht Platz. Mobil bleibt sie
-                      unsichtbar stehen (siehe oben, `invisible` statt
-                      `hidden`), damit sie beim Zurückgehen nicht aufploppt;
-                      Desktop bekommt an ihrer Stelle das Detail.
+                      Mobil: das Detail legt sich über die Liste, die bleibt
+                      unsichtbar stehen (`invisible` statt `hidden`), damit
+                      ihre Geometrie beim Zurückgehen nicht aufploppt. Desktop
+                      zeigt beides nebeneinander — Liste links, Detail rechts.
                     */
-                    selected && "invisible",
+                    selected && isMobile && "invisible",
                   )}
                 >
                   {/*
@@ -361,16 +379,18 @@ export function TimetableApp() {
               </div>
 
               {/*
-                Desktop: das Detail nimmt den Platz der Liste ein. Eine Spalte,
-                ein Zustand — der Blick muss nicht zwischen zwei Kästen
-                springen, und die Liste verschwindet wirklich, statt unter dem
-                Detail weiterzustehen.
+                Desktop: das Detail steht rechts NEBEN der Suchspalte, an der
+                Liste ausgerichtet (gleiche Kante oben, gleiche Höhenbegrenzung).
+                Pfeile rechts zeigen auf die Zeile davor/danach — das Detail
+                hängt damit sichtbar an der Liste.
               */}
               {selected && !isMobile && (
-                <div className="absolute left-6 top-[var(--sheet-gap-top)] z-30 w-[420px]">
-                  <div className="max-h-[var(--sheet-max-desktop)] overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
-                    {rail}
-                  </div>
+                <div
+                  data-map-overlay
+                  className="absolute left-[468px] top-4 z-30 w-[420px] max-w-[calc(100vw-492px)]"
+                  style={{ maxHeight: "var(--sheet-max-desktop)" }}
+                >
+                  {rail}
                 </div>
               )}
 

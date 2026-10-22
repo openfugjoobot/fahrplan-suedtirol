@@ -242,9 +242,21 @@ export function DetailRail({
   onClose,
   shareContext,
   backLabel,
+  nav,
 }: {
   connection: Connection;
   onClose: () => void;
+  /**
+   * Blättern zwischen den Verbindungen der Liste: rechts der Detailfläche ein
+   * schmaler Streifen, dessen Pfeile auf die Zeile davor/danach zeigen. Damit
+   * hängt das Detail sichtbar an der Liste, statt ein eigener Kasten zu sein.
+   */
+  nav?: {
+    index: number;
+    total: number;
+    onPrev: () => void;
+    onNext: () => void;
+  };
   /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
   shareContext?: ShareContext;
   /**
@@ -261,7 +273,7 @@ export function DetailRail({
     <Sheet
       role="dialog"
       ariaLabel="Verbindungsdetails"
-      className="pointer-events-auto rounded-none md:rounded-[var(--radius-sheet)]"
+      className="pointer-events-auto relative rounded-none md:rounded-[var(--radius-sheet)]"
     >
       <SheetHeader className="px-4 pt-1.5 pb-2.5">
         <div className="min-w-0 flex-1">
@@ -301,7 +313,42 @@ export function DetailRail({
         </div>
       </SheetHeader>
 
-      <SheetBody className="px-4 pb-6 pt-2">
+      {nav && (
+        /*
+          Blätterleiste am rechten Rand der Detailfläche (Desktop). Sie sitzt
+          im Rand, nicht über dem Inhalt, und braucht deshalb etwas Padding
+          rechts am Body — siehe `pr-12` unten.
+        */
+        <div className="pointer-events-none absolute right-1.5 top-0 z-10 flex h-full flex-col items-center justify-center gap-1.5">
+          <button
+            type="button"
+            data-testid="detail-prev"
+            disabled={nav.index === 0}
+            onClick={nav.onPrev}
+            aria-label="vorherige Verbindung"
+            title="Vorherige Verbindung"
+            className="pointer-events-auto grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] disabled:opacity-30 md:size-7"
+          >
+            <Icon name="chevron-up" size={15} />
+          </button>
+          <span className="text-center text-[10px] leading-none text-[var(--ink-muted)] tabular">
+            {nav.index + 1}/{nav.total}
+          </span>
+          <button
+            type="button"
+            data-testid="detail-next"
+            disabled={nav.index === nav.total - 1}
+            onClick={nav.onNext}
+            aria-label="nächste Verbindung"
+            title="Nächste Verbindung"
+            className="pointer-events-auto grid size-8 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] disabled:opacity-30 md:size-7"
+          >
+            <Icon name="chevron-down" size={15} />
+          </button>
+        </div>
+      )}
+
+      <SheetBody className={cn("pb-6 pt-2", nav ? "pl-4 pr-11" : "px-4")}>
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
             return (
