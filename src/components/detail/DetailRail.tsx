@@ -23,6 +23,15 @@ function PlatformNote({ platform }: { platform: string | null }) {
 const AXIS_CLASS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
 const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 
+/**
+ * Knoten-Geometrie an EINER Stelle. Vorher standen `mt-1` am Knoten und
+ * `top: 10px` an der Achse getrennt im Code — sie passten nicht zusammen, und
+ * oben lugte ein Stummel über den Startpunkt. Knoten sitzen mittig auf ihrer
+ * Zeile, die Achse beginnt/endet exakt in der Knotenmitte.
+ */
+const NODE_BOX = 16; // size-4
+const NODE_CENTER = NODE_BOX / 2; // 8 px unterhalb der Blockkante
+
 /** Ein Halt im Diagramm: Knoten + Name + Zeit. */
 function StopNode({
   name,
@@ -47,16 +56,16 @@ function StopNode({
 }) {
   /*
     Knoten wie auf der Karte (MapView, Route): Start ist der gefüllte
-    Brand-Punkt mit weißem Halo, Ziel ein Ring mit Brand-Rand und heller Mitte,
-    Umstieg ein kleiner Ring. Nur größer — im Diagramm muss man sie ohne
-    Zoom erkennen.
+    Brand-Punkt mit weißem Halo, Ziel ein Ring mit Brand-Rand und heller Mitte.
+    Umstiege sind neutral grau wie die Zwischenhalte — zwei Ring-Stile in
+    derselben Kette sahen nach zwei Bedeutungen aus.
   */
   const nodeClass =
     role === "end"
       ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
       : role === "start"
         ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
-        : "size-3 border-2 border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
+        : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
 
   return (
     <div className="relative grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3">
@@ -69,9 +78,17 @@ function StopNode({
           Zielknoten — sonst lugt oben bzw. unten ein Stummel heraus.
         */}
         {role === "start" ? (
-          <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, top: "10px", background: "var(--ink)" }} />
+          <span
+            aria-hidden
+            className={AXIS_CLASS}
+            style={{ ...AXIS_STYLE, top: `${NODE_CENTER}px`, background: "var(--ink)" }}
+          />
         ) : role === "end" ? (
-          <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, bottom: "auto", height: "10px", background: "var(--ink)" }} />
+          <span
+            aria-hidden
+            className={AXIS_CLASS}
+            style={{ ...AXIS_STYLE, bottom: "auto", height: `${NODE_CENTER}px`, background: "var(--ink)" }}
+          />
         ) : (
           <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
         )}
@@ -83,7 +100,7 @@ function StopNode({
             Halo. Im Screenshot war der Start-Punkt deshalb zur Hälfte
             abgeschnitten.
           */
-          className={`fp-node-in relative z-10 mt-1 shrink-0 rounded-full ${nodeClass}`}
+          className={`fp-node-in relative z-10 shrink-0 rounded-full ${nodeClass}`}
           style={{ zIndex: 1, "--i": index } as React.CSSProperties}
         />
       </div>
@@ -253,8 +270,13 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
         kleiner, blasser Punkt markiert den Bruch — sonst sähe der Umstieg wie
         eine durchgehende Fahrt aus.
       */}
-      <div data-testid="timeline-gap" className="relative flex items-center justify-center">
-        <span aria-hidden className="my-2 h-6 w-[3px] rounded-full bg-[var(--line)]/60" />
+      {/*
+        Lücke: hier läuft keine Linie. Sie ist so hoch wie der Knoten, damit
+        der Umstieg-Knoten in der nächsten Zeile exakt auf der Achsenmitte
+        sitzt — vorher verschob sich der Ring um ein paar Pixel.
+      */}
+      <div data-testid="timeline-gap" className="relative flex items-start justify-center pt-2">
+        <span aria-hidden className="h-6 w-[3px] rounded-full bg-[var(--line)]/60" />
       </div>
       <div className="py-2">
         <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
