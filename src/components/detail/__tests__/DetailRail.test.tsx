@@ -42,4 +42,61 @@ describe("DetailRail", () => {
     await userEvent.click(screen.getByRole("button", { name: /Details schließen/ }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("markiert Start und Ziel wie auf der Karte: Start gefüllt, Ziel als Ring", () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    const start = screen.getByTestId("timeline-node-start");
+    const end = screen.getByTestId("timeline-node-end");
+    // Karte: Start = gefüllter Brand-Punkt, Ziel = Ring mit Brand-Rand und
+    // weißer Mitte. Dieselbe Sprache im Diagramm, nur größer.
+    expect(start.className).toContain("bg-[var(--brand)]");
+    // Halo wie der weiße Rand der Kartenpunkte.
+    expect(start.className).toContain("ring-[3px]");
+    expect(end.className).toContain("bg-[var(--surface)]");
+    expect(end.className).toContain("border-[var(--brand)]");
+    expect(end.className).toContain("border-[3px]");
+  });
+
+  it("trennt Teilstrecken: jede Fahrt trägt ihren Farbbalken", () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    const legs = screen.getAllByTestId("leg-card");
+    expect(legs).toHaveLength(1);
+    expect(legs[0].querySelector("[data-testid=leg-bar]")).not.toBeNull();
+  });
+
+  it("zeigt am Umstieg eine Lücke statt einer durchgehenden Achse", () => {
+    const withTransfer: Connection = {
+      ...connection,
+      interchange: 1,
+      legs: [
+        connection.legs[0],
+        {
+          ...connection.legs[0],
+          line: "201",
+          product: "Regionalbus",
+          departure: {
+            ...connection.legs[0].departure,
+            name: "Meran, Bahnhof",
+            platform: "1",
+            planned: "12:15",
+            realtime: "12:15",
+            punctuality: { kind: "known", delayMin: 0 },
+            cancelled: false,
+          },
+          arrival: {
+            ...connection.legs[0].arrival,
+            name: "Meran, Zentrum",
+            platform: null,
+            planned: "12:30",
+            realtime: "12:30",
+            punctuality: { kind: "known", delayMin: 0 },
+            cancelled: false,
+          },
+          intermediate: [],
+        },
+      ],
+    };
+    render(<DetailRail connection={withTransfer} onClose={vi.fn()} />);
+    expect(screen.getByTestId("timeline-gap")).toBeInTheDocument();
+  });
 });

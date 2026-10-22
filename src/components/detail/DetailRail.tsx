@@ -45,13 +45,18 @@ function StopNode({
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
   index?: number;
 }) {
-  const delayed = punctuality.kind === "known" && punctuality.delayMin >= 2;
+  /*
+    Knoten wie auf der Karte (MapView, Route): Start ist der gefüllte
+    Brand-Punkt mit weißem Halo, Ziel ein Ring mit Brand-Rand und heller Mitte,
+    Umstieg ein kleiner Ring. Nur größer — im Diagramm muss man sie ohne
+    Zoom erkennen.
+  */
   const nodeClass =
     role === "end"
-      ? "border-[var(--brand)] bg-[var(--brand)]"
+      ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
       : role === "start"
-        ? "border-[var(--ink)] bg-[var(--ink)]"
-        : "border-[var(--ink-muted)] bg-[var(--surface)]";
+        ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
+        : "size-3 border-2 border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
 
   return (
     <div className="relative grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3">
@@ -60,7 +65,8 @@ function StopNode({
       <div className="relative flex justify-center self-stretch">
         <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
         <span
-          className={`fp-node-in relative mt-1.5 size-3 shrink-0 rounded-full border-2 ${nodeClass}`}
+          data-testid={`timeline-node-${role}`}
+          className={`fp-node-in relative mt-1 size-4 shrink-0 rounded-full ${nodeClass}`}
           style={{ zIndex: 1, "--i": index } as React.CSSProperties}
         />
       </div>
@@ -144,7 +150,15 @@ function RideSegment({
           <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
         </div>
 
-        <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
+        {/* Farbbalken links: die Kette der Verkehrsmittel ist schon am Rand
+            ablesbar, ohne dass man die Badges liest. */}
+        <div data-testid="leg-card" className="relative mb-1 overflow-hidden rounded-[var(--radius-field)] bg-[var(--canvas)] py-2 pl-3.5 pr-3">
+          <span
+            data-testid="leg-bar"
+            aria-hidden
+            className="absolute inset-y-0 left-0 w-[3px]"
+            style={{ background: lineColor }}
+          />
           <div className="flex items-center gap-2">
             {walking ? (
               // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
@@ -219,9 +233,22 @@ function RideSegment({
 function TransferGap({ waitMinutes }: { waitMinutes: number }) {
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-      <div className="relative flex flex-col items-center">
-        <span aria-hidden className={`${AXIS_CLASS} bg-[var(--line)]`} style={AXIS_STYLE} />
-        <span className="relative my-auto size-2 rounded-full border border-[var(--line)] bg-[var(--surface)]" style={{ zIndex: 1 }} />
+      {/*
+        Echte Lücke: oben und unten endet die Achse mit einem Stummel, in der
+        Mitte steht nur ein gedämpfter gestrichelter Strich. Dadurch sind zwei
+        Teilstrecken optisch getrennt — vorher lief die Linie durch und alles
+        wirkte wie eine einzige Fahrt.
+      */}
+      <div data-testid="timeline-gap" className="relative flex flex-col items-center">
+        <span aria-hidden className="fp-axis-draw absolute left-[9px] top-0 h-2 w-[3px] -translate-x-1/2 bg-[var(--line)]" />
+        <span
+          aria-hidden
+          className="my-1 h-[22px] w-[3px] -translate-x-0 rounded-full"
+          style={{
+            background: "repeating-linear-gradient(to bottom, var(--line) 0 3px, transparent 3px 6px)",
+          }}
+        />
+        <span aria-hidden className="fp-axis-draw absolute bottom-0 left-[9px] h-2 w-[3px] -translate-x-1/2 bg-[var(--line)]" />
       </div>
       <div className="py-2">
         <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
