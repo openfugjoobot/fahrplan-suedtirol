@@ -8,7 +8,9 @@ export interface ShareLinkInput {
   date: string;
   time: string;
   arrival: boolean;
-  connection: Connection;
+  connection?: Connection;
+  /** Vollständige Such-Optionen (Filter, Verkehrsmittel), damit der Link exakt reproduzierbar ist. */
+  options?: import("@/efa/endpoints/tripRequest").SearchOptions;
 }
 
 /**
@@ -17,12 +19,23 @@ export interface ShareLinkInput {
  * `connection` bleibt in der Signatur, damit der Aufrufer nicht zwei
  * verschiedene Objekte herumreichen muss.
  */
-export function shareUrl({ base, from, to, date, time, arrival }: ShareLinkInput): string {
+export function shareUrl({ base, from, to, date, time, arrival, options }: ShareLinkInput): string {
   const url = new URL(base);
   if (from?.id) url.searchParams.set("from", from.id);
   if (to?.id) url.searchParams.set("to", to.id);
   if (date) url.searchParams.set("date", date);
   if (time) url.searchParams.set("time", time);
   if (arrival) url.searchParams.set("arr", "1");
+  if (options) {
+    if (options.routeType && options.routeType !== "leasttime") url.searchParams.set("routeType", options.routeType);
+    if (options.maxChanges != null) url.searchParams.set("maxChanges", String(options.maxChanges));
+    if (options.walkingSpeed && options.walkingSpeed !== "normal") url.searchParams.set("walkingSpeed", options.walkingSpeed);
+    for (const key of ["noStairs", "noEscalators", "noElevators", "lowPlatformOnly", "wheelchair", "bikeTakeAlong", "longDistance"] as const) {
+      if (options[key]) url.searchParams.set(key, "1");
+    }
+    if (options.modes && options.modes.length > 0) {
+      url.searchParams.set("modes", options.modes.join(","));
+    }
+  }
   return url.toString();
 }
