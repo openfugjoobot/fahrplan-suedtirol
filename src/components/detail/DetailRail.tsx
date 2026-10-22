@@ -75,17 +75,22 @@ function StopNode({
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
-        <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? "–"}</p>
-        {planned ? (
+        {/*
+          Dieselbe Zeit-Regel wie Liste und Abfahrten (lib/timeLabel):
+          Echtzeit + pünktlich -> „pünktlich", Echtzeit + Verspätung ->
+          Planzeit + +N, keine Echtzeit -> nur die Planzeit.
+        */}
+        <p className="text-[15px] font-bold tabular text-[var(--ink)]">{clock ?? planned ?? "–"}</p>
+        {!clock || !planned ? null : delayed && punctuality.kind === "known" ? (
           <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
             {planned}
-            {delayed && punctuality.kind === "known" ? (
-              <span className="font-bold" style={{ color: "var(--delay)" }}>
-                +{punctuality.delayMin}
-              </span>
-            ) : null}
+            <span className="font-bold" style={{ color: "var(--delay)" }}>
+              +{punctuality.delayMin}
+            </span>
           </p>
-        ) : null}
+        ) : (
+          <p className="text-[12px] font-semibold text-[var(--ok)]">pünktlich</p>
+        )}
       </div>
     </div>
   );

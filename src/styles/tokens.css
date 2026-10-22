@@ -23,7 +23,7 @@
   --ok: #1D7A4C;
 
   /* Linienfarben nach Verkehrsmittel — überall gleich (Badge, Karte, Detail) */
-  --line-train: #1F3A93;   /* Zug: tiefes Blau */
+  --line-train: #14225C;   /* Zug: dunkles Marineblau, klar getrennt vom Bus */
   --line-bus: #0D7AAC;     /* Bus: Haus-Blauf */
   --line-cable: #C2410C;   /* Seilbahn: Orange */
   --line-replacement: #F08C00; /* Ersatzbus (EFA-Code 17): helles Orange */

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { timeDisplay } from "@/lib/timeLabel";
 import { Icon } from "@/components/ui/Icon";
 import { shortLine } from "./departureView";
 import { ListLoading } from "@/components/ui/ListLoading";
@@ -84,6 +85,7 @@ function LateDelta({ minutes }: { minutes: number }) {
  * das ist die Information, für die man den Monitor überhaupt öffnet.
  */
 function DepartureRow({ departure, index }: { departure: Departure; index: number }) {
+  const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   const delayed = departure.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
   const minutesAway = departure.countdownMin;
   const now = typeof minutesAway === "number" && minutesAway <= 0;
@@ -98,14 +100,16 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
         {/* „jetzt“ ersetzt die Uhrzeit nicht — der Punkt sagt nur: es fährt. */}
         <p className="inline-flex items-center gap-1.5 text-[16px] font-bold leading-none tabular text-[var(--ink)]">
           {now ? <span className="fp-now-dot size-1.5 rounded-full bg-[var(--ok)]" aria-hidden /> : null}
-          {clock(departure)}
+          {time.main}
         </p>
-        {/* Planzeit, Verspätung direkt dahinter: "17:28 +2" — wie in Liste und Detail. */}
-        {delayed && departure.planned ? (
+        {/* Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel). */}
+        {time.sub === "delay" ? (
           <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
             {departure.planned}
-            <LateDelta minutes={departure.punctuality.kind === "known" ? departure.punctuality.delayMin : 0} />
+            <LateDelta minutes={time.delayMin} />
           </p>
+        ) : time.sub === "punctual" ? (
+          <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
         ) : null}
       </div>
       <div className="min-w-0">

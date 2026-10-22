@@ -216,18 +216,18 @@ export function MapView({
         maxWidth: 240,
       });
       /*
-        Hover zeigt das Popup nur auf Geräten mit echtem Zeiger. Auf Touch
-        erzeugt der Browser synthetische mouseover/mouseout-Paare — das machte
-        das Popup direkt nach dem Tippen wieder zu.
+        Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur
+        noch per Klick/Tipp: es verdeckt sonst beim bloßen Überfahren die Karte.
+        Die Hervorhebung des Punkts bleibt (billig, hilt beim Zielen).
+        Bei Tastaturfokus öffnet es weiterhin: ohne das käme man per Tab nicht
+        an die Aktionen.
       */
-      const hoverOpensPopup = () => window.matchMedia("(hover: hover)").matches;
       marker.on("mouseover", () => {
         setHover(stop, marker);
-        if (hoverOpensPopup() && !marker.isPopupOpen()) marker.openPopup();
       });
       marker.on("focus", () => {
         setHover(stop, marker);
-        if (hoverOpensPopup() && !marker.isPopupOpen()) marker.openPopup();
+        if (!marker.isPopupOpen()) marker.openPopup();
       });
       /*
         Kein Schließen bei mouseout/blur mehr. Ein Popup gehört hier zur

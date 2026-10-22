@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
+import { timeDisplay } from "@/lib/timeLabel";
 
 
 /**
@@ -48,15 +49,20 @@ function LegBadges({ legs }: { legs: Leg[] }) {
         className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
         data-testid="leg-chain"
       >
-        {legs.slice(0, 3).map((leg, index) => (
+        {legs.map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
             {badge(leg, `${leg.line}-${index}`)}
           </span>
         ))}
-        {legs.length > 3 && (
+        {/*
+          Kette ist jetzt vollständig (alle Etappen, horizontal scrollbar).
+          Der Punkt-Knopf bleibt als letztes Glied: er klappt die Kette
+          umbrechend auf, damit man ohne Wischen alles auf einen Blick sieht.
+        */}
+        {legs.length > 1 && (
           <button
             type="button"
-            aria-label={`alle ${legs.length} Etappen anzeigen`}
+            aria-label="alle Etappen untereinander anzeigen"
             aria-expanded={false}
             data-testid="legs-expand"
             onClick={(event) => {
@@ -99,6 +105,16 @@ export function ConnectionRow({
   const departure = first?.departure ?? null;
   const arrival = last?.arrival ?? null;
   const delayed = departure?.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
+  const departureTime = timeDisplay(
+    departure?.realtime ?? connection.depart ?? null,
+    departure?.planned ?? connection.depart ?? null,
+    departure?.punctuality ?? { kind: "unknown" },
+  );
+  const arrivalTime = timeDisplay(
+    arrival?.realtime ?? connection.arrive ?? null,
+    arrival?.planned ?? connection.arrive ?? null,
+    arrival?.punctuality ?? { kind: "unknown" },
+  );
 
   return (
     /*
@@ -127,18 +143,24 @@ export function ConnectionRow({
       )}
     >
       <span className="flex flex-col">
-        {/* Echtzeit + Verspätung nebeneinander: "10:31 +2" */}
+        {/*
+          Eine Regel für alle Ansichten (siehe lib/timeLabel):
+          Echtzeit da + pünktlich -> „pünktlich"; Echtzeit da + Verspätung ->
+          Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
+        */}
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
-          {departure?.realtime ?? connection.depart ?? "–"}
+          {departureTime.main}
         </span>
-        <span data-planned className="mt-1 flex items-baseline gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
-          {departure?.planned ?? connection.depart ?? ""}
-          {delayed ? (
+        {departureTime.sub === "punctual" ? (
+          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">pünktlich</span>
+        ) : departureTime.sub === "delay" ? (
+          <span data-planned className="mt-1 flex items-baseline gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+            {departure?.planned ?? ""}
             <span className="font-bold" style={{ color: "var(--delay)" }}>
-              +{departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0}
+              +{departureTime.delayMin}
             </span>
-          ) : null}
-        </span>
+          </span>
+        ) : null}
       </span>
 
       <span className="min-w-0">
@@ -162,11 +184,18 @@ export function ConnectionRow({
 
       <span className="flex flex-col items-end">
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
-          {arrival?.realtime ?? connection.arrive ?? "–"}
+          {arrivalTime.main}
         </span>
-        <span className="mt-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
-          {arrival?.planned ?? connection.arrive ?? ""}
-        </span>
+        {arrivalTime.sub === "punctual" ? (
+          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">pünktlich</span>
+        ) : arrivalTime.sub === "delay" ? (
+          <span className="mt-1 flex items-baseline justify-end gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+            {arrival?.planned ?? ""}
+            <span className="font-bold" style={{ color: "var(--delay)" }}>
+              +{arrivalTime.delayMin}
+            </span>
+          </span>
+        ) : null}
       </span>
     </button>
 
@@ -178,7 +207,7 @@ export function ConnectionRow({
       aria-label={`Details zu ${connection.depart ?? "–"}–${connection.arrive ?? "–"} öffnen`}
       title="Details"
       className={cn(
-        "grid w-11 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l",
+        "grid w-8 shrink-0 place-items-center rounded-r-[var(--radius-field)] border-l",
         "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
         selected
           ? "border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"

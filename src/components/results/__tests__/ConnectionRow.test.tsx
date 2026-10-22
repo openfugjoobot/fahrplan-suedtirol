@@ -29,7 +29,10 @@ describe("ConnectionRow", () => {
   test("Verspätung erscheint als +N in Bernstein, Planzeit klein daneben", () => {
     render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} onOpen={() => {}} />);
 
-    expect(screen.getByText("+7")).toHaveStyle({ color: "var(--delay)" });
+    // Abfahrt UND Ankunft sind verspätet -> zwei "+7" (groß: Echtzeit, klein: Planzeit).
+    const deltas = screen.getAllByText("+7");
+    expect(deltas).toHaveLength(2);
+    expect(deltas[0]).toHaveStyle({ color: "var(--delay)" });
     const planned = document.querySelector("[data-planned]");
     expect(planned).toHaveTextContent("19:20");
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
