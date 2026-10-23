@@ -193,9 +193,9 @@ select:focus-visible {
 .stop-popup__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 10px 5px;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 8px 10px 7px;
 }
 
 /* Text darf schrumpfen (truncate), die Symbole bleiben stehen. */
@@ -207,7 +207,7 @@ select:focus-visible {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 /*
@@ -254,7 +254,7 @@ select:focus-visible {
   display: flex;
   gap: 6px;
   margin: 0;
-  padding: 7px 10px 8px;
+  padding: 9px 10px 10px;
   border-top: 1px solid var(--line);
 }
 

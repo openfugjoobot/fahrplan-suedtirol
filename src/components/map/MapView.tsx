@@ -125,14 +125,10 @@ function StopPopupCard({
   return (
     <div className="stop-popup__body stop-popup__body--departures">
       {/*
-        Kopf: Name und Ort links, rechts die Verkehrsmittel der Haltestelle als
-        Symbole (Bahn, Bus, Seilbahn) — Farben wie in Liste und Detail.
+        Kopf: Verkehrsmittel links (Bahn, Bus, Seilbahn — Farben wie in Liste
+        und Detail), daneben Name und Ort.
       */}
       <div className="stop-popup__head">
-        <div className="stop-popup__head-text">
-          <p className="stop-popup__title">{stop.name}</p>
-          {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
-        </div>
         <div
           className="stop-popup__modes"
           role="img"
@@ -143,6 +139,10 @@ function StopPopupCard({
               <Icon name={motIcon(kind)} size={14} />
             </span>
           ))}
+        </div>
+        <div className="stop-popup__head-text">
+          <p className="stop-popup__title">{stop.name}</p>
+          {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
         </div>
       </div>
       {hasDepartures ? (
