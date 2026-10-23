@@ -6,7 +6,8 @@ import { cache, TTL } from "../cache";
 export async function findStops(query: string): Promise<Stop[]> {
   const normalized = query.trim();
   if (normalized.length < 3) return [];
-  // v5: nur noch EFA-eigene Ortsnamen (v4 enthielt eine übersetzte Liste).
+  // Ortsnamen kommen ausschließlich aus EFA (`mainLoc`/`omc`) — alte
+  // Cache-Einträge mit italienischen Orten müssen deshalb verworfen werden.
   return cache.wrap(`stops:v5:${normalized.toLowerCase()}`, TTL.stops, () => fetchStops(normalized));
 }
 

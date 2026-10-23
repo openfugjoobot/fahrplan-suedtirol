@@ -156,6 +156,15 @@ select:focus-visible {
   padding: 9px 11px 10px;
 }
 
+/*
+  Route-Popover (Start, Umstieg, Ziel): nur Kopf, keine Abfahrten — deshalb
+  eigener Innenabstand. Den lieferte vorher Leaflets `content p { margin: 17px 0 }`,
+  das wir global auf 0 gesetzt haben; ohne diese Regel klebte der Text am Rand.
+*/
+.stop-popup__header {
+  padding: 9px 11px 10px;
+}
+
 .stop-popup__title {
   margin: 0;
   /* Gleiche Typografie wie Haltestellen in der Vorschlagsliste. */

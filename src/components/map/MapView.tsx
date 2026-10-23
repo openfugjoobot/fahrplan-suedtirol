@@ -17,7 +17,7 @@ import {
 } from "./mapLayer";
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
-import { motColor, motIcon, motKind, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";
+import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";
 import { Icon } from "@/components/ui/Icon";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { nextDepartures } from "./nextDepartures";
@@ -92,9 +92,12 @@ function StopPopupCard({
 }) {
   const hasDepartures = /^\d{3,}$/.test(stop.id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
-  // Alle Gattungen der Haltestelle; ohne erkannte Codes die stärkste als Rückfall.
+  /*
+    Nur erkannte Gattungen zeigen. Ein Rückfall auf `motKind` würde bei
+    fehlenden oder unbekannten Codes (z. B. 11 = Sonstige) ein Bus-Symbol
+    erfinden — lieber gar kein Symbol als ein falsches.
+  */
   const kinds = motKinds(stop.mot);
-  const shownModes = kinds.length > 0 ? kinds : [motKind(stop.mot)];
 
   useEffect(() => {
     if (!hasDepartures) return;
@@ -129,17 +132,19 @@ function StopPopupCard({
         und Detail), daneben Name und Ort.
       */}
       <div className="stop-popup__head">
-        <div
-          className="stop-popup__modes"
-          role="img"
-          aria-label={`Verkehrsmittel: ${shownModes.map((kind) => MODE_LABEL[kind]).join(", ")}`}
-        >
-          {shownModes.map((kind) => (
-            <span key={kind} style={{ color: motColor(kind) }}>
-              <Icon name={motIcon(kind)} size={14} />
-            </span>
-          ))}
-        </div>
+        {kinds.length > 0 ? (
+          <div
+            className="stop-popup__modes"
+            role="img"
+            aria-label={`Verkehrsmittel: ${kinds.map((kind) => MODE_LABEL[kind]).join(", ")}`}
+          >
+            {kinds.map((kind) => (
+              <span key={kind} style={{ color: motColor(kind) }}>
+                <Icon name={motIcon(kind)} size={14} />
+              </span>
+            ))}
+          </div>
+        ) : null}
         <div className="stop-popup__head-text">
           <p className="stop-popup__title">{stop.name}</p>
           {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
@@ -147,7 +152,7 @@ function StopPopupCard({
       </div>
       {hasDepartures ? (
         departures === null ? (
-          <p className="stop-popup__loading">Abfahrten …</p>
+          <p className="stop-popup__loading" role="status" aria-live="polite">Abfahrten …</p>
         ) : departures.length === 0 ? (
           <p className="stop-popup__empty">Keine Abfahrten in der nächsten Zeit.</p>
         ) : (
@@ -269,8 +274,7 @@ export function MapView({
   /**
    * Route-Knoten (Umstiege, Start, Ziel): nur Header, keine Abfahrten.
    */
-  const routePopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement =>
-    stopHeaderNode(stop);
+  const routePopupNode = (stop: MapStop): HTMLElement => stopHeaderNode(stop);
 
   /**
    * Baut alle Haltestellen-Marker einmal neu. Läuft beim Laden eines
@@ -320,7 +324,8 @@ export function MapView({
         und räumt selbst auf. Vorher lag hier ein React-Overlay, das gegen die
         z-Indizes der Leaflet-Panes kämpfte (Marker 600) und nur mit z-500
         sichtbar blieb.
-        Hover öffnet das Popup, Tipp pinnt es fest.
+        Ein Popup gehört zur Haltestelle: geöffnet wird es per Tipp (und per
+        Tastaturfokus), nicht beim bloßen Überfahren.
       */
       /*
         Popup einmal binden: ein fester Content-Knoten, in den beim Öffnen
@@ -339,6 +344,18 @@ export function MapView({
 
       let popupRoot: Root | null = null;
       marker.on("popupopen", () => {
+        /*
+          Rolle und Name: das Popover liegt in der Karte (`role="application"`),
+          ohne beides findet ein Screenreader den Inhalt nicht. Der Fokus
+          wandert hinein, damit die Tastatur direkt bei Start/Ziel landet;
+          Escape schließt (Leaflet-Standard).
+        */
+        popupEl.setAttribute("role", "dialog");
+        popupEl.setAttribute("aria-label", `Haltestelle ${stop.name}`);
+        popupEl.tabIndex = -1;
+        // Defensiv: ein zweiter Root auf demselben Element würde den Inhalt
+        // doppeln — genau der Fehler, den dieser Umbau behoben hat.
+        popupRoot?.unmount();
         popupRoot = createRoot(popupEl);
         popupRoot.render(
           <StopPopupCard
@@ -350,6 +367,7 @@ export function MapView({
             }}
           />,
         );
+        popupEl.focus();
       });
       marker.on("popupclose", () => {
         popupRoot?.unmount();
@@ -395,11 +413,9 @@ export function MapView({
         onStopClickRef.current?.();
 
         /*
-          Popup nach der Bewegung öffnen. Der eigentliche Grund, warum es
-          vorher verschwand, war aber nicht die Animation, sondern `refresh()`:
-          es baute 250 ms nach dem Verschieben alle Marker neu und riss das
-          Popup mit. Das ist oben behoben (draw() nur bei geänderter Auswahl);
-          das späte Öffnen bleibt, weil es ohne Flackern sauberer aussieht.
+          Popup nach der Bewegung öffnen. Das späte Öffnen ist nur noch
+          Kosmetik: `draw()` zeichnet inkrementell (vorhandene Marker bleiben),
+          deshalb überlebt ein offenes Popup das Verschieben der Karte.
         */
         const openWhenSettled = () => {
           window.requestAnimationFrame(() => {
@@ -470,7 +486,6 @@ export function MapView({
     }
 
     cluster.addLayers(markers);
-    applyLabels();
 
     /*
       markercluster.js erzeugt beim Hinzufügen die DOM-Knoten der Gruppe neu —
@@ -485,9 +500,6 @@ export function MapView({
         });
       }
     }
-    // Labels hängen an der Zoomstufe des gerenderten Ausschnitts, nicht am
-    // Zeitpunkt des Aufbaus: nach dem ersten Leaflet-Frame nachziehen.
-    requestAnimationFrame(() => applyLabels());
     setCount(stops.length);
   };
 
@@ -502,13 +514,6 @@ export function MapView({
     stateRef.current.hovered = null;
     marker.setIcon(dotIcon(LRef.current!, false, mot));
   };
-
-  /**
-   * Kein zusätzlicher Leaflet-Tooltip mehr: der Name steht im Popover. Vorher
-   * hing am selben Marker noch ein reiner Namenstooltip — dadurch erschienen
-   * beim Überfahren zwei Kästen übereinander.
-   */
-  const applyLabels = () => {};
 
   /**
    * Lädt die Haltestellen für den Ausschnitt — genau ein Lauf zur Zeit.
@@ -659,12 +664,10 @@ export function MapView({
         dadurch wurden Haltestellen doppelt geholt und zweimal gezeichnet.
         `refresh()` entprellt zwar, aber die beiden Aufrufe lagen knapp
         auseinander und der zweite Lauf verwarf die Arbeit des ersten.
-        Jetzt: `moveend` lädt, `zoomend` zeichnet nur die Labels nach.
+        Jetzt: nur `moveend` lädt; einen `zoomend`-Handler gibt es nicht mehr
+        (er zog früher nur die Marker-Labels nach, die es nicht mehr gibt).
       */
       map.on("moveend", refresh);
-      map.on("zoomend", () => {
-        applyLabels();
-      });
       // Genau ein erster Lauf: Container hat erst nach dem ersten Frame Maße,
       // und draw() braucht den Cluster, der erst nach dem dynamischen Import steht.
       requestAnimationFrame(() => {
@@ -706,7 +709,6 @@ export function MapView({
 
     const brand = token("--brand");
     const surface = token("--surface");
-    const ink = token("--ink");
 
     const stops: Array<{ lat: number; lon: number; name: string; platform: string | null }> = [];
 
@@ -761,7 +763,7 @@ export function MapView({
         lat: stop.lat,
         lon: stop.lon,
       };
-      marker.bindPopup(() => routePopupNode(L, mapStop), {
+      marker.bindPopup(() => routePopupNode(mapStop), {
         closeButton: false,
         offset: [0, -8],
         className: "stop-popup",
@@ -771,7 +773,6 @@ export function MapView({
 
       marker.addTo(group);
     });
-    void ink;
     // routePopupNode wird pro Render neu erzeugt; im Dep-Array würde der Effekt
     // bei jedem Render laufen. Die Marker hängen an `connection`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

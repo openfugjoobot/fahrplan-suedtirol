@@ -126,10 +126,12 @@ export function TimetableApp() {
     const name = params.get("name") ?? "";
     const [lon, lat] = (params.get("coord") ?? "").split(",").map(Number);
     if (!stopId || !name || !Number.isFinite(lon) || !Number.isFinite(lat)) return;
-    document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
+    // Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
     setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon, lat });
     setShowResult(true);
-  }, [setStop, setShowResult]);
+    // Maske einklappen: sonst verdeckt sie mobil die geteilten Abfahrten.
+    collapseAll();
+  }, [setStop, setShowResult, collapseAll]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop?.coords) return null;
@@ -302,10 +304,10 @@ export function TimetableApp() {
                   // Tipp auf ein gepeektes Sheet holt es immer auf full —
                   // egal ob die Maske offen oder zu ist.
                   /*
-                    Tipp auf die Tabelle bei kleinem Sheet: ganz aufziehen, damit
-                    man in Ruhe weiterwählen kann. Der Klick, der das Aufziehen
-                    auslöst, wird geschluckt (Rückgabe true) — sonst würde er
-                    zusätzlich eine Zeile auswählen.
+                    Tipp auf die Tabelle bei kleinem Sheet: ganz aufziehen.
+                    Zeilen mit eigener Aktion sind über `data-sheet-row`
+                    ausgenommen; den Rückgabewert von `onInteract` wertet
+                    DragSheet derzeit nicht aus.
                   */
                   onInteract={() => (isMobile ? raiseList() : false)}
                   className={cn(
@@ -340,7 +342,7 @@ export function TimetableApp() {
                       connections={connections}
                       departures={departuresMode ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
-                      shareStop={form?.from ?? null}
+                      shareStop={form?.from?.coords ? form.from : null}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       departuresUpdatedAt={nearbyUpdatedAt}
                       departuresFetching={nearbyFetching}

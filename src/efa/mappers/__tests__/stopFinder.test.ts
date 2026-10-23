@@ -101,6 +101,25 @@ describe("mapStops", () => {
     const street = mapStops(payload).find((entry) => entry.kind === "street")!;
     expect(street.place).toBe("Eppan an der Weinstraße");
   });
+
+  it("bevorzugt bei Haltestellen `mainLoc`, wenn `ref.place` italienisch ist", () => {
+    // EFA liefert `ref.place` auch bei Haltestellen gelegentlich italienisch,
+    // `mainLoc` trägt den deutschen Gemeindenamen im selben Objekt.
+    const payload = {
+      stopFinder: {
+        points: [
+          {
+            anyType: "stop",
+            name: "Bahnhof Brixen",
+            stateless: "66000998",
+            mainLoc: "Brixen",
+            ref: { id: "66000998", omc: "22021011", place: "Bressanone", coords: "11.65,46.71" },
+          },
+        ],
+      },
+    };
+    expect(mapStops(payload)[0].place).toBe("Brixen");
+  });
 });
 
 describe("mapPlatforms", () => {

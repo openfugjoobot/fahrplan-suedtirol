@@ -92,14 +92,24 @@ export function mapStops(payload: unknown): Stop[] {
         italienische Fassung; ohne belastbare Quelle wird nichts übersetzt.
       */
       const namePrefix = placePrefix(name);
-      const ownPlace = namePrefix || str(ref.place).trim() || str(point.mainLoc).trim();
+      const mainLoc = str(point.mainLoc).trim();
+      const refPlace = str(ref.place).trim();
+      /** Erster nicht-leerer Wert — `??` würde leere Strings durchlassen. */
+      const first = (...values: string[]): string => values.find((value) => value.length > 0) ?? "";
       /*
-        Nicht-Haltestellen (Straßen, POIs, Adressen) übernehmen den deutschen
-        Gemeindenamen (`mainLoc`) der Haltestellen derselben `omc`; Haltestellen
-        tragen ihren Ort bereits selbst.
+        Ortswahl je Art:
+        - Haltestelle: Namenspräfix, sonst `mainLoc` (deutsche Gemeinde), erst
+          zuletzt `ref.place`. EFA legt dort auch bei Haltestellen gelegentlich
+          die italienische Fassung ab ("Bressanone" statt "Brixen"), während
+          `mainLoc` den deutschen Namen im selben Objekt mitliefert.
+        - Straße/POI/Adresse: deutsche Gemeinde der Haltestellen derselben
+          `omc` zuerst (dort steht bei diesen Arten der italienische Ort), dann
+          eigener Präfix, `mainLoc`, `ref.place`.
       */
       const placeName =
-        (kind === "stop" ? undefined : germanPlaceFor(str(ref.omc).trim())) || ownPlace;
+        kind === "stop"
+          ? first(namePrefix ?? "", mainLoc, refPlace)
+          : first(germanPlaceFor(str(ref.omc).trim()) ?? "", namePrefix ?? "", mainLoc, refPlace);
       const addressLabel = kind === "address" && street && building ? `${street} ${building}` : "";
       // Fürs Anzeigen den ORIGINALEN Präfix entfernen — sonst bliebe das
       // italienische „Bolzano, “ vor dem Namen stehen.
