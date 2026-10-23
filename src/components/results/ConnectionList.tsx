@@ -48,6 +48,9 @@ interface ConnectionListProps {
    * Teilen-Knopf für genau diese Abfahrten.
    */
   shareStop?: ShareableStop | null;
+  /** Start/Ziel ist der eigene Standort (GPS) — eigenes Symbol im Kopf. */
+  originIsLocation?: boolean;
+  destinationIsLocation?: boolean;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -72,6 +75,8 @@ export function ConnectionList({
   departuresFetching = false,
   loadingLabel = "Verbindungen werden gesucht",
   shareStop = null,
+  originIsLocation = false,
+  destinationIsLocation = false,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -88,15 +93,27 @@ export function ConnectionList({
       <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
         <div className="min-w-0 flex-1">
           {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
-          <p className="truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
+          <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
+            {originIsLocation ? (
+              <Icon name="locate-fixed" size={15} className="shrink-0 text-[var(--brand)]" />
+            ) : null}
             {origin ?? "–"}
           </p>
-          <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--ink-muted)]">
-            {departuresMode
-              ? departuresSingleStop
-                ? departuresLabel
-                : `${departuresLabel} in der Nähe`
-              : `→ ${destination ?? "–"}`}
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] leading-tight text-[var(--ink-muted)]">
+            {departuresMode ? (
+              departuresSingleStop ? (
+                departuresLabel
+              ) : (
+                `${departuresLabel} in der Nähe`
+              )
+            ) : (
+              <>
+                {destinationIsLocation ? (
+                  <Icon name="locate-fixed" size={12} className="shrink-0 text-[var(--brand)]" />
+                ) : null}
+                {`→ ${destination ?? "–"}`}
+              </>
+            )}
           </p>
         </div>
         {/* Aktionen wie in den Details: eine Flex-Zeile, gleiche Buttongröße. */}

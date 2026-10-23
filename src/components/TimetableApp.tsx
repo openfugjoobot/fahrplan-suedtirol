@@ -48,6 +48,7 @@ export function TimetableApp() {
     refetchNearby,
     locating,
     myLocation,
+    focusMyLocation,
     departuresMode,
     showStartupNearby,
     isStopPick,
@@ -228,13 +229,15 @@ export function TimetableApp() {
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}
-          focusPoint={departuresMode ? form?.from?.coords ?? null : myLocation}
+          // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
+          // der Punkt selbst folgt jedem Update (`userLocation`).
+          focusPoint={departuresMode ? form?.from?.coords ?? null : focusMyLocation}
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
           userLocation={myLocation}
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
-          focusZoom={departuresMode ? 17 : myLocation ? 15 : undefined}
+          focusZoom={departuresMode ? 17 : focusMyLocation ? 15 : undefined}
           layer={layer}
           onMapClick={() => {
             if (isMobile) collapseAll();
@@ -387,6 +390,8 @@ export function TimetableApp() {
                       departures={departuresShown ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
                       shareStop={form?.from?.coords ? form.from : null}
+                      originIsLocation={form?.from?.kind === "location"}
+                      destinationIsLocation={form?.to?.kind === "location"}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       departuresUpdatedAt={nearbyUpdatedAt}
                       departuresFetching={nearbyFetching}

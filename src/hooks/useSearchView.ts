@@ -41,6 +41,16 @@ export function useSearchView() {
   const [listSnap, setListSnap] = useState<SheetSnap>("peek");
   const [detailSnap, setDetailSnap] = useState<SheetSnap>("peek");
   const [sheetInset, setSheetInset] = useState(0);
+
+  /**
+   * Karten-Inset setzen und nach der Sheet-Animation nachmessen: die Höhe
+   * animiert (200 ms), direkt nach dem Umschalten wäre die Messung noch alt.
+   */
+  const applySheetInset = useCallback((snap: SheetSnap) => {
+    setSheetInset(sheetInsetFor(snap));
+    window.setTimeout(() => setSheetInset(sheetInsetFor(snap)), 300);
+  }, []);
+
   const [extra, setExtra] = useState<Connection[]>([]);
   const [locating, setLocating] = useState<"start" | "target" | null>(null);
   /**
@@ -49,6 +59,11 @@ export function useSearchView() {
    * und beim Ortungs-Knopf der Suchmaske.
    */
   const [myLocation, setMyLocation] = useState<string | null>(null);
+  /**
+   * Punkt, auf den die Karte schaut. Nur beim ERSTEN Fix und beim
+   * Ortungs-Knopf gesetzt — die Karte soll nicht jedem GPS-Update folgen.
+   */
+  const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -117,7 +132,7 @@ export function useSearchView() {
       setSearchCompact(true);
       setListSnap("full");
       setDetailSnap("peek");
-      setSheetInset(sheetInsetFor("full"));
+      applySheetInset("full");
       // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
@@ -131,7 +146,7 @@ export function useSearchView() {
         options: value.options,
       });
     },
-    [search],
+    [search, applySheetInset],
   );
 
   /**
@@ -201,9 +216,9 @@ export function useSearchView() {
       search.reset();
       setListSnap("peek");
       setDetailSnap("peek");
-      setSheetInset(sheetInsetFor("peek"));
+      applySheetInset("peek");
     }
-  }, [form?.to, search]);
+  }, [form?.to, search, applySheetInset]);
 
   /**
    * Abfahrts-/Standortmodus: es gibt keine Liste, die das Sheet aufziehen
@@ -214,7 +229,7 @@ export function useSearchView() {
     const departuresVisible = (Boolean(form?.from) && !form?.to) || showStartupNearby;
     if (!departuresVisible) return;
     setListSnap("peek");
-    setSheetInset(sheetInsetFor("peek"));
+    applySheetInset("peek");
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(form?.from) && !form?.to, showStartupNearby]);
@@ -234,8 +249,8 @@ export function useSearchView() {
     */
     setDetailSnap("peek");
     setListSnap("peek");
-    setSheetInset(sheetInsetFor("peek"));
-  }, []);
+    applySheetInset("peek");
+  }, [applySheetInset]);
 
   /**
    * Zurück aus dem Detail: Liste wieder zeigen, Route bleibt auf der Karte.
@@ -265,8 +280,8 @@ export function useSearchView() {
     setShowResult(false);
     setListSnap("peek");
     setDetailSnap("peek");
-    setSheetInset(sheetInsetFor("peek"));
-  }, []);
+    applySheetInset("peek");
+  }, [applySheetInset]);
 
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
   const expandSearch = useCallback(() => {
@@ -283,9 +298,9 @@ export function useSearchView() {
     if (listSnap !== "peek") return false;
     setSearchCompact(true);
     setListSnap("full");
-    setSheetInset(sheetInsetFor("full"));
+    applySheetInset("full");
     return true;
-  }, [listSnap]);
+  }, [listSnap, applySheetInset]);
 
   const raiseDetail = useCallback(() => {
     if (detailSnap !== "peek") return false;
@@ -296,8 +311,8 @@ export function useSearchView() {
 
   /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
   const onSnapChange = useCallback((snap: SheetSnap) => {
-    setSheetInset(sheetInsetFor(snap));
-  }, []);
+    applySheetInset(snap);
+  }, [applySheetInset]);
 
   /**
    * Nutzer hat am Griff gezogen: Stufe übernehmen und Inset nachziehen.
@@ -328,8 +343,8 @@ export function useSearchView() {
     setShowResult(true);
     const snap: SheetSnap = withTarget ? "full" : "peek";
     setListSnap(snap);
-    setSheetInset(sheetInsetFor(snap));
-  }, []);
+    applySheetInset(snap);
+  }, [applySheetInset]);
 
   /**
    * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
@@ -341,18 +356,29 @@ export function useSearchView() {
       if (typeof navigator === "undefined" || !navigator.geolocation) return;
       setLocating(kind);
       try {
-        const position = await new Promise<GeolocationPosition | null>((resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => resolve(pos),
-            () => resolve(null),
-            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
-          );
-        });
-        if (!position) return;
+        /*
+          Läuft schon eine Beobachtung (`watchPosition`, beim Start wenn GPS
+          freigegeben ist), liefert sie laufend frische Positionen. Dann wird
+          KEINE zweite Einzelabfrage gestartet: parallel dazu lief sie im Test
+          in einen Timeout (Code 3), und der Ortungs-Knopf tat nichts.
+        */
+        let coords = myLocation;
+        if (!coords) {
+          const position = await new Promise<GeolocationPosition | null>((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve(pos),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 8000, maximumAge: 5_000 },
+            );
+          });
+          if (!position) return;
+          coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+        }
 
-        const lon = position.coords.longitude.toFixed(6);
-        const lat = position.coords.latitude.toFixed(6);
-        setMyLocation(`${lon},${lat}`);
+        const [lon, lat] = coords.split(",");
+        setMyLocation(coords);
+        // Knopf heisst „jetzt orten": auch die Karte schaut dorthin.
+        setFocusMyLocation(coords);
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
         const here: Stop = {
           id: `${lon},${lat}`,
@@ -388,13 +414,13 @@ export function useSearchView() {
           setShowResult(true);
           setSearchCompact(true);
           setListSnap("peek");
-          setSheetInset(sheetInsetFor("peek"));
+          applySheetInset("peek");
         }
       } finally {
         setLocating(null);
       }
     },
-    [form, runSearch],
+    [form, runSearch, applySheetInset, myLocation],
   );
 
   /**
@@ -410,26 +436,40 @@ export function useSearchView() {
     const permissions = navigator.permissions;
     if (!permissions?.query) return;
     let cancelled = false;
+    let watchId: number | null = null;
+    let ersterFix = false;
     permissions
       .query({ name: "geolocation" })
       .then((status) => {
         if (cancelled || status.state !== "granted") return;
-        navigator.geolocation.getCurrentPosition(
+        /*
+          Beobachten statt einmal fragen: das Gerät liefert laufend bessere
+          Positionen. Mit einer Einzelabfrage fror der Punkt auf dem ersten
+          (groben) Fix ein — genau die Abweichung, die Ivan gesehen hat.
+        */
+        watchId = navigator.geolocation.watchPosition(
           (position) => {
             if (cancelled) return;
-            setMyLocation(
-              `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`,
-            );
+            const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+            setMyLocation(coords);
+            // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
+            // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
+            if (!ersterFix) {
+              ersterFix = true;
+              setFocusMyLocation(coords);
+              collapseAll();
+            }
           },
           () => {},
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5_000 },
         );
       })
       .catch(() => {});
     return () => {
       cancelled = true;
+      if (watchId != null) navigator.geolocation.clearWatch(watchId);
     };
-  }, []);
+  }, [collapseAll]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
@@ -469,6 +509,7 @@ export function useSearchView() {
     showStartupNearby,
     isStopPick,
     myLocation,
+    focusMyLocation,
     runSearch,
     goPage,
     changeForm,

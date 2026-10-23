@@ -48,7 +48,25 @@ export function nearestSnap(px: number): SheetSnap {
   return px / (sheetDragLimit() || 1) >= 0.62 ? "full" : "peek";
 }
 
-/** Karten-Inset einer Stufe in Pixel (untere Kante des Sheets). */
+/**
+ * Karten-Inset einer Stufe in Pixel (untere Kante des Sheets).
+ *
+ * Bevorzugt wird die REAL gemessene Höhe des Sheets: die CSS-Höhe beruht auf
+ * `100dvh` (dynamischer Viewport), unsere Rechnung auf `window.innerHeight`.
+ * Auf Geräten mit ein- und ausfahrender Adressleiste wichen die um 50–100 px
+ * ab — der sichtbare Kartenstreifen war zu groß und der eigene Standort lag
+ * unter dem Sheet. Das Rechteck bringt beides auf dieselbe Grundlage; nur wenn
+ * das Sheet (noch) nicht gerendert ist, wird gerechnet.
+ */
 export function sheetInsetFor(snap: SheetSnap): number {
+  const element =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
+  if (element) {
+    const rect = element.getBoundingClientRect();
+    const covered = Math.round(window.innerHeight - rect.top);
+    if (covered > 0) return covered;
+  }
   return Math.round(sheetMaxMobile() * snapRatio(snap));
 }
