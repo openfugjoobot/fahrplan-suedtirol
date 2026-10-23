@@ -47,7 +47,9 @@ export function TimetableApp() {
     nearbyFetching,
     refetchNearby,
     locating,
+    myLocation,
     departuresMode,
+    showStartupNearby,
     isStopPick,
     runSearch,
     goPage,
@@ -194,6 +196,9 @@ export function TimetableApp() {
     der Liste, mobil im Bottom-Sheet. Beide haben dieselben Daten und dasselbe
     X — sonst laufen die zwei Ansichten auseinander.
   */
+  /** Abfahrtsliste sichtbar: gewählter Start ODER Umkreis beim Start. */
+  const departuresShown = departuresMode || showStartupNearby;
+
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
@@ -223,10 +228,13 @@ export function TimetableApp() {
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}
-          focusPoint={departuresMode ? form?.from?.coords ?? null : null}
+          focusPoint={departuresMode ? form?.from?.coords ?? null : myLocation}
+          // Eigener Standort: eigener Pane, damit der Punkt auch bei
+          // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
+          userLocation={myLocation}
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
-          focusZoom={departuresMode ? 17 : undefined}
+          focusZoom={departuresMode ? 17 : myLocation ? 15 : undefined}
           layer={layer}
           onMapClick={() => {
             if (isMobile) collapseAll();
@@ -305,6 +313,7 @@ export function TimetableApp() {
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
                     onLocate={locate}
+                    locating={locating}
                     compact={isMobile && searchCompact}
                     // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.
                       onExpandRequest={expandSearch}
@@ -320,7 +329,7 @@ export function TimetableApp() {
 
               {/* Auch während der Abfrage offen: dann steht die Skizzenkarte
                   im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}
-              {(showResult && (search.data || departuresMode || search.isPending)) && (
+              {((showResult || showStartupNearby) && (search.data || departuresShown || search.isPending)) && (
                 <DragSheet
                   data-map-overlay
                   snap={listSnap}
@@ -372,10 +381,10 @@ export function TimetableApp() {
                   */}
                   <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
-                      origin={form?.from?.name ?? search.data?.origin ?? null}
+                      origin={form?.from?.name ?? search.data?.origin ?? (showStartupNearby ? "In der Nähe" : null)}
                       destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}
-                      departures={departuresMode ? nearbyDepartures : null}
+                      departures={departuresShown ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
                       shareStop={form?.from?.coords ? form.from : null}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
@@ -391,7 +400,7 @@ export function TimetableApp() {
                         bei Abfahrten nichts.
                       */
                       onRefresh={() => {
-                        if (departuresMode) {
+                        if (departuresShown) {
                           void refetchNearby();
                           return;
                         }

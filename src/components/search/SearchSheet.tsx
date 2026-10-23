@@ -51,6 +51,8 @@ interface SearchSheetProps {
   onTriggered?: (withTarget: boolean) => void;
   /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
   onLocate?: (kind: "start" | "target") => void;
+  /** Welches Feld gerade ortet (Rückmeldung im Eingabefeld). */
+  locating?: "start" | "target" | null;
 }
 
 /**
@@ -65,6 +67,7 @@ export function SearchSheet({
   onExpandRequest,
   onTriggered,
   onLocate,
+  locating = null,
 }: SearchSheetProps) {
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
   // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
@@ -197,6 +200,7 @@ export function SearchSheet({
               value={from}
               onChange={setFrom}
               onLocate={onLocate ? () => onLocate("start") : undefined}
+              locating={locating === "start"}
             />
 
             <div className="flex items-center gap-2">
@@ -207,6 +211,7 @@ export function SearchSheet({
                   value={to}
                   onChange={setTo}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
+                  locating={locating === "target"}
                 />
               </div>
               <button

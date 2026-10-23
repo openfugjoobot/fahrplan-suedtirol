@@ -124,6 +124,47 @@ select:focus-visible {
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
 */
 /*
+  Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
+  Leaflet-Pane (`user`), damit er nicht mitgedämpft wird, wenn eine Route die
+  Haltestellen zurücktreten lässt.
+*/
+.user-dot {
+  display: grid;
+  place-items: center;
+}
+
+.user-dot__core,
+.user-dot__pulse {
+  grid-area: 1 / 1;
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+.user-dot__core {
+  background: var(--brand);
+  box-shadow: 0 0 0 2.5px var(--surface), 0 1px 4px rgba(15, 28, 34, 0.35);
+}
+
+.user-dot__pulse {
+  border: 2px solid var(--brand);
+  animation: fp-user-ping 2.6s var(--ease-out) infinite;
+}
+
+@keyframes fp-user-ping {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/*
   Haltestellen-Popup (Leaflet-Hausmittel). Kompakt: Name plus zwei Aktionen.
   Leaflet setzt Position und Rand-Abstand, hier kommt nur die Optik.
 */
@@ -586,6 +627,7 @@ select:focus-visible {
     transform: none !important;
   }
   .fp-now-dot::after,
+  .user-dot__pulse,
   .fp-skeleton,
   .fp-busy-sweep,
   .sketch-shimmer {

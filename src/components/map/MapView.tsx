@@ -61,6 +61,8 @@ interface MapViewProps {
   focusPoint?: string | null;
   /** Zoom für den Fokuspunkt (Standard 15). */
   focusZoom?: number;
+  /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
+  userLocation?: string | null;
   className?: string;
 }
 
@@ -205,6 +207,7 @@ export function MapView({
   leftInset = 0,
   focusPoint = null,
   focusZoom = 15,
+  userLocation = null,
   connection = null,
   layer = "standard",
   onSetStop,
@@ -244,6 +247,8 @@ export function MapView({
   const topInsetRef = useRef<number>(topInset ?? 0);
   topInsetRef.current = topInset ?? 0;
   const [belowZoom, setBelowZoom] = useState(true);
+  /** Karte steht (Panes angelegt) — Effekte dürfen Marker setzen. */
+  const [ready, setReady] = useState(false);
   const [count, setCount] = useState(0);
 
   // Aktuelle Werte für den asynchronen Ladepfad.
@@ -580,6 +585,11 @@ export function MapView({
       map.createPane("route");
       const routePane = map.getPane("route");
       if (routePane) routePane.style.zIndex = "420";
+      // Eigener Pane über Markern und Route: der eigene Standort bleibt auch
+      // sichtbar, wenn die Haltestellen bei aktiver Route gedämpft werden.
+      map.createPane("user");
+      const userPane = map.getPane("user");
+      if (userPane) userPane.style.zIndex = "650";
       routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
 
       /*
@@ -624,12 +634,15 @@ export function MapView({
         const e = event as { latlng?: { lat: number; lng: number } };
         const map = mapRef.current;
         if (!map || !e.latlng) return;
+        // Jedes Element auf der Karte klappt die Suchmaske ein — auch ein Cluster.
+        onStopClickRef.current?.();
         const zoom = Math.min(map.getZoom() + 2, map.getMaxZoom());
         map.flyTo([e.latlng.lat, e.latlng.lng], zoom, { duration: 0.4 });
       }) as never);
       clusterRef.current = clusters;
       clusters.addTo(map);
       mapRef.current = map;
+      setReady(true);
       // Tipp auf die freie Karte. Callback über Ref lesen, damit die einmal
       // registrierte Handler-Funktion nicht am alten Closure hängt.
       map.on("click", () => {
@@ -763,6 +776,8 @@ export function MapView({
         lat: stop.lat,
         lon: stop.lon,
       };
+      // Auch die Route-Knoten sind Elemente der Karte: Tipp klappt die Maske ein.
+      marker.on("click", () => onStopClickRef.current?.());
       marker.bindPopup(() => routePopupNode(mapStop), {
         closeButton: false,
         offset: [0, -8],
@@ -872,7 +887,43 @@ export function MapView({
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, bottomInset, topInset, leftInset]);
+  }, [connection, bottomInset, leftInset]);
+  // Auch hier gilt: die Suchmaske (topInset) löst kein Nachführen aus. Sie wird
+  // beim nächsten echten Anlass (neue Verbindung, Sheet-Stufe) mitgerechnet.
+
+  /*
+    Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
+    Pane und bleibt damit sichtbar, egal was die Karte sonst zeigt.
+  */
+  const userMarkerRef = useRef<Marker | null>(null);
+  useEffect(() => {
+    const L = LRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+    const coords = parseCoords(userLocation);
+    if (!coords) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      return;
+    }
+    if (!userMarkerRef.current) {
+      userMarkerRef.current = L.marker([coords.lat, coords.lon], {
+        pane: "user",
+        icon: L.divIcon({
+          className: "user-dot",
+          html: '<span class="user-dot__pulse" aria-hidden="true"></span><span class="user-dot__core" aria-hidden="true"></span>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        }),
+        title: "Eigener Standort",
+        alt: "Eigener Standort",
+        interactive: false,
+        keyboard: false,
+      }).addTo(map);
+    } else {
+      userMarkerRef.current.setLatLng([coords.lat, coords.lon]);
+    }
+  }, [userLocation, ready]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.
@@ -905,7 +956,9 @@ export function MapView({
       refresh();
     }, 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection, bottomInset, topInset, leftInset]);
+  }, [focusPoint, focusZoom, connection, bottomInset, leftInset, ready]);
+  // `topInset` (Höhe der Suchmaske) steht bewusst NICHT in den Abhängigkeiten:
+  // Maske auf/zu darf die Karte nicht verschieben — sie geht nur in die Rechnung ein.
 
   // Route geändert: Linien/Hervorhebungen neu zeichnen. Bewusst NICHT bei
   // activeIds/activeStops — ein Neuaufbau der Marker würde ein offenes

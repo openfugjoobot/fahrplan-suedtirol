@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDepartures } from "@/server/usecases/departures";
 import { parseModes } from "@/domain/transportModes";
-import { upstreamError, validationError } from "@/lib/http";
+import { badRequest, upstreamError, validationError } from "@/lib/http";
 
 const Query = z.object({
-  stop: z.string().min(1),
+  /** Haltestellen-ID. Fehlt bei Umkreissuche (dann `coord`). */
+  stop: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(80).default(25),
   /** "lon,lat" — dann Abfahrten aller Haltestellen im Umkreis. */
   coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
@@ -22,10 +23,12 @@ const Query = z.object({
 export async function GET(request: NextRequest) {
   const parsed = Query.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return validationError(parsed.error);
+  // Entweder eine Haltestelle oder eine Koordinate — sonst gibt es nichts abzufragen.
+  if (!parsed.data.stop && !parsed.data.coord) return badRequest("stop oder coord nötig");
 
   try {
     return NextResponse.json(
-      await getDepartures(parsed.data.stop, parsed.data.limit, {
+      await getDepartures(parsed.data.stop ?? "", parsed.data.limit, {
         coord: parsed.data.coord,
         radius: parsed.data.radius,
         arrivals: parsed.data.arrivals === "1",

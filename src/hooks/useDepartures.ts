@@ -24,7 +24,9 @@ export function useDepartures(
     enabled: Boolean(key),
     refetchInterval: 30_000,
     queryFn: async (): Promise<DeparturesResult> => {
-      const params = new URLSearchParams({ stop: stopId ?? coord ?? "", limit: String(limit) });
+      const params = new URLSearchParams({ limit: String(limit) });
+      // Bei Umkreissuche geht nur `coord` mit — `stop` bleibt leer.
+      if (stopId) params.set("stop", stopId);
       if (arrivals) params.set("arrivals", "1");
       if (modesKey && filters.modes && filters.modes.length < 3) params.set("modes", modesKey);
       // Zeit nur senden, wenn eine gewählt ist — sonst gilt „jetzt“ (EFA-Zone).

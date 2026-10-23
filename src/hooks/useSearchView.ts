@@ -43,6 +43,12 @@ export function useSearchView() {
   const [sheetInset, setSheetInset] = useState(0);
   const [extra, setExtra] = useState<Connection[]>([]);
   const [locating, setLocating] = useState<"start" | "target" | null>(null);
+  /**
+   * Letzter bekannter eigener Standort ("lon,lat"). Speist den pulsierenden
+   * Punkt auf der Karte — gesetzt beim Start (wenn GPS schon freigegeben ist)
+   * und beim Ortungs-Knopf der Suchmaske.
+   */
+  const [myLocation, setMyLocation] = useState<string | null>(null);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -71,13 +77,24 @@ export function useSearchView() {
       time: form?.time ? form.time : undefined,
     },
   );
+  /*
+    Beim Start: Abfahrten in der Nähe des eigenen Standorts — **ohne** die
+    Suchmaske zu füllen. Läuft parallel zur Formular-Abfrage; sichtbar ist
+    immer nur eine: hat das Formular etwas, gewinnt es.
+  */
+  const startupNearby = useDepartures(null, myLocation, 500, 60, false, {});
+  // Kein Start/Ziel gesetzt (ein leeres Formular-Objekt reicht schon als „gesetzt“).
+  const showStartupNearby = Boolean(myLocation) && !form?.from && !form?.to;
+
+  /** Gerade sichtbare Abfahrts-Quelle (Formular oder Start-Umkreis). */
+  const nearbySource = showStartupNearby ? startupNearby : nearby;
   /** Letzte erfolgreiche Abfahrts-Antwort: Zeitstempel für „vor X s aktualisiert“. */
-  const nearbyUpdatedAt = nearby.dataUpdatedAt || null;
+  const nearbyUpdatedAt = nearbySource.dataUpdatedAt || null;
   /** Neu laden der Abfahrten (Aktualisieren-Knopf im Kopf der Liste). */
-  const refetchNearby = nearby.refetch;
+  const refetchNearby = nearbySource.refetch;
   const nearbyDepartures = useMemo(
-    () => (nearby.data ? sortDepartures(nearby.data.departures) : []),
-    [nearby.data],
+    () => (nearbySource.data ? sortDepartures(nearbySource.data.departures) : []),
+    [nearbySource.data],
   );
 
   // Abfahrtsmodus: Start gesetzt, Ziel leer.
@@ -194,13 +211,13 @@ export function useSearchView() {
    * Die Karte ist damit der Hauptdarsteller, das Sheet die Beilage.
    */
   useEffect(() => {
-    const departuresMode = Boolean(form?.from) && !form?.to;
-    if (!departuresMode) return;
+    const departuresVisible = (Boolean(form?.from) && !form?.to) || showStartupNearby;
+    if (!departuresVisible) return;
     setListSnap("peek");
     setSheetInset(sheetInsetFor("peek"));
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(form?.from) && !form?.to]);
+  }, [Boolean(form?.from) && !form?.to, showStartupNearby]);
 
   /**
    * Zeile angetippt: Verbindung auf die Karte legen und ihre Details öffnen.
@@ -335,6 +352,7 @@ export function useSearchView() {
 
         const lon = position.coords.longitude.toFixed(6);
         const lat = position.coords.latitude.toFixed(6);
+        setMyLocation(`${lon},${lat}`);
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
         const here: Stop = {
           id: `${lon},${lat}`,
@@ -377,6 +395,40 @@ export function useSearchView() {
     [form, runSearch],
   );
 
+  /**
+   * Beim Start den eigenen Standort holen — aber nur, wenn die Freigabe schon
+   * erteilt ist: ein Berechtigungsdialog beim bloßen Öffnen wäre aufdringlich,
+   * und ein Deep-Link (geteilte Haltestelle/Suche) hat Vorrang. Der Punkt auf
+   * der Karte bekommt die Position, auch ohne dass gesucht wird.
+   */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("stop") || params.get("from") || params.get("to")) return;
+    const permissions = navigator.permissions;
+    if (!permissions?.query) return;
+    let cancelled = false;
+    permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (cancelled || status.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            if (cancelled) return;
+            setMyLocation(
+              `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`,
+            );
+          },
+          () => {},
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
     const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
@@ -408,11 +460,13 @@ export function useSearchView() {
     search,
     nearbyDepartures,
     nearbyUpdatedAt,
-    nearbyFetching: nearby.isFetching,
+    nearbyFetching: nearbySource.isFetching,
     refetchNearby,
     locating,
     departuresMode,
+    showStartupNearby,
     isStopPick,
+    myLocation,
     runSearch,
     goPage,
     changeForm,

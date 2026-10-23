@@ -27,6 +27,7 @@ interface StopComboboxProps {
   onFocusField?: () => void;
   /** Aktuelle GPS-Position übernehmen; ohne Callback kein GPS-Knopf. */
   onLocate?: () => void;
+  locating?: boolean;
 }
 
 /**
@@ -40,6 +41,8 @@ export function StopCombobox({
   onChange,
   onFocusField,
   onLocate,
+  /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
+  locating = false,
 }: StopComboboxProps) {
   const [query, setQuery] = useState(value?.name ?? "");
   const [open, setOpen] = useState(false);
@@ -130,7 +133,7 @@ export function StopCombobox({
     <div ref={rootRef} className="relative">
       <InputField
         value={query}
-        placeholder={placeholder}
+        placeholder={locating ? "Standort wird ermittelt …" : placeholder}
         aria-label={label}
         role="combobox"
         aria-expanded={open}
@@ -155,9 +158,15 @@ export function StopCombobox({
                 setActive(-1);
                 onLocate();
               }}
-              aria-label={`${label}: aktuelle Position verwenden`}
-              title="Aktuelle Position"
-              className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5"
+              aria-label={locating ? "Standort wird ermittelt" : `${label}: aktuelle Position verwenden`}
+              title={locating ? "Standort wird ermittelt …" : "Aktuelle Position"}
+              aria-busy={locating}
+              disabled={locating}
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5",
+                // Rückmeldung, solange GPS sucht — sonst wirkt das Feld „hängend“.
+                locating && "animate-pulse text-[var(--brand)]",
+              )}
             >
               <Icon name="locate-fixed" size={17} />
             </button>
