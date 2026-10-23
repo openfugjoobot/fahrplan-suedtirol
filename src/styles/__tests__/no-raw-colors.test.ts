@@ -12,7 +12,7 @@ function walk(dir: string): string[] {
 describe("Design-Wächter", () => {
   test("keine Roh-Hex-Farben in UI-Komponenten", () => {
     const root = join(__dirname, "../../components");
-    const allowed = ["LineBadge.tsx", "DelayBadge.tsx"];
+    const allowed = ["LineBadge.tsx"];
 
     const offenders = walk(root)
       .filter((file) => /\.(tsx?|css)$/.test(file))

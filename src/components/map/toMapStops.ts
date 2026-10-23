@@ -1,4 +1,5 @@
 import type { MapPin } from "@/domain/mapPin";
+import { parseCoords } from "@/lib/coords";
 
 export interface MapStop {
   id: string;
@@ -20,8 +21,9 @@ export function toMapStops(pins: MapPin[]): MapStop[] {
 
   for (const pin of pins) {
     if (seen.has(pin.id)) continue;
-    const [lon, lat] = (pin.coords ?? "").split(",").map(Number);
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    const coords = parseCoords(pin.coords);
+    if (!coords) continue;
+    const { lat, lon } = coords;
     if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
     seen.add(pin.id);
     out.push({ id: pin.id, name: pin.name, place: pin.place, lat, lon, mot: pin.mot || undefined });

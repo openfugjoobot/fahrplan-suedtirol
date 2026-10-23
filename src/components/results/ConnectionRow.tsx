@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
-import { LineBadge } from "@/components/ui/DelayBadge";
+import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";

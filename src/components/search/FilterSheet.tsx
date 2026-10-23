@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { cn } from "@/lib/cn";
+import { ALL_MODES, type TransportMode } from "@/domain/transportModes";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 
@@ -60,12 +61,12 @@ interface FilterSheetProps {
 export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
   const [draft, setDraft] = useState<SearchOptions>(initial);
 
-  const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(() => {
+  const [modes, setModes] = useState<TransportMode[]>(() => {
     try {
       const saved = localStorage.getItem("fahrplan:modes");
-      if (saved) return JSON.parse(saved) as Array<"train" | "bus" | "cable">;
+      if (saved) return JSON.parse(saved) as TransportMode[];
     } catch {}
-    return ["train", "bus", "cable"];
+    return [...ALL_MODES];
   });
 
   useEffect(() => {
@@ -112,7 +113,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         <SheetBody className="px-4 pb-5">
           <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verkehrsmittel</h3>
           <div className="flex flex-wrap gap-2">
-            {(["train", "bus", "cable"] as const).map((mode) => (
+            {ALL_MODES.map((mode) => (
               <button key={mode} type="button" className={chip(modes.includes(mode))} onClick={() => setModes(modes.includes(mode) ? modes.filter(m => m !== mode) : [...modes, mode])}>
                 {mode === "train" ? "Zug" : mode === "bus" ? "Bus" : "Seil"}
               </button>

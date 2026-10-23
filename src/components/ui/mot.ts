@@ -3,9 +3,6 @@ import type { IconName } from "./Icon";
 /** Verkehrsmittel einer Linie oder Haltestelle — unabhängig von der EFA-Schreibweise. */
 export type MotKind = "train" | "bus" | "replacement" | "cableway" | "walk";
 
-/** Reihenfolge der Filter-Chips in der Suchmaske. */
-export const MOT_ORDER = ["bus", "train", "cableway", "walk"] as const satisfies readonly MotKind[];
-
 const ICONS: Record<MotKind, IconName> = {
   train: "train-front",
   bus: "bus",

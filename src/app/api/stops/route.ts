@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { findStops, findStopsNearby } from "@/server/usecases/stops";
 import { badRequest, upstreamError, validationError } from "@/lib/http";
+import { parseCoords } from "@/lib/coords";
 
 const Query = z.object({
   q: z.string().trim().optional(),
@@ -15,8 +16,9 @@ export async function GET(request: NextRequest) {
 
   try {
     if (parsed.data.coord) {
-      const [lon, lat] = parsed.data.coord.split(",").map(Number);
-      return NextResponse.json({ stops: await findStopsNearby(lat, lon) });
+      const coords = parseCoords(parsed.data.coord);
+      if (!coords) return badRequest("coord: lon,lat");
+      return NextResponse.json({ stops: await findStopsNearby(coords.lat, coords.lon) });
     }
     const query = parsed.data.q ?? "";
     if (query.trim().length < 3) return badRequest("q: mindestens 3 Zeichen");

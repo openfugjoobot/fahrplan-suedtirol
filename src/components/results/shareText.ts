@@ -1,17 +1,17 @@
 import type { Connection } from "@/domain/connection";
 import type { Departure } from "@/domain/departure";
+import { clockToMinutes } from "@/lib/duration";
 
-/** Fahrzeit in Minuten aus Abfahrt und Ankunft, mit Tageswechsel. */
+/**
+ * Fahrzeit in Minuten aus Abfahrt und Ankunft, mit Tageswechsel.
+ * Nutzt den Uhr-Parser aus `lib/duration` — hier stand vorher ein zweiter.
+ */
 function travelMinutes(depart: string | null, arrive: string | null): number | null {
-  const toMin = (clock: string | null) => {
-    if (!clock) return null;
-    const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
-    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-  };
-  const a = toMin(depart);
-  const b = toMin(arrive);
-  if (a == null || b == null) return null;
-  let delta = b - a;
+  if (!depart || !arrive) return null;
+  const from = clockToMinutes(depart.trim());
+  const to = clockToMinutes(arrive.trim());
+  if (from == null || to == null) return null;
+  let delta = to - from;
   if (delta < 0) delta += 1440;
   return delta;
 }

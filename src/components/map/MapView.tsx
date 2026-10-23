@@ -10,11 +10,11 @@ import {
   clampZoom,
   dotIcon,
   motColorValue,
-  parseCoords,
   parsePath,
   token,
   type Layer,
 } from "./mapLayer";
+import { parseCoords } from "@/lib/coords";
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
 import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";

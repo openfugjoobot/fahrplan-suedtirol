@@ -40,14 +40,6 @@ export function parsePath(path?: string): Array<[number, number]> {
     .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
 }
 
-/** EFA liefert "lon,lat"; Leaflet erwartet [lat, lon]. */
-export function parseCoords(coords?: string | null): { lat: number; lon: number } | null {
-  if (!coords) return null;
-  const [lon, lat] = coords.split(",").map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { lat, lon };
-}
-
 /** SVG in Leaflet versteht keine CSS-Variablen — Tokens einmal auflösen. */
 export function token(name: string): string {
   if (typeof window === "undefined") return "";

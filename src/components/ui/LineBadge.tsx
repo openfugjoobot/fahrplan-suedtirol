@@ -3,7 +3,7 @@
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
 import { cn } from "@/lib/cn";
-import { motColor, motIcon, motKind, motKindFromCode, motKindFromModeType, type MotKind } from "./mot";
+import { motColor, motIcon, motKindForLeg } from "./mot";
 
 
 
@@ -41,13 +41,6 @@ function trainPrefix(symbol: string | undefined, product: string): string | null
   return null;
 }
 
-export function motOf(_product: string, mot?: string, modeType?: string): MotKind {
-  // Im Trip-Request steht der Verkehrsmittelcode in mode.type, nicht in motType.
-  const fromMode = motKindFromModeType(modeType);
-  if (fromMode) return fromMode;
-  return motKind(mot);
-}
-
 export function LineBadge({
   line,
   product,
@@ -74,7 +67,7 @@ export function LineBadge({
   /** Minuten für Fußwege, die keine Liniennummer haben. */
   durationMin?: number;
 }) {
-  const kind = motKindFromCode(code) ?? motOf(product, mot, modeType);
+  const kind = motKindForLeg({ code, modeType, mot });
   if (kind === "walk") {
     // Fußweg sieht aus wie jede andere Linie: Icon + Badge in gleicher Höhe und
     // gleicher Mindestbreite. Vorher war es ein flacher Kasten ohne Icon und

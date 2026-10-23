@@ -14,6 +14,7 @@ import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { parseCoords } from "@/lib/coords";
 
 /** Kartenstil je Knopf — Label bleibt als aria-label. */
 const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast", IconName> = {
@@ -157,20 +158,20 @@ export function TimetableApp() {
     */
     const stopId = params.get("stop");
     const name = params.get("name") ?? "";
-    const [lon, lat] = (params.get("coord") ?? "").split(",").map(Number);
-    if (!stopId || !name || !Number.isFinite(lon) || !Number.isFinite(lat)) return;
+    const coords = parseCoords(params.get("coord"));
+    if (!stopId || !name || !coords) return;
     // Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
-    setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon, lat });
+    setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon: coords.lon, lat: coords.lat });
     setShowResult(true);
     // Maske einklappen: sonst verdeckt sie mobil die geteilten Abfahrten.
     collapseAll();
   }, [setStop, setShowResult, collapseAll]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
-    if (!stop?.coords) return null;
-    const [lon, lat] = stop.coords.split(",").map(Number);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    return { id: stop.id, name: stop.name, place: stop.place ?? "", lat, lon };
+    if (!stop) return null;
+    const coords = parseCoords(stop.coords);
+    if (!coords) return null;
+    return { id: stop.id, name: stop.name, place: stop.place ?? "", lat: coords.lat, lon: coords.lon };
   };
 
   const activeStops = [form?.from, form?.to, form?.via]
