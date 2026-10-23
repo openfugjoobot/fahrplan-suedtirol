@@ -71,6 +71,9 @@ export function TimetableApp() {
    */
   const [chromeTop, setChromeTop] = useState(0);
   const searchCardRef = useRef<HTMLDivElement | null>(null);
+  /** Oberkante der Verbindungsliste (Desktop) — daran richtet sich das Detail aus. */
+  const [listTop, setListTop] = useState<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!isMobile) {
       setChromeTop(0);
@@ -107,6 +110,36 @@ export function TimetableApp() {
       document.documentElement.style.removeProperty("--chrome-top");
     };
   }, [isMobile, searchCompact, tab]);
+
+  /**
+   * Desktop: die Detailspalte beginnt auf derselben Höhe wie die
+   * Verbindungsliste, also direkt unter der Suchkarte. Deren Höhe ist nicht
+   * statisch (Vorschlagszeile, Zeitfenster, Filter) und wird deshalb gemessen —
+   * dasselbe Verfahren wie `--chrome-top` mobil.
+   */
+  useEffect(() => {
+    if (isMobile || tab !== "verbindung") {
+      setListTop(null);
+      return;
+    }
+    const measure = () => {
+      const stage = stageRef.current;
+      const card = searchCardRef.current;
+      if (!stage || !card) return;
+      const bottom = card.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+      // 12 px = Abstand zwischen Suchkarte und Liste (md:gap-3).
+      setListTop(Math.round(bottom + 12));
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer = new ResizeObserver(measure);
+    if (searchCardRef.current) observer.observe(searchCardRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [isMobile, tab]);
 
   // deep link: /?from=&to= preselects a shared search
   useEffect(() => {
@@ -223,6 +256,7 @@ export function TimetableApp() {
           und Sheets) fangen Klicks — sonst wäre die Karte tot.
         */
         <div
+          ref={stageRef}
           className="pointer-events-none relative h-full"
           data-search-open={isMobile && !searchCompact ? "true" : "false"}
         >
@@ -382,9 +416,14 @@ export function TimetableApp() {
                 Desktop: das Detail steht direkt rechts NEBEN der Such-/Listen-
                 spalte (nicht am Bildschirmrand). Die Listenspalte endet bei
                 444 px (24 Rand + 420); 12 px Abstand buendig dazu => 456 px.
+                Die Oberkante kommt aus der Messung (`listTop`) — sonst stünde
+                das Detail höher als die Liste, neben der es steht.
               */}
               {selected && !isMobile && (
-                <div className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]">
+                <div
+                  className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
+                  style={listTop != null ? { top: listTop } : undefined}
+                >
                   <div className="max-h-[var(--sheet-max-desktop)] overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
                     {rail}
                   </div>
