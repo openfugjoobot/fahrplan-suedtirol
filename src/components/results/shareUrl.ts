@@ -23,6 +23,17 @@ export function shareUrl({ base, from, to, date, time, arrival, options }: Share
   const url = new URL(base);
   if (from?.id) url.searchParams.set("from", from.id);
   if (to?.id) url.searchParams.set("to", to.id);
+  /*
+    Name, Ort und Koordinate mitgeben: die Empfänger-App baut die Suche daraus
+    auf. Es gibt keinen Endpunkt, der eine Haltestelle allein über ihre ID
+    liefert — mit IDs allein öffnete der Link nur die Startseite.
+  */
+  if (from?.name) url.searchParams.set("fromName", from.name);
+  if (from?.place) url.searchParams.set("fromPlace", from.place);
+  if (from?.coords) url.searchParams.set("fromCoord", from.coords);
+  if (to?.name) url.searchParams.set("toName", to.name);
+  if (to?.place) url.searchParams.set("toPlace", to.place);
+  if (to?.coords) url.searchParams.set("toCoord", to.coords);
   if (date) url.searchParams.set("date", date);
   if (time) url.searchParams.set("time", time);
   if (arrival) url.searchParams.set("arr", "1");

@@ -15,6 +15,8 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { parseCoords } from "@/lib/coords";
+import { parseModes } from "@/domain/transportModes";
+import { localNow } from "@/lib/zone";
 
 /** Kartenstil je Knopf — Label bleibt als aria-label. */
 const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast", IconName> = {
@@ -146,12 +148,45 @@ export function TimetableApp() {
   }, [isMobile, tab]);
 
   // deep link: /?from=&to= preselects a shared search
+  // (läuft genau einmal: die Abhängigkeiten ändern sich mit jedem Formular)
+  const deepLinkDone = useRef(false);
   useEffect(() => {
+    if (deepLinkDone.current) return;
     const params = new URLSearchParams(window.location.search);
     const from = params.get("from");
     const to = params.get("to");
     if (from && to) {
       document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
+      /*
+        Geteilte Verbindung: die Suche wiederherstellen. Dafür braucht es Name
+        und Koordinate — die ID allein reicht nicht (kein Endpunkt dafür).
+        Ältere Links ohne Namen öffnen wie bisher nur die App.
+      */
+      const fromCoord = parseCoords(params.get("fromCoord"));
+      const toCoord = parseCoords(params.get("toCoord"));
+      const fromName = params.get("fromName");
+      const toName = params.get("toName");
+      if (!fromCoord || !toCoord || !fromName || !toName) return;
+      const stop = (id: string, name: string, place: string | null, coords: { lat: number; lon: number }): Stop => ({
+        id,
+        name,
+        place: place ?? undefined,
+        coords: `${coords.lon},${coords.lat}`,
+      });
+      const value = {
+        from: stop(from, fromName, params.get("fromPlace"), fromCoord),
+        to: stop(to, toName, params.get("toPlace"), toCoord),
+        via: null,
+        date: params.get("date") ?? localNow().date,
+        time: params.get("time") ?? localNow().time,
+        arrival: params.get("arr") === "1",
+        options: { modes: parseModes(params.get("modes")) },
+      };
+      deepLinkDone.current = true;
+      // Formular setzen (changeForm) UND suchen (runSearch) — runSearch allein
+      // füllt die Felder nicht, dann stünde die Liste ohne Suchbegriffe da.
+      changeForm(value);
+      runSearch(value);
       return;
     }
     /*
@@ -163,12 +198,13 @@ export function TimetableApp() {
     const name = params.get("name") ?? "";
     const coords = parseCoords(params.get("coord"));
     if (!stopId || !name || !coords) return;
+    deepLinkDone.current = true;
     // Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
     setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon: coords.lon, lat: coords.lat });
     setShowResult(true);
     // Maske einklappen: sonst verdeckt sie mobil die geteilten Abfahrten.
     collapseAll();
-  }, [setStop, setShowResult, collapseAll]);
+  }, [setStop, setShowResult, collapseAll, runSearch, changeForm]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop) return null;

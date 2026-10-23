@@ -73,6 +73,8 @@ export function useSearchView() {
   const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
   /** Zuletzt verwendete Position — Grundlage für den Bewegungsfilter. */
   const lastFixRef = useRef<string | null>(null);
+  /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
+  const [startupNearbyClosed, setStartupNearbyClosed] = useState(false);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -108,7 +110,9 @@ export function useSearchView() {
   */
   const startupNearby = useDepartures(null, myLocation, 500, 60, false, {});
   // Kein Start/Ziel gesetzt (ein leeres Formular-Objekt reicht schon als „gesetzt“).
-  const showStartupNearby = Boolean(myLocation) && !form?.from && !form?.to;
+  // X heisst auch hier zu: die Start-Umkreisliste bleibt geschlossen.
+  const showStartupNearby =
+    Boolean(myLocation) && !form?.from && !form?.to && !startupNearbyClosed;
 
   /** Gerade sichtbare Abfahrts-Quelle (Formular oder Start-Umkreis). */
   const nearbySource = showStartupNearby ? startupNearby : nearby;
@@ -269,7 +273,11 @@ export function useSearchView() {
   const backToList = useCallback(() => {
     setSelected(null);
     setDetailSnap("peek");
-  }, []);
+    // Zurück aus dem Detail ist die Liste wieder das Ziel: sie soll ganz
+    // aufgezogen erscheinen, nicht nur als Streifen (peek).
+    setListSnap("full");
+    applySheetInset("full");
+  }, [applySheetInset]);
 
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
@@ -287,6 +295,8 @@ export function useSearchView() {
     setSelected(null);
     setActive(null);
     setShowResult(false);
+    // Gilt auch für die Umkreisliste vom Start: X heisst zu.
+    setStartupNearbyClosed(true);
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");

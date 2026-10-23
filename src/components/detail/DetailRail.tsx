@@ -177,11 +177,6 @@ function RideSegment({
 
         <div data-testid="leg-card" className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
           <div className="flex items-center gap-2">
-            <ShareButton
-              leg={leg}
-              label="Etappe teilen"
-            />
-            <span className="sr-only">Etappe teilen</span>
             {walking ? (
               // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
               // „Fußweg" bleibt als Text dahinter, damit die Etappe lesbar ist.

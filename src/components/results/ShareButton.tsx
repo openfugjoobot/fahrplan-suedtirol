@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Connection, Leg } from "@/domain/connection";
+import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import { Icon } from "@/components/ui/Icon";
 import { shareText } from "./shareText";
@@ -16,49 +16,27 @@ export interface ShareContext {
 }
 
 /**
- * Teilbarer Text für einen einzelnen Fahrtabschnitt (Leg).
- */
-export function shareLegText(leg: Leg): string {
-  const from = leg.departure?.name ?? "–";
-  const to = leg.arrival?.name ?? "–";
-  const line = leg.line || leg.product;
-  const minutes = leg.durationMin;
-
-  const parts = [
-    `${from} → ${to}`,
-    line ? `${line} · ${minutes} min` : `${minutes} min`,
-  ];
-  if (leg.modeType === "99" || leg.modeType === "100") {
-    parts[0] = `Fußweg: ${from} → ${to}`;
-  }
-  parts.push("fahrplan·südtirol");
-  return parts.join("\n");
-}
-
-/**
  * Teilen per Web-Share, mit Clipboard als Rückfallebene und sichtbarer
  * Bestätigung — nie still scheitern. Teilt Text plus Deep-Link derselben Suche.
  */
 export function ShareButton({
   connection,
-  leg,
   context,
   label = "Teilen",
 }: {
   connection?: Connection;
-  leg?: Leg;
   context?: ShareContext;
   label?: string;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
-  if (!connection && !leg) return null;
+  if (!connection) return null;
 
   const share = async () => {
-    const text = leg ? shareLegText(leg) : shareText(connection!);
+    const text = shareText(connection);
     const url =
       typeof window !== "undefined"
-        ? context && connection
+        ? context
           ? shareUrl({ base: window.location.origin + window.location.pathname, ...context, connection })
           : window.location.href
         : "";
