@@ -1,7 +1,7 @@
 import { efaGet } from "../client";
 import { mapConnections } from "../mappers/trip";
 import { asWire, firstWire, str, type Wire } from "../wire";
-import type { Connection, ConnectionsResult, Session } from "@/domain/connection";
+import type { ConnectionsResult, Session } from "@/domain/connection";
 
 export interface SearchOptions {
   routeType?: "leasttime" | "leastinterchange" | "leastwalking" | "direct";
@@ -144,17 +144,4 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     warnings: result.warnings.map((w) => w.message),
     session,
   };
-}
-
-export async function fetchConnectionPage(
-  session: Session,
-  direction: "prev" | "next",
-): Promise<Connection[]> {
-  const result = await efaGet<unknown>("XML_TRIP_REQUEST2", {
-    command: direction === "prev" ? "tripPrev" : "tripNext",
-    sessionID: session.sessionId,
-    requestID: session.requestId,
-  });
-  if (!result.ok) throw result.error;
-  return mapConnections(result.data);
 }

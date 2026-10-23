@@ -54,7 +54,6 @@ src/components/   UI nach Domäne (search, results, detail, departures, messages
 | `GET /api/stops?q=` | Haltestellen ab 3 Zeichen |
 | `GET /api/stops?coord=lon,lat` | nächste Haltestellen zu einer Koordinate |
 | `GET /api/connections?from&to[&via]&date&time[&arr][&options]` | Verbindungen |
-| `GET /api/connections/page?…` | frühere/spätere — von der App **nicht** genutzt (Paging läuft über Fenster-Verschiebung) |
 | `GET /api/departures?stop&limit` | Abfahrtsmonitor (auch `coord` + `radius`, `arrivals`, `modes`) |
 | `GET /api/messages` | Verkehrsmeldungen |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
