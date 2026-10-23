@@ -1,5 +1,9 @@
-/** Wie der Vorschlag im EFA gefunden wurde; bestimmt Gruppe und Icon. */
-export type StopKind = "stop" | "address" | "street" | "poi";
+/**
+ * Wie der Eintrag entstanden ist; bestimmt Gruppe und Symbol. `location` ist
+ * der eigene Standort (GPS) — er bekommt überall ein eigenständiges Symbol,
+ * damit er nie wie eine Haltestelle aussieht.
+ */
+export type StopKind = "stop" | "address" | "street" | "poi" | "location";
 
 export interface Stop {
   id: string;

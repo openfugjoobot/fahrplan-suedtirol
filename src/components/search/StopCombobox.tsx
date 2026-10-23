@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 /** Icon je Trefferart: Haltestelle zeigt das Verkehrsmittel, Adressen Pin, Straßen Route, POIs Stern. */
 const STOP_KIND_ICON: Record<NonNullable<Stop["kind"]>, Parameters<typeof Icon>[0]["name"]> = {
   stop: "map-pin",
+  location: "locate-fixed",
   address: "map-pin",
   street: "route",
   poi: "star",

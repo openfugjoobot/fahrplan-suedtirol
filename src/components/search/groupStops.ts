@@ -1,9 +1,10 @@
 import type { Stop, StopKind } from "@/domain/stop";
 
 /** Reihenfolge der Vorschlagsgruppen: Haltestellen zuerst. */
-export const STOP_KIND_ORDER = ["stop", "address", "street", "poi"] as const;
+export const STOP_KIND_ORDER = ["location", "stop", "address", "street", "poi"] as const;
 
 const LABELS: Record<StopKind, string> = {
+  location: "Standort",
   stop: "Haltestellen",
   address: "Adressen",
   street: "Straßen",

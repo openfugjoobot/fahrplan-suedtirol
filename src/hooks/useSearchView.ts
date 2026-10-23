@@ -359,7 +359,9 @@ export function useSearchView() {
           name: "Dein Standort",
           place: "",
           coords: `${lon},${lat}`,
-          kind: "address",
+          // Eigenständig markiert: Karte, Suchfeld und Listenkopf zeigen dafür
+          // das Ortungs-Symbol statt eines Haltestellen-/Adress-Pins.
+          kind: "location",
         };
 
         const current = form;
