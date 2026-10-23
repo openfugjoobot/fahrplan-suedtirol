@@ -43,21 +43,29 @@ export function DeparturesShareButton({
       await navigator.clipboard.writeText(`${text}\n${url}`);
       setState("copied");
       window.setTimeout(() => setState("idle"), 2500);
-    } catch {
+    } catch (error) {
+      // Abbruch im Teilen-Dialog ist kein Fehler.
+      if (error instanceof DOMException && error.name === "AbortError") return;
       setState("failed");
       window.setTimeout(() => setState("idle"), 2500);
     }
   };
 
   return (
-    <button
-      type="button"
-      onClick={share}
-      aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
-      title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
-      className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-    >
-      <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={16} />
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={share}
+        aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
+        title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+        className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+      >
+        <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={16} />
+      </button>
+      {/* Status für Screenreader — das Symbol allein sagt nichts. */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : ""}
+      </span>
+    </>
   );
 }

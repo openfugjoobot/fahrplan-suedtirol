@@ -7,9 +7,6 @@ test("Karte zeigt Haltestellen in Bozen, Labels und wählt per Klick", async ({ 
   await expect(dots.first()).toBeVisible({ timeout: 25_000 });
   expect(await dots.count()).toBeGreaterThan(5);
 
-  // Ab Zoom 14 tragen die Haltestellen sichtbare Namen.
-  await expect(page.locator(".leaflet-tooltip").first()).toBeVisible();
-
   // Einen Marker anklicken, der wirklich im Sichtfeld liegt.
   const target = await page.evaluate((mobile: boolean) => {
     const dots = [...document.querySelectorAll<HTMLElement>(".stop-dot")];

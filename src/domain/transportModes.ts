@@ -22,8 +22,3 @@ export function parseModes(raw: string | null | undefined): TransportMode[] | un
     .filter((entry): entry is TransportMode => (ALL_MODES as string[]).includes(entry));
   return wanted.length ? wanted : undefined;
 }
-
-/** Leer oder alle drei heißt: kein Filter (EFA-Standard alles). */
-export function isUnfiltered(modes: TransportMode[] | undefined): boolean {
-  return !modes || modes.length === 0 || modes.length === ALL_MODES.length;
-}

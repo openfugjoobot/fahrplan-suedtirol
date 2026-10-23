@@ -57,14 +57,3 @@ export function derivePunctuality(
   if (delta > 720) delta -= 1440; // planned after midnight
   return { kind: "known", delayMin: delta };
 }
-
-export function isOnTime(p: Punctuality): boolean {
-  return p.kind === "known" && p.delayMin <= 0;
-}
-
-/** German label shared by every view, so wording never drifts. */
-export function punctualityLabel(p: Punctuality): string {
-  if (p.kind === "unknown") return "keine Echtzeit";
-  if (p.delayMin <= 0) return "pünktlich";
-  return `+${p.delayMin} min`;
-}

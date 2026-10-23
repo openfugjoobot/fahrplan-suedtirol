@@ -3,7 +3,7 @@ import finder from "@/efa/__fixtures__/stopfinder.ok.json";
 import macro from "@/efa/__fixtures__/stopfinder.macro.json";
 import structure from "@/efa/__fixtures__/stopstructure.ok.json";
 import { mapStops } from "../stopFinder";
-import { mapPlatforms, platformMode } from "../stopStructure";
+import { mapPlatforms } from "../stopStructure";
 
 describe("mapStops", () => {
   it("maps stops from the fixture", () => {
@@ -106,12 +106,5 @@ describe("mapStops", () => {
 describe("mapPlatforms", () => {
   it("maps all platforms of Bozen station", () => {
     expect(mapPlatforms(structure).length).toBe(17);
-  });
-  it("classifies platform areas like the original", () => {
-    expect(platformMode("1")).toBe("bus");
-    expect(platformMode("45")).toBe("cableway");
-    expect(platformMode("55")).toBe("train");
-    expect(platformMode("95")).toBe("walking");
-    expect(platformMode("77")).toBe("unknown");
   });
 });

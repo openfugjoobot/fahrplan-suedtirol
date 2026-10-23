@@ -7,7 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
  * betroffene Elemente, damit die Behebung ohne Nachfragen möglich ist.
  */
 /** Öffnet einen Tab; mobil liegt die Navigation im Menü. */
-async function openTab(page: Page, name: "Abfahrten" | "Meldungen") {
+async function openTab(page: Page, name: "Suche" | "Meldungen") {
   const isMobile = (page.viewportSize()?.width ?? 1440) < 720;
   if (isMobile) {
     await page.getByRole("button", { name: "Menü" }).click();
@@ -56,9 +56,8 @@ test.describe("Barrierefreiheit", () => {
     await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
     await page.waitForTimeout(1600);
     await page.locator("[role=option]").first().click();
-    await page.waitForTimeout(600);
-    await page.getByRole("button", { name: /verbindungen suchen/i }).click();
-    await page.waitForTimeout(6000);
+    // Die Suche startet automatisch, sobald Start und Ziel gesetzt sind.
+    await expect(page.locator("[data-testid=connection-row]").first()).toBeVisible({ timeout: 45_000 });
 
     await audit(page, "Ergebnisse");
 
@@ -70,8 +69,14 @@ test.describe("Barrierefreiheit", () => {
   test("Abfahrten", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(4000);
-    await openTab(page, "Abfahrten");
-    await page.waitForTimeout(2500);
+    await openTab(page, "Suche");
+    await page.waitForTimeout(800);
+    // Nur Start gesetzt: die Liste zeigt die Abfahrten dieser Haltestelle.
+    await page.getByRole("combobox", { name: "Start" }).fill("Bahnhof Bozen");
+    await page.waitForTimeout(1500);
+    await page.locator("[role=option]").first().click();
+    await page.waitForSelector("[data-animate-row='departure']", { timeout: 20_000 });
+    await page.waitForTimeout(1500);
     await audit(page, "Abfahrten");
   });
 

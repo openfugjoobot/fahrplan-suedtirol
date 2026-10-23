@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
 import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
-import { ShareButton, type ShareContext, shareLegText } from "@/components/results/ShareButton";
+import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 
@@ -38,7 +38,6 @@ function StopNode({
   platform,
   clock,
   planned,
-  hasRealtime,
   punctuality,
   role,
   index = 0,
@@ -47,8 +46,6 @@ function StopNode({
   platform: string | null;
   clock: string | null;
   planned: string | null;
-  /** Nur mit echter Echtzeit darf „pünktlich" stehen. */
-  hasRealtime: boolean;
   punctuality: Parameters<typeof PunctualityLabel>[0]["punctuality"];
   role: "start" | "interchange" | "end";
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
@@ -159,14 +156,11 @@ function RideSegment({
   walking,
   showStops,
   onToggleStops,
-  index = 0,
 }: {
   leg: Leg;
   walking: boolean;
   showStops: boolean;
   onToggleStops: () => void;
-  /** Position im Diagramm — Zwischenhalte takten daran weiter. */
-  index?: number;
 }) {
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
   const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
@@ -232,6 +226,8 @@ function RideSegment({
               type="button"
               onClick={onToggleStops}
               aria-expanded={showStops}
+              /* Eigene Aktion: darf das Sheet nicht zusätzlich aufziehen. */
+              data-sheet-row
               className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
             >
               {showStops ? "Zwischenhalte verbergen" : `${leg.intermediate.length} Zwischenhalte anzeigen`}
@@ -373,7 +369,6 @@ export function DetailRail({
                 platform={step.stop?.platform ?? null}
                 clock={step.time}
                 planned={step.planned}
-                hasRealtime={step.hasRealtime}
                 punctuality={step.stop?.punctuality ?? { kind: "unknown" }}
                 role={step.role}
                 index={index}
@@ -388,7 +383,6 @@ export function DetailRail({
                 leg={step.leg}
                 walking={step.walking}
                 showStops={Boolean(openLegs[legIndex])}
-                index={index}
                 onToggleStops={() =>
                   setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
                 }

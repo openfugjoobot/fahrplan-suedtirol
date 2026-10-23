@@ -254,7 +254,6 @@ export function SearchSheet({
               type="button"
               onClick={() => setShowWhen((previous) => !previous)}
               aria-expanded={showWhen}
-              aria-label="Abfahrtszeit wählen"
               className={
                 timeReady && time
                   ? "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
@@ -262,7 +261,13 @@ export function SearchSheet({
               }
             >
               <Icon name="clock" size={16} />
-              {timeReady && time ? time : "jetzt"}
+              {/*
+                Sichtbare Zeit als Text, der Zweck als `sr-only` darunter: ein
+                `aria-label` würde den sichtbaren Text aus dem zugänglichen
+                Namen werfen (WCAG 2.5.3, label-content-name-mismatch).
+              */}
+              <span>{timeReady && time ? time : "jetzt"}</span>
+              <span className="sr-only">Abfahrtszeit wählen</span>
             </button>
             <button
               type="button"

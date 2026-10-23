@@ -58,14 +58,24 @@ export function SheetHeader({
   );
 }
 
-/** Scrollbarer Inhaltsbereich — eine Regel für beide Sheets. */
+/**
+ * Scrollbarer Inhaltsbereich — eine Regel für beide Sheets.
+ *
+ * `tabIndex={0}`: ohne das ist der Bereich per Tastatur nicht erreichbar
+ * (WCAG 2.1.1 — axe-Regel `scrollable-region-focusable`). Das gilt besonders
+ * für die Abfahrtsliste, deren Zeilen selbst keine Bedienelemente sind.
+ */
 export function SheetBody({
   children,
   className,
   ...rest
 }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)} {...rest}>
+    <div
+      tabIndex={0}
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
+      {...rest}
+    >
       {children}
     </div>
   );

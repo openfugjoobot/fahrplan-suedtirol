@@ -200,24 +200,6 @@ export function useSearchView() {
   }, [form?.to, search]);
 
   /**
-   * X: Suche verwerfen — Formular leeren, Ergebnisse weg, Sheets schließen.
-   * Danach steht die Suchmaske offen und leer da, als wäre nichts gewesen.
-   */
-  const clearSearch = useCallback(() => {
-    setForm(null);
-    setSelected(null);
-    setActive(null);
-    setShowResult(false);
-    setExtra([]);
-    shiftMinutes.current = 0;
-    setListSnap("peek");
-    setDetailSnap("peek");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
-    setSearchCompact(false);
-    search.reset();
-  }, [search]);
-
-  /**
    * Abfahrts-/Standortmodus: es gibt keine Liste, die das Sheet aufziehen
    * könnte — hier soll die Haltestelle sichtbar bleiben, also klein (peek).
    * Die Karte ist damit der Hauptdarsteller, das Sheet die Beilage.
@@ -425,7 +407,6 @@ export function useSearchView() {
     form,
     active,
     selected,
-    setSelected,
     selectConnection,
     backToList,
     showResult,
@@ -448,7 +429,6 @@ export function useSearchView() {
     changeForm,
     collapseAll,
     closeResults,
-    clearSearch,
     expandSearch,
     raiseList,
     raiseDetail,

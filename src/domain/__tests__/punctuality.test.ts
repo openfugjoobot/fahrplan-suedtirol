@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { derivePunctuality, isOnTime, punctualityLabel } from "../punctuality";
+import { derivePunctuality } from "../punctuality";
 
 describe("derivePunctuality", () => {
   it("uses the delay field when present", () => {
@@ -26,15 +26,5 @@ describe("derivePunctuality", () => {
   });
   it("returns unknown for malformed clocks", () => {
     expect(derivePunctuality("nope", "12:00", null)).toEqual({ kind: "unknown" });
-  });
-});
-
-describe("labels", () => {
-  it("never says pünktlich without realtime", () => {
-    expect(punctualityLabel({ kind: "unknown" })).toBe("keine Echtzeit");
-    expect(isOnTime({ kind: "unknown" })).toBe(false);
-  });
-  it("labels a known delay", () => {
-    expect(punctualityLabel({ kind: "known", delayMin: 3 })).toBe("+3 min");
   });
 });

@@ -10,7 +10,6 @@ import { cn } from "@/lib/cn";
  */
 export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
-const SNAP_ORDER: SheetSnap[] = ["peek", "full"];
 
 /**
  * Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und minus der Höhe, die
@@ -37,8 +36,8 @@ function nearestSnap(px: number): SheetSnap {
 }
 
 /**
- * Bottom-Sheet für Mobil mit drei Stufen (35 %, 62 %, 100 % der verfügbaren
- * Höhe).
+ * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
+ * Höhe) oder ganz (`full`, 100 %).
  *
  * Die Stufe kommt normalerweise von außen (`snap`); der Griff lässt sich nun
  * zusätzlich ziehen. Während der Geste hängt die Höhe direkt am Finger, beim
@@ -62,8 +61,8 @@ export function DragSheet({
   /** Meldet die aktuelle Stufe (für Karten-Inset o. ä.). */
   onSnapChange?: (snap: SheetSnap) => void;
   /**
-   * Erste Interaktion im Inhalt. Gibt `true` zurück, wenn das Sheet dabei
-   * aufgezogen wurde — dann wird der folgende Klick im Inhalt geschluckt.
+   * Erste Interaktion im Inhalt (Tippen oder Scrollen). Der Rückgabewert wird
+   * derzeit nicht ausgewertet — der Klick läuft normal weiter.
    */
   onInteract?: () => boolean | void;
   /** Nutzer hat am Griff gezogen: neue Stufe nach dem Einrasten. */
@@ -150,7 +149,7 @@ export function DragSheet({
       onPointerDownCapture={(event) => {
         const target = event.target as HTMLElement;
         // Geste am Griff gehört dem Ziehen — nicht dem Aufziehen per Tipp.
-        // Sonst würde jedes Anfassen des Griffs das Sheet auf „half“ heben und
+        // Sonst würde jedes Anfassen des Griffs das Sheet per Tipp aufziehen und
         // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
         if (target.closest("[data-testid='drag-handle']")) return;
         /*

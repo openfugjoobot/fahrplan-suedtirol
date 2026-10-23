@@ -9,8 +9,7 @@ test("Bozen nach Meran liefert Verbindungen und ein Detail", async ({ page }) =>
   await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
   await page.locator("[role=option]").first().click();
 
-  await page.getByRole("button", { name: /verbindungen suchen/i }).click();
-
+  // Die Suche startet automatisch, sobald Start und Ziel gesetzt sind.
   const rows = page.getByTestId("connection-row");
   await expect(rows.first()).toBeVisible({ timeout: 45_000 });
 

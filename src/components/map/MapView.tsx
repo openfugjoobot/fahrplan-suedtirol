@@ -246,13 +246,6 @@ export function MapView({
   stateRef.current = { stops: stateRef.current.stops, activeIds, activeStops, connection, hovered: stateRef.current.hovered };
 
   /**
-   * Inhalt des Leaflet-Popups: Name plus die beiden Aktionen. Als DOM-Knoten,
-   * damit die Klicks ohne React-Umweg beim Callback landen.
-   */
-  /** Kennung des zuletzt gezeichneten Haltestellensatzes. */
-  const drawnKeysRef = useRef<string>("");
-
-  /**
    * Gemeinsamer Header: Name + Ort.
    */
   const stopHeaderNode = (stop: MapStop): HTMLElement => {
@@ -606,7 +599,12 @@ export function MapView({
           const size = count < 5 ? 26 : count < 20 ? 32 : count < 60 ? 38 : 44;
           return L.divIcon({
             className: `stop-cluster stop-cluster--${size}`,
-            html: "<span></span>",
+            /*
+              Der Cluster ist ein Knopf (`role="button"` setzt Leaflet) und
+              braucht deshalb einen zugänglichen Namen — der farbige Punkt
+              allein ist dekorativ. Die Zahl steht für den Screenreader im Text.
+            */
+            html: `<span class="stop-cluster__dot" aria-hidden="true"></span><span class="sr-only">${count} Haltestellen</span>`,
             iconSize: [size, size],
             iconAnchor: [size / 2, size / 2],
           });
@@ -774,6 +772,9 @@ export function MapView({
       marker.addTo(group);
     });
     void ink;
+    // routePopupNode wird pro Render neu erzeugt; im Dep-Array würde der Effekt
+    // bei jedem Render laufen. Die Marker hängen an `connection`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connection]);
 
   /*
@@ -868,6 +869,8 @@ export function MapView({
       fitVisible();
       refresh();
     }, 200);
+    // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connection, bottomInset, topInset, leftInset]);
 
   /*

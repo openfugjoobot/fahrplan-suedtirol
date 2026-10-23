@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { boundsAround, padBounds, radiusForBounds, type Bounds } from "../useMapStops";
+import { padBounds, radiusForBounds, type Bounds } from "../useMapStops";
 
 const bozen: Bounds = { minLat: 46.46, minLon: 11.30, maxLat: 46.53, maxLon: 11.42 };
 
@@ -38,15 +38,5 @@ describe("padBounds", () => {
     const padded = padBounds({ minLat: -89, minLon: -179, maxLat: 89, maxLon: 179 }, 2);
     expect(padded.minLat).toBeGreaterThanOrEqual(-90);
     expect(padded.maxLon).toBeLessThanOrEqual(180);
-  });
-});
-
-describe("boundsAround", () => {
-  test("quadratisch um den Mittelpunkt, damit ein Pan in jede Richtung trifft", () => {
-    const b = boundsAround(46.5, 11.35, 5000);
-    const latSpanM = (b.maxLat - b.minLat) * 111_320;
-    const lonSpanM = (b.maxLon - b.minLon) * 111_320 * Math.cos((46.5 * Math.PI) / 180);
-    expect(latSpanM).toBeCloseTo(10_000, -2);
-    expect(lonSpanM).toBeCloseTo(10_000, -2);
   });
 });

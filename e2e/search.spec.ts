@@ -71,11 +71,12 @@ test.describe("search flow", () => {
 
   test("departures monitor shows honest statuses", async ({ page }, testInfo) => {
     await page.goto("/");
+    // Der Tab heißt seit der Zusammenlegung von Suche und Abfahrten „Suche“.
     if (testInfo.project.name === "mobile") {
       await page.getByRole("button", { name: "Menü" }).click();
-      await page.getByRole("navigation", { name: "Hauptmenü mobil" }).getByText("Abfahrten").click();
+      await page.getByRole("navigation", { name: "Hauptmenü mobil" }).getByText("Suche").click();
     } else {
-      await page.getByRole("navigation", { name: "Hauptmenü" }).getByText("Abfahrten").click();
+      await page.getByRole("navigation", { name: "Hauptmenü" }).getByText("Suche").click();
     }
     const box = page.locator("input[role=combobox]").first();
     await box.click();

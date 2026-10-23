@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import type { Connection, ConnectionsResult } from "@/domain/connection";
+import type { ConnectionsResult } from "@/domain/connection";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 
 export interface SearchRequest {
@@ -43,21 +43,6 @@ async function postSearch(request: SearchRequest): Promise<ConnectionsResult> {
   return body as ConnectionsResult;
 }
 
-async function loadPage(session: string, requestId: string, direction: "prev" | "next"): Promise<Connection[]> {
-  const params = new URLSearchParams({ session, request: requestId, dir: direction });
-  const response = await fetch(`/api/connections/page?${params}`);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body?.message ?? "Weitere Verbindungen fehlgeschlagen");
-  return body.connections as Connection[];
-}
-
 export function useConnectionSearch() {
   return useMutation({ mutationFn: postSearch });
-}
-
-export function useConnectionPage() {
-  return useMutation({
-    mutationFn: (input: { session: string; requestId: string; direction: "prev" | "next" }) =>
-      loadPage(input.session, input.requestId, input.direction),
-  });
 }

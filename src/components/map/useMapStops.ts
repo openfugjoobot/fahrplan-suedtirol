@@ -55,18 +55,6 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
   };
 }
 
-/** Quadratischer Ausschnitt um einen Punkt — passend zum Radius-Request. */
-export function boundsAround(lat: number, lon: number, radiusM: number): Bounds {
-  const latHalf = radiusM / metersPerDegreeLat();
-  const lonHalf = latHalf / Math.cos((lat * Math.PI) / 180);
-  return {
-    minLat: lat - latHalf,
-    maxLat: lat + latHalf,
-    minLon: lon - lonHalf,
-    maxLon: lon + lonHalf,
-  };
-}
-
 /**
  * Haltestellen für den sichtbaren Ausschnitt. Geladen wird mit Vorlauf: der
  * Radius deckt 1,5× Bildschirm ab, damit beim Verschieben alles schon da ist.

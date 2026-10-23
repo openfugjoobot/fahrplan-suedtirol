@@ -75,7 +75,16 @@ export function ConnectionList({
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
-    <Sheet className="md:rounded-[var(--radius-sheet)]" data-map-overlay>
+    <Sheet
+      /*
+        Benannte Fläche: Screenreader und Tests können die Ergebnisliste
+        ansprechen. Im Abfahrtsmodus heißt sie wie die Überschrift
+        („Abfahrten“/„Ankünfte“), sonst „Verbindungen“.
+      */
+      ariaLabel={departuresMode ? departuresLabel : "Verbindungen"}
+      className="md:rounded-[var(--radius-sheet)]"
+      data-map-overlay
+    >
       <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
         <div className="min-w-0 flex-1">
           {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
@@ -118,9 +127,9 @@ export function ConnectionList({
       </SheetHeader>
 
       {/*
-        `data-sheet-lift`: ein Tipp irgendwo im Inhalt holt das Sheet auf halbe
-        Höhe — außer auf einer Zeile, die selbst ihre Aktion hat. Klicks im
-        Kopf heben nichts an.
+        `data-sheet-lift`: ein Tipp irgendwo im Inhalt holt das Sheet ganz auf
+        (full) — außer auf einer Zeile mit eigener Aktion. Klicks im Kopf heben
+        nichts an.
       */}
       <SheetBody className={departuresMode ? "" : "p-1.5"} data-sheet-lift>
         {departuresMode && locating && !(departures ?? []).length ? (

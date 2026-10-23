@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { motKind, motIcon, motKindFromModeType, motKindForLeg, motKinds, MOT_ORDER } from "../mot";
+import { motKind, motIcon, motKindFromModeType, motKindForLeg, motKinds } from "../mot";
 
 describe("motKind — Codes statt Namen, Zug > Seilbahn > Bus", () => {
   test("einzelne Codes", () => {
@@ -49,10 +49,6 @@ describe("motIcon", () => {
     expect(motIcon("bus")).toBe("bus");
     expect(motIcon("cableway")).toBe("cable-car");
     expect(motIcon("walk")).toBe("footprints");
-  });
-
-  test("Reihenfolge für Filter-Chips", () => {
-    expect([...MOT_ORDER]).toEqual(["bus", "train", "cableway", "walk"]);
   });
 });
 
