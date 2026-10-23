@@ -153,7 +153,7 @@ export function MapView({
    * Wird vom "popupopen"-Event des Markers aufgerufen.
    */
   const loadDeparturesIntoPopup = async (stop: MapStop, target: HTMLElement) => {
-    console.debug("[popup] loadDeparturesIntoPopup called for", stop.id, stop.name);
+    console.log("[map] 🔵 loadDeparturesIntoPopup START for", stop.id, stop.name);
     try {
       const now = localNow();
       const query = new URLSearchParams({
@@ -162,12 +162,20 @@ export function MapView({
         date: now.date.replaceAll("-", ""),
         time: now.time.replace(":", ""),
       });
+      console.log("[map] 🟡 FETCH START for", stop.id, "query:", query.toString());
       const response = await fetch(`/api/departures?${query}`);
-      if (!response.ok) return;
+      console.log("[map] 🟢 FETCH RESPONSE status:", response.status, "for", stop.id);
+      if (!response.ok) {
+        console.log("[map] 🔴 FETCH FAILED for", stop.id, response.status);
+        return;
+      }
       const body = (await response.json()) as { departures?: Departure[] };
+      console.log("[map] 🟢 FETCH BODY departures count:", body.departures?.length ?? 0);
       const nowTime = localNow().time;
       const next = nextDepartures(body.departures ?? [], nowTime, 3);
+      console.log("[map] 🟡 nextDepartures filtered:", next.length);
       if (next.length === 0) {
+        console.log("[map] 🔴 No departures after filter for", stop.id);
         const loading = target.querySelector(".stop-popup__deps-loading");
         loading?.remove();
         return;
@@ -197,6 +205,7 @@ export function MapView({
         list.appendChild(row);
       }
       target.appendChild(list);
+      console.log("[map] 🟢 DOM patched with", next.length, "departures for", stop.id);
 
       // Share-Button für diese Haltestelle
       const shareRow = document.createElement("div");
@@ -368,6 +377,33 @@ export function MapView({
         className: "stop-popup",
         autoPan: false,
         maxWidth: 240,
+      });
+      // Lade Abfahrten beim Click
+      marker.on("click", () => {
+        console.log("[map] 🔵 MARKER CLICK:", stop.id, stop.name);
+        const popup = marker.getPopup();
+        if (!popup) return;
+        window.setTimeout(() => {
+          const popup = marker.getPopup();
+          if (!popup) return;
+          const content = popup.getContent();
+          if (content instanceof HTMLElement && content.dataset.stopId) {
+            console.log("[map] 🟡 click handler -> loadDeparturesIntoPopup for", content.dataset.stopId);
+            void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
+          }
+        }, 0);
+      });
+
+      // Popup nach dem Öffnen auch noch mal laden
+      marker.on("popupopen", () => {
+        console.log("[map] 🟢 POPUPOPEN event for", stop.id);
+        const popup = marker.getPopup();
+        if (!popup) return;
+        const content = popup.getContent();
+        if (content instanceof HTMLElement && content.dataset.stopId) {
+          console.log("[map] 🟢 POPUPOPEN -> loadDeparturesIntoPopup for", content.dataset.stopId);
+          void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
+        }
       });
       /*
         Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur

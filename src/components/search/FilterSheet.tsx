@@ -60,6 +60,18 @@ interface FilterSheetProps {
 export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
   const [draft, setDraft] = useState<SearchOptions>(initial);
 
+  const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(() => {
+    try {
+      const saved = localStorage.getItem("fahrplan:modes");
+      if (saved) return JSON.parse(saved) as Array<"train" | "bus" | "cable">;
+    } catch {}
+    return ["train", "bus", "cable"];
+  });
+
+  useEffect(() => {
+    localStorage.setItem("fahrplan:modes", JSON.stringify(modes));
+  }, [modes]);
+
   useEffect(() => setDraft(initial), [initial]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -98,6 +110,15 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         </SheetHeader>
 
         <SheetBody className="px-4 pb-5">
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verkehrsmittel</h3>
+          <div className="flex flex-wrap gap-2">
+            {(["train", "bus", "cable"] as const).map((mode) => (
+              <button key={mode} type="button" className={chip(modes.includes(mode))} onClick={() => setModes(modes.includes(mode) ? modes.filter(m => m !== mode) : [...modes, mode])}>
+                {mode === "train" ? "Zug" : mode === "bus" ? "Bus" : "Seil"}
+              </button>
+            ))}
+          </div>
+
           <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
           <div className="flex flex-wrap gap-2">
             {ROUTE_TYPES.map((route) => (
@@ -159,7 +180,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             type="button"
             className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-white"
             onClick={() => {
-              onApply(draft);
+              onApply({ ...draft, modes });
               onClose();
             }}
           >
