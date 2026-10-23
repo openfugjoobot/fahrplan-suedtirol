@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import type { Departure } from "@/domain/departure";
+import { Icon } from "@/components/ui/Icon";
+import { departuresShareText } from "@/components/results/shareText";
+import { departuresShareUrl } from "@/components/results/shareUrl";
+
+export interface ShareableStop {
+  id: string;
+  name: string;
+  place?: string;
+  coords?: string;
+}
+
+/**
+ * Teilen der Abfahrten einer Haltestelle: Web-Share, sonst Zwischenablage —
+ * mit sichtbarer Bestätigung, nie still scheitern. Geteilt werden die
+ * nächsten Abfahrten als Text plus Deep-Link auf genau diese Haltestelle.
+ */
+export function DeparturesShareButton({
+  stop,
+  departures,
+  label = "Abfahrten teilen",
+}: {
+  stop: ShareableStop;
+  departures: Departure[];
+  label?: string;
+}) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  const share = async () => {
+    const text = departuresShareText({ stopName: stop.name, place: stop.place, departures });
+    const url = departuresShareUrl({
+      base: window.location.origin + window.location.pathname,
+      stop,
+    });
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({ text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setState("copied");
+      window.setTimeout(() => setState("idle"), 2500);
+    } catch {
+      setState("failed");
+      window.setTimeout(() => setState("idle"), 2500);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={share}
+      aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
+      title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+      className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+    >
+      <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={16} />
+    </button>
+  );
+}

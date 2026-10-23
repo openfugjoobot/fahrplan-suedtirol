@@ -17,7 +17,8 @@ import {
 } from "./mapLayer";
 import type { Connection } from "@/domain/connection";
 import type { MapStop } from "./toMapStops";
-import { motKindForLeg } from "@/components/ui/mot";
+import { motColor, motIcon, motKind, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";
+import { Icon } from "@/components/ui/Icon";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { nextDepartures } from "./nextDepartures";
 import type { Departure } from "@/domain/departure";
@@ -63,6 +64,15 @@ interface MapViewProps {
   className?: string;
 }
 
+/** Deutsche Bezeichnung der Gattungen — für das aria-label der Symbolreihe. */
+const MODE_LABEL: Record<MotKind, string> = {
+  train: "Bahn",
+  bus: "Bus",
+  replacement: "Ersatzbus",
+  cableway: "Seilbahn",
+  walk: "Fußweg",
+};
+
 /**
  * Inhalt des Haltestellen-Popovers: Kopf (Name, Ort) und darunter die nächsten
  * Abfahrten in DERSELBEN Darstellung wie die Abfahrten-Liste (`DepartureRow`).
@@ -82,6 +92,9 @@ function StopPopupCard({
 }) {
   const hasDepartures = /^\d{3,}$/.test(stop.id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
+  // Alle Gattungen der Haltestelle; ohne erkannte Codes die stärkste als Rückfall.
+  const kinds = motKinds(stop.mot);
+  const shownModes = kinds.length > 0 ? kinds : [motKind(stop.mot)];
 
   useEffect(() => {
     if (!hasDepartures) return;
@@ -111,9 +124,26 @@ function StopPopupCard({
 
   return (
     <div className="stop-popup__body stop-popup__body--departures">
+      {/*
+        Kopf: Name und Ort links, rechts die Verkehrsmittel der Haltestelle als
+        Symbole (Bahn, Bus, Seilbahn) — Farben wie in Liste und Detail.
+      */}
       <div className="stop-popup__head">
-        <p className="stop-popup__title">{stop.name}</p>
-        {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
+        <div className="stop-popup__head-text">
+          <p className="stop-popup__title">{stop.name}</p>
+          {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
+        </div>
+        <div
+          className="stop-popup__modes"
+          role="img"
+          aria-label={`Verkehrsmittel: ${shownModes.map((kind) => MODE_LABEL[kind]).join(", ")}`}
+        >
+          {shownModes.map((kind) => (
+            <span key={kind} style={{ color: motColor(kind) }}>
+              <Icon name={motIcon(kind)} size={14} />
+            </span>
+          ))}
+        </div>
       </div>
       {hasDepartures ? (
         departures === null ? (

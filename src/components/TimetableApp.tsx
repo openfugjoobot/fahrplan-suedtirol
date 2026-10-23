@@ -35,6 +35,7 @@ export function TimetableApp() {
     backToList,
     setSelected,
     showResult,
+    setShowResult,
     searchCompact,
     listSnap,
     detailSnap,
@@ -115,8 +116,21 @@ export function TimetableApp() {
     const to = params.get("to");
     if (from && to) {
       document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
+      return;
     }
-  }, []);
+    /*
+      Abfahrts-Link (?stop=&name=&coord=): genau eine Haltestelle. Es gibt
+      keinen Endpunkt, der eine Haltestelle allein über ihre ID liefert,
+      deshalb steht sie vollständig im Link und wird hier direkt aufgebaut.
+    */
+    const stopId = params.get("stop");
+    const name = params.get("name") ?? "";
+    const [lon, lat] = (params.get("coord") ?? "").split(",").map(Number);
+    if (!stopId || !name || !Number.isFinite(lon) || !Number.isFinite(lat)) return;
+    document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
+    setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon, lat });
+    setShowResult(true);
+  }, [setStop, setShowResult]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop?.coords) return null;
@@ -327,6 +341,7 @@ export function TimetableApp() {
                       connections={connections}
                       departures={departuresMode ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
+                      shareStop={form?.from ?? null}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       departuresUpdatedAt={nearbyUpdatedAt}
                       departuresFetching={nearbyFetching}

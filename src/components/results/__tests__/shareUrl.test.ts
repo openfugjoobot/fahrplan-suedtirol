@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Connection } from "@/domain/connection";
-import { shareUrl } from "../shareUrl";
+import { shareUrl, departuresShareUrl } from "../shareUrl";
 
 const connection: Connection = {
   depart: "22:18",
@@ -68,5 +68,22 @@ describe("shareUrl", () => {
     });
 
     expect(new URL(url).search).toBe("");
+  });
+});
+
+describe("departuresShareUrl", () => {
+  const stop = { id: "66002084", name: "Waltherplatz", place: "Bozen", coords: "11.354295,46.497856" };
+
+  test("trägt die Haltestelle vollständig im Link", () => {
+    const parsed = new URL(departuresShareUrl({ base: "https://fahrplan.fugjoo.com/", stop }));
+    expect(parsed.searchParams.get("stop")).toBe("66002084");
+    expect(parsed.searchParams.get("name")).toBe("Waltherplatz");
+    expect(parsed.searchParams.get("place")).toBe("Bozen");
+    expect(parsed.searchParams.get("coord")).toBe("11.354295,46.497856");
+  });
+
+  test("ohne Haltestelle bleibt die nackte Adresse", () => {
+    const parsed = new URL(departuresShareUrl({ base: "https://fahrplan.fugjoo.com/", stop: null }));
+    expect(parsed.search).toBe("");
   });
 });

@@ -101,3 +101,20 @@ export function motKind(modes: string | undefined): MotKind {
   if (codes.some((code) => code >= 90 && code <= 99)) return "walk";
   return "bus";
 }
+
+/**
+ * Alle Gattungen, die an einer Haltestelle halten — für mehrere Symbole
+ * nebeneinander (Bahn, Bus, Seilbahn). `motKind` liefert bewusst nur die
+ * stärkste Gattung; hier zählt jede. Reihenfolge: Zug, Seilbahn, Bus, Fußweg.
+ */
+const STOP_KIND_MATCHERS: Array<{ kind: MotKind; matches: (code: number) => boolean }> = [
+  { kind: "train", matches: (code) => TRAIN_CODES.has(code) || (code >= 50 && code <= 59) },
+  { kind: "cableway", matches: (code) => CABLE_CODES.has(code) },
+  { kind: "bus", matches: (code) => code === 3 || code === 5 || code === 6 || code === 7 },
+  { kind: "walk", matches: (code) => code >= 90 && code <= 99 },
+];
+
+export function motKinds(modes: string | undefined): MotKind[] {
+  const codes = parseCodes(modes);
+  return STOP_KIND_MATCHERS.filter(({ matches }) => codes.some(matches)).map(({ kind }) => kind);
+}

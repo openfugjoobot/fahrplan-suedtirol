@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 
 import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
+import { DeparturesShareButton, type ShareableStop } from "@/components/departures/DeparturesShareButton";
 import type { Departure } from "@/domain/departure";
 
 interface ConnectionListProps {
@@ -42,6 +43,11 @@ interface ConnectionListProps {
   loadingLabel?: string;
   /** Überschrift im Abfahrtsmodus: "Abfahrten" oder "Ankünfte". */
   departuresLabel?: string;
+  /**
+   * Gewählte Haltestelle im Abfahrtsmodus. Gesetzt: Kopfzeile bekommt einen
+   * Teilen-Knopf für genau diese Abfahrten.
+   */
+  shareStop?: ShareableStop | null;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -65,6 +71,7 @@ export function ConnectionList({
   departuresUpdatedAt = null,
   departuresFetching = false,
   loadingLabel = "Verbindungen werden gesucht",
+  shareStop = null,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   return (
@@ -85,6 +92,10 @@ export function ConnectionList({
         </div>
         {/* Aktionen wie in den Details: eine Flex-Zeile, gleiche Buttongröße. */}
         <div className="flex shrink-0 items-center gap-1">
+          {/* Nur bei EINER gewählten Haltestelle: „in der Nähe“ hat kein Ziel zum Teilen. */}
+          {departuresMode && departuresSingleStop && shareStop ? (
+            <DeparturesShareButton stop={shareStop} departures={departures ?? []} />
+          ) : null}
           <button
             type="button"
             onClick={onRefresh}

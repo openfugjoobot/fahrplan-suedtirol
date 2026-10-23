@@ -42,3 +42,25 @@ export function shareUrl({ base, from, to, date, time, arrival, options }: Share
   }
   return url.toString();
 }
+
+/**
+ * Deep-Link zu den Abfahrten einer Haltestelle. Die Haltestelle kommt
+ * vollständig mit (ID, Name, Ort, Koordinate): es gibt keinen Endpunkt, der
+ * eine Haltestelle allein über ihre ID auflöst, deshalb baut die Empfänger-App
+ * sie direkt aus dem Link auf.
+ */
+export function departuresShareUrl({
+  base,
+  stop,
+}: {
+  base: string;
+  stop: { id: string; name: string; place?: string; coords?: string } | null;
+}): string {
+  const url = new URL(base);
+  if (!stop?.id) return url.toString();
+  url.searchParams.set("stop", stop.id);
+  if (stop.name) url.searchParams.set("name", stop.name);
+  if (stop.place) url.searchParams.set("place", stop.place);
+  if (stop.coords) url.searchParams.set("coord", stop.coords);
+  return url.toString();
+}

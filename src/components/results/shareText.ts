@@ -1,4 +1,5 @@
 import type { Connection } from "@/domain/connection";
+import type { Departure } from "@/domain/departure";
 
 /** Fahrzeit in Minuten aus Abfahrt und Ankunft, mit Tageswechsel. */
 function travelMinutes(depart: string | null, arrive: string | null): number | null {
@@ -37,4 +38,30 @@ export function shareText(connection: Connection): string {
   parts.push("fahrplan·südtirol");
 
   return parts.join("\n");
+}
+
+/**
+ * Teilbarer Text der nächsten Abfahrten einer Haltestelle — dieselben Daten,
+ * die in der Liste stehen (Uhrzeit, Linie, Ziel), ohne erfundene Pünktlichkeit.
+ */
+export function departuresShareText({
+  stopName,
+  place,
+  departures,
+  max = 5,
+}: {
+  stopName: string;
+  place?: string;
+  departures: Departure[];
+  /** Wie viele Zeilen in den Text — mehr wird in Chats unhandlich. */
+  max?: number;
+}): string {
+  const head = place && !stopName.startsWith(`${place},`) ? `${place}, ${stopName}` : stopName;
+  const rows = departures.slice(0, max).map((departure) => {
+    const clock = departure.realtime ?? departure.planned ?? "–";
+    const line = departure.line || departure.product || "";
+    const destination = departure.destination ? ` → ${departure.destination}` : "";
+    return `${clock} ${line}${destination}`.trim();
+  });
+  return [`Abfahrten ab ${head}`, ...rows, "fahrplan·südtirol"].join("\n");
 }

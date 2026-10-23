@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { motKind, motIcon, motKindFromModeType, motKindForLeg, MOT_ORDER } from "../mot";
+import { motKind, motIcon, motKindFromModeType, motKindForLeg, motKinds, MOT_ORDER } from "../mot";
 
 describe("motKind — Codes statt Namen, Zug > Seilbahn > Bus", () => {
   test("einzelne Codes", () => {
@@ -85,5 +85,22 @@ describe("motKindForLeg — eine Regel für Etappen", () => {
   });
   test("fällt auf motType zurück", () => {
     expect(motKindForLeg({ mot: "0" })).toBe("train");
+  });
+});
+
+describe("motKinds — alle Gattungen einer Haltestelle", () => {
+  test("liefert jede Gattung, nicht nur die stärkste", () => {
+    // 3 = Stadtbus, 12 = Seilbahn, 55 = Zug
+    expect(motKinds("3,12,55")).toEqual(["train", "cableway", "bus"]);
+    expect(motKinds("5,6,7")).toEqual(["bus"]);
+    expect(motKinds("5,6,8")).toEqual(["cableway", "bus"]);
+  });
+  test("Regionalbus 6 zählt nie als Zug", () => {
+    expect(motKinds("6")).toEqual(["bus"]);
+  });
+  test("ohne erkannten Code leer", () => {
+    expect(motKinds(undefined)).toEqual([]);
+    expect(motKinds("")).toEqual([]);
+    expect(motKinds("11")).toEqual([]);
   });
 });
