@@ -21,6 +21,8 @@ import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/comp
 import { Icon } from "@/components/ui/Icon";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { nextDepartures } from "./nextDepartures";
+import { PLATFORM_PANE, PLATFORM_PANE_Z, drawPlatforms } from "./platforms";
+import { usePlatforms } from "@/hooks/usePlatforms";
 import type { Departure } from "@/domain/departure";
 import { localNow } from "@/lib/zone";
 import { cn } from "@/lib/cn";
@@ -63,8 +65,21 @@ interface MapViewProps {
   focusZoom?: number;
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
+  /**
+   * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popover —
+   * im Abfahrtsmodus („Abfahrten dieser Haltestelle suchen"). Ein angetippter
+   * Marker hat Vorrang.
+   */
+  platformStop?: MapStop | null;
   className?: string;
 }
+
+/**
+ * Zoom, ab dem Steige sichtbar sind: darunter liegen die Steige eines
+ * Bahnhofs wenige Pixel auseinander und die punktierten Linien wären ein
+ * Punktgewimmel. Ein Tipp auf eine Haltestelle zoomt deshalb bis hierher.
+ */
+const MIN_PLATFORM_ZOOM = 17;
 
 /** Deutsche Bezeichnung der Gattungen — für das aria-label der Symbolreihe. */
 const MODE_LABEL: Record<MotKind, string> = {
@@ -205,6 +220,7 @@ export function MapView({
   bottomInset,
   topInset = 0,
   leftInset = 0,
+  platformStop = null,
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
@@ -221,6 +237,7 @@ export function MapView({
   const tileRef = useRef<LayerRef | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const routeRef = useRef<LayerGroup | null>(null);
+  const platformRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
   const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop }>());
@@ -250,6 +267,22 @@ export function MapView({
   /** Karte steht (Panes angelegt) — Effekte dürfen Marker setzen. */
   const [ready, setReady] = useState(false);
   const [count, setCount] = useState(0);
+  /**
+   * Haltestelle des offenen Popovers. Das Popover ist der einzige Ort, an dem
+   * eine Haltestelle „ausgewählt" ist — deshalb hängen die Steige daran.
+   */
+  const [popupStop, setPopupStop] = useState<MapStop | null>(null);
+  /*
+    Steig-Ziel: das offene Popover hat Vorrang, sonst die Haltestelle des
+    Abfahrtsmodus. Über die ID verglichen, weil `platformStop` bei jedem
+    Render ein neues Objekt ist (aus `toMapStop`) und der Zeichen-Effekt sonst
+    bei jedem Render neu liefe.
+  */
+  const platformTarget = popupStop ?? platformStop;
+  const platformTargetRef = useRef<MapStop | null>(null);
+  platformTargetRef.current = platformTarget;
+  const platformTargetId = platformTarget?.id ?? null;
+  const { data: platforms } = usePlatforms(platformTargetId);
 
   // Aktuelle Werte für den asynchronen Ladepfad.
   const stateRef = useRef({ stops: [] as MapStop[], activeIds, activeStops, connection, hovered: null as string | null });
@@ -357,6 +390,8 @@ export function MapView({
         */
         popupEl.setAttribute("role", "dialog");
         popupEl.setAttribute("aria-label", `Haltestelle ${stop.name}`);
+        // Steige dieser Haltestelle zeigen (eine Anfrage, die API cached 1 h).
+        setPopupStop(stop);
         popupEl.tabIndex = -1;
         // Defensiv: ein zweiter Root auf demselben Element würde den Inhalt
         // doppeln — genau der Fehler, den dieser Umbau behoben hat.
@@ -377,6 +412,7 @@ export function MapView({
       marker.on("popupclose", () => {
         popupRoot?.unmount();
         popupRoot = null;
+        setPopupStop((current) => (current?.id === stop.id ? null : current));
       });
       /*
         Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur
@@ -434,6 +470,19 @@ export function MapView({
         if (!map || !size) {
           openWhenSettled();
           return;
+        }
+
+        /*
+          Erst nahe genug heran, dann ausrichten: bei Stadt-Zoom sind die Steige
+          nicht zu sehen. Nur nach oben zoomen — eine vom Nutzer gewählte
+          größere Stufe bleibt erhalten.
+        */
+        if (map.getZoom() < MIN_PLATFORM_ZOOM) {
+          programmaticMoveRef.current += 1;
+          // `animate:false` feuert moveend synchron, deshalb den Zähler direkt
+          // wieder freigeben; sonst bliebe die Popover-Sperre stehen.
+          map.setView(marker.getLatLng(), MIN_PLATFORM_ZOOM, { animate: false });
+          programmaticMoveRef.current = Math.max(0, programmaticMoveRef.current - 1);
         }
 
         // Haltestelle in den sichtbaren Bereich über dem Sheet holen.
@@ -520,6 +569,23 @@ export function MapView({
     marker.setIcon(dotIcon(LRef.current!, false, mot));
   };
 
+  /*
+    Steige zeichnen: punktierte Linie von der Haltestelle zu jedem Steig, dort
+    die Kugel mit dem Kürzel. Läuft nur für die gewählte Haltestelle — an einem
+    Bahnhof mit 17 Steigen wäre die Ebene sonst dauerhaft unruhig.
+  */
+  useEffect(() => {
+    const L = LRef.current;
+    const group = platformRef.current;
+    if (!L || !group) return;
+    const target = platformTargetRef.current;
+    if (!target || !platforms?.length) {
+      group.clearLayers();
+      return;
+    }
+    drawPlatforms(L, group, target, platforms);
+  }, [ready, platformTargetId, platforms]);
+
   /**
    * Lädt die Haltestellen für den Ausschnitt — genau ein Lauf zur Zeit.
    * Ein neuer Aufruf verwirft die alte Anfrage; nur die Antwort des letzten
@@ -590,7 +656,15 @@ export function MapView({
       map.createPane("user");
       const userPane = map.getPane("user");
       if (userPane) userPane.style.zIndex = "650";
+      /*
+        Steige: über den Haltestellenpunkten (600), unter dem eigenen Standort
+        (650) und unter dem Popover (700). Das Popover bleibt damit lesbar.
+      */
+      map.createPane(PLATFORM_PANE);
+      const platformPane = map.getPane(PLATFORM_PANE);
+      if (platformPane) platformPane.style.zIndex = String(PLATFORM_PANE_Z);
       routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+      platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
       /*
         Clustering ruhiger und lesbarer:
@@ -691,6 +765,7 @@ export function MapView({
     return () => {
       cancelled = true;
       window.clearTimeout(timerRef.current);
+      platformRef.current?.clearLayers();
       mapRef.current?.remove();
       mapRef.current = null;
     };

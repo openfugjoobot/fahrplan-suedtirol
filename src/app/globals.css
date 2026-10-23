@@ -95,6 +95,38 @@ select:focus-visible {
   box-shadow: 0 0 0 1.5px #fff;
   animation: fp-fade-in var(--motion-base) var(--ease-out) both;
 }
+/*
+  Steige: kleine Kugel in der Gattungsfarbe, mit Namen steht das Kürzel darin.
+  Bewusst zurückhaltend — die Steige sind Beiwerk zur Haltestelle, nicht der
+  Blickfang (den hat die Route). Nicht interaktiv, deshalb kein Hover-Zustand.
+*/
+.platform-pin-hit {
+  background: none;
+  border: 0;
+}
+.platform-pin {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--pin, var(--ink-muted));
+  box-shadow: 0 0 0 1.5px var(--surface);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+.platform-pin--bare {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.platform-pin__label {
+  transform: translateY(0.5px);
+  font-variant-numeric: tabular-nums;
+}
+
 .stop-dot--muted {
   opacity: 0.45;
 }

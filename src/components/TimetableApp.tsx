@@ -274,6 +274,11 @@ export function TimetableApp() {
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
           focusZoom={departuresMode ? 17 : focusMyLocation ? 15 : undefined}
+          /*
+            Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
+            auch ohne Popover (es gibt hier keins).
+          */
+          platformStop={departuresMode ? toMapStop(form?.from) : null}
           layer={layer}
           onMapClick={() => {
             if (isMobile) collapseAll();
