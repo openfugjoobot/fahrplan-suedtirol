@@ -433,59 +433,51 @@ export function useSearchView() {
   );
 
   /**
-   * Beim Start den eigenen Standort holen — aber nur, wenn die Freigabe schon
-   * erteilt ist: ein Berechtigungsdialog beim bloßen Öffnen wäre aufdringlich,
-   * und ein Deep-Link (geteilte Haltestelle/Suche) hat Vorrang. Der Punkt auf
-   * der Karte bekommt die Position, auch ohne dass gesucht wird.
+   * Beim Start den eigenen Standort holen — die Abfrage startet sofort, damit
+   * der Browser die Freigabe erfragt (der Dialog erscheint genau beim ersten
+   * Besuch). Wer ablehnt, landet auf der offenen Suchmaske ohne Umkreis-Liste;
+   * wer zustimmt, bekommt Punkt, Karte dorthin und eingeklappte Maske.
+   * Ein Deep-Link (geteilte Haltestelle/Suche) hat Vorrang und fragt nicht.
    */
   useEffect(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
-    const permissions = navigator.permissions;
-    if (!permissions?.query) return;
     let cancelled = false;
-    let watchId: number | null = null;
     let ersterFix = false;
-    permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (cancelled || status.state !== "granted") return;
+    /*
+      Beobachten statt einmal fragen: das Gerät liefert laufend bessere
+      Positionen. Mit einer Einzelabfrage fror der Punkt auf dem ersten
+      (groben) Fix ein — genau die Abweichung, die Ivan gesehen hat.
+    */
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        if (cancelled) return;
+        const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
         /*
-          Beobachten statt einmal fragen: das Gerät liefert laufend bessere
-          Positionen. Mit einer Einzelabfrage fror der Punkt auf dem ersten
-          (groben) Fix ein — genau die Abweichung, die Ivan gesehen hat.
+          Bewegungsfilter: ein GPS-Fix zittert um wenige Meter. Jede
+          Änderung würde den Abfrage-Schlüssel wechseln und damit eine
+          neue EFA-Abfrage auslösen — die Umkreis-Liste lüde bei jedem
+          Update neu. Übernommen wird erst ab MOVE_THRESHOLD_M.
         */
-        watchId = navigator.geolocation.watchPosition(
-          (position) => {
-            if (cancelled) return;
-            const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
-            /*
-              Bewegungsfilter: ein GPS-Fix zittert um wenige Meter. Jede
-              Änderung würde den Abfrage-Schlüssel wechseln und damit eine
-              neue EFA-Abfrage auslösen — die Umkreis-Liste lüde bei jedem
-              Update neu. Übernommen wird erst ab MOVE_THRESHOLD_M.
-            */
-            const vorher = lastFixRef.current;
-            if (vorher && distanceMeters(vorher, coords) < MOVE_THRESHOLD_M) return;
-            lastFixRef.current = coords;
-            setMyLocation(coords);
-            // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
-            // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
-            if (!ersterFix) {
-              ersterFix = true;
-              setFocusMyLocation(coords);
-              collapseAll();
-            }
-          },
-          () => {},
-          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5_000 },
-        );
-      })
-      .catch(() => {});
+        const vorher = lastFixRef.current;
+        if (vorher && distanceMeters(vorher, coords) < MOVE_THRESHOLD_M) return;
+        lastFixRef.current = coords;
+        setMyLocation(coords);
+        // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
+        // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
+        if (!ersterFix) {
+          ersterFix = true;
+          setFocusMyLocation(coords);
+          collapseAll();
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5_000 },
+    );
     return () => {
       cancelled = true;
-      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      navigator.geolocation.clearWatch(watchId);
     };
   }, [collapseAll]);
 
