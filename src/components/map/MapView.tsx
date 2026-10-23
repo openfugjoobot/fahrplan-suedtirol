@@ -368,30 +368,45 @@ export function MapView({
         sichtbar blieb.
         Hover öffnet das Popup, Tipp pinnt es fest.
       */
-      console.debug("[map] binding async popup for", stop.id, stop.name);
-      // Async content function: Leaflet ruft sie beim Öffnen auf.
-      // Gibt sofort Header + Ladezeile zurück, lädt Abfahrten parallel.
-      marker.bindPopup(() => stopPopupWithDeparturesNode(L, stop), {
-        closeButton: false,
-        offset: [0, -10],
-        className: "stop-popup",
-        autoPan: false,
-        maxWidth: 240,
-      });
-      // Lade Abfahrten beim Click
+      // Kein bindPopup für Abfahrten - wir machen alles im Click-Handler
+      // (bindPopup würde Popup sofort öffnen, bevor wir laden können)
       marker.on("click", () => {
         console.log("[map] 🔵 MARKER CLICK:", stop.id, stop.name);
-        const popup = marker.getPopup();
-        if (!popup) return;
+        
+        // 1. Popup synchron bauen (Header + Ladezeile)
+        const wrap = document.createElement("div");
+        wrap.className = "stop-popup__body";
+        wrap.appendChild(stopHeaderNode(stop));
+        
+        const loading = document.createElement("p");
+        loading.className = "stop-popup__deps-loading";
+        loading.textContent = "Abfahrten …";
+        wrap.appendChild(loading);
+        wrap.dataset.stopId = stop.id;
+        
+        // 2. Popup mit synchronem Content öffnen
+        marker.bindPopup(wrap, {
+          closeButton: false,
+          offset: [0, -10],
+          className: "stop-popup",
+          autoPan: false,
+          maxWidth: 240,
+        });
+        marker.openPopup();
+        
+        // 3. Nach Öffnen (100ms) Abfahrten laden und in das offene Popup patchen
         window.setTimeout(() => {
           const popup = marker.getPopup();
           if (!popup) return;
           const content = popup.getContent();
-          if (content instanceof HTMLElement && content.dataset.stopId) {
-            console.log("[map] 🟡 click handler -> loadDeparturesIntoPopup for", content.dataset.stopId);
-            void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
+          if (content instanceof HTMLElement) {
+            const loading = content.querySelector(".stop-popup__deps-loading");
+            if (loading) {
+              console.log("[map] 🟡 click handler -> loadDeparturesIntoPopup for", stop.id);
+              void loadDeparturesIntoPopup(stop, loading.parentElement!);
+            }
           }
-        }, 0);
+        }, 100);
       });
 
       // Popup nach dem Öffnen auch noch mal laden
