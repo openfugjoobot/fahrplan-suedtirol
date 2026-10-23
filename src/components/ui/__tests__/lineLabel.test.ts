@@ -1,0 +1,26 @@
+import { describe, expect, test } from "vitest";
+import { shortLine, trainPrefix } from "../lineLabel";
+
+describe("shortLine", () => {
+  test("entfernt den Produktnamen hinter der Nummer", () => {
+    expect(shortLine("R 17149 Treno regionale")).toBe("R 17149");
+    expect(shortLine("201")).toBe("201");
+    expect(shortLine("R 4")).toBe("R 4");
+  });
+  test("leere Eingabe ergibt einen Gedankenstrich", () => {
+    expect(shortLine("")).toBe("—");
+  });
+});
+
+describe("trainPrefix", () => {
+  test("nimmt das Kürzel aus dem EFA-Symbol", () => {
+    expect(trainPrefix("REG", "")).toBe("R");
+    expect(trainPrefix("IC", "")).toBe("IC");
+    expect(trainPrefix("RJ", "")).toBe("RJ");
+  });
+  test("fällt auf den Produktnamen zurück", () => {
+    expect(trainPrefix(undefined, "Regionalzug")).toBe("R");
+    expect(trainPrefix("", "Intercity")).toBe("IC");
+    expect(trainPrefix(undefined, "Bus")).toBeNull();
+  });
+});

@@ -2,38 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-
-/**
- * Zwei Stufen des Bottom-Sheets, als Anteil der verfügbaren Höhe.
- * `half` ist entfallen: entweder klein (Blick auf die Karte) oder ganz
- * (Inhalt lesen). Eine Zwischenstufe brauchte niemand mehr.
- */
-export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
-export type SheetSnap = keyof typeof SHEET_SNAP;
-
-/**
- * Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und minus der Höhe, die
- * die Suchmaske aktuell belegt (`--chrome-top`, gemessen in `TimetableApp`).
- * Voll aufgezogen endet das Sheet damit unter der Maske statt dahinter.
- */
-function availableHeight(): number {
-  if (typeof window === "undefined") return 0;
-  const chrome = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
-  );
-  const top = Number.isFinite(chrome) && chrome > 0 ? chrome : 52 + 56;
-  return Math.max(0, window.innerHeight - top - 8);
-}
-
-/**
- * Einrasten nach dem Ziehen: unter 62 % zurück auf peek, darüber ganz auf.
- * Mit nur zwei Stufen ist das ehrlicher als „nächstgelegene“ — man zieht
- * entweder kurz (Abbruch) oder ganz auf.
- */
-function nearestSnap(px: number): SheetSnap {
-  const max = availableHeight() || 1;
-  return px / max >= 0.62 ? "full" : "peek";
-}
+import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
 
 /**
  * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
@@ -110,7 +79,7 @@ export function DragSheet({
 
   function onHandlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
-    const max = availableHeight();
+    const max = sheetDragLimit();
     const delta = drag.current.startY - event.clientY;
     const next = Math.min(max, Math.max(80, drag.current.startHeight + delta));
     setDragHeight(next);

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { timeDisplay } from "@/lib/timeLabel";
-import { shortLine } from "./departureView";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { cn } from "@/lib/cn";
 
@@ -147,7 +146,7 @@ export function DepartureRow({
       className={cn(
         "grid items-center leading-tight",
         compact
-          ? "grid-cols-[56px_1fr_auto] gap-x-2 px-3 py-0.5"
+          ? "grid-cols-[48px_1fr_auto] gap-x-1.5 px-2.5 py-0.5"
           : "grid-cols-[64px_1fr_auto] gap-x-3 px-4 py-2",
       )}
     >
@@ -190,7 +189,7 @@ export function DepartureRow({
       */}
       <div className="flex min-w-0 items-center gap-2">
         <LineBadge
-          line={shortLine(departure.line)}
+          line={departure.line}
           product={departure.product}
           mot={departure.mot}
           icon

@@ -204,7 +204,7 @@ select:focus-visible {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  padding: 8px 12px 6px;
+  padding: 8px 10px 6px;
 }
 
 /* Text darf schrumpfen (truncate), die Symbole bleiben stehen. */
@@ -226,14 +226,14 @@ select:focus-visible {
 .stop-popup__body--departures .stop-popup__title {
   font-size: var(--text-sm);
   line-height: 1.15;
-  max-width: 168px;
+  max-width: 176px;
 }
 
 .stop-popup__body--departures .stop-popup__place {
   margin-top: 0;
   font-size: var(--text-xs);
   line-height: 1.15;
-  max-width: 168px;
+  max-width: 176px;
 }
 
 .stop-popup__deps {
@@ -250,7 +250,7 @@ select:focus-visible {
 .stop-popup__loading,
 .stop-popup__empty {
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 10px;
   font-size: var(--text-xs);
   color: var(--ink-muted);
 }
@@ -263,7 +263,7 @@ select:focus-visible {
   display: flex;
   gap: 8px;
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-top: 1px solid var(--line);
 }
 

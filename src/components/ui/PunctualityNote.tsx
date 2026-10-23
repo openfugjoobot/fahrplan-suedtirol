@@ -1,0 +1,67 @@
+"use client";
+
+import { cn } from "@/lib/cn";
+
+/** Was unter der Uhrzeit steht. */
+export type PunctualitySub = "punctual" | "delay" | "planned" | "none";
+
+/**
+ * Abweichung als „+N"/„N" in der Verspätungsfarbe.
+ * „pünktlich" erscheint nur bei echter Prognose (siehe `lib/timeLabel`).
+ */
+export function DeltaText({ minutes }: { minutes: number }) {
+  return (
+    <span className="font-bold" style={{ color: "var(--delay)" }}>
+      {minutes > 0 ? `+${minutes}` : minutes}
+    </span>
+  );
+}
+
+/**
+ * Zweite Zeile unter einer Uhrzeit: „pünktlich", Planzeit + Abweichung oder
+ * nur die Planzeit. Eine Stelle für Liste (`ConnectionRow`) und Detail
+ * (`DetailRail`) — vorher stand dasselbe Markup doppelt.
+ *
+ * `alignEnd` ist die rechtsbündige Detail-Variante; Abstände bringt der
+ * Aufrufer über `className` mit (Liste: `mt-1 leading-none`).
+ */
+export function PunctualityNote({
+  sub,
+  planned = null,
+  delayMin = 0,
+  alignEnd = false,
+  className,
+}: {
+  sub: PunctualitySub;
+  planned?: string | null;
+  delayMin?: number;
+  alignEnd?: boolean;
+  className?: string;
+}) {
+  if (sub === "punctual") {
+    return (
+      <span className={cn("text-[12px] font-semibold text-[var(--ok)]", className)}>pünktlich</span>
+    );
+  }
+  if (sub === "delay") {
+    return (
+      <span
+        data-planned
+        className={cn(
+          "flex items-baseline gap-1 text-[12px] text-[var(--ink-muted)] tabular",
+          alignEnd && "justify-end",
+          className,
+        )}
+      >
+        {planned ?? ""}
+        <DeltaText minutes={delayMin} />
+      </span>
+    );
+  }
+  if (sub === "planned") {
+    return (
+      <span className={cn("text-[12px] text-[var(--ink-muted)] tabular", className)}>{planned}</span>
+    );
+  }
+  return null;
+}

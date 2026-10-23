@@ -9,19 +9,8 @@ import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
-import type { SheetSnap } from "@/components/ui/DragSheet";
+import { sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
 import { localNow } from "@/lib/zone";
-
-/** Stufen-Anteile wie in DragSheet (peek 35 %, full 100 %). */
-export function snapRatio(snap: SheetSnap): number {
-  return snap === "peek" ? 0.35 : 1;
-}
-
-/** Verfügbare Sheet-Höhe mobil: Fenster minus Topbar und 56 px Luft. */
-export function sheetMaxMobile(): number {
-  if (typeof window === "undefined") return 0;
-  return Math.max(0, window.innerHeight - 52 - 56);
-}
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
 function blurActive(): void {
@@ -111,7 +100,7 @@ export function useSearchView() {
       setSearchCompact(true);
       setListSnap("full");
       setDetailSnap("peek");
-      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("full")));
+      setSheetInset(sheetInsetFor("full"));
       // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
@@ -195,7 +184,7 @@ export function useSearchView() {
       search.reset();
       setListSnap("peek");
       setDetailSnap("peek");
-      setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+      setSheetInset(sheetInsetFor("peek"));
     }
   }, [form?.to, search]);
 
@@ -208,7 +197,7 @@ export function useSearchView() {
     const departuresMode = Boolean(form?.from) && !form?.to;
     if (!departuresMode) return;
     setListSnap("peek");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    setSheetInset(sheetInsetFor("peek"));
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(form?.from) && !form?.to]);
@@ -228,7 +217,7 @@ export function useSearchView() {
     */
     setDetailSnap("peek");
     setListSnap("peek");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    setSheetInset(sheetInsetFor("peek"));
   }, []);
 
   /**
@@ -259,7 +248,7 @@ export function useSearchView() {
     setShowResult(false);
     setListSnap("peek");
     setDetailSnap("peek");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+    setSheetInset(sheetInsetFor("peek"));
   }, []);
 
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
@@ -277,7 +266,7 @@ export function useSearchView() {
     if (listSnap !== "peek") return false;
     setSearchCompact(true);
     setListSnap("full");
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio("full")));
+    setSheetInset(sheetInsetFor("full"));
     return true;
   }, [listSnap]);
 
@@ -290,7 +279,7 @@ export function useSearchView() {
 
   /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
   const onSnapChange = useCallback((snap: SheetSnap) => {
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
+    setSheetInset(sheetInsetFor(snap));
   }, []);
 
   /**
@@ -322,7 +311,7 @@ export function useSearchView() {
     setShowResult(true);
     const snap: SheetSnap = withTarget ? "full" : "peek";
     setListSnap(snap);
-    setSheetInset(Math.round(sheetMaxMobile() * snapRatio(snap)));
+    setSheetInset(sheetInsetFor(snap));
   }, []);
 
   /**
@@ -379,7 +368,7 @@ export function useSearchView() {
           setShowResult(true);
           setSearchCompact(true);
           setListSnap("peek");
-          setSheetInset(Math.round(sheetMaxMobile() * snapRatio("peek")));
+          setSheetInset(sheetInsetFor("peek"));
         }
       } finally {
         setLocating(null);

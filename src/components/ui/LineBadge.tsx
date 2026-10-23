@@ -3,6 +3,7 @@
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
 import { cn } from "@/lib/cn";
+import { shortLine, trainPrefix } from "./lineLabel";
 import { motColor, motIcon, motKindForLeg } from "./mot";
 
 
@@ -10,37 +11,8 @@ import { motColor, motIcon, motKindForLeg } from "./mot";
 /**
  * Gattung einer Linie — ausschließlich über EFA-Codes, nie über den Produktnamen.
  * Erst `mode.type` (Trip-Request), dann `motType` (Abfahrten/Haltestellen).
+ * Die Anzeige der Linie selbst (Kürzung, Zugkürzel) steht in `./lineLabel`.
  */
-/**
- * Gattungskürzel eines Zuges für die Anzeige: EFA liefert `symbol` ("REG",
- * "RE", "RB", "IC" …) und `product` ("Regionalzug", "Intercity" …). Bevorzugt
- * das Symbol, sonst eine kurze Ableitung aus dem Produkt.
- */
-function trainPrefix(symbol: string | undefined, product: string): string | null {
-  const raw = (symbol ?? "").trim().toUpperCase();
-  if (raw) {
-    const map: Record<string, string> = {
-      REG: "R",
-      REGIO: "R",
-      RE: "RE",
-      RB: "RB",
-      IC: "IC",
-      EC: "EC",
-      RJ: "RJ",
-      S: "S",
-      SB: "S",
-    };
-    return map[raw] ?? (raw.length <= 3 ? raw : raw.slice(0, 3));
-  }
-  const name = product.toLowerCase();
-  if (name.includes("regionalzug")) return "R";
-  if (name.includes("regional")) return "R";
-  if (name.includes("intercity")) return "IC";
-  if (name.includes("eurocity")) return "EC";
-  if (name.includes("s-bahn")) return "S";
-  return null;
-}
-
 export function LineBadge({
   line,
   product,
@@ -91,6 +63,11 @@ export function LineBadge({
   }
   // Züge tragen ihre Gattung vor der Nummer: "R 17147", "RE 4".
   const prefix = kind === "train" ? trainPrefix(symbol, product) : null;
+  /*
+    Die Linie wird hier gekürzt (idempotent): Aufrufer dürfen die Rohform
+    schicken, egal aus welchem EFA-Endpunkt sie kommt.
+  */
+  const label = line.trim() ? shortLine(line) : "";
   return (
     <span className="inline-flex items-center gap-1">
       {icon ? <Icon name={motIcon(kind)} size={compact ? 12 : 15} className="shrink-0" /> : null}
@@ -105,7 +82,7 @@ export function LineBadge({
         style={{ background: motColor(kind) }}
       >
         {prefix ? <span className="font-semibold opacity-90">{prefix}</span> : null}
-        {line || "–"}
+        {label || "–"}
       </span>
     </span>
   );

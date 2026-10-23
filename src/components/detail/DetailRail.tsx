@@ -10,6 +10,7 @@ import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
 
 function PlatformNote({ platform }: { platform: string | null }) {
@@ -122,23 +123,19 @@ function StopNode({
         {(() => {
           const hasForecast = punctuality.kind === "known";
           const delta = hasForecast ? punctuality.delayMin : 0;
+          const sub: PunctualitySub = hasForecast
+            ? delta !== 0
+              ? "delay"
+              : "punctual"
+            : planned && planned !== clock
+              ? "planned"
+              : "none";
           return (
             <>
               <p className="text-[15px] font-bold tabular text-[var(--ink)]">
                 {hasForecast ? (clock ?? planned ?? "–") : (planned ?? clock ?? "–")}
               </p>
-              {hasForecast && delta !== 0 ? (
-                <p className="flex items-baseline justify-end gap-1 text-[12px] tabular text-[var(--ink-muted)]">
-                  {planned}
-                  <span className="font-bold" style={{ color: "var(--delay)" }}>
-                    {delta > 0 ? `+${delta}` : delta}
-                  </span>
-                </p>
-              ) : hasForecast ? (
-                <p className="text-[12px] font-semibold text-[var(--ok)]">pünktlich</p>
-              ) : planned ? (
-                <p className="text-[12px] tabular text-[var(--ink-muted)]">{planned === clock ? null : planned}</p>
-              ) : null}
+              <PunctualityNote sub={sub} planned={planned} delayMin={delta} alignEnd />
             </>
           );
         })()}

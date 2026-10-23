@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { PunctualityNote } from "@/components/ui/PunctualityNote";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
@@ -171,16 +172,12 @@ export function ConnectionRow({
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
           {departureTime.main}
         </span>
-        {departureTime.sub === "punctual" ? (
-          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">pünktlich</span>
-        ) : departureTime.sub === "delay" ? (
-          <span data-planned className="mt-1 flex items-baseline gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
-            {departure?.planned ?? ""}
-            <span className="font-bold" style={{ color: "var(--delay)" }}>
-              {departureTime.delayMin > 0 ? `+${departureTime.delayMin}` : departureTime.delayMin}
-            </span>
-          </span>
-        ) : null}
+        <PunctualityNote
+          sub={departureTime.sub}
+          planned={departure?.planned}
+          delayMin={departureTime.delayMin}
+          className="mt-1 leading-none"
+        />
       </span>
 
       <span className="min-w-0">

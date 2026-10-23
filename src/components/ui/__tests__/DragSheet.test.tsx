@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { DragSheet, SHEET_SNAP } from "@/components/ui/DragSheet";
+import { DragSheet } from "@/components/ui/DragSheet";
+import { SHEET_SNAP } from "@/lib/sheetGeometry";
 
 describe("DragSheet", () => {
   test("zwei feste Stufen sind definiert", () => {
