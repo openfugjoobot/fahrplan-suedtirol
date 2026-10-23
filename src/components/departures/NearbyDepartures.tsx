@@ -130,10 +130,10 @@ export function DepartureRow({
     <li
       data-animate-row="departure"
       /*
-        Abfahrtszeile ist selbst eine Aktion (nichts zu öffnen): sie darf das
-        Sheet nicht aufziehen, sonst blitzt es beim Scrollen/Tippen auf.
+        KEIN `data-sheet-row`: eine Abfahrtszeile hat keine eigene Aktion.
+        Damit zählt der Tipp auf die Liste als Interaktion und zieht das Sheet
+        auf full (siehe DragSheet).
       */
-      data-sheet-row
       style={{ "--i": index } as React.CSSProperties}
       /*
         Feste Spalten: Zeit, dann EINE Spalte für Verkehrsmittel + Badge + Ziel,

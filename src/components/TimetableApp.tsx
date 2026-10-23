@@ -57,6 +57,7 @@ export function TimetableApp() {
     clearSearch,
     expandSearch,
     raiseList,
+    raiseDetail,
     locate,
     onSnapChange,
     settleList,
@@ -398,11 +399,12 @@ export function TimetableApp() {
                   snap={detailSnap}
                   onSnapChange={onSnapChange}
                   /*
-                    Kein Aufziehen per Tipp im Inhalt: das Detail hat die volle
-                    Höhe, es gibt nichts zu heben. Gezogen wird nur am Griff,
-                    und Zuklappen heißt hier „zurück zur Liste".
+                    Tipp oder Scrollen im Detail hebt es auf full — wie die
+                    Liste. Der Kopf (X, Stops einblenden) bleibt ausgenommen,
+                    gezogen wird weiterhin am Griff; Zuklappen heißt „zurück zur
+                    Liste".
                   */
-                  onInteract={() => false}
+                  onInteract={() => (isMobile ? raiseDetail() : false)}
                   onSnapSettled={settleDetail}
                 >
                   {rail}

@@ -323,7 +323,9 @@ export function DetailRail({
       ariaLabel="Verbindungsdetails"
       className="pointer-events-auto relative rounded-none md:rounded-[var(--radius-sheet)]"
     >
-      <SheetHeader className="px-4 pt-1.5 pb-2.5">
+      {/* `data-sheet-head`: Kopf bleibt vom Aufziehen ausgenommen — hier liegen
+          die Knöpfe (X, Stops einblenden), die man treffen will. */}
+      <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
         <div className="min-w-0 flex-1">
           {/* Referenz-Kopfzeile: 15px Titel, 12px Unterzeile, 12px Abstand oben. */}
           <p className="truncate text-[15px] font-semibold leading-tight tabular text-[var(--ink)]">
