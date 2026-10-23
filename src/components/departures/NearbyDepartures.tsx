@@ -147,7 +147,7 @@ export function DepartureRow({
       className={cn(
         "grid items-center leading-tight",
         compact
-          ? "grid-cols-[54px_1fr_auto] gap-x-2 px-2.5 py-0.5"
+          ? "grid-cols-[56px_1fr_auto] gap-x-2 px-3 py-0.5"
           : "grid-cols-[64px_1fr_auto] gap-x-3 px-4 py-2",
       )}
     >

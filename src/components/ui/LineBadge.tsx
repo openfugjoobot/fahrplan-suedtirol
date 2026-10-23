@@ -87,7 +87,7 @@ export function LineBadge({
           title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
           className={cn(
             "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
-            compact ? "h-[18px] min-w-[26px] text-[11px]" : "h-6 min-w-[34px] text-[12px]",
+            compact ? "h-[18px] min-w-[26px] text-[12px]" : "h-6 min-w-[34px] text-[12px]",
           )}
           style={{ background: motColor("walk") }}
         >
@@ -107,7 +107,7 @@ export function LineBadge({
         // die Spalte schmal war.
         className={cn(
           "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
-          compact ? "h-[18px] min-w-[26px] text-[11px]" : "h-6 min-w-[34px] text-[12px]",
+          compact ? "h-[18px] min-w-[26px] text-[12px]" : "h-6 min-w-[34px] text-[12px]",
         )}
         style={{ background: motColor(kind) }}
       >
