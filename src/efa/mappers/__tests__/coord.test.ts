@@ -16,4 +16,15 @@ describe("mapPins", () => {
     const withModes = mapPins(coord).filter((p) => p.mot.length > 0);
     expect(withModes.length).toBeGreaterThan(50);
   });
+  it("zeigt den Ortsnamen deutsch (kein \"Bolzano\")", () => {
+    const places = mapPins(coord).map((p) => p.place);
+    expect(places).not.toContain("Bolzano");
+    expect(places).toContain("Bozen");
+  });
+  it("leitet den Ort auch ohne Namenspräfix aus der Gemeinde ab", () => {
+    // "Seilbahn Kohlern" (66002237) trägt in EFA locality "Bolzano", aber kein
+    // Ortspräfix im Namen — der deutsche Ort kommt vom Nachbar-Halt (omc).
+    const pin = mapPins(coord).find((p) => p.id === "66002237");
+    expect(pin?.place).toBe("Bozen");
+  });
 });

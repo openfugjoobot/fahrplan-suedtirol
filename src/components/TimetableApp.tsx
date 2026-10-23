@@ -189,10 +189,12 @@ export function TimetableApp() {
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile && tab === "verbindung" ? chromeTop : 0}
           /*
-            Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Die Karte
-            zentriert Route und Haltestelle deshalb rechts davon.
+            Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Ist ein
+            Detail offen, steht es direkt rechts daneben (siehe unten) — die
+            Karte beginnt dann erst hinter BEIDEN Spalten.
+            444 = Suchspalte; 888 = Suchspalte + Detail (420) + Abstand.
           */
-          leftInset={!isMobile && tab === "verbindung" ? 444 : 0}
+          leftInset={!isMobile && tab === "verbindung" ? (selected ? 888 : 444) : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -311,7 +313,7 @@ export function TimetableApp() {
                       `hidden`), damit sie beim Zurückgehen nicht aufploppt;
                       Desktop bekommt an ihrer Stelle das Detail.
                     */
-                    selected && "invisible",
+                    selected && isMobile && "invisible",
                   )}
                 >
                   {/*
@@ -361,13 +363,12 @@ export function TimetableApp() {
               </div>
 
               {/*
-                Desktop: das Detail nimmt den Platz der Liste ein. Eine Spalte,
-                ein Zustand — der Blick muss nicht zwischen zwei Kästen
-                springen, und die Liste verschwindet wirklich, statt unter dem
-                Detail weiterzustehen.
+                Desktop: das Detail steht direkt rechts NEBEN der Such-/Listen-
+                spalte (nicht am Bildschirmrand). Die Listenspalte endet bei
+                444 px (24 Rand + 420); 12 px Abstand buendig dazu => 456 px.
               */}
               {selected && !isMobile && (
-                <div className="absolute left-6 top-[var(--sheet-gap-top)] z-30 w-[420px]">
+                <div className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]">
                   <div className="max-h-[var(--sheet-max-desktop)] overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
                     {rail}
                   </div>

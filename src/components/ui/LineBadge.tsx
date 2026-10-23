@@ -2,6 +2,7 @@
 
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
+import { cn } from "@/lib/cn";
 import { motColor, motIcon, motKind, motKindFromCode, motKindFromModeType, type MotKind } from "./mot";
 
 
@@ -56,9 +57,12 @@ export function LineBadge({
   durationMin,
   symbol,
   code,
+  compact = false,
 }: {
   line: string;
   product: string;
+  /** Gedrängte Höhe/Breite für enge Flächen (Karten-Popover). */
+  compact?: boolean;
   /** EFA-Liniensymbol ("REG", "RE", …) für die Gattung vor der Nummer. */
   symbol?: string;
   /** EFA-Liniencode: 17 = Ersatzbus. */
@@ -77,11 +81,14 @@ export function LineBadge({
     // damit in Liste und Details deutlich kleiner als Bus und Bahn.
     return (
       <span className="inline-flex items-center gap-1">
-        {icon ? <Icon name={motIcon("walk")} size={15} className="shrink-0" /> : null}
+        {icon ? <Icon name={motIcon("walk")} size={compact ? 12 : 15} className="shrink-0" /> : null}
         <span
           aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
           title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
-          className="inline-flex h-6 min-w-[34px] items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
+          className={cn(
+            "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
+            compact ? "h-[18px] min-w-[26px] text-[11px]" : "h-6 min-w-[34px] text-[12px]",
+          )}
           style={{ background: motColor("walk") }}
         >
           {typeof durationMin === "number" ? `${durationMin}′` : null}
@@ -93,12 +100,15 @@ export function LineBadge({
   const prefix = kind === "train" ? trainPrefix(symbol, product) : null;
   return (
     <span className="inline-flex items-center gap-1">
-      {icon ? <Icon name={motIcon(kind)} size={15} className="shrink-0" /> : null}
+      {icon ? <Icon name={motIcon(kind)} size={compact ? 12 : 15} className="shrink-0" /> : null}
       <span
         // `whitespace-nowrap`: Zugbezeichnungen („R 16734") dürfen nicht
         // umbrechen. Vorher standen Gattung und Nummer untereinander, sobald
         // die Spalte schmal war.
-        className="inline-flex h-6 min-w-[34px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 text-[12px] font-extrabold text-white tabular"
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
+          compact ? "h-[18px] min-w-[26px] text-[11px]" : "h-6 min-w-[34px] text-[12px]",
+        )}
         style={{ background: motColor(kind) }}
       >
         {prefix ? <span className="font-semibold opacity-90">{prefix}</span> : null}

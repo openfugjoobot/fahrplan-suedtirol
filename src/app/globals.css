@@ -136,7 +136,7 @@ select:focus-visible {
 .leaflet-popup.stop-popup .leaflet-popup-content {
   margin: 0;
   width: auto;
-  min-width: 176px;
+  min-width: 240px;
 }
 
 .leaflet-popup.stop-popup .leaflet-popup-tip {
@@ -171,10 +171,66 @@ select:focus-visible {
   max-width: 196px;
 }
 
+/*
+  Haltestellen-Popover mit Abfahrten: Kopf mit Innenabstand, darunter die
+  Zeilen der Abfahrten-Liste (`DepartureRow`). Der Body selbst hat hier keinen
+  Rand — die Zeilen bringen ihn mit (px-4), sonst stünde alles doppelt ein-
+  gerückt.
+*/
+.stop-popup__body--departures {
+  padding: 0;
+}
+
+.stop-popup__head {
+  padding: 5px 10px 4px;
+}
+
+/*
+  Kompakter Kopf im Popover: Name und Ort eine Stufe kleiner. Nur dort —
+  das Popover hat weniger Platz als Liste und Detail.
+*/
+.stop-popup__body--departures .stop-popup__title {
+  font-size: 13px;
+  line-height: 1.1;
+  max-width: 230px;
+}
+
+.stop-popup__body--departures .stop-popup__place {
+  margin-top: 0;
+  font-size: 11px;
+  line-height: 1.05;
+  max-width: 230px;
+}
+
+.stop-popup__deps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.stop-popup__deps > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.stop-popup__loading,
+.stop-popup__empty {
+  margin: 0;
+  padding: 7px 10px 9px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/*
+  Start/Ziel-Auswahl im Popover — sitzt unter den Abfahrten und übernimmt die
+  Haltestelle in die Suchmaske.
+*/
 .stop-popup__actions {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
+  margin: 0;
+  padding: 8px 10px 9px;
+  border-top: 1px solid var(--line);
 }
 
 .stop-popup__btn {

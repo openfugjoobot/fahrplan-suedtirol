@@ -47,6 +47,60 @@ describe("mapStops", () => {
     const qualities = stops.map((stop) => stop.quality ?? 0);
     expect(qualities.length).toBe(stops.length);
   });
+
+  it("übernimmt den deutschen Gemeindenamen der Haltestellen derselben omc", () => {
+    // EFA liefert Haltestellen deutsch ("Brixen"), Straßen italienisch
+    // ("Bressanone") — verknüpft über den Gemeindeschlüssel `omc`.
+    const payload = {
+      stopFinder: {
+        points: [
+          {
+            anyType: "stop",
+            name: "Brixen, Bahnhof",
+            stateless: "66001234",
+            ref: { id: "66001234", omc: "22021011", place: "Brixen", coords: "11.65,46.71" },
+          },
+          {
+            anyType: "street",
+            name: "Bressanone, Bahnhofplatz - Piazzale della Stazione",
+            stateless: "streetID:13::22021011",
+            street: "Bahnhofplatz - Piazzale della Stazione",
+            ref: { id: "13", omc: "22021011", place: "Bressanone", coords: "11.65,46.71" },
+          },
+        ],
+      },
+    };
+    const stops = mapStops(payload);
+    expect(stops.find((entry) => entry.kind === "stop")?.place).toBe("Brixen");
+    const street = stops.find((entry) => entry.kind === "street")!;
+    expect(street.place).toBe("Brixen");
+    expect(street.name).toBe("Bahnhofplatz - Piazzale della Stazione");
+  });
+
+  it("nimmt `mainLoc` als Gemeindename, nicht die Fraktion der Haltestelle", () => {
+    const payload = {
+      stopFinder: {
+        points: [
+          {
+            anyType: "stop",
+            name: "St. Michael (Eppan), Bahnhof",
+            stateless: "66001234",
+            mainLoc: "Eppan an der Weinstraße",
+            ref: { id: "66001234", omc: "22021004", place: "St. Michael (Eppan)", coords: "11.25,46.49" },
+          },
+          {
+            anyType: "street",
+            name: "Appiano sulla Strada del Vino, Bahnhofstraße",
+            stateless: "streetID:9::22021004",
+            street: "Bahnhofstraße",
+            ref: { id: "9", omc: "22021004", place: "Appiano sulla Strada del Vino", coords: "11.25,46.49" },
+          },
+        ],
+      },
+    };
+    const street = mapStops(payload).find((entry) => entry.kind === "street")!;
+    expect(street.place).toBe("Eppan an der Weinstraße");
+  });
 });
 
 describe("mapPlatforms", () => {

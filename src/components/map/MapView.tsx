@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import {
   LAYERS,
@@ -22,6 +23,7 @@ import { nextDepartures } from "./nextDepartures";
 import type { Departure } from "@/domain/departure";
 import { localNow } from "@/lib/zone";
 import { cn } from "@/lib/cn";
+import { DepartureRow } from "@/components/departures/NearbyDepartures";
 
 
 type LayerRef = LeafletLayer & { bringToBack?: () => void };
@@ -59,6 +61,92 @@ interface MapViewProps {
   /** Zoom für den Fokuspunkt (Standard 15). */
   focusZoom?: number;
   className?: string;
+}
+
+/**
+ * Inhalt des Haltestellen-Popovers: Kopf (Name, Ort) und darunter die nächsten
+ * Abfahrten in DERSELBEN Darstellung wie die Abfahrten-Liste (`DepartureRow`).
+ *
+ * Als React-Baum statt loser DOM-Knoten: zuvor luden zwei click-Handler plus
+ * `popupopen` denselben Pfad, und jede Antwort hängte ihre Zeilen erneut an —
+ * dadurch stand im Popover alles doppelt. Ein React-Baum rendert genau einmal
+ * und räumt beim Schließen selbst auf. Kein Teilen-Knopf mehr.
+ */
+function StopPopupCard({
+  stop,
+  onPick,
+}: {
+  stop: MapStop;
+  /** Haltestelle als Start/Ziel in die Suchmaske übernehmen. */
+  onPick: (kind: "start" | "target") => void;
+}) {
+  const hasDepartures = /^\d{3,}$/.test(stop.id);
+  const [departures, setDepartures] = useState<Departure[] | null>(null);
+
+  useEffect(() => {
+    if (!hasDepartures) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const now = localNow();
+        const query = new URLSearchParams({
+          stop: stop.id,
+          limit: "6",
+          date: now.date.replaceAll("-", ""),
+          time: now.time.replace(":", ""),
+        });
+        const response = await fetch(`/api/departures?${query}`);
+        if (!response.ok) throw new Error("departures failed");
+        const body = (await response.json()) as { departures?: Departure[] };
+        const next = nextDepartures(body.departures ?? [], localNow().time, 3);
+        if (!cancelled) setDepartures(next);
+      } catch {
+        if (!cancelled) setDepartures([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [stop.id, hasDepartures]);
+
+  return (
+    <div className="stop-popup__body stop-popup__body--departures">
+      <div className="stop-popup__head">
+        <p className="stop-popup__title">{stop.name}</p>
+        {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
+      </div>
+      {hasDepartures ? (
+        departures === null ? (
+          <p className="stop-popup__loading">Abfahrten …</p>
+        ) : departures.length === 0 ? (
+          <p className="stop-popup__empty">Keine Abfahrten in der nächsten Zeit.</p>
+        ) : (
+          <ul className="stop-popup__deps">
+            {departures.map((departure, index) => (
+              <DepartureRow
+                key={`${departure.line}-${departure.planned}-${index}`}
+                departure={departure}
+                index={index}
+                compact
+              />
+            ))}
+          </ul>
+        )
+      ) : null}
+      <div className="stop-popup__actions">
+        <button type="button" className="stop-popup__btn" onClick={() => onPick("start")}>
+          Start
+        </button>
+        <button
+          type="button"
+          className="stop-popup__btn stop-popup__btn--primary"
+          onClick={() => onPick("target")}
+        >
+          Ziel
+        </button>
+      </div>
+    </div>
+  );
 }
 
 
@@ -106,6 +194,7 @@ export function MapView({
   onSetStopRef.current = onSetStop;
   /** Haltestelle angetippt — dieselbe Wirkung wie ein Klick auf die Karte. */
   const onStopClickRef = useRef(onStopClick);
+  onStopClickRef.current = onStopClick;
 
   // Insets auch in den Leaflet-Handlern aktuell halten (sie werden einmalig
   // gebunden und sehen keine neuen Props).
@@ -149,174 +238,10 @@ export function MapView({
   };
 
   /**
-   * Lädt Abfahrten und patcht sie in ein offenes Popup (HTMLElement).
-   * Wird vom "popupopen"-Event des Markers aufgerufen.
-   */
-  const loadDeparturesIntoPopup = async (stop: MapStop, target: HTMLElement) => {
-    console.log("[map] 🔵 loadDeparturesIntoPopup START for", stop.id, stop.name);
-    try {
-      const now = localNow();
-      const query = new URLSearchParams({
-        stop: stop.id,
-        limit: "6",
-        date: now.date.replaceAll("-", ""),
-        time: now.time.replace(":", ""),
-      });
-      console.log("[map] 🟡 FETCH START for", stop.id, "query:", query.toString());
-      const response = await fetch(`/api/departures?${query}`);
-      console.log("[map] 🟢 FETCH RESPONSE status:", response.status, "for", stop.id);
-      if (!response.ok) {
-        console.log("[map] 🔴 FETCH FAILED for", stop.id, response.status);
-        return;
-      }
-      const body = (await response.json()) as { departures?: Departure[] };
-      console.log("[map] 🟢 FETCH BODY departures count:", body.departures?.length ?? 0);
-      const nowTime = localNow().time;
-      const next = nextDepartures(body.departures ?? [], nowTime, 3);
-      console.log("[map] 🟡 nextDepartures filtered:", next.length);
-      if (next.length === 0) {
-        console.log("[map] 🔴 No departures after filter for", stop.id);
-        const loading = target.querySelector(".stop-popup__deps-loading");
-        loading?.remove();
-        return;
-      }
-      const loading = target.querySelector(".stop-popup__deps-loading");
-      loading?.remove();
-
-      const list = document.createElement("div");
-      list.className = "stop-popup__deps";
-      for (const departure of next) {
-        const row = document.createElement("p");
-        row.className = "stop-popup__dep";
-
-        const time = document.createElement("span");
-        time.className = "stop-popup__dep-time";
-        time.textContent = departure.realtime ?? departure.planned ?? "–";
-
-        const line = document.createElement("span");
-        line.className = "stop-popup__dep-line";
-        line.textContent = departure.line || departure.product;
-
-        const destination = document.createElement("span");
-        destination.className = "stop-popup__dep-dest";
-        destination.textContent = departure.destination;
-
-        row.append(time, line, destination);
-        list.appendChild(row);
-      }
-      target.appendChild(list);
-      console.log("[map] 🟢 DOM patched with", next.length, "departures for", stop.id);
-
-      // Share-Button für diese Haltestelle
-      const shareRow = document.createElement("div");
-      shareRow.className = "stop-popup__share-row";
-      const shareBtn = document.createElement("button");
-      shareBtn.type = "button";
-      shareBtn.className = "stop-popup__share-btn";
-      shareBtn.textContent = "Teilen";
-      shareBtn.onclick = async () => {
-        const text = "Nächste Abfahrten ab " + stop.name;
-        const url = window.location.href;
-        try {
-          if (navigator.share) {
-            await navigator.share({ text, url });
-          } else {
-            await navigator.clipboard.writeText(text + "\n" + url);
-          }
-        } catch {}
-      };
-      shareRow.appendChild(shareBtn);
-      target.appendChild(shareRow);
-    } catch {
-      const loading = target.querySelector(".stop-popup__deps-loading");
-      loading?.remove();
-    }
-  };
-
-  /**
-   * Popover für Karten-Pins (Haltestellen): Header + Ladezeile, Abfahrten per
-   * popupopen-Event nachladen.
-   */
-  const stopPopupWithDeparturesNode = (
-    L: typeof import("leaflet"),
-    stop: MapStop,
-  ): HTMLElement => {
-    const wrap = document.createElement("div");
-    wrap.className = "stop-popup__body";
-    wrap.appendChild(stopHeaderNode(stop));
-
-    // Nur echte Haltestellen-IDs (660...) haben Abfahrten
-    if (!/^\d{3,}$/.test(stop.id)) return wrap;
-
-    const loading = document.createElement("p");
-    loading.className = "stop-popup__deps-loading";
-    loading.textContent = "Abfahrten …";
-    wrap.appendChild(loading);
-    wrap.dataset.stopId = stop.id;
-
-    return wrap;
-  };
-
-  /**
    * Route-Knoten (Umstiege, Start, Ziel): nur Header, keine Abfahrten.
    */
   const routePopupNode = (L: typeof import("leaflet"), stop: MapStop): HTMLElement =>
     stopHeaderNode(stop);
-
-  const stopPopupNode = (
-    L: typeof import("leaflet"),
-    stop: MapStop,
-    /** Umstiegshaltestelle einer Verbindung: nur Name/Ort, keine Aktionen. */
-    informative = false,
-  ): HTMLElement => {
-    const wrap = document.createElement("div");
-    wrap.className = "stop-popup__body";
-
-    const title = document.createElement("p");
-    title.className = "stop-popup__title";
-    title.textContent = stop.name;
-    wrap.appendChild(title);
-
-    // Ort klein darunter — wie in der Vorschlagsliste der Suche.
-    if (stop.place) {
-      const place = document.createElement("p");
-      place.className = "stop-popup__place";
-      place.textContent = stop.place;
-      wrap.appendChild(place);
-    }
-
-    if (informative) return wrap;
-
-    const row = document.createElement("div");
-    row.className = "stop-popup__actions";
-
-    const startBtn = document.createElement("button");
-    startBtn.type = "button";
-    startBtn.className = "stop-popup__btn";
-    startBtn.setAttribute("aria-label", `${stop.name} als Start`);
-    startBtn.textContent = "Start";
-    startBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      L.DomEvent.stopPropagation(event);
-      onSetStopRef.current?.("start", stop);
-      mapRef.current?.closePopup();
-    });
-
-    const targetBtn = document.createElement("button");
-    targetBtn.type = "button";
-    targetBtn.className = "stop-popup__btn stop-popup__btn--primary";
-    targetBtn.textContent = "Ziel";
-    targetBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      L.DomEvent.stopPropagation(event);
-      onSetStopRef.current?.("target", stop);
-      mapRef.current?.closePopup();
-    });
-
-    row.append(startBtn, targetBtn);
-    wrap.appendChild(row);
-    return wrap;
-  };
 
   /**
    * Baut alle Haltestellen-Marker einmal neu. Läuft beim Laden eines
@@ -368,57 +293,38 @@ export function MapView({
         sichtbar blieb.
         Hover öffnet das Popup, Tipp pinnt es fest.
       */
-      // Kein bindPopup für Abfahrten - wir machen alles im Click-Handler
-      // (bindPopup würde Popup sofort öffnen, bevor wir laden können)
-      marker.on("click", () => {
-        console.log("[map] 🔵 MARKER CLICK:", stop.id, stop.name);
-        
-        // 1. Popup synchron bauen (Header + Ladezeile)
-        const wrap = document.createElement("div");
-        wrap.className = "stop-popup__body";
-        wrap.appendChild(stopHeaderNode(stop));
-        
-        const loading = document.createElement("p");
-        loading.className = "stop-popup__deps-loading";
-        loading.textContent = "Abfahrten …";
-        wrap.appendChild(loading);
-        wrap.dataset.stopId = stop.id;
-        
-        // 2. Popup mit synchronem Content öffnen
-        marker.bindPopup(wrap, {
-          closeButton: false,
-          offset: [0, -10],
-          className: "stop-popup",
-          autoPan: false,
-          maxWidth: 240,
-        });
-        marker.openPopup();
-        
-        // 3. Nach Öffnen (100ms) Abfahrten laden und in das offene Popup patchen
-        window.setTimeout(() => {
-          const popup = marker.getPopup();
-          if (!popup) return;
-          const content = popup.getContent();
-          if (content instanceof HTMLElement) {
-            const loading = content.querySelector(".stop-popup__deps-loading");
-            if (loading) {
-              console.log("[map] 🟡 click handler -> loadDeparturesIntoPopup for", stop.id);
-              void loadDeparturesIntoPopup(stop, loading.parentElement!);
-            }
-          }
-        }, 100);
+      /*
+        Popup einmal binden: ein fester Content-Knoten, in den beim Öffnen
+        genau EIN React-Baum gemountet wird. Vorher standen hier zwei
+        click-Handler plus `popupopen`, die alle denselben Ladepfad auslösten —
+        die Abfahrten hingen sich dadurch mehrfach ins Popover.
+      */
+      const popupEl = document.createElement("div");
+      marker.bindPopup(popupEl, {
+        closeButton: false,
+        offset: [0, -10],
+        className: "stop-popup",
+        autoPan: false,
+        maxWidth: 280,
       });
 
-      // Popup nach dem Öffnen auch noch mal laden
+      let popupRoot: Root | null = null;
       marker.on("popupopen", () => {
-        console.log("[map] 🟢 POPUPOPEN event for", stop.id);
-        const popup = marker.getPopup();
-        if (!popup) return;
-        const content = popup.getContent();
-        if (content instanceof HTMLElement && content.dataset.stopId) {
-          console.log("[map] 🟢 POPUPOPEN -> loadDeparturesIntoPopup for", content.dataset.stopId);
-          void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
-        }
+        popupRoot = createRoot(popupEl);
+        popupRoot.render(
+          <StopPopupCard
+            stop={stop}
+            onPick={(kind) => {
+              popoverPinnedRef.current = false;
+              onSetStopRef.current?.(kind, stop);
+              mapRef.current?.closePopup();
+            }}
+          />,
+        );
+      });
+      marker.on("popupclose", () => {
+        popupRoot?.unmount();
+        popupRoot = null;
       });
       /*
         Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur

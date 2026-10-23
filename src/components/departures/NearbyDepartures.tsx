@@ -6,6 +6,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { timeDisplay } from "@/lib/timeLabel";
 import { shortLine } from "./departureView";
 import { ListLoading } from "@/components/ui/ListLoading";
+import { cn } from "@/lib/cn";
 
 /**
  * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
@@ -112,7 +113,16 @@ function LateDelta({ minutes }: { minutes: number }) {
  * Abfahrten in unter einer Minute bekommen den pulsierenden „jetzt“-Punkt —
  * das ist die Information, für die man den Monitor überhaupt öffnet.
  */
-function DepartureRow({ departure, index }: { departure: Departure; index: number }) {
+export function DepartureRow({
+  departure,
+  index,
+  compact = false,
+}: {
+  departure: Departure;
+  index: number;
+  /** Gedrängte Darstellung für enge Flächen (Karten-Popover). */
+  compact?: boolean;
+}) {
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   const platform = realPlatform(departure.platform);
   const countdown = countdownLabel(departure);
@@ -131,8 +141,15 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
         Zügen („R 16734") wurde es dadurch umgebrochen und sah kaputt aus.
         In einer Zeile wächst die Badge-Spalte mit ihrem Inhalt, das Ziel
         beginnt trotzdem überall an derselben Kante.
+        `compact`: schmalere Zeitspalte und weniger Innenabstand — für das
+        Karten-Popover, wo weniger Platz ist als in der Liste.
       */
-      className="grid grid-cols-[64px_1fr_auto] items-center gap-x-3 px-4 py-2"
+      className={cn(
+        "grid items-center leading-tight",
+        compact
+          ? "grid-cols-[50px_1fr_auto] gap-x-2 px-2.5 py-0"
+          : "grid-cols-[64px_1fr_auto] gap-x-3 px-4 py-2",
+      )}
     >
       <div className="text-right">
         {/*
@@ -140,16 +157,30 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
           von 15 Minuten („5 min", „jetzt"). Ohne Prognose bleibt die Uhrzeit,
           auch wenn die Abfahrt gleich ist.
         */}
-        <p className="text-[16px] font-bold leading-none tabular text-[var(--ink)]">{countdown ?? time.main}</p>
-        {/* Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel). */}
-        {time.sub === "delay" ? (
-          <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
-            {departure.planned}
-            <LateDelta minutes={time.delayMin} />
-          </p>
-        ) : time.sub === "punctual" ? (
-          <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
-        ) : null}
+        <p
+          className={cn(
+            // `whitespace-nowrap`: „12 min“ darf nicht in der Zeitspalte umbrechen.
+            "whitespace-nowrap font-bold leading-none tabular text-[var(--ink)]",
+            compact ? "text-[13px]" : "text-[16px]",
+          )}
+        >
+          {countdown ?? time.main}
+        </p>
+        {/*
+          Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel).
+          Kompakt (Karten-Popover): keine zweite Zeile — die Planzeit und das
+          „pünktlich“ würden die Zeilenhöhe verdoppeln und werden dort nicht
+          gebraucht.
+        */}
+        {!compact &&
+          (time.sub === "delay" ? (
+            <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
+              {departure.planned}
+              <LateDelta minutes={time.delayMin} />
+            </p>
+          ) : time.sub === "punctual" ? (
+            <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
+          ) : null)}
       </div>
       {/*
         Verkehrsmittel, Badge und Ziel in EINER Zeile: das Badge bekommt genau
@@ -158,8 +189,16 @@ function DepartureRow({ departure, index }: { departure: Departure; index: numbe
         intakt, und alle Ziele beginnen an derselben Kante.
       */}
       <div className="flex min-w-0 items-center gap-2">
-        <LineBadge line={shortLine(departure.line)} product={departure.product} mot={departure.mot} icon />
-        <span className="min-w-0 truncate text-[14px] text-[var(--ink)]">{departure.destination}</span>
+        <LineBadge
+          line={shortLine(departure.line)}
+          product={departure.product}
+          mot={departure.mot}
+          icon
+          compact={compact}
+        />
+        <span className={cn("min-w-0 truncate text-[var(--ink)]", compact ? "text-[12px] leading-tight" : "text-[14px]")}>
+          {departure.destination}
+        </span>
       </div>
       {platform ? (
         /*

@@ -1,5 +1,6 @@
 import type { Stop, StopKind } from "@/domain/stop";
 import { arr, asWire, num, str } from "../wire";
+import { placePrefix } from "@/lib/efaPlace";
 
 const KIND_BY_ANY_TYPE: Record<string, StopKind> = {
   stop: "stop",
@@ -35,8 +36,43 @@ export function mapStops(payload: unknown): Stop[] {
   const points = asWire(finder.points);
   const list = Array.isArray(finder.points) ? finder.points : arr(points.point);
 
-  return list
-    .map(asWire)
+  const entries = list.map(asWire);
+
+  /*
+    Ortsnamen deutsch: EFA liefert auf Haltestellen (`anyType: "stop"`) das
+    Feld `mainLoc` mit dem deutschen Gemeindenamen ("Eppan an der
+    Weinstraße", "Kastelbell-Tschars"), während Straßen und POIs nur den
+    italienischen Ort im `ref.place` tragen ("Bressanone"). Beide hängen über
+    `omc` (Gemeindeschlüssel) zusammen — der deutsche Name wird daher aus den
+    Haltestellen DIESER Antwort übernommen, ohne eigene Zuordnungstabelle.
+  */
+  const germanByOmc = new Map<string, Map<string, number>>();
+  for (const point of entries) {
+    if (str(point.anyType).trim() !== "stop") continue;
+    const ref = asWire(point.ref);
+    const omc = str(ref.omc).trim();
+    const place = str(point.mainLoc).trim() || str(ref.place).trim();
+    if (!omc || !place) continue;
+    const counts = germanByOmc.get(omc) ?? new Map<string, number>();
+    counts.set(place, (counts.get(place) ?? 0) + 1);
+    germanByOmc.set(omc, counts);
+  }
+  /** Häufigster Haltestellen-Ort einer Gemeinde — der deutsche Name. */
+  const germanPlaceFor = (omc: string): string | undefined => {
+    const counts = germanByOmc.get(omc);
+    if (!counts) return undefined;
+    let best: string | undefined;
+    let bestCount = 0;
+    for (const [place, count] of counts) {
+      if (count > bestCount) {
+        best = place;
+        bestCount = count;
+      }
+    }
+    return best;
+  };
+
+  return entries
     .map((point) => {
       const ref = asWire(point.ref);
       const anyType = str(point.anyType).trim();
@@ -49,13 +85,31 @@ export function mapStops(payload: unknown): Stop[] {
       const modes = str(point.modes);
       // Straßen und Haltestellen tragen den Ort ("Neumarkt, …") schon im Namen;
       // Adressen bauen ihr Label als "Ort, Straße Hausnummer".
-      const placeName = str(ref.place).trim() || str(point.mainLoc).trim();
+      /*
+        Der Ort steht in EFA mal im Namenspräfix ("Bozen, Bahnhof Bozen"), mal
+        separat in `ref.place`/`mainLoc`. Beide werden unverändert übernommen —
+        EFA liefert hier für einzelne Einträge (v. a. Straßen/POIs) die
+        italienische Fassung; ohne belastbare Quelle wird nichts übersetzt.
+      */
+      const namePrefix = placePrefix(name);
+      const ownPlace = namePrefix || str(ref.place).trim() || str(point.mainLoc).trim();
+      /*
+        Nicht-Haltestellen (Straßen, POIs, Adressen) übernehmen den deutschen
+        Gemeindenamen (`mainLoc`) der Haltestellen derselben `omc`; Haltestellen
+        tragen ihren Ort bereits selbst.
+      */
+      const placeName =
+        (kind === "stop" ? undefined : germanPlaceFor(str(ref.omc).trim())) || ownPlace;
       const addressLabel = kind === "address" && street && building ? `${street} ${building}` : "";
-      const label = addressLabel
-        ? placeName && !addressLabel.startsWith(`${placeName},`)
+      // Fürs Anzeigen den ORIGINALEN Präfix entfernen — sonst bliebe das
+      // italienische „Bolzano, “ vor dem Namen stehen.
+      const withoutPlace = addressLabel
+        ? addressLabel
+        : stripPlacePrefix(name, namePrefix ?? placeName);
+      const label =
+        addressLabel && placeName && !addressLabel.startsWith(`${placeName},`)
           ? `${placeName}, ${addressLabel}`
-          : addressLabel
-        : stripPlacePrefix(name, placeName);
+          : withoutPlace;
       // Hausnummern teilen sich die Straßen-ID (ref.id) — eindeutig ist nur der
       // `stateless`-String. Für alles, was keine Haltestelle ist, ist er die ID.
       const stateless = str(point.stateless).trim();
@@ -64,12 +118,12 @@ export function mapStops(payload: unknown): Stop[] {
         id,
         /*
           `name` ist der Anzeigename (ohne Ortspräfix, der Ort steht in
-          `place`). `fullName` behält den vollständigen EFA-Namen für alles,
-          was gespeichert oder geteilt wird: ein Favorit „Busbahnhof“ allein
-          wäre nicht zuzuordnen — es gibt vier davon.
+          `place`). `fullName` behält den vollständigen (deutschen) Namen für
+          alles, was gespeichert oder geteilt wird: ein Favorit „Busbahnhof“
+          allein wäre nicht zuzuordnen — es gibt vier davon.
         */
         name: label,
-        fullName: name,
+        fullName: placeName && !label.startsWith(`${placeName}, `) ? `${placeName}, ${label}` : label,
         place: placeName || undefined,
         coords: coords || undefined,
         modes: modes || undefined,

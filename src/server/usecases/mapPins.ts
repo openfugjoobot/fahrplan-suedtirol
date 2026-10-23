@@ -5,8 +5,8 @@ import type { Platform } from "@/domain/stop";
 import { cache, TTL } from "../cache";
 
 export async function getMapPins(lat: number, lon: number, radius = 2000): Promise<MapPin[]> {
-  // v2: feinerer Key — der alte 3-Dezimal-Key lieferte bei kleinen Pans fremde Ausschnitte.
-  const key = `pins:v2:${lat.toFixed(5)}:${lon.toFixed(5)}:${radius}`;
+  // v3: Ortsnamen deutsch normalisiert (vorher teils italienisch bei v2).
+  const key = `pins:v3:${lat.toFixed(5)}:${lon.toFixed(5)}:${radius}`;
   return cache.wrap(key, TTL.pins, () => fetchMapPins(lat, lon, radius));
 }
 
