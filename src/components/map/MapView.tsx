@@ -839,50 +839,24 @@ export function MapView({
     // keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
     window.setTimeout(() => {
       map.invalidateSize();
-      // Bei jedem Wechsel neu einpassen: Zoom und Zentrum werden pro Option
-      // frisch gerechnet, damit die ganze Route im sichtbaren Bereich liegt.
-      // Route exakt in den SICHTBAREN Kartenbereich einpassen (über dem Sheet).
-      // fitBounds allein rechnet gegen die volle Kartenhöhe; deshalb hier auf
-      // Zoomebene rechnen: sichtbare Breite/Höhe in Pixel, Route in Pixel
-      // projizieren und den Zoom so wählen, dass alles hineinpasst.
+      /*
+        Die Route muss in den SICHTBAREN Bereich passen — links die Suchspalte
+        (Desktop), oben die Suchmaske, unten das Sheet. Leaflet kann genau das
+        über einen asymmetrischen Rand (`paddingTopLeft`/`paddingBottomRight`).
+        Vorher rechnete hier eigener Code Zoom und Verschiebung von Hand; das
+        passte nicht zuverlässig (Route lag unter dem Sheet).
+        Der untere Rand wird gedeckelt: steht das Sheet ganz offen, soll die
+        Route nicht in einen Streifen von 100 px gequetscht werden.
+      */
       const size = map.getSize();
-      const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
       const padX = 24;
-      // Oben: eingeklappte Suchmaske plus Luft. Unten: das Sheet.
       const padTop = (topInset > 0 ? topInset : 0) + 12;
-      const padBottom = 24;
-      const visibleW = Math.max(80, size.x - padX * 2);
-      const visibleH = Math.max(80, size.y - inset - padTop - padBottom);
-
-      const fitVisible = () => {
-        // Route im aktuellen Zoom in Pixel projizieren und den Faktor bestimmen,
-        // der nötig ist, damit sie in den sichtbaren Bereich passt.
-        const nw = map.latLngToContainerPoint(bounds.getNorthWest());
-        const se = map.latLngToContainerPoint(bounds.getSouthEast());
-        const w = Math.max(1, Math.abs(se.x - nw.x));
-        const h = Math.max(1, Math.abs(se.y - nw.y));
-        const scale = Math.min(visibleW / w, visibleH / h);
-        if (Number.isFinite(scale) && scale > 0) {
-          const target = map.getZoom() + Math.log2(scale);
-          map.setZoom(clampZoom(map, target), { animate: false });
-        }
-        // Zentrum der Route auf die Mitte des sichtbaren Bereichs legen.
-        const center = map.latLngToContainerPoint(bounds.getCenter());
-        /*
-          Desktop: links steht die Suchspalte. Der sichtbare Kartenbereich
-          beginnt erst rechts davon — Ziel ist die Mitte DIESES Bereichs,
-          nicht die Mitte der ganzen Karte.
-        */
-        const left = Math.max(0, leftInset) + padX;
-        const targetX = left + Math.max(80, size.x - left - padX) / 2;
-        const targetY = padTop + visibleH / 2;
-        map.panBy([Math.round(center.x - targetX), Math.round(center.y - targetY)], { animate: false });
-      };
-
-      map.fitBounds(bounds, { padding: [padX, padX], animate: false });
-      // Zweimal nachrechnen: nach dem ersten Zoom stimmen Pixelmaße neu.
-      fitVisible();
-      fitVisible();
+      const inset = Math.min(Math.max(0, bottomInset ?? 0), size.y * 0.55);
+      map.fitBounds(bounds, {
+        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop],
+        paddingBottomRight: [padX, inset + 24],
+        animate: false,
+      });
       refresh();
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
