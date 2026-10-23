@@ -153,6 +153,7 @@ export function MapView({
    * Wird vom "popupopen"-Event des Markers aufgerufen.
    */
   const loadDeparturesIntoPopup = async (stop: MapStop, target: HTMLElement) => {
+    console.debug("[popup] loadDeparturesIntoPopup called for", stop.id, stop.name);
     try {
       const now = localNow();
       const query = new URLSearchParams({
@@ -358,20 +359,15 @@ export function MapView({
         sichtbar blieb.
         Hover öffnet das Popup, Tipp pinnt es fest.
       */
+      console.debug("[map] binding async popup for", stop.id, stop.name);
+      // Async content function: Leaflet ruft sie beim Öffnen auf.
+      // Gibt sofort Header + Ladezeile zurück, lädt Abfahrten parallel.
       marker.bindPopup(() => stopPopupWithDeparturesNode(L, stop), {
         closeButton: false,
         offset: [0, -10],
         className: "stop-popup",
         autoPan: false,
         maxWidth: 240,
-      });
-      marker.on("popupopen", () => {
-        const popup = marker.getPopup();
-        if (!popup) return;
-        const content = popup.getContent();
-        if (content instanceof HTMLElement && content.dataset.stopId) {
-          void loadDeparturesIntoPopup({ ...stop, id: content.dataset.stopId }, content);
-        }
       });
       /*
         Kein Popup bei Hover mehr — auch am Desktop. Das Popover erscheint nur
