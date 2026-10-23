@@ -9,7 +9,6 @@ import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
-import { DEFAULT_FILTERS } from "@/components/search/FilterSheet";
 import type { SheetSnap } from "@/components/ui/DragSheet";
 import { localNow } from "@/lib/zone";
 
@@ -459,8 +458,5 @@ export function useSearchView() {
     settleDetail,
     onTriggered,
     setStop,
-    /** Aktuelle Filter-Optionen (für Share-Links). */
-    searchOptions: form?.options ?? DEFAULT_FILTERS,
-    searchModes: form ? (form.options?.modes ?? ["train", "bus", "cable"]) : ["train", "bus", "cable"],
   };
 }
