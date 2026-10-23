@@ -134,12 +134,18 @@ function StopPopupCard({
         )
       ) : null}
       <div className="stop-popup__actions">
-        <button type="button" className="stop-popup__btn" onClick={() => onPick("start")}>
+        <button
+          type="button"
+          className="stop-popup__btn"
+          aria-label={`${stop.name} als Start`}
+          onClick={() => onPick("start")}
+        >
           Start
         </button>
         <button
           type="button"
           className="stop-popup__btn stop-popup__btn--primary"
+          aria-label={`${stop.name} als Ziel`}
           onClick={() => onPick("target")}
         >
           Ziel
