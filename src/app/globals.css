@@ -128,9 +128,17 @@ select:focus-visible {
   Leaflet-Pane (`user`), damit er nicht mitgedämpft wird, wenn eine Route die
   Haltestellen zurücktreten lässt.
 */
-.user-dot {
+/*
+  Spezifität nötig: Leaflet liefert `.leaflet-marker-icon { display: block }`
+  mit gleicher Spezifität und wird nach dieser Datei geladen — ohne
+  `.leaflet-marker-icon.user-dot` stapelten sich Ring und Punkt untereinander
+  und sassen beide neben der echten Position.
+*/
+.leaflet-marker-icon.user-dot {
   display: grid;
   place-items: center;
+  background: transparent;
+  border: 0;
 }
 
 .user-dot__core,

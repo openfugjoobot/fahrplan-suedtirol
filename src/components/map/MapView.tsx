@@ -912,8 +912,10 @@ export function MapView({
         icon: L.divIcon({
           className: "user-dot",
           html: '<span class="user-dot__pulse" aria-hidden="true"></span><span class="user-dot__core" aria-hidden="true"></span>',
-          iconSize: [16, 16],
-          iconAnchor: [8, 8],
+          // Muss zur Optik passen (18 px in globals.css): sonst sitzt der
+          // Punkt neben dem Ring und beide neben der echten Position.
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
         }),
         title: "Eigener Standort",
         alt: "Eigener Standort",

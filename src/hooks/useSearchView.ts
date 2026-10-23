@@ -10,6 +10,7 @@ import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
 import { sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
+import { distanceMeters } from "@/lib/coords";
 import { localNow } from "@/lib/zone";
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
@@ -23,6 +24,12 @@ function blurActive(): void {
  * Zustand und Abläufe der Suchansicht: Formular, Treffer, Paging, Abfahrten
  * im Umkreis, Sheet-Stufen. Die Darstellung liegt in `TimetableApp`.
  */
+/**
+ * Ab dieser Bewegung (Meter) gilt eine neue GPS-Position als „echt": darunter
+ * ist es Zittern, das keine neue EFA-Abfrage auslösen soll.
+ */
+const MOVE_THRESHOLD_M = 50;
+
 export function useSearchView() {
   const [form, setForm] = useState<SearchFormValue | null>(null);
   /**
@@ -64,6 +71,8 @@ export function useSearchView() {
    * Ortungs-Knopf gesetzt — die Karte soll nicht jedem GPS-Update folgen.
    */
   const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
+  /** Zuletzt verwendete Position — Grundlage für den Bewegungsfilter. */
+  const lastFixRef = useRef<string | null>(null);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -451,6 +460,15 @@ export function useSearchView() {
           (position) => {
             if (cancelled) return;
             const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+            /*
+              Bewegungsfilter: ein GPS-Fix zittert um wenige Meter. Jede
+              Änderung würde den Abfrage-Schlüssel wechseln und damit eine
+              neue EFA-Abfrage auslösen — die Umkreis-Liste lüde bei jedem
+              Update neu. Übernommen wird erst ab MOVE_THRESHOLD_M.
+            */
+            const vorher = lastFixRef.current;
+            if (vorher && distanceMeters(vorher, coords) < MOVE_THRESHOLD_M) return;
+            lastFixRef.current = coords;
             setMyLocation(coords);
             // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
             // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
