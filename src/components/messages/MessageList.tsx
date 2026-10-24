@@ -9,19 +9,32 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
 
-/** Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel. */
+/**
+ * Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel.
+ *
+ * Die Muster greifen absichtlich breit (auch Wortstämme: „aufz" trifft Aufzug
+ * UND Aufzüge, „verspät" trifft Verspätung/Verspätungen). Vorher fiel ein
+ * Viertel der Meldungen durch und stand als nackte Kugel da — meist
+ * Fahrplanänderungen, Haltestellen-Verlegungen und Verspätungen, also genau die
+ * Themen, die jetzt eigene Muster haben. Bleibt nichts übrig, zeigt „info" an,
+ * dass es eine allgemeine Meldung ist.
+ */
 const TOPIC_ICONS: Array<{ id: IconName; pattern: RegExp }> = [
-  { id: "construction", pattern: /baustelle|sperrung|umleitung|bauarbeiten|lavori|deviazione|cantiere/i },
-  { id: "traffic-cone", pattern: /haltestelle.*nicht|fermata.*non|ersatzhaltestelle/i },
-  { id: "arrow-down-up", pattern: /aufzug|lift|ascensore|barriere/i },
+  { id: "construction", pattern: /arbeiten|bauarbeiten|baustelle|sperr|umleitung|lavori|deviazione|cantiere/i },
+  { id: "map-pin", pattern: /haltestell|haltenstell|fermata|verlegt|verschoben/i },
+  { id: "arrow-down-up", pattern: /aufz|ascensore|lift|barriere|rampe/i },
+  { id: "timer", pattern: /verspät|verspaet|ritard|verzöger/i },
+  { id: "clock", pattern: /fahrplan|orario|streckenänderung/i },
   { id: "cloud-rain", pattern: /wetter|schnee|regen|maltempo|neve/i },
-  { id: "snowflake", pattern: /winter|seilbahn.*revision|funivia.*revision/i },
+  { id: "snowflake", pattern: /winter|revision/i },
+  { id: "info", pattern: /entwertung|ticket|tarif|südtirolmobil pass/i },
   { id: "megaphone", pattern: /veranstaltung|manifestazione|evento|fest/i },
 ];
 
-function topicIcon(message: { subject: string; title: string }): IconName | null {
+/** Exportiert, damit die Zuordnung gegen echte Meldungstitel geprüft werden kann. */
+export function topicIcon(message: { subject: string; title: string }): IconName {
   const haystack = `${message.subject} ${message.title}`;
-  return TOPIC_ICONS.find((entry) => entry.pattern.test(haystack))?.id ?? null;
+  return TOPIC_ICONS.find((entry) => entry.pattern.test(haystack))?.id ?? "info";
 }
 
 const PRIORITY_LABEL: Record<Priority, string> = {
@@ -31,6 +44,11 @@ const PRIORITY_LABEL: Record<Priority, string> = {
   low: "niedrig",
   veryLow: "sehr niedrig",
 };
+
+/** Farbe des linken Randes: wichtige Meldungen fallen am Rand auf, nicht im Text. */
+export function priorityEdge(priority: Priority): string {
+  return priority === "high" || priority === "veryHigh" ? "var(--delay)" : "transparent";
+}
 
 /** Rang für die Sortierung: hohe Priorität zuerst. */
 const PRIORITY_RANK: Record<Priority, number> = {
@@ -237,46 +255,46 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               const validity = validityLabel(message);
 
               return (
-                <article key={message.id} className="border-b border-[var(--line)] last:border-b-0">
+                <article
+                  key={message.id}
+                  /*
+                    Wichtige Meldungen zeigen ihre Priorität als Rand links, nicht
+                    als Wort im Text. Für Screenreader bleibt sie als Text da.
+                  */
+                  style={{ borderLeftColor: priorityEdge(message.priority) }}
+                  className="border-b border-l-[3px] border-b-[var(--line)] border-l-transparent last:border-b-0"
+                >
                   <button
                     type="button"
                     aria-expanded={open}
                     onClick={() => setOpenId(open ? null : message.id)}
                     className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
                   >
-                    {topicIcon(message) ? (
-                      <Icon name={topicIcon(message)!} size={16} className="mt-0.5 shrink-0" />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 size-2 shrink-0 rounded-full"
-                        style={{ background: important ? "var(--cancel)" : "var(--ink-muted)" }}
-                      />
-                    )}
+                    <Icon name={topicIcon(message)} size={16} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
-                        {important && (
-                          <span className="rounded-[var(--radius-badge)] bg-[var(--delay-soft)] px-1.5 py-0.5 font-bold text-[var(--delay)]">
-                            {PRIORITY_LABEL[message.priority]}
-                          </span>
-                        )}
-                        {/* Gültigkeit sofort sichtbar, nicht erst beim Aufklappen. */}
-                        {validity && (
-                          <span className="inline-flex items-center gap-1 text-[11px]">
-                            <Icon name="calendar" size={11} />
-                            {validity}
-                          </span>
-                        )}
-                        {message.lines.slice(0, 4).map((line) => (
-                          <span
-                            key={line}
-                            className="rounded-[var(--radius-badge)] bg-[var(--canvas)] px-1.5 py-0.5 font-semibold text-[var(--ink)]"
-                          >
-                            {line}
-                          </span>
-                        ))}
-                      </span>
+                      {important && <span className="sr-only">Priorität {PRIORITY_LABEL[message.priority]}</span>}
+                      {/* Linien und Gültigkeit in zwei Zeilen: zusammen umgebrochen
+                          war nicht mehr erkennbar, was zur Meldung gehört. */}
+                      {message.lines.length > 0 && (
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
+                          {message.lines.slice(0, 4).map((line) => (
+                            <span
+                              key={line}
+                              className="rounded-[var(--radius-badge)] bg-[var(--canvas)] px-1.5 py-0.5 font-semibold text-[var(--ink)]"
+                            >
+                              {line}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      {/* Gültigkeit sofort sichtbar, nicht erst beim Aufklappen. */}
+                      {validity && (
+                        <span className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+                          <Icon name="calendar" size={11} />
+                          {validity}
+                        </span>
+                      )}
                     </span>
                     <span aria-hidden="true" className="mt-0.5 text-[var(--ink-muted)]">
                       <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />

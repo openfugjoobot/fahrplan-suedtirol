@@ -66,12 +66,41 @@ interface MapViewProps {
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
   /**
+   * Der Fokuspunkt wurde gesetzt. Der Aufrufer darf ihn danach vergessen —
+   * sonst springt die Karte erneut dorthin, sobald sich andere Props aendern.
+   */
+  onFocusDone?: () => void;
+  /**
    * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popover —
    * im Abfahrtsmodus („Abfahrten dieser Haltestelle suchen"). Ein angetippter
    * Marker hat Vorrang.
    */
   platformStop?: MapStop | null;
   className?: string;
+}
+
+/**
+ * Sichtbarer Kartenstreifen in Container-Koordinaten: Unterkante der Suchmaske
+ * bis Oberkante des Sheets. Gemessen statt aus den Props gerechnet, denn
+ * `--chrome-top` (Suchmaske) und der Sheet-Inset sind vom Fenster aus gemessen,
+ * der Kartencontainer beginnt aber erst unter der Topbar. Die Differenz schob
+ * jeden Fokus um die halbe Topbar nach unten, und ein Inset, der waehrend der
+ * Sheet-Animation gemessen wurde, um weitere ~25 px.
+ */
+function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
+  const box = map.getContainer().getBoundingClientRect();
+  const mask = document.querySelector('form[aria-label="Verbindungssuche"]');
+  const maskBottom = mask ? mask.getBoundingClientRect().bottom : box.top;
+  const sheet = document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
+  const sheetTop = sheet ? sheet.getBoundingClientRect().top : box.bottom;
+  const top = Math.max(0, Math.round(maskBottom - box.top) + 12);
+  const bottom = Math.max(top + 40, Math.round(Math.min(sheetTop, box.bottom) - box.top));
+  return { top, bottom };
+}
+
+/** Punkt in einer Spanne halten. */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
 /**
@@ -221,6 +250,7 @@ export function MapView({
   topInset = 0,
   leftInset = 0,
   platformStop = null,
+  onFocusDone,
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
@@ -248,6 +278,13 @@ export function MapView({
   const pinnedStopIdRef = useRef<string | null>(null);
   /** Zählt eigene Kartenbewegungen (Zentrieren), die die Sperre nicht lösen. */
   const programmaticMoveRef = useRef(0);
+  /**
+   * Bis zu diesem Zeitpunkt loest keine Bewegung die Popover-Sperre: direkt
+   * nach dem Antippen bewegt die Karte sich selbst (Zentrieren, Nachziehen des
+   * Popovers, Sheet klappt weg). Nicht jede dieser Bewegungen laeuft ueber den
+   * programmatischen Zaehler — ueber dieses Fenster ist das egal.
+   */
+  const pinGraceUntilRef = useRef(0);
   /** Marker wurde gerade angetippt — Karten-Handler soll dann nicht reagieren. */
   const markerClickRef = useRef(false);
   /** Aktueller Stop-Auswahl-Callback (Popup-Handler bleiben sonst veraltet). */
@@ -256,6 +293,8 @@ export function MapView({
   /** Haltestelle angetippt — dieselbe Wirkung wie ein Klick auf die Karte. */
   const onStopClickRef = useRef(onStopClick);
   onStopClickRef.current = onStopClick;
+  const onFocusDoneRef = useRef(onFocusDone);
+  onFocusDoneRef.current = onFocusDone;
 
   // Insets auch in den Leaflet-Handlern aktuell halten (sie werden einmalig
   // gebunden und sehen keine neuen Props).
@@ -449,6 +488,7 @@ export function MapView({
           markerClickRef.current = false;
         }, 0);
         popoverPinnedRef.current = true;
+        pinGraceUntilRef.current = Date.now() + 1500;
         pinnedStopIdRef.current = stop.id;
         setHover(stop, marker);
         onStopClickRef.current?.();
@@ -462,6 +502,24 @@ export function MapView({
           window.requestAnimationFrame(() => {
             if (!popoverPinnedRef.current) return;
             if (!marker.isPopupOpen()) marker.openPopup();
+            /*
+              Jetzt ist die Popover-Höhe bekannt: es wächst vom Marker nach OBEN.
+              Ohne diesen zweiten Blick landete sein Kopf unter der Suchmaske
+              („Popover wird verdeckt"). Beides gemessen, nicht geschätzt —
+              deshalb stimmt es auch bei 2 oder 3 Abfahrten.
+            */
+            const popupEl = marker.getPopup()?.getElement();
+            const liveMap = mapRef.current;
+            if (!popupEl || !liveMap || bottomInsetRef.current == null) return;
+            const live = visibleStrip(liveMap);
+            const markerY = liveMap.latLngToContainerPoint(marker.getLatLng()).y;
+            const minY = live.top + popupEl.offsetHeight + 10;
+            const wanted = clamp(markerY, minY, live.bottom - 24);
+            const dy = Math.round(markerY - wanted);
+            if (Math.abs(dy) > 2) {
+              programmaticMoveRef.current += 1;
+              liveMap.panBy([0, dy], { animate: true, duration: 0.3 });
+            }
           });
         };
 
@@ -485,10 +543,13 @@ export function MapView({
           programmaticMoveRef.current = Math.max(0, programmaticMoveRef.current - 1);
         }
 
-        // Haltestelle in den sichtbaren Bereich über dem Sheet holen.
-        const inset = Math.max(0, bottomInsetRef.current ?? 0);
-        const padTop = Math.max(0, topInsetRef.current ?? 0) + 12;
-        const targetY = padTop + Math.max(120, size.y - inset - padTop) / 2;
+        /*
+          Haltestelle in den sichtbaren Bereich holen — und den Popover-Kopf
+          darin unterbringen. `visibleStrip` misst Suchmaske und Sheet direkt
+          am DOM (Topbar- und Animationsversatz fallen damit weg).
+        */
+        const strip = bottomInsetRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.y };
+        const targetY = clamp(strip.top + (strip.bottom - strip.top) / 2, strip.top + 40, strip.bottom - 24);
         const point = map.latLngToContainerPoint(marker.getLatLng());
         const dx = Math.round(point.x - size.x / 2);
         const dy = Math.round(point.y - targetY);
@@ -550,7 +611,9 @@ export function MapView({
       const entry = markerIndex.current.get(pinnedStopIdRef.current);
       if (entry) {
         window.requestAnimationFrame(() => {
-          if (popoverPinnedRef.current && !entry.marker.isPopupOpen()) entry.marker.openPopup();
+          if (popoverPinnedRef.current && !entry.marker.isPopupOpen()) {
+            entry.marker.openPopup();
+          }
         });
       }
     }
@@ -736,15 +799,21 @@ export function MapView({
       */
       map.on("movestart", () => {
         if (programmaticMoveRef.current > 0) return;
+        if (Date.now() < pinGraceUntilRef.current) return;
         popoverPinnedRef.current = false;
       });
       map.on("zoomstart", () => {
         if (programmaticMoveRef.current > 0) return;
+        if (Date.now() < pinGraceUntilRef.current) return;
         popoverPinnedRef.current = false;
       });
-      map.on("click", () => {
-        popoverPinnedRef.current = false;
-      });
+      /*
+        Ein Klick auf die Karte schliesst das Popover ueber Leaflet selbst
+        (`closeOnClick`). Die Sperre hier ebenfalls zu loesen war falsch: jeder
+        Marker-Tipp erzeugt ZUSAETZLICH ein Karten-Klick-Ereignis, damit war das
+        Popover direkt nach dem Oeffnen nicht mehr gepinnt und verschwand beim
+        naechsten Zeichnen der Haltestellen.
+      */
       /*
         Ein Ladevorgang pro Bewegung, nicht zwei: `zoomend` feuert bei einer
         Zoom-Geste ZUSÄTZLICH zum `moveend`. Beide riefen `refresh()` auf,
@@ -987,25 +1056,48 @@ export function MapView({
     const map = mapRef.current;
     const coords = parseCoords(focusPoint);
     if (!map || !coords || connection) return;
-    window.setTimeout(() => {
+    /*
+      Zweimal rechnen: direkt nach dem Fokus sieht das DOM noch die alte
+      Geometrie (Suchmaske klappt ein, Sheet animiert 200 ms), der Punkt landete
+      dadurch 24 px zu tief. Der zweite Lauf nach dem Setzen korrigiert das.
+      Erst danach wird der Fokuspunkt verbraucht.
+    */
+    const apply = () => {
       map.invalidateSize();
       const zoom = clampZoom(map, focusZoom);
       map.setView([coords.lat, coords.lon], zoom, { animate: false });
 
-      // Sichtbaren Bereich bestimmen: oben Luft, unten das Sheet.
+      /*
+        Zentrum des SICHTBAREN Bereichs — direkt am DOM gemessen (Suchmaske
+        oben, Sheet unten). Mobil deckt das Sheet einen Teil ab; die frühere
+        Rechnung mit den Props war um Topbar und Inset-Versatz zu tief.
+      */
       const size = map.getSize();
-      const inset = bottomInset && bottomInset > 0 ? bottomInset : 0;
-      const padTop = (topInset > 0 ? topInset : 0) + 12;
-      const visibleH = Math.max(120, size.y - inset - padTop);
+      // Mobil (bottomInset gesetzt) liegt ein Sheet über der Karte, dann zählt
+      // der tatsächlich sichtbare Streifen; Desktop zentriert wie bisher.
+      const strip = bottomInset != null ? visibleStrip(map) : { top: 12, bottom: size.y };
       // Punkt-Pixel gegen das gewünschte Zentrum verschieben.
       const point = map.latLngToContainerPoint([coords.lat, coords.lon]);
       // Wie bei der Route: auf dem Desktop rechts der Suchspalte zentrieren.
       const left = Math.max(0, leftInset) + 12;
       const targetX = left + Math.max(80, size.x - left - 12) / 2;
-      const targetY = padTop + visibleH / 2;
+      const targetY = strip.top + (strip.bottom - strip.top) / 2;
       map.panBy([Math.round(point.x - targetX), Math.round(point.y - targetY)], { animate: false });
       refresh();
-    }, 200);
+    };
+    const first = window.setTimeout(apply, 200);
+    const second = window.setTimeout(() => {
+      apply();
+      /*
+        Einmalig: der Aufrufer loescht den Fokuspunkt, damit spaetere Aenderungen
+        (z. B. beide Felder geleert) die Karte nicht wieder dorthin ziehen.
+      */
+      onFocusDoneRef.current?.();
+    }, 700);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusPoint, focusZoom, connection, bottomInset, leftInset, ready]);
   // `topInset` (Höhe der Suchmaske) steht bewusst NICHT in den Abhängigkeiten:

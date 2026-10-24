@@ -71,6 +71,12 @@ export function useSearchView() {
    * Ortungs-Knopf gesetzt — die Karte soll nicht jedem GPS-Update folgen.
    */
   const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
+  /**
+   * Fokuspunkt verbraucht: die Karte ist dorthin gezogen, der Wert wird
+   * geloescht. Sonst zoege der naechste Render die Karte erneut dorthin — das
+   * war der Sprung zum eigenen Standort, wenn beide Felder geleert wurden.
+   */
+  const consumeFocusMyLocation = useCallback(() => setFocusMyLocation(null), []);
   /** Zuletzt verwendete Position — Grundlage für den Bewegungsfilter. */
   const lastFixRef = useRef<string | null>(null);
   /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
@@ -530,6 +536,7 @@ export function useSearchView() {
     isStopPick,
     myLocation,
     focusMyLocation,
+    consumeFocusMyLocation,
     runSearch,
     goPage,
     changeForm,

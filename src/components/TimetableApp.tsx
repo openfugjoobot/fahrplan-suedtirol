@@ -55,6 +55,7 @@ export function TimetableApp() {
     locating,
     myLocation,
     focusMyLocation,
+    consumeFocusMyLocation,
     departuresMode,
     showStartupNearby,
     isStopPick,
@@ -251,7 +252,16 @@ export function TimetableApp() {
     />
   ) : null;
 
-  const route = departuresMode || !showResult ? null : (active?.connection ?? connections[0] ?? null);
+  /*
+    Eine Route braucht Start und Ziel. Fehlt eines der Felder (z. B. beide per X
+    geleert), darf die alte Verbindung nicht weiter gezeichnet und eingepasst
+    werden — sonst zieht die Karte beim Leeren wieder zur alten Strecke
+    („springt auf meinen Standort zurueck").
+  */
+  const route =
+    departuresMode || !showResult || !form?.from || !form?.to
+      ? null
+      : (active?.connection ?? connections[0] ?? null);
   /*
     Ausgegraut wird nur, was zu einer GEZEIGTEN Verbindung gehört. Ohne
     Verbindung gehören die Haltestellen der (noch) gefüllten Felder ins Bild —
@@ -277,6 +287,9 @@ export function TimetableApp() {
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
           focusZoom={departuresMode ? 17 : focusMyLocation ? 15 : undefined}
+          // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
+          // Felder wieder auf den eigenen Standort.
+          onFocusDone={consumeFocusMyLocation}
           /*
             Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
             auch ohne Popover (es gibt hier keins).
@@ -286,9 +299,15 @@ export function TimetableApp() {
           onMapClick={() => {
             if (isMobile) collapseAll();
           }}
-          // Haltestelle antippen wirkt mobil wie ein Kartenklick: Maske zu.
+          /*
+            Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt
+            dadurch Platz fuer Popover und Steige (Ivan: „damit haben wir mehr
+            Platz auf der Karte").
+          */
           onStopClick={() => {
-            if (isMobile) collapseAll();
+            if (!isMobile) return;
+            collapseAll();
+            closeResults();
           }}
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile ? chromeTop : 0}
