@@ -53,5 +53,4 @@ export interface ConnectionsResult {
   connections: Connection[];
   warnings: string[];
   session: Session | null;
-  debug?: { rawTrips: Array<{ active: unknown; desc: unknown; optValue: unknown; duration: unknown }> };
 }
