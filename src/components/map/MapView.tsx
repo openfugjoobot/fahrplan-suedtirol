@@ -877,7 +877,13 @@ export function MapView({
     next.addTo(map);
     next.bringToBack?.();
     tileRef.current = next;
-  }, [layer]);
+    /*
+      `ready` gehoert in die Abhaengigkeiten: beim Laden ist die Theme-Wahl
+      schon gesetzt, die Karte aber noch nicht fertig — der Wechsel lief dann
+      ins Leere und wurde nie wiederholt (beim Neuladen im Dunkelmodus startete
+      die Karte deshalb hell).
+    */
+  }, [layer, ready]);
 
   // Route zeichnen: Pfad je Etappe als Linie, Start/Umstieg/Ziel als Punkte.
   useEffect(() => {
