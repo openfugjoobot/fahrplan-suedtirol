@@ -109,3 +109,38 @@
   --list-max-mobile: 55dvh;                    /* Abfahrtsliste intern scrollbar */
   --suggest-max: 20rem;                        /* Haltestellen-Vorschläge */
 }
+
+/*
+  DUNKLER SATZ — dieselben Namen, andere Werte. Geschaltet wird ueber
+  `data-theme="dark"` am <html> (System / Hell / Dunkel). Wichtig: die
+  Linienfarben werden HELLER, weil das Zug-Navy sonst auf dunklem Grund
+  verschwindet — die Farbe muss zum Untergrund passen, nicht zur Marke.
+*/
+[data-theme="dark"] {
+  --brand: #58AEDA;
+  --brand-strong: #8FD0F0;
+  --brand-soft: #16323F;
+  --brand-light: #2C6E8C;
+
+  --ink: #E9EFF2;
+  --ink-muted: #9BA9B1;
+
+  --surface: #161B1E;
+  --canvas: #0E1214;
+  --line: #2B3338;
+
+  --delay: #E8A84C;
+  --delay-soft: #33261A;
+  --cancel: #F0908A;
+  --ok: #5FC58F;
+
+  --line-train: #93AEFF;
+  --line-bus: #58AEDA;
+  --line-cable: #F58B4C;
+  --line-replacement: #F3B04A;
+  --line-walk: #9BA9B1;
+  --line-tram: #5FC58F;
+
+  --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 40px rgba(0, 0, 0, 0.55);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5);
+}

@@ -7,6 +7,26 @@ import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Layer } from "@/components/map/mapLayer";
 
+/**
+ * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
+ * `data-theme` am <html>, damit auch die Karte und alle Sheets mitgehen.
+ */
+type ThemeChoice = "system" | "light" | "dark";
+const THEME_KEY = "fahrplan-theme";
+const THEME_LABEL: Record<ThemeChoice, string> = { system: "System", light: "Hell", dark: "Dunkel" };
+
+/** Medienabfrage gibt es nicht ueberall (Tests laufen in jsdom ohne sie). */
+function themeMedia(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  return window.matchMedia("(prefers-color-scheme: dark)");
+}
+
+function applyTheme(choice: ThemeChoice): void {
+  if (typeof document === "undefined") return;
+  const dark = choice === "dark" || (choice === "system" && (themeMedia()?.matches ?? false));
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+
 /** Die vier Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
 const MAP_LAYERS: Array<{ id: Layer; label: string; icon: IconName }> = [
   { id: "standard", label: "Standard", icon: "map" },
@@ -40,6 +60,28 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   onLayerChange: (layer: Layer) => void;
 }) {
   const [layersOpen, setLayersOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>("system");
+  const [themeOpen, setThemeOpen] = useState(false);
+
+  // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
+  useEffect(() => {
+    const stored = (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ?? "system";
+    setTheme(stored);
+    applyTheme(stored);
+    const media = themeMedia();
+    const onChange = () => {
+      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") applyTheme("system");
+    };
+    media?.addEventListener("change", onChange);
+    return () => media?.removeEventListener("change", onChange);
+  }, []);
+
+  const chooseTheme = (choice: ThemeChoice) => {
+    window.localStorage?.setItem(THEME_KEY, choice);
+    setTheme(choice);
+    applyTheme(choice);
+    setThemeOpen(false);
+  };
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       {/*
@@ -118,6 +160,46 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           <Icon name="megaphone" size={16} />
           <span className="hidden md:inline">Meldungen</span>
         </button>
+        {/* Ganz rechts: Hell / System / Dunkel. */}
+        <div className="relative">
+          <button
+            type="button"
+            aria-expanded={themeOpen}
+            aria-haspopup="menu"
+            aria-label={`Darstellung: ${THEME_LABEL[theme]}`}
+            onClick={() => setThemeOpen((open) => !open)}
+            className={cn(
+              "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+              themeOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            )}
+          >
+            <Icon name="circle-dot" size={16} />
+            <span className="hidden md:inline">{THEME_LABEL[theme]}</span>
+          </button>
+          {themeOpen && (
+            <div
+              role="menu"
+              aria-label="Darstellung"
+              className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+            >
+              {(["system", "light", "dark"] as const).map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === choice}
+                  onClick={() => chooseTheme(choice)}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                    theme === choice && "font-semibold text-[var(--brand-strong)]",
+                  )}
+                >
+                  {THEME_LABEL[choice]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
