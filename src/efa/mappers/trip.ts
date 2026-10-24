@@ -88,22 +88,29 @@ function durationFromLegs(legs: Leg[]): string {
 
 export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
-  return arr(body.trips ?? body.trip).map((rawTrip) => {
-    const trip = asWire(rawTrip);
-    const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
-    const first = legs[0];
-    const last = legs.at(-1);
-    return {
-      depart: first?.departure?.realtime ?? first?.departure?.planned ?? null,
-      arrive: last?.arrival?.realtime ?? last?.arrival?.planned ?? null,
-      duration: durationFromLegs(legs),
-      interchange: Math.max(0, legs.length - 1),
-      legs,
-      /*
-        Meldungen an der VERBINDUNG (nicht an der Etappe): in echten Daten
-        gefunden als Liste direkt hinter den Etappen (Mals -> Bozen, 24.10.26).
-      */
-      notices: mapNotices(trip.infos),
-    };
-  });
+  return arr(body.trips ?? body.trip)
+    .filter((rawTrip) => {
+      const trip = asWire(rawTrip);
+      // Nur active=0 (Alternativen) ausblenden. active=-1 (Fußweg) & active=1 (Hauptverbindung) bleiben.
+      const active = trip.active;
+      return active !== "0";
+    })
+    .map((rawTrip) => {
+      const trip = asWire(rawTrip);
+      const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
+      const first = legs[0];
+      const last = legs.at(-1);
+      return {
+        depart: first?.departure?.realtime ?? first?.departure?.planned ?? null,
+        arrive: last?.arrival?.realtime ?? last?.arrival?.planned ?? null,
+        duration: durationFromLegs(legs),
+        interchange: Math.max(0, legs.length - 1),
+        legs,
+        /*
+          Meldungen an der VERBINDUNG (nicht an der Etappe): in echten Daten
+          gefunden als Liste direkt hinter den Etappen (Mals -> Bozen, 24.10.26).
+        */
+        notices: mapNotices(trip.infos),
+      };
+    });
 }
