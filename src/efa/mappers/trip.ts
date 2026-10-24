@@ -90,15 +90,14 @@ export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
   const trips = arr(body.trips ?? body.trip);
   
-  // Filter out alternative connections (EFA marks them with active=0 or active=-1)
+  // Filter connections: keep only the primary connection (desc="1") for the requested time.
+  // EFA returns multiple trips ranked by desc: 1=best/primary, 2+=alternatives/later times,
+  // -1=walking. The user wants the main connection, not alternatives.
   const mainTrips = trips.filter((rawTrip) => {
     const trip = asWire(rawTrip);
-    const active = trip.active;
-    // Keep trips without active field, or with active=1 (main connection)
-    // Filter out active=0 or active=-1 (alternatives)
-    if (active === undefined || active === null || active === "") return true;
-    const activeNum = Number(active);
-    return activeNum === 1;
+    const desc = trip.desc;
+    // Keep only the primary connection (desc="1")
+    return desc === "1";
   });
   
   return mainTrips.map((rawTrip) => {
