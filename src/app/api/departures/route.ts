@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getDepartures } from "@/server/usecases/departures";
 import { parseModes } from "@/domain/transportModes";
-import { badRequest, upstreamError, validationError } from "@/lib/http";
+import { badRequest, cachedJson, upstreamError, validationError } from "@/lib/http";
+import { TTL } from "@/server/cache";
 
 const Query = z.object({
   /** Haltestellen-ID. Fehlt bei Umkreissuche (dann `coord`). */
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   if (!parsed.data.stop && !parsed.data.coord) return badRequest("stop oder coord nötig");
 
   try {
-    return NextResponse.json(
+    return cachedJson(
       await getDepartures(parsed.data.stop ?? "", parsed.data.limit, {
         coord: parsed.data.coord,
         radius: parsed.data.radius,
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
         date: parsed.data.date,
         time: parsed.data.time,
       }),
+      TTL.departures,
     );
   } catch (error) {
     return upstreamError(error);

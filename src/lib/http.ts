@@ -7,6 +7,22 @@ export interface ApiErrorBody {
   message: string;
 }
 
+/**
+ * Antwort, die der CDN cachen darf. Auf Vercel hat jede Funktions-Instanz
+ * ihren eigenen Speicher — ein gemeinsamer Cache ist dort der CDN-Cache.
+ * `s-maxage` gilt nur fuer geteilte Caches, bewusst ohne `max-age`: der
+ * Browser soll Fahrplandaten nicht selbst halten und dann minutenalte
+ * Abfahrten zeigen. `stale-while-revalidate` liefert kurz einen alten Stand
+ * aus, waehrend im Hintergrund neu geholt wird.
+ */
+export function cachedJson<T>(body: T, ttlSec: number): NextResponse<T> {
+  return NextResponse.json(body, {
+    headers: {
+      "Cache-Control": `public, s-maxage=${ttlSec}, stale-while-revalidate=${ttlSec}`,
+    },
+  });
+}
+
 export function badRequest(message: string): NextResponse<ApiErrorBody> {
   return NextResponse.json({ code: "bad_request", message }, { status: 400 });
 }

@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { z } from "zod";
 import { searchConnections } from "@/server/usecases/connections";
-import { upstreamError, validationError } from "@/lib/http";
+import { cachedJson, upstreamError, validationError } from "@/lib/http";
+import { TTL } from "@/server/cache";
 
 const Options = z.object({
   routeType: z.enum(["leasttime", "leastinterchange", "leastwalking", "direct"]).optional(),
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
         modes: modes ? (modes.split(",").filter(Boolean) as Array<"train" | "bus" | "cable">) : undefined,
       },
     });
-    return NextResponse.json(result);
+    return cachedJson(result, TTL.connections);
   } catch (error) {
     return upstreamError(error);
   }

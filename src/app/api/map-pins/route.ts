@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getMapPins } from "@/server/usecases/mapPins";
-import { upstreamError, validationError } from "@/lib/http";
+import { cachedJson, upstreamError, validationError } from "@/lib/http";
+import { TTL } from "@/server/cache";
 
 const Query = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return validationError(parsed.error);
 
   try {
-    return NextResponse.json({ pins: await getMapPins(parsed.data.lat, parsed.data.lon, parsed.data.radius) });
+    return cachedJson({ pins: await getMapPins(parsed.data.lat, parsed.data.lon, parsed.data.radius) }, TTL.pins);
   } catch (error) {
     return upstreamError(error);
   }
