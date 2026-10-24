@@ -88,19 +88,7 @@ function durationFromLegs(legs: Leg[]): string {
 
 export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
-  const trips = arr(body.trips ?? body.trip);
-  
-  // Filter connections: keep only the primary connection (desc="1") for the requested time.
-  // EFA returns multiple trips ranked by desc: 1=best/primary, 2+=alternatives/later times,
-  // -1=walking. The user wants the main connection, not alternatives.
-  const mainTrips = trips.filter((rawTrip) => {
-    const trip = asWire(rawTrip);
-    const desc = trip.desc;
-    // Keep only the primary connection (desc="1")
-    return desc === "1";
-  });
-  
-  return mainTrips.map((rawTrip) => {
+  return arr(body.trips ?? body.trip).map((rawTrip) => {
     const trip = asWire(rawTrip);
     const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
     const first = legs[0];
