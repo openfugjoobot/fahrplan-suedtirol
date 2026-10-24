@@ -104,13 +104,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
  * Eine Verbindung. Zeiten sind die Hauptinformation: geplante Zeit klein,
  * erwartete Zeit groß; Verspätung als +N.
  */
-export function ConnectionRow({
-  connection,
-  index,
-  selected,
-  onSelect,
-  expandableChain = false,
-}: {
+interface ConnectionRowProps {
   connection: Connection;
   index: number;
   /** Kette per Punkt-Knopf aufklappbar (Favoriten, zuletzt gesucht). */
@@ -122,7 +116,18 @@ export function ConnectionRow({
    * Fehlbedienung.
    */
   onSelect: (index: number) => void;
-}) {
+  /** Suchdatum (YYYY-MM-DD) für „anderes Datum“-Kennzeichnung. */
+  searchDate?: string | null;
+}
+
+export function ConnectionRow({
+  connection,
+  index,
+  selected,
+  onSelect,
+  expandableChain = false,
+  searchDate = null,
+}: ConnectionRowProps) {
   const first = connection.legs[0];
   const last = connection.legs[connection.legs.length - 1];
   const departure = first?.departure ?? null;
@@ -138,6 +143,12 @@ export function ConnectionRow({
     arrival?.planned ?? connection.arrive ?? null,
     arrival?.punctuality ?? { kind: "unknown" },
   );
+  // Datum der Verbindung aus dem ersten Leg extrahieren (YYYY-MM-DD oder null)
+  const connectionDate = connection.legs[0]?.departure?.planned
+    ? connection.legs[0].departure.planned.split(" ")[0]  // "YYYY-MM-DD HH:MM" -> "YYYY-MM-DD"
+    : null;
+
+  const isDifferentDate = searchDate && connectionDate && connectionDate !== searchDate;
 
   return (
     /*
@@ -176,6 +187,11 @@ export function ConnectionRow({
           Echtzeit da + pünktlich -> „pünktlich"; Echtzeit da + Verspätung ->
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
+        {isDifferentDate && (
+          <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
+            Am {connectionDate?.split("-").reverse().join(".")}
+          </span>
+        )}
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
           {departureTime.main}
         </span>

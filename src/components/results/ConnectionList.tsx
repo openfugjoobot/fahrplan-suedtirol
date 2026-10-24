@@ -53,6 +53,8 @@ interface ConnectionListProps {
   /** Start/Ziel ist der eigene Standort (GPS) — eigenes Symbol im Kopf. */
   originIsLocation?: boolean;
   destinationIsLocation?: boolean;
+  /** Suchdatum (YYYY-MM-DD) für „anderes Datum“-Kennzeichnung in Verbindungen. */
+  searchDate?: string | null;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -79,6 +81,7 @@ export function ConnectionList({
   shareStop = null,
   originIsLocation = false,
   destinationIsLocation = false,
+  searchDate = null,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
   const [autoReload, setAutoReload] = useState(true);
@@ -235,6 +238,7 @@ export function ConnectionList({
                   index={index}
                   selected={selectedIndex === index}
                   onSelect={() => onSelect(connection, index)}
+                  searchDate={searchDate}
                 />
               </div>
             </div>

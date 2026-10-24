@@ -472,6 +472,7 @@ export function TimetableApp() {
                       destinationIsLocation={form?.to?.kind === "location"}
                       departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
                       departuresUpdatedAt={nearbyUpdatedAt}
+                      searchDate={form?.date ?? null}
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
