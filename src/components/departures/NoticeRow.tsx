@@ -12,12 +12,24 @@ import { Icon } from "@/components/ui/Icon";
  * Der HTML-Text kommt von EFA und wird wie in der Meldungsliste ausgegeben.
  */
 export function NoticeRow({ notices }: { notices: Notice[] }) {
+  return (
+    <li className="border-t border-[var(--line)] px-4 py-1.5">
+      <NoticeList notices={notices} />
+    </li>
+  );
+}
+
+/**
+ * Derselbe Block ohne Listen-Kontext — fuer den Kopf der Detailansicht, wo
+ * kein `li` hingehoert.
+ */
+export function NoticeList({ notices }: { notices: Notice[] }) {
   const [offen, setOffen] = useState(false);
   if (!notices.length) return null;
   const mehrere = notices.length > 1;
 
   return (
-    <li className="border-t border-[var(--line)] px-4 py-1.5">
+    <div className="py-1.5">
       <button
         type="button"
         aria-expanded={offen}
@@ -55,6 +67,6 @@ export function NoticeRow({ notices }: { notices: Notice[] }) {
           ))}
         </div>
       )}
-    </li>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { NoticeList } from "@/components/departures/NoticeRow";
 import { PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
 
@@ -350,6 +351,16 @@ export function DetailRail({
           </button>
         </div>
       </SheetHeader>
+
+      {/*
+        Meldungen der Verbindung (Sperre, Ersatzverkehr …). Sie haengen an der
+        Verbindung — deshalb hier im Kopf und nicht an einer Etappe.
+      */}
+      {connection.notices?.length ? (
+        <div className="border-b border-[var(--line)] px-4">
+          <NoticeList notices={connection.notices} />
+        </div>
+      ) : null}
 
       <SheetBody className="px-4 pb-6 pt-2">
         {timeline.map((step, index) => {
