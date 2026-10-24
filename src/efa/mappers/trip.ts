@@ -88,7 +88,20 @@ function durationFromLegs(legs: Leg[]): string {
 
 export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
-  return arr(body.trips ?? body.trip).map((rawTrip) => {
+  const trips = arr(body.trips ?? body.trip);
+  
+  // Filter out alternative connections (EFA marks them with active=0 or active=-1)
+  const mainTrips = trips.filter((rawTrip) => {
+    const trip = asWire(rawTrip);
+    const active = trip.active;
+    // Keep trips without active field, or with active=1 (main connection)
+    // Filter out active=0 or active=-1 (alternatives)
+    if (active === undefined || active === null || active === "") return true;
+    const activeNum = Number(active);
+    return activeNum === 1;
+  });
+  
+  return mainTrips.map((rawTrip) => {
     const trip = asWire(rawTrip);
     const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
     const first = legs[0];
