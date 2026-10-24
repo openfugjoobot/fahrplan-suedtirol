@@ -127,6 +127,14 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
   const result = await efaGet<unknown>("XML_TRIP_REQUEST2", params);
   if (!result.ok) throw result.error;
 
+  // DEBUG: Log raw trip active fields
+  const rawBody = result.data as Wire;
+  const rawTrips = Array.isArray(rawBody.trips) ? rawBody.trips : rawBody.trip ? [rawBody.trip] : [];
+  console.log("[EFA DEBUG] Raw trips:", rawTrips.map((t: unknown) => {
+    const trip = t as Wire;
+    return { active: trip.active, desc: trip.desc, optValue: trip.optValue, duration: trip.duration };
+  }));
+
   const body = result.data as Wire;
   const origin = asWire(body.origin);
   const destination = asWire(body.destination);
