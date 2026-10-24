@@ -369,11 +369,6 @@ export function DetailRail({
         </div>
       </SheetHeader>
 
-      {notices.length ? (
-        <div className="border-b border-[var(--line)] px-4">
-          <NoticeList notices={notices} />
-        </div>
-      ) : null}
 
       {/*
         Meldungen der Verbindung (Sperre, Ersatzverkehr …). Sie haengen an der
@@ -381,6 +376,16 @@ export function DetailRail({
       */}
 
       <SheetBody className="px-4 pb-6 pt-2">
+        {/*
+          Meldungen ganz oben im Inhalt — innerhalb des scrollbaren Bereichs,
+          sonst liessen sich lange Texte nicht lesen (sie standen zwischen Kopf
+          und Inhalt und waren dort abgeschnitten).
+        */}
+        {notices.length ? (
+          <div className="border-b border-[var(--line)] px-4">
+            <NoticeList notices={notices} />
+          </div>
+        ) : null}
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
             return (
