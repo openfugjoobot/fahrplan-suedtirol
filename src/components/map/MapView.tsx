@@ -70,6 +70,8 @@ interface MapViewProps {
    * sonst springt die Karte erneut dorthin, sobald sich andere Props aendern.
    */
   onFocusDone?: () => void;
+  /** "detail", wenn die Detailansicht offen ist — dann wird neu eingepasst. */
+  sheetState?: "list" | "detail";
   /**
    * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popover —
    * im Abfahrtsmodus („Abfahrten dieser Haltestelle suchen"). Ein angetippter
@@ -280,6 +282,7 @@ export function MapView({
   leftInset = 0,
   platformStop = null,
   onFocusDone,
+  sheetState,
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
@@ -999,7 +1002,13 @@ export function MapView({
       zoomt dabei heraus und wieder hinein. Eingepasst wird jetzt einmal je
       Verbindung; aendert sich die Sheet-Hoehe, bleibt der Bildausschnitt.
     */
-    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}`;
+    /*
+      Der Schluessel enthaelt den Zustand des Sheets (Liste oder Detail), aber
+      NICHT jeden Randwert: so wird beim Wechsel Liste -> Detail einmal neu
+      eingepasst (die Detailansicht liegt auf peek, die Route darf naeher
+      heran), ohne dass es bei jedem Zwischenwert zoomt.
+    */
+    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}-${sheetState ?? "list"}`;
     if (fittedRoute.current === fitKey) return;
     fittedRoute.current = fitKey;
 
@@ -1049,7 +1058,7 @@ export function MapView({
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, bottomInset, leftInset]);
+  }, [connection, bottomInset, leftInset, sheetState]);
   // Auch hier gilt: die Suchmaske (topInset) löst kein Nachführen aus. Sie wird
   // beim nächsten echten Anlass (neue Verbindung, Sheet-Stufe) mitgerechnet.
 

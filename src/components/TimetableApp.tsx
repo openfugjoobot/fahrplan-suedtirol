@@ -325,6 +325,8 @@ export function TimetableApp() {
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
           // Felder wieder auf den eigenen Standort.
           onFocusDone={consumeFocusMyLocation}
+          // Detail offen (peek) -> Route einmal neu einpassen.
+          sheetState={selected ? "detail" : "list"}
           /*
             Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
             auch ohne Popover (es gibt hier keins).
