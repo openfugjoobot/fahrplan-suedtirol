@@ -987,7 +987,13 @@ export function MapView({
       geht das Sheet auf peek zurück, die Karte rechnete aber weiter mit dem
       alten, größeren Inset und die Route lag links unter dem Sheet.
     */
-    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}-${bottomInset ?? 0}-${topInset ?? 0}`;
+        /*
+      Der Schluessel enthaelt nur die Verbindung, NICHT die Sheet-Hoehe: sonst
+      wurde bei jedem Wechsel Liste <-> Detail neu eingepasst und die Karte
+      zoomt dabei heraus und wieder hinein. Eingepasst wird jetzt einmal je
+      Verbindung; aendert sich die Sheet-Hoehe, bleibt der Bildausschnitt.
+    */
+    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}`;
     if (fittedRoute.current === fitKey) return;
     fittedRoute.current = fitKey;
 
