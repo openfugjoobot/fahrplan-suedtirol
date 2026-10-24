@@ -98,6 +98,42 @@ function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
   return { top, bottom };
 }
 
+/** Fahrverhalten automatischer Bewegungen — kurz und leicht einlaufend. */
+const FLY = { duration: 0.75, easeLinearity: 0.2 } as const;
+
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Faehrt die Karte in EINER Bewegung so, dass `coords` im sichtbaren Streifen
+ * landet. Vorher liefen hier `setView` + `panBy` nacheinander (zwei Spruenge)
+ * plus ein zweiter Korrekturlauf — das war sichtbar ruckelig.
+ *
+ * Gerechnet wird vorwaerts: Punkt auf Ziel-Zoom projizieren, um die Verschiebung
+ * ins Streifenzentrum korrigieren, wieder auspacken — das ist der Mittelpunkt,
+ * auf den die Fahrt zielt.
+ */
+function flyToStrip(
+  map: LeafletMap,
+  coords: { lat: number; lon: number },
+  zoom: number,
+  strip: { top: number; bottom: number },
+  targetX: number,
+): void {
+  const size = map.getSize();
+  const targetZoom = clampZoom(map, zoom);
+  const targetY = strip.top + (strip.bottom - strip.top) / 2;
+  const projected = map.project([coords.lat, coords.lon], targetZoom);
+  const center = map.unproject(
+    projected.subtract([targetX - size.x / 2, targetY - size.y / 2]),
+    targetZoom,
+  );
+  map.stop();
+  if (reducedMotion()) map.setView(center, targetZoom, { animate: false });
+  else map.flyTo(center, targetZoom, FLY);
+}
+
 /** Punkt in einer Spanne halten. */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
@@ -996,11 +1032,13 @@ export function MapView({
       const padX = 24;
       const padTop = (topInset > 0 ? topInset : 0) + 12;
       const inset = Math.min(Math.max(0, bottomInset ?? 0), size.y * 0.55);
-      map.fitBounds(bounds, {
-        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop],
-        paddingBottomRight: [padX, inset + 24],
-        animate: false,
-      });
+      map.stop();
+      const padding = {
+        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
+        paddingBottomRight: [padX, inset + 24] as [number, number],
+      };
+      if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
+      else map.flyToBounds(bounds, { ...padding, ...FLY });
       refresh();
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
@@ -1063,41 +1101,23 @@ export function MapView({
       Erst danach wird der Fokuspunkt verbraucht.
     */
     const apply = () => {
-      map.invalidateSize();
-      const zoom = clampZoom(map, focusZoom);
-      map.setView([coords.lat, coords.lon], zoom, { animate: false });
-
-      /*
-        Zentrum des SICHTBAREN Bereichs — direkt am DOM gemessen (Suchmaske
-        oben, Sheet unten). Mobil deckt das Sheet einen Teil ab; die frühere
-        Rechnung mit den Props war um Topbar und Inset-Versatz zu tief.
-      */
       const size = map.getSize();
-      // Mobil (bottomInset gesetzt) liegt ein Sheet über der Karte, dann zählt
-      // der tatsächlich sichtbare Streifen; Desktop zentriert wie bisher.
+      // Sichtbarer Streifen, direkt am DOM gemessen (Suchmaske oben, Sheet unten).
       const strip = bottomInset != null ? visibleStrip(map) : { top: 12, bottom: size.y };
-      // Punkt-Pixel gegen das gewünschte Zentrum verschieben.
-      const point = map.latLngToContainerPoint([coords.lat, coords.lon]);
-      // Wie bei der Route: auf dem Desktop rechts der Suchspalte zentrieren.
       const left = Math.max(0, leftInset) + 12;
       const targetX = left + Math.max(80, size.x - left - 12) / 2;
-      const targetY = strip.top + (strip.bottom - strip.top) / 2;
-      map.panBy([Math.round(point.x - targetX), Math.round(point.y - targetY)], { animate: false });
+      flyToStrip(map, coords, focusZoom, strip, targetX);
       refresh();
     };
-    const first = window.setTimeout(apply, 200);
-    const second = window.setTimeout(() => {
+    /*
+      Einmal rechnen und fahren: das Ziel wird vorher bestimmt, deshalb braucht
+      es keinen Korrekturlauf mehr (der war als zweiter Sprung sichtbar).
+    */
+    const start = window.setTimeout(() => {
       apply();
-      /*
-        Einmalig: der Aufrufer loescht den Fokuspunkt, damit spaetere Aenderungen
-        (z. B. beide Felder geleert) die Karte nicht wieder dorthin ziehen.
-      */
       onFocusDoneRef.current?.();
-    }, 700);
-    return () => {
-      window.clearTimeout(first);
-      window.clearTimeout(second);
-    };
+    }, reducedMotion() ? 0 : 200);
+    return () => window.clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusPoint, focusZoom, connection, bottomInset, leftInset, ready]);
   // `topInset` (Höhe der Suchmaske) steht bewusst NICHT in den Abhängigkeiten:
