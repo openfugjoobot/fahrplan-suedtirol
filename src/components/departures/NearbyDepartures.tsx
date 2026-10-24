@@ -180,10 +180,17 @@ export function DepartureRow({
             // `whitespace-nowrap`: „12 min“ darf nicht in der Zeitspalte umbrechen.
             "whitespace-nowrap font-bold leading-none tabular text-[var(--ink)]",
             compact ? "text-[13px]" : "text-[16px]",
+            // Ausfall: Zeit durchgestrichen und blass — sie gilt nicht mehr.
+            departure.cancelled && "line-through opacity-60",
           )}
         >
           {countdown ?? time.main}
         </p>
+        {departure.cancelled ? (
+          <p className="mt-0.5 text-[10px] font-bold uppercase leading-none text-[var(--cancel)]">
+            fällt aus
+          </p>
+        ) : null}
         {/*
           Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel).
           Kompakt (Karten-Popover): keine zweite Zeile — die Planzeit und das

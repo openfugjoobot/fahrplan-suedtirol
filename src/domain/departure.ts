@@ -5,6 +5,8 @@ export interface Departure {
   /** Haltestelle, an der die Abfahrt stattfindet (bei Umkreissuche mehrere). */
   stopName?: string;
   stopCoords?: string;
+  /** Fahrt faellt aus (EFA: realtimeStatus DEPARTURE_CANCELLED). */
+  cancelled?: boolean;
   /** Meldungen, die an dieser Fahrt haengen (Sperren, Ersatzverkehr …). */
   notices?: Notice[];
   /** Haltestellen-ID — damit laesst sich die Haltestelle als Start setzen. */

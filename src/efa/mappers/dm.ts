@@ -119,6 +119,8 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         stopId: str(entry.stopID).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,
         line: lineLabel,
+        // EFA meldet den Ausfall nicht als eigenes Feld, sondern im Status.
+        cancelled: str(entry.realtimeStatus).trim() === "DEPARTURE_CANCELLED",
         // Meldungen an genau dieser Fahrt (z. B. "Haltestelle wird nicht bedient").
         notices: departureNotices(entry),
         product: str(line.product).trim(),
