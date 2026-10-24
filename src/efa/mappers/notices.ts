@@ -15,7 +15,14 @@ import type { Notice } from "@/domain/notice";
 export function mapNotices(raw: unknown): Notice[] | undefined {
   // EFA liefert entweder null oder eine Liste (bei genau einem Eintrag auch ein Objekt).
   if (raw === null || raw === undefined) return undefined;
-  const eintraege = Array.isArray(raw) ? raw : [raw];
+  /*
+    EFA liefert die Liste je nach Ausgabeform unterschiedlich: als Array (JSON)
+    oder geschachtelt unter `info` (aus der XML-Umwandlung, so fragt die App ab).
+    Beides muss hier ankommen — sonst bleibt die Anzeige leer, obwohl die
+    Meldung in der Antwort steht.
+  */
+  const entpackt = Array.isArray(raw) ? raw : (asWire(raw).info ?? raw);
+  const eintraege = Array.isArray(entpackt) ? entpackt : [entpackt];
   const notices = eintraege
     .map(asWire)
     .map((eintrag) => {
