@@ -50,7 +50,6 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
       <Link
         href="/"
         data-testid="brand"
-        aria-label="Zur Startseite"
         className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
       >
         {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
