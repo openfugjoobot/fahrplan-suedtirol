@@ -119,7 +119,8 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
               layersOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
             )}
           >
-            <Icon name="layers" size={16} />
+            {/* Symbol zeigt den aktuellen Kartentyp — wie beim Dark-Mode-Schalter. */}
+            <Icon name={MAP_LAYERS.find((entry) => entry.id === layer)?.icon ?? "layers"} size={16} />
             <span className="hidden md:inline">Karte</span>
           </button>
           {layersOpen && (
