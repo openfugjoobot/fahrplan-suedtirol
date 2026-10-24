@@ -183,6 +183,7 @@ export function ConnectionRow({
           sub={departureTime.sub}
           planned={departure?.planned}
           delayMin={departureTime.delayMin}
+          cancelled={Boolean(departure?.cancelled)}
           className="mt-1 leading-none"
         />
       </span>

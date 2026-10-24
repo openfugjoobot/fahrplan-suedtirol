@@ -102,6 +102,8 @@ function realPlatform(platform: string | null): string | null {
 const COUNTDOWN_LIMIT_MIN = 15;
 
 function countdownLabel(departure: Departure): string | null {
+  // Ausfall: „2 min“ waere gelogen.
+  if (departure.cancelled) return null;
   if (departure.punctuality.kind !== "known") return null;
   const minutes = departure.countdownMin;
   if (typeof minutes !== "number" || !Number.isFinite(minutes)) return null;

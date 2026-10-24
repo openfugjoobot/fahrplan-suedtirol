@@ -30,14 +30,18 @@ export function PunctualityNote({
   planned = null,
   delayMin = 0,
   alignEnd = false,
+  cancelled = false,
   className,
 }: {
   sub: PunctualitySub;
   planned?: string | null;
   delayMin?: number;
   alignEnd?: boolean;
+  /** Fahrt faellt aus: „puenktlich“ waere ein Widerspruch. */
+  cancelled?: boolean;
   className?: string;
 }) {
+  if (cancelled) return null;
   if (sub === "punctual") {
     return (
       <span className={cn("text-[12px] font-semibold text-[var(--ok)]", className)}>pünktlich</span>
