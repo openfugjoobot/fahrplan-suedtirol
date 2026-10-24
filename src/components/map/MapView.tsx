@@ -1028,13 +1028,20 @@ export function MapView({
         Route nicht in einen Streifen von 100 px gequetscht werden.
       */
       const size = map.getSize();
-      const padX = 24;
-      const padTop = (topInset > 0 ? topInset : 0) + 12;
-      const inset = Math.min(Math.max(0, bottomInset ?? 0), size.y * 0.55);
+      // Etwas weniger Rand als frueher: die Route soll die Flaeche fuellen,
+      // nicht in der Mitte kleben.
+      const padX = 16;
+      const padTop = (topInset > 0 ? topInset : 0) + 8;
+      /*
+        Unterer Rand: die Detailansicht liegt auf „peek" (35 % der Sheet-Hoehe),
+        mehr Platz braucht die Route nicht. Vorher zaehlte hier die volle
+        Sheet-Hoehe — deshalb war der Ausschnitt zu weit weg.
+      */
+      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.35));
       map.stop();
       const padding = {
         paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
-        paddingBottomRight: [padX, inset + 24] as [number, number],
+        paddingBottomRight: [padX, inset + 16] as [number, number],
       };
       if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
       else map.flyToBounds(bounds, { ...padding, ...FLY });
