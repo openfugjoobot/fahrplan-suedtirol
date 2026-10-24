@@ -7,6 +7,8 @@ import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { MessageList } from "@/components/messages/MessageList";
+import { messagesQuery } from "@/hooks/useMessages";
+import { useQueryClient } from "@tanstack/react-query";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
@@ -113,6 +115,15 @@ export function TimetableApp() {
       document.documentElement.style.removeProperty("--chrome-top");
     };
   }, [isMobile, searchCompact]);
+
+  /*
+    Meldungen im Hintergrund vorladen, sobald die App steht: sie liegen in
+    einem eigenen Sheet und sollen beim ersten Oeffnen nicht erst laden.
+  */
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void queryClient.prefetchQuery(messagesQuery);
+  }, [queryClient]);
 
   /*
     Die Karte geht mit dem Modus: dunkel -> Kontrast, hell -> Standard.

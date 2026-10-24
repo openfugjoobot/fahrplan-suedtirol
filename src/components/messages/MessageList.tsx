@@ -6,6 +6,7 @@ import { useMessages } from "@/hooks/useMessages";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
+import { ListLoading } from "@/components/ui/ListLoading";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
 
@@ -151,8 +152,8 @@ export function MessageList({ onClose }: { onClose: () => void }) {
   if (!data) {
     return (
       <div className="p-2 md:p-4">
-        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
-          <p className="text-[13px] text-[var(--ink-muted)]">Lade Verkehrsmeldungen…</p>
+        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)]">
+          <ListLoading label="Meldungen werden geladen" rows={4} />
         </div>
       </div>
     );
