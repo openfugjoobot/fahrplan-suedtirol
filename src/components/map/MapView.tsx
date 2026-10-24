@@ -282,7 +282,6 @@ export function MapView({
   leftInset = 0,
   platformStop = null,
   onFocusDone,
-  sheetState,
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
@@ -985,7 +984,6 @@ export function MapView({
 
   // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss
   // die ganze Route sichtbar werden, nicht nur die vorherige Ansicht behalten.
-  const fittedRoute = useRef<string | null>(null);
   // Track the connection identity separately from sheetState to avoid double-fitting
   // when both connection and sheetState change in the same render (opening detail view).
   const fittedConnectionRef = useRef<string | null>(null);
