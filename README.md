@@ -81,6 +81,15 @@ src/components/   UI nach Domäne (search, results, detail, departures, messages
   `odvMacro` nicht (`sessionID=0`). Jede Seite ist eine eigene Suche mit um
   eine Stunde verschobenem Fenster (`lib/shiftDateTime`, `PAGE_MINUTES`).
 - **Steige:** Area 0–9 Bus, 40–49 Seilbahn, 50–59 Zug, 90–99 Fußweg.
+  Der Name ist oft nur ein Kürzel („C“, „1“) oder gar nichts: EFA liefert bei
+  Steigen ohne Namen einen leeren String oder „-“. Beides bedeutet „kein
+  Name“ — dann zeichnet die Karte nur die Kugel, ohne Text.
+- **Steig-Ebene (Karte):** Klick auf eine Haltestelle oder Abfahrten einer
+  Haltestelle holt die Stop-Struktur und zeichnet deren Steige — dünn
+  punktierte Linie (`1 6`) von der Haltestelle zum Steig, dort die Kugel in
+  der Gattungsfarbe (`src/components/map/platforms.ts`). Gezeigt wird immer nur
+  die gewählte Haltestelle; die Ebene liegt über den Haltestellen (600) und
+  unter dem Popover (700), die Steige selbst sind nicht interaktiv.
 - **Ortsnamen:** EFA mischt Sprachen (Haltestellen deutsch, Straßen/POIs teils
   italienisch). Der deutsche Ort kommt ausschließlich aus EFA selbst — aus
   `mainLoc` der Haltestellen, verknüpft über `omc` (`src/lib/efaPlace.ts`).
