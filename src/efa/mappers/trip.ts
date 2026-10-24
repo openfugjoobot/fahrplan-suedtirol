@@ -99,6 +99,11 @@ export function mapConnections(payload: unknown): Connection[] {
       duration: durationFromLegs(legs),
       interchange: Math.max(0, legs.length - 1),
       legs,
+      /*
+        Meldungen an der VERBINDUNG (nicht an der Etappe): in echten Daten
+        gefunden als Liste direkt hinter den Etappen (Mals -> Bozen, 24.10.26).
+      */
+      notices: mapNotices(trip.infos),
     };
   });
 }

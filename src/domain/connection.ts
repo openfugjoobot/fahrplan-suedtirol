@@ -33,6 +33,8 @@ export interface Leg {
 }
 
 export interface Connection {
+  /** Meldungen an dieser Verbindung (Sperren, Ersatzverkehr …). */
+  notices?: Notice[];
   depart: string | null;
   arrive: string | null;
   duration: string;
