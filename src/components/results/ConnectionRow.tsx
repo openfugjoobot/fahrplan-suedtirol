@@ -190,18 +190,6 @@ export function ConnectionRow({
 
       <span className="min-w-0">
         <LegBadges legs={connection.legs} expandableChain={expandableChain} />
-        {/* Nur ein Zeichen, kein Text: dass an einer Etappe ein Hinweis haengt,
-            soll man schon in der Uebersicht sehen. */}
-        {connection.legs.some((leg) => leg.notices?.length) ? (
-          <span
-            role="img"
-            aria-label="Hinweise zur Verbindung"
-            title="Hinweise zur Verbindung"
-            className="shrink-0 text-[var(--delay)]"
-          >
-            <Icon name="triangle-alert" size={14} />
-          </span>
-        ) : null}
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
@@ -210,6 +198,20 @@ export function ConnectionRow({
           <span className="inline-flex items-center gap-1">
             <Icon name="repeat" size={13} />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
+            {/*
+              Hinweis-Zeichen in derselben Zeile wie Dauer und Umstiege: nur
+              das Zeichen, kein Text — fuer Vorleser benannt.
+            */}
+            {connection.legs.some((leg) => leg.notices?.length) ? (
+              <span
+                role="img"
+                aria-label="Hinweise zur Verbindung"
+                title="Hinweise zur Verbindung"
+                className="text-[var(--delay)]"
+              >
+                <Icon name="triangle-alert" size={14} />
+              </span>
+            ) : null}
           </span>
           {delayed ? (
             <span className="sr-only">
