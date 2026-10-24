@@ -42,7 +42,17 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   const [layersOpen, setLayersOpen] = useState(false);
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
-      <Link href="/" data-testid="brand" className="flex items-center gap-2 pl-4 pr-4 md:gap-2.5 md:pl-6">
+      {/*
+        Marke und Titel fuehren beide zur Startseite. `no-underline`: Links sind
+        im Browser standardmaessig unterstrichen — auch im Besuchtzustand, was
+        hier wie ein Fehler aussieht.
+      */}
+      <Link
+        href="/"
+        data-testid="brand"
+        aria-label="Zur Startseite"
+        className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
+      >
         {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
         <Image src="/icon.svg" alt="" width={28} height={28} priority className="size-7 shrink-0 rounded-[var(--radius-badge)]" />
         <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
