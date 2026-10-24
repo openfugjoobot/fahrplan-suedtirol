@@ -389,6 +389,10 @@ select:focus-visible {
   Zeilenhöhe und die Anzeige sprang. Gleiche Höhe, gleicher Platz, immer.
 */
 .fav-scroll {
+  /* An beiden Raendern ausfaden: man sieht, dass es weitergeht. Maske statt
+     Overlay, damit die Knoepfe darunter bedienbar bleiben. */
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
   overflow-x: auto;

@@ -169,9 +169,15 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         snap={snap}
         onSnapSettled={setSnap}
         /* Über allem: kein anderes Sheet darf darueber liegen. */
-        className="z-50 md:static md:h-auto"
-        // Meldungen haben keine Suchmaske darüber: bis ganz nach oben.
-        topOffset={0}
+        className="messages-sheet z-50 md:static md:h-auto"
+        /*
+          Tipp auf den Inhalt holt es auf full — wie Liste und Detail. Vorher
+          fehlte dieser Rueckruf, deshalb blieb es auf peek kleben, wenn man
+          nicht genau den Griff traf.
+        */
+        onInteract={() => setSnap("full")}
+        // Kopfzeile statt Suchmaske: 24 px Luft unter der Navigationsleiste.
+        topOffset={1}
       >
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
         <Sheet className="max-h-full md:w-full">

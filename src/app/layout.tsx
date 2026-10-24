@@ -5,6 +5,16 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "fahrplan·südtirol",
   description: "Verbindungen, Abfahrten und aktuelle Meldungen für Südtirols öffentliche Verkehrsmittel.",
+  applicationName: "Fahrplan Südtirol",
+  // Favicon kommt aus `src/app/icon.svg` (Next setzt den Link selbst); hier die
+  // PNG-Fassungen für aeltere Browser und den Startbildschirm.
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
