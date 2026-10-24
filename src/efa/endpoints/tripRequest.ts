@@ -152,6 +152,5 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     connections: mapConnections(result.data),
     warnings: result.warnings.map((w) => w.message),
     session,
-    debug: { rawTrips: debugTrips },
   };
 }
