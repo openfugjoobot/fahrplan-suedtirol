@@ -356,11 +356,6 @@ export function DetailRail({
         Meldungen der Verbindung (Sperre, Ersatzverkehr …). Sie haengen an der
         Verbindung — deshalb hier im Kopf und nicht an einer Etappe.
       */}
-      {connection.notices?.length ? (
-        <div className="border-b border-[var(--line)] px-4">
-          <NoticeList notices={connection.notices} />
-        </div>
-      ) : null}
 
       <SheetBody className="px-4 pb-6 pt-2">
         {timeline.map((step, index) => {
@@ -394,6 +389,27 @@ export function DetailRail({
           }
           return <TransferGap key={`transfer-${index}`} waitMinutes={step.waitMinutes} />;
         })}
+        {/*
+          Meldungen der Verbindung: sie haengen in EFA an der ETAPPE
+          (trips[].legs[].infos), nicht an der Verbindung — deshalb hier je
+          Etappe mit der Linie als Ueberschrift, einzeln aufklappbar.
+        */}
+        {timeline.some((step) => step.kind === "ride" && (step.leg.notices?.length ?? 0) > 0) ? (
+          <div className="mt-2 border-t border-[var(--line)] pt-1">
+            <p className="px-4 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              Meldungen
+            </p>
+            {timeline.map((step) =>
+              step.kind === "ride" && step.leg.notices?.length ? (
+                <div key={`${step.leg.line}-${step.leg.departure?.planned ?? ""}`} className="px-4 pb-1">
+                  <p className="pt-1 text-[12px] font-semibold text-[var(--ink)]">{step.leg.line}</p>
+                  <NoticeList notices={step.leg.notices} />
+                </div>
+              ) : null,
+            )}
+          </div>
+        ) : null}
+
       </SheetBody>
     </Sheet>
   );
