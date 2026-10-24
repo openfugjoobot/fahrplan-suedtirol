@@ -25,7 +25,7 @@ docker compose build
 docker compose up -d --no-build
 ```
 
-Läuft als Container `fahrplan-produkt-app` auf Port **3210** (intern 3000),
+Läuft als Container `fahrplan-suedtirol-app` auf Port **3210** (intern 3000),
 öffentlich unter `https://fahrplan.fugjoo.com`. Health: `GET /api/health`
 (prüft auch die EFA-Erreichbarkeit).
 
