@@ -1,4 +1,5 @@
 import type { Departure } from "@/domain/departure";
+import type { Notice } from "@/domain/notice";
 import { derivePunctuality } from "@/domain/punctuality";
 import { arr, asWire, num, str } from "../wire";
 import { mapNotices } from "./notices";
@@ -39,6 +40,26 @@ function clock(dt: unknown): string | null {
 export function isMonitoredStatus(raw: unknown): boolean {
   const status = str(raw).trim().toUpperCase();
   return status.includes("MONITORED") && !status.includes("NOTMONITORED");
+}
+
+/**
+ * Meldungen einer Abfahrt. Sie stehen NICHT unter `infos` (das ist meist null),
+ * sondern in eigenen Bloecken: `stopInfos.stopInfo` (Haltestelle wird z. B. nicht
+ * bedient), `tripInfos.tripInfo` (die Fahrt) und `lineInfos.lineInfo` (die Linie).
+ * Jeder Block kann ein einzelner Eintrag oder eine Liste sein.
+ */
+function departureNotices(entry: unknown): Notice[] | undefined {
+  const eintrag = asWire(entry);
+  const gesammelt: unknown[] = [];
+  for (const [block, inner] of [
+    ["stopInfos", "stopInfo"],
+    ["tripInfos", "tripInfo"],
+    ["lineInfos", "lineInfo"],
+  ] as const) {
+    const inhalt = asWire(eintrag[block])[inner];
+    if (inhalt) gesammelt.push(inhalt);
+  }
+  return gesammelt.length ? mapNotices(gesammelt) : undefined;
 }
 
 export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
@@ -99,7 +120,7 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         stopCoords: x && y ? `${x},${y}` : undefined,
         line: lineLabel,
         // Meldungen an genau dieser Fahrt (z. B. "Haltestelle wird nicht bedient").
-        notices: mapNotices(entry.infos),
+        notices: departureNotices(entry),
         product: str(line.product).trim(),
         mot: str(line.motType).trim() || undefined,
         destination: str(line.direction || line.destination).trim(),
