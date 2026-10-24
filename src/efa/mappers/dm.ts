@@ -78,13 +78,23 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       const realtime = isMonitored ? rtNode : null;
       const monitored = isMonitored ? "1" : status === "NOTMONITORED" ? "0" : null;
       const line = asWire(entry.servingLine);
+      /*
+        EFA liefert die Zugart getrennt: `trainType` ("AV", "EC", "R") und
+        `trainNum` ("8525"). `number` enthaelt alles zusammen samt Markenname
+        ("FR AV 8525 Frecciarossa") — deshalb stand im Badge der Markenname.
+        Getrennt gesetzt steht dort "AV 8525"; `number` bleibt der Rueckfall,
+        falls die Felder einmal fehlen.
+      */
+      const trainType = str(line.trainType).trim();
+      const trainNum = str(line.trainNum).trim();
+      const lineLabel = trainType && trainNum ? `${trainType} ${trainNum}` : str(line.number).trim();
       // Umkreissuche liefert x/y (lon/lat) direkt am Eintrag; stopID ist eine ID.
       const x = str(entry.x).trim();
       const y = str(entry.y).trim();
       return {
         stopName: str(entry.stopName).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,
-        line: str(line.number).trim(),
+        line: lineLabel,
         product: str(line.product).trim(),
         mot: str(line.motType).trim() || undefined,
         destination: str(line.direction || line.destination).trim(),
