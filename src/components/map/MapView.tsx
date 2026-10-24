@@ -986,31 +986,23 @@ export function MapView({
   // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss
   // die ganze Route sichtbar werden, nicht nur die vorherige Ansicht behalten.
   const fittedRoute = useRef<string | null>(null);
+  // Track the connection identity separately from sheetState to avoid double-fitting
+  // when both connection and sheetState change in the same render (opening detail view).
+  const fittedConnectionRef = useRef<string | null>(null);
   useEffect(() => {
     const L = LRef.current;
     const map = mapRef.current;
     if (!L || !map || !connection) return;
     /*
-      Neu einpassen bei: neuer Verbindung ODER geänderter Sheet-Höhe.
-      Vorher lief es nur bei neuer Verbindung — nach dem Tipp auf eine Zeile
-      geht das Sheet auf peek zurück, die Karte rechnete aber weiter mit dem
-      alten, größeren Inset und die Route lag links unter dem Sheet.
+      Neu einpassen nur bei neuer Verbindung, NICHT bei Sheet-State-Änderung.
+      Der Sheet-State (list/detail) ändert nur den unteren Inset (peek vs. full),
+      aber löst keine neue Flug-Animation aus — die Route wird einmal eingepasst
+      und bleibt dann stehen. Das verhindert das "Wackeln" beim Öffnen der
+      Detailansicht, wo connection und sheetState fast gleichzeitig wechseln.
     */
-        /*
-      Der Schluessel enthaelt nur die Verbindung, NICHT die Sheet-Hoehe: sonst
-      wurde bei jedem Wechsel Liste <-> Detail neu eingepasst und die Karte
-      zoomt dabei heraus und wieder hinein. Eingepasst wird jetzt einmal je
-      Verbindung; aendert sich die Sheet-Hoehe, bleibt der Bildausschnitt.
-    */
-    /*
-      Der Schluessel enthaelt den Zustand des Sheets (Liste oder Detail), aber
-      NICHT jeden Randwert: so wird beim Wechsel Liste -> Detail einmal neu
-      eingepasst (die Detailansicht liegt auf peek, die Route darf naeher
-      heran), ohne dass es bei jedem Zwischenwert zoomt.
-    */
-    const fitKey = `${connection.depart}-${connection.arrive}-${connection.duration}-${sheetState ?? "list"}`;
-    if (fittedRoute.current === fitKey) return;
-    fittedRoute.current = fitKey;
+    const connectionKey = `${connection.depart}-${connection.arrive}-${connection.duration}`;
+    if (fittedConnectionRef.current === connectionKey) return;
+    fittedConnectionRef.current = connectionKey;
 
     const points: Array<[number, number]> = [];
     for (const leg of connection.legs) {
@@ -1042,7 +1034,7 @@ export function MapView({
       const padX = 8;
       const padTop = (topInset > 0 ? topInset : 0) + 4;
       /*
-        Unterer Rand: die Detailansicht liegt auf „peek" (35 % der Sheet-Hoehe),
+        Unterer Rand: die Detailansicht liegt auf "peek" (35 % der Sheet-Hoehe),
         mehr Platz braucht die Route nicht. Vorher zaehlte hier die volle
         Sheet-Hoehe — deshalb war der Ausschnitt zu weit weg.
       */
@@ -1058,9 +1050,9 @@ export function MapView({
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, bottomInset, leftInset, sheetState]);
-  // Auch hier gilt: die Suchmaske (topInset) löst kein Nachführen aus. Sie wird
-  // beim nächsten echten Anlass (neue Verbindung, Sheet-Stufe) mitgerechnet.
+  }, [connection, bottomInset, leftInset]);
+  // sheetState bewusst entfernt: Änderung von list->detail soll nicht neu einpassen.
+  // Auch topInset löst kein Nachführen aus — wird beim nächsten echten Anlass mitgerechnet.
 
   /*
     Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
