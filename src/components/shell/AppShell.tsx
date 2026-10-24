@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Layer } from "@/components/map/mapLayer";
@@ -73,6 +73,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   /** Tatsaechlicher Zustand — der Knopf zeigt Sonne oder Mond, auch bei "System". */
   const [darkNow, setDarkNow] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const menusRef = useRef<HTMLDivElement | null>(null);
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
@@ -86,6 +87,27 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
     media?.addEventListener("change", onChange);
     return () => media?.removeEventListener("change", onChange);
   }, []);
+
+  /** Klick daneben oder Escape schliesst beide Menues. */
+  useEffect(() => {
+    if (!layersOpen && !themeOpen) return;
+    const onDown = (event: PointerEvent) => {
+      if (menusRef.current?.contains(event.target as Node)) return;
+      setLayersOpen(false);
+      setThemeOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setLayersOpen(false);
+      setThemeOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [layersOpen, themeOpen]);
 
   const chooseTheme = (choice: ThemeChoice) => {
     window.localStorage?.setItem(THEME_KEY, choice);
@@ -112,7 +134,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
         </span>
       </Link>
 
-      <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
+      <div ref={menusRef} className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
         {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
         <div className="relative order-2">
           <button
@@ -120,7 +142,10 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             aria-expanded={layersOpen}
             aria-haspopup="menu"
             aria-label="Karte"
-            onClick={() => setLayersOpen((open) => !open)}
+            onClick={() => {
+              setThemeOpen(false);
+              setLayersOpen((open) => !open);
+            }}
             className={cn(
               "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
               layersOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
@@ -181,7 +206,10 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             // Sichtbarer Text ist "Dark Mode"; der Name nennt zusaetzlich den
             // Zustand (WCAG 2.5.3: sichtbarer Text muss im Namen stecken).
             aria-label={`Dark Mode: ${THEME_LABEL[theme]}`}
-            onClick={() => setThemeOpen((open) => !open)}
+            onClick={() => {
+              setLayersOpen(false);
+              setThemeOpen((open) => !open);
+            }}
             className={cn(
               "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
               themeOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",

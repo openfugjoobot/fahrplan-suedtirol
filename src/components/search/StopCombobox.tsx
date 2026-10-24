@@ -141,6 +141,16 @@ export function StopCombobox({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        /*
+          Ohne diese Angaben bietet die Android-Tastatur hier Passwoerter an:
+          sie kennt das Feld nicht und raet auf Zugangsdaten. Mit Namen,
+          abgeschaltetem Autofill und passender Tastatur weiss sie, was es ist.
+        */
+        name="stop-search"
+        inputMode="search"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
         spellCheck={false}
         leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         trailing={
