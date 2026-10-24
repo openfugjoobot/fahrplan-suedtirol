@@ -115,6 +115,22 @@ export function TimetableApp() {
   }, [isMobile, searchCompact]);
 
   /*
+    Die Karte geht mit dem Modus: dunkel -> Kontrast, hell -> Standard.
+    Beobachtet wird das Merkmal am <html>, das der Schalter in der Kopfzeile
+    setzt — so folgt die Karte auch, wenn das Geraet selbst umschaltet.
+  */
+  useEffect(() => {
+    const apply = () => {
+      if (typeof document === "undefined") return;
+      setLayer(document.documentElement.dataset.theme === "dark" ? "contrast" : "standard");
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+
+  /*
     Haltestelle aus der Naehe-Liste uebernehmen: als Start setzen — dadurch
     zeigt die Liste die Abfahrten genau dieser Haltestelle.
   */
