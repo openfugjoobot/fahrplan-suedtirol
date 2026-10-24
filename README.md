@@ -18,16 +18,29 @@ npm run test:e2e     # Playwright, Desktop + Mobile (inkl. axe-Audit)
 npm run build && npm start
 ```
 
-## Betrieb (Docker)
+## Betrieb
+
+**Produktiv: Vercel** (Region `fra1`, Projekt `fahrplan-suedtirol`,
+Domain `https://fahrplan.fugjoo.com`).
+
+```bash
+vercel deploy --prod --yes    # Build und Deploy in der Cloud
+```
+
+Auf Vercel gibt es keine gemeinsame Platte, deshalb cached dort **das CDN**
+statt SQLite: jede Lese-Route schickt `Cache-Control: public,
+s-maxage=<TTL>, stale-while-revalidate=<TTL>` (`cachedJson` in `src/lib/http.ts`).
+Der Prozess-Cache (`TtlCache`) läuft auf Vercel im Speicher, pro Instanz.
+
+**Zusätzlich: Docker auf dem Server** (Container `fahrplan-suedtirol-app`,
+Port **3210**, intern 3000) — lokaler Betrieb und Rückfallebene.
 
 ```bash
 docker compose build
 docker compose up -d --no-build
 ```
 
-Läuft als Container `fahrplan-suedtirol-app` auf Port **3210** (intern 3000),
-öffentlich unter `https://fahrplan.fugjoo.com`. Health: `GET /api/health`
-(prüft auch die EFA-Erreichbarkeit).
+Health: `GET /api/health` (prüft auch die EFA-Erreichbarkeit).
 
 - `EFA_BASE_URL` — EFA-Basis (Default `https://efa.sta.bz.it/app`)
 - `CACHE_DB_PATH` — SQLite-Datei des TTL-Caches (Volume `cache-data`)
