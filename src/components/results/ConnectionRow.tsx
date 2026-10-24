@@ -10,7 +10,6 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
 
-
 /**
  * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
  * alle Etappen in einer Zeile (horizontal scrollbar), der `…`-Button klappt
@@ -224,24 +223,6 @@ export function ConnectionRow({
       </span>
     </button>
 
-    {/*
-      Die gewählte Zeile zeigt rechts einen 44 px breiten Weiter-Pfeil. Rein
-      visuell (Zeile führt schon in die Details) — er markiert die Auswahl und
-      zeigt die Richtung an. Als Button gehalten, damit die Fläche für
-      Screenreader und Tests benannt bleibt.
-    */}
-    {selected && (
-      <button
-        type="button"
-        data-testid="connection-share"
-        onClick={() => onSelect(index)}
-        aria-label="Details öffnen"
-        title="Details"
-        className="grid w-11 shrink-0 place-items-center border-l border-[var(--brand)]/25 text-[var(--brand-strong)] hover:bg-[var(--brand)]/10"
-      >
-        <Icon name="chevron-right" size={18} />
-      </button>
-    )}
 
     </div>
   );

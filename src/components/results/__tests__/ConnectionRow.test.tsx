@@ -69,15 +69,15 @@ describe("ConnectionRow", () => {
     expect(screen.getByTestId("connection-row")).toHaveAttribute("aria-haspopup", "dialog");
   });
 
-  test("die gewählte Zeile zeigt den Weiter-Pfeil als 44-px-Fläche", () => {
+  test("die gewählte Zeile zeigt rechts weder Pfeil noch Balken", () => {
     const { rerender } = render(
       <ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />,
     );
     expect(screen.queryByTestId("connection-share")).not.toBeInTheDocument();
 
+    // Auch ausgewaehlt bleibt die Zeile ohne Pfeil/Trennlinie — die Zeile
+    // selbst fuehrt schon in die Details.
     rerender(<ConnectionRow connection={connection()} index={0} selected onSelect={() => {}} />);
-    const arrow = screen.getByTestId("connection-share");
-    expect(arrow).toBeInTheDocument();
-    expect(arrow.className).toContain("w-11");
+    expect(screen.queryByTestId("connection-share")).not.toBeInTheDocument();
   });
 });
