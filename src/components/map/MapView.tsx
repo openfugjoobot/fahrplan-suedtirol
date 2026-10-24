@@ -139,13 +139,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-/**
- * Zoom, ab dem Steige sichtbar sind: darunter liegen die Steige eines
- * Bahnhofs wenige Pixel auseinander und die punktierten Linien wären ein
- * Punktgewimmel. Ein Tipp auf eine Haltestelle zoomt deshalb bis hierher.
- */
-const MIN_PLATFORM_ZOOM = 17;
-
 /** Deutsche Bezeichnung der Gattungen — für das aria-label der Symbolreihe. */
 const MODE_LABEL: Record<MotKind, string> = {
   train: "Bahn",
@@ -567,17 +560,10 @@ export function MapView({
         }
 
         /*
-          Erst nahe genug heran, dann ausrichten: bei Stadt-Zoom sind die Steige
-          nicht zu sehen. Nur nach oben zoomen — eine vom Nutzer gewählte
-          größere Stufe bleibt erhalten.
+          Kein Zoom beim Antippen: die Karte faehrt nur zur Haltestelle und
+          behaelt die Stufe, die der Nutzer eingestellt hat. Heranzoomen stoert
+          beim Suchen mehr, als es hilft.
         */
-        if (map.getZoom() < MIN_PLATFORM_ZOOM) {
-          programmaticMoveRef.current += 1;
-          // `animate:false` feuert moveend synchron, deshalb den Zähler direkt
-          // wieder freigeben; sonst bliebe die Popover-Sperre stehen.
-          map.setView(marker.getLatLng(), MIN_PLATFORM_ZOOM, { animate: false });
-          programmaticMoveRef.current = Math.max(0, programmaticMoveRef.current - 1);
-        }
 
         /*
           Haltestelle in den sichtbaren Bereich holen — und den Popover-Kopf
@@ -601,7 +587,8 @@ export function MapView({
           programmaticMoveRef.current = Math.max(0, programmaticMoveRef.current - 1);
           openWhenSettled();
         });
-        map.panBy([dx, dy], { animate: true, duration: 0.4 });
+        // Weiche Fahrt statt Sprung — dieselbe Dauer wie die automatischen Bewegungen.
+        map.panBy([dx, dy], { animate: true, ...FLY });
       });
 
       markerIndex.current.set(stop.id, { marker, stop });
