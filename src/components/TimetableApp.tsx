@@ -114,6 +114,20 @@ export function TimetableApp() {
     };
   }, [isMobile, searchCompact]);
 
+  /*
+    Haltestelle aus der Naehe-Liste uebernehmen: als Start setzen — dadurch
+    zeigt die Liste die Abfahrten genau dieser Haltestelle.
+  */
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string; name: string; lon: number; lat: number }>).detail;
+      if (!detail?.id) return;
+      setStop("start", { id: detail.id, name: detail.name, lon: detail.lon, lat: detail.lat });
+    };
+    document.addEventListener("sta:pick-stop", handler);
+    return () => document.removeEventListener("sta:pick-stop", handler);
+  }, [setStop]);
+
   /**
    * Desktop: die Detailspalte beginnt auf derselben Höhe wie die
    * Verbindungsliste, also direkt unter der Suchkarte. Deren Höhe ist nicht

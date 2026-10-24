@@ -93,6 +93,8 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       const y = str(entry.y).trim();
       return {
         stopName: str(entry.stopName).trim() || undefined,
+        // Fuer "Haltestelle als Start uebernehmen": die ID steht im Eintrag.
+        stopId: str(entry.stopID).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,
         line: lineLabel,
         product: str(line.product).trim(),

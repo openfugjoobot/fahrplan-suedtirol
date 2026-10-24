@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { Icon } from "@/components/ui/Icon";
 import { timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { cn } from "@/lib/cn";
@@ -35,6 +36,23 @@ function Freshness({ updatedAt, isFetching }: { updatedAt: number | null; isFetc
 export interface NearbyGroup {
   stopName: string;
   departures: Departure[];
+}
+
+/**
+ * Haltestelle der Gruppe als Start setzen. Koordinate und ID kommen aus den
+ * Abfahrtsdaten (die Umkreissuche liefert beides je Eintrag mit). Der Weg geht
+ * ueber ein Ereignis, damit die Liste nichts ueber das Formular wissen muss.
+ */
+function pickStopAsStart(group: NearbyGroup): void {
+  const first = group.departures[0];
+  const coords = first?.stopCoords;
+  const id = first?.stopId;
+  if (!coords || !id) return;
+  const [lon, lat] = coords.split(",").map(Number);
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+  document.dispatchEvent(
+    new CustomEvent("sta:pick-stop", { detail: { id, name: group.stopName, lon, lat } }),
+  );
 }
 
 /**
@@ -298,9 +316,19 @@ export function NearbyDepartures({
       {groups.map((group) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
           {!singleStop && (
-            <p className="bg-[var(--canvas)] px-4 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)]">
+            /*
+              Ueberschrift antippen: diese Haltestelle als Start uebernehmen und
+              ihre Abfahrten zeigen. Die Zeilen darunter bleiben fuer die
+              Detailansicht — deshalb ist nur der Kopf die Schaltflaeche.
+            */
+            <button
+              type="button"
+              onClick={() => pickStopAsStart(group)}
+              className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-[12px] font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            >
               {group.stopName}
-            </p>
+              <Icon name="arrow-up-right" size={13} />
+            </button>
           )}
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure, index) => (
