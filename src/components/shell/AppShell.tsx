@@ -14,6 +14,8 @@ import type { Layer } from "@/components/map/mapLayer";
 type ThemeChoice = "system" | "light" | "dark";
 const THEME_KEY = "fahrplan-theme";
 const THEME_LABEL: Record<ThemeChoice, string> = { system: "System", light: "Hell", dark: "Dunkel" };
+/** Reihenfolge im Menue: System zuerst, dann Dunkel, dann Hell. */
+const THEME_ORDER: ThemeChoice[] = ["system", "dark", "light"];
 
 /** Medienabfrage gibt es nicht ueberall (Tests laufen in jsdom ohne sie). */
 function themeMedia(): MediaQueryList | null {
@@ -166,7 +168,9 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             type="button"
             aria-expanded={themeOpen}
             aria-haspopup="menu"
-            aria-label={`Darstellung: ${THEME_LABEL[theme]}`}
+            // Sichtbarer Text ist "Dark Mode"; der Name nennt zusaetzlich den
+            // Zustand (WCAG 2.5.3: sichtbarer Text muss im Namen stecken).
+            aria-label={`Dark Mode: ${THEME_LABEL[theme]}`}
             onClick={() => setThemeOpen((open) => !open)}
             className={cn(
               "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
@@ -174,7 +178,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             )}
           >
             <Icon name="circle-dot" size={16} />
-            <span className="hidden md:inline">{THEME_LABEL[theme]}</span>
+            <span className="hidden md:inline">Dark Mode</span>
           </button>
           {themeOpen && (
             <div
@@ -182,7 +186,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
               aria-label="Darstellung"
               className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
             >
-              {(["system", "light", "dark"] as const).map((choice) => (
+              {THEME_ORDER.map((choice) => (
                 <button
                   key={choice}
                   type="button"
