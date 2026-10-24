@@ -16,6 +16,8 @@ const THEME_KEY = "fahrplan-theme";
 const THEME_LABEL: Record<ThemeChoice, string> = { system: "System", light: "Hell", dark: "Dunkel" };
 /** Reihenfolge im Menue: System zuerst, dann Dunkel, dann Hell. */
 const THEME_ORDER: ThemeChoice[] = ["system", "dark", "light"];
+/** Symbol je Zustand: Bildschirm, Mond, Sonne. */
+const THEME_ICON: Record<ThemeChoice, IconName> = { system: "monitor", dark: "moon", light: "sun" };
 
 /** Medienabfrage gibt es nicht ueberall (Tests laufen in jsdom ohne sie). */
 function themeMedia(): MediaQueryList | null {
@@ -177,7 +179,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
               themeOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
             )}
           >
-            <Icon name="circle-dot" size={16} />
+            <Icon name={THEME_ICON[theme]} size={16} />
             <span className="hidden md:inline">Dark Mode</span>
           </button>
           {themeOpen && (
@@ -198,6 +200,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
                     theme === choice && "font-semibold text-[var(--brand-strong)]",
                   )}
                 >
+                  <Icon name={THEME_ICON[choice]} size={15} />
                   {THEME_LABEL[choice]}
                 </button>
               ))}
