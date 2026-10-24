@@ -15,7 +15,15 @@ export function StatusDot({ punctuality }: { punctuality: Punctuality }) {
   return <span aria-hidden className={cn("inline-block size-2 rounded-full align-middle", tone)} />;
 }
 
-export function PunctualityLabel({ punctuality }: { punctuality: Punctuality }) {
+export function PunctualityLabel({
+  punctuality,
+  cancelled = false,
+}: {
+  punctuality: Punctuality;
+  /** Fahrt faellt aus: „puenktlich“ oder „+N“ waeren ein Widerspruch. */
+  cancelled?: boolean;
+}) {
+  if (cancelled) return null;
   if (punctuality.kind === "unknown") {
     return <span className="text-[var(--ink-muted)]">keine Echtzeit</span>;
   }
