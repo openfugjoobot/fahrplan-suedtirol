@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
@@ -376,39 +376,27 @@ export function DetailRail({
           if (step.kind === "ride") {
             const legIndex = connection.legs.indexOf(step.leg);
             return (
-              <RideSegment
-                key={`ride-${index}`}
-                leg={step.leg}
-                walking={step.walking}
-                showStops={Boolean(openLegs[legIndex])}
-                onToggleStops={() =>
-                  setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
-                }
-              />
+              <Fragment key={`ride-${index}`}>
+                <RideSegment
+                  leg={step.leg}
+                  walking={step.walking}
+                  showStops={Boolean(openLegs[legIndex])}
+                  onToggleStops={() =>
+                    setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
+                  }
+                />
+                {/* Meldungen der Etappe stehen direkt darunter — dort sucht man
+                    sie, wenn einen etwas an dieser Fahrt stoert. */}
+                {step.leg.notices?.length ? (
+                  <div className="mx-4 border-t border-[var(--line)]">
+                    <NoticeList notices={step.leg.notices} />
+                  </div>
+                ) : null}
+              </Fragment>
             );
           }
           return <TransferGap key={`transfer-${index}`} waitMinutes={step.waitMinutes} />;
         })}
-        {/*
-          Meldungen der Verbindung: sie haengen in EFA an der ETAPPE
-          (trips[].legs[].infos), nicht an der Verbindung — deshalb hier je
-          Etappe mit der Linie als Ueberschrift, einzeln aufklappbar.
-        */}
-        {timeline.some((step) => step.kind === "ride" && (step.leg.notices?.length ?? 0) > 0) ? (
-          <div className="mt-2 border-t border-[var(--line)] pt-1">
-            <p className="px-4 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-              Meldungen
-            </p>
-            {timeline.map((step) =>
-              step.kind === "ride" && step.leg.notices?.length ? (
-                <div key={`${step.leg.line}-${step.leg.departure?.planned ?? ""}`} className="px-4 pb-1">
-                  <p className="pt-1 text-[12px] font-semibold text-[var(--ink)]">{step.leg.line}</p>
-                  <NoticeList notices={step.leg.notices} />
-                </div>
-              ) : null,
-            )}
-          </div>
-        ) : null}
 
       </SheetBody>
     </Sheet>
