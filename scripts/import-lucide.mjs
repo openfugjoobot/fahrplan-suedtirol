@@ -15,7 +15,7 @@ import { join } from "node:path";
 const ICON_NAMES = [
   // Suche & Formular
   // Darstellung (Hell/Dunkel/System)
-  "sun", "moon", "monitor",
+  "sun", "moon", "monitor", "contrast",
   "search", "map-pin", "arrow-up-down", "clock", "filter", "x", "plus", "chevron-down", "chevron-right",
   "sliders-horizontal", "calendar", "settings-2",
   // Verkehrsmittel

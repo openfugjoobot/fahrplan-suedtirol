@@ -25,10 +25,15 @@ function themeMedia(): MediaQueryList | null {
   return window.matchMedia("(prefers-color-scheme: dark)");
 }
 
-function applyTheme(choice: ThemeChoice): void {
-  if (typeof document === "undefined") return;
-  const dark = choice === "dark" || (choice === "system" && (themeMedia()?.matches ?? false));
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+/** Ist der dunkle Satz aktiv? (Auch bei "System" entscheidet das Geraet.) */
+function themeIsDark(choice: ThemeChoice): boolean {
+  return choice === "dark" || (choice === "system" && (themeMedia()?.matches ?? false));
+}
+
+function applyTheme(choice: ThemeChoice): boolean {
+  const dark = themeIsDark(choice);
+  if (typeof document !== "undefined") document.documentElement.dataset.theme = dark ? "dark" : "light";
+  return dark;
 }
 
 /** Die vier Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
@@ -36,7 +41,7 @@ const MAP_LAYERS: Array<{ id: Layer; label: string; icon: IconName }> = [
   { id: "standard", label: "Standard", icon: "map" },
   { id: "satellite", label: "Satellit", icon: "globe" },
   { id: "topographic", label: "Topografisch", icon: "layers" },
-  { id: "contrast", label: "Kontrast", icon: "circle-dot" },
+  { id: "contrast", label: "Kontrast", icon: "contrast" },
 ];
 
 interface AppShellProps {
@@ -65,16 +70,18 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
 }) {
   const [layersOpen, setLayersOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>("system");
+  /** Tatsaechlicher Zustand — der Knopf zeigt Sonne oder Mond, auch bei "System". */
+  const [darkNow, setDarkNow] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
     const stored = (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ?? "system";
     setTheme(stored);
-    applyTheme(stored);
+    setDarkNow(applyTheme(stored));
     const media = themeMedia();
     const onChange = () => {
-      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") applyTheme("system");
+      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") setDarkNow(applyTheme("system"));
     };
     media?.addEventListener("change", onChange);
     return () => media?.removeEventListener("change", onChange);
@@ -83,7 +90,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   const chooseTheme = (choice: ThemeChoice) => {
     window.localStorage?.setItem(THEME_KEY, choice);
     setTheme(choice);
-    applyTheme(choice);
+    setDarkNow(applyTheme(choice));
     setThemeOpen(false);
   };
   return (
@@ -180,7 +187,8 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
               themeOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
             )}
           >
-            <Icon name={THEME_ICON[theme]} size={16} />
+            {/* Sonne oder Mond — der Zustand, nicht die Einstellung. */}
+            <Icon name={darkNow ? "moon" : "sun"} size={16} />
             <span className="hidden md:inline">Dark Mode</span>
           </button>
           {themeOpen && (
