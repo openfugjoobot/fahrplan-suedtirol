@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
@@ -306,6 +306,23 @@ export function DetailRail({
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
 
+  /*
+    Alle Meldungen der Verbindung an EINER Stelle: sie haengen in EFA an
+    einzelnen Etappen, im Kopf gebuendelt sind sie aber sofort sichtbar —
+    doppelte Eintraege (gleiche Meldung an mehreren Etappen) fallen weg.
+  */
+  const notices = useMemo(() => {
+    const gesehen = new Set<string>();
+    return connection.legs
+      .flatMap((leg) => leg.notices ?? [])
+      .filter((notice) => {
+        const schluessel = `${notice.title}|${notice.html.slice(0, 40)}`;
+        if (gesehen.has(schluessel)) return false;
+        gesehen.add(schluessel);
+        return true;
+      });
+  }, [connection]);
+
   return (
     <Sheet
       role="dialog"
@@ -352,6 +369,12 @@ export function DetailRail({
         </div>
       </SheetHeader>
 
+      {notices.length ? (
+        <div className="border-b border-[var(--line)] px-4">
+          <NoticeList notices={notices} />
+        </div>
+      ) : null}
+
       {/*
         Meldungen der Verbindung (Sperre, Ersatzverkehr …). Sie haengen an der
         Verbindung — deshalb hier im Kopf und nicht an einer Etappe.
@@ -385,13 +408,6 @@ export function DetailRail({
                     setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
                   }
                 />
-                {/* Meldungen der Etappe stehen direkt darunter — dort sucht man
-                    sie, wenn einen etwas an dieser Fahrt stoert. */}
-                {step.leg.notices?.length ? (
-                  <div className="mx-4 border-t border-[var(--line)]">
-                    <NoticeList notices={step.leg.notices} />
-                  </div>
-                ) : null}
               </Fragment>
             );
           }
