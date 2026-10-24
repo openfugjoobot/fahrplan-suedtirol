@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Layer } from "@/components/map/mapLayer";
@@ -125,6 +125,38 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
 
 /** Karte ist die Bühne: sie füllt den Bildschirm, Flächen schweben darüber. */
 export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange, map, children }: AppShellProps) {
+  /*
+    Scroll-Waechter fuer die horizontalen Leisten (Favoriten, Chips, Etappen):
+    setzt je Leiste, ob links bzw. rechts noch etwas kommt. Nur dort wird
+    ausgefadet — die erste Kachel bleibt am Anfang der Liste voll sichtbar.
+    Beobachtet wird das Dokument, damit auch spaeter gerenderte Listen erfasst
+    sind (die Leisten entstehen in verschiedenen Ansichten).
+  */
+  useEffect(() => {
+    const update = () => {
+      for (const el of document.querySelectorAll<HTMLElement>(".fav-scroll")) {
+        const overflow = el.scrollWidth - el.clientWidth;
+        if (overflow <= 1) {
+          el.removeAttribute("data-fade-left");
+          el.removeAttribute("data-fade-right");
+          continue;
+        }
+        el.toggleAttribute("data-fade-left", el.scrollLeft > 1);
+        el.toggleAttribute("data-fade-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      }
+    };
+    update();
+    document.addEventListener("scroll", update, { capture: true, passive: true });
+    window.addEventListener("resize", update);
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener("scroll", update, { capture: true });
+      window.removeEventListener("resize", update);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 flex flex-col bg-[var(--canvas)]">
       <TopBar

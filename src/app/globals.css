@@ -389,16 +389,27 @@ select:focus-visible {
   Zeilenhöhe und die Anzeige sprang. Gleiche Höhe, gleicher Platz, immer.
 */
 .fav-scroll {
-  /* An beiden Raendern ausfaden: man sieht, dass es weitergeht. Maske statt
-     Overlay, damit die Knoepfe darunter bedienbar bleiben. */
-  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  /* Ausfaden nur dort, wo es wirklich weitergeht: die Merkmale setzt der
+     Scroll-Waechter (AppShell). Vorher lag die Maske fest ueber der linken
+     Kante und blendete die erste Kachel aus, obwohl die Liste am Anfang stand. */
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
   overflow-x: auto;
   overflow-y: hidden;
   /* Platz für den 4px-Balken reservieren, damit nichts springt */
   padding-bottom: 4px;
+}
+.fav-scroll[data-fade-left] {
+  mask-image: linear-gradient(to right, transparent 0, #000 16px);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px);
+}
+.fav-scroll[data-fade-right] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent 100%);
+}
+.fav-scroll[data-fade-left][data-fade-right] {
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
 }
 .fav-scroll::-webkit-scrollbar {
   height: 4px;
