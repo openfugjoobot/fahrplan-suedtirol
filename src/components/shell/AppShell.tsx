@@ -128,7 +128,16 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
         className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
       >
         {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
-        <Image src="/icon.svg" alt="" width={28} height={28} priority className="size-7 shrink-0 rounded-[var(--radius-badge)]" />
+        {/* Im Dunkelmodus die helle Fassung des Zeichens — sonst steht dort eine
+            dunkle Kachel auf dunklem Grund. */}
+        <Image
+          src={darkNow ? "/icon-bright.svg" : "/icon.svg"}
+          alt=""
+          width={28}
+          height={28}
+          priority
+          className="size-7 shrink-0 rounded-[var(--radius-badge)]"
+        />
         <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
           fahrplan<span className="text-[var(--brand)]">·</span>südtirol
         </span>
