@@ -112,8 +112,7 @@ export function SearchSheet({
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
-  // Label für Button: live "jetzt" bis manuell gesetzt
-  const displayLabel = manualTime ? time : (timeReady ? time ? time : "jetzt" : "jetzt");
+  // (displayLabel entfernt – Buttons zeigen fest "Abfahrt"/"Ankunft")
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
