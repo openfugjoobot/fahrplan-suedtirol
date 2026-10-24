@@ -1,3 +1,4 @@
+import type { Notice } from "./notice";
 import type { Punctuality } from "./punctuality";
 
 export interface StopPoint {
@@ -11,6 +12,8 @@ export interface StopPoint {
 }
 
 export interface Leg {
+  /** Meldungen an dieser Etappe. */
+  notices?: Notice[];
   line: string;
   product: string;
   /** EFA-Liniensymbol, z. B. "REG" für Regionalzug. */

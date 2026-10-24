@@ -2,6 +2,7 @@ import type { Connection, Leg, StopPoint } from "@/domain/connection";
 import { derivePunctuality } from "@/domain/punctuality";
 import { isMonitoredStatus } from "./dm";
 import { arr, asWire, num, str } from "../wire";
+import { mapNotices } from "./notices";
 
 /** EFA mode.type für Fußwege: 99 oder 100 — dort gibt es keine Echtzeit. */
 const WALK_MODE_TYPES = new Set(["99", "100"]);
@@ -61,6 +62,7 @@ function parseLeg(raw: unknown): Leg {
   const path = str(leg.path).trim();
   return {
     line: str(mode.number).trim(),
+    notices: mapNotices(leg.infos),
     product: str(mode.product || mode.name).trim(),
     symbol: str(mode.symbol).trim() || undefined,
     code: str(mode.code).trim() || undefined,

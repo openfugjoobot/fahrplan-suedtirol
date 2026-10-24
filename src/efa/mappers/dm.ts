@@ -1,6 +1,7 @@
 import type { Departure } from "@/domain/departure";
 import { derivePunctuality } from "@/domain/punctuality";
 import { arr, asWire, num, str } from "../wire";
+import { mapNotices } from "./notices";
 
 /** Tag eines itdDateTime-Knotens als "YYYYMMDD". */
 function dayKey(dt: unknown): string | null {
@@ -97,6 +98,8 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         stopId: str(entry.stopID).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,
         line: lineLabel,
+        // Meldungen an genau dieser Fahrt (z. B. "Haltestelle wird nicht bedient").
+        notices: mapNotices(entry.infos),
         product: str(line.product).trim(),
         mot: str(line.motType).trim() || undefined,
         destination: str(line.direction || line.destination).trim(),

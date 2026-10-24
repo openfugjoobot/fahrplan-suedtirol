@@ -1,9 +1,12 @@
+import type { Notice } from "./notice";
 import type { Punctuality } from "./punctuality";
 
 export interface Departure {
   /** Haltestelle, an der die Abfahrt stattfindet (bei Umkreissuche mehrere). */
   stopName?: string;
   stopCoords?: string;
+  /** Meldungen, die an dieser Fahrt haengen (Sperren, Ersatzverkehr …). */
+  notices?: Notice[];
   /** Haltestellen-ID — damit laesst sich die Haltestelle als Start setzen. */
   stopId?: string;
   line: string;
