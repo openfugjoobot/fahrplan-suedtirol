@@ -191,13 +191,6 @@ export function ConnectionRow({
       <span className="min-w-0">
         <LegBadges legs={connection.legs} expandableChain={expandableChain} />
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
-          <span className="inline-flex items-center gap-1">
-            <Icon name="clock" size={13} />
-            {formatDuration(connection.duration)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Icon name="repeat" size={13} />
-            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
             {/*
               Hinweis-Zeichen in derselben Zeile wie Dauer und Umstiege: nur
               das Zeichen, kein Text — fuer Vorleser benannt.
@@ -212,6 +205,14 @@ export function ConnectionRow({
                 <Icon name="triangle-alert" size={14} />
               </span>
             ) : null}
+
+          <span className="inline-flex items-center gap-1">
+            <Icon name="clock" size={13} />
+            {formatDuration(connection.duration)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Icon name="repeat" size={13} />
+            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
           </span>
           {delayed ? (
             <span className="sr-only">
