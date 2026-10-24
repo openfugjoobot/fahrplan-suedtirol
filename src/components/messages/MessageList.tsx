@@ -169,7 +169,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         snap={snap}
         onSnapSettled={setSnap}
         /* Über allem: kein anderes Sheet darf darueber liegen. */
-        className="z-50 md:static md:h-auto"
+        className="messages-sheet z-50 md:static md:h-auto"
         /*
           Ausnahme: über den Meldungen liegt KEINE Suchmaske, also darf es bei
           full bis unter die Kopfzeile laufen — mit demselben Abstand wie die
@@ -178,8 +178,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
           nicht genau den Griff traf.
         */
         onInteract={() => setSnap("full")}
-        // 0 = Standardabstand unter der Kopfzeile (wie Liste und Detail).
-        topOffset={0}
+        // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.
       >
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
         <Sheet className="max-h-full md:w-full">

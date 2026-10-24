@@ -689,3 +689,12 @@ select:focus-visible {
   }
 }
 
+
+/*
+  Meldungs-Sheet: oben dieselben 8 px Abstand zur Kopfzeile wie unten zum
+  Bildschirmrand. Ohne die eigenen 8 px in der Rechnung klebte es oben an der
+  Navigation (die Hoehe wird von unten gemessen).
+*/
+.messages-sheet {
+  --sheet-max-mobile-full: calc(100dvh - var(--bar-height-mobile) - 16px);
+}
