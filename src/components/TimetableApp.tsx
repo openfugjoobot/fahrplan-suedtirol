@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
-import { AppShell, type Tab } from "@/components/shell/AppShell";
+import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { DetailRail } from "@/components/detail/DetailRail";
@@ -28,7 +28,11 @@ const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast",
 
 export function TimetableApp() {
   const isMobile = useIsMobile();
-  const [tab, setTab] = useState<Tab>("verbindung");
+  /*
+    Meldungen sind kein Tab mehr, sondern ein Sheet über der Suchansicht: der
+    Eintrag in der Kopfzeile öffnet und schliesst es.
+  */
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   const {
     form,
@@ -115,7 +119,7 @@ export function TimetableApp() {
       window.removeEventListener("resize", measure);
       document.documentElement.style.removeProperty("--chrome-top");
     };
-  }, [isMobile, searchCompact, tab]);
+  }, [isMobile, searchCompact]);
 
   /**
    * Desktop: die Detailspalte beginnt auf derselben Höhe wie die
@@ -124,7 +128,7 @@ export function TimetableApp() {
    * dasselbe Verfahren wie `--chrome-top` mobil.
    */
   useEffect(() => {
-    if (isMobile || tab !== "verbindung") {
+    if (isMobile) {
       setListTop(null);
       return;
     }
@@ -145,7 +149,7 @@ export function TimetableApp() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [isMobile, tab]);
+  }, [isMobile]);
 
   // deep link: /?from=&to= preselects a shared search
   // (läuft genau einmal: die Abhängigkeiten ändern sich mit jedem Formular)
@@ -156,7 +160,6 @@ export function TimetableApp() {
     const from = params.get("from");
     const to = params.get("to");
     if (from && to) {
-      document.dispatchEvent(new CustomEvent("sta:set-tab", { detail: "verbindung" }));
       /*
         Geteilte Verbindung: die Suche wiederherstellen. Dafür braucht es Name
         und Koordinate — die ID allein reicht nicht (kein Endpunkt dafür).
@@ -258,8 +261,8 @@ export function TimetableApp() {
 
   return (
     <AppShell
-      tab={tab}
-      onTabChange={setTab}
+      messagesOpen={messagesOpen}
+      onMessagesToggle={() => setMessagesOpen((open) => !open)}
       map={
         <MapView
           activeStops={activeStops}
@@ -288,27 +291,25 @@ export function TimetableApp() {
             if (isMobile) collapseAll();
           }}
           bottomInset={isMobile ? sheetInset : undefined}
-          topInset={isMobile && tab === "verbindung" ? chromeTop : 0}
+          topInset={isMobile ? chromeTop : 0}
           /*
             Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Ist ein
             Detail offen, steht es direkt rechts daneben (siehe unten) — die
             Karte beginnt dann erst hinter BEIDEN Spalten.
             444 = Suchspalte; 888 = Suchspalte + Detail (420) + Abstand.
           */
-          leftInset={!isMobile && tab === "verbindung" ? (selected ? 888 : 444) : 0}
+          leftInset={!isMobile ? (selected ? 888 : 444) : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
     >
-      {tab === "meldungen" ? (
-        <MessageList />
-      ) : (
-        /*
-          Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
-          klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
-          und Sheets) fangen Klicks — sonst wäre die Karte tot.
-        */
-        <div
+      {messagesOpen && <MessageList onClose={() => setMessagesOpen(false)} />}
+      {/*
+        Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
+        klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
+        und Sheets) fangen Klicks — sonst wäre die Karte tot.
+      */}
+      <div
           ref={stageRef}
           className="pointer-events-none relative h-full"
           data-search-open={isMobile && !searchCompact ? "true" : "false"}
@@ -338,8 +339,7 @@ export function TimetableApp() {
             ))}
           </div>
 
-          {tab === "verbindung" && (
-            <>
+          <>
               {/*
                 Desktop: Suchkarte und Ergebnisliste in EINER Spalte untereinander.
                 Der Abstand entsteht damit im Layout statt aus einer Messung — die
@@ -508,10 +508,8 @@ export function TimetableApp() {
               )}
 
             </>
-          )}
 
         </div>
-      )}
     </AppShell>
   );
 }

@@ -1,30 +1,35 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../AppShell";
 
 describe("AppShell", () => {
-  test("Marke und Navigation sind sichtbar, die Karte liegt dahinter", () => {
+  test("Marke und Meldungen-Eintrag sind sichtbar, die Karte liegt dahinter", () => {
     render(
-      <AppShell tab="verbindung" onTabChange={() => {}} map={<div data-testid="map" />}>
+      <AppShell messagesOpen={false} onMessagesToggle={() => {}} map={<div data-testid="map" />}>
         Panel
       </AppShell>,
     );
 
     expect(screen.getByTestId("brand")).toHaveTextContent("fahrplan·südtirol");
-    expect(screen.getByRole("navigation", { name: "Hauptmenü" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Suche" })).toBeInTheDocument();
+    // Kein Burgermenü mehr: der einzige Eintrag steht direkt in der Kopfzeile.
+    expect(screen.queryByRole("button", { name: "Menü" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Meldungen" })).toBeInTheDocument();
     expect(screen.getByTestId("map")).toBeInTheDocument();
   });
 
-  test("der aktive Tab ist als aktuell markiert", () => {
+  test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
+    const onMessagesToggle = vi.fn();
     render(
-      <AppShell tab="meldungen" onTabChange={() => {}} map={<div />}>
+      <AppShell messagesOpen onMessagesToggle={onMessagesToggle} map={<div />}>
         Panel
       </AppShell>,
     );
 
-    expect(screen.getByRole("button", { name: "Meldungen" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Suche" })).not.toHaveAttribute("aria-current");
+    const button = screen.getByRole("button", { name: "Meldungen" });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(button);
+    expect(onMessagesToggle).toHaveBeenCalledOnce();
   });
 });

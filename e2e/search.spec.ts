@@ -54,30 +54,44 @@ test.describe("search flow", () => {
     await expect(card.getByText("keine Echtzeit").or(card.getByText("pünktlich")).first()).toBeVisible({ timeout: 45_000 });
   });
 
-  test("messages list loads and opens a message", async ({ page }, testInfo) => {
+  test("Meldungen öffnen sich als Sheet und lassen sich schließen", async ({ page }, testInfo) => {
     await page.goto("/");
-    if (testInfo.project.name === "mobile") {
-      await page.getByRole("button", { name: "Menü" }).click();
-      await page.getByRole("navigation", { name: "Hauptmenü mobil" }).getByText("Meldungen").click();
-    } else {
-      await page.getByRole("navigation", { name: "Hauptmenü" }).getByText("Meldungen").click();
-    }
+    // Kein Burgermenü mehr: der Eintrag steht direkt in der Kopfzeile.
+    await page.getByRole("button", { name: "Meldungen" }).click();
+
+    const sheet = page.getByTestId("drag-sheet");
+    await expect(sheet).toBeVisible({ timeout: 20_000 });
+    // Öffnet ganz — lesen, nicht erst aufziehen.
+    await expect(sheet).toHaveAttribute("data-snap", "full");
+
     const articles = page.locator("article");
     await expect(articles.first()).toBeVisible({ timeout: 45_000 });
     expect(await articles.count()).toBeGreaterThan(10);
     await articles.first().getByRole("button").first().click();
     await expect(articles.first().locator("[class*=leading-relaxed]")).toBeVisible();
+
+    /*
+      Mobil lässt es sich wie die anderen Sheets am Griff auf peek ziehen —
+      der Nutzer soll Meldungen lesen, aber auch Platz für die Karte machen.
+    */
+    if (testInfo.project.name === "mobile") {
+      const handle = sheet.getByTestId("drag-handle");
+      const box = (await handle.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 260, { steps: 12 });
+      await page.mouse.up();
+      await expect(sheet).toHaveAttribute("data-snap", "peek");
+    }
+
+    // X schließt das Sheet wie bei Liste und Detail.
+    await page.getByRole("button", { name: "Meldungen schließen" }).click();
+    await expect(sheet).toBeHidden();
   });
 
-  test("departures monitor shows honest statuses", async ({ page }, testInfo) => {
+  test("departures monitor shows honest statuses", async ({ page }) => {
+    // Die Suchansicht ist die Grundansicht — kein Tab mehr zu öffnen.
     await page.goto("/");
-    // Der Tab heißt seit der Zusammenlegung von Suche und Abfahrten „Suche“.
-    if (testInfo.project.name === "mobile") {
-      await page.getByRole("button", { name: "Menü" }).click();
-      await page.getByRole("navigation", { name: "Hauptmenü mobil" }).getByText("Suche").click();
-    } else {
-      await page.getByRole("navigation", { name: "Hauptmenü" }).getByText("Suche").click();
-    }
     const box = page.locator("input[role=combobox]").first();
     await box.click();
     await box.fill("Bozen Bahnhof");

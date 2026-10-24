@@ -6,6 +6,7 @@ import { useMessages } from "@/hooks/useMessages";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
+import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
 
 /** Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel. */
@@ -78,8 +79,14 @@ function todayIso(): string {
  * (Liniennummer oder Freitext), Prioritätsfilter, nur heute gültige,
  * sortiert nach Priorität und Gültigkeitsbeginn.
  */
-export function MessageList() {
+export function MessageList({ onClose }: { onClose: () => void }) {
   const { data, error } = useMessages();
+  /*
+    Stufe wie bei Liste und Detail: offen startet es ganz (man liest Meldungen),
+    am Griff laesst es sich auf peek ziehen. Beim Schliessen wird die Ansicht
+    ausgehaengt, beim naechsten Oeffnen steht sie wieder auf full.
+  */
+  const [snap, setSnap] = useState<SheetSnap>("full");
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [priority, setPriority] = useState<PriorityFilter>("all");
@@ -141,19 +148,29 @@ export function MessageList() {
         endet es unter der Suchmaske. Desktop bleibt es die Karte in der Mitte.
       */}
       <DragSheet
-        snap="full"
+        snap={snap}
+        onSnapSettled={setSnap}
         className="md:static md:h-auto"
         // Meldungen haben keine Suchmaske darüber: bis ganz nach oben.
         topOffset={0}
       >
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
         <Sheet className="max-h-full md:w-full">
-          <SheetHeader className="px-4 pt-3 pb-2.5">
+          <SheetHeader data-sheet-head className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">
               <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">
                 Meldungen
               </h1>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Meldungen schließen"
+              title="Schließen"
+              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            >
+              <Icon name="x" size={18} />
+            </button>
           </SheetHeader>
 
           <div className="px-3 pt-2.5">
