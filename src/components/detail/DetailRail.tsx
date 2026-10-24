@@ -342,18 +342,6 @@ export function DetailRail({
             {formatDuration(connectionMinutes(connection.legs))}
             <Icon name="repeat" size={12} className="ml-1" />
             {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
-            {/* Wie in der Ergebnisliste: nur das Zeichen, wenn eine Etappe
-                einen Hinweis traegt — fuer Vorleser benannt. */}
-            {notices.length ? (
-              <span
-                role="img"
-                aria-label="Hinweise zur Verbindung"
-                title="Hinweise zur Verbindung"
-                className="text-[var(--delay)]"
-              >
-                <Icon name="triangle-alert" size={14} />
-              </span>
-            ) : null}
           </p>
         </div>
         {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste
