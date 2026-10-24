@@ -17,8 +17,13 @@ import { timeDisplay } from "@/lib/timeLabel";
  * sie umbrechend auf. Der Button erscheint nur, wenn die Kette wirklich über
  * den Rand läuft — bei zwei Etappen gäbe es nichts zu öffnen.
  */
-function LegBadges({ legs }: { legs: Leg[] }) {
+function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableChain?: boolean }) {
   const [expanded, setExpanded] = useState(false);
+  /*
+    Ketten-Aufklappen gibt es nur noch, wo es hingehoert: in Favoriten und
+    zuletzt gesuchten Verbindungen. In Suchergebnissen bleibt die Kette in der
+    Zeile — der Punkt-Knopf entfaellt dort.
+  */
   const [overflowing, setOverflowing] = useState(false);
   const chainRef = useRef<HTMLSpanElement>(null);
 
@@ -74,7 +79,7 @@ function LegBadges({ legs }: { legs: Leg[] }) {
           Der Punkt-Knopf bleibt als letztes Glied: er klappt die Kette
           umbrechend auf, damit man ohne Wischen alles auf einen Blick sieht.
         */}
-        {overflowing && (
+        {overflowing && expandableChain && (
           <button
             type="button"
             aria-label="alle Etappen untereinander anzeigen"
@@ -105,9 +110,12 @@ export function ConnectionRow({
   index,
   selected,
   onSelect,
+  expandableChain = false,
 }: {
   connection: Connection;
   index: number;
+  /** Kette per Punkt-Knopf aufklappbar (Favoriten, zuletzt gesucht). */
+  expandableChain?: boolean;
   selected: boolean;
   /**
    * Zeile antippen: Verbindung auf die Karte legen UND Details öffnen.
@@ -181,7 +189,7 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        <LegBadges legs={connection.legs} />
+        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />

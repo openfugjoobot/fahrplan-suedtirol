@@ -273,6 +273,8 @@ export function TimetableApp() {
     <AppShell
       messagesOpen={messagesOpen}
       onMessagesToggle={() => setMessagesOpen((open) => !open)}
+      layer={layer}
+      onLayerChange={setLayer}
       map={
         <MapView
           activeStops={activeStops}
@@ -334,29 +336,6 @@ export function TimetableApp() {
           data-search-open={isMobile && !searchCompact ? "true" : "false"}
         >
 
-          <div className="absolute right-3 top-3 z-20 hidden flex-col gap-1.5 md:flex">
-            {([
-              ["standard", "Standard"],
-              ["satellite", "Satellit"],
-              ["topographic", "Topografisch"],
-              ["contrast", "Kontrast"],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={layer === id}
-                onClick={() => setLayer(id)}
-                title={label}
-                aria-label={label}
-                className={cn(
-                  "grid size-9 place-items-center rounded-md border bg-white shadow-[var(--shadow-panel)]",
-                  layer === id ? "border-[var(--brand)] text-[var(--brand)] shadow-[var(--shadow-panel)]" : "border-[var(--line)] text-[var(--ink-muted)]",
-                )}
-              >
-                <Icon name={LAYER_ICONS[id]} size={17} />
-              </button>
-            ))}
-          </div>
 
           <>
               {/*

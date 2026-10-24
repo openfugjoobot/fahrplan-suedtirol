@@ -6,7 +6,7 @@ import { AppShell } from "../AppShell";
 describe("AppShell", () => {
   test("Marke und Meldungen-Eintrag sind sichtbar, die Karte liegt dahinter", () => {
     render(
-      <AppShell messagesOpen={false} onMessagesToggle={() => {}} map={<div data-testid="map" />}>
+      <AppShell messagesOpen={false} onMessagesToggle={() => {}} layer="standard" onLayerChange={() => {}} map={<div data-testid="map" />}>
         Panel
       </AppShell>,
     );
@@ -21,7 +21,7 @@ describe("AppShell", () => {
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
     const onMessagesToggle = vi.fn();
     render(
-      <AppShell messagesOpen onMessagesToggle={onMessagesToggle} map={<div />}>
+      <AppShell messagesOpen onMessagesToggle={onMessagesToggle} layer="satellite" onLayerChange={() => {}} map={<div />}>
         Panel
       </AppShell>,
     );

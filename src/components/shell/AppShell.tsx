@@ -1,10 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import type { Layer } from "@/components/map/mapLayer";
+
+/** Die vier Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
+const MAP_LAYERS: Array<{ id: Layer; label: string; icon: IconName }> = [
+  { id: "standard", label: "Standard", icon: "map" },
+  { id: "satellite", label: "Satellit", icon: "globe" },
+  { id: "topographic", label: "Topografisch", icon: "layers" },
+  { id: "contrast", label: "Kontrast", icon: "circle-dot" },
+];
 
 interface AppShellProps {
+  /** Aktueller Kartentyp und seine Auswahl (Kopfzeile, mobil wie Desktop). */
+  layer: Layer;
+  onLayerChange: (layer: Layer) => void;
   /** Meldungen liegen als Sheet über der Suchansicht. */
   messagesOpen: boolean;
   onMessagesToggle: () => void;
@@ -19,7 +32,13 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, onMessagesToggle }: { messagesOpen: boolean; onMessagesToggle: () => void }) {
+export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }: {
+  messagesOpen: boolean;
+  onMessagesToggle: () => void;
+  layer: Layer;
+  onLayerChange: (layer: Layer) => void;
+}) {
+  const [layersOpen, setLayersOpen] = useState(false);
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       <Link href="/" data-testid="brand" className="flex items-center gap-2 pl-4 pr-4 md:gap-2.5 md:pl-6">
@@ -29,7 +48,50 @@ export function TopBar({ messagesOpen, onMessagesToggle }: { messagesOpen: boole
         </span>
       </Link>
 
-      <div className="ml-auto flex items-center pr-3 md:pr-6">
+      <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
+        {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
+        <div className="relative">
+          <button
+            type="button"
+            aria-expanded={layersOpen}
+            aria-haspopup="menu"
+            onClick={() => setLayersOpen((open) => !open)}
+            className={cn(
+              "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+              layersOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            )}
+          >
+            <Icon name="layers" size={16} />
+            Karte
+          </button>
+          {layersOpen && (
+            <div
+              role="menu"
+              aria-label="Kartentyp"
+              className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+            >
+              {MAP_LAYERS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={layer === entry.id}
+                  onClick={() => {
+                    onLayerChange(entry.id);
+                    setLayersOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                    layer === entry.id && "font-semibold text-[var(--brand-strong)]",
+                  )}
+                >
+                  <Icon name={entry.icon} size={16} />
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           aria-expanded={messagesOpen}
@@ -48,10 +110,15 @@ export function TopBar({ messagesOpen, onMessagesToggle }: { messagesOpen: boole
 }
 
 /** Karte ist die Bühne: sie füllt den Bildschirm, Flächen schweben darüber. */
-export function AppShell({ messagesOpen, onMessagesToggle, map, children }: AppShellProps) {
+export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange, map, children }: AppShellProps) {
   return (
     <div className="fixed inset-0 flex flex-col bg-[var(--canvas)]">
-      <TopBar messagesOpen={messagesOpen} onMessagesToggle={onMessagesToggle} />
+      <TopBar
+        messagesOpen={messagesOpen}
+        onMessagesToggle={onMessagesToggle}
+        layer={layer}
+        onLayerChange={onLayerChange}
+      />
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>
