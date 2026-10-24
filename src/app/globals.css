@@ -709,3 +709,15 @@ select:focus-visible {
 .messages-sheet {
   --sheet-max-mobile-full: calc(100dvh - var(--bar-height-mobile) - 16px);
 }
+
+/*
+  Karten-Attribution (Leaflet/OSM) im Dunkelmodus mitziehen — sonst steht unten
+  ein helles Kaestchen auf der dunklen Karte.
+*/
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--ink-muted);
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: var(--brand-light);
+}

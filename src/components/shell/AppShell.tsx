@@ -161,7 +161,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           <span className="hidden md:inline">Meldungen</span>
         </button>
         {/* Ganz rechts: Hell / System / Dunkel. */}
-        <div className="relative">
+        <div className="relative" style={{ order: 3 }}>
           <button
             type="button"
             aria-expanded={themeOpen}
