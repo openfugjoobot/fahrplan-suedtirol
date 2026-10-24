@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -42,7 +43,8 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       <Link href="/" data-testid="brand" className="flex items-center gap-2 pl-4 pr-4 md:gap-2.5 md:pl-6">
-        <span className="size-7 rounded-[var(--radius-badge)] bg-[var(--brand)]" aria-hidden="true" />
+        {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
+        <Image src="/icon.svg" alt="" width={28} height={28} priority className="size-7 shrink-0 rounded-[var(--radius-badge)]" />
         <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
           fahrplan<span className="text-[var(--brand)]">·</span>südtirol
         </span>
@@ -55,6 +57,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             type="button"
             aria-expanded={layersOpen}
             aria-haspopup="menu"
+            aria-label="Kartentyp"
             onClick={() => setLayersOpen((open) => !open)}
             className={cn(
               "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
@@ -62,7 +65,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             )}
           >
             <Icon name="layers" size={16} />
-            Karte
+            <span className="hidden md:inline">Karte</span>
           </button>
           {layersOpen && (
             <div
@@ -95,6 +98,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
         <button
           type="button"
           aria-expanded={messagesOpen}
+          aria-label="Meldungen"
           onClick={onMessagesToggle}
           className={cn(
             "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
@@ -102,7 +106,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           )}
         >
           <Icon name="megaphone" size={16} />
-          Meldungen
+          <span className="hidden md:inline">Meldungen</span>
         </button>
       </div>
     </header>

@@ -13,18 +13,10 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
-import { Icon, type IconName } from "@/components/ui/Icon";
+
 import { parseCoords } from "@/lib/coords";
 import { parseModes } from "@/domain/transportModes";
 import { localNow } from "@/lib/zone";
-
-/** Kartenstil je Knopf — Label bleibt als aria-label. */
-const LAYER_ICONS: Record<"standard" | "satellite" | "topographic" | "contrast", IconName> = {
-  standard: "map",
-  satellite: "globe",
-  topographic: "layers",
-  contrast: "circle-dot",
-};
 
 export function TimetableApp() {
   const isMobile = useIsMobile();
