@@ -200,12 +200,12 @@ export function DepartureRow({
           gebraucht.
         */}
         {!compact &&
-          (time.sub === "delay" ? (
+          (time.sub === "delay" && !departure.cancelled ? (
             <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
               {departure.planned}
               <LateDelta minutes={time.delayMin} />
             </p>
-          ) : time.sub === "punctual" ? (
+          ) : time.sub === "punctual" && !departure.cancelled ? (
             <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
           ) : null)}
       </div>

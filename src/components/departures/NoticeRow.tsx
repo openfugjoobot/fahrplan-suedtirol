@@ -52,17 +52,6 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
                 className="text-[12px] leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
                 dangerouslySetInnerHTML={{ __html: notice.html }}
               />
-              {notice.url ? (
-                <a
-                  href={notice.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-[11px] text-[var(--brand)]"
-                >
-                  Mehr dazu
-                  <Icon name="external-link" size={11} />
-                </a>
-              ) : null}
             </div>
           ))}
         </div>
