@@ -217,6 +217,17 @@ select:focus-visible {
   padding: 0;
 }
 
+/*
+  Im Dunkelmodus auch der Hintergrund: unsere Regel setzt nur Rahmen, Schatten
+  und Innenabstand, den Hintergrund brachte Leaflet mit (weiss). Der Selektor
+  ist bewusst scharf, damit er Leaflets Stil-Datei sicher ueberstimmt.
+*/
+[data-theme="dark"] .leaflet-popup.stop-popup .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup.stop-popup .leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--ink);
+}
+
 .leaflet-popup.stop-popup .leaflet-popup-content {
   margin: 0;
   width: auto;
