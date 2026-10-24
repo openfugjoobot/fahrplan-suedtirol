@@ -52,12 +52,12 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
 
       <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
         {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
-        <div className="relative">
+        <div className="relative order-2">
           <button
             type="button"
             aria-expanded={layersOpen}
             aria-haspopup="menu"
-            aria-label="Kartentyp"
+            aria-label="Karte"
             onClick={() => setLayersOpen((open) => !open)}
             className={cn(
               "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
@@ -99,6 +99,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           type="button"
           aria-expanded={messagesOpen}
           aria-label="Meldungen"
+          style={{ order: 1 }}
           onClick={onMessagesToggle}
           className={cn(
             "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",

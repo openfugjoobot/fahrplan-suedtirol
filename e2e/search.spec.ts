@@ -79,7 +79,8 @@ test.describe("search flow", () => {
       const box = (await handle.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 260, { steps: 12 });
+      // Deutlich ziehen: erst unter 62 % der maximalen Ziehhöhe rastet peek ein.
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 460, { steps: 16 });
       await page.mouse.up();
       await expect(sheet).toHaveAttribute("data-snap", "peek");
     }
