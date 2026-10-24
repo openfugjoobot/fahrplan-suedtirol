@@ -271,6 +271,7 @@ export function NearbyDepartures({
   updatedAt = null,
   isFetching = false,
   singleStop = false,
+  autoReload = true,
 }: {
   departures: Departure[];
   /** Alle Abfahrten gehören zu einer Haltestelle: keine Gruppenköpfe. */
@@ -279,8 +280,19 @@ export function NearbyDepartures({
   updatedAt?: number | null;
   /** Aktualisierung läuft gerade. */
   isFetching?: boolean;
+  /** Auto-Reload alle 30s (default an). */
+  autoReload?: boolean;
 }) {
   const groups = useMemo(() => groupNearby(departures), [departures]);
+
+  // Auto-Reload alle 30s
+  useEffect(() => {
+    if (!autoReload) return;
+    const timer = window.setInterval(() => {
+      window.dispatchEvent(new CustomEvent("sta:reload-departures"));
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [autoReload]);
 
   /*
     Sichtbare Abfahrten je Haltestelle. Beim ersten Rendern 10; erreicht der

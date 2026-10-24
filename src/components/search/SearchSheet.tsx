@@ -37,6 +37,11 @@ function nowParts() {
   };
 }
 
+/** Ob der Nutzer Datum/Zeit manuell gesetzt hat (nicht mehr live). */
+function isManualMode(date: string, time: string): boolean {
+  return date !== "" || time !== "";
+}
+
 interface SearchSheetProps {
   /** Initialwerte; die Fläche hält ihren eigenen Zustand. */
   initial?: Partial<SearchFormValue>;
@@ -79,6 +84,9 @@ export function SearchSheet({
   const [date, setDate] = useState(initial?.date ?? "");
   const [time, setTime] = useState(initial?.time ?? "");
   const [timeReady, setTimeReady] = useState(Boolean(initial?.time));
+  // Trackt, ob der Nutzer Datum/Zeit manuell geändert hat → dann live-Update stoppen
+  const [manualDate, setManualDate] = useState(false);
+  const [manualTime, setManualTime] = useState(false);
 
   useEffect(() => {
     if (initial?.time) return;
@@ -87,6 +95,17 @@ export function SearchSheet({
     setTime((current) => current || now.time);
     setTimeReady(true);
   }, [initial?.time]);
+
+  // Live-Update der Uhrzeit solange nicht manuell gesetzt
+  useEffect(() => {
+    if (manualTime) return;
+    const timer = window.setInterval(() => {
+      const now = nowParts();
+      if (!manualDate) setDate(now.date);
+      setTime(now.time);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [manualDate, manualTime]);
   const [arrival, setArrival] = useState(initial?.arrival ?? false);
   const [options, setOptions] = useState<SearchOptions>(initial?.options ?? DEFAULT_FILTERS);
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
@@ -95,6 +114,11 @@ export function SearchSheet({
   const [showFilters, setShowFilters] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
+
+  // Datum/Zeit für Anzeige: live wenn nicht manuell, sonst fester Wert
+  const displayDate = manualDate ? date : (timeReady ? date : "");
+  const displayTime = manualTime ? time : (timeReady ? time : "");
+  const displayLabel = manualTime ? time : (timeReady ? time ? time : "jetzt" : "jetzt");
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
@@ -295,28 +319,48 @@ export function SearchSheet({
                 type="date"
                 aria-label="Datum"
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setManualDate(true);
+                }}
                 className="h-9 min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
               />
               <input
                 type="time"
                 aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
                 value={time}
-                onChange={(event) => setTime(event.target.value)}
+                onChange={(event) => {
+                  setTime(event.target.value);
+                  setManualTime(true);
+                }}
                 className="h-9 w-28 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
               />
-              <button
-                type="button"
-                aria-pressed={arrival}
-                onClick={() => setArrival((previous) => !previous)}
-                className={
-                  arrival
-                    ? "col-span-2 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                    : "col-span-2 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
-                }
-              >
-                {arrival ? "Ankunft" : "Ankunft statt Abfahrt"}
-              </button>
+              <div className="flex gap-1" role="group" aria-label="Abfahrt oder Ankunft">
+                <button
+                  type="button"
+                  onClick={() => setArrival(false)}
+                  aria-pressed={!arrival}
+                  className={
+                    !arrival
+                      ? "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                  }
+                >
+                  Abfahrt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setArrival(true)}
+                  aria-pressed={arrival}
+                  className={
+                    arrival
+                      ? "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                  }
+                >
+                  Ankunft
+                </button>
+              </div>
             </div>
           )}
 

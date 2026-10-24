@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
 import { ListLoading } from "@/components/ui/ListLoading";
@@ -79,6 +81,7 @@ export function ConnectionList({
   destinationIsLocation = false,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
+  const [autoReload, setAutoReload] = useState(true);
   return (
     <Sheet
       /*
@@ -122,6 +125,21 @@ export function ConnectionList({
           {departuresMode && departuresSingleStop && shareStop ? (
             <DeparturesShareButton stop={shareStop} departures={departures ?? []} />
           ) : null}
+          {departuresMode && (
+            <button
+              type="button"
+              onClick={() => setAutoReload((v: boolean) => !v)}
+              aria-label={autoReload ? "Auto-Aktualisierung aus" : "Auto-Aktualisierung an"}
+              aria-pressed={autoReload}
+              className={
+                autoReload
+                  ? "grid size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                  : "grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+              }
+            >
+              <Icon name="repeat" size={16} />
+            </button>
+          )}
           <button
             type="button"
             onClick={onRefresh}
@@ -158,6 +176,7 @@ export function ConnectionList({
             singleStop={departuresSingleStop}
             updatedAt={departuresUpdatedAt}
             isFetching={departuresFetching}
+            autoReload={autoReload}
           />
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim
