@@ -130,10 +130,11 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
   // DEBUG: Log raw trip active fields
   const rawBody = result.data as Wire;
   const rawTrips = Array.isArray(rawBody.trips) ? rawBody.trips : rawBody.trip ? [rawBody.trip] : [];
-  console.log("[EFA DEBUG] Raw trips:", rawTrips.map((t: unknown) => {
+  const debugTrips = rawTrips.map((t: unknown) => {
     const trip = t as Wire;
     return { active: trip.active, desc: trip.desc, optValue: trip.optValue, duration: trip.duration };
-  }));
+  });
+  console.log("[EFA DEBUG] Raw trips:", debugTrips);
 
   const body = result.data as Wire;
   const origin = asWire(body.origin);
@@ -151,5 +152,6 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     connections: mapConnections(result.data),
     warnings: result.warnings.map((w) => w.message),
     session,
+    debug: { rawTrips: debugTrips },
   };
 }
