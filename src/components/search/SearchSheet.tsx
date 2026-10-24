@@ -37,10 +37,7 @@ function nowParts() {
   };
 }
 
-/** Ob der Nutzer Datum/Zeit manuell gesetzt hat (nicht mehr live). */
-function isManualMode(date: string, time: string): boolean {
-  return date !== "" || time !== "";
-}
+
 
 interface SearchSheetProps {
   /** Initialwerte; die Fläche hält ihren eigenen Zustand. */
@@ -115,9 +112,7 @@ export function SearchSheet({
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
-  // Datum/Zeit für Anzeige: live wenn nicht manuell, sonst fester Wert
-  const displayDate = manualDate ? date : (timeReady ? date : "");
-  const displayTime = manualTime ? time : (timeReady ? time : "");
+  // Label für Button: live "jetzt" bis manuell gesetzt
   const displayLabel = manualTime ? time : (timeReady ? time ? time : "jetzt" : "jetzt");
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
