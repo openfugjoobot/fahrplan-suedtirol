@@ -18,7 +18,15 @@ export class TtlCache {
   private readonly inflight = new Map<string, Promise<unknown>>();
 
   constructor(options: CacheStoreOptions = {}) {
-    const path = options.path ?? process.env.CACHE_DB_PATH ?? "./data/cache.db";
+    /*
+      Auf Vercel gibt es keine gemeinsame Platte zwischen den Instanzen: jede
+      Funktion hätte ihre eigene Datei. Dort deshalb im Speicher cachen (der
+      Cache ist eine Beschleunigung, keine Datenquelle).
+    */
+    const path =
+      options.path ??
+      process.env.CACHE_DB_PATH ??
+      (process.env.VERCEL ? ":memory:" : "./data/cache.db");
     // Beim Next-Build werden die API-Routen einmal ausgeführt; dabei prallen
     // mehrere SQLite-Handles auf dieselbe Datei (SQLITE_BUSY / SHM-Fehler).
     // Im Build gibt es keinen Nutzen vom Cache — dort im Speicher arbeiten.
