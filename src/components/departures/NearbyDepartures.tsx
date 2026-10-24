@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { NoticeRow } from "@/components/departures/NoticeRow";
 import { Icon } from "@/components/ui/Icon";
 import { timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
@@ -332,11 +333,11 @@ export function NearbyDepartures({
           )}
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure, index) => (
-              <DepartureRow
-                key={`${departure.line}-${departure.planned}-${index}`}
-                departure={departure}
-                index={index}
-              />
+              <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
+                <DepartureRow departure={departure} index={index} />
+                {/* Meldungen zu genau dieser Fahrt stehen direkt darunter. */}
+                {departure.notices?.length ? <NoticeRow notices={departure.notices} /> : null}
+              </Fragment>
             ))}
           </ul>
           {group.departures.length > limitFor(group.stopName) ? (
