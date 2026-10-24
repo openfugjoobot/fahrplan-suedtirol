@@ -392,7 +392,11 @@ export function TimetableApp() {
 
               {/* Auch während der Abfrage offen: dann steht die Skizzenkarte
                   im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}
-              {((showResult || showStartupNearby) && (search.data || departuresShown || search.isPending)) && (
+              {/*
+                Meldungen liegen über allem: solange sie offen sind, bleiben die
+                anderen Sheets weg (sonst schaut unten eine zweite Karte hervor).
+              */}
+              {!messagesOpen && (showResult || showStartupNearby) && (search.data || departuresShown || search.isPending) && (
                 <DragSheet
                   data-map-overlay
                   snap={listSnap}
@@ -494,7 +498,7 @@ export function TimetableApp() {
                 Die Oberkante kommt aus der Messung (`listTop`) — sonst stünde
                 das Detail höher als die Liste, neben der es steht.
               */}
-              {selected && !isMobile && (
+              {selected && !isMobile && !messagesOpen && (
                 <div
                   className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
                   style={listTop != null ? { top: listTop } : undefined}
@@ -505,7 +509,7 @@ export function TimetableApp() {
                 </div>
               )}
 
-              {selected && isMobile && (
+              {selected && isMobile && !messagesOpen && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
                 <DragSheet

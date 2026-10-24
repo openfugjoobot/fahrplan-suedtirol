@@ -168,7 +168,8 @@ export function MessageList({ onClose }: { onClose: () => void }) {
       <DragSheet
         snap={snap}
         onSnapSettled={setSnap}
-        className="md:static md:h-auto"
+        /* Über allem: kein anderes Sheet darf darueber liegen. */
+        className="z-50 md:static md:h-auto"
         // Meldungen haben keine Suchmaske darüber: bis ganz nach oben.
         topOffset={0}
       >
