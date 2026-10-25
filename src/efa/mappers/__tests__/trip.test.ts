@@ -19,8 +19,8 @@ describe("mapConnections", () => {
 
   it("exposes intermediate stops without the endpoints", () => {
     const leg = connections[0].legs[0];
-    expect(leg.intermediate).not.toContain(leg.departure?.name);
-    expect(leg.intermediate).not.toContain(leg.arrival?.name);
+    expect(leg.intermediateStops.map((s) => s.name)).not.toContain(leg.departure?.name);
+    expect(leg.intermediateStops.map((s) => s.name)).not.toContain(leg.arrival?.name);
   });
 
   it("counts interchanges as legs minus one", () => {

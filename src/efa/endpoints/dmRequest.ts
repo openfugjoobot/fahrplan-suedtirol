@@ -34,9 +34,13 @@ export async function fetchDepartures(
     mode: "direct",
     useAllStops: 1,
     depType: "STOPEVENTS",
-    // includeCompleteStopSeq bringt bei Umkreissuchen (type_dm=coord) eine
-    // andere Antwortstruktur; dort wird es nicht gebraucht.
-    ...(byCoord ? {} : { includeCompleteStopSeq: 1 }),
+    /*
+      Fahrzeugverlauf (Halte davor/danach). Der frueherere Hinweis, das bringe
+      bei Umkreissuchen eine andere Antwortstruktur, stimmt nicht mehr —
+      nachgemessen am 25.10.: die Liste bleibt vollstaendig, und der Verlauf
+      kommt mit (prev 0->26, onward 0->2 ohne/mit dem Parameter).
+    */
+    includeCompleteStopSeq: 1,
     calcOneDirection: 1,
     dmLineSelectionAll: 1,
     // Wie im Prototyp: Verkehrsmittel explizit erlauben.

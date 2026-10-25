@@ -13,6 +13,20 @@ export interface StopPoint {
   cancelled: boolean;
 }
 
+/**
+ * Ein Halt im Verlauf einer Fahrt — genutzt fuer die Zwischenhalte einer
+ * Etappe UND fuer das „davor/danach" einer Abfahrt (Fahrzeugverlauf).
+ */
+export interface TripStop {
+  name: string;
+  place?: string;
+  /** Planzeit "HH:MM" (Abfahrt, sonst Ankunft). */
+  time: string | null;
+  /** Verspaetung in Minuten; `null` = keine Prognose (nicht: puenktlich). */
+  delayMin: number | null;
+  platform?: string | null;
+}
+
 export interface Leg {
   /** Meldungen an dieser Etappe. */
   notices?: Notice[];
@@ -26,7 +40,8 @@ export interface Leg {
   durationMin: number;
   departure: StopPoint | null;
   arrival: StopPoint | null;
-  intermediate: string[];
+  /** Zwischenhalte MIT Zeit und Verspaetung (fuer die Detailansicht). */
+  intermediateStops: TripStop[];
   path?: string;
   /** EFA MOT list of this leg, e.g. "5" for bus. */
   mot?: string;

@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { DetailRail } from "../DetailRail";
 import type { Connection } from "@/domain/connection";
 
+/** Zwischenhalte im neuen Format (Name genuegt hier). */
+const zwischen = (...namen: string[]) => namen.map((name) => ({ name, time: null, delayMin: null }));
+
 const connection: Connection = {
   depart: "11:35",
   arrive: "12:15",
@@ -17,7 +20,7 @@ const connection: Connection = {
       durationMin: 40,
       departure: { name: "Bozen, Bahnhof", platform: "4", planned: "11:35", realtime: "11:35", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
       arrival: { name: "Meran, Bahnhof", platform: "1", planned: "12:15", realtime: "12:15", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
-      intermediate: ["Bozen Süd", "Leifers", "Auer"],
+      intermediateStops: zwischen("Bozen Süd", "Leifers", "Auer"),
     },
   ],
 };
@@ -95,7 +98,7 @@ describe("DetailRail", () => {
             punctuality: { kind: "known", delayMin: 0 },
             cancelled: false,
           },
-          intermediate: [],
+          intermediateStops: [],
         },
       ],
     };

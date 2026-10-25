@@ -185,6 +185,8 @@ interface DepartureRowProps {
   index: number;
   compact?: boolean;
   searchDate?: string | null;
+  /** Zeile angetippt: Fahrzeugverlauf öffnen. */
+  onSelect?: (departure: Departure) => void;
 }
 
 export function DepartureRow({
@@ -192,6 +194,7 @@ export function DepartureRow({
   index,
   compact = false,
   searchDate = null,
+  onSelect,
 }: DepartureRowProps) {
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   // Datum (YYYY-MM-DD); Label nur wenn nicht heute.
@@ -202,11 +205,16 @@ export function DepartureRow({
   const countdown = countdownLabel(departure);
 
   return (
-    <li
+    <li>
+    <button
+      type="button"
       data-animate-row="departure"
+      // Eigene Aktion (Fahrzeugverlauf): der Tipp darf das Sheet nicht zusätzlich aufziehen.
+      data-sheet-row={onSelect ? "" : undefined}
+      onClick={onSelect ? () => onSelect(departure) : undefined}
       style={{ "--i": index } as React.CSSProperties}
       className={cn(
-        "grid items-center leading-tight",
+        "grid w-full items-center text-left leading-tight",
         compact
           ? "grid-cols-[48px_1fr_auto] gap-x-1.5 px-2.5 py-0.5"
           : "grid-cols-[64px_1fr_auto] gap-x-3 px-4 py-2",
@@ -259,6 +267,7 @@ export function DepartureRow({
           Steig {platform}
         </span>
       ) : null}
+    </button>
     </li>
   );
 }
@@ -317,6 +326,7 @@ export function NearbyDepartures({
   singleStop = false,
   autoReload = true,
   searchDate = null,
+  onSelect,
 }: {
   departures: Departure[];
   singleStop?: boolean;
@@ -324,6 +334,8 @@ export function NearbyDepartures({
   isFetching?: boolean;
   autoReload?: boolean;
   searchDate?: string | null;
+  /** Zeile angetippt: Fahrzeugverlauf öffnen. */
+  onSelect?: (departure: Departure) => void;
 }) {
   const groups = useMemo(() => sortGroupsByDistance(groupNearby(departures)), [departures]);
   /*
@@ -403,7 +415,7 @@ export function NearbyDepartures({
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
-                <DepartureRow departure={departure} index={index} searchDate={searchDate} />
+                <DepartureRow departure={departure} index={index} searchDate={searchDate} onSelect={onSelect} />
                 {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
                 {(() => {
                   const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));

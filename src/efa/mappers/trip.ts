@@ -3,6 +3,7 @@ import { derivePunctuality } from "@/domain/punctuality";
 import { isMonitoredStatus } from "./dm";
 import { arr, asWire, num, str } from "../wire";
 import { mapNotices } from "./notices";
+import { parseSequence } from "./tripStop";
 
 /** EFA mode.type für Fußwege: 99 oder 100 — dort gibt es keine Echtzeit. */
 const WALK_MODE_TYPES = new Set(["99", "100"]);
@@ -61,8 +62,14 @@ function parseLeg(raw: unknown): Leg {
   const departure = typed.find((point) => point.usage === "departure") ?? typed[0] ?? null;
   const arrival = [...typed].reverse().find((point) => point.usage === "arrival") ?? typed.at(-1) ?? null;
 
-  const stopSeq = arr(leg.stopSeq).map((entry) => str(asWire(entry).name)).filter(Boolean);
-  const intermediate = stopSeq.filter((name) => name !== departure?.name && name !== arrival?.name);
+  /*
+    Zwischenhalte mit Zeit und Verspaetung: `stopSeq` traegt je Halt
+    `ref.depDateTime`/`arrDateTime` plus `depDelay`/`arrDelay` und die
+    Gueltigkeitsflags. Ohne diese Angaben zeigte die Detailansicht nur Namen.
+  */
+  const intermediateStops = parseSequence(leg.stopSeq).filter(
+    (stop) => stop.name !== departure?.name && stop.name !== arrival?.name,
+  );
 
   const path = str(leg.path).trim();
   return {
@@ -75,7 +82,7 @@ function parseLeg(raw: unknown): Leg {
     durationMin: num(leg.timeMinute) ?? 0,
     departure,
     arrival,
-    intermediate,
+    intermediateStops,
     path: path || undefined,
     mot: mode.motType != null ? str(mode.motType) : undefined,
     // Fußwege tragen kein motType; ihr mode.type ist 99.

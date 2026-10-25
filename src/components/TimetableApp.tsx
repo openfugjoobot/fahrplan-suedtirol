@@ -8,6 +8,7 @@ import { ConnectionList } from "@/components/results/ConnectionList";
 import { FilterSheet, DEFAULT_FILTERS, effectiveFilters } from "@/components/search/FilterSheet";
 import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
+import { TripRail } from "@/components/departures/TripRail";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery } from "@/hooks/useMessages";
 import { useQueryClient } from "@tanstack/react-query";
@@ -52,6 +53,9 @@ export function TimetableApp() {
     nearbyFetching,
     refetchNearby,
     searchNearbyAt,
+    selectedDeparture,
+    selectDeparture,
+    closeDeparture,
     autoReload,
     changeAutoReload,
     locating,
@@ -281,6 +285,11 @@ export function TimetableApp() {
   /** Abfahrtsliste sichtbar: gewählter Start ODER Umkreis beim Start. */
   const departuresShown = departuresMode || showStartupNearby;
 
+  /*
+    Beide Ansichten teilen sich denselben Platz: die Verbindungsdetails oder
+    der Fahrzeugverlauf einer Abfahrt. `selected` hat Vorrang — beim Auswaehlen
+    wird die jeweils andere zurueckgesetzt (siehe useSearchView).
+  */
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
@@ -298,7 +307,16 @@ export function TimetableApp() {
           : undefined
       }
     />
+  ) : selectedDeparture ? (
+    <TripRail
+      departure={selectedDeparture}
+      onClose={closeDeparture}
+      backLabel={isMobile ? "Zurück" : undefined}
+    />
   ) : null;
+
+  /** Ein Detail ist offen — Liste macht mobil Platz bzw. weicht am Desktop. */
+  const detailOpen = Boolean(selected || selectedDeparture);
 
   /*
     Eine Route braucht Start und Ziel. Fehlt eines der Felder (z. B. beide per X
@@ -516,7 +534,7 @@ export function TimetableApp() {
                       `hidden`), damit sie beim Zurückgehen nicht aufploppt;
                       Desktop bekommt an ihrer Stelle das Detail.
                     */
-                    selected && isMobile && "invisible",
+                    detailOpen && isMobile && "invisible",
                     // Desktop: die Filterflaeche steht an dieser Stelle.
                     filtersOpen && "md:hidden",
                   )}
@@ -540,6 +558,7 @@ export function TimetableApp() {
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
                       onAutoReloadChange={changeAutoReload}
+                      onSelectDeparture={selectDeparture}
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
@@ -580,7 +599,7 @@ export function TimetableApp() {
                 Die Oberkante kommt aus der Messung (`listTop`) — sonst stünde
                 das Detail höher als die Liste, neben der es steht.
               */}
-              {selected && !isMobile && !messagesOpen && (
+              {detailOpen && !isMobile && !messagesOpen && (
                 <div
                   className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
                   style={listTop != null ? { top: listTop } : undefined}
@@ -599,7 +618,7 @@ export function TimetableApp() {
                 </div>
               )}
 
-              {selected && isMobile && !messagesOpen && (
+              {detailOpen && isMobile && !messagesOpen && (
                 // Feste Höhe statt max-h: die Rail (h-full) braucht einen
                 // begrenzten Elternteil, sonst wächst sie über den Viewport.
                 <DragSheet

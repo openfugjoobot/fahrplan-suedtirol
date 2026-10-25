@@ -15,7 +15,7 @@ const connection: Connection = {
       durationMin: 56,
       departure: { name: "Bozen, Bahnhof Bozen", platform: "C", planned: "22:18", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
       arrival: { name: "Meran, Bahnhof Meran", platform: "U", planned: "23:14", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
-      intermediate: [],
+      intermediateStops: [],
     },
   ],
 };

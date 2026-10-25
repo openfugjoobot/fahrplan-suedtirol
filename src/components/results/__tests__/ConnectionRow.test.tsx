@@ -17,7 +17,7 @@ function connection(overrides: Partial<Connection> = {}): Connection {
         durationMin: 22,
         departure: { name: "Bozen", platform: "A", planned: "19:20", realtime: "19:27", punctuality: { kind: "known", delayMin: 7 }, cancelled: false },
         arrival: { name: "Meran", platform: null, planned: "20:02", realtime: "20:09", punctuality: { kind: "known", delayMin: 7 }, cancelled: false },
-        intermediate: [],
+        intermediateStops: [],
         mot: "5",
       },
     ],

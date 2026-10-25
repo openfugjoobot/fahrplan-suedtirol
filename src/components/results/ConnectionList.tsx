@@ -53,6 +53,8 @@ interface ConnectionListProps {
   destinationIsLocation?: boolean;
   /** Suchdatum (YYYY-MM-DD) für „anderes Datum“-Kennzeichnung in Verbindungen. */
   searchDate?: string | null;
+  /** Abfahrtszeile angetippt: Fahrzeugverlauf öffnen. */
+  onSelectDeparture?: (departure: Departure) => void;
   /** Auto-Reload der Abfahrten (kontrolliert von außen; Standard an). */
   autoReload?: boolean;
   onAutoReloadChange?: (value: boolean) => void;
@@ -83,6 +85,7 @@ export function ConnectionList({
   originIsLocation = false,
   destinationIsLocation = false,
   searchDate = null,
+  onSelectDeparture,
   autoReload = true,
   onAutoReloadChange,
 }: ConnectionListProps) {
@@ -196,6 +199,7 @@ export function ConnectionList({
               Eine bewusst gewählte Haltestelle darf das Datum zeigen.
             */
             searchDate={departuresSingleStop ? searchDate : null}
+            onSelect={onSelectDeparture}
           />
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim

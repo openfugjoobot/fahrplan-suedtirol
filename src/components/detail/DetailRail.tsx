@@ -11,7 +11,7 @@ import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { NoticeList } from "@/components/departures/NoticeRow";
-import { PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
+import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
 import { localNow } from "@/lib/zone";
 
@@ -23,8 +23,8 @@ function PlatformNote({ platform }: { platform: string | null }) {
 }
 
 /** Eine Achse für alle Blöcke: senkrechte Linie, exakt in der Mitte der 18-px-Spalte. */
-const AXIS_CLASS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
-const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
+export const AXIS_CLASS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
+export const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 
 /**
  * Knoten-Geometrie an EINER Stelle. Vorher standen `mt-1` am Knoten und
@@ -258,7 +258,7 @@ function RideSegment({
             </span>
           </div>
 
-          {leg.intermediate.length > 0 && (
+          {leg.intermediateStops.length > 0 && (
             <button
               type="button"
               onClick={onToggleStops}
@@ -267,16 +267,16 @@ function RideSegment({
               data-sheet-row
               className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
             >
-              {showStops ? "Zwischenhalte verbergen" : `${leg.intermediate.length} Zwischenhalte anzeigen`}
+              {showStops ? "Zwischenhalte verbergen" : `${leg.intermediateStops.length} Zwischenhalte anzeigen`}
             </button>
           )}
         </div>
       </div>
 
-      {showStops && leg.intermediate.length > 0 && (
+      {showStops && leg.intermediateStops.length > 0 && (
         <ol className="contents">
-          {leg.intermediate.map((name, index) => (
-            <li key={`${name}-${index}`} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+          {leg.intermediateStops.map((stop, index) => (
+            <li key={`${stop.name}-${index}`} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3">
               <div className="relative flex justify-center self-stretch">
                 <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
                 <span
@@ -284,7 +284,20 @@ function RideSegment({
                   style={{ zIndex: 1, "--i": index } as React.CSSProperties}
                 />
               </div>
-              <span className="py-1 text-[13px] text-[var(--ink-muted)]">{name}</span>
+              <span className="min-w-0 break-words py-1 text-[13px] text-[var(--ink-muted)]">{stop.name}</span>
+              {/*
+                Fahrzeit UND Verspaetung je Zwischenhalt: `delayMin === null`
+                heisst „keine Prognose" (nichts hinschreiben), `0` heisst
+                puenktlich — dann steht nur die Zeit.
+              */}
+              <span className="whitespace-nowrap py-1 text-right text-[13px] tabular text-[var(--ink-muted)]">
+                {stop.time ?? ""}
+                {stop.delayMin != null && stop.delayMin !== 0 ? (
+                  <span className="ml-1">
+                    <DeltaText minutes={stop.delayMin} />
+                  </span>
+                ) : null}
+              </span>
             </li>
           ))}
         </ol>

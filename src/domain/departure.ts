@@ -1,5 +1,6 @@
 import type { Notice } from "./notice";
 import type { Punctuality } from "./punctuality";
+import type { TripStop } from "./connection";
 
 export interface Departure {
   /** Haltestelle, an der die Abfahrt stattfindet (bei Umkreissuche mehrere). */
@@ -18,6 +19,13 @@ export interface Departure {
   destination: string;
   planned: string | null;
   realtime: string | null;
+  /**
+   * Fahrzeugverlauf: Halte VOR und NACH dieser Abfahrt (EFA `prevStopSeq` /
+   * `onwardStopSeq`, mit `includeCompleteStopSeq=1`). Zeigt dem Fahrgast, wo
+   * der Bus gerade ist und was noch kommt.
+   */
+  prevStops?: TripStop[];
+  nextStops?: TripStop[];
   /** Entfernung der Haltestelle zum Suchpunkt in Metern (EFA, Umkreissuche). */
   distanceMeters?: number | null;
   /** Gehminuten laut EFA (dasselbe Feld wie die Entfernung). */

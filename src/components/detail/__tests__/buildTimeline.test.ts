@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { Connection, Leg } from "@/domain/connection";
 import { buildTimeline } from "../buildTimeline";
 
+/** Zwischenhalte im neuen Format (Name genuegt hier). */
+const zwischen = (...namen: string[]) => namen.map((name) => ({ name, time: null, delayMin: null }));
+
 const leg = (overrides: Partial<Leg> = {}): Leg => ({
   line: "201",
   product: "Regionalbus",
@@ -23,7 +26,7 @@ const leg = (overrides: Partial<Leg> = {}): Leg => ({
     punctuality: { kind: "known", delayMin: 2 },
     cancelled: false,
   },
-  intermediate: ["Bozen, Grieser Platz", "Terlan, Schule"],
+  intermediateStops: zwischen("Bozen, Grieser Platz", "Terlan, Schule"),
   ...overrides,
 });
 
@@ -45,7 +48,7 @@ describe("buildTimeline", () => {
           product: "Regionalzug",
           departure: { name: "Terlan, Dorf", platform: "2", planned: "21:50", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
           arrival: { name: "Meran, Bahnhof", platform: "1", planned: "22:05", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
-          intermediate: [],
+          intermediateStops: [],
         }),
       ]),
     );
@@ -68,7 +71,7 @@ describe("buildTimeline", () => {
         leg({
           departure: { name: "Terlan, Dorf", platform: null, planned: "21:50", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
           arrival: { name: "Meran, Bahnhof", platform: null, planned: "22:05", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
-          intermediate: [],
+          intermediateStops: [],
         }),
       ]),
     );
@@ -85,12 +88,12 @@ describe("buildTimeline", () => {
           product: "Fußweg",
           modeType: "100",
           durationMin: 4,
-          intermediate: [],
+          intermediateStops: [],
         }),
         leg({
           departure: { name: "Terlan, Dorf", platform: null, planned: "21:50", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
           arrival: { name: "Meran, Bahnhof", platform: null, planned: "22:05", realtime: null, punctuality: { kind: "unknown" }, cancelled: false },
-          intermediate: [],
+          intermediateStops: [],
         }),
       ]),
     );

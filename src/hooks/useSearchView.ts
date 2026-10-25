@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
+import type { Departure } from "@/domain/departure";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
 
@@ -52,6 +53,11 @@ export function useSearchView() {
    * (Tipp auf den Griff rechts). Karte und Detail dürfen auseinanderlaufen.
    */
   const [active, setActive] = useState<{ connection: Connection; index: number } | null>(null);
+  /**
+   * Abfahrt, deren Fahrzeugverlauf offen ist. Getrennt von `selected`
+   * (Verbindung) — beide schliessen sich aus, es ist derselbe Platz im Sheet.
+   */
+  const [selectedDeparture, setSelectedDeparture] = useState<Departure | null>(null);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
   const [showResult, setShowResult] = useState(false);
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
@@ -318,7 +324,27 @@ export function useSearchView() {
    * Ein Tipp, ein Ergebnis — vorher hing das Detail an einem eigenen Pfeil,
    * und man musste zweimal auf dieselbe Zeile zielen.
    */
+  /** Abfahrtszeile angetippt: Fahrzeugverlauf zeigen. */
+  const selectDeparture = useCallback((departure: Departure) => {
+    setSelected(null);
+    setActive(null);
+    setSelectedDeparture(departure);
+    setDetailSnap("peek");
+    setListSnap("peek");
+    applySheetInset("peek");
+  }, [applySheetInset]);
+
+  /** Zurueck aus dem Fahrzeugverlauf: Liste wieder zeigen. */
+  const closeDeparture = useCallback(() => {
+    setSelectedDeparture(null);
+    setDetailSnap("peek");
+    setListSnap("full");
+    applySheetInset("full");
+  }, [applySheetInset]);
+
   const selectConnection = useCallback((connection: Connection, index: number) => {
+    // Eine Ansicht zur Zeit: der Fahrzeugverlauf weicht der Verbindung.
+    setSelectedDeparture(null);
     setActive({ connection, index });
     setSelected({ connection, index });
     /*
@@ -338,6 +364,7 @@ export function useSearchView() {
    */
   const backToList = useCallback(() => {
     setSelected(null);
+    setSelectedDeparture(null);
     setDetailSnap("peek");
     // Zurück aus dem Detail ist die Liste wieder das Ziel: sie soll ganz
     // aufgezogen erscheinen, nicht nur als Streifen (peek).
@@ -359,6 +386,7 @@ export function useSearchView() {
    */
   const closeResults = useCallback(() => {
     setSelected(null);
+    setSelectedDeparture(null);
     setActive(null);
     setShowResult(false);
     // Gilt auch für die Umkreisliste vom Start: X heisst zu.
@@ -658,6 +686,9 @@ export function useSearchView() {
     nearbyFetching: nearbySource.isFetching,
     refetchNearby,
     searchNearbyAt,
+    selectedDeparture,
+    selectDeparture,
+    closeDeparture,
     autoReload,
     changeAutoReload,
     locating,

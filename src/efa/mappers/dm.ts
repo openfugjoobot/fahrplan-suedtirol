@@ -3,6 +3,7 @@ import type { Notice } from "@/domain/notice";
 import { derivePunctuality } from "@/domain/punctuality";
 import { arr, asWire, num, str, type Wire } from "../wire";
 import { mapNotices } from "./notices";
+import { parseSequence } from "./tripStop";
 
 /** Tag eines itdDateTime-Knotens als "YYYYMMDD". */
 function dayKey(dt: unknown): string | null {
@@ -155,6 +156,12 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       const entfernung = distances.get(stopId);
       return {
         stopName: str(entry.stopName).trim() || undefined,
+        /*
+          Fahrzeugverlauf: die Halte davor und danach (EFA liefert sie nur mit
+          `includeCompleteStopSeq=1`, das der Aufruf setzt).
+        */
+        prevStops: parseSequence(entry.prevStopSeq),
+        nextStops: parseSequence(entry.onwardStopSeq),
         distanceMeters: entfernung?.meters ?? null,
         walkMinutes: entfernung?.minutes ?? null,
         // Fuer "Haltestelle als Start uebernehmen": die ID steht im Eintrag.
