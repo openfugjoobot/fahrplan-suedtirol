@@ -257,7 +257,12 @@ function StopPopupCard({
           type="button"
           className="stop-popup__btn"
           aria-label={`${stop.name} als Start`}
-          onClick={() => onPick("start")}
+          onClick={(event) => {
+            // Gehoert dem Popover, nicht der Karte (sonst setzt der
+            // Kartenklick einen Kartenpunkt ueber die Auswahl).
+            event.stopPropagation();
+            onPick("start");
+          }}
         >
           Start
         </button>
@@ -265,7 +270,10 @@ function StopPopupCard({
           type="button"
           className="stop-popup__btn stop-popup__btn--primary"
           aria-label={`${stop.name} als Ziel`}
-          onClick={() => onPick("target")}
+          onClick={(event) => {
+            event.stopPropagation();
+            onPick("target");
+          }}
         >
           Ziel
         </button>
@@ -852,8 +860,19 @@ export function MapView({
           gewaehlte Haltestelle sofort wieder ueberschrieb. Dasselbe gilt fuer
           die Bedienelemente der Karte (Zoom, Ebenen).
         */
-        const ziel = event.originalEvent?.target as Element | null;
-        if (ziel?.closest?.(".leaflet-popup, .leaflet-control")) return;
+        /*
+          `composedPath()` statt `closest()`: der Pfad steht beim Auslösen fest.
+          Das Popover schliesst sich im SELBEN Klick (Start/Ziel ruft
+          closePopup), danach ist der Knopf aus dem Baum geloest und `closest`
+          findet nichts mehr — der Klick galt dann faelschlich der Karte.
+        */
+        const pfad =
+          (event.originalEvent as Event | undefined)?.composedPath?.() ?? [];
+        const ausPopover = pfad.some((knoten) => {
+          const cls = (knoten as Element)?.classList;
+          return Boolean(cls?.contains?.("leaflet-popup") || cls?.contains?.("leaflet-control"));
+        });
+        if (ausPopover) return;
         /*
           Nur melden, keinen eigenen Marker setzen: der Punkt wird zum Start
           und erscheint damit als aktive Haltestelle (Ring). Ein zusätzlicher
