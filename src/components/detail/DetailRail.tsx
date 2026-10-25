@@ -398,7 +398,11 @@ export function DetailRail({
             heben das auf, damit der Streifen wie dort über die volle Breite
             läuft und oben nichts doppelt polstert.
           */
-          <div className="-mx-4 -mt-2 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
+          /*
+            `pb-2`: die Perlenkette begann direkt an der Trennlinie — der
+            Streifen braucht unten etwas Luft, bevor der erste Knoten kommt.
+          */
+          <div className="-mx-4 -mt-2 border-b border-[var(--line)] bg-[var(--canvas)] px-4 pb-2">
             <NoticeList notices={notices} />
           </div>
         ) : null}
