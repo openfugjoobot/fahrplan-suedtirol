@@ -125,9 +125,10 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
 
           <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Umstiege</h3>
           <div className="flex flex-wrap gap-2">
-            {[null, 0, 1, 2].map((value) => (
+            {/* „nur direkt" (maxChanges=0) ist auf Wunsch raus (25.10.). */}
+            {[null, 1, 2].map((value) => (
               <button key={String(value)} type="button" className={chip(draft.maxChanges === value)} onClick={() => setDraft({ ...draft, maxChanges: value })}>
-                {value === null ? "beliebig" : value === 0 ? "nur direkt" : `max. ${value}`}
+                {value === null ? "beliebig" : `max. ${value}`}
               </button>
             ))}
           </div>
