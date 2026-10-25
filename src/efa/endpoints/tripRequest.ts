@@ -33,7 +33,17 @@ export interface SearchInput {
  */
 export function buildOptions(options: SearchOptions = {}): Record<string, unknown> {
   const params: Record<string, unknown> = {
-    ptOptionsActive: 0,
+    /*
+      `ptOptionsActive: 1` aktiviert EFAs Optionsblock. Ohne ihn fehlt die
+      Umgebungs-Fußsuche: Fällt die Linie an einer Haltestelle aus, findet EFA
+      dann KEINE Verbindung mehr und rutscht bis zur nächsten Fahrt am Abend
+      durch (Schmieden/Prags, 25.10.: erste Verbindung 19:40 statt 09:32).
+      Mit dem Block geht EFA zu Fuß zu einer Nachbarhaltestelle und routet von
+      dort weiter — wie die offizielle Seite.
+      Nachgemessen: `ptOptionsActive=1` allein genügt; `useProxFootSearch=1`
+      ohne diesen Schalter wirkt nicht.
+    */
+    ptOptionsActive: 1,
     imparedOptionsActive: 0,
     changeSpeed: "normal",
     lineRestriction: 400,
