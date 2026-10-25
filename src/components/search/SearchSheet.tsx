@@ -425,6 +425,11 @@ export function SearchSheet({
                 >
                   Ankunft
                 </button>
+                {/*
+                  Dritter Knopf in derselben Zeile. Bewusst IMMER vorhanden und
+                  gleich gestylt — verschwinden oder Ausgrauen nach dem Klick
+                  ließ die Zeile springen (Ivan: „macht das Layout unruhig").
+                */}
                 <button
                   type="button"
                   onClick={() => {
@@ -434,13 +439,8 @@ export function SearchSheet({
                     setManualDate(false);
                     setManualTime(false);
                   }}
-                  disabled={!manualDate && !manualTime}
                   aria-label="Zurück auf jetzt stellen"
-                  className={
-                    manualDate || manualTime
-                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink)] hover:bg-[var(--surface)]"
-                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)] opacity-50"
-                  }
+                  className="h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink)] hover:bg-[var(--surface)]"
                 >
                   Jetzt
                 </button>
