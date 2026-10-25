@@ -479,7 +479,8 @@ export function TimetableApp() {
                       shareStop={form?.from?.coords ? form.from : null}
                       originIsLocation={form?.from?.kind === "location"}
                       destinationIsLocation={form?.to?.kind === "location"}
-                      departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
+                      /* EFA-Abfahrtsmonitor kennt keine Ankünfte — immer „Abfahrten". */
+                      departuresLabel="Abfahrten"
                       departuresUpdatedAt={nearbyUpdatedAt}
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
@@ -510,7 +511,7 @@ export function TimetableApp() {
                         leeren Sheets — so sieht man, dass etwas passiert.
                       */
                       locating={Boolean(locating)}
-                      loadingLabel={form?.arrival ? "Ankünfte werden gesucht" : "Verbindungen werden gesucht"}
+                      loadingLabel="Verbindungen werden gesucht"
                     />
                   </div>
                 </DragSheet>

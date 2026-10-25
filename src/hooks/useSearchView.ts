@@ -116,8 +116,13 @@ export function useSearchView() {
     500,
     // Eine gewählte Haltestelle: mehr Abfahrten (bis 50 laut API).
     isStopPick ? 50 : 60,
-    // „Ankunft" aktiv: statt Abfahrten die Ankünfte anzeigen.
-    Boolean(form?.arrival),
+    /*
+      Der EFA-Abfahrtsmonitor von sta.bz.it liefert KEINE Ankünfte: mit
+      `itdDateTimeDepArr=arr` kommt eine leere Liste (alle Varianten geprüft).
+      Deshalb hier fest `false` — sonst stünde „Keine Abfahrten" da.
+      „Ankunft" wirkt dort, wo es EFA kann: bei Verbindungen (Ziel nötig).
+    */
+    false,
     /*
       Derselbe Filter und dieselbe Zeit wie bei den Verbindungen: schaltet man
       „Bus" aus, verschwinden auch die Bus-Abfahrten. Die Maske schickt nach
