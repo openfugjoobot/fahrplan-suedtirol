@@ -336,7 +336,13 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
         Chromes edge-to-edge-Leitfaden den "chin" einfriert.
       */
       style={{ paddingTop: "env(safe-area-inset-top)" }}
-      className="fixed inset-0 flex flex-col bg-[var(--canvas)]"
+      /*
+        Flaechenfarbe, nicht Grundfarbe: im randlosen Betrieb zeigt der Streifen
+        hinter der Statusleiste diese Farbe, und er sitzt direkt unter der
+        Kopfzeile. Mit der Grundfarbe entstand dort ein sichtbarer Absatz
+        zwischen Kopf und Systemleiste.
+      */
+      className="fixed inset-0 flex flex-col bg-[var(--surface)]"
     >
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
       <ServiceWorkerRegistrar />
