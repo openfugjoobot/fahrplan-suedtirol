@@ -6,7 +6,7 @@ import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
-import { DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
+import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./FilterSheet";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
@@ -138,11 +138,12 @@ export function SearchSheet({
     Auswahl gilt als eigene.
   */
   /*
-    Gespeicherte Werte als Basis, die Werte des Formulars darueber. So bleiben
-    die gespeicherten Filter stehen, solange das Formular keine eigenen traegt
-    — auch wenn es nur die Verkehrsmittel fuehrt (`{modes:[…]}`).
+    Standardwerte < gespeicherte Werte < echte Auswahl aus dem Formular.
+    Das Formular traegt beim ersten Rendern die Standards (sie werden
+    weitergereicht) — nur echte Abweichungen ueberschreiben die gespeicherten
+    Filter (siehe `chosenFilters`).
   */
-  const options: SearchOptions = { ...(storedFilters ?? DEFAULT_FILTERS), ...(initial?.options ?? {}) };
+  const options: SearchOptions = { ...DEFAULT_FILTERS, ...(storedFilters ?? {}), ...chosenFilters(initial?.options) };
   // Verkehrsmittel: Standard alle an, gespeicherte Auswahl uebernimmt nach dem Mounten.
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [modesReady, setModesReady] = useState(false);
@@ -161,14 +162,7 @@ export function SearchSheet({
       Gespeicherte Filter und Verkehrsmittel uebernehmen. `hatEigene` schuetzt
       eine laufende Auswahl (z. B. Deep-Link oder gerade angewendete Filter).
     */
-    const gespeichert = storage.filters();
-    // DBG
-    console.log("[DBG фильтр]", {
-      gespeichert,
-      roh: typeof window !== "undefined" ? window.localStorage.getItem("sta-mbk:filters") : null,
-      initialOptions: initial?.options ?? null,
-    });
-    setStoredFilters(gespeichert);
+    setStoredFilters(storage.filters());
     const gespeicherteModi = storage.modes();
     if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
     setModesReady(true);
@@ -297,8 +291,6 @@ export function SearchSheet({
   };
 
   const filterCount = activeFilterCount({ ...options, modes });
-  // DBG2
-  console.log("[DBG2]", JSON.stringify({ stored: storedFilters, initial: initial?.options ?? null, options, modes, filterCount }));
 
   return (
     <>
