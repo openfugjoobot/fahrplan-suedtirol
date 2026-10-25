@@ -51,7 +51,7 @@ export function LineBadge({
           aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
           title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
           className={cn(
-            "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
+            "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-extrabold text-[var(--on-line)] tabular",
             compact ? "h-[18px] min-w-[26px] text-[12px]" : "h-6 min-w-[34px] text-[12px]",
           )}
           style={{ background: motColor("walk") }}
@@ -76,7 +76,7 @@ export function LineBadge({
         // umbrechen. Vorher standen Gattung und Nummer untereinander, sobald
         // die Spalte schmal war.
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 font-extrabold text-white tabular",
+          "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-badge)] px-1.5 font-extrabold text-[var(--on-line)] tabular",
           compact ? "h-[18px] min-w-[26px] text-[12px]" : "h-6 min-w-[34px] text-[12px]",
         )}
         style={{ background: motColor(kind) }}

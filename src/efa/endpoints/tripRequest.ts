@@ -112,7 +112,7 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     name_destination: destinationPlace.name,
     itdDate: input.date,
     itdTime: input.time,
-    itdDateTimeDepArr: input.arrival ? "arr" : "dep",
+    itdTripDateTimeDepArr: input.arrival ? "arr" : "dep",
     odvMacro: true,
     useSuburb: 1,
     // Fünf Verbindungen vom Server holen — mehr zeigt die Liste ohnehin nicht.

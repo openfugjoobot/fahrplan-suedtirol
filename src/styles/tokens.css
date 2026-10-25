@@ -29,6 +29,10 @@
   --line-replacement: #F08C00; /* Ersatzbus (EFA-Code 17): helles Orange */
   --line-walk: #5B6B73;    /* Fußweg: neutrales Grau */
   --line-tram: #1D7A4C;
+  /* Schrift AUF einer Linienfarbe. Im Hellmodus sind die Linienfarben dunkel,
+     also weiße Schrift; im Dunkelmodus werden sie hell — dort muss die Schrift
+     dunkel sein, sonst verschwindet z. B. „RJX 186" auf dem hellblauen Zug. */
+  --on-line: #FFFFFF;
 
   /* Kompatibilitäts-Aliase (`--color-*`).
      Mehrere Komponenten haben nach dem Palette-Umbau noch die alten Namen
@@ -134,12 +138,16 @@
   --cancel: #F0908A;
   --ok: #5FC58F;
 
-  --line-train: #93AEFF;
+  /* Zug bewusst ins Violette: das hellere Blau war im Dunkelmodus kaum vom
+     Bus-Azure zu unterscheiden — dieselbe Farbe für zwei Gattungen. */
+  --line-train: #A78BFA;
   --line-bus: #58AEDA;
   --line-cable: #F58B4C;
   --line-replacement: #F3B04A;
   --line-walk: #9BA9B1;
   --line-tram: #5FC58F;
+  /* Linienfarben sind hier hell → Schrift dunkel. */
+  --on-line: #0E1214;
 
   --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 40px rgba(0, 0, 0, 0.55);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5);

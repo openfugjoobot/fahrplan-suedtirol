@@ -156,6 +156,9 @@ export function SearchSheet({
     options: { ...options, modes },
   };
 
+  // Signatur nur der MANUELL gesetzten Zeit (leer = live).
+  const manualWhen = `${manualDate ? date : ""}|${manualTime ? time : ""}`;
+
   const setFrom = (next: Stop | null) => onChange({ ...value, from: next });
   const setTo = (next: Stop | null) => onChange({ ...value, to: next });
 
@@ -204,9 +207,15 @@ export function SearchSheet({
     if (!from) return;
     const timer = window.setTimeout(() => trigger({ ...value, date: manualDate ? date : nowParts().date, time: manualTime ? time : nowParts().time }), 450);
     return () => window.clearTimeout(timer);
-    // Nur diese Werte lösen eine Suche aus — date/time absichtlich nicht.
+    /*
+      `manualWhen` ändert sich NUR bei einer manuellen Datums-/Zeitwahl. Der
+      Live-Tick der Uhr schreibt zwar auch in `date`/`time`, im Live-Betrieb
+      bleibt die Signatur aber konstant („") — sonst würde die Liste minütlich
+      neu geladen. Eine echte Änderung soll dagegen sofort suchen und das
+      Ergebnis öffnen (auch am Desktop).
+    */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, arrival, options, modes]);
+  }, [from, to, arrival, options, modes, manualWhen]);
 
   const swap = () => {
     // Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich
@@ -366,36 +375,40 @@ export function SearchSheet({
           </div>
 
           {showWhen && !compact && (
-            <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
-              <input
-                type="date"
-                aria-label="Datum"
-                value={date}
-                onChange={(event) => {
-                  setDate(event.target.value);
-                  setManualDate(true);
-                }}
-                className="h-9 min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
-              />
-              <input
-                type="time"
-                aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
-                value={time}
-                onChange={(event) => {
-                  setTime(event.target.value);
-                  setManualTime(true);
-                }}
-                className="h-9 w-28 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
-              />
-              <div className="flex gap-1" role="group" aria-label="Abfahrt oder Ankunft">
+            <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
+              {/* Zeile 1: Datum und Uhrzeit */}
+              <div className="flex gap-2">
+                <input
+                  type="date"
+                  aria-label="Datum"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setManualDate(true);
+                  }}
+                  className="h-9 min-w-0 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+                />
+                <input
+                  type="time"
+                  aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
+                  value={time}
+                  onChange={(event) => {
+                    setTime(event.target.value);
+                    setManualTime(true);
+                  }}
+                  className="h-9 w-28 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+                />
+              </div>
+              {/* Zeile 2: Abfahrt · Ankunft · Jetzt — alle drei in EINER Zeile */}
+              <div className="flex gap-1" role="group" aria-label="Abfahrt, Ankunft oder jetzt">
                 <button
                   type="button"
                   onClick={() => setArrival(false)}
                   aria-pressed={!arrival}
                   className={
                     !arrival
-                      ? "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
                   }
                 >
                   Abfahrt
@@ -406,14 +419,12 @@ export function SearchSheet({
                   aria-pressed={arrival}
                   className={
                     arrival
-                      ? "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-3 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "flex-1 h-9 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
+                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
                   }
                 >
                   Ankunft
                 </button>
-              </div>
-              {(manualTime || manualDate) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -423,12 +434,17 @@ export function SearchSheet({
                     setManualDate(false);
                     setManualTime(false);
                   }}
-                  className="col-span-2 flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] text-[13px] text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+                  disabled={!manualDate && !manualTime}
+                  aria-label="Zurück auf jetzt stellen"
+                  className={
+                    manualDate || manualTime
+                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink)] hover:bg-[var(--surface)]"
+                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)] opacity-50"
+                  }
                 >
-                  <Icon name="clock" size={14} />
-                  Zurück auf jetzt
+                  Jetzt
                 </button>
-              )}
+              </div>
             </div>
           )}
 
