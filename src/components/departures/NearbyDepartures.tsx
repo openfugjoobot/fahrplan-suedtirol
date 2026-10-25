@@ -2,8 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Departure } from "@/domain/departure";
+import type { Notice } from "@/domain/notice";
 import { LineBadge } from "@/components/ui/LineBadge";
-import { NoticeRow } from "@/components/departures/NoticeRow";
+import { NoticeList, NoticeRow } from "@/components/departures/NoticeRow";
 import { Icon } from "@/components/ui/Icon";
 import { timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
@@ -223,6 +224,36 @@ function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
   return <div ref={ref} aria-hidden className="h-1" />;
 }
 
+
+/** Schlüssel einer Meldung: gleich = derselbe Eintrag. */
+function noticeKey(notice: Notice): string {
+  return `${notice.type ?? ""}|${notice.title}|${notice.html.slice(0, 60)}`;
+}
+
+/**
+ * Meldungen, die an MEHREREN Abfahrten hängen. Sie werden einmal über der
+ * Liste gezeigt statt an jeder Zeile: in Schmieden/Prags hing dieselbe Meldung
+ * („Linien 442 und 443") an sechs Abfahrten und füllte die halbe Ansicht.
+ *
+ * Eine Meldung, die nur an EINER Abfahrt hängt, bleibt dort — sie gehört zu
+ * dieser Fahrt und wäre oben ohne Bezug.
+ */
+export function sharedNotices(departures: Departure[]): Notice[] {
+  const zaehler = new Map<string, { notice: Notice; count: number }>();
+  for (const departure of departures) {
+    const gesehen = new Set<string>();
+    for (const notice of departure.notices ?? []) {
+      const key = noticeKey(notice);
+      if (gesehen.has(key)) continue; // doppelt an derselben Fahrt zählt einmal
+      gesehen.add(key);
+      const eintrag = zaehler.get(key);
+      if (eintrag) eintrag.count += 1;
+      else zaehler.set(key, { notice, count: 1 });
+    }
+  }
+  return [...zaehler.values()].filter((eintrag) => eintrag.count > 1).map((eintrag) => eintrag.notice);
+}
+
 export function NearbyDepartures({
   departures,
   updatedAt = null,
@@ -239,6 +270,12 @@ export function NearbyDepartures({
   searchDate?: string | null;
 }) {
   const groups = useMemo(() => groupNearby(departures), [departures]);
+  /*
+    Meldungen, die mehrere Abfahrten betreffen, stehen einmal oben — sonst
+    wiederholt sich dieselbe Zeile im ganzen Blatt.
+  */
+  const oben = useMemo(() => sharedNotices(departures), [departures]);
+  const obenKeys = useMemo(() => new Set(oben.map(noticeKey)), [oben]);
 
   const initial = singleStop ? PER_STOP_INITIAL : PER_STOP_NEARBY;
   const [visible, setVisible] = useState<Record<string, number>>({});
@@ -270,6 +307,15 @@ export function NearbyDepartures({
       <p className="flex items-center justify-end px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
         <Freshness updatedAt={updatedAt} isFetching={isFetching} />
       </p>
+      {/*
+        Eine Zeile für alle gemeinsamen Meldungen — kompakt, damit sie die
+        Abfahrten nicht verdrängt. Aufgeklappt wie bisher.
+      */}
+      {oben.length > 0 && (
+        <div className="border-b border-[var(--line)] bg-[var(--canvas)] px-4">
+          <NoticeList notices={oben} />
+        </div>
+      )}
       {groups.map((group: NearbyGroup) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
           {!singleStop && (
@@ -286,7 +332,11 @@ export function NearbyDepartures({
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
                 <DepartureRow departure={departure} index={index} searchDate={searchDate} />
-                {departure.notices?.length ? <NoticeRow notices={departure.notices} /> : null}
+                {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
+                {(() => {
+                  const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));
+                  return eigene.length ? <NoticeRow notices={eigene} /> : null;
+                })()}
               </Fragment>
             ))}
           </ul>
