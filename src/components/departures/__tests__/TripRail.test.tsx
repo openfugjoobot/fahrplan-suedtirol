@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { TripRail } from "../TripRail";
 import type { Departure } from "@/domain/departure";
 
@@ -45,7 +45,9 @@ describe("TripRail", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByTestId("trip-stop-destination")).toBeNull();
+    // Genau EIN Zielknoten — kein zweiter Eintrag am Ende.
+    expect(screen.getAllByTestId("trip-stop-destination")).toHaveLength(1);
+    expect(within(screen.getByTestId("trip-stop-destination")).getByText("Branzoll")).toBeInTheDocument();
   });
 
   it("erkennt das Ziel auch bei abweichender Schreibweise (Komma)", () => {
@@ -56,7 +58,31 @@ describe("TripRail", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByTestId("trip-stop-destination")).toBeNull();
+    expect(screen.getAllByTestId("trip-stop-destination")).toHaveLength(1);
+    // Der gelieferte Halt steht dort — nicht das Ziel ein zweites Mal.
+    expect(within(screen.getByTestId("trip-stop-destination")).getByText("Bozen, Rittner Seilbahn")).toBeInTheDocument();
+  });
+
+  it("zeichnet den letzten Halt als Ziel, wenn der Verlauf dort endet", () => {
+    render(
+      <TripRail
+        departure={{
+          ...departure,
+          destination: "Bozen Rittner Seilbahn",
+          nextStops: [
+            { name: "Bozen, Waltherplatz", time: "15:44", delayMin: 0 },
+            { name: "Bozen, Rittner Seilbahn", time: "15:48", delayMin: 0 },
+          ],
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    // Nur EIN Zielknoten, und zwar der letzte Halt — mit seiner Zeit.
+    expect(screen.getAllByTestId("trip-stop-destination")).toHaveLength(1);
+    expect(screen.getAllByTestId("trip-stop-next")).toHaveLength(1);
+    const ziel = screen.getByTestId("trip-stop-destination");
+    expect(ziel).toHaveTextContent("Bozen, Rittner Seilbahn");
+    expect(ziel).toHaveTextContent("15:48");
   });
 
   it("schliesst ueber das X (kein Zurueck-Knopf mehr)", async () => {

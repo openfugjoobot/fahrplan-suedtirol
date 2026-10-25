@@ -150,7 +150,15 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
     <Sheet
       role="dialog"
       ariaLabel="Fahrtverlauf"
-      className="pointer-events-auto relative rounded-none md:rounded-[var(--radius-sheet)]"
+      /*
+        Desktop: Hoehe ausdruecklich begrenzen. Die Kette „Wrapper mit
+        max-height -> Blatt mit max-height:100 %" laeuft hier ins Leere: ein
+        Prozentwert gegen einen Elternteil OHNE feste Hoehe ist unbestimmt,
+        also wuchs der Verlauf unbegrenzt (gemessen 1092 px in einem 900-px-
+        Fenster) und das untere Ende — ausgerechnet das Ziel — lag
+        unsichtbar hinter dem Beschnitt, ohne Scrollbalken.
+      */
+      className="pointer-events-auto relative rounded-none md:max-h-[var(--sheet-max-desktop)] md:rounded-[var(--radius-sheet)]"
     >
       <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
         <div className="min-w-0 flex-1">
@@ -175,7 +183,9 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
         </button>
       </SheetHeader>
 
-      <SheetBody className="px-4 pb-6 pt-3">
+      {/* Der Kopf braucht ~53 px; 4 rem Reserve, damit beides zusammen in
+          `--sheet-max-desktop` passt und der Body selbst scrollt. */}
+      <SheetBody className="px-4 pb-6 pt-3 md:max-h-[calc(var(--sheet-max-desktop)-4rem)]">
         {departure.notices?.length ? (
           <div className="-mx-4 -mt-3 mb-3 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={departure.notices} />
@@ -198,9 +208,23 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
               state="current"
               index={prev.length}
             />
-            {next.map((stop, index) => (
-              <StopRow key={`next-${stop.name}-${index}`} stop={stop} state="next" index={prev.length + 1 + index} />
-            ))}
+            {next.map((stop, index) => {
+              /*
+                Endet der gelieferte Verlauf schon am Ziel, IST der letzte Halt
+                das Ziel — dann gehoert er auch so gezeichnet (gefuellter
+                Punkt), sonst fehlt der Zielpunkt genau bei den Fahrten, die
+                bis zum Ende durchgelaufen sind.
+              */
+              const istZiel = !zielFehlt && index === next.length - 1;
+              return (
+                <StopRow
+                  key={`next-${stop.name}-${index}`}
+                  stop={stop}
+                  state={istZiel ? "destination" : "next"}
+                  index={prev.length + 1 + index}
+                />
+              );
+            })}
             {zielFehlt ? (
               <StopRow
                 key="destination"
