@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
@@ -143,7 +143,15 @@ export function SearchSheet({
     weitergereicht) — nur echte Abweichungen ueberschreiben die gespeicherten
     Filter (siehe `chosenFilters`).
   */
-  const options: SearchOptions = { ...DEFAULT_FILTERS, ...(storedFilters ?? {}), ...chosenFilters(initial?.options) };
+  /*
+    WICHTIG: memoisiert. Ein frisches Objekt bei jedem Render liess den
+    Ausloese-Effekt unten bei JEDEM Render laufen — jede Ausloesung klappt
+    Maske und Sheets zu, die App war kaum bedienbar.
+  */
+  const options: SearchOptions = useMemo(
+    () => ({ ...DEFAULT_FILTERS, ...(storedFilters ?? {}), ...chosenFilters(initial?.options) }),
+    [storedFilters, initial?.options],
+  );
   // Verkehrsmittel: Standard alle an, gespeicherte Auswahl uebernimmt nach dem Mounten.
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [modesReady, setModesReady] = useState(false);
