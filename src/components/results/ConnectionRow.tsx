@@ -9,7 +9,6 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
-import { isWalking } from "@/components/detail/buildTimeline";
 import { localNow } from "@/lib/zone";
 
 /**
@@ -134,26 +133,12 @@ export function ConnectionRow({
   const last = connection.legs[connection.legs.length - 1];
   const departure = first?.departure ?? null;
   const arrival = last?.arrival ?? null;
+  const delayed = departure?.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
   const departureTime = timeDisplay(
     departure?.realtime ?? connection.depart ?? null,
     departure?.planned ?? connection.depart ?? null,
     departure?.punctuality ?? { kind: "unknown" },
   );
-  /*
-    Erste Etappe MIT Fahrzeug. Fuehrt ein Fußweg zur Haltestelle, traegt er
-    keine Echtzeit — „pünktlich" oder eine Verspätung gaebe es dann gar nicht,
-    obwohl der Bus/Zug danach faehrt. Die Angabe kommt deshalb von der ersten
-    Etappe, die wirklich faehrt; die grosse Uhrzeit bleibt der Aufbruch.
-  */
-  const rideLeg = connection.legs.find((leg) => !isWalking(leg)) ?? first;
-  const rideDeparture = rideLeg?.departure ?? null;
-  const rideTime = timeDisplay(
-    rideDeparture?.realtime ?? null,
-    rideDeparture?.planned ?? null,
-    rideDeparture?.punctuality ?? { kind: "unknown" },
-  );
-  // Verspätung der ersten fahrenden Etappe (nicht des Fußwegs davor).
-  const delayed = rideDeparture?.punctuality.kind === "known" && rideDeparture.punctuality.delayMin >= 2;
   const arrivalTime = timeDisplay(
     arrival?.realtime ?? connection.arrive ?? null,
     arrival?.planned ?? connection.arrive ?? null,
@@ -210,10 +195,10 @@ export function ConnectionRow({
           {departureTime.main}
         </span>
         <PunctualityNote
-          sub={rideTime.sub}
-          planned={rideDeparture?.planned}
-          delayMin={rideTime.delayMin}
-          cancelled={Boolean(rideDeparture?.cancelled)}
+          sub={departureTime.sub}
+          planned={departure?.planned}
+          delayMin={departureTime.delayMin}
+          cancelled={Boolean(departure?.cancelled)}
           className="mt-1 leading-none"
         />
       </span>
