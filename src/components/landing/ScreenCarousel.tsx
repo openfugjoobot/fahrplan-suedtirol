@@ -1,78 +1,56 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
-interface ScreenCarouselProps {
+interface Props {
   names: string[];
   alt: string;
   interval?: number;
 }
 
-export function ScreenCarousel({ names, alt, interval = 4_000 }: ScreenCarouselProps) {
-  const [index, setIndex] = useState(0);
-  const [topic, setTopic] = useState<"dark" | "light">("dark");
-  const [mounted, setMounted] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const detectTheme = useCallback((): "dark" | "light" => {
-    const attr = document.documentElement.getAttribute("data-theme");
-    if (attr === "light") return "light";
-    if (attr === "dark") return "dark";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }, []);
+export function ScreenCarousel({ names, alt, interval = 4_000 }: Props) {
+  const [idx, setIdx] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval>>(undefined);
 
   useEffect(() => {
-    setTopic(detectTheme());
-    setMounted(true);
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => setTopic(detectTheme());
-    media.addEventListener("change", handler);
-    const observer = new MutationObserver(() => setTopic(detectTheme()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => { media.removeEventListener("change", handler); observer.disconnect(); };
-  }, [detectTheme]);
-
-  useEffect(() => {
-    if (!mounted || names.length <= 1) return;
-    timerRef.current = setInterval(() => setIndex((i) => (i + 1) % names.length), interval);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [names, interval, mounted]);
-
-  const next = useCallback(() => {
-    setIndex((i) => (i + 1) % names.length);
-    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = setInterval(() => setIndex((i) => (i + 1) % names.length), interval); }
+    if (names.length < 2) return;
+    timer.current = setInterval(() => setIdx((i) => (i + 1) % names.length), interval);
+    return () => clearInterval(timer.current);
   }, [names.length, interval]);
 
-  if (!mounted) {
-    return (
-      <figure className="fp-landing__phone" aria-hidden>
-        <div style={{ aspectRatio: "390/844", background: "var(--surface)", borderRadius: 20, border: "1px solid var(--line)" }} />
-      </figure>
-    );
-  }
+  const go = (i: number) => {
+    setIdx(i);
+    clearInterval(timer.current);
+    timer.current = setInterval(() => setIdx((n) => (n + 1) % names.length), interval);
+  };
 
   return (
-    <figure className="fp-landing__phone fp-carousel" onClick={next} style={{ cursor: names.length > 1 ? "pointer" : "default" }}>
-      <div className="fp-carousel__track">
+    <figure
+      className="fp-carousel"
+      onClick={() => names.length > 1 && go((idx + 1) % names.length)}
+    >
+      <div className="fp-carousel__frame">
         {names.map((name, i) => (
-          <Image
+          <img
             key={name}
-            src={`/landing/${name}-${topic}.png`}
-            alt={i === index ? alt : ""}
-            width={780} height={1688}
-            sizes="(min-width: 900px) 20vw, 45vw"
-            priority={i === 0}
-            className={`fp-carousel__img${i === index ? " fp-carousel__img--active" : ""}`}
+            src={`/landing/${name}-dark.png`}
+            alt={i === idx ? alt : ""}
+            width={390}
+            height={844}
+            loading={i === 0 ? "eager" : "lazy"}
+            className={`fp-carousel__img${i === idx ? " fp-carousel__img--on" : ""}`}
           />
         ))}
       </div>
       {names.length > 1 && (
         <div className="fp-carousel__dots">
           {names.map((_, i) => (
-            <button key={i} type="button" aria-label={`Folie ${i + 1}`}
-              className={`fp-carousel__dot${i === index ? " fp-carousel__dot--active" : ""}`}
-              onClick={(e) => { e.stopPropagation(); setIndex(i); }} />
+            <button
+              key={i}
+              aria-label={`Folie ${i + 1}`}
+              className={`fp-carousel__dot${i === idx ? " fp-carousel__dot--on" : ""}`}
+              onClick={(e) => { e.stopPropagation(); go(i); }}
+            />
           ))}
         </div>
       )}
