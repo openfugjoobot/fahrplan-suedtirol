@@ -1027,8 +1027,19 @@ export function MapView({
     const surface = token("--surface");
 
     const stops: Array<{ lat: number; lon: number; name: string; platform: string | null }> = [];
+    /**
+     * Halte INNERHALB einer Etappe. Sie gehoeren zur gezeigten Fahrt — auf der
+     * Karte sollen sie sichtbar sein, waehrend alle fremden Haltestellen
+     * gedaempft bleiben (die Daempfung liegt auf dem `marker`-Pane, diese
+     * Punkte liegen im `route`-Pane).
+     */
+    const zwischenhalte: Array<{ lat: number; lon: number }> = [];
 
     for (const leg of connection.legs) {
+      for (const stop of leg.intermediateStops ?? []) {
+        const coords = parseCoords(stop.coords);
+        if (coords) zwischenhalte.push(coords);
+      }
       const path = parsePath(leg.path);
       if (path.length > 1) {
         // Jede Etappe in der Farbe ihres Verkehrsmittels — wie Badge und Detail.
@@ -1060,6 +1071,20 @@ export function MapView({
       auf Tipp — Name, Ort, Gleis, aber ohne Start/Ziel-Aktionen, weil ein
       Umstieg der laufenden Verbindung keine neue Suche auslösen soll.
     */
+    // Halte der Fahrt: kleine Punkte auf der Linie, vor den grossen Knoten
+    // (Start/Umstieg/Ziel), damit diese obenauf liegen.
+    for (const halt of zwischenhalte) {
+      L.circleMarker([halt.lat, halt.lon], {
+        pane: "route",
+        radius: 3,
+        color: surface,
+        fillColor: brand,
+        fillOpacity: 1,
+        weight: 2,
+        interactive: false,
+      }).addTo(group);
+    }
+
     stops.forEach((stop, index) => {
       const isStart = index === 0;
       const isEnd = index === stops.length - 1;

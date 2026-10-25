@@ -16,7 +16,7 @@ describe("fetchTripRun", () => {
       der graue). Am 25.10. an R 17157 nachgemessen: NEXT ab Bozen 11 Halte /
       825 Spurpunkte, ALL 19 Halte / 2528 Spurpunkte ab dem Brenner.
     */
-    const fetchMock = vi.fn(async () => leereAntwort());
+    const fetchMock = vi.fn(async (_url: string) => leereAntwort());
     vi.stubGlobal("fetch", fetchMock);
     await fetchTripRun({
       stop: "66001092",
@@ -25,7 +25,7 @@ describe("fetchTripRun", () => {
       date: "20261025",
       time: "1640",
     });
-    const aufruf = String(fetchMock.mock.calls[0]?.[0]);
+    const aufruf = String(fetchMock.mock.calls[0][0]);
     expect(aufruf).toContain("XML_STOPSEQCOORD_REQUEST");
     expect(aufruf).toContain("tStOTType=ALL");
     expect(aufruf).toContain("tripCode=72");
