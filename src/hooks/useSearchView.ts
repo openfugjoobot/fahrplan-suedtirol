@@ -330,14 +330,18 @@ export function useSearchView() {
    * Ein Tipp, ein Ergebnis — vorher hing das Detail an einem eigenen Pfeil,
    * und man musste zweimal auf dieselbe Zeile zielen.
    */
-  /** Abfahrtszeile angetippt: Fahrzeugverlauf zeigen. */
+  /**
+   * Abfahrtszeile angetippt: Fahrzeugverlauf zeigen. Mobil oeffnet er GANZ
+   * (full) — die Haltestellenliste soll auf einen Blick lesbar sein, nicht
+   * als Streifen unten kleben.
+   */
   const selectDeparture = useCallback((departure: Departure) => {
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
-    setDetailSnap("peek");
+    setDetailSnap("full");
     setListSnap("peek");
-    applySheetInset("peek");
+    applySheetInset("full");
   }, [applySheetInset]);
 
   /** Zurueck aus dem Fahrzeugverlauf: Liste wieder zeigen. */

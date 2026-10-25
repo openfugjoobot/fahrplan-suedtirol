@@ -62,9 +62,6 @@ function StopRow({
         >
           {stop.name}
         </p>
-        {state === "current" ? (
-          <p className="mt-0.5 text-[12px] text-[var(--brand-strong)]">hier fährt er gerade ab</p>
-        ) : null}
       </div>
       <div className="whitespace-nowrap py-0.5 text-right text-[13px] tabular text-[var(--ink-muted)]">
         {stop.time ?? ""}
@@ -78,16 +75,7 @@ function StopRow({
   );
 }
 
-export function TripRail({
-  departure,
-  onClose,
-  backLabel,
-}: {
-  departure: Departure;
-  onClose: () => void;
-  /** Mobil: Zurück-Pfeil statt X (die Liste kam von hier). */
-  backLabel?: string;
-}) {
+export function TripRail({ departure, onClose }: { departure: Departure; onClose: () => void }) {
   const prev = departure.prevStops ?? [];
   const next = departure.nextStops ?? [];
   const hatVerlauf = prev.length > 0 || next.length > 0;
@@ -121,20 +109,10 @@ export function TripRail({
         <button
           type="button"
           onClick={onClose}
-          aria-label={backLabel ? backLabel : "Fahrtverlauf schließen"}
-          className={cn(
-            "grid h-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]",
-            backLabel ? "mr-1 w-auto gap-1 px-2.5 pr-3" : "size-9",
-          )}
+          aria-label="Fahrtverlauf schließen"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
         >
-          {backLabel ? (
-            <span className="inline-flex items-center gap-1 text-[13px] font-medium">
-              <Icon name="arrow-left" size={17} />
-              {backLabel}
-            </span>
-          ) : (
-            <Icon name="x" size={18} />
-          )}
+          <Icon name="x" size={18} />
         </button>
       </SheetHeader>
 

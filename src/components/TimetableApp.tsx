@@ -312,11 +312,7 @@ export function TimetableApp() {
       }
     />
   ) : selectedDeparture ? (
-    <TripRail
-      departure={selectedDeparture}
-      onClose={closeDeparture}
-      backLabel={isMobile ? "Zurück" : undefined}
-    />
+    <TripRail departure={selectedDeparture} onClose={closeDeparture} />
   ) : null;
 
   /** Ein Detail ist offen — Liste macht mobil Platz bzw. weicht am Desktop. */
@@ -564,7 +560,14 @@ export function TimetableApp() {
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
                       onAutoReloadChange={changeAutoReload}
-                      onSelectDeparture={selectDeparture}
+                      /*
+                        Erst aufklappen, dann antippen: bei kleiner Liste (peek)
+                        oeffnet ein Tipp auf die Zeile nur das Sheet (ueber
+                        `onInteract` -> raiseList). Erst wenn die Liste ganz
+                        offen ist, fuehrt die Zeile in den Fahrzeugverlauf.
+                        Am Desktop liegt die Liste ohnehin offen — dort immer.
+                      */
+                      onSelectDeparture={!isMobile || listSnap === "full" ? selectDeparture : undefined}
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
