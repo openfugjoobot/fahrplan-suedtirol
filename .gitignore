@@ -46,3 +46,5 @@ playwright-report/
 verify-tmp.mjs
 verify-tmp2.mjs
 verify-tmp3.mjs
+verify-tmp4.mjs
+verify-final.mjs
