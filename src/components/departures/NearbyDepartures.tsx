@@ -285,7 +285,7 @@ export function NearbyDepartures({
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
-                <DepartureRow departure={departure} index={index} compact={!singleStop} searchDate={searchDate} />
+                <DepartureRow departure={departure} index={index} searchDate={searchDate} />
                 {departure.notices?.length ? <NoticeRow notices={departure.notices} /> : null}
               </Fragment>
             ))}
