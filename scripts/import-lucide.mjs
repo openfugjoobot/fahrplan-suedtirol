@@ -16,7 +16,7 @@ const ICON_NAMES = [
   // Suche & Formular
   // Darstellung (Hell/Dunkel/System)
   "sun", "moon", "monitor", "contrast",
-  "search", "map-pin", "arrow-up-down", "clock", "filter", "x", "plus", "chevron-down", "chevron-right",
+  "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "chevron-down", "chevron-up", "chevron-right",
   "sliders-horizontal", "calendar", "settings-2",
   // Verkehrsmittel
   "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",
@@ -29,7 +29,7 @@ const ICON_NAMES = [
   "megaphone", "construction", "traffic-cone", "arrow-down-up", "wrench", "cloud-rain", "snowflake",
   "info", "external-link",
   // Karte & Shell
-  "layers", "locate-fixed", "map", "menu", "star", "history", "heart", "phone", "globe",
+  "layers", "locate-fixed", "map", "menu", "star", "star-filled", "history", "heart", "phone", "globe",
 ];
 
 const dir = process.argv[2];

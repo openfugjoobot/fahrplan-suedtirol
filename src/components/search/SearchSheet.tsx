@@ -416,7 +416,7 @@ export function SearchSheet({
                   title="Auf jetzt zurücksetzen"
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
                 >
-                  <Icon name="clock" size={15} />
+                  <Icon name="rotate-ccw" size={15} />
                 </button>
               </div>
               {/* Zeile 2: Abfahrt / Ankunft */}
