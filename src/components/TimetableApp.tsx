@@ -327,6 +327,26 @@ export function TimetableApp() {
   const detailOpen = Boolean(selected || selectedDeparture);
 
   /*
+    Blatt kurz im Baum halten, damit der Austritt sichtbar ist: `rail` wird mit
+    dem Zustand sofort null — ohne den letzten Inhalt haette CSS nichts mehr zu
+    animieren. Uebergang nur ueber Opacity (siehe globals.css).
+  */
+  const [sheetPraesent, setSheetPraesent] = useState(false);
+  useEffect(() => {
+    if (detailOpen) {
+      setSheetPraesent(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setSheetPraesent(false), 260);
+    return () => window.clearTimeout(timer);
+  }, [detailOpen]);
+
+  /** Letzter Inhalt fuer die Austritts-Animation. */
+  const letztesRail = useRef(rail);
+  if (rail) letztesRail.current = rail;
+  const railImBaum = rail ?? letztesRail.current;
+
+  /*
     Eine Route braucht Start und Ziel. Fehlt eines der Felder (z. B. beide per X
     geleert), darf die alte Verbindung nicht weiter gezeichnet und eingepasst
     werden — sonst zieht die Karte beim Leeren wieder zur alten Strecke
@@ -621,8 +641,9 @@ export function TimetableApp() {
                 Die Oberkante kommt aus der Messung (`listTop`) — sonst stünde
                 das Detail höher als die Liste, neben der es steht.
               */}
-              {detailOpen && !isMobile && !messagesOpen && (
+              {(detailOpen || sheetPraesent) && !isMobile && !messagesOpen && (
                 <div
+                  data-sheet-state={detailOpen ? "open" : "exit"}
                   className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
                   style={listTop != null ? { top: listTop } : undefined}
                 >
@@ -635,30 +656,38 @@ export function TimetableApp() {
                         : { maxHeight: "var(--sheet-max-desktop)" }
                     }
                   >
-                    {rail}
+                    {railImBaum}
                   </div>
                 </div>
               )}
 
-              {detailOpen && isMobile && !messagesOpen && (
-                // Feste Höhe statt max-h: die Rail (h-full) braucht einen
-                // begrenzten Elternteil, sonst wächst sie über den Viewport.
-                <DragSheet
-                  data-map-overlay
-                  snap={detailSnap}
-                  onSnapChange={onSnapChange}
-                  /*
-                    Tipp oder Scrollen im Detail hebt es auf full — wie die
-                    Liste. Ausgenommen bleiben der Kopf (X) und Knöpfe mit
-                    eigener Aktion („Zwischenhalte anzeigen“, `data-sheet-row`);
-                    gezogen wird weiterhin am Griff, Zuklappen heißt „zurück zur
-                    Liste".
-                  */
-                  onInteract={() => (isMobile ? raiseDetail() : false)}
-                  onSnapSettled={settleDetail}
-                >
-                  {rail}
-                </DragSheet>
+              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && (
+                /*
+                  Wrapper nur fuer den Uebergang. Das Blatt ist `fixed`, ein
+                  `transform` hier wuerde es auf den Wrapper beziehen und
+                  verschieben — daher nur Opacity. Und kein `display: contents`:
+                  ohne eigenen Kasten gibt es nichts zu animieren.
+                */
+                <div data-sheet-state={detailOpen ? "open" : "exit"}>
+                  {/* Feste Höhe statt max-h: die Rail (h-full) braucht einen
+                      begrenzten Elternteil, sonst wächst sie über den Viewport. */}
+                    <DragSheet
+                      data-map-overlay
+                      snap={detailSnap}
+                      onSnapChange={onSnapChange}
+                      /*
+                        Tipp oder Scrollen im Detail hebt es auf full — wie die
+                        Liste. Ausgenommen bleiben der Kopf (X) und Knöpfe mit
+                        eigener Aktion („Zwischenhalte anzeigen“, `data-sheet-row`);
+                        gezogen wird weiterhin am Griff, Zuklappen heißt „zurück zur
+                        Liste".
+                      */
+                      onInteract={() => (isMobile ? raiseDetail() : false)}
+                      onSnapSettled={settleDetail}
+                    >
+                      {railImBaum}
+                    </DragSheet>
+                </div>
               )}
 
             </>

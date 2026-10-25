@@ -39,24 +39,27 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         {/* Die Zeile heißt „Hinweis“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
         <Icon name="triangle-alert" size={13} />
         {mehrere ? `${notices.length} Hinweise` : "Hinweis"}
-        <Icon name={offen ? "chevron-up" : "chevron-down"} size={13} className="ml-auto" />
+        {/* Ein Pfeil, der dreht — vorher wurden zwei Symbole getauscht. */}
+        <Icon name="chevron-down" size={16} className="fp-chevron ml-auto" data-open={offen ? "true" : "false"} />
       </button>
-      {offen && (
-        <div className="mt-1.5 space-y-2 pb-1">
-          {notices.map((notice) => (
-            <div key={`${notice.title}-${notice.html.slice(0, 24)}`}>
-              {mehrere || notice.subtitle ? (
-                <p className="text-[12px] font-semibold text-[var(--ink)]">{notice.title}</p>
-              ) : null}
-              {/* Fremd-HTML von EFA — gleiche Behandlung wie in der Meldungsliste. */}
-              <div
-                className="text-[12px] leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
-                dangerouslySetInnerHTML={{ __html: notice.html }}
-              />
-            </div>
-          ))}
+      <div className="fp-disclosure" data-open={offen ? "true" : "false"}>
+        <div>
+          <div className="mt-1.5 space-y-2 pb-1">
+            {notices.map((notice) => (
+              <div key={`${notice.title}-${notice.html.slice(0, 24)}`}>
+                {mehrere || notice.subtitle ? (
+                  <p className="text-[12px] font-semibold text-[var(--ink)]">{notice.title}</p>
+                ) : null}
+                {/* Fremd-HTML von EFA — gleiche Behandlung wie in der Meldungsliste. */}
+                <div
+                  className="text-[12px] leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
+                  dangerouslySetInnerHTML={{ __html: notice.html }}
+                />
+              </div>
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

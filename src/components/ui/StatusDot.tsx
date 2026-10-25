@@ -12,7 +12,11 @@ export function StatusDot({ punctuality }: { punctuality: Punctuality }) {
       : punctuality.delayMin > 0
         ? "bg-[var(--cancel)]"
         : "bg-[var(--ok)]";
-  return <span aria-hidden className={cn("inline-block size-2 rounded-full align-middle", tone)} />;
+  /*
+    `transition-colors`: der Punkt wechselt zwischen gruen/rot/grau, wenn eine
+    neue Prognose kommt — vorher sprang die Farbe hart.
+  */
+  return <span aria-hidden className={cn("inline-block size-2 rounded-full align-middle transition-colors", tone)} />;
 }
 
 export function PunctualityLabel({

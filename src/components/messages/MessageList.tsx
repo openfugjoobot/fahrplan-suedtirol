@@ -309,17 +309,20 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                       )}
                     </span>
                     <span aria-hidden="true" className="mt-0.5 text-[var(--ink-muted)]">
-                      <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
+                      <Icon name="chevron-down" size={16} className="fp-chevron" data-open={open ? "true" : "false"} />
                     </span>
                   </button>
 
-                  {open && (
-                    <div
-                      className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
-                      // provider-authored HTML from EFA (same source the original renders)
-                      dangerouslySetInnerHTML={{ __html: message.html }}
-                    />
-                  )}
+                  {/* Auf-/Zuklappen animiert, in beide Richtungen. */}
+                  <div className="fp-disclosure" data-open={open ? "true" : "false"}>
+                    <div>
+                      <div
+                        className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
+                        // provider-authored HTML from EFA (same source the original renders)
+                        dangerouslySetInnerHTML={{ __html: message.html }}
+                      />
+                    </div>
+                  </div>
                 </article>
               );
             })}

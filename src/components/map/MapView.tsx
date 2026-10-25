@@ -871,6 +871,12 @@ export function MapView({
         - keine Zähl-Ziffer: Ringe nach Dichte (siehe globals.css)
       */
       const clusters = L.markerClusterGroup({
+        /*
+          Die Cluster-Bewegungen sind Leaflets eigene (JS/CSS). Bei „reduce"
+          aus — sonst zoomen sie weiter animiert auf, obwohl der Rest ruhig ist.
+        */
+        animate: !reducedMotion(),
+        animateAddingMarkers: !reducedMotion(),
         showCoverageOnHover: false,
         spiderfyOnMaxZoom: false,
         zoomToBoundsOnClick: true,

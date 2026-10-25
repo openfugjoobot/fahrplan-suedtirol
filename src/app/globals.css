@@ -564,6 +564,87 @@ select:focus-visible {
    Detail-Achse: die Strecke „fährt“ beim Öffnen von oben nach unten ein.
    Die Achse ist nur der Startpunkt — die Knoten ploppen danach versetzt.
    ------------------------------------------------------------------------- */
+/*
+  Bedienelemente wechseln weich. Vorher schnappten alle Hover-Zustaende hart:
+  in 14 Komponenten gab es `hover:…` ohne jeden Uebergang. Zentral statt an
+  jeder Stelle einzeln — so bleibt es auch bei neuen Knoepfen richtig.
+  Nur Farbe/Rahmen/Deckkraft/Schatten: das sind Zustandswechsel, keine
+  Bewegungen — deshalb bleiben sie auch bei „reduce" an.
+*/
+a,
+button,
+summary,
+[role="button"],
+label,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    fill var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+/*
+  Blatt (Details/Verlauf): Eintritt und Austritt. Ohne den Austritt verschwand
+  es hart — der Inhalt faellt mit dem Zustand weg, und CSS hat dann nichts mehr
+  zu animieren; deshalb haelt die App es kurz im Baum.
+  Nur `opacity`: ein `transform` am Elternteil wuerde ein `position: fixed`-
+  Blatt (mobil) auf den Elternteil beziehen und es verschieben.
+*/
+[data-sheet-state="open"] {
+  animation: fp-sheet-in var(--motion-base) var(--ease-out) both;
+}
+[data-sheet-state="exit"] {
+  animation: fp-sheet-out var(--motion-base) var(--ease-out) forwards;
+}
+@keyframes fp-sheet-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fp-sheet-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    /* Am Ende nicht mehr antippbar — sonst faengt das unsichtbare Blatt Klicks. */
+    visibility: hidden;
+  }
+}
+
+/*
+  Auf-/Zuklappen animiert: `grid-template-rows` von 0fr auf 1fr. Das ist ein
+  Hoehen-Uebergang ohne gemessene Pixel und funktioniert in BEIDE Richtungen —
+  vorher erschien und verschwand der Inhalt hart.
+*/
+.fp-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-base) var(--ease-out);
+}
+.fp-disclosure[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.fp-disclosure > * {
+  overflow: hidden;
+}
+
+/* Der Pfeil dreht statt zu springen. */
+.fp-chevron {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.fp-chevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
 .fp-axis-draw {
   animation: fp-axis-grow var(--motion-slow) var(--ease-out) both;
   transform-origin: top center;
@@ -688,15 +769,41 @@ select:focus-visible {
 
 /* Kartenmarker beim Zoomen: blenden ein, statt zu springen. */
 
+/*
+  Fahrspur und Halte der gezeigten Fahrt liegen als SVG im `route`-Pane. Sie
+  blenden genauso ein wie die Haltestellen-Marker — vorher ploppten ausgerechnet
+  die neuen Teile als einzige ohne Uebergang ins Bild.
+*/
+.leaflet-route-pane path {
+  animation: fp-fade-in var(--motion-base) var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /*
+    Auch die Zeilen und das Blatt gehoeren hierher: `[data-animate-row]` ist
+    NICHT `.fp-stagger > *` (die Klasse benutzt niemand mehr), und die
+    Sheet-Hoehe animiert sonst weiter, obwohl „reduce" gesetzt ist.
+  */
   .fp-stagger > *,
+  [data-animate-row],
   .fp-axis-draw,
   .fp-node-in,
   .fp-late-badge,
-  .stop-dot > span {
+  .stop-dot > span,
+  .leaflet-route-pane path {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .fp-sheet,
+  .fp-sheet-handle,
+  .fp-disclosure,
+  .fp-chevron {
+    transition: none !important;
+  }
+  /* Austritt praktisch sofort, aber mit demselben Endzustand (unsichtbar). */
+  [data-sheet-state="exit"] {
+    animation-duration: 1ms !important;
   }
   .fp-now-dot::after,
   .user-dot__pulse,
