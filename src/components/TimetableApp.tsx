@@ -5,6 +5,7 @@ import type { Stop } from "@/domain/stop";
 import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
+import { FilterSheet, DEFAULT_FILTERS } from "@/components/search/FilterSheet";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery } from "@/hooks/useMessages";
@@ -27,6 +28,9 @@ export function TimetableApp() {
     Eintrag in der Kopfzeile öffnet und schliesst es.
   */
   const [messagesOpen, setMessagesOpen] = useState(false);
+  // Filterflaeche: Desktop unter der Suchkarte (ersetzt dort die Liste),
+  // mobil als eigenes Bottom-Sheet.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   const {
     form,
@@ -413,6 +417,22 @@ export function TimetableApp() {
                 überdecken sich nicht.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
+                {filtersOpen && (
+                  /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
+                  <div className="pointer-events-auto">
+                    <FilterSheet
+                      initial={form?.options ?? DEFAULT_FILTERS}
+                      onApply={(filters) => {
+                        if (!form) return;
+                        // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.
+                        changeForm({ ...form, options: { ...filters, modes: form.options?.modes } });
+                        setFiltersOpen(false);
+                      }}
+                      onClose={() => setFiltersOpen(false)}
+                    />
+                  </div>
+                )}
+
                 <div ref={searchCardRef}>
                   <div data-map-overlay className="pointer-events-auto">
                     <SearchSheet
@@ -421,6 +441,7 @@ export function TimetableApp() {
                     onChange={changeForm}
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
+                    onOpenFilters={() => setFiltersOpen(true)}
                     onLocate={locate}
                     locating={locating}
                     compact={isMobile && searchCompact}
@@ -492,6 +513,8 @@ export function TimetableApp() {
                       Desktop bekommt an ihrer Stelle das Detail.
                     */
                     selected && isMobile && "invisible",
+                    // Desktop: die Filterflaeche steht an dieser Stelle.
+                    filtersOpen && "md:hidden",
                   )}
                 >
                   {/*

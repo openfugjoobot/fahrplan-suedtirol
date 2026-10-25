@@ -6,7 +6,7 @@ import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
-import { FilterSheet, DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
+import { DEFAULT_FILTERS, activeFilterCount } from "./FilterSheet";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
@@ -48,6 +48,8 @@ interface SearchSheetProps {
   compact?: boolean;
   /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
   onExpandRequest?: () => void;
+  /** Filterfläche öffnen (liegt unter der Suchkarte, nicht darin). */
+  onOpenFilters?: () => void;
   /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
   /** `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten). */
   onTriggered?: (withTarget: boolean) => void;
@@ -67,6 +69,7 @@ export function SearchSheet({
   onSubmit,
   compact = false,
   onExpandRequest,
+  onOpenFilters,
   onTriggered,
   onLocate,
   locating = null,
@@ -122,11 +125,11 @@ export function SearchSheet({
     return () => window.clearInterval(timer);
   }, [manualDate, manualTime]);
   const [arrival, setArrival] = useState(initial?.arrival ?? false);
-  const [options, setOptions] = useState<SearchOptions>(initial?.options ?? DEFAULT_FILTERS);
+  // Kontrolliert: die Filterfläche liegt ausserhalb und schreibt nach oben.
+  const options: SearchOptions = initial?.options ?? DEFAULT_FILTERS;
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   // Nach dem Mounten geöffnet, damit Datum/Zeit sichtbar sind (Client-only Inhalt).
   const [showWhen, setShowWhen] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
@@ -256,10 +259,6 @@ export function SearchSheet({
 
   return (
     <>
-      {showFilters && (
-        <FilterSheet initial={options} onApply={setOptions} onClose={() => setShowFilters(false)} />
-      )}
-
       {/*
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
@@ -368,7 +367,7 @@ export function SearchSheet({
             </button>
             <button
               type="button"
-              onClick={() => setShowFilters(true)}
+              onClick={() => onOpenFilters?.()}
               aria-label={filterCount ? `Filter, ${filterCount} aktiv` : "Filter"}
               className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
             >

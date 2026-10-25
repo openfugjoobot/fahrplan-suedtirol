@@ -21,6 +21,9 @@ export function useIsMobile(): boolean {
   const [mobile, setMobile] = useState(false);
 
   useEffect(() => {
+    // Umgebungen ohne matchMedia (jsdom, alte Browser) bleiben bei „nicht mobil" —
+    // wie `isMobileViewport`, das ebenfalls prueft.
+    if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia(QUERY);
     const update = () => setMobile(media.matches);
     update();

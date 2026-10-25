@@ -20,6 +20,24 @@ describe("FilterSheet", () => {
 
   it("counts active filters", () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
-    expect(activeFilterCount({ ...DEFAULT_FILTERS, noStairs: true, walkingSpeed: "slow" })).toBe(2);
+    // `walkingSpeed` zählt nicht mehr: `changeSpeed` hat in keinem Test gewirkt.
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, noStairs: true, longDistance: true })).toBe(2);
+  });
+
+  /*
+    Die entfernten Filter werden gegen EFA geprüft begründet: Verkehrsmittel
+    steht in der Hauptmaske, `changeSpeed` zeigte keinen Unterschied,
+    `bikeTakeAlong` ist kein gültiger Optionsname (EFA kennt nur `bike`).
+  */
+  it("bietet die wirkungslosen Filter nicht mehr an", () => {
+    render(<FilterSheet initial={DEFAULT_FILTERS} onApply={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByText("Verkehrsmittel")).toBeNull();
+    expect(screen.queryByText("Fußweg-Geschwindigkeit")).toBeNull();
+    expect(screen.queryByText(/Fahrradmitnahme/)).toBeNull();
+    // Was wirkt, bleibt:
+    expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
+    expect(screen.getByText("Umstiege")).toBeInTheDocument();
+    expect(screen.getByText("Barrierefreiheit")).toBeInTheDocument();
+    expect(screen.getByText(/Fernverkehr/)).toBeInTheDocument();
   });
 });

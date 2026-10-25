@@ -3,20 +3,29 @@
 import { useEffect, useState } from "react";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { cn } from "@/lib/cn";
-import { ALL_MODES, type TransportMode } from "@/domain/transportModes";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
+import { DragSheet } from "@/components/ui/DragSheet";
+import type { SheetSnap } from "@/lib/sheetGeometry";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
+/*
+  Nur noch, was nachweislich wirkt (gegen EFA geprueft, 25.10.):
+  `routeType` (leastwalking laesst Fußwege weg), `maxChanges`, die
+  Barrierefrei-Flags (aendern die Route) und `longDistance`
+  (`lineRestriction`). Entfernt: Verkehrsmittel (steht in der Hauptmaske),
+  Fußweg-Geschwindigkeit (`changeSpeed` — in keinem Test ein Unterschied) und
+  Fahrradmitnahme (`bikeTakeAlong` — kein gueltiger Optionsname, EFA kennt
+  nur `bike`).
+*/
 export const DEFAULT_FILTERS: SearchOptions = {
   routeType: "leasttime",
   maxChanges: null,
-  walkingSpeed: "normal",
   noStairs: false,
   noEscalators: false,
   noElevators: false,
   lowPlatformOnly: false,
   wheelchair: false,
-  bikeTakeAlong: false,
   longDistance: false,
 };
 
@@ -27,26 +36,20 @@ const ROUTE_TYPES = [
   { id: "direct", label: "Direktverbindung" },
 ] as const;
 
-const WALKING = [
-  { id: "normal", label: "normal" },
-  { id: "slow", label: "langsam" },
-  { id: "fast", label: "schnell" },
-] as const;
-
 const IMPAIRMENTS = [
-  { id: "noStairs", label: "mit Treppen und Stufen" },
+  // `noSolidStairs` heißt „feste Treppen vermeiden" — das Label sagte vorher
+  // das Gegenteil („mit Treppen und Stufen").
+  { id: "noStairs", label: "Treppen vermeiden" },
   { id: "noEscalators", label: "Rolltreppen vermeiden" },
   { id: "noElevators", label: "Fahrstühle vermeiden" },
   { id: "lowPlatformOnly", label: "Niederflurbus" },
   { id: "wheelchair", label: "rollstuhlgerecht" },
-  { id: "bikeTakeAlong", label: "mit Fahrradmitnahme" },
 ] as const;
 
 export function activeFilterCount(filters: SearchOptions): number {
   let count = 0;
   if (filters.routeType && filters.routeType !== "leasttime") count += 1;
   if (filters.maxChanges != null) count += 1;
-  if (filters.walkingSpeed && filters.walkingSpeed !== "normal") count += 1;
   for (const { id } of IMPAIRMENTS) if (filters[id]) count += 1;
   if (filters.longDistance) count += 1;
   return count;
@@ -60,18 +63,18 @@ interface FilterSheetProps {
 
 export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
   const [draft, setDraft] = useState<SearchOptions>(initial);
-
-  const [modes, setModes] = useState<TransportMode[]>(() => {
-    try {
-      const saved = localStorage.getItem("fahrplan:modes");
-      if (saved) return JSON.parse(saved) as TransportMode[];
-    } catch {}
-    return [...ALL_MODES];
-  });
-
-  useEffect(() => {
-    localStorage.setItem("fahrplan:modes", JSON.stringify(modes));
-  }, [modes]);
+  /*
+    Wie die uebrigen Sheets: mobil als Bottom-Sheet mit Stufen, am Desktop
+    mittig als Karte. Vorher lag ein eigenes Overlay IN der Suchkarte —
+    dadurch klebte es am Desktop an der falschen Stelle.
+  */
+  const [snap, setSnap] = useState<SheetSnap>("full");
+  /*
+    Desktop: die Karte steht im Spaltenfluss direkt unter der Suchmaske und
+    verdraengt dort die Ergebnisliste — kein schwebendes Modal. Mobil: eigenes
+    Bottom-Sheet ueber einer dunklen Flaeche.
+  */
+  const isMobile = useIsMobile();
 
   useEffect(() => setDraft(initial), [initial]);
   useEffect(() => {
@@ -90,13 +93,17 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         : "border-[var(--line)] bg-white text-[var(--ink)]",
     );
 
-  return (
-    <div className="absolute inset-0 z-50 flex bg-black/30" onClick={onClose}>
+  const sheet = (
+    <DragSheet
+        snap={snap}
+        onSnapSettled={setSnap}
+        onInteract={() => setSnap("full")}
+        className="!z-50 md:static md:!h-auto"
+      >
       <Sheet
         role="dialog"
         ariaLabel="Filter"
-        // Mobil: eigenes Bottom-Sheet, Desktop wie die übrigen Karten breit
-        className="max-h-[85dvh] md:max-h-[var(--sheet-max-desktop)] md:w-[420px]"
+        className="max-h-full md:w-[420px]"
       >
         <SheetHeader className="px-4 pt-3 pb-2.5">
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
@@ -111,16 +118,8 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         </SheetHeader>
 
         <SheetBody className="px-4 pb-5">
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verkehrsmittel</h3>
-          <div className="flex flex-wrap gap-2">
-            {ALL_MODES.map((mode) => (
-              <button key={mode} type="button" className={chip(modes.includes(mode))} onClick={() => setModes(modes.includes(mode) ? modes.filter(m => m !== mode) : [...modes, mode])}>
-                {mode === "train" ? "Zug" : mode === "bus" ? "Bus" : "Seil"}
-              </button>
-            ))}
-          </div>
-
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
+          {/* Kein Verkehrsmittel-Filter: der steht in der Hauptmaske. */}
+          <h3 className="mt-1 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
           <div className="flex flex-wrap gap-2">
             {ROUTE_TYPES.map((route) => (
               <button key={route.id} type="button" className={chip(draft.routeType === route.id)} onClick={() => setDraft({ ...draft, routeType: route.id })}>
@@ -134,15 +133,6 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             {[null, 0, 1, 2].map((value) => (
               <button key={String(value)} type="button" className={chip(draft.maxChanges === value)} onClick={() => setDraft({ ...draft, maxChanges: value })}>
                 {value === null ? "beliebig" : value === 0 ? "nur direkt" : `max. ${value}`}
-              </button>
-            ))}
-          </div>
-
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Fußweg-Geschwindigkeit</h3>
-          <div className="flex flex-wrap gap-2">
-            {WALKING.map((speed) => (
-              <button key={speed.id} type="button" className={chip(draft.walkingSpeed === speed.id)} onClick={() => setDraft({ ...draft, walkingSpeed: speed.id })}>
-                {speed.label}
               </button>
             ))}
           </div>
@@ -181,7 +171,8 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             type="button"
             className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-white"
             onClick={() => {
-              onApply({ ...draft, modes });
+              // Verkehrsmittel setzt die Hauptmaske — hier nicht anfassen.
+              onApply(draft);
               onClose();
             }}
           >
@@ -189,6 +180,19 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
           </button>
         </SheetFooter>
       </Sheet>
+    </DragSheet>
+  );
+
+  if (!isMobile) return sheet;
+  return (
+    /* Mobil: dunkle Fläche, ein Tipp daneben schliesst. */
+    <div
+      className="pointer-events-auto fixed inset-0 z-50 flex flex-col bg-black/30"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {sheet}
     </div>
   );
 }
