@@ -1,14 +1,17 @@
 import { fetchStops } from "@/efa/endpoints/stopFinder";
+import { efaLanguage, type Locale } from "@/i18n/config";
 import { fetchMapPins } from "@/efa/endpoints/coordRequest";
 import type { Stop } from "@/domain/stop";
 import { cache, TTL } from "../cache";
 
-export async function findStops(query: string): Promise<Stop[]> {
+export async function findStops(query: string, locale: Locale = "en"): Promise<Stop[]> {
   const normalized = query.trim();
   if (normalized.length < 3) return [];
   // Ortsnamen kommen ausschließlich aus EFA (`mainLoc`/`omc`) — alte
   // Cache-Einträge mit italienischen Orten müssen deshalb verworfen werden.
-  return cache.wrap(`stops:v5:${normalized.toLowerCase()}`, TTL.stops, () => fetchStops(normalized));
+  return cache.wrap(`stops:v6:${locale}:${normalized.toLowerCase()}`, TTL.stops, () =>
+    fetchStops(normalized, efaLanguage(locale)),
+  );
 }
 
 /** Haltestellen im Umkreis eines GPS-Punkts (naechste zuerst). */

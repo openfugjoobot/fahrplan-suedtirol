@@ -1,4 +1,8 @@
-import { render } from "@testing-library/react";
+import { render as rtlRender } from "@testing-library/react";
+import { withI18n } from "@/i18n/testing";
+
+/** Deutsche Beschriftungen: die App ist mehrsprachig, die Tests prüfen Deutsch. */
+const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import { describe, expect, test } from "vitest";
 import { Icon } from "../Icon";
 import { LUCIDE_ICONS } from "../lucide";

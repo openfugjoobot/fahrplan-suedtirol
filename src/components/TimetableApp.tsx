@@ -19,12 +19,15 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
+import { useT, useLocale } from "@/i18n/provider";
 
 import { parseCoords } from "@/lib/coords";
 import { parseModes } from "@/domain/transportModes";
 import { localNow } from "@/lib/zone";
 
 export function TimetableApp() {
+  const t = useT();
+  const locale = useLocale();
   const isMobile = useIsMobile();
   /*
     Meldungen sind kein Tab mehr, sondern ein Sheet über der Suchansicht: der
@@ -107,7 +110,7 @@ export function TimetableApp() {
       Geometrie noch nicht geschrieben.
     */
     const measure = () => {
-      const form = document.querySelector<HTMLFormElement>('form[aria-label="Verbindungssuche"]');
+      const form = document.querySelector<HTMLFormElement>("form[data-search-form]");
       if (!form) return;
       const bottom = Math.max(0, Math.round(form.getBoundingClientRect().bottom + 8));
       setChromeTop(bottom);
@@ -119,7 +122,7 @@ export function TimetableApp() {
     const frame = window.requestAnimationFrame(measure);
     const lateMeasure = window.setTimeout(measure, 300);
     const observer = new ResizeObserver(measure);
-    const form = document.querySelector('form[aria-label="Verbindungssuche"]');
+    const form = document.querySelector("form[data-search-form]");
     if (form) observer.observe(form);
     window.addEventListener("resize", measure);
     return () => {
@@ -137,7 +140,7 @@ export function TimetableApp() {
   */
   const queryClient = useQueryClient();
   useEffect(() => {
-    void queryClient.prefetchQuery(messagesQuery);
+    void queryClient.prefetchQuery(messagesQuery(locale));
   }, [queryClient]);
 
   /*
@@ -581,7 +584,7 @@ export function TimetableApp() {
                   */}
                   <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
-                      origin={form?.from?.name ?? search.data?.origin ?? (showStartupNearby ? "In der Nähe" : null)}
+                      origin={form?.from?.name ?? search.data?.origin ?? (showStartupNearby ? t("results.nearby") : null)}
                       destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}
                       departures={departuresShown ? nearbyDepartures : null}
@@ -589,7 +592,7 @@ export function TimetableApp() {
                       shareStop={form?.from?.coords ? form.from : null}
                       originIsLocation={form?.from?.kind === "location"}
                       destinationIsLocation={form?.to?.kind === "location"}
-                      departuresLabel={form?.arrival ? "Ankünfte" : "Abfahrten"}
+                      departuresLabel={form?.arrival ? t("results.arrivals") : t("results.departures")}
                       departuresUpdatedAt={nearbyUpdatedAt}
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
@@ -627,7 +630,7 @@ export function TimetableApp() {
                         leeren Sheets — so sieht man, dass etwas passiert.
                       */
                       locating={Boolean(locating)}
-                      loadingLabel={form?.arrival ? "Ankünfte werden gesucht" : "Verbindungen werden gesucht"}
+                      loadingLabel={form?.arrival ? t("results.searchingArrivals") : t("results.searching")}
                     />
                   </div>
                 </DragSheet>

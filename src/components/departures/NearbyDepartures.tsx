@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Departure } from "@/domain/departure";
 import type { Notice } from "@/domain/notice";
 import { LineBadge } from "@/components/ui/LineBadge";
@@ -25,15 +26,18 @@ function Freshness({
   /** Automatische Aktualisierung laeuft (Schalter im Kopf). */
   live: boolean;
 }) {
+  const t = useT();
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => tick((n) => n + 1), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  if (!updatedAt) return <span>laedt…</span>;
+  if (!updatedAt) return <span>{t("departures.loadingShort")}</span>;
   const age = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
-  const label = age < 5 ? "gerade aktualisiert" : `vor ${age} s aktualisiert`;
+  const label = age < 5
+    ? t("departures.updatedJustNow")
+    : t("departures.updatedAgo", { seconds: age });
   return (
     <span className="inline-flex items-center gap-1.5">
       <span
@@ -53,7 +57,7 @@ function Freshness({
         Textknoten statt zweier Knoten — sonst fehlt beim Vorlesen das
         Leerzeichen nach dem Mittelpunkt ("pausiert ·vor ...").
       */}
-      {!live ? `pausiert · ${label}` : label}
+      {!live ? t("departures.paused", { label }) : label}
     </span>
   );
 }
@@ -134,10 +138,15 @@ const PER_STOP_NEARBY = 3;
  * `sortGroupsByDistance`.
  */
 /** `perStop`: hoechstens so viele Abfahrten je Haltestelle (Default: alle). */
-export function groupNearby(departures: Departure[], perStop = Number.POSITIVE_INFINITY): NearbyGroup[] {
+export function groupNearby(
+  departures: Departure[],
+  perStop = Number.POSITIVE_INFINITY,
+  /* Beschriftung fuer Abfahrten ohne Haltestellennamen (kommt aus dem Katalog). */
+  ohneName = "",
+): NearbyGroup[] {
   const groups = new Map<string, Departure[]>();
   for (const departure of departures) {
-    const key = departure.stopName ?? "Haltestelle";
+    const key = departure.stopName ?? ohneName;
     const list = groups.get(key) ?? [];
     if (list.length < perStop) list.push(departure);
     groups.set(key, list);
@@ -159,13 +168,13 @@ function realPlatform(platform: string | null): string | null {
 /** Countdown nur bei echter Prognose und innerhalb von 15 Minuten. */
 const COUNTDOWN_LIMIT_MIN = 15;
 
-function countdownLabel(departure: Departure): string | null {
+function countdownLabel(departure: Departure, t: (k: "departures.now" | "results.minutes", p?: Record<string, string | number>) => string): string | null {
   if (departure.cancelled) return null;
   if (departure.punctuality.kind !== "known") return null;
   const minutes = departure.countdownMin;
   if (typeof minutes !== "number" || !Number.isFinite(minutes)) return null;
   if (minutes > COUNTDOWN_LIMIT_MIN) return null;
-  return minutes <= 0 ? "jetzt" : `${minutes} min`;
+  return minutes <= 0 ? t("departures.now") : t("results.minutes", { min: minutes });
 }
 
 function LateDelta({ minutes }: { minutes: number }) {
@@ -196,13 +205,14 @@ export function DepartureRow({
   searchDate = null,
   onSelect,
 }: DepartureRowProps) {
+  const t = useT();
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   // Datum (YYYY-MM-DD); Label nur wenn nicht heute.
   const departureDate = departure.date ?? null;
   const today = localNow().date;
   const isDifferentDate = Boolean(departureDate) && departureDate !== today;
   const platform = realPlatform(departure.platform);
-  const countdown = countdownLabel(departure);
+  const countdown = countdownLabel(departure, t);
 
   return (
     <li>
@@ -242,7 +252,7 @@ export function DepartureRow({
         </p>
         {departure.cancelled ? (
           <p className="mt-0.5 text-[10px] font-bold uppercase leading-none text-[var(--cancel)]">
-            fällt aus
+            {t("departures.cancelled")}
           </p>
         ) : null}
         {!compact &&
@@ -252,7 +262,7 @@ export function DepartureRow({
               <LateDelta minutes={time.delayMin} />
             </p>
           ) : time.sub === "punctual" && !departure.cancelled ? (
-            <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
+            <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">{t("punctuality.punctual")}</p>
           ) : null)}
       </div>
       <div className="flex min-w-0 items-center gap-2">
@@ -269,7 +279,7 @@ export function DepartureRow({
       </div>
       {platform ? (
         <span className="whitespace-nowrap text-right text-[11px] leading-tight text-[var(--ink-muted)]">
-          Steig {platform}
+          {t("departures.platform", { platform })}
         </span>
       ) : null}
     </button>
@@ -342,7 +352,11 @@ export function NearbyDepartures({
   /** Zeile angetippt: Fahrzeugverlauf öffnen. */
   onSelect?: (departure: Departure) => void;
 }) {
-  const groups = useMemo(() => sortGroupsByDistance(groupNearby(departures)), [departures]);
+  const t = useT();
+  const groups = useMemo(
+    () => sortGroupsByDistance(groupNearby(departures, Number.POSITIVE_INFINITY, t("departures.stop"))),
+    [departures, t],
+  );
   /*
     Meldungen, die mehrere Abfahrten betreffen, stehen einmal oben — sonst
     wiederholt sich dieselbe Zeile im ganzen Blatt.
@@ -371,12 +385,12 @@ export function NearbyDepartures({
   );
 
   if (groups.length === 0 && !updatedAt) {
-    return <ListLoading label="Abfahrten werden geladen" variant="departure" rows={7} />;
+    return <ListLoading label={t("departures.loading")} variant="departure" rows={7} />;
   }
 
   if (groups.length === 0) {
     return (
-      <p className="px-4 py-6 text-[13px] text-[var(--ink-muted)]">Keine Abfahrten in der nächsten Zeit.</p>
+      <p className="px-4 py-6 text-[13px] text-[var(--ink-muted)]">{t("departures.empty")}</p>
     );
   }
 

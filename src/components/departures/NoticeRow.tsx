@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Notice } from "@/domain/notice";
 import { Icon } from "@/components/ui/Icon";
 
@@ -24,6 +25,7 @@ export function NoticeRow({ notices }: { notices: Notice[] }) {
  * kein `li` hingehoert.
  */
 export function NoticeList({ notices }: { notices: Notice[] }) {
+  const t = useT();
   const [offen, setOffen] = useState(false);
   if (!notices.length) return null;
   const mehrere = notices.length > 1;
@@ -38,7 +40,7 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
       >
         {/* Die Zeile heißt „Hinweis“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
         <Icon name="triangle-alert" size={13} />
-        {mehrere ? `${notices.length} Hinweise` : "Hinweis"}
+        {mehrere ? t("notice.many", { count: notices.length }) : t("notice.one")}
         {/* Ein Pfeil, der dreht — vorher wurden zwei Symbole getauscht. */}
         <Icon name="chevron-down" size={16} className="fp-chevron ml-auto" data-open={offen ? "true" : "false"} />
       </button>

@@ -1,5 +1,6 @@
 import type { TripRun } from "@/domain/departure";
 import { efaGet } from "../client";
+import type { EfaLanguage } from "@/i18n/config";
 import { mapTripRun } from "../mappers/stopSeq";
 
 /**
@@ -24,8 +25,11 @@ export async function fetchTripRun(params: {
   /** Fahrplanzeit "YYYYMMDD" / "HHMM"; ohne Angabe "jetzt" in Europe/Rome. */
   date?: string;
   time?: string;
+  /** Sprache fuer EFA (`de`/`it`). */
+  language?: EfaLanguage;
 }): Promise<TripRun> {
   const result = await efaGet<unknown>("XML_STOPSEQCOORD_REQUEST", {
+    language: params.language ?? "de",
     tripCode: params.tripKey,
     line: params.line,
     stop: params.stop,

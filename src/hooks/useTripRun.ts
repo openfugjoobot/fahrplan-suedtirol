@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/i18n/provider";
 import type { Departure, TripRun } from "@/domain/departure";
 
 /**
@@ -14,6 +15,7 @@ import type { Departure, TripRun } from "@/domain/departure";
  * dann auf den Ausschnitt zurück, statt leer zu bleiben.
  */
 export function useTripRun(departure: Departure | null): TripRun | null {
+  const locale = useLocale();
   const [run, setRun] = useState<TripRun | null>(null);
   const stop = departure?.stopId ?? null;
   const tripKey = departure?.tripKey ?? null;
@@ -34,7 +36,7 @@ export function useTripRun(departure: Departure | null): TripRun | null {
     }
     const controller = new AbortController();
     setRun(null);
-    const params = new URLSearchParams({ stop, tripKey, line });
+    const params = new URLSearchParams({ stop, tripKey, line, locale });
     if (date) params.set("date", date);
     if (time) params.set("time", time);
     fetch(`/api/trip-run?${params.toString()}`, { signal: controller.signal })
@@ -47,7 +49,7 @@ export function useTripRun(departure: Departure | null): TripRun | null {
         /* kein Verlauf: die Ansicht behält den Ausschnitt */
       });
     return () => controller.abort();
-  }, [stop, tripKey, line, date, time]);
+  }, [stop, tripKey, line, date, time, locale]);
 
   return run;
 }

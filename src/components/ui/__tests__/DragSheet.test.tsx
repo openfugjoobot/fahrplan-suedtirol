@@ -1,5 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render as rtlRender } from "@testing-library/react";
+import { withI18n } from "@/i18n/testing";
+
+/** Deutsche Beschriftungen: die App ist mehrsprachig, die Tests prüfen Deutsch. */
+const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import { DragSheet } from "@/components/ui/DragSheet";
 import { SHEET_SNAP } from "@/lib/sheetGeometry";
 

@@ -311,6 +311,9 @@ export function SearchSheet({
       <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
         <form
           aria-label={t("search.title")}
+          /* Sprachunabhaengig: die Karte und die App suchen das Formular
+             ueber dieses Merkmal — der aria-label ist uebersetzt. */
+          data-search-form=""
           /*
             Autofill im ganzen Formular aus: die Felder sind eine Ortssuche und
             keine Zugangsdaten. Sonst bietet die Android-Tastatur Passwoerter an.

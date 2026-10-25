@@ -1,4 +1,5 @@
 import { fetchMapPins } from "@/efa/endpoints/coordRequest";
+import { efaLanguage, type Locale } from "@/i18n/config";
 import { fetchPlatforms } from "@/efa/endpoints/stopStructure";
 import type { MapPin } from "@/domain/mapPin";
 import type { Platform } from "@/domain/stop";
@@ -10,6 +11,8 @@ export async function getMapPins(lat: number, lon: number, radius = 2000): Promi
   return cache.wrap(key, TTL.pins, () => fetchMapPins(lat, lon, radius));
 }
 
-export async function getPlatforms(stopId: string): Promise<Platform[]> {
-  return cache.wrap(`platforms:${stopId}`, TTL.platforms, () => fetchPlatforms(stopId));
+export async function getPlatforms(stopId: string, locale: Locale = "en"): Promise<Platform[]> {
+  return cache.wrap(`platforms:${locale}:${stopId}`, TTL.platforms, () =>
+    fetchPlatforms(stopId, efaLanguage(locale)),
+  );
 }

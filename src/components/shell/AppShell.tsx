@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
+import { InstallPrompt, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 
@@ -303,6 +304,8 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[var(--canvas)]">
+      {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
+      <ServiceWorkerRegistrar />
       <TopBar
         messagesOpen={messagesOpen}
         onMessagesToggle={onMessagesToggle}
@@ -321,6 +324,8 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
         <div className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto">
           {children}
         </div>
+        {/* Einmaliger Hinweis beim ersten Besuch: als App installieren? */}
+        <InstallPrompt />
       </main>
     </div>
   );

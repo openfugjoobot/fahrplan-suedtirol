@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useLocale } from "@/i18n/provider";
 import type { DeparturesResult } from "@/domain/departure";
 import type { TransportMode } from "@/domain/transportModes";
 
@@ -19,15 +20,16 @@ export function useDepartures(
   /** Automatische Aktualisierung alle 30 s (Schalter im Abfahrtsfenster). */
   autoReload = true,
 ) {
+  const locale = useLocale();
   const key = coord ?? stopId;
   const modesKey = (filters.modes ?? []).join(",");
   return useQuery({
-    queryKey: ["departures", key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time],
+    queryKey: ["departures", locale, key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time],
     enabled: Boolean(key),
     // Schalter aus: kein 30-s-Intervall mehr, die Liste bleibt stehen.
     refetchInterval: autoReload ? 30_000 : false,
     queryFn: async (): Promise<DeparturesResult> => {
-      const params = new URLSearchParams({ limit: String(limit) });
+      const params = new URLSearchParams({ limit: String(limit), locale });
       // Bei Umkreissuche geht nur `coord` mit — `stop` bleibt leer.
       if (stopId) params.set("stop", stopId);
       if (arrivals) params.set("arrivals", "1");

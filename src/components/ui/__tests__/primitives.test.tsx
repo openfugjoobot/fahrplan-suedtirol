@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import { withI18n } from "@/i18n/testing";
+
+/** Deutsche Beschriftungen: die Tests pruefen die deutsche Fassung. */
+const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import userEvent from "@testing-library/user-event";
 import { InputField } from "../InputField";
 import { StatusDot, PunctualityLabel } from "../StatusDot";

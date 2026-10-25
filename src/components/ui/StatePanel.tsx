@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/provider";
 
 /** Ein Zustand, ein Muster: Laden, leer, Fehler — nie ein nackter Text. */
 export function StatePanel({
@@ -14,6 +15,7 @@ export function StatePanel({
   details?: string;
   action?: { label: string; onClick: () => void };
 }) {
+  const t = useT();
   const tone =
     kind === "error"
       ? "var(--cancel)"
@@ -45,7 +47,7 @@ export function StatePanel({
 
       {details && (
         <details className="mt-2 w-full max-w-[38ch] text-left text-[12px] text-[var(--ink-muted)]">
-          <summary className="cursor-pointer">Technische Details</summary>
+          <summary className="cursor-pointer">{t("state.technical")}</summary>
           <code className="mt-1 block break-words">{details}</code>
         </details>
       )}

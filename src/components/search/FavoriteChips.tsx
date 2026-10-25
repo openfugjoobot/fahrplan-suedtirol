@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { Chip } from "./ChipRow";
@@ -12,7 +13,8 @@ import { motIcon, motKind } from "@/components/ui/mot";
  * „Zuletzt gesucht". Alles lokal: kein Konto, keine Synchronisierung.
  */
 export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
-  const [favorites, setFavorites] = useState<Stop[]>([]);
+
+  const t = useT();  const [favorites, setFavorites] = useState<Stop[]>([]);
   const [expanded, setExpanded] = useState(false);
 
   // Erst nach dem Mounten lesen und bei Fenster-Fokus auffrischen:
@@ -37,7 +39,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
       label={stop.name}
       title={stop.name}
       onPick={() => onPick(stop)}
-      removeLabel={`${stop.name} aus Favoriten entfernen`}
+      removeLabel={t("search.favoritesRemove", { name: stop.name })}
       onRemove={() => setFavorites(storage.toggleFavorite(stop))}
     />
   );
@@ -48,7 +50,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   if (!expanded) {
     return (
       <div className="mt-3">
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
         <div className="flex items-center gap-1.5">
           <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
             {favorites.map((stop) => (
@@ -60,7 +62,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
               <li className="shrink-0">
                 <button
                   type="button"
-                  aria-label={`alle ${favorites.length} Favoriten anzeigen`}
+                  aria-label={t("search.favoritesShowAll", { count: favorites.length })}
                   aria-expanded={false}
                   onClick={() => setExpanded(true)}
                   className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
@@ -78,7 +80,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   // Aufgeklappt: alles wie Fließtext hintereinander, umbrechend in mehrere Zeilen.
   return (
     <div className="mt-3">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Favoriten</p>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
       <div className="flex flex-wrap items-start gap-1.5">
         {favorites.map((stop) => (
           <div key={stop.id} className="min-w-0 max-w-full">

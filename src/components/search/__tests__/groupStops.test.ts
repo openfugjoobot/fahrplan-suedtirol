@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { getMessages } from "@/i18n/messages";
 import { groupStops } from "../groupStops";
 import type { Stop } from "@/domain/stop";
 
@@ -33,8 +34,14 @@ describe("groupStops", () => {
   });
 
   test("Gruppen tragen ein Label für die Liste", () => {
+    /*
+      Die Gruppen liefern KATALOG-SCHLUESSEL, nicht fertige Texte: die Sprache
+      kennt nur die Ansicht. Hier wird deshalb gegen den deutschen Katalog
+      aufgeloest — so bleibt die Aussage „die Gruppe hat eine Beschriftung".
+    */
+    const de = getMessages("de");
     const groups = groupStops([stop("h", "stop", 1), stop("a", "address", 1)]);
-    expect(groups.map((group) => group.label)).toEqual(["Haltestellen", "Adressen"]);
+    expect(groups.map((group) => de[group.label])).toEqual(["Haltestellen", "Adressen"]);
   });
 
   test("stabile Reihenfolge bei gleicher quality", () => {

@@ -7,6 +7,7 @@ import { PunctualityNote } from "@/components/ui/PunctualityNote";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
 import { localNow } from "@/lib/zone";
@@ -18,6 +19,7 @@ import { localNow } from "@/lib/zone";
  * den Rand läuft — bei zwei Etappen gäbe es nichts zu öffnen.
  */
 function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableChain?: boolean }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   /*
     Ketten-Aufklappen gibt es nur noch, wo es hingehoert: in Favoriten und
@@ -82,7 +84,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
         {overflowing && expandableChain && (
           <button
             type="button"
-            aria-label="alle Etappen untereinander anzeigen"
+            aria-label={t("detail.allLegs")}
             aria-expanded={false}
             data-testid="legs-expand"
             onClick={(event) => {
@@ -129,6 +131,7 @@ export function ConnectionRow({
   expandableChain = false,
   searchDate = null,
 }: ConnectionRowProps) {
+  const t = useT();
   const first = connection.legs[0];
   const last = connection.legs[connection.legs.length - 1];
   const departure = first?.departure ?? null;
@@ -213,8 +216,8 @@ export function ConnectionRow({
             {connection.legs.some((leg) => leg.notices?.length) ? (
               <span
                 role="img"
-                aria-label="Hinweise zur Verbindung"
-                title="Hinweise zur Verbindung"
+                aria-label={t("detail.noticesAria")}
+                title={t("detail.noticesAria")}
                 className="text-[var(--delay)]"
               >
                 <Icon name="triangle-alert" size={14} />
@@ -227,7 +230,9 @@ export function ConnectionRow({
           </span>
           <span className="inline-flex items-center gap-1">
             <Icon name="repeat" size={13} />
-            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
+            {connection.interchange === 0
+              ? t("results.direct")
+              : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
           </span>
           {delayed ? (
             <span className="sr-only">

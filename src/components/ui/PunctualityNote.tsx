@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 
 /** Was unter der Uhrzeit steht. */
 export type PunctualitySub = "punctual" | "delay" | "planned" | "none";
@@ -49,10 +50,11 @@ export function PunctualityNote({
   cancelled?: boolean;
   className?: string;
 }) {
+  const t = useT();
   if (cancelled) return null;
   if (sub === "punctual") {
     return (
-      <span className={cn("text-[12px] font-semibold text-[var(--ok)]", className)}>pünktlich</span>
+      <span className={cn("text-[12px] font-semibold text-[var(--ok)]", className)}>{t("punctuality.punctual")}</span>
     );
   }
   if (sub === "delay") {

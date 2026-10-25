@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
+import { DEFAULT_LOCALE, LOCALES, efaLanguage, isLocale, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { searchConnections } from "@/server/usecases/connections";
-import { cachedJson, upstreamError, validationError } from "@/lib/http";
+import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
 
 const Options = z.object({
@@ -19,6 +20,8 @@ const Options = z.object({
 });
 
 const Query = z.object({
+  /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
+  locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
   from: z.string().min(1),
   to: z.string().min(1),
   via: z.string().optional(),
@@ -30,7 +33,7 @@ const Query = z.object({
 export async function GET(request: NextRequest) {
   const params = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = Query.safeParse(params);
-  if (!parsed.success) return validationError(parsed.error);
+  if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
   const { from, to, via, date, time, arr, modes, ...options } = parsed.data;
 
   // booleans arrive as "1"/"true" — zod.coerce turns "false" into true, so normalise here
@@ -40,6 +43,8 @@ export async function GET(request: NextRequest) {
       .map(([key, value]) => [key, value === "1" || value === "true"]),
   );
 
+  const locale: Locale = parsed.data.locale;
+
   try {
     const result = await searchConnections({
       from,
@@ -48,6 +53,8 @@ export async function GET(request: NextRequest) {
       date,
       time,
       arrival: arr === "1",
+      // Sprache des Nutzers: EFA liefert dann italienische Haltestellennamen.
+      language: efaLanguage(locale),
       options: {
         ...options,
         ...flags,
@@ -56,6 +63,6 @@ export async function GET(request: NextRequest) {
     });
     return cachedJson(result, TTL.connections);
   } catch (error) {
-    return upstreamError(error);
+    return upstreamError(error, locale);
   }
 }

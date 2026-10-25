@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import { Icon } from "@/components/ui/Icon";
@@ -22,12 +23,14 @@ export interface ShareContext {
 export function ShareButton({
   connection,
   context,
-  label = "Teilen",
+  label,
 }: {
   connection?: Connection;
   context?: ShareContext;
   label?: string;
 }) {
+  const t = useT();
+  const beschriftung = label ?? t("share.share");
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   if (!connection) return null;
@@ -62,15 +65,15 @@ export function ShareButton({
       <button
         type="button"
         onClick={share}
-        aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
-        title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+        aria-label={state === "copied" ? t("share.linkCopied") : state === "failed" ? t("share.failed") : beschriftung}
+        title={state === "copied" ? t("share.copied") : state === "failed" ? t("share.unavailable") : beschriftung}
         className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
       >
         <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={17} />
       </button>
       {/* Status für Screenreader — das Symbol allein sagt nichts. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : ""}
+        {state === "copied" ? t("share.linkCopied") : state === "failed" ? t("share.failed") : ""}
       </span>
     </>
   );

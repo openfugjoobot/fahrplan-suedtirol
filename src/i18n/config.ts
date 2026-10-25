@@ -32,7 +32,10 @@ export function isLocale(value: unknown): value is Locale {
  * `language=en` dagegen ebenfalls Italienisch, EFA hat keine englischen Daten.
  * Englisch faehrt deshalb mit den deutschen Namen.
  */
-export function efaLanguage(locale: Locale): "de" | "it" {
+/** Die zwei Sprachen, die EFA kennt. */
+export type EfaLanguage = "de" | "it";
+
+export function efaLanguage(locale: Locale): EfaLanguage {
   return locale === "it" ? "it" : "de";
 }
 

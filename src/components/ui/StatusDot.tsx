@@ -1,5 +1,6 @@
 import type { Punctuality } from "@/domain/punctuality";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 
 /**
  * Colour reflects reality: green only for confirmed on-time, red for delays,
@@ -27,12 +28,13 @@ export function PunctualityLabel({
   /** Fahrt faellt aus: „puenktlich“ oder „+N“ waeren ein Widerspruch. */
   cancelled?: boolean;
 }) {
+  const t = useT();
   if (cancelled) return null;
   if (punctuality.kind === "unknown") {
-    return <span className="text-[var(--ink-muted)]">keine Echtzeit</span>;
+    return <span className="text-[var(--ink-muted)]">{t("punctuality.noRealtime")}</span>;
   }
   if (punctuality.delayMin > 0) {
     return <span className="font-semibold text-[var(--cancel)]">+{punctuality.delayMin} min</span>;
   }
-  return <span className="font-semibold text-[var(--ok)]">pünktlich</span>;
+  return <span className="font-semibold text-[var(--ok)]">{t("punctuality.punctual")}</span>;
 }

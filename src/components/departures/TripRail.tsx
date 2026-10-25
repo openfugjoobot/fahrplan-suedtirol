@@ -11,6 +11,7 @@ import { NoticeList } from "@/components/departures/NoticeRow";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
 import { timeDisplay } from "@/lib/timeLabel";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 
 /**
  * Fahrzeugverlauf einer Abfahrt: die Halte davor und danach mit Planzeit und
@@ -127,6 +128,7 @@ export function TripRail({
   run?: TripRun | null;
   onClose: () => void;
 }) {
+  const t = useT();
   /*
     Die Liste ist lang (der halbe Fahrplan liegt davor). Beim Oeffnen soll der
     aktuelle Stand sichtbar sein — sonst sieht man nur vergangene Halte und
@@ -188,13 +190,13 @@ export function TripRail({
     departure.punctuality.kind === "known" && typeof departure.countdownMin === "number"
       ? departure.countdownMin <= 0
         ? "jetzt"
-        : `in ${departure.countdownMin} min`
+        : t("departures.inMinutes", { min: departure.countdownMin })
       : null;
 
   return (
     <Sheet
       role="dialog"
-      ariaLabel="Fahrtverlauf"
+      ariaLabel={t("departures.runTitle")}
       /*
         Desktop: Hoehe ausdruecklich begrenzen. Die Kette „Wrapper mit
         max-height -> Blatt mit max-height:100 %" laeuft hier ins Leere: ein
@@ -221,7 +223,7 @@ export function TripRail({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fahrtverlauf schließen"
+          aria-label={t("departures.runClose")}
           className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
         >
           <Icon name="x" size={18} />
@@ -281,7 +283,7 @@ export function TripRail({
           </ol>
         ) : (
           <p className="py-6 text-[13px] text-[var(--ink-muted)]">
-            Für diese Fahrt liegt kein Verlauf vor.
+            {t("departures.runEmpty")}
           </p>
         )}
       </SheetBody>

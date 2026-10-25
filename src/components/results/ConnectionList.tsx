@@ -1,6 +1,7 @@
 "use client";
 
 import type { Connection } from "@/domain/connection";
+import { useT } from "@/i18n/provider";
 import { ConnectionRow } from "./ConnectionRow";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -77,10 +78,10 @@ export function ConnectionList({
   onRetry,
   departures = null,
   departuresSingleStop = false,
-  departuresLabel = "Abfahrten",
+  departuresLabel,
   departuresUpdatedAt = null,
   departuresFetching = false,
-  loadingLabel = "Verbindungen werden gesucht",
+  loadingLabel,
   shareStop = null,
   originIsLocation = false,
   destinationIsLocation = false,
@@ -89,7 +90,11 @@ export function ConnectionList({
   autoReload = true,
   onAutoReloadChange,
 }: ConnectionListProps) {
+  const t = useT();
   const departuresMode = departures !== null;
+  // Beschriftungen kommen aus dem Katalog; die Props bleiben als Uebersteuerung.
+  const listLabel = departuresLabel ?? t("results.departures");
+  const loadingText = loadingLabel ?? t("results.searching");
   return (
     <Sheet
       /*
@@ -97,7 +102,7 @@ export function ConnectionList({
         ansprechen. Im Abfahrtsmodus heißt sie wie die Überschrift
         („Abfahrten“/„Ankünfte“), sonst „Verbindungen“.
       */
-      ariaLabel={departuresMode ? departuresLabel : "Verbindungen"}
+      ariaLabel={departuresMode ? listLabel : t("results.connections")}
       className="md:rounded-[var(--radius-sheet)]"
       data-map-overlay
     >
@@ -143,9 +148,9 @@ export function ConnectionList({
             <button
               type="button"
               onClick={() => onAutoReloadChange?.(!autoReload)}
-              aria-label={autoReload ? "Auto-Aktualisierung ausschalten" : "Auto-Aktualisierung einschalten"}
+              aria-label={autoReload ? t("results.autoDisable") : t("results.autoEnable")}
               aria-pressed={autoReload}
-              title={autoReload ? "Auto-Aktualisierung an" : "Auto-Aktualisierung aus"}
+              title={autoReload ? t("results.autoOn") : t("results.autoOff")}
               className={
                 autoReload
                   ? "grid size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
@@ -158,8 +163,8 @@ export function ConnectionList({
             <button
               type="button"
               onClick={onRefresh}
-              aria-label="Verbindungen aktualisieren"
-              title="Aktualisieren"
+              aria-label={t("results.refreshAria")}
+              title={t("results.refresh")}
               className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
             >
               <Icon name="repeat" size={16} />
@@ -168,8 +173,8 @@ export function ConnectionList({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Ergebnisse schließen"
-            title="Schließen"
+            aria-label={t("results.closeAria")}
+            title={t("results.close")}
             className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
           >
             <Icon name="x" size={18} />
@@ -184,7 +189,7 @@ export function ConnectionList({
       */}
       <SheetBody className={departuresMode ? "" : "p-1.5"} data-sheet-lift>
         {departuresMode && locating && !(departures ?? []).length ? (
-          <ListLoading label="Standort wird ermittelt" variant="departure" rows={6} />
+          <ListLoading label={t("results.locating")} variant="departure" rows={6} />
         ) : null}
         {departuresMode && !(locating && !(departures ?? []).length) ? (
           <NearbyDepartures
@@ -206,7 +211,7 @@ export function ConnectionList({
             Eintreffen der Ergebnisse nichts springt. */}
         {!departuresMode && (isLoading || locating) && !connections.length && (
           <ListLoading
-            label={locating ? "Standort wird ermittelt" : loadingLabel}
+            label={locating ? t("results.locating") : loadingText}
             rows={5}
           />
         )}
@@ -216,7 +221,7 @@ export function ConnectionList({
         {!departuresMode && !isLoading && paging && connections.length > 0 && (
           <div
             role="status"
-            aria-label="Weitere Verbindungen werden geladen"
+            aria-label={t("results.loadingMoreAria")}
             className="sticky top-0 z-10 h-0.5 overflow-hidden bg-[var(--canvas)]"
           >
             <span className="fp-busy-sweep block h-full w-full bg-[linear-gradient(90deg,transparent,var(--brand),transparent)] bg-[length:45%_100%] bg-no-repeat" />
@@ -226,18 +231,18 @@ export function ConnectionList({
         {!departuresMode && !isLoading && error && (
           <StatePanel
             kind="error"
-            title="Fahrplan gerade nicht erreichbar"
-            description="Bitte noch einmal versuchen."
+            title={t("results.failed")}
+            description={t("results.failedHint")}
             details={error.message}
-            action={onRetry ? { label: "Erneut versuchen", onClick: onRetry } : undefined}
+            action={onRetry ? { label: t("results.retry"), onClick: onRetry } : undefined}
           />
         )}
 
         {!departuresMode && !isLoading && !error && connections.length === 0 && (
           <StatePanel
             kind="empty"
-            title="Keine Verbindung gefunden"
-            description="Versuche eine spätere Abfahrt, ein weiteres Verkehrsmittel oder ein anderes Ziel."
+            title={t("results.empty")}
+            description={t("results.emptyHint")}
           />
         )}
 
@@ -275,17 +280,13 @@ export function ConnectionList({
           onClick={() => onPage("prev")}
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
         >
-          <Icon name="arrow-left" size={15} />
-          Früher
-        </button>
+          <Icon name="arrow-left" size={15} />{t("results.earlier")}</button>
         <button
           type="button"
           disabled={paging}
           onClick={() => onPage("next")}
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
-        >
-          Später
-          <Icon name="arrow-right" size={15} />
+        >{t("results.later")}<Icon name="arrow-right" size={15} />
         </button>
         </div>
       </SheetFooter>

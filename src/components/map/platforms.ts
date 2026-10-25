@@ -38,12 +38,12 @@ const KIND_MOT: Record<PlatformKind, MotKind> = {
   unknown: "walk",
 };
 
-const KIND_LABEL: Record<PlatformKind, string> = {
-  bus: "Bussteig",
-  train: "Bahnsteig",
-  cableway: "Seilbahnsteig",
-  walk: "Fußweg",
-  unknown: "Steig",
+const KIND_LABEL: Record<PlatformKind, "map.platformTrain" | "map.platformBus" | "map.platformCable" | "map.platform" | "map.walk"> = {
+  bus: "map.platformBus",
+  train: "map.platformTrain",
+  cableway: "map.platformCable",
+  walk: "map.walk",
+  unknown: "map.platform",
 };
 
 function pinColor(kind: PlatformKind): string {
@@ -82,6 +82,8 @@ export function drawPlatforms(
   group: LayerGroup,
   stop: MapStop,
   platforms: Platform[],
+  /* Uebersetzungsfunktion — der Titel braucht die Sprache des Nutzers. */
+  label: (key: "map.platformTrain" | "map.platformBus" | "map.platformCable" | "map.platform" | "map.walk") => string,
 ): void {
   group.clearLayers();
   if (!platforms.length) return;
@@ -119,7 +121,7 @@ export function drawPlatforms(
         interactive: false,
         keyboard: false,
         alt: "",
-        title: `${KIND_LABEL[kind]} ${platformLabel(platform.name) ?? ""}`.trim(),
+        title: `${label(KIND_LABEL[kind] as Parameters<typeof label>[0])} ${platformLabel(platform.name) ?? ""}`.trim(),
       }),
     );
   }

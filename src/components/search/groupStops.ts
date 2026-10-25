@@ -1,19 +1,21 @@
 import type { Stop, StopKind } from "@/domain/stop";
+import type { MessageKey } from "@/i18n/messages";
 
 /** Reihenfolge der Vorschlagsgruppen: Haltestellen zuerst. */
 export const STOP_KIND_ORDER = ["location", "stop", "address", "street", "poi"] as const;
 
-const LABELS: Record<StopKind, string> = {
-  location: "Standort",
-  stop: "Haltestellen",
-  address: "Adressen",
-  street: "Straßen",
-  poi: "Orte",
+const LABELS: Record<StopKind, MessageKey> = {
+  location: "search.groupLocation",
+  stop: "search.groupStop",
+  address: "search.groupAddress",
+  street: "search.groupStreet",
+  poi: "search.groupPlace",
 };
 
 export interface StopGroup {
   kind: StopKind;
-  label: string;
+  /** Katalog-Schluessel — uebersetzt wird erst in der Ansicht. */
+  label: MessageKey;
   items: Stop[];
 }
 

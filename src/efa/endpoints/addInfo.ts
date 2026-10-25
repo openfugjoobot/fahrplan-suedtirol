@@ -1,4 +1,5 @@
 import { efaGet } from "../client";
+import type { EfaLanguage } from "@/i18n/config";
 import { mapMessages } from "../mappers/addInfo";
 import type { TrafficMessage } from "@/domain/message";
 
@@ -37,8 +38,8 @@ export function messageParams(now = new Date()): Record<string, unknown> {
   return params;
 }
 
-export async function fetchMessages(): Promise<TrafficMessage[]> {
-  const result = await efaGet<unknown>("XML_ADDINFO_REQUEST", messageParams());
+export async function fetchMessages(language: EfaLanguage = "de"): Promise<TrafficMessage[]> {
+  const result = await efaGet<unknown>("XML_ADDINFO_REQUEST", { ...messageParams(), language });
   if (!result.ok) throw result.error;
   return mapMessages(result.data);
 }

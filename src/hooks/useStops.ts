@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/i18n/provider";
+import type { Locale } from "@/i18n/config";
 import { useQuery } from "@tanstack/react-query";
 import type { Stop } from "@/domain/stop";
 
-async function loadStops(query: string): Promise<Stop[]> {
-  const response = await fetch(`/api/stops?q=${encodeURIComponent(query)}`);
+async function loadStops(query: string, locale: Locale): Promise<Stop[]> {
+  const response = await fetch(
+    `/api/stops?q=${encodeURIComponent(query)}&locale=${locale}`,
+  );
   if (!response.ok) return [];
   const body = (await response.json()) as { stops: Stop[] };
   return body.stops;
@@ -20,6 +24,7 @@ async function loadStops(query: string): Promise<Stop[]> {
 const DEBOUNCE_MS = 300;
 
 export function useStops(query: string, enabled: boolean) {
+  const locale = useLocale();
   const trimmed = query.trim();
   // Kurz warten, bevor der Request rausgeht: beim Tippen sonst ein Request
   // pro Buchstabe.
@@ -31,8 +36,8 @@ export function useStops(query: string, enabled: boolean) {
 
   const key = debounced.toLowerCase();
   return useQuery({
-    queryKey: ["stops", key],
-    queryFn: () => loadStops(debounced),
+    queryKey: ["stops", locale, key],
+    queryFn: () => loadStops(debounced, locale),
     enabled: enabled && debounced.length >= 3,
     staleTime: 5 * 60_000,
     placeholderData: (previous, previousQuery) => {

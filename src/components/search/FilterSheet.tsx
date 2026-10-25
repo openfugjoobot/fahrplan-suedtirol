@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
@@ -31,9 +32,9 @@ export const DEFAULT_FILTERS: SearchOptions = {
   Reihenfolge und Bedeutung bleiben (leasttime/leastinterchange/leastwalking).
 */
 const ROUTE_TYPES = [
-  { id: "leasttime", label: "schnell" },
-  { id: "leastinterchange", label: "wenig Umstiege" },
-  { id: "leastwalking", label: "kurze Wege" },
+  { id: "leasttime", label: "filter.fast" as const },
+  { id: "leastinterchange", label: "filter.fewChanges" as const },
+  { id: "leastwalking", label: "filter.shortWalks" as const },
 ] as const;
 
 /*
@@ -43,7 +44,7 @@ const ROUTE_TYPES = [
   das Gegenteil („mit Treppen und Stufen").
 */
 const IMPAIRMENTS = [
-  { id: "noStairs", label: "Treppen vermeiden" },
+  { id: "noStairs", label: "filter.avoidStairs" as const },
 ] as const;
 
 /**
@@ -88,7 +89,9 @@ interface FilterSheetProps {
   onClose: () => void;
 }
 
-export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
+export function FilterSheet({
+  initial, onApply, onClose }: FilterSheetProps) {
+  const t = useT();
   const [draft, setDraft] = useState<SearchOptions>(initial);
   /*
     Wie die uebrigen Sheets: mobil als Bottom-Sheet mit Stufen, am Desktop
@@ -136,7 +139,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
       >
       <Sheet
         role="dialog"
-        ariaLabel="Filter"
+        ariaLabel={t("filter.title")}
         className="max-h-full md:w-[420px]"
       >
         <SheetHeader className="px-4 pt-3 pb-2.5">
@@ -145,7 +148,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
             Filter
           </h2>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={onClose} aria-label="Schließen" className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
+            <button type="button" onClick={onClose} aria-label={t("filter.close")} className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">
               <Icon name="x" size={18} />
             </button>
           </div>
@@ -153,26 +156,26 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
 
         <SheetBody className="px-4 pb-5">
           {/* Kein Verkehrsmittel-Filter: der steht in der Hauptmaske. */}
-          <h3 className="mt-1 mb-2 text-sm font-bold text-[var(--ink)]">Verbindungsart</h3>
+          <h3 className="mt-1 mb-2 text-sm font-bold text-[var(--ink)]">{t("filter.routeType")}</h3>
           <div className="flex flex-wrap gap-2">
             {ROUTE_TYPES.map((route) => (
               <button key={route.id} type="button" className={chip(draft.routeType === route.id)} onClick={() => setDraft({ ...draft, routeType: route.id })}>
-                {route.label}
+                {t(route.label)}
               </button>
             ))}
           </div>
 
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Umstiege</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">{t("filter.changes")}</h3>
           <div className="flex flex-wrap gap-2">
             {/* „nur direkt" (maxChanges=0) ist auf Wunsch raus (25.10.). */}
             {[null, 1, 2].map((value) => (
               <button key={String(value)} type="button" className={chip(draft.maxChanges === value)} onClick={() => setDraft({ ...draft, maxChanges: value })}>
-                {value === null ? "beliebig" : `max. ${value}`}
+                {value === null ? t("filter.any") : `${t("filter.max")} ${value}`}
               </button>
             ))}
           </div>
 
-          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">Barrierefreiheit</h3>
+          <h3 className="mt-4 mb-2 text-sm font-bold text-[var(--ink)]">{t("filter.accessibility")}</h3>
           <div className="flex flex-col gap-2.5">
             {IMPAIRMENTS.map((entry) => (
               <label key={entry.id} className="flex items-center gap-2 text-sm">
@@ -182,7 +185,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
                   checked={Boolean(draft[entry.id])}
                   onChange={(event) => setDraft({ ...draft, [entry.id]: event.target.checked })}
                 />
-                {entry.label}
+                {t(entry.label)}
               </label>
             ))}
             <label className="flex items-center gap-2 text-sm">
@@ -192,7 +195,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
                 checked={Boolean(draft.longDistance)}
                 onChange={(event) => setDraft({ ...draft, longDistance: event.target.checked })}
               />
-              mit Fernverkehr
+              {t("filter.longDistance")}
             </label>
           </div>
         </SheetBody>
@@ -200,7 +203,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
         <SheetFooter className="flex justify-between gap-2 px-4 py-3">
           <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-4 py-2 text-[13px] font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
             <Icon name="arrow-up-down" size={15} />
-            zurücksetzen
+            {t("filter.reset")}
           </button>
           <button
             type="button"
@@ -211,7 +214,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
               onClose();
             }}
           >
-            Anwenden
+            {t("filter.apply")}
           </button>
         </SheetFooter>
       </Sheet>

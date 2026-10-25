@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
 
 /**
@@ -45,6 +46,7 @@ export function DragSheet({
   /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
 }) {
+  const t = useT();
 
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
   const [dragHeight, setDragHeight] = useState<number | null>(null);
@@ -144,7 +146,7 @@ export function DragSheet({
       {handle && (
         <div
           role="separator"
-          aria-label="Sheet-Höhe ändern"
+          aria-label={t("state.dragHandle")}
           aria-orientation="horizontal"
           className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center pt-1 active:cursor-grabbing md:hidden"
           data-testid="drag-handle"

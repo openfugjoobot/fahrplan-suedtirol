@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Priority, TrafficMessage } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 import { Icon } from "@/components/ui/Icon";
@@ -97,6 +98,7 @@ function todayIso(): string {
  * sortiert nach Priorität, dann nach Nähe der Gültigkeit zu heute.
  */
 export function MessageList({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { data, error } = useMessages();
   /*
     Stufe wie bei Liste und Detail: offen startet es ganz (man liest Meldungen),
@@ -145,7 +147,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
     return (
       <div className="p-2 md:p-4">
         <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
-          <p className="text-[14px] font-semibold text-[var(--cancel)]">Meldungen gerade nicht erreichbar</p>
+          <p className="text-[14px] font-semibold text-[var(--cancel)]">{t("messages.unavailable")}</p>
           <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{(error as Error).message}</p>
         </div>
       </div>
@@ -156,7 +158,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
     return (
       <div className="p-2 md:p-4">
         <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)]">
-          <ListLoading label="Meldungen werden geladen" rows={4} />
+          <ListLoading label={t("messages.loading")} rows={4} />
         </div>
       </div>
     );
@@ -188,15 +190,13 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         <Sheet className="max-h-full md:w-full">
           <SheetHeader data-sheet-head className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">
-              <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">
-                Meldungen
-              </h1>
+              <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Meldungen schließen"
-              title="Schließen"
+              aria-label={t("messages.closeAria")}
+              title={t("messages.close")}
               className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
             >
               <Icon name="x" size={18} />
@@ -208,8 +208,8 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Linie oder Stichwort…"
-              aria-label="Meldungen durchsuchen"
+              placeholder={t("messages.searchPlaceholder")}
+              aria-label={t("messages.searchAria")}
               className="h-10 w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--brand)]"
             />
           </div>
@@ -225,9 +225,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
               )}
-            >
-              Alle
-            </button>
+            >{t("messages.all")}</button>
             <button
               type="button"
               onClick={() => setPriority("important")}
@@ -238,9 +236,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
               )}
-            >
-              Wichtig
-            </button>
+            >{t("messages.important")}</button>
             <button
               type="button"
               onClick={() => setOnlyToday((current) => !current)}
@@ -251,14 +247,12 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
               )}
-            >
-              heute
-            </button>
+            >{t("messages.today")}</button>
           </div>
 
           <SheetBody className="px-2 pb-3">
             {visible.length === 0 && (
-              <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">Keine Meldungen in dieser Auswahl.</p>
+              <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">{t("messages.empty")}</p>
             )}
 
             {visible.map((message) => {

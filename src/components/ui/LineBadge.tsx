@@ -3,6 +3,7 @@
 /** Linien-Badge. Farbe nach Verkehrsmittel, Nummer immer lesbar. */
 import { Icon } from "./Icon";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 import { shortLine, trainPrefix } from "./lineLabel";
 import { motColor, motIcon, motKindForLeg } from "./mot";
 
@@ -39,6 +40,7 @@ export function LineBadge({
   /** Minuten für Fußwege, die keine Liniennummer haben. */
   durationMin?: number;
 }) {
+  const t = useT();
   const kind = motKindForLeg({ code, modeType, mot });
   if (kind === "walk") {
     // Fußweg sieht aus wie jede andere Linie: Icon + Badge in gleicher Höhe und
@@ -48,8 +50,8 @@ export function LineBadge({
       <span className="inline-flex items-center gap-1">
         {icon ? <Icon name={motIcon("walk")} size={compact ? 12 : 15} className="shrink-0" /> : null}
         <span
-          aria-label={typeof durationMin === "number" ? `Fußweg ${durationMin} Minuten` : "Fußweg"}
-          title={typeof durationMin === "number" ? `Fußweg ${durationMin} min` : "Fußweg"}
+          aria-label={typeof durationMin === "number" ? t("detail.walkAria", { min: durationMin }) : t("map.walk")}
+          title={typeof durationMin === "number" ? t("detail.walkTitle", { min: durationMin }) : t("map.walk")}
           className={cn(
             "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-extrabold text-[var(--on-line)] tabular",
             compact ? "h-[18px] min-w-[26px] text-[12px]" : "h-6 min-w-[34px] text-[12px]",

@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import { withI18n } from "@/i18n/testing";
+
+/** Deutsche Beschriftungen: die App ist mehrsprachig, die Tests prüfen Deutsch. */
+const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import userEvent from "@testing-library/user-event";
 import { DetailRail } from "../DetailRail";
 import type { Connection } from "@/domain/connection";

@@ -1,4 +1,5 @@
 import { efaGet } from "../client";
+import type { EfaLanguage } from "@/i18n/config";
 import { mapConnections } from "../mappers/trip";
 import { asWire, firstWire, str, type Wire } from "../wire";
 import type { ConnectionsResult, Session } from "@/domain/connection";
@@ -25,6 +26,8 @@ export interface SearchInput {
   time: string;
   arrival: boolean;
   options?: SearchOptions;
+  /** Sprache fuer EFA (`de`/`it`) — EFA kennt kein Englisch. */
+  language?: EfaLanguage;
 }
 
 /**
@@ -118,6 +121,8 @@ function place(value: string): { type: "any" | "coord"; name: string } {
 }
 
 export async function fetchConnections(input: SearchInput): Promise<ConnectionsResult> {
+  // Sprache des Nutzers: EFA liefert dann italienische Haltestellennamen.
+  const language = input.language ?? "de";
   const originPlace = place(input.from);
   const destinationPlace = place(input.to);
   const params: Record<string, unknown> = {
@@ -133,6 +138,8 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
     useSuburb: 1,
     // Fünf Verbindungen vom Server holen — mehr zeigt die Liste ohnehin nicht.
     calcNumberOfTrips: 5,
+    // Sprache des Nutzers: EFA liefert dann italienische Haltestellennamen.
+    language,
     ...buildOptions(input.options),
   };
   if (input.via) {

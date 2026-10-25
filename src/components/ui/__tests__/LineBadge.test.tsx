@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { render as rtlRender } from "@testing-library/react";
+import { withI18n } from "@/i18n/testing";
+
+/** Deutsche Beschriftungen: die Tests pruefen die deutsche Fassung. */
+const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import { LineBadge } from "../LineBadge";
 
 /**

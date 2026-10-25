@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT, type TFunction } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/messages";
 import { createRoot, type Root } from "react-dom/client";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import {
@@ -120,7 +122,7 @@ interface MapViewProps {
  */
 function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
   const box = map.getContainer().getBoundingClientRect();
-  const mask = document.querySelector('form[aria-label="Verbindungssuche"]');
+  const mask = document.querySelector("form[data-search-form]");
   const maskBottom = mask ? mask.getBoundingClientRect().bottom : box.top;
   const sheet = document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
   const sheetTop = sheet ? sheet.getBoundingClientRect().top : box.bottom;
@@ -195,11 +197,11 @@ function clamp(value: number, min: number, max: number): number {
 
 /** Deutsche Bezeichnung der Gattungen — für das aria-label der Symbolreihe. */
 const MODE_LABEL: Record<MotKind, string> = {
-  train: "Bahn",
-  bus: "Bus",
-  replacement: "Ersatzbus",
-  cableway: "Seilbahn",
-  walk: "Fußweg",
+  train: "map.train",
+  bus: "map.bus",
+  replacement: "map.replacement",
+  cableway: "map.cableway",
+  walk: "map.walk",
 };
 
 /**
@@ -214,10 +216,17 @@ const MODE_LABEL: Record<MotKind, string> = {
 function StopPopupCard({
   stop,
   onPick,
+  label,
 }: {
   stop: MapStop;
   /** Haltestelle als Start/Ziel in die Suchmaske übernehmen. */
   onPick: (kind: "start" | "target") => void;
+  /*
+    Uebersetzungsfunktion hereingereicht: dieser Popup-Inhalt wird mit einem
+    eigenen `createRoot` gerendert und liegt AUSSERHALB des Sprach-Baums — ein
+    Hook haette hier keinen Provider.
+  */
+  label: TFunction;
 }) {
   const hasDepartures = /^\d{3,}$/.test(stop.id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
@@ -265,7 +274,7 @@ function StopPopupCard({
           <div
             className="stop-popup__modes"
             role="img"
-            aria-label={`Verkehrsmittel: ${kinds.map((kind) => MODE_LABEL[kind]).join(", ")}`}
+            aria-label={label("map.modes", { modes: kinds.map((kind) => label(MODE_LABEL[kind] as MessageKey)).join(", ") })}
           >
             {kinds.map((kind) => (
               <span key={kind} style={{ color: motColor(kind) }}>
@@ -281,9 +290,9 @@ function StopPopupCard({
       </div>
       {hasDepartures ? (
         departures === null ? (
-          <p className="stop-popup__loading" role="status" aria-live="polite">Abfahrten …</p>
+          <p className="stop-popup__loading" role="status" aria-live="polite">{label("map.departuresHere")}</p>
         ) : departures.length === 0 ? (
-          <p className="stop-popup__empty">Keine Abfahrten in der nächsten Zeit.</p>
+          <p className="stop-popup__empty">{label("departures.empty")}</p>
         ) : (
           <ul className="stop-popup__deps">
             {departures.map((departure, index) => (
@@ -354,6 +363,7 @@ export function MapView({
   onSetStop,
   className,
 }: MapViewProps) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
@@ -547,6 +557,7 @@ export function MapView({
         popupRoot.render(
           <StopPopupCard
             stop={stop}
+            label={t}
             onPick={(kind) => {
               popoverPinnedRef.current = false;
               onSetStopRef.current?.(kind, stop);
@@ -727,7 +738,7 @@ export function MapView({
       group.clearLayers();
       return;
     }
-    drawPlatforms(L, group, target, platforms);
+    drawPlatforms(L, group, target, platforms, t);
   }, [ready, platformTargetId, platforms, zoom]);
 
   /*
@@ -1488,8 +1499,8 @@ export function MapView({
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         }),
-        title: "Eigener Standort",
-        alt: "Eigener Standort",
+        title: t("map.ownLocation"),
+        alt: t("map.ownLocation"),
         /*
           Tippbar: der eigene Standort soll als Start in die Suche gehen
           koennen. Ohne `interactive` fiel der Tipp durch bis zur Karte und
@@ -1568,9 +1579,9 @@ export function MapView({
 
   return (
     <div className={cn("absolute inset-0", className)}>
-      <div ref={containerRef} className="absolute inset-0" aria-label="Karte" role="application" />
+      <div ref={containerRef} className="absolute inset-0" aria-label={t("shell.ariaMap")} role="application" />
       <p className="pointer-events-none absolute bottom-2 left-3 z-10 text-[11px] text-[var(--ink-muted)]">
-        {belowZoom ? "Näher zoomen für Haltestellen" : `${count} Haltestellen im Ausschnitt`}
+        {belowZoom ? t("map.zoomForStops") : t("map.stopsInView", { count })}
       </p>
     </div>
   );

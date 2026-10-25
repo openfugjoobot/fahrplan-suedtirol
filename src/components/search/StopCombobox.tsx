@@ -9,6 +9,7 @@ import { storage } from "@/lib/storage";
 import { motIcon, motKind } from "@/components/ui/mot";
 import { groupStops, type StopGroup } from "./groupStops";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 
 /** Icon je Trefferart: Haltestelle zeigt das Verkehrsmittel, Adressen Pin, Straßen Route, POIs Stern. */
 const STOP_KIND_ICON: Record<NonNullable<Stop["kind"]>, Parameters<typeof Icon>[0]["name"]> = {
@@ -52,6 +53,7 @@ export function StopCombobox({
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
 }: StopComboboxProps) {
+  const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -141,7 +143,7 @@ export function StopCombobox({
     <div ref={rootRef} className="relative">
       <InputField
         value={query}
-        placeholder={locating ? "Standort wird ermittelt …" : placeholder}
+        placeholder={locating ? t("search.locating") : placeholder}
         aria-label={label}
         role="combobox"
         aria-expanded={open}
@@ -184,8 +186,8 @@ export function StopCombobox({
                 setActive(-1);
                 onLocate();
               }}
-              aria-label={locating ? "Standort wird ermittelt" : `${label}: aktuelle Position verwenden`}
-              title={locating ? "Standort wird ermittelt …" : "Aktuelle Position"}
+              aria-label={locating ? t("search.locating") : `${label}: ${t("search.currentPosition")}`}
+              title={locating ? t("search.locating") : t("search.currentPosition")}
               aria-busy={locating}
               disabled={locating}
               className={cn(
@@ -223,7 +225,7 @@ export function StopCombobox({
         <ul
           id={listId}
           role="listbox"
-          aria-label="Vorschläge"
+          aria-label={t("search.suggestions")}
           /*
             z-[1200]: die Suche steht auf dem Desktop als Spalte über der
             Ergebnisliste (Sheet z-30). z-40 war ein eigener Stacking-Kontext
@@ -234,7 +236,7 @@ export function StopCombobox({
         >
           {groups.map((group) => (
             <li key={group.kind}>
-              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{group.label}</p>
+              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t(group.label)}</p>
               <ul role="presentation">
                 {group.items.map((stop) => {
                   const index = options.indexOf(stop);
@@ -273,7 +275,7 @@ export function StopCombobox({
                             role="button"
                             tabIndex={-1}
                             aria-label={
-                              favoriteIds.has(stop.id) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"
+                              favoriteIds.has(stop.id) ? t("search.removeFavorite") : t("search.addFavorite")
                             }
                             className={
                               favoriteIds.has(stop.id)
@@ -304,10 +306,10 @@ export function StopCombobox({
             werden konnte.
           */}
           {options.length === 0 && !isFetching && !value && query.trim().length >= 3 && (
-            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Keine Haltestelle gefunden</li>
+            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">{t("search.noStopFound")}</li>
           )}
           {isFetching && !value && query.trim().length >= 3 && (
-            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">Suche…</li>
+            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">{t("search.searching")}</li>
           )}
         </ul>
       )}

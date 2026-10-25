@@ -6,6 +6,7 @@ import { efaGet } from "../client";
 import { mapDepartures } from "../mappers/dm";
 import type { Wire } from "../wire";
 import type { Departure } from "@/domain/departure";
+import type { EfaLanguage } from "@/i18n/config";
 
 export async function fetchDepartures(
   stop: string,
@@ -19,6 +20,8 @@ export async function fetchDepartures(
     /** Fahrplanzeit "YYYYMMDD" / "HHMM"; ohne Angabe: jetzt (Europe/Rome). */
     date?: string;
     time?: string;
+    /** Sprache fuer EFA (`de`/`it`) — bestimmt die Haltestellennamen. */
+    language?: EfaLanguage;
   } = {},
 ): Promise<{ stop: string | null; departures: Departure[] }> {
   const now = new Date();
@@ -26,6 +29,7 @@ export async function fetchDepartures(
   const byCoord = Boolean(options.coord);
   const coordParam = options.coord ?? "";
   const result = await efaGet<unknown>("XML_DM_REQUEST", {
+    language: options.language ?? "de",
     type_dm: byCoord ? "coord" : "stop",
     // Prototyp-Format: "lon:lat:WGS84". Der Doppelpunkt zwischen den Zahlen ist
     // wichtig — URLSearchParams kodiert ein Komma zu %2C, damit liefert EFA

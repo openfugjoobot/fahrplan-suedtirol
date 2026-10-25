@@ -13,6 +13,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 import { localNow } from "@/lib/zone";
 
 function PlatformNote({ platform }: { platform: string | null }) {
@@ -217,6 +218,7 @@ function RideSegment({
   /** Diese Etappe ist gerade der Kartenfokus. */
   focused?: boolean;
 }) {
+  const t = useT();
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
   /*
     Ueber `motKindForLeg`: nur so wird der Ersatzbus erkannt — sein Code (17)
@@ -260,7 +262,7 @@ function RideSegment({
                   durationMin={leg.durationMin}
                   icon
                 />
-                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">Fußweg</span>
+                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">{t("map.walk")}</span>
               </>
             ) : (
               <>
@@ -296,7 +298,7 @@ function RideSegment({
                 data-sheet-row
                 onClick={() => onFocus(legIndex)}
                 aria-pressed={Boolean(focused)}
-                aria-label={`Auf der Karte zeigen: ${walking ? "Fußweg" : leg.line || leg.product}${leg.destination ? ` Richtung ${leg.destination}` : ""}`}
+                aria-label={t("departures.showOnMap", { line: walking ? t("map.walk") : leg.line || leg.product })}
                 className="flex w-full items-center gap-2 text-left"
               >
                 {kopf}
@@ -315,7 +317,7 @@ function RideSegment({
               data-sheet-row
               className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
             >
-              {showStops ? "Zwischenhalte verbergen" : `${leg.intermediateStops.length} Zwischenhalte anzeigen`}
+              {showStops ? t("detail.hideStops") : t("detail.showStops", { count: leg.intermediateStops.length })}
             </button>
           )}
         </div>
@@ -356,6 +358,7 @@ function RideSegment({
 
 /** Umstieg: ruhige Lücke mit Wartezeit statt Linie. */
 function TransferGap({ waitMinutes }: { waitMinutes: number }) {
+  const t = useT();
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
       {/*
@@ -380,7 +383,7 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
       <div className="py-2">
         <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
           <Icon name="repeat" size={12} />
-          Umstieg{waitMinutes > 0 ? ` · ${waitMinutes} min Zeit` : ""}
+          {waitMinutes > 0 ? t("detail.transferWait", { min: waitMinutes }) : t("detail.transfer")}
         </p>
       </div>
     </div>
@@ -414,6 +417,7 @@ export function DetailRail({
    */
   backLabel?: string;
 }) {
+  const t = useT();
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
 
@@ -437,7 +441,7 @@ export function DetailRail({
   return (
     <Sheet
       role="dialog"
-      ariaLabel="Verbindungsdetails"
+      ariaLabel={t("detail.title")}
       className="pointer-events-auto relative rounded-none md:rounded-[var(--radius-sheet)]"
     >
       {/* `data-sheet-head`: Kopf bleibt vom Aufziehen ausgenommen — hier liegen
@@ -452,7 +456,9 @@ export function DetailRail({
             <Icon name="clock" size={12} />
             {formatDuration(connectionMinutes(connection.legs))}
             <Icon name="repeat" size={12} className="ml-1" />
-            {connection.interchange === 0 ? "direkt" : `${connection.interchange}× umsteigen`}
+            {connection.interchange === 0
+            ? t("results.direct")
+            : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
           </p>
         </div>
         {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste
@@ -462,7 +468,7 @@ export function DetailRail({
           <button
             type="button"
             onClick={onClose}
-            aria-label={backLabel ? backLabel : "Details schließen"}
+            aria-label={backLabel ?? t("detail.close")}
             className={cn(
               "grid h-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]",
               backLabel ? "mr-1 w-auto gap-1 px-2.5 pr-3" : "size-9",

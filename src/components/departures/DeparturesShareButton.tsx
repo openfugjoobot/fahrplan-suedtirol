@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Departure } from "@/domain/departure";
 import { Icon } from "@/components/ui/Icon";
 import { departuresShareText } from "@/components/results/shareText";
@@ -21,12 +22,14 @@ export interface ShareableStop {
 export function DeparturesShareButton({
   stop,
   departures,
-  label = "Abfahrten teilen",
+  label,
 }: {
   stop: ShareableStop;
   departures: Departure[];
   label?: string;
 }) {
+  const t = useT();
+  const beschriftung = label ?? t("departures.share");
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   const share = async () => {
@@ -56,15 +59,15 @@ export function DeparturesShareButton({
       <button
         type="button"
         onClick={share}
-        aria-label={state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : label}
-        title={state === "copied" ? "Kopiert" : state === "failed" ? "Nicht möglich" : label}
+        aria-label={state === "copied" ? t("share.linkCopied") : state === "failed" ? t("share.failed") : beschriftung}
+        title={state === "copied" ? t("share.copied") : state === "failed" ? t("share.unavailable") : beschriftung}
         className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
       >
         <Icon name={state === "copied" ? "circle-check" : state === "failed" ? "ban" : "share-2"} size={16} />
       </button>
       {/* Status für Screenreader — das Symbol allein sagt nichts. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {state === "copied" ? "Link kopiert" : state === "failed" ? "Teilen nicht möglich" : ""}
+        {state === "copied" ? t("share.linkCopied") : state === "failed" ? t("share.failed") : ""}
       </span>
     </>
   );

@@ -1,10 +1,14 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import type { Locale } from "@/i18n/config";
+import { useLocale } from "@/i18n/provider";
 import type { ConnectionsResult } from "@/domain/connection";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 
 export interface SearchRequest {
+  /** Sprache des Nutzers fuer EFA und Fehlertexte. */
+  locale?: Locale;
   from: string;
   to: string;
   via?: string | null;
@@ -21,6 +25,7 @@ function toQuery(request: SearchRequest): string {
     date: request.date,
     time: request.time,
   });
+  params.set("locale", request.locale ?? "en");
   if (request.via) params.set("via", request.via);
   if (request.arrival) params.set("arr", "1");
   const options = request.options;
@@ -44,5 +49,11 @@ async function postSearch(request: SearchRequest): Promise<ConnectionsResult> {
 }
 
 export function useConnectionSearch() {
-  return useMutation({ mutationFn: postSearch });
+  /*
+    Sprache in jede Suche: der Server fragt EFA damit in der Sprache des
+    Nutzers ab und antwortet mit den passenden Fehlertexten.
+  */
+  const locale = useLocale();
+  return useMutation({ mutationFn: (request: SearchRequest) => postSearch({ ...request, locale }) });
 }
+

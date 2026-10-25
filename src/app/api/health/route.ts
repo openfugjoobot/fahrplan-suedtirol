@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "@/i18n/config";
 import { efaGet } from "@/efa/client";
 
 export async function GET() {
