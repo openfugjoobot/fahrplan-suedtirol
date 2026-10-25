@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useLocale, useT } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 
 /**
@@ -13,7 +15,11 @@ import type { Layer } from "@/components/map/mapLayer";
  */
 type ThemeChoice = "system" | "light" | "dark";
 const THEME_KEY = "fahrplan-theme";
-const THEME_LABEL: Record<ThemeChoice, string> = { system: "System", light: "Hell", dark: "Dunkel" };
+const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
+  system: "shell.themeSystem",
+  light: "shell.themeLight",
+  dark: "shell.themeDark",
+};
 /** Reihenfolge im Menue: System zuerst, dann Dunkel, dann Hell. */
 const THEME_ORDER: ThemeChoice[] = ["system", "dark", "light"];
 /** Symbol je Zustand: Bildschirm, Mond, Sonne. */
@@ -37,11 +43,11 @@ function applyTheme(choice: ThemeChoice): boolean {
 }
 
 /** Die vier Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
-const MAP_LAYERS: Array<{ id: Layer; label: string; icon: IconName }> = [
-  { id: "standard", label: "Standard", icon: "map" },
-  { id: "satellite", label: "Satellit", icon: "globe" },
-  { id: "topographic", label: "Topografisch", icon: "layers" },
-  { id: "contrast", label: "Kontrast", icon: "contrast" },
+const MAP_LAYERS: Array<{ id: Layer; label: MessageKey; icon: IconName }> = [
+  { id: "standard", label: "shell.layerStandard", icon: "map" },
+  { id: "satellite", label: "shell.layerSatellite", icon: "globe" },
+  { id: "topographic", label: "shell.layerTopographic", icon: "layers" },
+  { id: "contrast", label: "shell.layerContrast", icon: "contrast" },
 ];
 
 interface AppShellProps {
@@ -68,6 +74,8 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
   layer: Layer;
   onLayerChange: (layer: Layer) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [layersOpen, setLayersOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>("system");
   /** Tatsaechlicher Zustand — der Knopf zeigt Sonne oder Mond, auch bei "System". */
@@ -123,7 +131,8 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
         hier wie ein Fehler aussieht.
       */}
       <Link
-        href="/"
+        /* Der Marken-Link bleibt in der gewaehlten Sprache. */
+        href={`/${locale}`}
         data-testid="brand"
         className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
       >
@@ -150,7 +159,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             type="button"
             aria-expanded={layersOpen}
             aria-haspopup="menu"
-            aria-label="Karte"
+            aria-label={t("shell.ariaMap")}
             onClick={() => {
               setThemeOpen(false);
               setLayersOpen((open) => !open);
@@ -162,12 +171,12 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           >
             {/* Symbol zeigt den aktuellen Kartentyp — wie beim Dark-Mode-Schalter. */}
             <Icon name={MAP_LAYERS.find((entry) => entry.id === layer)?.icon ?? "layers"} size={16} />
-            <span className="hidden md:inline">Karte</span>
+            <span className="hidden md:inline">{t("shell.map")}</span>
           </button>
           {layersOpen && (
             <div
               role="menu"
-              aria-label="Kartentyp"
+              aria-label={t("shell.ariaLayerType")}
               className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
             >
               {MAP_LAYERS.map((entry) => (
@@ -186,7 +195,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
                   )}
                 >
                   <Icon name={entry.icon} size={16} />
-                  {entry.label}
+                  {t(entry.label)}
                 </button>
               ))}
             </div>
@@ -195,7 +204,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
         <button
           type="button"
           aria-expanded={messagesOpen}
-          aria-label="Meldungen"
+          aria-label={t("shell.ariaMessages")}
           style={{ order: 1 }}
           onClick={onMessagesToggle}
           className={cn(
@@ -204,7 +213,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           )}
         >
           <Icon name="megaphone" size={16} />
-          <span className="hidden md:inline">Meldungen</span>
+          <span className="hidden md:inline">{t("shell.messages")}</span>
         </button>
         {/* Ganz rechts: Hell / System / Dunkel. */}
         <div className="relative" style={{ order: 3 }}>
@@ -214,7 +223,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
             aria-haspopup="menu"
             // Sichtbarer Text ist "Dark Mode"; der Name nennt zusaetzlich den
             // Zustand (WCAG 2.5.3: sichtbarer Text muss im Namen stecken).
-            aria-label={`Dark Mode: ${THEME_LABEL[theme]}`}
+            aria-label={t("shell.themeAria", { state: t(THEME_LABEL[theme]) })}
             onClick={() => {
               setLayersOpen(false);
               setThemeOpen((open) => !open);
@@ -226,12 +235,12 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           >
             {/* Sonne oder Mond — der Zustand, nicht die Einstellung. */}
             <Icon name={darkNow ? "moon" : "sun"} size={16} />
-            <span className="hidden md:inline">Dark Mode</span>
+            <span className="hidden md:inline">{t("shell.theme")}</span>
           </button>
           {themeOpen && (
             <div
               role="menu"
-              aria-label="Darstellung"
+              aria-label={t("shell.ariaAppearance")}
               className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
             >
               {THEME_ORDER.map((choice) => (
@@ -247,7 +256,7 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
                   )}
                 >
                   <Icon name={THEME_ICON[choice]} size={15} />
-                  {THEME_LABEL[choice]}
+                  {t(THEME_LABEL[choice])}
                 </button>
               ))}
             </div>

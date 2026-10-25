@@ -7,6 +7,7 @@ import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./FilterSheet";
+import { useT } from "@/i18n/provider";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
@@ -74,6 +75,7 @@ export function SearchSheet({
   onLocate,
   locating = null,
 }: SearchSheetProps) {
+  const t = useT();
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
   // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
   // zweiter State dazwischenfunkt.
@@ -161,7 +163,7 @@ export function SearchSheet({
   const [showAllHistory, setShowAllHistory] = useState(false);
 
   // Label der Zeit-Pille: live „jetzt", manuell die gewählte Uhrzeit.
-  const displayLabel = manualTime ? time : "jetzt";
+  const displayLabel = manualTime ? time : t("search.now");
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
@@ -308,7 +310,7 @@ export function SearchSheet({
       */}
       <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
         <form
-          aria-label="Verbindungssuche"
+          aria-label={t("search.title")}
           /*
             Autofill im ganzen Formular aus: die Felder sind eine Ortssuche und
             keine Zugangsdaten. Sonst bietet die Android-Tastatur Passwoerter an.
@@ -327,9 +329,9 @@ export function SearchSheet({
         >
           <div className="flex flex-col gap-2">
             <StopCombobox
-              label="Start"
+              label={t("search.from")}
               name="from-stop"
-              placeholder="Wo bist du?"
+              placeholder={t("search.fromPlaceholder")}
               value={from}
               onChange={setFrom}
               onLocate={onLocate ? () => onLocate("start") : undefined}
@@ -339,9 +341,9 @@ export function SearchSheet({
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <StopCombobox
-                  label="Ziel"
+                  label={t("search.to")}
                   name="to-stop"
-                  placeholder="Wohin?"
+                  placeholder={t("search.toPlaceholder")}
                   value={to}
                   onChange={setTo}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
@@ -351,7 +353,7 @@ export function SearchSheet({
               <button
                 type="button"
                 onClick={swap}
-                aria-label="Start und Ziel tauschen"
+                aria-label={t("search.swap")}
                 className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
               >
                 <Icon name="arrow-up-down" size={18} />
@@ -406,12 +408,12 @@ export function SearchSheet({
                 Namen werfen (WCAG 2.5.3, label-content-name-mismatch).
               */}
               <span>{displayLabel}</span>
-              <span className="sr-only">Abfahrtszeit wählen</span>
+              <span className="sr-only">{t("search.chooseTime")}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenFilters?.()}
-              aria-label={filterCount ? `Filter, ${filterCount} aktiv` : "Filter"}
+              aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}
               className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
             >
               <Icon name="filter" size={16} />
@@ -431,7 +433,7 @@ export function SearchSheet({
                   type="date"
                   name="departure-date"
                   autoComplete="off"
-                  aria-label="Datum"
+                  aria-label={t("search.date")}
                   value={date}
                   onChange={(event) => {
                     setDate(event.target.value);
@@ -443,7 +445,7 @@ export function SearchSheet({
                   type="time"
                   name="departure-time"
                   autoComplete="off"
-                  aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
+                  aria-label={arrival ? t("search.arrivalTime") : t("search.departureTime")}
                   value={time}
                   onChange={(event) => {
                     setTime(event.target.value);
@@ -465,15 +467,15 @@ export function SearchSheet({
                     setManualDate(false);
                     setManualTime(false);
                   }}
-                  aria-label="Auf jetzt zurücksetzen"
-                  title="Auf jetzt zurücksetzen"
+                  aria-label={t("search.resetNow")}
+                  title={t("search.resetNow")}
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
                 >
                   <Icon name="rotate-ccw" size={15} />
                 </button>
               </div>
               {/* Zeile 2: Abfahrt / Ankunft */}
-              <div className="flex gap-1" role="group" aria-label="Abfahrt oder Ankunft">
+              <div className="flex gap-1" role="group" aria-label={t("search.depArrAria")}>
                 <button
                   type="button"
                   onClick={() => setArrival(false)}
@@ -483,9 +485,7 @@ export function SearchSheet({
                       ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
                       : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
                   }
-                >
-                  Abfahrt
-                </button>
+                >{t("search.departure")}</button>
                 <button
                   type="button"
                   onClick={() => setArrival(true)}
@@ -495,9 +495,7 @@ export function SearchSheet({
                       ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
                       : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
                   }
-                >
-                  Ankunft
-                </button>
+                >{t("search.arrival")}</button>
               </div>
             </div>
           )}
@@ -509,7 +507,7 @@ export function SearchSheet({
               Glied; ein Klick klappt alle umbrechend auf.
             */
             <div className="mt-3">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Zuletzt gesucht</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
               {showAllHistory ? (
                 <div className="flex flex-wrap items-start gap-1.5">
                   {history.map((entry) => {

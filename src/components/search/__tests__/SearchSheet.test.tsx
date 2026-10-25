@@ -3,10 +3,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SearchSheet } from "../SearchSheet";
+import { withI18n } from "@/i18n/testing";
 
-const wrap = (ui: React.ReactNode) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>
-);
+const wrap = (ui: React.ReactNode) =>
+  withI18n(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {ui}
+    </QueryClientProvider>,
+  );
 
 const stop = (id: string, name: string) => ({ id, name, place: "Bozen" }) as never;
 

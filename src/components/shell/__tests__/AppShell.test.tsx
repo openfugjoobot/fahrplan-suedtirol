@@ -2,13 +2,22 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../AppShell";
+import { withI18n } from "@/i18n/testing";
 
 describe("AppShell", () => {
   test("Marke und Meldungen-Eintrag sind sichtbar, die Karte liegt dahinter", () => {
     render(
-      <AppShell messagesOpen={false} onMessagesToggle={() => {}} layer="standard" onLayerChange={() => {}} map={<div data-testid="map" />}>
-        Panel
-      </AppShell>,
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div data-testid="map" />}
+        >
+          Panel
+        </AppShell>,
+      ),
     );
 
     expect(screen.getByTestId("brand")).toHaveTextContent("fahrplan·südtirol");
@@ -21,9 +30,17 @@ describe("AppShell", () => {
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
     const onMessagesToggle = vi.fn();
     render(
-      <AppShell messagesOpen onMessagesToggle={onMessagesToggle} layer="satellite" onLayerChange={() => {}} map={<div />}>
-        Panel
-      </AppShell>,
+      withI18n(
+        <AppShell
+          messagesOpen
+          onMessagesToggle={onMessagesToggle}
+          layer="satellite"
+          onLayerChange={() => {}}
+          map={<div />}
+        >
+          Panel
+        </AppShell>,
+      ),
     );
 
     const button = screen.getByRole("button", { name: "Meldungen" });

@@ -1,0 +1,73 @@
+import type { Metadata, Viewport } from "next";
+import { notFound } from "next/navigation";
+import { LOCALES, isLocale, type Locale } from "@/i18n/config";
+import { getMessages } from "@/i18n/messages";
+import { I18nProvider } from "@/i18n/provider";
+import { fontArchivo, fontBricolage } from "@/styles/fonts";
+import { Providers } from "./providers";
+import "../globals.css";
+
+/**
+ * Die Sprache steht im ersten URL-Segment (`/de`, `/it`, `/en`). Damit ist sie
+ * teilbar, ueberlebt das Neuladen und die App kann sie serverseitig setzen —
+ * `lang` am <html> gehoert dazu (Vorlesen, Silbentrennung, Datumsformate).
+ */
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const messages = getMessages(isLocale(locale) ? locale : "en");
+  return {
+    title: messages["app.title"],
+    description: messages["app.description"],
+    applicationName: messages["app.applicationName"],
+    // Jede Sprachfassung zeigt auf sich selbst und auf alle anderen —
+    // sonst indexiert Google nur die zufaellig zuerst gefundene.
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(LOCALES.map((entry) => [entry, `/${entry}`])),
+    },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0D7AAC",
+};
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  // Unbekannte Sprache im Pfad: 404 statt stiller Umschaltung — sonst gaebe es
+  // beliebig viele Adressen mit identischem Inhalt.
+  if (!isLocale(locale)) notFound();
+  const messages = getMessages(locale as Locale);
+  return (
+    <html lang={locale} className={`${fontArchivo.variable} ${fontBricolage.variable}`}>
+      <body>
+        <I18nProvider locale={locale as Locale} messages={messages}>
+          <Providers>{children}</Providers>
+        </I18nProvider>
+      </body>
+    </html>
+  );
+}
