@@ -26,6 +26,12 @@ export const LAYERS: Record<Layer, { url: string; attribution: string }> = {
 
 /** Ab dieser Zoomstufe werden Haltestellen geladen. */
 export const STOPS_ZOOM = 11;
+/**
+ * Ab dieser Zoomstufe erscheinen die Halte INNERHALB der gezeigten Fahrt.
+ * Weiter heraus liegen Dutzende Punkte auf der Linie und machen die Route
+ * unleserlich — dann genuegt der Verlauf selbst.
+ */
+export const ZWISCHENHALTE_ZOOM = 13;
 /** Wartezeit, bevor ein verschobener Ausschnitt neu geladen wird. */
 export const PAN_DEBOUNCE_MS = 250;
 

@@ -7,6 +7,7 @@ import {
   LAYERS,
   PAN_DEBOUNCE_MS,
   STOPS_ZOOM,
+  ZWISCHENHALTE_ZOOM,
   clampZoom,
   dotIcon,
   motColorValue,
@@ -361,6 +362,11 @@ export function MapView({
   const routeRef = useRef<LayerGroup | null>(null);
   /** Fahrspur der offenen Abfahrt (eigene Ebene, eigener Einpass-Lauf). */
   const tripRouteRef = useRef<LayerGroup | null>(null);
+  /**
+   * Halte INNERHALB der gezeigten Verbindung — eigene Ebene, damit sie sich
+   * mit der Zoomstufe ein- und ausblenden laesst.
+   */
+  const zwischenhalteRef = useRef<LayerGroup | null>(null);
   /** Start/Ziel-Ringe: eigene Ebene, unabhaengig vom entprellten Zeichnen. */
   const activeRef = useRef<LayerGroup | null>(null);
   const platformRef = useRef<LayerGroup | null>(null);
@@ -850,6 +856,7 @@ export function MapView({
       // Eigene Ebene fuer die Fahrspur einer Abfahrt: sie und die Route einer
       // Verbindung schliessen sich aus, teilen sich aber dieselbe Zeichenflaeche.
       tripRouteRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+      zwischenhalteRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
       platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
       /*
@@ -1015,6 +1022,27 @@ export function MapView({
     */
   }, [layer, ready]);
 
+  /*
+    Halte der Verbindung nur bei naeherem Blick. Weit herausgezoomt liegen sie
+    als Punktreihe auf der Linie und machen die Route unleserlich; der Verlauf
+    selbst sagt dort schon alles.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = zwischenhalteRef.current;
+    if (!map || !group) return;
+    const pruefen = () => {
+      const nah = map.getZoom() >= ZWISCHENHALTE_ZOOM;
+      if (nah && !map.hasLayer(group)) group.addTo(map);
+      if (!nah && map.hasLayer(group)) map.removeLayer(group);
+    };
+    pruefen();
+    map.on("zoomend", pruefen);
+    return () => {
+      map.off("zoomend", pruefen);
+    };
+  }, [ready]);
+
   // Route zeichnen: Pfad je Etappe als Linie, Start/Umstieg/Ziel als Punkte.
   useEffect(() => {
     const L = LRef.current;
@@ -1072,7 +1100,10 @@ export function MapView({
       Umstieg der laufenden Verbindung keine neue Suche auslösen soll.
     */
     // Halte der Fahrt: kleine Punkte auf der Linie, vor den grossen Knoten
-    // (Start/Umstieg/Ziel), damit diese obenauf liegen.
+    // (Start/Umstieg/Ziel), damit diese obenauf liegen. Eigene Ebene — sie
+    // erscheint erst ab `ZWISCHENHALTE_ZOOM`.
+    const zwischenhalteGruppe = zwischenhalteRef.current;
+    zwischenhalteGruppe?.clearLayers();
     for (const halt of zwischenhalte) {
       L.circleMarker([halt.lat, halt.lon], {
         pane: "route",
@@ -1082,7 +1113,7 @@ export function MapView({
         fillOpacity: 1,
         weight: 2,
         interactive: false,
-      }).addTo(group);
+      }).addTo(zwischenhalteGruppe ?? group);
     }
 
     stops.forEach((stop, index) => {
