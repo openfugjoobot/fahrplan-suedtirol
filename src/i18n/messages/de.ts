@@ -241,6 +241,8 @@ export const de = {
   "landing.a1": "Fahrplan und Echtzeit kommen über EFA aus dem Fahrplan. Jede Zeit zeigt, ob sie live ist oder aus dem Fahrplan stammt.",
   "landing.q2": "Was kostet das?",
   "landing.a2": "Nichts. Keine Anmeldung, kein Konto, keine Werbung.",
+  "landing.q4": "Wer hat das entwickelt?",
+  "landing.a4": "Das ist ein Projekt, das mit KI entwickelt wurde. Die Programmierer, die dahinter stehen, möchten anonym bleiben. Das Projekt wurde für die Community kostenlos zur Verfügung gestellt.",
   "landing.q3": "Muss ich etwas installieren?",
   "landing.a3": "Nein. Es ist eine PWA — eine Web-App, die man auf den Startbildschirm legen kann, ohne etwas zu installieren.",
   "landing.disclaimer": "Fahrpläne und Echtzeitdaten aus den offenen Daten den offenen Fahrplandaten über EFA. Unabhängiges Angebot, in keiner Verbindung zur Autonomen Provinz Bozen.",

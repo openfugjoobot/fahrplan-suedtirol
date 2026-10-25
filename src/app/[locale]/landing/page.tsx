@@ -52,6 +52,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { frage: "landing.q1", antwort: "landing.a1" },
     { frage: "landing.q2", antwort: "landing.a2" },
     { frage: "landing.q3", antwort: "landing.a3" },
+    { frage: "landing.q4", antwort: "landing.a4" },
   ] as const;
 
   return (

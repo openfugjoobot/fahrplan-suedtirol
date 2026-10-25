@@ -1144,34 +1144,19 @@ input[type="search"]::-webkit-search-results-button {
   margin: 0;
   position: relative;
 }
-
-/* ---- Carousel ---- */
-.fp-carousel { margin: 0; position: relative; }
+.fp-carousel { margin: 0; position: relative; cursor: default; }
 .fp-carousel__frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 390 / 844;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
+  position: relative; width: 100%; aspect-ratio: 390 / 844;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--surface); overflow: hidden;
 }
 .fp-carousel__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.4s ease;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; transition: opacity 0.5s ease;
 }
-.fp-carousel__img--on {
-  opacity: 1;
-}
+.fp-carousel__img--on { opacity: 1; }
 .fp-carousel__dots {
-  position: absolute;
-  bottom: 14px; left: 50%;
-  translate: -50% 0;
+  position: absolute; bottom: 14px; left: 50%; translate: -50% 0;
   display: flex; gap: 6px; z-index: 2;
 }
 .fp-carousel__dot {
@@ -1182,6 +1167,9 @@ input[type="search"]::-webkit-search-results-button {
 .fp-carousel__dot--on { background: rgb(255 255 255 / 0.9); }
 
 
+/* Carousel — pure CSS animation, no JS timing */
+/* ---- Pure CSS Carousel ---- */
+/* ---- Carousel ---- */
 /* Carousel: track hält die Höhe, Bilder stapeln absolut */
 {
   display: block;
@@ -1251,7 +1239,7 @@ input[type="search"]::-webkit-search-results-button {
 .fp-landing__illoSvg {
   width: 100%;
   width: 100%;
-  max-width: 480px;
+  max-width: 100%;
   height: auto;
 }
 

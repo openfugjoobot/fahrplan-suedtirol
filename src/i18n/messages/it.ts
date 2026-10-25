@@ -229,6 +229,8 @@ export const it: Messages = {
   "landing.a1": "Orario e dati in tempo reale arrivano via EFA dagli operatori. Ogni orario indica se è in tempo reale o da orario.",
   "landing.q2": "Quanto costa?",
   "landing.a2": "Niente. Nessuna registrazione, nessun account, nessuna pubblicità.",
+  "landing.q4": "Chi l'ha sviluppato?",
+  "landing.a4": "Questo è un progetto sviluppato con l'IA. I programmatori che ci stanno dietro preferiscono rimanere anonimi. Il progetto è stato messo a disposizione gratuitamente per la comunità.",
   "landing.q3": "Devo installare qualcosa?",
   "landing.a3": "No. Funziona nel browser. Chi vuole può aggiungerlo alla schermata iniziale.",
   "landing.disclaimer": "Orari e dati in tempo reale dai dati aperti via EFA. Offerta indipendente, senza alcun legame con la Provincia autonoma di Bolzano.",

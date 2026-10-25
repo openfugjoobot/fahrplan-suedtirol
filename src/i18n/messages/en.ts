@@ -231,6 +231,8 @@ export const en: Messages = {
   "landing.a1": "Timetable and real-time data come through EFA from the operators. Every time shows whether it is live or from the timetable.",
   "landing.q2": "What does it cost?",
   "landing.a2": "Nothing. No sign-up, no account, no advertising.",
+  "landing.q4": "Who built this?",
+  "landing.a4": "This is a project developed with AI. The programmers behind it prefer to stay anonymous. The project has been made available for free to the community.",
   "landing.q3": "Do I have to install anything?",
   "landing.a3": "No. It runs in the browser. If you like, add it to your home screen.",
   "landing.disclaimer": "Timetable and real-time data from open data via EFA. An independent offering, not connected to the Autonomous Province of Bolzano.",
