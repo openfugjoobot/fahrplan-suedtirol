@@ -179,6 +179,9 @@ export const en: Messages = {
   "messages.close": "Close",
   "messages.closeAria": "Close alerts",
 
+  "notFound.title": "This page does not exist",
+  "notFound.body": "The link is out of date or has a typo. Back to the search?",
+  "notFound.action": "Go to the search",
   "punctuality.punctual": "on time",
   "punctuality.noRealtime": "no real-time data",
 

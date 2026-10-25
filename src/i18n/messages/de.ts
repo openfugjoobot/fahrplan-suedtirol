@@ -189,6 +189,9 @@ export const de = {
   "messages.closeAria": "Meldungen schließen",
 
   // ------------------------------------------------------------ Pünktlichkeit
+  "notFound.title": "Diese Seite gibt es nicht",
+  "notFound.body": "Der Link ist veraltet oder hat einen Tippfehler. Zurück zur Suche?",
+  "notFound.action": "Zur Verbindungssuche",
   "punctuality.punctual": "pünktlich",
   "punctuality.noRealtime": "keine Echtzeit",
 

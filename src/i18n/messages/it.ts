@@ -177,6 +177,9 @@ export const it: Messages = {
   "messages.close": "Chiudi",
   "messages.closeAria": "Chiudi gli avvisi",
 
+  "notFound.title": "Questa pagina non esiste",
+  "notFound.body": "Il link è vecchio o contiene un errore. Torniamo alla ricerca?",
+  "notFound.action": "Alla ricerca",
   "punctuality.punctual": "in orario",
   "punctuality.noRealtime": "nessun dato in tempo reale",
 
