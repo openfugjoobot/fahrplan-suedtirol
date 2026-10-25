@@ -137,10 +137,19 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
       }
     : null;
 
+  /*
+    „Ankunft bis HH:MM": EFA liefert aufsteigend — die beste Verbindung (späteste
+    Ankunft, die noch vor der Zielzeit liegt) steht also ZULETZT. In der Liste
+    wäre dann oben die Nachtfahrt von gestern. Für die Anzeige drehen, damit die
+    nächstliegende Ankunft oben steht (wie bei Abfahrten die nächste).
+  */
+  const connections = mapConnections(result.data);
+  if (input.arrival) connections.reverse();
+
   return {
     origin: str(firstWire(asWire(origin.points).point)?.name ?? origin.name) || null,
     destination: str(firstWire(asWire(destination.points).point)?.name ?? destination.name) || null,
-    connections: mapConnections(result.data),
+    connections,
     warnings: result.warnings.map((w) => w.message),
     session,
   };
