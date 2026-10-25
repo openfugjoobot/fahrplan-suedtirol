@@ -25,31 +25,46 @@ function StopRow({
   index,
 }: {
   stop: TripStop;
-  /** "passed" = schon gefahren, "current" = die gefragte Haltestelle, "next". */
-  state: "passed" | "current" | "next";
+  /**
+   * "passed" = schon gefahren, "current" = Standort des Fahrzeugs,
+   * "next" = noch kommender Halt, "destination" = Endziel der Fahrt.
+   */
+  state: "passed" | "current" | "next" | "destination";
   index: number;
 }) {
-  const dimmed = state === "passed";
+  const blass = state === "passed";
+  const ziel = state === "destination";
+  /*
+    Knotensprache wie in den Verbindungsdetails und auf der Karte:
+    Standort = offener Marken-Ring, Endziel = gefuellter Punkt,
+    Zwischenhalte = kleine gedaempfte Punkte.
+  */
+  const knoten = ziel
+    ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
+    : state === "current"
+      ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
+      : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
   return (
     <li
       data-testid={`trip-stop-${state}`}
       className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3"
     >
       <div className="relative flex justify-center self-stretch">
+        {/*
+          Achse: laeuft ueber die ganzen Halte in Fahrtrichtung. Am Endziel
+          endet sie am Knoten — sonst lugt unten ein Stummel heraus.
+        */}
         <span
           aria-hidden
           className={AXIS_CLASS}
-          style={{ ...AXIS_STYLE, background: dimmed ? "var(--line)" : "var(--brand)" }}
+          style={
+            ziel
+              ? { ...AXIS_STYLE, bottom: "auto", height: "8px", background: "var(--brand)" }
+              : { ...AXIS_STYLE, background: blass ? "var(--line)" : "var(--brand)" }
+          }
         />
         <span
-          className={cn(
-            "fp-node-in relative z-10 size-4 shrink-0 rounded-full",
-            state === "current"
-              ? "border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
-              : dimmed
-                ? "border-2 border-[var(--line)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
-                : "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
-          )}
+          className={cn("fp-node-in relative z-10 shrink-0 rounded-full", knoten)}
           style={{ zIndex: 1, "--i": index } as React.CSSProperties}
         />
       </div>
@@ -57,7 +72,11 @@ function StopRow({
         <p
           className={cn(
             "break-words text-[15px]",
-            state === "current" ? "font-bold text-[var(--ink)]" : dimmed ? "text-[var(--ink-muted)]" : "font-semibold text-[var(--ink)]",
+            state === "current" || ziel
+              ? "font-bold text-[var(--ink)]"
+              : blass
+                ? "text-[var(--ink-muted)]"
+                : "font-semibold text-[var(--ink)]",
           )}
         >
           {stop.name}
@@ -79,6 +98,15 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
   const prev = departure.prevStops ?? [];
   const next = departure.nextStops ?? [];
   const hatVerlauf = prev.length > 0 || next.length > 0;
+  /*
+    Der Fahrzeugverlauf endet in EFA oft vor dem Endziel (die Liste reicht nur
+    bis zum Endpunkt der Fahrt). Den Zielpunkt ergaenzen wir selbst — aber nur,
+    wenn er nicht schon der letzte gelieferte Halt ist.
+  */
+  const letzter = (next[next.length - 1]?.name ?? "").toLowerCase();
+  const ziel = (departure.destination ?? "").toLowerCase();
+  const zielFehlt =
+    Boolean(ziel) && (!letzter || (!letzter.includes(ziel) && !ziel.includes(letzter)));
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   const countdown =
     departure.punctuality.kind === "known" && typeof departure.countdownMin === "number"
@@ -141,6 +169,14 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
             {next.map((stop, index) => (
               <StopRow key={`next-${stop.name}-${index}`} stop={stop} state="next" index={prev.length + 1 + index} />
             ))}
+            {zielFehlt ? (
+              <StopRow
+                key="destination"
+                stop={{ name: departure.destination, time: null, delayMin: null }}
+                state="destination"
+                index={prev.length + 1 + next.length}
+              />
+            ) : null}
           </ol>
         ) : (
           <p className="py-6 text-[13px] text-[var(--ink-muted)]">

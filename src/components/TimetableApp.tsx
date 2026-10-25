@@ -560,6 +560,7 @@ export function TimetableApp() {
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
                       onAutoReloadChange={changeAutoReload}
+                      onSelectDeparture={selectDeparture}
                       /*
                         Erst aufklappen, dann antippen: bei kleiner Liste (peek)
                         oeffnet ein Tipp auf die Zeile nur das Sheet (ueber
@@ -567,7 +568,7 @@ export function TimetableApp() {
                         offen ist, fuehrt die Zeile in den Fahrzeugverlauf.
                         Am Desktop liegt die Liste ohnehin offen — dort immer.
                       */
-                      onSelectDeparture={!isMobile || listSnap === "full" ? selectDeparture : undefined}
+                      departuresSelectEnabled={!isMobile || listSnap === "full"}
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
