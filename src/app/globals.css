@@ -1259,3 +1259,23 @@ input[type="search"]::-webkit-search-results-button {
   max-width: 480px;
   height: auto;
 }
+
+/* Hero illustration animation */
+.fp-illo__mtn1 { animation: fpIlloMtn 0.8s ease-out both; }
+.fp-illo__mtn2 { animation: fpIlloMtn 0.8s 0.15s ease-out both; }
+.fp-illo__route { stroke-dasharray: 600; stroke-dashoffset: 600; animation: fpIlloDash 1.2s 0.3s ease-out forwards; }
+.fp-illo__stop { opacity: 0; animation: fpIlloPop 0.35s ease-out forwards; }
+.fp-illo__stop:nth-of-type(1) { animation-delay: 0.9s; }
+.fp-illo__stop:nth-of-type(2) { animation-delay: 1.0s; }
+.fp-illo__stop:nth-of-type(3) { animation-delay: 1.1s; }
+.fp-illo__stop:nth-of-type(4) { animation-delay: 1.2s; }
+.fp-illo__stop:nth-of-type(5) { animation-delay: 1.3s; }
+.fp-illo__stop:nth-of-type(6) { animation-delay: 1.4s; }
+.fp-illo__bus { opacity: 0; animation: fpIlloIn 0.4s 1.6s ease-out forwards; }
+.fp-illo__cable { opacity: 0; animation: fpIlloIn 0.4s 1.75s ease-out forwards; }
+.fp-illo__train { opacity: 0; animation: fpIlloIn 0.4s 1.9s ease-out forwards; }
+
+@keyframes fpIlloMtn { from { transform: tramlateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fpIlloDash { to { stroke-dashoffset: 0; } }
+@keyframes fpIlloPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fpIlloIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
