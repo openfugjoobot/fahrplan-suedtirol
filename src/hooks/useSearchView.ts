@@ -95,6 +95,12 @@ export function useSearchView() {
   const lastFixRef = useRef<string | null>(null);
   /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
   const [startupNearbyClosed, setStartupNearbyClosed] = useState(false);
+  /**
+   * Der Nutzer hat inzwischen selbst gesucht/eingegeben. Dann wird die
+   * Start-Ortung abgebrochen: sie darf die Karte nicht mehr auf den eigenen
+   * Standort ziehen, während schon eine Verbindung dasteht.
+   */
+  const userActedRef = useRef(false);
   const shiftMinutes = useRef(0);
 
   const search = useConnectionSearch();
@@ -163,6 +169,8 @@ export function useSearchView() {
   const runSearch = useCallback(
     (value: SearchFormValue) => {
       if (!value.from || !value.to) return;
+      // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
+      userActedRef.current = true;
       blurActive();
       setShowResult(true);
       setSelected(null);
@@ -247,6 +255,8 @@ export function useSearchView() {
    * bis die Verbindungen da sind — nicht erst, wenn die Antwort eintrifft.
    */
   const changeForm = useCallback((value: SearchFormValue) => {
+    // Eingabe in der Maske: Start-Ortung abbrechen (siehe watchPosition unten).
+    if (value.from || value.to) userActedRef.current = true;
     const hadTarget = Boolean(form?.to);
     setForm(value);
     setSelected(null);
@@ -272,8 +282,19 @@ export function useSearchView() {
    * gleich mehrere Abfahrten sieht (statt nur eines Streifens unten).
    */
   useEffect(() => {
-    const departuresVisible = (Boolean(form?.from) && !form?.to) || showStartupNearby;
-    if (!departuresVisible) return;
+    const bewusst = Boolean(form?.from) && !form?.to; // Haltestelle selbst gewählt
+    /*
+      Zwei Fälle mit Absicht unterschiedlich:
+      - Start der Seite (GPS-Umkreis): klein unten (peek) — die Karte bleibt
+        der Hauptteil, die Liste ist nur ein Streifen.
+      - Bewusst aufgerufene Abfahrten einer Haltestelle: ganz aufgezogen.
+    */
+    if (showStartupNearby && !bewusst) {
+      setListSnap("peek");
+      applySheetInset("peek");
+      return;
+    }
+    if (!bewusst) return;
     setListSnap("full");
     applySheetInset("full");
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
@@ -493,9 +514,24 @@ export function useSearchView() {
       Positionen. Mit einer Einzelabfrage fror der Punkt auf dem ersten
       (groben) Fix ein — genau die Abweichung, die Ivan gesehen hat.
     */
-    const watchId = navigator.geolocation.watchPosition(
+    let watchId: number | null = null;
+    const stopWatch = () => {
+      if (watchId === null) return;
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    };
+    watchId = navigator.geolocation.watchPosition(
       (position) => {
         if (cancelled) return;
+        /*
+          Der Nutzer war schneller als das GPS (z. B. Haltestelle getippt oder
+          schon gesucht): Ortung beenden. Sonst zog der erste (späte) Fix die
+          Karte mitten in die Ergebnisse wieder auf den eigenen Standort.
+        */
+        if (userActedRef.current) {
+          stopWatch();
+          return;
+        }
         const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
         /*
           Bewegungsfilter: ein GPS-Fix zittert um wenige Meter. Jede
@@ -520,7 +556,7 @@ export function useSearchView() {
     );
     return () => {
       cancelled = true;
-      navigator.geolocation.clearWatch(watchId);
+      stopWatch();
     };
   }, [collapseAll]);
 
