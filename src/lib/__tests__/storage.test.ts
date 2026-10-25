@@ -31,3 +31,38 @@ describe("storage favorites", () => {
     expect(storage.favorites()).toHaveLength(1);
   });
 });
+
+/**
+ * Filter und Verkehrsmittel liegen unter derselben Benennung wie Favoriten und
+ * Verlauf (`sta-mbk:*`), damit bestehende Daten weiterlaufen.
+ */
+describe("storage Filter und Verkehrsmittel", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  test("Filter: nichts gespeichert heißt null (Standardwerte gelten)", () => {
+    expect(storage.filters()).toBeNull();
+    expect(window.localStorage.getItem("sta-mbk:filters")).toBeNull();
+  });
+
+  test("Filter werden geschrieben und gelesen", () => {
+    storage.setFilters({ routeType: "leastwalking", maxChanges: 1, noStairs: true, longDistance: true });
+    expect(storage.filters()).toMatchObject({
+      routeType: "leastwalking",
+      maxChanges: 1,
+      noStairs: true,
+      longDistance: true,
+    });
+    expect(window.localStorage.getItem("sta-mbk:filters")).toContain("leastwalking");
+  });
+
+  test("Verkehrsmittel werden geschrieben und gelesen", () => {
+    expect(storage.modes()).toBeNull();
+    storage.setModes(["bus"]);
+    expect(storage.modes()).toEqual(["bus"]);
+  });
+
+  test("kaputte Daten fallen auf den Standard zurück", () => {
+    window.localStorage.setItem("sta-mbk:filters", "{kein json");
+    expect(storage.filters()).toBeNull();
+  });
+});

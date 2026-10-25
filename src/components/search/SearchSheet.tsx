@@ -125,9 +125,18 @@ export function SearchSheet({
     return () => window.clearInterval(timer);
   }, [manualDate, manualTime]);
   const [arrival, setArrival] = useState(initial?.arrival ?? false);
-  // Kontrolliert: die Filterfläche liegt ausserhalb und schreibt nach oben.
-  const options: SearchOptions = initial?.options ?? DEFAULT_FILTERS;
+  /*
+    Filter: kontrolliert (die Flaeche liegt ausserhalb und schreibt nach oben).
+    Hat das Formular noch keine, gelten die GESPEICHERTEN Werte aus
+    `sta-mbk:filters` — erst danach die Standardwerte. Geladen wird erst nach
+    dem Mounten, sonst kollidiert die Anzeige mit dem Server-Rendern.
+  */
+  const [storedFilters, setStoredFilters] = useState<SearchOptions | null>(null);
+  const hatEigene = initial?.options != null && Object.keys(initial.options).length > 0;
+  const options: SearchOptions = initial?.options ?? storedFilters ?? DEFAULT_FILTERS;
+  // Verkehrsmittel: Standard alle an, gespeicherte Auswahl uebernimmt nach dem Mounten.
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
+  const [modesReady, setModesReady] = useState(false);
   // Nach dem Mounten geöffnet, damit Datum/Zeit sichtbar sind (Client-only Inhalt).
   const [showWhen, setShowWhen] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
@@ -139,7 +148,23 @@ export function SearchSheet({
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
     setHistory(storage.history());
+    /*
+      Gespeicherte Filter und Verkehrsmittel uebernehmen. `hatEigene` schuetzt
+      eine laufende Auswahl (z. B. Deep-Link oder gerade angewendete Filter).
+    */
+    if (!hatEigene) setStoredFilters(storage.filters());
+    const gespeicherteModi = storage.modes();
+    if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
+    setModesReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Auswahl der Verkehrsmittel merken (erst nach dem Laden, sonst ueberschreibt
+  // der erste Lauf die gespeicherte Auswahl mit dem Standard).
+  useEffect(() => {
+    if (!modesReady) return;
+    storage.setModes(modes);
+  }, [modes, modesReady]);
 
   /**
    * Wert für Abfragen: solange Datum/Zeit nicht manuell gesetzt sind, wird

@@ -1,9 +1,19 @@
 import type { Stop } from "@/domain/stop";
+import type { TransportMode } from "@/domain/transportModes";
+import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { withStoredName } from "./stopLabel";
 
-/** Keys are unchanged from the prototype so existing favourites survive. */
+/**
+ * Keys sind unveraendert aus dem Prototyp (`sta-mbk:*`), damit bestehende
+ * Favoriten und Verlaeufe weiterlaufen. Filter und Verkehrsmittel folgen
+ * derselben Benennung.
+ */
 const FAVORITES_KEY = "sta-mbk:favorites";
 const HISTORY_KEY = "sta-mbk:history";
+/** Filter der Suchmaske: Verbindungsart, Umstiege, Barrierefreiheit, Fernverkehr. */
+const FILTERS_KEY = "sta-mbk:filters";
+/** Verkehrsmittel der Hauptmaske (Zug/Bus/Seilbahn). */
+const MODES_KEY = "sta-mbk:modes";
 
 export interface RecentSearch {
   from: Stop;
@@ -49,6 +59,19 @@ export const storage = {
     );
     write(HISTORY_KEY, next);
     return next;
+  },
+  /**
+   * Filter der Suchmaske. `null`, wenn noch nie etwas eingestellt wurde — dann
+   * gelten die Standardwerte der Fläche.
+   */
+  filters: (): SearchOptions | null => read<SearchOptions | null>(FILTERS_KEY, null),
+  setFilters(filters: SearchOptions): void {
+    write(FILTERS_KEY, filters);
+  },
+  /** Verkehrsmittel der Hauptmaske. Leer heißt: noch nie etwas abgewaehlt. */
+  modes: (): TransportMode[] | null => read<TransportMode[] | null>(MODES_KEY, null),
+  setModes(modes: TransportMode[]): void {
+    write(MODES_KEY, modes);
   },
   pushHistory(from: Stop, to: Stop): RecentSearch[] {
     const list = read<RecentSearch[]>(HISTORY_KEY, []).filter(

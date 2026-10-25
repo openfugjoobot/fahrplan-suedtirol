@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FilterSheet, DEFAULT_FILTERS } from "@/components/search/FilterSheet";
+import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery } from "@/hooks/useMessages";
@@ -455,7 +456,10 @@ export function TimetableApp() {
                       onApply={(filters) => {
                         if (!form) return;
                         // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.
-                        changeForm({ ...form, options: { ...filters, modes: form.options?.modes } });
+                        const next = { ...filters, modes: form.options?.modes };
+                        // Dauerhaft merken (`sta-mbk:filters`).
+                        storage.setFilters(next);
+                        changeForm({ ...form, options: next });
                         setFiltersOpen(false);
                       }}
                       onClose={() => setFiltersOpen(false)}
