@@ -376,7 +376,7 @@ export function SearchSheet({
 
           {showWhen && !compact && (
             <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
-              {/* Zeile 1: Datum und Uhrzeit */}
+              {/* Zeile 1: Datum · Uhrzeit · Reset auf jetzt */}
               <div className="flex gap-2">
                 <input
                   type="date"
@@ -396,11 +396,31 @@ export function SearchSheet({
                     setTime(event.target.value);
                     setManualTime(true);
                   }}
-                  className="h-9 w-28 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+                  className="h-9 w-24 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
                 />
+                {/*
+                  Reset auf jetzt. Reiner Icon-Knopf, sitzt in derselben Zeile
+                  wie Datum und Uhrzeit. Bewusst IMMER vorhanden und gleich
+                  gestylt — verschwinden ließ die Zeile springen.
+                */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = nowParts();
+                    setDate(now.date);
+                    setTime(now.time);
+                    setManualDate(false);
+                    setManualTime(false);
+                  }}
+                  aria-label="Auf jetzt zurücksetzen"
+                  title="Auf jetzt zurücksetzen"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
+                >
+                  <Icon name="clock" size={15} />
+                </button>
               </div>
-              {/* Zeile 2: Abfahrt · Ankunft · Jetzt — alle drei in EINER Zeile */}
-              <div className="flex gap-1" role="group" aria-label="Abfahrt, Ankunft oder jetzt">
+              {/* Zeile 2: Abfahrt / Ankunft */}
+              <div className="flex gap-1" role="group" aria-label="Abfahrt oder Ankunft">
                 <button
                   type="button"
                   onClick={() => setArrival(false)}
@@ -424,25 +444,6 @@ export function SearchSheet({
                   }
                 >
                   Ankunft
-                </button>
-                {/*
-                  Dritter Knopf in derselben Zeile. Bewusst IMMER vorhanden und
-                  gleich gestylt — verschwinden oder Ausgrauen nach dem Klick
-                  ließ die Zeile springen (Ivan: „macht das Layout unruhig").
-                */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const now = nowParts();
-                    setDate(now.date);
-                    setTime(now.time);
-                    setManualDate(false);
-                    setManualTime(false);
-                  }}
-                  aria-label="Zurück auf jetzt stellen"
-                  className="h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink)] hover:bg-[var(--surface)]"
-                >
-                  Jetzt
                 </button>
               </div>
             </div>
