@@ -58,6 +58,15 @@ function Freshness({
   );
 }
 
+/**
+ * Entfernung der Haltestelle zum Suchpunkt in Metern — EFA liefert sie je
+ * Haltestelle (`distance`), nicht je Abfahrt. Sie steht an der Gruppe.
+ */
+function groupDistance(group: NearbyGroup): number | null {
+  const meters = group.departures.find((d) => typeof d.distanceMeters === "number")?.distanceMeters;
+  return typeof meters === "number" && Number.isFinite(meters) ? Math.round(meters) : null;
+}
+
 export interface NearbyGroup {
   stopName: string;
   departures: Departure[];
@@ -352,6 +361,12 @@ export function NearbyDepartures({
               className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-[12px] font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
             >
               {group.stopName}
+              {(() => {
+                const meters = groupDistance(group);
+                return meters == null ? null : (
+                  <span className="font-normal tabular">{meters} m</span>
+                );
+              })()}
               <Icon name="arrow-up-right" size={13} />
             </button>
           )}

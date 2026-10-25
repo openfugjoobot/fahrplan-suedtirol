@@ -1,7 +1,7 @@
 import type { Departure } from "@/domain/departure";
 import type { Notice } from "@/domain/notice";
 import { derivePunctuality } from "@/domain/punctuality";
-import { arr, asWire, num, str } from "../wire";
+import { arr, asWire, num, str, type Wire } from "../wire";
 import { mapNotices } from "./notices";
 
 /** Tag eines itdDateTime-Knotens als "YYYYMMDD". */
@@ -81,10 +81,28 @@ function departureNotices(entry: unknown): Notice[] | undefined {
  * deshalb blieb die Ankunftsansicht leer (die offizielle Webseite liest
  * ebenfalls `arrivalList`).
  */
+/**
+ * Entfernungen der Haltestellen zum Suchpunkt. EFA legt sie NICHT an der
+ * Abfahrt ab, sondern einmal je Haltestelle unter `dm.itdOdvAssignedStops`
+ * (`distance` in Metern, `distanceTime` in Gehminuten).
+ */
+function stopDistances(body: Wire): Map<string, { meters: number; minutes: number | null }> {
+  const out = new Map<string, { meters: number; minutes: number | null }>();
+  for (const raw of arr(asWire(asWire(body.dm).itdOdvAssignedStops))) {
+    const entry = asWire(raw);
+    const id = str(entry.stopID).trim();
+    const meters = num(entry.distance);
+    if (!id || meters == null) continue;
+    out.set(id, { meters, minutes: num(entry.distanceTime) });
+  }
+  return out;
+}
+
 export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
   const body = asWire(payload);
   const wanted = onlyDay?.replace(/-/g, "") ?? null;
   const list = body.departureList ?? body.arrivalList;
+  const distances = stopDistances(body);
   return arr(list)
     .map(asWire)
     /*
@@ -133,8 +151,12 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       // Umkreissuche liefert x/y (lon/lat) direkt am Eintrag; stopID ist eine ID.
       const x = str(entry.x).trim();
       const y = str(entry.y).trim();
+      const stopId = str(entry.stopID).trim();
+      const entfernung = distances.get(stopId);
       return {
         stopName: str(entry.stopName).trim() || undefined,
+        distanceMeters: entfernung?.meters ?? null,
+        walkMinutes: entfernung?.minutes ?? null,
         // Fuer "Haltestelle als Start uebernehmen": die ID steht im Eintrag.
         stopId: str(entry.stopID).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,

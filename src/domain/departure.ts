@@ -18,6 +18,10 @@ export interface Departure {
   destination: string;
   planned: string | null;
   realtime: string | null;
+  /** Entfernung der Haltestelle zum Suchpunkt in Metern (EFA, Umkreissuche). */
+  distanceMeters?: number | null;
+  /** Gehminuten laut EFA (dasselbe Feld wie die Entfernung). */
+  walkMinutes?: number | null;
   /** Datum der Abfahrt im Format YYYY-MM-DD (aus EFA). */
   date?: string | null;
   punctuality: Punctuality;
