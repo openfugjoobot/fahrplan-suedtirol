@@ -1,28 +1,21 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 interface ScreenCarouselProps {
-  /** Ein oder mehrere Bildnamen (ohne -dark/-light-Suffix). */
   names: string[];
   alt: string;
-  /** Millisekunden pro Folie, Standard 5000. */
   interval?: number;
 }
 
-/**
- * Telefon-Rahmen, der durch eine Liste von Ansichten blättert.
- * Das jeweils passende Hell-/Dunkel-Bild wird automatisch aus dem
- * Theme der Seite gewählt.
- */
 export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselProps) {
   const [index, setIndex] = useState(0);
   const [topic, setTopic] = useState<"dark" | "light">("dark");
+  const [mounted, setMounted] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Theme erkennen
   const detectTheme = useCallback((): "dark" | "light" => {
     const attr = document.documentElement.getAttribute("data-theme");
     if (attr === "light") return "light";
@@ -32,6 +25,7 @@ export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselP
 
   useEffect(() => {
     setTopic(detectTheme());
+    setMounted(true);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => setTopic(detectTheme());
@@ -46,30 +40,27 @@ export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselP
     };
   }, [detectTheme]);
 
-  // Automatisches Blättern
   useEffect(() => {
-    if (names.length <= 1) return;
+    if (!mounted || names.length <= 1) return;
     timerRef.current = setInterval(() => {
       setIndex((i) => (i + 1) % names.length);
     }, interval);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [names, interval]);
+  }, [names, interval, mounted]);
 
-  // Blättert auf Klick / Touch
-  const next = () => {
+  const next = useCallback(() => {
     setIndex((i) => (i + 1) % names.length);
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = setInterval(() => setIndex((i) => (i + 1) % names.length), interval);
     }
-  };
+  }, [names.length, interval]);
 
-  // Pausieren, wenn nicht sichtbar
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !mounted) return;
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -87,10 +78,23 @@ export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselP
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [names, interval]);
+  }, [names.length, interval, mounted]);
+
+  if (!mounted) {
+    return (
+      <figure className="fp-landing__phone" aria-hidden>
+        <div style={{ aspectRatio: "390/844", background: "var(--surface)", borderRadius: 20, border: "1px solid var(--line)" }} />
+      </figure>
+    );
+  }
 
   return (
-    <figure className="fp-landing__phone" ref={containerRef} onClick={next}>
+    <figure
+      className="fp-landing__phone"
+      ref={containerRef}
+      onClick={next}
+      style={{ cursor: names.length > 1 ? "pointer" : "default" }}
+    >
       {names.map((name, i) => (
         <Image
           key={name}
@@ -101,6 +105,7 @@ export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselP
           sizes="(min-width: 900px) 20vw, 45vw"
           priority={i === 0}
           className={`fp-landing__screenImg fp-landing__screenImg--${i === index ? "active" : "hidden"}`}
+          style={i === index ? { position: "relative", zIndex: 1 } : undefined}
         />
       ))}
       {names.length > 1 && (
@@ -119,22 +124,6 @@ export function ScreenCarousel({ names, alt, interval = 5_000 }: ScreenCarouselP
           ))}
         </div>
       )}
-    </figure>
-  );
-}
-
-/** Fallback für Server-Rendering: zeigt nur das erste Bild. */
-export function ScreenCarouselFallback({ name, alt }: { name: string; alt: string }) {
-  return (
-    <figure className="fp-landing__phone">
-      <Image
-        src={`/landing/${name}-dark.png`}
-        alt={alt}
-        width={780}
-        height={1688}
-        sizes="(min-width: 900px) 20vw, 45vw"
-        priority
-      />
     </figure>
   );
 }

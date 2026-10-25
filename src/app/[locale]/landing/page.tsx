@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
-import { ScreenCarousel, ScreenCarouselFallback } from "@/components/landing/ScreenCarousel";
+import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
 /**
