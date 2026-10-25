@@ -18,6 +18,23 @@ export function clockFromStamp(value: unknown): string | null {
  * `delayMin` ist NUR gesetzt, wenn EFA eine echte Prognose hat (`*Valid === "1"`)
  * — sonst `null` („keine Aussage") statt einer erfundenen 0.
  */
+/**
+ * EFAs „keine Angabe" bei Verspaetungen: -9999 (in aelteren Daten auch
+ * -99999). Nachgemessen am 25.10. an einer Fahrt, bei der einzelne Halte so
+ * markiert waren — und zwar mit `*Valid = "1"`, also nicht als „puenktlich"
+ * lesbar. Echte Verfruehungen sind kleine negative Zahlen (ein bis fuenf
+ * Minuten), deshalb ist alles ab -999 eindeutig eine Kennzahl und keine Zeit.
+ */
+const DELAY_SENTINEL = -999;
+
+/** Verspaetung nur durchlassen, wenn sie als Zeit plausibel ist. */
+function plausibleDelay(value: number | null): number | null {
+  if (value == null) return null;
+  // Mehr als ein Tag Abweichung kann kein Fahrplanwert sein.
+  if (value <= DELAY_SENTINEL || value > 24 * 60) return null;
+  return value;
+}
+
 export function parseSequenceStop(raw: unknown): TripStop | null {
   const entry = asWire(raw);
   const name = str(entry.name).trim();
@@ -37,7 +54,9 @@ export function parseSequenceStop(raw: unknown): TripStop | null {
     name,
     place: str(entry.place).trim() || undefined,
     time: departure ?? arrival,
-    delayMin: valid ? (delay ?? 0) : null,
+    // Kennzahl (-9999) wird zu „keine Prognose" — sonst stand sie als
+    // Verspaetung in der Liste.
+    delayMin: valid ? plausibleDelay(delay ?? 0) : null,
     platform: str(entry.platformName).trim() || null,
     // Nicht jeder Verlauf liefert Koordinaten (die Abfahrtsliste nicht).
     coords: str(ref.coords).trim() || undefined,
