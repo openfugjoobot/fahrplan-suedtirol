@@ -10,8 +10,12 @@ import { mapTripRun } from "../mappers/stopSeq";
  * samt Richtung und Fahrplanperiode. Ohne `tripCode` liefert EFA eine leere
  * Halteliste (`diva.tripCode` bleibt dann "0"), deshalb ist er Pflicht.
  *
- * `tStOTType=NEXT` waehlt die naechste Auspraegung der Fahrt; mit gesetztem
- * `tripCode` ist die Fahrt ohnehin eindeutig (PREV liefert dasselbe).
+ * `tStOTType=ALL` ist entscheidend: mit `NEXT` schneidet EFA beides an der
+ * uebergebenen Haltestelle ab — die Halteliste beginnt dort, und die Fahrspur
+ * ebenfalls. Nachgemessen am 25.10. an R 17157 (Brenner–Meran): NEXT ab Bozen
+ * 11 Halte / 825 Spurpunkte, ALL 19 Halte / 2528 Spurpunkte ab dem Brenner.
+ * Ohne ALL fehlte damit genau der gefahrene Teil — auf der Karte der graue.
+ * (`PREV` verhaelt sich wie NEXT.)
  */
 export async function fetchTripRun(params: {
   stop: string;
@@ -27,7 +31,7 @@ export async function fetchTripRun(params: {
     stop: params.stop,
     date: params.date,
     time: params.time,
-    tStOTType: "NEXT",
+    tStOTType: "ALL",
   });
   if (!result.ok) throw result.error;
   return mapTripRun(result.data);
