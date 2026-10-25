@@ -48,8 +48,9 @@ function Freshness({
             : `size-1.5 rounded-full ${isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]"}`
         }
       />
+      {/* „pausiert" VOR dem Text: der Zustand faellt zuerst ins Auge. */}
+      {!live ? <span className="text-[var(--ink-muted)]">pausiert ·</span> : null}
       {label}
-      {!live ? <span className="text-[var(--ink-muted)]">· pausiert</span> : null}
     </span>
   );
 }
