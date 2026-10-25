@@ -344,11 +344,25 @@ export function TimetableApp() {
           platformStop={departuresMode ? toMapStop(form?.from) : null}
           layer={layer}
           /*
-            Klick auf die freie Karte: Punkt setzen (macht MapView) und von
-            dort die naechsten Haltestellen suchen.
+            Klick auf die freie Karte: von dort die naechsten Haltestellen
+            suchen.
+
+            Mobil in ZWEI Stufen: der erste Tipp holt nur die Karte nach vorn
+            (Maske zu, Sheets auf peek) — man tippt oft nur, um die Karte zu
+            sehen. Erst wenn die Karte schon frei liegt, sucht der naechste
+            Tipp von dieser Stelle. Am Desktop entfaellt das: dort ist die
+            Karte immer sichtbar.
           */
           onMapClick={(point) => {
-            if (isMobile) collapseAll();
+            if (!isMobile) {
+              searchNearbyAt(point);
+              return;
+            }
+            const karteFrei = searchCompact && listSnap === "peek";
+            if (!karteFrei) {
+              collapseAll();
+              return;
+            }
             searchNearbyAt(point);
           }}
           /*
