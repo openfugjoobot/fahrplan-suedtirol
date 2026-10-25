@@ -47,7 +47,15 @@ export async function generateMetadata({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0D7AAC",
+  /*
+    Browser-Leiste (Chrome-Toolbar, Statuszeile). Zwei Fassungen nach der
+    Systemeinstellung; waehlt man in der App eine andere Darstellung, schreibt
+    die App die Farbe nach (siehe `applyTheme`).
+  */
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0D7AAC" },
+    { media: "(prefers-color-scheme: dark)", color: "#161B1E" },
+  ],
 };
 
 

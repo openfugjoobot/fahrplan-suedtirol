@@ -37,9 +37,29 @@ function themeIsDark(choice: ThemeChoice): boolean {
   return choice === "dark" || (choice === "system" && (themeMedia()?.matches ?? false));
 }
 
+/**
+ * Browser-Leiste mitfaerben. Next setzt zwei `theme-color`-Angaben nach der
+ * Systemeinstellung; waehlt man in der App etwas anderes, muss die Wahl gelten,
+ * sonst bliebe die Chrome-Toolbar im Dunkelmodus hell.
+ */
+function syncChromeColor(): void {
+  if (typeof document === "undefined") return;
+  const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+  if (!metas.length) return;
+  const farbe = getComputedStyle(document.documentElement).getPropertyValue("--chrome-color").trim();
+  if (!farbe) return;
+  // Die Medien-Angaben entfernen, sonst ueberschreiben sie die Wahl aus der App.
+  for (const meta of metas) meta.removeAttribute("media");
+  for (const meta of metas.slice(1)) meta.remove();
+  metas[0].setAttribute("content", farbe);
+}
+
 function applyTheme(choice: ThemeChoice): boolean {
   const dark = themeIsDark(choice);
-  if (typeof document !== "undefined") document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    syncChromeColor();
+  }
   return dark;
 }
 
