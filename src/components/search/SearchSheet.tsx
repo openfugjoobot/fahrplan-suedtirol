@@ -161,7 +161,14 @@ export function SearchSheet({
       Gespeicherte Filter und Verkehrsmittel uebernehmen. `hatEigene` schuetzt
       eine laufende Auswahl (z. B. Deep-Link oder gerade angewendete Filter).
     */
-    setStoredFilters(storage.filters());
+    const gespeichert = storage.filters();
+    // DBG
+    console.log("[DBG фильтр]", {
+      gespeichert,
+      roh: typeof window !== "undefined" ? window.localStorage.getItem("sta-mbk:filters") : null,
+      initialOptions: initial?.options ?? null,
+    });
+    setStoredFilters(gespeichert);
     const gespeicherteModi = storage.modes();
     if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
     setModesReady(true);
