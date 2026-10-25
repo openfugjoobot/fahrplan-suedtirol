@@ -305,13 +305,16 @@ export function NearbyDepartures({
 
   const showMore = useCallback(
     (stopName: string) => {
-      if (!singleStop) return;
+      /*
+        Beim Scrollen eine Seite mehr je Haltestelle — auch in der Umkreisliste
+        (dort waren es fest drei Zeilen, deshalb konnte man nie nachladen).
+      */
       setVisible((current) => ({
         ...current,
-        [stopName]: (current[stopName] ?? PER_STOP_INITIAL) + PER_STOP_INITIAL,
+        [stopName]: (current[stopName] ?? initial) + initial,
       }));
     },
-    [singleStop],
+    [initial],
   );
 
   if (groups.length === 0 && !updatedAt) {

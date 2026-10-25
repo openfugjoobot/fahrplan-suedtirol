@@ -395,7 +395,7 @@ export function TimetableApp() {
                 Mobil: Suchmaske oben (zugeklappt), Sheets unten — sie
                 überdecken sich nicht.
               */}
-              <div className="md:absolute md:left-6 md:top-4 md:flex md:w-[420px] md:flex-col md:gap-3">
+              <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
                 <div ref={searchCardRef}>
                   <div data-map-overlay className="pointer-events-auto">
                     <SearchSheet
@@ -458,7 +458,13 @@ export function TimetableApp() {
                       über den Viewport hinaus und wurde am Fensterrand
                       abgeschnitten, ohne eigenen Scroller.
                     */
-                    "md:relative md:!h-auto md:max-h-[calc(100dvh-var(--sheet-gap-top)-1rem)] md:min-h-0",
+                    /*
+                      Desktop: Hoehe relativ zur Spalte (die ist oben UND unten
+                      begrenzt). Vorher rechnete hier `100dvh - 4rem` ab der
+                      Fensterkante — das Sheet begann aber erst unter der
+                      Suchkarte und lief deshalb unten aus dem Bild.
+                    */
+                    "md:relative md:!h-auto md:max-h-full md:min-h-0",
                     // Mobil: offene Details legen sich über die Liste.
                     // `invisible` statt `hidden`: die Liste behält ihre Geometrie,
                     // dadurch kann sie beim Schließen nicht „aufploppen“.
@@ -535,7 +541,15 @@ export function TimetableApp() {
                   className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
                   style={listTop != null ? { top: listTop } : undefined}
                 >
-                  <div className="max-h-[var(--sheet-max-desktop)] overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
+                  <div
+                    className="overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]"
+                    // Auch hier: bis zur Unterkante des Fensters, nicht darueber hinaus.
+                    style={
+                      listTop != null
+                        ? { maxHeight: `calc(100dvh - ${listTop}px - 16px)` }
+                        : { maxHeight: "var(--sheet-max-desktop)" }
+                    }
+                  >
                     {rail}
                   </div>
                 </div>

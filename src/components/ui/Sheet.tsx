@@ -33,7 +33,7 @@ export function Sheet({
         // Mobil: innen randlos, der DragSheet-Rahmen liefert die runden Kanten
         "h-full rounded-none",
         // Desktop: eigenständige Karte mit vollem Radius und fester Breite
-        "md:h-auto md:max-h-[var(--sheet-max-desktop)] md:w-[420px] md:rounded-[var(--radius-sheet)]",
+        "md:h-auto md:max-h-full md:w-[420px] md:rounded-[var(--radius-sheet)]",
         className,
       )}
     >
