@@ -134,6 +134,29 @@ function reducedMotion(): boolean {
 }
 
 /**
+ * Index des Spurpunkts, der einer Koordinate am naechsten liegt. Damit laesst
+ * sich die Fahrspur am Standort des Fahrzeugs teilen (gefahren / noch offen) —
+ * die Spur selbst kennt keine Haltestellen, nur Punkte.
+ */
+function nearestPathIndex(
+  points: Array<[number, number]>,
+  coords: { lat: number; lon: number },
+): number {
+  let bester = 0;
+  let besterAbstand = Infinity;
+  for (let index = 0; index < points.length; index += 1) {
+    const dLat = points[index][0] - coords.lat;
+    const dLon = points[index][1] - coords.lon;
+    const abstand = dLat * dLat + dLon * dLon;
+    if (abstand < besterAbstand) {
+      besterAbstand = abstand;
+      bester = index;
+    }
+  }
+  return bester;
+}
+
+/**
  * Faehrt die Karte in EINER Bewegung so, dass `coords` im sichtbaren Streifen
  * landet. Vorher liefen hier `setView` + `panBy` nacheinander (zwei Spruenge)
  * plus ein zweiter Korrekturlauf — das war sichtbar ruckelig.
@@ -1075,18 +1098,20 @@ export function MapView({
   }, [connection]);
 
   /*
-    Haltestellen und Cluster dämpfen, solange eine Route gezeigt wird: der
-    Blick soll auf der Linie liegen. Der Pane gehört Leaflet, deshalb per
-    Klasse statt über React.
+    Haltestellen und Cluster dämpfen, solange eine Route ODER der Verlauf einer
+    Abfahrt gezeigt wird: der Blick soll auf der Linie liegen. Die eigene
+    Fahrspur liegt im `route`-Pane und bleibt damit ungedämpft — gedämpft wird
+    genau das, was nicht zur gezeigten Fahrt gehört. Der Pane gehört Leaflet,
+    deshalb per Klasse statt über React.
   */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const pane = map.getPane("markerPane");
     if (!pane) return;
-    pane.classList.toggle("fp-dimmed", Boolean(connection));
+    pane.classList.toggle("fp-dimmed", Boolean(connection || tripRun));
     return () => pane.classList.remove("fp-dimmed");
-  }, [connection]);
+  }, [connection, tripRun]);
 
   // Jede neu gezeigte Verbindung ins Bild holen: beim Wechsel der Option muss
   // die ganze Route sichtbar werden, nicht nur die vorherige Ansicht behalten.
@@ -1252,38 +1277,94 @@ export function MapView({
     group.clearLayers();
     if (!tripRun || !key) return;
 
+    /*
+      Nicht jede Fahrt hat eine Spur (bei manchen Linien liefert EFA ein leeres
+      `path`). Dann werden trotzdem die Halte gezeichnet und darauf eingepasst —
+      vorher brach die ganze Anzeige ab und die Karte blieb leer.
+    */
     const points = parsePath(tripRun.path ?? undefined);
-    if (points.length < 2) return;
     const brand = token("--brand");
     const surface = token("--surface");
-    L.polyline(points, {
-      pane: "route",
-      weight: 6,
-      color: brand,
-      opacity: 0.85,
-      lineCap: "round",
-    }).addTo(group);
+    const muted = token("--ink-muted");
 
-    const knoten = (coords: string, gefuellt: boolean) => {
-      const parsed = parseCoords(coords);
+    const mitCoords = tripRun.stops.filter((stop) => stop.coords);
+    const unserer = mitCoords.find((stop) => tripStopId && stop.id === tripStopId) ?? null;
+    const unsererIndex = unserer ? mitCoords.indexOf(unserer) : -1;
+    /*
+      Spur am Standort teilen: alles davor ist gefahren (grau), alles danach
+      liegt noch vor dem Fahrzeug (Markenfarbe). Der Schnittpunkt ist der
+      naechste Spurpunkt zur eigenen Haltestelle — die Spur selbst kennt keine
+      Haltestellen.
+    */
+    const schnitt =
+      unserer?.coords != null
+        ? nearestPathIndex(points, parseCoords(unserer.coords) ?? { lat: 0, lon: 0 })
+        : -1;
+    const strecken =
+      points.length < 2
+        ? []
+        : schnitt > 0 && schnitt < points.length - 1
+          ? [
+              { teil: points.slice(0, schnitt + 1), color: muted, opacity: 0.5 },
+              { teil: points.slice(schnitt), color: brand, opacity: 0.85 },
+            ]
+          : [{ teil: points, color: brand, opacity: 0.85 }];
+    for (const strecke of strecken) {
+      if (strecke.teil.length < 2) continue;
+      L.polyline(strecke.teil, {
+        pane: "route",
+        weight: 6,
+        color: strecke.color,
+        opacity: strecke.opacity,
+        lineCap: "round",
+      }).addTo(group);
+    }
+
+    /*
+      Der GANZE Verlauf auf der Karte: jeder Halt der Fahrt als Punkt, von der
+      ersten bis zur letzten Station. Damit ist die Fahrt als Ganzes lesbar —
+      Anfang, Ende und dazwischen die Halte; die Linienfuehrung allein zeigt
+      nicht, wo gehalten wird.
+    */
+    mitCoords.forEach((stop, index) => {
+      const parsed = parseCoords(stop.coords);
       if (!parsed) return;
+      const istStart = index === 0;
+      const istZiel = index === mitCoords.length - 1;
+      const istUnserer = stop === unserer;
+      /*
+        Sprache wie in der Detailansicht: Anfang = offener Ring, Ende =
+        gefuellter Punkt. Unsere Haltestelle (dort steht das Fahrzeug) hebt
+        sich mit heller Umrandung ab, alles andere sind kleine gedaempfte
+        Haltepunkte.
+      */
+      /*
+        Gefahrene Halte grau, kommende in der Markenfarbe — dieselbe Aussage
+        wie in der Liste. Anfang bleibt ein Ring, Ende ein gefuellter Punkt.
+      */
+      const gefahren = unsererIndex >= 0 ? index < unsererIndex : index < 1;
+      const stil = istUnserer
+        ? { radius: 7, color: surface, fillColor: brand, weight: 3 }
+        : istZiel
+          ? { radius: 8, color: brand, fillColor: brand, weight: 4 }
+          : istStart
+            ? { radius: 6, color: muted, fillColor: surface, weight: 3 }
+            : gefahren
+              ? { radius: 3, color: muted, fillColor: muted, weight: 1 }
+              : { radius: 4, color: brand, fillColor: brand, weight: 1 };
       L.circleMarker([parsed.lat, parsed.lon], {
         pane: "route",
-        radius: gefuellt ? 8 : 7,
-        color: brand,
-        fillColor: gefuellt ? brand : surface,
         fillOpacity: 1,
-        weight: gefuellt ? 4 : 3,
         interactive: false,
+        ...stil,
       }).addTo(group);
-    };
-    const mitCoords = tripRun.stops.filter((stop) => stop.coords);
-    const letzter = mitCoords[mitCoords.length - 1];
-    const unserer =
-      mitCoords.find((stop) => tripStopId && stop.id === tripStopId) ?? mitCoords[0];
-    if (unserer?.coords) knoten(unserer.coords, false);
-    // Endstation: nur setzen, wenn sie nicht ohnehin unsere Haltestelle ist.
-    if (letzter?.coords && letzter !== unserer) knoten(letzter.coords, true);
+    });
+
+    // Ohne Spur die Halte einpassen, damit die Fahrt trotzdem im Bild liegt.
+    const einpassen: Array<[number, number]> = points.length > 1
+      ? points
+      : mitCoords.map((stop) => parseCoords(stop.coords)).filter((c): c is { lat: number; lon: number } => c !== null).map((c) => [c.lat, c.lon] as [number, number]);
+    if (einpassen.length === 0) return;
 
     window.setTimeout(() => {
       map.invalidateSize();
@@ -1292,7 +1373,7 @@ export function MapView({
       const padTop = (topInset > 0 ? topInset : 0) + 4;
       const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
       map.stop();
-      map.flyToBounds(L.latLngBounds(points), {
+      map.flyToBounds(L.latLngBounds(einpassen), {
         paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
         paddingBottomRight: [padX, inset + 8] as [number, number],
         ...(reducedMotion() ? { animate: false } : FLY),

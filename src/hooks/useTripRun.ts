@@ -18,8 +18,14 @@ export function useTripRun(departure: Departure | null): TripRun | null {
   const stop = departure?.stopId ?? null;
   const tripKey = departure?.tripKey ?? null;
   const line = departure?.lineStateless ?? null;
-  // EFA braucht den Tag: ohne `date` kommt eine leere Halteliste zurück.
+  /*
+    EFA braucht Datum UND Uhrzeit der Abfahrt. Nachgemessen (25.10.): nur mit
+    Datum kommt bei heutigem Fahrplan oft eine leere Halteliste zurueck, und
+    selbst wenn Halte kommen, fehlt die Fahrspur; mit der Planzeit sind beide
+    da. Die Zeit lokalisierte die Fahrt innerhalb des Tages.
+  */
   const date = departure?.date?.replaceAll("-", "") ?? null;
+  const time = (departure?.planned ?? departure?.realtime ?? "").replace(":", "") || null;
 
   useEffect(() => {
     if (!stop || !tripKey || !line) {
@@ -30,6 +36,7 @@ export function useTripRun(departure: Departure | null): TripRun | null {
     setRun(null);
     const params = new URLSearchParams({ stop, tripKey, line });
     if (date) params.set("date", date);
+    if (time) params.set("time", time);
     fetch(`/api/trip-run?${params.toString()}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: TripRun | null) => {
@@ -40,7 +47,7 @@ export function useTripRun(departure: Departure | null): TripRun | null {
         /* kein Verlauf: die Ansicht behält den Ausschnitt */
       });
     return () => controller.abort();
-  }, [stop, tripKey, line, date]);
+  }, [stop, tripKey, line, date, time]);
 
   return run;
 }
