@@ -12,7 +12,7 @@ describe("messageIcon", () => {
   const faelle: Array<[string, string]> = [
     ["stopBlocking", "traffic-cone"],
     ["lineBlocking", "construction"],
-    ["stopInfo", "map-pin"],
+    ["stopInfo", "traffic-cone"],
     ["lineInfo", "construction"],
     ["banner", "megaphone"],
   ];
@@ -24,7 +24,7 @@ describe("messageIcon", () => {
   }
 
   it("versteht die Blocknamen derselben Einordnung (Plural)", () => {
-    expect(messageIcon("stopInfos")).toBe("map-pin");
+    expect(messageIcon("stopInfos")).toBe("traffic-cone");
     expect(messageIcon("lineInfos")).toBe("construction");
     expect(messageIcon("tripInfos")).toBe("construction");
   });
