@@ -60,7 +60,7 @@ export const viewport: Viewport = {
     die App die Farbe nach (siehe `applyTheme`).
   */
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0D7AAC" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
     { media: "(prefers-color-scheme: dark)", color: "#161B1E" },
   ],
 };

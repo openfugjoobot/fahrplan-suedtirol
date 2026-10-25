@@ -41,7 +41,13 @@
     `theme-color`). Im Hellmodus die Markenfarbe, im Dunkelmodus die dunkle
     Flaeche, damit die Leiste nicht weiss leuchtet.
   */
-  --chrome-color: #0D7AAC;
+  /*
+    Im Hellmodus die Flaechenfarbe, nicht die Markenfarbe: die Browser-Leiste
+    sitzt direkt ueber dem Kopf der App, und ein blaues Band ueber einem weissen
+    Kopf sieht wie ein Fehler aus. Im Dunkelmodus entsprechend die dunkle
+    Flaeche.
+  */
+  --chrome-color: #FFFFFF;
 
   /* Status */
   --delay: #9A5B00;
