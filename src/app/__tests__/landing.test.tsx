@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
-import LandingPage from "../[locale]/willkommen/page";
+import LandingPage from "../[locale]/landing/page";
 import { withI18n } from "@/i18n/testing";
 
 const seite = (locale: string) => LandingPage({ params: Promise.resolve({ locale }) });
@@ -25,7 +25,7 @@ describe("Landing Page", () => {
 
   test("bietet die Sprachen als Links an", async () => {
     render(withI18n(await seite("en"), "en"));
-    expect(screen.getByRole("link", { name: "DE" })).toHaveAttribute("href", "/de/willkommen");
-    expect(screen.getByRole("link", { name: "IT" })).toHaveAttribute("href", "/it/willkommen");
+    expect(screen.getByRole("link", { name: "DE" })).toHaveAttribute("href", "/de/landing");
+    expect(screen.getByRole("link", { name: "IT" })).toHaveAttribute("href", "/it/landing");
   });
 });

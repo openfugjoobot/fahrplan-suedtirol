@@ -1102,6 +1102,26 @@ input[type="search"]::-webkit-search-results-button {
   background: var(--surface);
   padding: 18px;
 }
+.fp-landing__card--soon {
+  border-style: dashed;
+  opacity: 0.72;
+}
+.fp-landing__cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fp-landing__badgeSoon {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .fp-landing__cardTitle {
   margin: 0;
   font-size: 16px;
