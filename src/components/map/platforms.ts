@@ -12,7 +12,21 @@ import type { MapStop } from "./toMapStops";
  * damit immer obenauf — es verdeckt höchstens eine punktierte Linie.
  */
 export const PLATFORM_PANE = "platform";
+/*
+  Unter den Haltestellen (630): das Haltestellen-Objekt muss über den Steigen
+  liegen — vorher war es umgekehrt und der Punkt verschwand hinter den Kugeln.
+*/
 export const PLATFORM_PANE_Z = 620;
+
+/**
+ * Ab dieser Stufe werden Steige gezeigt. Weiter draußen liegen die Kugeln nur
+ * noch übereinander und bleiben bei JEDER Stufe sichtbar — deshalb aus.
+ */
+export const PLATFORM_MIN_ZOOM = 16;
+
+/** Eigene Ebene für die aktiven Haltestellen (Start/Ziel): über den Steigen. */
+export const ACTIVE_PANE = "activeStop";
+export const ACTIVE_PANE_Z = 640;
 
 /** Gattung des Steigs auf die Verkehrsmittel-Gattung abbilden (Farbe/Symbol). */
 const KIND_MOT: Record<PlatformKind, MotKind> = {

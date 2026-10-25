@@ -21,7 +21,14 @@ import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/comp
 import { Icon } from "@/components/ui/Icon";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
 import { nextDepartures } from "./nextDepartures";
-import { PLATFORM_PANE, PLATFORM_PANE_Z, drawPlatforms } from "./platforms";
+import {
+  ACTIVE_PANE,
+  ACTIVE_PANE_Z,
+  PLATFORM_MIN_ZOOM,
+  PLATFORM_PANE,
+  PLATFORM_PANE_Z,
+  drawPlatforms,
+} from "./platforms";
 import { usePlatforms } from "@/hooks/usePlatforms";
 import type { Departure } from "@/domain/departure";
 import { localNow } from "@/lib/zone";
@@ -298,6 +305,8 @@ export function MapView({
   const tileRef = useRef<LayerRef | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const routeRef = useRef<LayerGroup | null>(null);
+  /** Start/Ziel-Ringe: eigene Ebene, unabhaengig vom entprellten Zeichnen. */
+  const activeRef = useRef<LayerGroup | null>(null);
   const platformRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
@@ -334,6 +343,8 @@ export function MapView({
   const topInsetRef = useRef<number>(topInset ?? 0);
   topInsetRef.current = topInset ?? 0;
   const [belowZoom, setBelowZoom] = useState(true);
+  /** Aktuelle Zoomstufe — steuert, ob die Steig-Ebene sichtbar ist. */
+  const [zoom, setZoom] = useState(14);
   /** Karte steht (Panes angelegt) — Effekte dürfen Marker setzen. */
   const [ready, setReady] = useState(false);
   const [count, setCount] = useState(0);
@@ -394,7 +405,7 @@ export function MapView({
     const cluster = clusterRef.current;
     if (!L || !map || !cluster) return;
 
-    const { stops, activeStops: actives } = stateRef.current;
+    const { stops } = stateRef.current;
 
     /*
       Inkrementell zeichnen: bestehende Marker bleiben im Cluster, es kommen
@@ -603,28 +614,6 @@ export function MapView({
       markers.push(makeMarker(stop));
     }
 
-    // Aktive Haltestellen (Start/Ziel/Zwischenziel) als eigene Ringe. Sie
-    // werden weiterhin komplett neu gesetzt — sie tragen kein Popup.
-    cluster.eachLayer((layer) => {
-      if ((layer as unknown as { __active?: boolean }).__active) cluster.removeLayer(layer);
-    });
-    for (const stop of actives) {
-      markers.push(
-        L.marker([stop.lat, stop.lon], {
-          icon: L.divIcon({
-            className: "stop-dot stop-dot--active",
-            html: `<span style="background:${token("--surface")};border:3px solid ${token("--brand")}"></span>`,
-            iconSize: [14, 14],
-            iconAnchor: [7, 7],
-          }),
-          title: stop.name,
-          alt: stop.name,
-          keyboard: true,
-        }).bindTooltip(stop.name, { direction: "top", offset: [0, -10], className: "stop-label" }),
-      );
-      (markers[markers.length - 1] as unknown as { __active?: boolean }).__active = true;
-    }
-
     cluster.addLayers(markers);
 
     /*
@@ -667,12 +656,45 @@ export function MapView({
     const group = platformRef.current;
     if (!L || !group) return;
     const target = platformTargetRef.current;
-    if (!target || !platforms?.length) {
+    // Weit draußen aus: sonst blieben die Kugeln bei jeder Stufe sichtbar.
+    if (!target || !platforms?.length || zoom < PLATFORM_MIN_ZOOM) {
       group.clearLayers();
       return;
     }
     drawPlatforms(L, group, target, platforms);
-  }, [ready, platformTargetId, platforms]);
+  }, [ready, platformTargetId, platforms, zoom]);
+
+  /*
+    Start/Ziel/Zwischenziel als eigene Ringe — SOFORT, nicht erst mit dem
+    entprellten Laden der Haltestellen. Vorher hing das an `draw()`, deshalb
+    erschien der Knoten beim Hinzoomen spürbar später als die Steige.
+    Der Schlüssel hält den Effekt ruhig: `activeStops` ist bei jedem Render ein
+    neues Array, der Inhalt ändert sich aber selten.
+  */
+  const activeKey = activeStops.map((stop) => `${stop.id}:${stop.lat}:${stop.lon}`).join("|");
+  useEffect(() => {
+    const L = LRef.current;
+    const group = activeRef.current;
+    if (!L || !group || !ready) return;
+    group.clearLayers();
+    for (const stop of activeStops) {
+      L.marker([stop.lat, stop.lon], {
+        pane: ACTIVE_PANE,
+        icon: L.divIcon({
+          className: "stop-dot stop-dot--active",
+          html: `<span style="background:${token("--surface")};border:3px solid ${token("--brand")}"></span>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7],
+        }),
+        title: stop.name,
+        alt: stop.name,
+        keyboard: true,
+      })
+        .bindTooltip(stop.name, { direction: "top", offset: [0, -10], className: "stop-label" })
+        .addTo(group);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, ready]);
 
   /**
    * Lädt die Haltestellen für den Ausschnitt — genau ein Lauf zur Zeit.
@@ -751,6 +773,21 @@ export function MapView({
       map.createPane(PLATFORM_PANE);
       const platformPane = map.getPane(PLATFORM_PANE);
       if (platformPane) platformPane.style.zIndex = String(PLATFORM_PANE_Z);
+      /*
+        Haltestellenpunkte (Leaflet-Standard 600) ueber die Steige heben: der
+        Punkt am Bahnhof wurde sonst von den Steig-Kugeln verdeckt.
+      */
+      const markerPaneEl = map.getPane("markerPane");
+      if (markerPaneEl) markerPaneEl.style.zIndex = "630";
+      /*
+        Eigene Ebene fuer Start/Ziel: sie darf nicht am entprellten Neuzeichnen
+        haengen (dann erschien der Knoten erst nach dem Laden der Haltestellen)
+        und muss ueber den Steigen liegen.
+      */
+      map.createPane(ACTIVE_PANE);
+      const activePaneEl = map.getPane(ACTIVE_PANE);
+      if (activePaneEl) activePaneEl.style.zIndex = String(ACTIVE_PANE_Z);
+      activeRef.current = L.layerGroup([], { pane: ACTIVE_PANE }).addTo(map);
       routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
       platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
@@ -854,6 +891,12 @@ export function MapView({
         (er zog früher nur die Marker-Labels nach, die es nicht mehr gibt).
       */
       map.on("moveend", refresh);
+      /*
+        Nur die Stufe merken — die Steig-Ebene haengt daran. Bewusst KEIN
+        refresh() hier: moveend laedt bereits, ein zweiter Lauf verwarf die
+        Arbeit des ersten.
+      */
+      map.on("zoomend", () => setZoom(map.getZoom()));
       // Genau ein erster Lauf: Container hat erst nach dem ersten Frame Maße,
       // und draw() braucht den Cluster, der erst nach dem dynamischen Import steht.
       requestAnimationFrame(() => {
