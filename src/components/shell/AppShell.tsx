@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
 import { InstallBar, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
+import { THEME_KEY, type ThemeChoice } from "@/components/shell/theme";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 
@@ -14,8 +15,6 @@ import type { Layer } from "@/components/map/mapLayer";
  * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
  * `data-theme` am <html>, damit auch die Karte und alle Sheets mitgehen.
  */
-type ThemeChoice = "system" | "light" | "dark";
-const THEME_KEY = "fahrplan-theme";
 const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
   system: "shell.themeSystem",
   light: "shell.themeLight",

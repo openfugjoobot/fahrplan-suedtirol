@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LOCALES, isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { INSTALL_CAPTURE } from "@/components/pwa/capture";
+import { THEME_BOOT_SCRIPT } from "@/components/shell/theme";
 import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import { Providers } from "./providers";
@@ -90,6 +91,11 @@ export default async function LocaleLayout({
           ankuendigen.
         */}
         <meta name="color-scheme" content="light dark" />
+        {/*
+          Darstellung VOR der App setzen. Sonst startet sie hell und schaltet
+          erst nach dem Laden um: in der installierten App ein heller Blitz.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
       </head>
