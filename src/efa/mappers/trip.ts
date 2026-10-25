@@ -93,13 +93,14 @@ function durationFromLegs(legs: Leg[]): string {
 
 export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
+  /*
+    KEIN active=0-Filter (entfernt am 25.10.): `active=0` + `desc=9999` markiert
+    bei EFA nur die UNGERANKTE Zusatzverbindung aus `itOptionsActive` — das ist
+    regelmäßig die nützlichste (z. B. Ankunft 07:25 für „ankommen bis 09:00").
+    Die als störend gemeldete Nightliner-Verbindung (N301) trägt `active=None`
+    und `desc=2`, wird von dem Filter also ohnehin nicht erfasst.
+  */
   return arr(body.trips ?? body.trip)
-    .filter((rawTrip) => {
-      const trip = asWire(rawTrip);
-      // Nur active=0 (Alternativen) ausblenden. active=-1 (Fußweg) & active=1 (Hauptverbindung) bleiben.
-      const active = trip.active;
-      return active !== "0";
-    })
     .map((rawTrip) => {
       const trip = asWire(rawTrip);
       const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
