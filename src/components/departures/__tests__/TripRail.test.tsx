@@ -48,6 +48,17 @@ describe("TripRail", () => {
     expect(screen.queryByTestId("trip-stop-destination")).toBeNull();
   });
 
+  it("erkennt das Ziel auch bei abweichender Schreibweise (Komma)", () => {
+    // EFA: Halt „Bozen, Rittner Seilbahn", Ziel „Bozen Rittner Seilbahn".
+    render(
+      <TripRail
+        departure={{ ...departure, destination: "Bozen Rittner Seilbahn", nextStops: halte("Bozen, Rittner Seilbahn") }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("trip-stop-destination")).toBeNull();
+  });
+
   it("schliesst ueber das X (kein Zurueck-Knopf mehr)", async () => {
     const onClose = vi.fn();
     render(<TripRail departure={departure} onClose={onClose} />);

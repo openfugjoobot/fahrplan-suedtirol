@@ -129,10 +129,15 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
     bis zum Endpunkt der Fahrt). Den Zielpunkt ergaenzen wir selbst — aber nur,
     wenn er nicht schon der letzte gelieferte Halt ist.
   */
-  const letzter = (next[next.length - 1]?.name ?? "").toLowerCase();
-  const ziel = (departure.destination ?? "").toLowerCase();
-  const zielFehlt =
-    Boolean(ziel) && (!letzter || (!letzter.includes(ziel) && !ziel.includes(letzter)));
+  /*
+    Vergleich ohne Schreibweisen: EFA liefert denselben Ort mal als
+    „Bozen, Rittner Seilbahn" (Halt) und mal als „Bozen Rittner Seilbahn"
+    (Ziel). Mit reinem includes() stand das Ziel deshalb doppelt in der Liste.
+  */
+  const entkernen = (wert: string) => wert.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "");
+  const letzter = entkernen(next[next.length - 1]?.name ?? "");
+  const ziel = entkernen(departure.destination ?? "");
+  const zielFehlt = Boolean(ziel) && (!letzter || (!letzter.includes(ziel) && !ziel.includes(letzter)));
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   const countdown =
     departure.punctuality.kind === "known" && typeof departure.countdownMin === "number"
