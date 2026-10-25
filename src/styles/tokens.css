@@ -146,7 +146,14 @@
 
   /* Zug bewusst ins Violette: das hellere Blau war im Dunkelmodus kaum vom
      Bus-Azure zu unterscheiden — dieselbe Farbe für zwei Gattungen. */
-  --line-train: #A78BFA;
+  /*
+    Zug im Dunkelmodus: einen Schritt dunkler als das fruehere #A78BFA (auf
+    Wunsch, 25.10.). Nachgerechnet gegen die dunkle Karte (#0E1214) und als
+    Flaeche unter der Badge-Schrift (--on-line): 4,97:1 — dunkler waere unter
+    die 4,5:1 fuer die 12-px-Schrift gefallen (#8261DC nur noch 4,21:1).
+    Der Token speist Badge, Kartenlinie und Detailansicht gemeinsam.
+  */
+  --line-train: #8E6EE8;
   --line-bus: #58AEDA;
   --line-cable: #F58B4C;
   --line-replacement: #F3B04A;
