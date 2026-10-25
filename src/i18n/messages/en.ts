@@ -202,6 +202,7 @@ export const en: Messages = {
   "error.departures": "Departures unavailable",
   "error.messages": "Alerts unavailable",
 
+  "pwa.menuItem": "Install as app",
   "pwa.title": "Install as an app?",
   "pwa.body": "South Tyrol Timetable on your home screen: quick access, no browser bar.",
   "pwa.install": "Install",

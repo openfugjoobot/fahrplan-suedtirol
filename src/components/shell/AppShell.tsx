@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
-import { InstallPrompt, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
+import { InstallMenuItem, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 
@@ -260,6 +260,11 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
                   {t(THEME_LABEL[choice])}
                 </button>
               ))}
+              {/*
+                Installations-Eintrag im selben Menue: dort sucht man ihn, und
+                er ist nur sichtbar, wenn es wirklich etwas zu installieren gibt.
+              */}
+              <InstallMenuItem />
             </div>
           )}
         </div>
@@ -312,12 +317,6 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
         layer={layer}
         onLayerChange={onLayerChange}
       />
-
-      {/*
-        Nur auf iOS: Streifen unter der Kopfzeile. Ueberall sonst zeigt der
-        Browser seinen eigenen Installationshinweis (siehe InstallPrompt).
-      */}
-      <InstallPrompt />
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>

@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useT } from "@/i18n/provider";
 
-const DISMISS_KEY = "fahrplan:install-hint";
-/** Nach dem Wegtippen erst in einem Monat wieder zeigen. */
-const DISMISS_DAYS = 30;
-/** Kurz warten: erst die Seite, dann der Hinweis. */
-const DELAY_MS = 3000;
+/** Der Browser bietet die Installation an (Chrome, Edge, Android). */
+interface InstallEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice?: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 /** Läuft die App schon als installierte App? */
 function isStandalone(): boolean {
@@ -20,26 +20,6 @@ function isStandalone(): boolean {
   );
 }
 
-function dismissedRecently(): boolean {
-  try {
-    const wert = window.localStorage.getItem(DISMISS_KEY);
-    if (!wert) return false;
-    const zeit = Number(wert);
-    if (!Number.isFinite(zeit)) return true;
-    return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
-  } catch {
-    return true;
-  }
-}
-
-function merken() {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-  } catch {
-    /* egal */
-  }
-}
-
 /** iOS kann die Installation nicht programmatisch anstoßen. */
 function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -49,57 +29,77 @@ function isIos(): boolean {
 }
 
 /**
- * Kein eigener Installationsdialog.
+ * Eintrag „Als App installieren" IM Menü, kein Hinweis beim Start.
  *
- * Wo der Browser die Installation anbietet (Chrome, Edge, Android), zeigen wir
- * NICHTS: er zeigt seinen eigenen Hinweis, den die Leute kennen. Dafür darf das
- * `beforeinstallprompt`-Ereignis NICHT mit `preventDefault` abgefangen werden,
- * sonst bleibt der Systemhinweis aus.
- *
- * Einzige Ausnahme ist iOS: Safari feuert dieses Ereignis gar nicht, dort gibt
- * es keinen Systemweg. Deshalb ein leiser Streifen unter der Kopfzeile, einmal,
- * wegtippbar, danach einen Monat Ruhe. Sonst wüssten iPhone-Nutzer nichts von
- * „Teilen → Zum Home-Bildschirm".
+ * Sichtbar ist er nur, wenn es auch etwas zu tun gibt:
+ * - Der Browser hat die Installation angeboten (`beforeinstallprompt`), dann
+ *   öffnet ein Klick den Systemdialog. Deshalb wird das Ereignis hier
+ *   mit `preventDefault` festgehalten; ohne das könnte unser Eintrag den
+ *   Dialog nicht auslösen.
+ * - Oder es ist iOS, wo es keinen Dialog gibt: dann steht der Weg über
+ *   „Teilen" als Text darunter.
+ * Ohne beides (oder wenn die App schon installiert ist) erscheint nichts. Ein
+ * Eintrag, der nichts tut, wäre schlimmer als keiner.
  */
-export function InstallPrompt() {
+export function InstallMenuItem() {
   const t = useT();
-  const [zeigen, setZeigen] = useState(false);
+  const [angebot, setAngebot] = useState<InstallEvent | null>(null);
+  const [ios, setIos] = useState(false);
 
   useEffect(() => {
-    if (!isIos() || isStandalone() || dismissedRecently()) return;
-    const timer = window.setTimeout(() => setZeigen(true), DELAY_MS);
-    return () => window.clearTimeout(timer);
+    if (isStandalone()) return;
+
+    const onPrompt = (event: Event) => {
+      // Festhalten, damit der eigene Eintrag den Systemdialog auslösen kann.
+      event.preventDefault();
+      setAngebot(event as InstallEvent);
+    };
+    const onInstalled = () => setAngebot(null);
+
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    if (isIos()) setIos(true);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
-  const wegtippen = () => {
-    setZeigen(false);
-    merken();
-  };
-
-  if (!zeigen) return null;
+  if (!angebot && !ios) return null;
 
   return (
-    <div
-      data-testid="ios-install-hint"
-      className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] text-[var(--brand-strong)]"
-    >
-      <Icon name="arrow-down" size={14} />
-      <span className="min-w-0 flex-1">{t("pwa.iosHint")}</span>
+    <>
+      {/* Trennlinie: der Eintrag gehört nicht zur Darstellung, steht aber dort. */}
+      <span aria-hidden className="my-1 block h-px bg-[var(--line)]" />
       <button
         type="button"
-        onClick={wegtippen}
-        aria-label={t("pwa.close")}
-        className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-[var(--surface)]"
+        role="menuitem"
+        onClick={() => {
+          if (!angebot) return;
+          void angebot.prompt();
+        }}
+        /* Ohne Angebot (iOS) gibt es nichts auszulösen, dann nur die Anleitung. */
+        data-action={angebot ? "prompt" : "hint"}
+        className="flex w-full items-start gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
       >
-        <Icon name="x" size={13} />
+        <Icon name="arrow-down" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+        <span className="min-w-0 flex-1">
+          <span className="block">{t("pwa.menuItem")}</span>
+          {!angebot && (
+            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
+              {t("pwa.iosHint")}
+            </span>
+          )}
+        </span>
       </button>
-    </div>
+    </>
   );
 }
 
 /**
- * Registriert den Service Worker. Ohne ihn bietet Chrome die Installation gar
- * nicht an: der Systemhinweis käme dann nie.
+ * Registriert den Service Worker. Ohne ihn bietet der Browser die Installation
+ * gar nicht an, dann bliebe der Menüeintrag für immer unsichtbar.
  */
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
@@ -107,7 +107,7 @@ export function ServiceWorkerRegistrar() {
     // Nur im Produktionsbetrieb: im Dev-Server stört ein Worker beim Laden.
     if (process.env.NODE_ENV !== "production") return;
     void navigator.serviceWorker.register("/sw.js").catch(() => {
-      /* Installation bleibt möglich, nur ohne Hinweis des Browsers */
+      /* Installation bleibt möglich, nur ohne Angebot des Browsers */
     });
   }, []);
   return null;

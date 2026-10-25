@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { InstallPrompt } from "../InstallPrompt";
+import { InstallMenuItem } from "../InstallPrompt";
 import { withI18n } from "@/i18n/testing";
 
 /** User-Agent auf iPhone stellen (jsdom meldet sonst einen Browser am Rechner). */
@@ -11,56 +11,47 @@ function alsIos() {
   });
 }
 
-/** Hinweis erscheint erst nach kurzer Wartezeit: Uhr vorstellen. */
-async function wartenBisSichtbar() {
-  // In `act`, sonst sieht React den Zustandswechsel aus dem Timer nicht.
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(3100);
-  });
+/** Ein `beforeinstallprompt`-Ereignis, wie Chrome es schickt. */
+function installEvent() {
+  const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+    prompt: () => Promise<void>;
+  };
+  event.prompt = vi.fn(async () => {});
+  return event;
 }
 
-describe("InstallPrompt", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    vi.useFakeTimers();
-  });
-
-  test("fängt das Systemangebot NICHT ab, damit der Browser seinen Hinweis zeigt", () => {
+describe("InstallMenuItem", () => {
+  test("ohne Installationsangebot und ohne iOS erscheint kein Eintrag", () => {
     /*
-      Unser eigener Dialog ist weg. Würden wir `preventDefault` aufrufen, bliebe
-      der Hinweis von Chrome und Android aus und es käme gar keiner.
+      Ein Eintrag, der nichts auslösen kann, wäre schlimmer als keiner: das
+      Menü soll nur zeigen, was auch funktioniert.
     */
-    render(withI18n(<InstallPrompt />));
-    const event = new Event("beforeinstallprompt", { cancelable: true });
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-    // Und wir zeigen selbst nichts.
-    expect(screen.queryByTestId("ios-install-hint")).toBeNull();
+    render(withI18n(<InstallMenuItem />));
+    expect(screen.queryByRole("menuitem")).toBeNull();
   });
 
-  test("auf iOS kommt der Hinweis als leiser Streifen, nicht sofort", async () => {
-    alsIos();
-    render(withI18n(<InstallPrompt />));
-    expect(screen.queryByTestId("ios-install-hint")).toBeNull();
+  test("hält das Angebot fest und öffnet den Systemdialog auf Klick", async () => {
+    render(withI18n(<InstallMenuItem />));
+    const event = installEvent();
+    // In `act`: der Zustandswechsel kommt aus einem DOM-Ereignis, nicht aus React.
+    await act(async () => {
+      window.dispatchEvent(event);
+    });
 
-    await wartenBisSichtbar();
-    expect(screen.getByTestId("ios-install-hint")).toBeInTheDocument();
+    // `preventDefault` ist Absicht: nur so kann unser Eintrag den Dialog öffnen.
+    expect(event.defaultPrevented).toBe(true);
+    const eintrag = screen.getByRole("menuitem");
+    expect(eintrag).toHaveTextContent("Als App installieren");
+
+    fireEvent.click(eintrag);
+    expect(event.prompt).toHaveBeenCalledOnce();
   });
 
-  test("der Streifen lässt sich wegtippen, dann ist einen Monat Ruhe", async () => {
+  test("auf iOS steht der Weg über das Teilen-Menü darunter", () => {
     alsIos();
-    const { unmount } = render(withI18n(<InstallPrompt />));
-    await wartenBisSichtbar();
-    const streifen = screen.getByTestId("ios-install-hint");
-
-    fireEvent.click(streifen.querySelector("button") as HTMLElement);
-    expect(screen.queryByTestId("ios-install-hint")).toBeNull();
-    expect(window.localStorage.getItem("fahrplan:install-hint")).not.toBeNull();
-
-    // Zweiter Aufruf: bleibt weg.
-    unmount();
-    render(withI18n(<InstallPrompt />));
-    await wartenBisSichtbar();
-    expect(screen.queryByTestId("ios-install-hint")).toBeNull();
+    render(withI18n(<InstallMenuItem />));
+    const eintrag = screen.getByRole("menuitem");
+    expect(eintrag).toHaveAttribute("data-action", "hint");
+    expect(eintrag).toHaveTextContent(/Teilen/);
   });
 });

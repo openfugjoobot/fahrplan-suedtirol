@@ -200,6 +200,7 @@ export const it: Messages = {
   "error.departures": "Partenze non disponibili",
   "error.messages": "Avvisi non disponibili",
 
+  "pwa.menuItem": "Installa come app",
   "pwa.title": "Installare come app?",
   "pwa.body": "Orari Alto Adige sulla schermata iniziale: accesso rapido, senza barra del browser.",
   "pwa.install": "Installa",
