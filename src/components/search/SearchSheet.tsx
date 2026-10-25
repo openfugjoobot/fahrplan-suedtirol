@@ -113,27 +113,45 @@ export function SearchSheet({
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
-  // (displayLabel entfernt – Buttons zeigen fest "Abfahrt"/"Ankunft")
+  // Label der Zeit-Pille: live „jetzt", manuell die gewählte Uhrzeit.
+  const displayLabel = manualTime ? time : "jetzt";
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
     setHistory(storage.history());
   }, []);
 
-  const value: SearchFormValue = { from, to, via: null, date, time, arrival, options: { ...options, modes } };
+  /**
+   * Wert für Abfragen: solange Datum/Zeit nicht manuell gesetzt sind, wird
+   * IMMER die aktuelle Uhrzeit gesendet („ab jetzt"), auch wenn das Label
+   * minutenlang offen stand. Manuell gesetzte Werte bleiben stehen.
+   */
+  const value: SearchFormValue = {
+    from,
+    to,
+    via: null,
+    date: manualDate ? date : nowParts().date,
+    time: manualTime ? time : nowParts().time,
+    arrival,
+    options: { ...options, modes },
+  };
 
   const setFrom = (next: Stop | null) => onChange({ ...value, from: next });
   const setTo = (next: Stop | null) => onChange({ ...value, to: next });
 
+  // Formular nach außen spiegeln (ohne Suche auszulösen).
+  // Bewusst OHNE date/time: das Live-Ticken der Uhr darf keinen Lauf starten.
   useEffect(() => {
     onChange(value);
-  }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, to, manualDate, manualTime, date, time, arrival, options, modes]);
 
 
   /**
-   * Automatisch suchen: jede Änderung (Start, Ziel, Zeit, Filter, Verkehrsmittel)
-   * löst nach kurzer Pause einen Durchlauf aus. Nur Start => Abfahrten,
-   * Start+Ziel => Verbindungen. Der Verlauf wird erst beim Auslösen geschrieben.
+   * Automatisch suchen: Start/Ziel/Filter/Verkehrsmittel lösen nach kurzer
+   * Pause einen Durchlauf aus. Datum und Uhrzeit tun das NICHT — die laufen
+   * live mit, ohne die Ergebnisse neu zu holen (Ivan: „nicht die gesamte
+   * Seite neu laden").
    */
   const trigger = useCallback(
     (current: SearchFormValue) => {
@@ -145,8 +163,13 @@ export function SearchSheet({
     [onSubmit, onTriggered],
   );
 
-  // NICHT automatisch suchen – nur bei manuellem Submit
-  // useEffect für auto-trigger entfernt
+  useEffect(() => {
+    if (!from) return;
+    const timer = window.setTimeout(() => trigger({ ...value, date: manualDate ? date : nowParts().date, time: manualTime ? time : nowParts().time }), 450);
+    return () => window.clearTimeout(timer);
+    // Nur diese Werte lösen eine Suche aus — date/time absichtlich nicht.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, to, arrival, options, modes]);
 
   const swap = () => {
     // Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich
@@ -287,7 +310,7 @@ export function SearchSheet({
                 `aria-label` würde den sichtbaren Text aus dem zugänglichen
                 Namen werfen (WCAG 2.5.3, label-content-name-mismatch).
               */}
-              <span>{timeReady && time ? time : "jetzt"}</span>
+              <span>{displayLabel}</span>
               <span className="sr-only">Abfahrtszeit wählen</span>
             </button>
             <button
@@ -353,6 +376,22 @@ export function SearchSheet({
                   Ankunft
                 </button>
               </div>
+              {(manualTime || manualDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = nowParts();
+                    setDate(now.date);
+                    setTime(now.time);
+                    setManualDate(false);
+                    setManualTime(false);
+                  }}
+                  className="col-span-2 flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] text-[13px] text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+                >
+                  <Icon name="clock" size={14} />
+                  Zurück auf jetzt
+                </button>
+              )}
             </div>
           )}
 
