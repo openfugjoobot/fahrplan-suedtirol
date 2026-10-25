@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { Notice } from "@/domain/notice";
 import { Icon } from "@/components/ui/Icon";
-import { messageIcon } from "@/components/messages/messageIcon";
 
 /**
  * Meldungen, die an einer Fahrt haengen (Sperre, Ersatzverkehr, Umleitung).
@@ -37,8 +36,8 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         onClick={() => setOffen((wert) => !wert)}
         className="flex w-full items-center gap-1.5 text-left text-[12px] text-[var(--delay)] hover:underline"
       >
-        {/* Icon nach EFAs Einordnung (Haltestelle/Linie/Fahrt), nicht geraten. */}
-        <Icon name={messageIcon(notices[0]?.type)} size={13} />
+        {/* Die Zeile heißt „Hinweis“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
+        <Icon name="triangle-alert" size={13} />
         {mehrere ? `${notices.length} Hinweise` : "Hinweis"}
         <Icon name={offen ? "chevron-up" : "chevron-down"} size={13} className="ml-auto" />
       </button>

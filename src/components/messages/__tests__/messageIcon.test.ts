@@ -10,10 +10,11 @@ import { messageIcon } from "../messageIcon";
  */
 describe("messageIcon", () => {
   const faelle: Array<[string, string]> = [
+    ["stopBlocking", "traffic-cone"],
+    ["lineBlocking", "traffic-cone"],
     ["stopInfo", "map-pin"],
-    ["stopBlocking", "ban"],
-    ["lineInfo", "route"],
-    ["lineBlocking", "ban"],
+    ["lineInfo", "construction"],
+    ["banner", "megaphone"],
   ];
 
   for (const [type, expected] of faelle) {
@@ -24,19 +25,18 @@ describe("messageIcon", () => {
 
   it("versteht die Blocknamen derselben Einordnung (Plural)", () => {
     expect(messageIcon("stopInfos")).toBe("map-pin");
-    expect(messageIcon("lineInfos")).toBe("route");
-    expect(messageIcon("tripInfos")).toBe("route");
+    expect(messageIcon("lineInfos")).toBe("construction");
+    expect(messageIcon("tripInfos")).toBe("construction");
   });
 
-  it("bleibt bei unbekanntem oder fehlendem Typ neutral", () => {
-    expect(messageIcon(undefined)).toBe("info");
-    expect(messageIcon(null)).toBe("info");
-    expect(messageIcon("")).toBe("info");
-    expect(messageIcon("irgendwas")).toBe("info");
+  it("zeigt bei unbekanntem oder fehlendem Typ das Warn-Dreieck", () => {
+    expect(messageIcon(undefined)).toBe("triangle-alert");
+    expect(messageIcon(null)).toBe("triangle-alert");
+    expect(messageIcon("")).toBe("triangle-alert");
+    expect(messageIcon("irgendwas")).toBe("triangle-alert");
   });
 
   it("ist unabhängig vom Text — nur der Typ zählt", () => {
-    // Gleicher Typ, beliebiger Titel: gleiches Symbol.
     expect(messageIcon("stopBlocking")).toBe(messageIcon("stopblocking"));
   });
 });

@@ -3,14 +3,17 @@ import type { IconName } from "@/components/ui/Icon";
 /**
  * Icon einer Meldung — aus EFAs `type`, NICHT aus dem Text geraten.
  *
- * Der ADDINFO-Endpunkt liefert je Meldung ein `type`:
- *   stopInfo | stopBlocking | lineInfo | lineBlocking
- * Dieselbe Einteilung trägt EFA auch an den Meldungen einer Fahrt: dort steht
- * sie im Blocknamen (`stopInfos`, `lineInfos`, `tripInfos`).
+ * Der ADDINFO-Endpunkt liefert je Meldung ein `type` (aktiv sind derzeit
+ * `stopInfo`, `stopBlocking`, `lineInfo`, `lineBlocking`; `banner` kommt vor,
+ * war beim Bau aber nicht aktiv). Dieselbe Einteilung trägt EFA an den
+ * Meldungen einer Fahrt im Blocknamen (`stopInfos`, `lineInfos`, `tripInfos`).
  *
- * Vorher wurde hier über Wortlisten geraten (Bauarbeiten → construction,
- * Verspätung → timer …). Das traf zwar oft, war aber geraten; die Einteilung
- * kommt vollständig vom Server.
+ * Zuordnung (mit Ivan abgestimmt, 25.10.):
+ *   Sperre  → Kegel        (Absperrung, ohne Worte lesbar)
+ *   Banner  → Megafon      (Ankündigung/Plakat)
+ *   Haltestelle → Pin
+ *   Linie/Fahrt → Schild   („hier ändert sich was“)
+ *   unbekannt   → Warn-Dreieck
  */
 export function messageIcon(type?: string | null): IconName {
   // Blocknamen kommen im Plural ("stopInfos") — auf die Einzahl bringen.
@@ -19,13 +22,16 @@ export function messageIcon(type?: string | null): IconName {
     case "stopblocking":
     case "lineblocking":
     case "blocking":
-      return "ban"; // Sperre: Haltestelle oder Linie
+      return "traffic-cone";
+    case "banner":
+      return "megaphone";
     case "stopinfo":
-      return "map-pin"; // Meldung zur Haltestelle
+      return "map-pin";
     case "lineinfo":
     case "tripinfo":
-      return "route"; // Meldung zur Linie bzw. Fahrt
+      return "construction";
     default:
-      return "info"; // unbekannter Typ: neutrale Kennzeichnung
+      // Alles Unbekannte: Warn-Dreieck statt eines nichtssagenden ℹ.
+      return "triangle-alert";
   }
 }
