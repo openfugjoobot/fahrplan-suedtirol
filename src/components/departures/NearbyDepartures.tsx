@@ -137,8 +137,10 @@ export function DepartureRow({
   searchDate = null,
 }: DepartureRowProps) {
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
-  const departureDate = departure.planned?.split(" ")[0] ?? null;
-  const isDifferentDate = searchDate && departureDate && departureDate !== searchDate;
+  // Datum (YYYY-MM-DD); Label nur wenn nicht heute.
+  const departureDate = departure.date ?? null;
+  const today = localNow().date;
+  const isDifferentDate = Boolean(departureDate) && departureDate !== today;
   const platform = realPlatform(departure.platform);
   const countdown = countdownLabel(departure);
 

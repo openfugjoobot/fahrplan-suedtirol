@@ -13,6 +13,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
+import { localNow } from "@/lib/zone";
 
 function PlatformNote({ platform }: { platform: string | null }) {
   if (!platform) return null;
@@ -40,6 +41,7 @@ function StopNode({
   platform,
   clock,
   planned,
+  date,
   punctuality,
   role,
   index = 0,
@@ -48,6 +50,7 @@ function StopNode({
   platform: string | null;
   clock: string | null;
   planned: string | null;
+  date?: string | null;
   punctuality: Parameters<typeof PunctualityLabel>[0]["punctuality"];
   role: "start" | "interchange" | "end";
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
@@ -110,6 +113,11 @@ function StopNode({
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
+        {date ? (
+          <p className="text-[11px] font-medium leading-none text-[var(--delay)]">
+            Am {date.split("-").slice(1).reverse().join(".")}
+          </p>
+        ) : null}
         {/*
           Dieselbe Zeit-Regel wie Liste und Abfahrten (lib/timeLabel):
           Echtzeit + pünktlich -> „pünktlich", Echtzeit + Verspätung ->
@@ -395,6 +403,7 @@ export function DetailRail({
                 platform={step.stop?.platform ?? null}
                 clock={step.time}
                 planned={step.planned}
+                date={step.date !== localNow().date ? step.date : null}
                 punctuality={step.stop?.punctuality ?? { kind: "unknown" }}
                 role={step.role}
                 index={index}

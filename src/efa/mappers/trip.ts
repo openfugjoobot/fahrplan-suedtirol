@@ -19,6 +19,10 @@ function parsePoint(
   const dt = asWire(p.dateTime);
   const planned = str(dt.time) || null;
   const realtime = str(dt.rtTime) || null;
+  // EFA liefert dd.mm.yyyy — in YYYY-MM-DD umwandeln für Vergleiche.
+  const rawDate = str(dt.date).trim();
+  const dateParts = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(rawDate);
+  const date = dateParts ? `${dateParts[3]}-${dateParts[2]}-${dateParts[1]}` : null;
   const controlled = asWire(p.controlled);
   const delayMin = num(controlled.delayMinutes);
   /*
@@ -36,6 +40,7 @@ function parsePoint(
     platform: str(p.platformName).trim() || null,
     planned,
     realtime,
+    date,
     // Fußwege haben keine Echtzeit: EFA spiegelt dort nur die Planzeit, ein
     // "pünktlich" wäre eine Aussage über etwas, das es nicht gibt.
     punctuality: walking ? { kind: "unknown" } : derivePunctuality(planned, realtime, delayMin, monitored),

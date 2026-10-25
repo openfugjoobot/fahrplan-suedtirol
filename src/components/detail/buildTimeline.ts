@@ -7,6 +7,8 @@ export type TimelineStep =
       name: string;
       time: string | null;
       planned: string | null;
+      /** Datum (YYYY-MM-DD) des Halts. */
+      date: string | null;
       /** Echte Echtzeit vorhanden — nur dann darf „pünktlich" stehen. */
       hasRealtime: boolean;
       role: "start" | "interchange" | "end";
@@ -61,6 +63,7 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
         name: leg.departure?.name ?? "–",
         time: leg.departure?.realtime ?? leg.departure?.planned ?? null,
         planned: leg.departure?.planned ?? null,
+        date: leg.departure?.date ?? null,
         hasRealtime: Boolean(leg.departure?.realtime),
         role: index === 0 ? "start" : "interchange",
       });
@@ -80,6 +83,7 @@ export function buildTimeline(connection: Connection): TimelineStep[] {
         name: leg.arrival?.name ?? "–",
         time: leg.arrival?.realtime ?? leg.arrival?.planned ?? null,
         planned: leg.arrival?.planned ?? null,
+        date: leg.arrival?.date ?? null,
         hasRealtime: Boolean(leg.arrival?.realtime),
         role: isLast ? "end" : "interchange",
       });

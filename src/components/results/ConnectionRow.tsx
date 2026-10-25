@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
+import { localNow } from "@/lib/zone";
 
 /**
  * Etappen-Badges wie die Favoriten-Pills in der Suchmaske:
@@ -143,12 +144,10 @@ export function ConnectionRow({
     arrival?.planned ?? connection.arrive ?? null,
     arrival?.punctuality ?? { kind: "unknown" },
   );
-  // Datum der Verbindung aus dem ersten Leg extrahieren (YYYY-MM-DD aus planned "YYYY-MM-DD HH:MM")
-  const connectionDate = connection.legs[0]?.departure?.planned
-    ? connection.legs[0].departure.planned.split(" ")[0]  // "YYYY-MM-DD HH:MM" -> "YYYY-MM-DD"
-    : null;
-
-  const isDifferentDate = searchDate && connectionDate && connectionDate !== searchDate;
+  // Datum der Verbindung (YYYY-MM-DD) aus dem ersten Leg; Label nur wenn nicht heute.
+  const connectionDate = connection.legs[0]?.departure?.date ?? null;
+  const today = localNow().date;
+  const isDifferentDate = Boolean(connectionDate) && connectionDate !== today;
 
   return (
     /*
@@ -187,9 +186,9 @@ export function ConnectionRow({
           Echtzeit da + pünktlich -> „pünktlich"; Echtzeit da + Verspätung ->
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
-        {isDifferentDate && (
+        {isDifferentDate && connectionDate && (
           <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
-            Am {connectionDate?.split("-").slice(1).reverse().join(".")}
+            Am {connectionDate.split("-").slice(1).reverse().join(".")}
           </span>
         )}
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">

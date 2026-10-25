@@ -14,6 +14,12 @@ function dayKey(dt: unknown): string | null {
   return `${year}${String(month).padStart(2, "0")}${String(day).padStart(2, "0")}`;
 }
 
+/** Tag eines itdDateTime-Knotens als "YYYY-MM-DD". */
+function dayIso(dt: unknown): string | null {
+  const key = dayKey(dt);
+  return key ? `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}` : null;
+}
+
 /** DM entries carry {hour, minute} objects, not clock strings. */
 function clock(dt: unknown): string | null {
   const value = asWire(dt);
@@ -128,6 +134,7 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         destination: str(line.direction || line.destination).trim(),
         planned,
         realtime,
+        date: dayIso(entry.itdDateTime) ?? dayIso(entry.dateTime) ?? dayIso(entry.realDateTime),
         punctuality: derivePunctuality(planned, realtime, null, monitored),
         /*
           Nur `platformName` ist der Steig („A", „1A", „2"). `platform` ist

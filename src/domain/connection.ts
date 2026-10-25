@@ -6,6 +6,8 @@ export interface StopPoint {
   platform: string | null;
   planned: string | null;
   realtime: string | null;
+  /** Datum des Halts im Format YYYY-MM-DD (aus EFA dateTime.date). */
+  date?: string | null;
   punctuality: Punctuality;
   coords?: string;
   cancelled: boolean;

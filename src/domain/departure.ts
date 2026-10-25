@@ -18,6 +18,8 @@ export interface Departure {
   destination: string;
   planned: string | null;
   realtime: string | null;
+  /** Datum der Abfahrt im Format YYYY-MM-DD (aus EFA). */
+  date?: string | null;
   punctuality: Punctuality;
   platform: string | null;
   countdownMin: number | null;
