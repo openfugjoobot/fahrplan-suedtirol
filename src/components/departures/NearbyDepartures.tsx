@@ -48,9 +48,12 @@ function Freshness({
             : `size-1.5 rounded-full ${isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]"}`
         }
       />
-      {/* „pausiert" VOR dem Text: der Zustand faellt zuerst ins Auge. */}
-      {!live ? <span className="text-[var(--ink-muted)]">pausiert ·</span> : null}
-      {label}
+      {/*
+        „pausiert" VOR dem Text: der Zustand faellt zuerst ins Auge. EIN
+        Textknoten statt zweier Knoten — sonst fehlt beim Vorlesen das
+        Leerzeichen nach dem Mittelpunkt ("pausiert ·vor ...").
+      */}
+      {!live ? `pausiert · ${label}` : label}
     </span>
   );
 }
