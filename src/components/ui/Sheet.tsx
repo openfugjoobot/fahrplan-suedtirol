@@ -73,6 +73,9 @@ export function SheetBody({
   return (
     <div
       tabIndex={0}
+      // Markiert den Scroller: Inhalte holen damit ihre Position ins Bild,
+      // ohne dass die Seite selbst mitscrollt.
+      data-sheet-body=""
       className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
       {...rest}
     >

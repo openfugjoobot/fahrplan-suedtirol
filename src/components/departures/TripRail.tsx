@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { Departure } from "@/domain/departure";
 import type { TripStop } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
@@ -23,6 +24,7 @@ function StopRow({
   stop,
   state,
   index,
+  ref,
 }: {
   stop: TripStop;
   /**
@@ -31,6 +33,8 @@ function StopRow({
    */
   state: "passed" | "current" | "next" | "destination";
   index: number;
+  /** Nur der aktuelle Halt bekommt einen Ref (fuer das Scrollen ins Bild). */
+  ref?: React.Ref<HTMLLIElement>;
 }) {
   const blass = state === "passed";
   const ziel = state === "destination";
@@ -46,6 +50,7 @@ function StopRow({
       : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
   return (
     <li
+      ref={ref}
       data-testid={`trip-stop-${state}`}
       className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3"
     >
@@ -96,6 +101,26 @@ function StopRow({
 }
 
 export function TripRail({ departure, onClose }: { departure: Departure; onClose: () => void }) {
+  /*
+    Die Liste ist lang (der halbe Fahrplan liegt davor). Beim Oeffnen soll der
+    aktuelle Stand sichtbar sein — sonst sieht man nur vergangene Halte und
+    weiss nicht, wo das Fahrzeug steht. Gescrollt wird der Blattinhalt selbst
+    (`data-sheet-body`), nicht die Seite.
+  */
+  const aktuellRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    const el = aktuellRef.current;
+    const scroller = el?.closest("[data-sheet-body]") as HTMLElement | null;
+    if (!el || !scroller) return;
+    const frame = requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      const versatz = r.top - s.top - (s.height - r.height) / 2;
+      scroller.scrollTop = Math.max(0, scroller.scrollTop + versatz);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [departure]);
+
   const prev = departure.prevStops ?? [];
   const next = departure.nextStops ?? [];
   const hatVerlauf = prev.length > 0 || next.length > 0;
@@ -158,6 +183,7 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
               <StopRow key={`prev-${stop.name}-${index}`} stop={stop} state="passed" index={index} />
             ))}
             <StopRow
+              ref={aktuellRef}
               key="current"
               stop={{
                 name: departure.stopName ?? departure.destination,
