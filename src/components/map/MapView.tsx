@@ -73,6 +73,11 @@ interface MapViewProps {
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
   /**
+   * Tipp auf den eigenen Standort: diesen als Start in die Suche uebernehmen.
+   * Ohne Handler bleibt der Punkt nur Anzeige.
+   */
+  onUserLocationPick?: () => void;
+  /**
    * Der Fokuspunkt wurde gesetzt. Der Aufrufer darf ihn danach vergessen —
    * sonst springt die Karte erneut dorthin, sobald sich andere Props aendern.
    */
@@ -300,6 +305,7 @@ export function MapView({
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
+  onUserLocationPick,
   connection = null,
   layer = "standard",
   onSetStop,
@@ -343,6 +349,8 @@ export function MapView({
   onStopClickRef.current = onStopClick;
   const onFocusDoneRef = useRef(onFocusDone);
   onFocusDoneRef.current = onFocusDone;
+  const onUserLocationPickRef = useRef(onUserLocationPick);
+  onUserLocationPickRef.current = onUserLocationPick;
 
   // Insets auch in den Leaflet-Handlern aktuell halten (sie werden einmalig
   // gebunden und sehen keine neuen Props).
@@ -1156,9 +1164,23 @@ export function MapView({
         }),
         title: "Eigener Standort",
         alt: "Eigener Standort",
-        interactive: false,
-        keyboard: false,
+        /*
+          Tippbar: der eigene Standort soll als Start in die Suche gehen
+          koennen. Ohne `interactive` fiel der Tipp durch bis zur Karte und
+          setzte dort einen Kartenpunkt.
+        */
+        interactive: Boolean(onUserLocationPickRef.current),
+        keyboard: Boolean(onUserLocationPickRef.current),
       }).addTo(map);
+      // Eigener Kartenklick darf nicht zusaetzlich feuern (setzt sonst einen
+      // Kartenpunkt) — dieselbe Sperre wie bei den Haltestellen-Markern.
+      userMarkerRef.current.on("click", () => {
+        markerClickRef.current = true;
+        window.setTimeout(() => {
+          markerClickRef.current = false;
+        }, 0);
+        onUserLocationPickRef.current?.();
+      });
     } else {
       userMarkerRef.current.setLatLng([coords.lat, coords.lon]);
     }

@@ -329,6 +329,9 @@ export function TimetableApp() {
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
           userLocation={myLocation}
+          // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
+          // der GPS-Knopf), nicht ein Kartenpunkt.
+          onUserLocationPick={() => void locate("start")}
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
           focusZoom={departuresMode ? 17 : focusMyLocation ? 15 : undefined}
