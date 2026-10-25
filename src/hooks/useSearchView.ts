@@ -155,7 +155,19 @@ export function useSearchView() {
   /** Neu laden der Abfahrten (Aktualisieren-Knopf im Kopf der Liste). */
   const refetchNearby = nearbySource.refetch;
 
-  // Das Intervall sitzt im Query-Hook (useDepartures) und folgt `autoReload`.
+  /*
+    Schalter „Automatisch aktualisieren". Das Intervall sitzt im Query-Hook
+    (useDepartures) und folgt `autoReload`.
+    Einschalten lädt SOFORT einmal nach: sonst passiert bis zum nächsten
+    30-s-Takt scheinbar nichts (Ivan: „aktiviere wieder, aber es lädt nicht").
+  */
+  const changeAutoReload = useCallback(
+    (value: boolean) => {
+      setAutoReload(value);
+      if (value) void nearbySource.refetch();
+    },
+    [nearbySource],
+  );
   const nearbyDepartures = useMemo(
     () => (nearbySource.data ? sortDepartures(nearbySource.data.departures) : []),
     [nearbySource.data],
@@ -594,7 +606,7 @@ export function useSearchView() {
     nearbyFetching: nearbySource.isFetching,
     refetchNearby,
     autoReload,
-    setAutoReload,
+    changeAutoReload,
     locating,
     departuresMode,
     showStartupNearby,

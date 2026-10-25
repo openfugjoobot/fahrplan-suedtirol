@@ -47,7 +47,7 @@ export function TimetableApp() {
     nearbyFetching,
     refetchNearby,
     autoReload,
-    setAutoReload,
+    changeAutoReload,
     locating,
     myLocation,
     focusMyLocation,
@@ -483,7 +483,7 @@ export function TimetableApp() {
                       departuresUpdatedAt={nearbyUpdatedAt}
                       searchDate={form?.date ?? null}
                       autoReload={autoReload}
-                      onAutoReloadChange={setAutoReload}
+                      onAutoReloadChange={changeAutoReload}
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}

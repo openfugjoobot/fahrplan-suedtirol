@@ -15,23 +15,41 @@ import { localNow } from "@/lib/zone";
  * „aktualisiert vor X s" — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
  * und man sieht, dass die Liste lebt und nicht eingefroren ist.
  */
-function Freshness({ updatedAt, isFetching }: { updatedAt: number | null; isFetching: boolean }) {
+function Freshness({
+  updatedAt,
+  isFetching,
+  live,
+}: {
+  updatedAt: number | null;
+  isFetching: boolean;
+  /** Automatische Aktualisierung laeuft (Schalter im Kopf). */
+  live: boolean;
+}) {
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => tick((n) => n + 1), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  if (!updatedAt) return <span>lädt…</span>;
+  if (!updatedAt) return <span>laedt…</span>;
   const age = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
   const label = age < 5 ? "gerade aktualisiert" : `vor ${age} s aktualisiert`;
   return (
     <span className="inline-flex items-center gap-1.5">
       <span
         aria-hidden
-        className={`size-1.5 rounded-full ${isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]"}`}
+        className={
+          /*
+            Aus: grauer Punkt. Sonst zeigt der wachsende Zaehler Aktivitaet an,
+            die es nicht gibt ("die Zeit laeuft weiter").
+          */
+          !live
+            ? "size-1.5 rounded-full bg-[var(--ink-muted)]"
+            : `size-1.5 rounded-full ${isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]"}`
+        }
       />
       {label}
+      {!live ? <span className="text-[var(--ink-muted)]">· pausiert</span> : null}
     </span>
   );
 }
@@ -305,7 +323,7 @@ export function NearbyDepartures({
   return (
     <div className="divide-y divide-[var(--line)]">
       <p className="flex items-center justify-end px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
-        <Freshness updatedAt={updatedAt} isFetching={isFetching} />
+        <Freshness updatedAt={updatedAt} isFetching={isFetching} live={autoReload} />
       </p>
       {/*
         Eine Zeile für alle gemeinsamen Meldungen — kompakt, damit sie die
