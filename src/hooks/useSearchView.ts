@@ -268,15 +268,14 @@ export function useSearchView() {
   }, [form?.to, search, applySheetInset]);
 
   /**
-   * Abfahrts-/Standortmodus: es gibt keine Liste, die das Sheet aufziehen
-   * könnte — hier soll die Haltestelle sichtbar bleiben, also klein (peek).
-   * Die Karte ist damit der Hauptdarsteller, das Sheet die Beilage.
+   * Abfahrts-/Standortmodus: das Fenster startet VOLL aufgezogen, damit man
+   * gleich mehrere Abfahrten sieht (statt nur eines Streifens unten).
    */
   useEffect(() => {
     const departuresVisible = (Boolean(form?.from) && !form?.to) || showStartupNearby;
     if (!departuresVisible) return;
-    setListSnap("peek");
-    applySheetInset("peek");
+    setListSnap("full");
+    applySheetInset("full");
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(form?.from) && !form?.to, showStartupNearby]);

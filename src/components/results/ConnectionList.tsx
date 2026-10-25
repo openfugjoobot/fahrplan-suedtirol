@@ -190,7 +190,12 @@ export function ConnectionList({
             updatedAt={departuresUpdatedAt}
             isFetching={departuresFetching}
             autoReload={autoReload}
-            searchDate={searchDate}
+            /*
+              „In der Nähe" (mehrere Haltestellen): nur die Zeit, kein Datum —
+              die Liste mischt sonst Zeiten über Tagesgrenzen hinweg.
+              Eine bewusst gewählte Haltestelle darf das Datum zeigen.
+            */
+            searchDate={departuresSingleStop ? searchDate : null}
           />
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim
