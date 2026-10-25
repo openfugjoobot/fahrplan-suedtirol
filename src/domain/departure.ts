@@ -12,6 +12,15 @@ export interface Departure {
   notices?: Notice[];
   /** Haltestellen-ID — damit laesst sich die Haltestelle als Start setzen. */
   stopId?: string;
+  /**
+   * Kennung der Fahrt bei EFA: `servingLine.key` (in der XML-Antwort als
+   * `tripCode`) und `servingLine.stateless` (Linie plus Richtung/Projekt).
+   * Zusammen mit der Haltestelle holen sie den kompletten Fahrzeugverlauf
+   * ueber `XML_STOPSEQCOORD_REQUEST` — die Abfahrtsliste selbst kennt nur
+   * einen Ausschnitt.
+   */
+  tripKey?: string;
+  lineStateless?: string;
   line: string;
   product: string;
   /** EFA MOT-Code der Linie, z. B. "0" Zug, "5" Bus, "6" Seilbahn. */
@@ -35,6 +44,21 @@ export interface Departure {
   punctuality: Punctuality;
   platform: string | null;
   countdownMin: number | null;
+}
+
+/**
+ * Die ganze Fahrt: alle Halte von der ersten bis zur letzten Station — nicht
+ * nur der Ausschnitt um unsere Haltestelle herum.
+ */
+export interface TripRun {
+  /** Linienziel laut EFA (z. B. "Meran"), nicht der Endhalt. */
+  destination: string | null;
+  /** Kennung der Linie aus der Antwort (fuer Anzeige/Zuordnung). */
+  lineName: string | null;
+  /** Alle Halte in Fahrtrichtung. */
+  stops: TripStop[];
+  /** Geometrie der Fahrt "lon,lat lon,lat …" — dasselbe Format wie `leg.path`. */
+  path: string | null;
 }
 
 export interface DeparturesResult {

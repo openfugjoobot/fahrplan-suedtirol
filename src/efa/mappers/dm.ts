@@ -167,6 +167,13 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         // Fuer "Haltestelle als Start uebernehmen": die ID steht im Eintrag.
         stopId: str(entry.stopID).trim() || undefined,
         stopCoords: x && y ? `${x},${y}` : undefined,
+        /*
+          Kennung der Fahrt: `key` ist in EFAs XML-Antwort schlicht das
+          `tripCode`-Attribut. Damit laesst sich der komplette Verlauf
+          nachladen (siehe TripRun).
+        */
+        tripKey: str(line.key).trim() || undefined,
+        lineStateless: str(line.stateless).trim() || undefined,
         line: lineLabel,
         // EFA meldet den Ausfall nicht als eigenes Feld, sondern im Status.
         cancelled: str(entry.realtimeStatus).trim() === "DEPARTURE_CANCELLED",

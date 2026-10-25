@@ -16,6 +16,7 @@ import {
 } from "./mapLayer";
 import { parseCoords } from "@/lib/coords";
 import type { Connection } from "@/domain/connection";
+import type { TripRun } from "@/domain/departure";
 import type { MapStop } from "./toMapStops";
 import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";
 import { Icon } from "@/components/ui/Icon";
@@ -90,6 +91,13 @@ interface MapViewProps {
    * Verbindungsdetails gesetzt.
    */
   focusedLegIndex?: number | null;
+  /**
+   * Kompletter Fahrzeugverlauf einer Abfahrt (alle Halte + Fahrspur). Ist er
+   * gesetzt, zeichnet die Karte die echte Fahrspur und passt sie ein.
+   */
+  tripRun?: TripRun | null;
+  /** Haltestelle unserer Abfahrt — wird als offener Ring hervorgehoben. */
+  tripStopId?: string | null;
   /**
    * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popover —
    * im Abfahrtsmodus („Abfahrten dieser Haltestelle suchen"). Ein angetippter
@@ -314,6 +322,8 @@ export function MapView({
   onUserLocationPick,
   connection = null,
   focusedLegIndex = null,
+  tripRun = null,
+  tripStopId = null,
   layer = "standard",
   onSetStop,
   className,
@@ -326,6 +336,8 @@ export function MapView({
   const tileRef = useRef<LayerRef | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const routeRef = useRef<LayerGroup | null>(null);
+  /** Fahrspur der offenen Abfahrt (eigene Ebene, eigener Einpass-Lauf). */
+  const tripRouteRef = useRef<LayerGroup | null>(null);
   /** Start/Ziel-Ringe: eigene Ebene, unabhaengig vom entprellten Zeichnen. */
   const activeRef = useRef<LayerGroup | null>(null);
   const platformRef = useRef<LayerGroup | null>(null);
@@ -812,6 +824,9 @@ export function MapView({
       if (activePaneEl) activePaneEl.style.zIndex = String(ACTIVE_PANE_Z);
       activeRef.current = L.layerGroup([], { pane: ACTIVE_PANE }).addTo(map);
       routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+      // Eigene Ebene fuer die Fahrspur einer Abfahrt: sie und die Route einer
+      // Verbindung schliessen sich aus, teilen sich aber dieselbe Zeichenflaeche.
+      tripRouteRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
       platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
       /*
@@ -1215,6 +1230,85 @@ export function MapView({
   }, [focusedLegIndex, connection, bottomInset, leftInset, topInset]);
 
   /*
+    Fahrspur der offenen Abfahrt. Sie kommt aus EFAs Haltestellensequenz
+    (`XML_STOPSEQCOORD_REQUEST`) und ist die echte Linienfuehrung — genauer als
+    jede Naeherung aus Start und Ziel. Endstation gefuellt, unsere Haltestelle
+    als offener Ring (dieselbe Sprache wie Route und Detailansicht).
+
+    Eingepasst wird EINMAL je Fahrt (`tripFitRef`), nicht bei jeder
+    Sheet-Bewegung — sonst flog die Karte bei jedem Ziehen neu.
+  */
+  const tripFitRef = useRef<string | null>(null);
+  useEffect(() => {
+    const L = LRef.current;
+    const map = mapRef.current;
+    const group = tripRouteRef.current;
+    if (!L || !map || !group) return;
+    const key = tripRun
+      ? `${tripRun.stops.length}|${tripRun.path?.length ?? 0}|${tripRun.stops[0]?.name ?? ""}`
+      : null;
+    if (tripFitRef.current === key) return;
+    tripFitRef.current = key;
+    group.clearLayers();
+    if (!tripRun || !key) return;
+
+    const points = parsePath(tripRun.path ?? undefined);
+    if (points.length < 2) return;
+    const brand = token("--brand");
+    const surface = token("--surface");
+    L.polyline(points, {
+      pane: "route",
+      weight: 6,
+      color: brand,
+      opacity: 0.85,
+      lineCap: "round",
+    }).addTo(group);
+
+    const knoten = (coords: string, gefuellt: boolean) => {
+      const parsed = parseCoords(coords);
+      if (!parsed) return;
+      L.circleMarker([parsed.lat, parsed.lon], {
+        pane: "route",
+        radius: gefuellt ? 8 : 7,
+        color: brand,
+        fillColor: gefuellt ? brand : surface,
+        fillOpacity: 1,
+        weight: gefuellt ? 4 : 3,
+        interactive: false,
+      }).addTo(group);
+    };
+    const mitCoords = tripRun.stops.filter((stop) => stop.coords);
+    const letzter = mitCoords[mitCoords.length - 1];
+    const unserer =
+      mitCoords.find((stop) => tripStopId && stop.id === tripStopId) ?? mitCoords[0];
+    if (unserer?.coords) knoten(unserer.coords, false);
+    // Endstation: nur setzen, wenn sie nicht ohnehin unsere Haltestelle ist.
+    if (letzter?.coords && letzter !== unserer) knoten(letzter.coords, true);
+
+    window.setTimeout(() => {
+      map.invalidateSize();
+      const size = map.getSize();
+      const padX = 8;
+      const padTop = (topInset > 0 ? topInset : 0) + 4;
+      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
+      map.stop();
+      map.flyToBounds(L.latLngBounds(points), {
+        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
+        paddingBottomRight: [padX, inset + 8] as [number, number],
+        ...(reducedMotion() ? { animate: false } : FLY),
+      });
+      refresh();
+    }, 200);
+    /*
+      `ready` gehoert in die Abhaengigkeiten: Karte und Ebenen entstehen erst
+      im Init-Effekt. Kam der Verlauf frueher, lief dieser Effekt ins Leere —
+      und ohne erneuten Lauf blieb die Spur ungezeichnet.
+    */
+    // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripRun, tripStopId, ready]);
+
+  /*
     Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
     Pane und bleibt damit sichtbar, egal was die Karte sonst zeigt.
   */
@@ -1274,7 +1368,13 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     const coords = parseCoords(focusPoint);
-    if (!map || !coords || connection) return;
+    /*
+      Der Fahrzeugverlauf hat Vorrang: er passt die ganze Fahrspur ein. Ohne
+      diese Sperre zentrierte der Fokuspunkt (Abfahrtsmodus, Zoom 17) die Karte
+      kurz danach wieder auf die Haltestelle — die Spur lag dann ausserhalb,
+      und beim Aufziehen des Sheets passierte das wegen `bottomInset` erneut.
+    */
+    if (!map || !coords || connection || tripRun) return;
     /*
       Zweimal rechnen: direkt nach dem Fokus sieht das DOM noch die alte
       Geometrie (Suchmaske klappt ein, Sheet animiert 200 ms), der Punkt landete

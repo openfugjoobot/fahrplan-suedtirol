@@ -18,6 +18,8 @@ export interface StopPoint {
  * Etappe UND fuer das „davor/danach" einer Abfahrt (Fahrzeugverlauf).
  */
 export interface TripStop {
+  /** EFA-Haltestellen-ID (`ref.id`), sofern die Quelle sie liefert. */
+  id?: string;
   name: string;
   place?: string;
   /** Planzeit "HH:MM" (Abfahrt, sonst Ankunft). */
@@ -25,6 +27,8 @@ export interface TripStop {
   /** Verspaetung in Minuten; `null` = keine Prognose (nicht: puenktlich). */
   delayMin: number | null;
   platform?: string | null;
+  /** WGS84 "lon,lat" des Halts (EFA `ref.coords`). */
+  coords?: string;
 }
 
 export interface Leg {

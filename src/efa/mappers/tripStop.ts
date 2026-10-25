@@ -31,11 +31,16 @@ export function parseSequenceStop(raw: unknown): TripStop | null {
   const delay = hasDeparture ? num(ref.depDelay) : num(ref.arrDelay);
 
   return {
+    // Nur der komplette Verlauf (STOPSEQCOORD) und die Abfahrtslisten liefern
+    // die ID — damit findet die Ansicht den eigenen Halt wieder.
+    id: str(ref.id).trim() || undefined,
     name,
     place: str(entry.place).trim() || undefined,
     time: departure ?? arrival,
     delayMin: valid ? (delay ?? 0) : null,
     platform: str(entry.platformName).trim() || null,
+    // Nicht jeder Verlauf liefert Koordinaten (die Abfahrtsliste nicht).
+    coords: str(ref.coords).trim() || undefined,
   };
 }
 

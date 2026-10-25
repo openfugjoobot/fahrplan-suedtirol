@@ -85,6 +85,36 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("15:48");
   });
 
+  it("nutzt den kompletten Verlauf und findet den eigenen Halt per ID", () => {
+    const run = {
+      destination: "Kaltern",
+      lineName: "Bus 131",
+      path: "11.36,46.50 11.24,46.41",
+      stops: [
+        { id: "66000696", name: "Bozen, Funivia del Renon", time: "15:57", delayMin: 0 },
+        { id: "66000651", name: "Bozen, Bahnhof Bozen", time: "15:59", delayMin: 1 },
+        { id: "66000762", name: "Kaltern, Rottenburger Platz", time: "16:29", delayMin: 1 },
+      ],
+    };
+    render(
+      <TripRail
+        // Der Ausschnitt der Abfahrtsliste ist absichtlich leer: die Ansicht
+        // soll den kompletten Verlauf nehmen.
+        departure={{ ...departure, stopId: "66000651", stopName: "Bozen, Bahnhof Bozen", prevStops: [], nextStops: [] }}
+        run={run}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByTestId("trip-stop-passed")).toHaveLength(1);
+    expect(screen.queryAllByTestId("trip-stop-next")).toHaveLength(0);
+    expect(screen.getAllByTestId("trip-stop-destination")).toHaveLength(1);
+    expect(screen.getByTestId("trip-stop-current")).toHaveTextContent("Bozen, Bahnhof Bozen");
+    const ziel = screen.getByTestId("trip-stop-destination");
+    expect(ziel).toHaveTextContent("Kaltern, Rottenburger Platz");
+    // Zeit und Verspaetung kommen aus dem Verlauf, nicht aus der Abfahrt.
+    expect(ziel).toHaveTextContent("16:29");
+  });
+
   it("schliesst ueber das X (kein Zurueck-Knopf mehr)", async () => {
     const onClose = vi.fn();
     render(<TripRail departure={departure} onClose={onClose} />);

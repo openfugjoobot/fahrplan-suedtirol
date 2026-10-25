@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Departure } from "@/domain/departure";
+import type { Departure, TripRun } from "@/domain/departure";
 import type { TripStop } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -100,7 +100,33 @@ function StopRow({
   );
 }
 
-export function TripRail({ departure, onClose }: { departure: Departure; onClose: () => void }) {
+/**
+ * Unseren Halt im kompletten Verlauf finden. Zuerst ueber die ID (eindeutig),
+ * sonst ueber den Namen — die Namen kommen aus derselben EFA-Quelle.
+ */
+function findeHalt(stops: TripStop[], departure: Departure): number {
+  if (departure.stopId) {
+    const treffer = stops.findIndex((stop) => stop.id === departure.stopId);
+    if (treffer >= 0) return treffer;
+  }
+  const name = (departure.stopName ?? "").trim().toLowerCase();
+  if (!name) return -1;
+  return stops.findIndex((stop) => stop.name.trim().toLowerCase() === name);
+}
+
+export function TripRail({
+  departure,
+  run = null,
+  onClose,
+}: {
+  departure: Departure;
+  /**
+   * Die ganze Fahrt (alle Halte + Fahrspur). Fehlt sie, zeigt die Ansicht den
+   * Ausschnitt aus der Abfahrtsliste (`prevStops`/`nextStops`).
+   */
+  run?: TripRun | null;
+  onClose: () => void;
+}) {
   /*
     Die Liste ist lang (der halbe Fahrplan liegt davor). Beim Oeffnen soll der
     aktuelle Stand sichtbar sein — sonst sieht man nur vergangene Halte und
@@ -119,10 +145,23 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
       scroller.scrollTop = Math.max(0, scroller.scrollTop + versatz);
     });
     return () => cancelAnimationFrame(frame);
-  }, [departure]);
+    /*
+      Auch bei `run`: der komplette Verlauf kommt asynchron nach. Ohne ihn
+      haette die Liste beim ersten Durchlauf nur den Ausschnitt — und der
+      Standort waere nach dem Nachladen wieder aus dem Bild.
+    */
+  }, [departure, run]);
 
-  const prev = departure.prevStops ?? [];
-  const next = departure.nextStops ?? [];
+  /*
+    Zwei Quellen: der komplette Verlauf (alle Halte, echter Endhalt, Zeiten aus
+    derselben Antwort) oder der Ausschnitt aus der Abfahrtsliste. Die vollstaendige
+    Liste ist eindeutig besser — sie endet an der Endstation statt irgendwo
+    dazwischen, deshalb loest sie auch das fehlende Ziel.
+  */
+  const idx = run && run.stops.length > 0 ? findeHalt(run.stops, departure) : -1;
+  const ganzeListe = idx >= 0;
+  const prev = ganzeListe ? run!.stops.slice(0, idx) : (departure.prevStops ?? []);
+  const next = ganzeListe ? run!.stops.slice(idx + 1) : (departure.nextStops ?? []);
   const hatVerlauf = prev.length > 0 || next.length > 0;
   /*
     Der Fahrzeugverlauf endet in EFA oft vor dem Endziel (die Liste reicht nur
@@ -138,6 +177,12 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
   const letzter = entkernen(next[next.length - 1]?.name ?? "");
   const ziel = entkernen(departure.destination ?? "");
   const zielFehlt = Boolean(ziel) && (!letzter || (!letzter.includes(ziel) && !ziel.includes(letzter)));
+  /*
+    Bei der kompletten Fahrt ist der letzte Halt IMMER die Endstation — die
+    Antwort reicht vom ersten bis zum letzten Halt. Beim Ausschnitt muss das
+    Ziel dagegen oft noch ergaenzt werden.
+  */
+  const letzterIstZiel = next.length > 0 && (ganzeListe || !zielFehlt);
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   const countdown =
     departure.punctuality.kind === "known" && typeof departure.countdownMin === "number"
@@ -215,7 +260,7 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
                 Punkt), sonst fehlt der Zielpunkt genau bei den Fahrten, die
                 bis zum Ende durchgelaufen sind.
               */
-              const istZiel = !zielFehlt && index === next.length - 1;
+              const istZiel = letzterIstZiel && index === next.length - 1;
               return (
                 <StopRow
                   key={`next-${stop.name}-${index}`}
@@ -225,7 +270,7 @@ export function TripRail({ departure, onClose }: { departure: Departure; onClose
                 />
               );
             })}
-            {zielFehlt ? (
+            {!ganzeListe && zielFehlt ? (
               <StopRow
                 key="destination"
                 stop={{ name: departure.destination, time: null, delayMin: null }}

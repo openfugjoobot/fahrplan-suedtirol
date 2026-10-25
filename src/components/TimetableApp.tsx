@@ -9,6 +9,7 @@ import { FilterSheet, DEFAULT_FILTERS, effectiveFilters } from "@/components/sea
 import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
+import { useTripRun } from "@/hooks/useTripRun";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery } from "@/hooks/useMessages";
 import { useQueryClient } from "@tanstack/react-query";
@@ -292,6 +293,13 @@ export function TimetableApp() {
     der Fahrzeugverlauf einer Abfahrt. `selected` hat Vorrang — beim Auswaehlen
     wird die jeweils andere zurueckgesetzt (siehe useSearchView).
   */
+  /*
+    Ganze Fahrt zur offenen Abfahrt: alle Halte plus Fahrspur. Sie wird sowohl
+    fuer die Liste (vollstaendiger Verlauf) als auch fuer die Karte (echte
+    Fahrspur) gebraucht — deshalb hier oben geholt und nach unten gereicht.
+  */
+  const tripRun = useTripRun(selectedDeparture);
+
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
@@ -312,7 +320,7 @@ export function TimetableApp() {
       }
     />
   ) : selectedDeparture ? (
-    <TripRail departure={selectedDeparture} onClose={closeDeparture} />
+    <TripRail departure={selectedDeparture} run={tripRun} onClose={closeDeparture} />
   ) : null;
 
   /** Ein Detail ist offen — Liste macht mobil Platz bzw. weicht am Desktop. */
@@ -365,6 +373,12 @@ export function TimetableApp() {
           sheetState={selected ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
           focusedLegIndex={focusedLegIndex}
+          /*
+            Offene Abfahrt: die echte Fahrspur dieser Fahrt zeigen (EFAs
+            komplette Haltestellensequenz mit Geometrie).
+          */
+          tripRun={tripRun}
+          tripStopId={selectedDeparture?.stopId ?? null}
           /*
             Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
             auch ohne Popover (es gibt hier keins).
