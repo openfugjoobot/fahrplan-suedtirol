@@ -512,10 +512,9 @@ export function useSearchView() {
    * Karte angetippt: von DIESEM Punkt aus die naechsten Haltestellen suchen.
    *
    * Der Punkt tritt wie der eigene Standort als Start-Ort auf (kind
-   * "location"), damit die Umkreissuche denselben Weg nimmt: Abfahrten der
-   * Haltestellen im Radius, Sheet klein (peek), Maske zu.
-   * Ein Ziel wird dabei geleert — die Umkreissuche ist eine Abfahrts-, keine
-   * Verbindungssuche.
+   * "location"). Ist schon ein Ziel gesetzt, wird die VERBINDUNG von diesem
+   * Punkt aus gesucht; sonst die Abfahrten der Haltestellen im Radius
+   * (Sheet klein, Maske zu).
    */
   const searchNearbyAt = useCallback(
     (point: { lat: number; lon: number }) => {
@@ -531,25 +530,34 @@ export function useSearchView() {
         coords: `${lon},${lat}`,
         kind: "location",
       };
+      const current = form;
       const now = localNow();
-      setForm((current) => ({
+      const next: SearchFormValue = {
         from: hier,
-        to: null,
+        // Ziel bleibt: ein vorhandenes Ziel macht daraus eine Verbindungssuche.
+        to: current?.to ?? null,
         via: current?.via ?? null,
         date: current?.date ?? now.date,
         time: current?.time ?? now.time,
         arrival: current?.arrival ?? false,
         options: current?.options ?? {},
-      }));
+      };
+      setForm(next);
       setSelected(null);
       setActive(null);
       blurActive();
       setShowResult(true);
+      if (next.from && next.to) {
+        // Ziel da: Verbindung ab dem Kartenpunkt (gleiche Bahn wie „Suchen").
+        runSearch(next);
+        return;
+      }
+      // Ohne Ziel: Abfahrten im Umkreis des Punktes.
       setSearchCompact(true);
       setListSnap("peek");
       applySheetInset("peek");
     },
-    [applySheetInset],
+    [form, runSearch, applySheetInset],
   );
 
   /**

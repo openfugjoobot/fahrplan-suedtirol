@@ -183,11 +183,14 @@ select:focus-visible {
 }
 
 .user-dot__core {
-  /* Weißer Kern mit farbigem Ring und größer als die Haltestellen-Punkte —
-     sonst sähe der eigene Standort wie eine Haltestelle aus. */
-  background: var(--surface);
-  border: 4px solid var(--brand);
-  box-shadow: 0 0 0 1.5px var(--surface), 0 1px 4px rgba(15, 28, 34, 0.35);
+  /*
+    Eigener Standort: GEFÜLLTER Brand-Kern mit heller Umrandung — bewusst das
+    Gegenstück zur Haltestelle (heller Kern, Brand-Ring). Vorher waren beide
+    weiß mit blauem Rand und damit kaum zu unterscheiden.
+  */
+  background: var(--brand);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1.5px var(--brand-strong), 0 1px 4px rgba(15, 28, 34, 0.35);
 }
 
 .user-dot__pulse {
