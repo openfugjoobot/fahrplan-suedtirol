@@ -67,6 +67,12 @@ function groupDistance(group: NearbyGroup): number | null {
   return typeof meters === "number" && Number.isFinite(meters) ? Math.round(meters) : null;
 }
 
+/** Gehminuten zur Haltestelle (EFA `distanceTime`). */
+function groupWalkMinutes(group: NearbyGroup): number | null {
+  const minutes = group.departures.find((d) => typeof d.walkMinutes === "number")?.walkMinutes;
+  return typeof minutes === "number" && Number.isFinite(minutes) ? Math.round(minutes) : null;
+}
+
 /**
  * Gruppen nach Entfernung: nächste Haltestelle zuerst. Gruppen ohne Angabe
  * (kommt nicht vor, aber sicher ist sicher) stehen am Ende.
@@ -382,8 +388,13 @@ export function NearbyDepartures({
               {group.stopName}
               {(() => {
                 const meters = groupDistance(group);
-                return meters == null ? null : (
-                  <span className="font-normal tabular">{meters} m</span>
+                if (meters == null) return null;
+                const minutes = groupWalkMinutes(group);
+                return (
+                  <span className="font-normal tabular">
+                    {meters} m
+                    {minutes == null ? null : ` · ${minutes} min`}
+                  </span>
                 );
               })()}
               <Icon name="arrow-up-right" size={13} />

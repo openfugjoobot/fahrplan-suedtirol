@@ -80,10 +80,13 @@ export async function fetchDepartures(
         if (departure.distanceMeters != null || !departure.stopCoords) continue;
         const [stopLon, stopLat] = departure.stopCoords.split(",").map(Number);
         if (!Number.isFinite(stopLon) || !Number.isFinite(stopLat)) continue;
-        departure.distanceMeters = distanceMeters(
-          { lat, lon },
-          { lat: stopLat, lon: stopLon },
-        );
+        const meters = distanceMeters({ lat, lon }, { lat: stopLat, lon: stopLon });
+        departure.distanceMeters = meters;
+        /*
+          Gehzeit dazu, wenn EFA keine nennt. EFAs eigene Werte liegen bei rund
+          80 m/min (88 m → 1, 249 m → 3, 447 m → 6) — dieselbe Größe.
+        */
+        departure.walkMinutes = Math.max(1, Math.round(meters / 80));
       }
     }
   }
