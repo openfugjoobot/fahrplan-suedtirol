@@ -847,6 +847,14 @@ export function MapView({
       map.on("click", (event: L.LeafletMouseEvent) => {
         if (markerClickRef.current) return;
         /*
+          Klicks IM Popover (Start/Ziel) sind keine Kartenklicks. Sie blubbern
+          bis hierher durch und setzten sonst einen Kartenpunkt, der die eben
+          gewaehlte Haltestelle sofort wieder ueberschrieb. Dasselbe gilt fuer
+          die Bedienelemente der Karte (Zoom, Ebenen).
+        */
+        const ziel = event.originalEvent?.target as Element | null;
+        if (ziel?.closest?.(".leaflet-popup, .leaflet-control")) return;
+        /*
           Nur melden, keinen eigenen Marker setzen: der Punkt wird zum Start
           und erscheint damit als aktive Haltestelle (Ring). Ein zusätzlicher
           Klick-Pin war doppelt und sah dem eigenen Standort zu ähnlich.
