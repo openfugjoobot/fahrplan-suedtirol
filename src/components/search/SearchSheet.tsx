@@ -132,8 +132,15 @@ export function SearchSheet({
     dem Mounten, sonst kollidiert die Anzeige mit dem Server-Rendern.
   */
   const [storedFilters, setStoredFilters] = useState<SearchOptions | null>(null);
+  /*
+    Achtung: das Formular traegt oft ein LEERES Objekt (`{}`) — das ist nicht
+    `null` und haette die gespeicherten Filter verdeckt. Nur eine gefuellte
+    Auswahl gilt als eigene.
+  */
   const hatEigene = initial?.options != null && Object.keys(initial.options).length > 0;
-  const options: SearchOptions = initial?.options ?? storedFilters ?? DEFAULT_FILTERS;
+  const options: SearchOptions = hatEigene && initial?.options
+    ? initial.options
+    : (storedFilters ?? DEFAULT_FILTERS);
   // Verkehrsmittel: Standard alle an, gespeicherte Auswahl uebernimmt nach dem Mounten.
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [modesReady, setModesReady] = useState(false);
