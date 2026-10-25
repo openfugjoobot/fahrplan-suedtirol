@@ -7,14 +7,6 @@ import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
-/**
- * Landing Page: die Seite, die man weitergibt, wenn es nicht um eine konkrete
- * Verbindung geht. Der Knopf oben rechts und der Hauptknopf führen in die
- * Fahrplanauskunft.
- *
- * Die Seite ist gemischt: der Grundaufbau ist Server-Komponente, nur der
- * Screenshot-Wechesler und die Scroll-Animationen sind Client-Komponenten.
- */
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -30,18 +22,22 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   ] as const;
 
   const funktionen = [
-    { titel: "landing.f1Title", text: "landing.f1Body", icon: "route", bald: undefined },
-    { titel: "landing.f2Title", text: "landing.f2Body", icon: "clock", bald: undefined },
-    { titel: "landing.f3Title", text: "landing.f3Body", icon: "bus", bald: undefined },
-    { titel: "landing.f4Title", text: "landing.f4Body", icon: "traffic-cone", bald: undefined },
-    { titel: "landing.f5Title", text: "landing.f5Body", icon: "sliders-horizontal", bald: undefined },
-    { titel: "landing.f6Title", text: "landing.f6Body", icon: "arrow-up-right", bald: undefined },
-    { titel: "landing.f7Title", text: "landing.f7Body", icon: "contrast", bald: undefined },
-    { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down", bald: undefined },
-    { titel: "landing.f9Title", text: "landing.f9Body", icon: "info", bald: true },
-    { titel: "landing.f10Title", text: "landing.f10Body", icon: "route", bald: true },
-    { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed", bald: true },
-  ] as const satisfies Array<{ titel: MessageKey; text: MessageKey; icon: string; bald?: true }>;
+    { titel: "landing.f1Title", text: "landing.f1Body", icon: "route" },
+    { titel: "landing.f2Title", text: "landing.f2Body", icon: "clock" },
+    { titel: "landing.f3Title", text: "landing.f3Body", icon: "bus" },
+    { titel: "landing.f4Title", text: "landing.f4Body", icon: "traffic-cone" },
+    { titel: "landing.f5Title", text: "landing.f5Body", icon: "sliders-horizontal" },
+    { titel: "landing.f6Title", text: "landing.f6Body", icon: "arrow-up-right" },
+    { titel: "landing.f7Title", text: "landing.f7Body", icon: "contrast" },
+    { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down" },
+  ] as const;
+
+  const demnaechst = [
+    { titel: "landing.f9Title", text: "landing.f9Body", icon: "info" },
+    { titel: "landing.f10Title", text: "landing.f10Body", icon: "route" },
+    { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed" },
+    { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
+  ] as const;
 
   const ansichten = [
     { names: ["abfahrten"], alt: t("landing.screen1") },
@@ -83,10 +79,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
         <header className="fp-landing__hero">
           <div>
-            <p className="fp-landing__badge">
-              <Icon name="arrow-down" size={13} />
-              {t("landing.badge")}
-            </p>
             <h1 className="fp-landing__title">{t("landing.title")}</h1>
             <p className="fp-landing__sub">{t("landing.subtitle")}</p>
             <div className="fp-landing__actions">
@@ -107,9 +99,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               ))}
             </div>
           </div>
-          <ScrollReveal>
-            <ScreenCarousel names={["abfahrten"]} alt={t("landing.screen1")} interval={5000} />
-          </ScrollReveal>
+          <div className="fp-landing__illo">
+            <img src="/landing/hero-illustration.svg" alt="" className="fp-landing__illoSvg" />
+          </div>
         </header>
 
         <section className="fp-landing__section" id="funktionen">
@@ -119,12 +111,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <div className="fp-landing__grid">
             {funktionen.map((eintrag) => (
               <ScrollReveal key={eintrag.titel}>
-                <article
-                  className={`fp-landing__card${eintrag.bald ? " fp-landing__card--soon" : ""}`}
-                >
+                <article className="fp-landing__card">
                   <div className="fp-landing__cardHead">
                     <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
-                    {eintrag.bald ? <span className="fp-landing__badgeSoon">{t("landing.comingSoon")}</span> : null}
                   </div>
                   <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
                     {t(eintrag.titel)}
@@ -150,6 +139,28 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                   interval={4000}
                 />
                 <p className="fp-landing__caption">{eintrag.alt}</p>
+              </ScrollReveal>
+            ))}
+          </div>
+        </section>
+
+        <section className="fp-landing__section">
+          <ScrollReveal>
+            <h2 className="fp-landing__h2">{t("landing.comingSoonTitle")}</h2>
+          </ScrollReveal>
+          <div className="fp-landing__grid">
+            {demnaechst.map((eintrag) => (
+              <ScrollReveal key={eintrag.titel}>
+                <article className="fp-landing__card fp-landing__card--soonn">
+                  <div className="fp-landing__cardHead">
+                    <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
+                    <span className="fp-landing__badgeSoon">{t("landing.comingSoon")}</span>
+                  </div>
+                  <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
+                    {t(eintrag.titel)}
+                  </h3>
+                  <p className="fp-landing__cardBody">{eintrag.text}</p>
+                </article>
               </ScrollReveal>
             ))}
           </div>
