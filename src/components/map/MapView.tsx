@@ -13,6 +13,7 @@ import {
   motColorValue,
   parsePath,
   token,
+  zwischenhaltStil,
   type Layer,
 } from "./mapLayer";
 import { parseCoords } from "@/lib/coords";
@@ -1099,20 +1100,14 @@ export function MapView({
       auf Tipp — Name, Ort, Gleis, aber ohne Start/Ziel-Aktionen, weil ein
       Umstieg der laufenden Verbindung keine neue Suche auslösen soll.
     */
-    // Halte der Fahrt: kleine Punkte auf der Linie, vor den grossen Knoten
-    // (Start/Umstieg/Ziel), damit diese obenauf liegen. Eigene Ebene — sie
-    // erscheint erst ab `ZWISCHENHALTE_ZOOM`.
+    // Halte der Fahrt — dieselbe Optik wie im Fahrzeugverlauf. Eigene Ebene:
+    // sie erscheint erst ab `ZWISCHENHALTE_ZOOM`.
     const zwischenhalteGruppe = zwischenhalteRef.current;
     zwischenhalteGruppe?.clearLayers();
     for (const halt of zwischenhalte) {
       L.circleMarker([halt.lat, halt.lon], {
         pane: "route",
-        radius: 3,
-        color: surface,
-        fillColor: brand,
-        fillOpacity: 1,
-        weight: 2,
-        interactive: false,
+        ...zwischenhaltStil("kommend"),
       }).addTo(zwischenhalteGruppe ?? group);
     }
 
@@ -1331,6 +1326,8 @@ export function MapView({
     if (tripFitRef.current === key) return;
     tripFitRef.current = key;
     group.clearLayers();
+    // Die Halte-Ebene gehoert beiden Ansichten — vor dem Neuzeichnen leeren.
+    zwischenhalteRef.current?.clearLayers();
     if (!tripRun || !key) return;
 
     /*
@@ -1399,15 +1396,24 @@ export function MapView({
         wie in der Liste. Anfang bleibt ein Ring, Ende ein gefuellter Punkt.
       */
       const gefahren = unsererIndex >= 0 ? index < unsererIndex : index < 1;
+      /*
+        Nur die drei hervorgehobenen Halte (Standort, Anfang, Ziel) liegen
+        immer sichtbar in der Hauptebene. Alle uebrigen sind Zwischenhalte und
+        verschwinden beim Herauszoomen genau wie die Halte der Verbindungen —
+        dieselbe Sache soll in beiden Ansichten gleich aussehen.
+      */
+      if (!istUnserer && !istZiel && !istStart) {
+        L.circleMarker([parsed.lat, parsed.lon], {
+          pane: "route",
+          ...zwischenhaltStil(gefahren ? "gefahren" : "kommend"),
+        }).addTo(zwischenhalteRef.current ?? group);
+        return;
+      }
       const stil = istUnserer
         ? { radius: 7, color: surface, fillColor: brand, weight: 3 }
         : istZiel
           ? { radius: 8, color: brand, fillColor: brand, weight: 4 }
-          : istStart
-            ? { radius: 6, color: muted, fillColor: surface, weight: 3 }
-            : gefahren
-              ? { radius: 3, color: muted, fillColor: muted, weight: 1 }
-              : { radius: 4, color: brand, fillColor: brand, weight: 1 };
+          : { radius: 6, color: muted, fillColor: surface, weight: 3 };
       L.circleMarker([parsed.lat, parsed.lon], {
         pane: "route",
         fillOpacity: 1,

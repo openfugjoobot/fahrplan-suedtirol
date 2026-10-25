@@ -52,6 +52,27 @@ export function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/**
+ * Optik eines Halts INNERHALB einer Fahrt — EINE Definition fuer beide
+ * Ansichten (Fahrzeugverlauf bei Abfahrten und Verbindung aus dem
+ * Trip-Request). Gleiche Groesse, gleicher Rand; nur die Farbe sagt den
+ * Zustand: gefahren grau, kommend/geplant in der Markenfarbe.
+ *
+ * Vorher hatte jede Ansicht Groesse und Randfarbe selbst gesetzt — dieselben
+ * Halte sahen je nach Ansicht anders aus.
+ */
+export function zwischenhaltStil(zustand: "gefahren" | "kommend") {
+  const farbe = zustand === "gefahren" ? token("--ink-muted") : token("--brand");
+  return {
+    radius: 4,
+    weight: 1,
+    color: farbe,
+    fillColor: farbe,
+    fillOpacity: 1,
+    interactive: false,
+  };
+}
+
 /** Farbe einer Gattung als konkreter Wert (für Leaflet-SVG). */
 export function motColorValue(kind: MotKind): string {
   const value = motColor(kind);
