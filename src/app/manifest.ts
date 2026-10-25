@@ -13,14 +13,16 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     /*
-      Startbild der installierten App. Vorher weiss, was im Dunkelmodus wie ein
-      Fehler aussah. Jetzt die Markenfarbe: sie passt zum App-Symbol (derselbe
-      Blauverlauf) und wirkt in beiden Darstellungen gewollt. Das Startbild
-      laesst sich nicht je Darstellung setzen, der Manifest-Wert gilt beim
-      Installieren.
+      Dunkle Werte, und zwar aus einem Grund: die installierte App leitet ihre
+      Systemleisten aus diesen beiden Farben ab. Mit der hellen Markenfarbe
+      blieb die Android-Navigationsleiste weiss. `theme_color` faerbt die
+      Statusleiste und (nach Chromes Korrektur zu Fehler 40759522) auch die
+      Navigationsleiste; `background_color` ist das Startbild.
+      Werte wie im dunklen Satz der App: theme #161B1E (Flaeche),
+      background #0E1214 (Grund).
     */
-    background_color: "#0D7AAC",
-    theme_color: "#0D7AAC",
+    background_color: "#0E1214",
+    theme_color: "#161B1E",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

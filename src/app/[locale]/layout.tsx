@@ -81,6 +81,15 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${fontArchivo.variable} ${fontBricolage.variable}`}>
       <head>
+        {/*
+          Sagt dem Browser, welche Schemata die Seite kennt. Genau genommen
+          reicht die CSS-Eigenschaft `color-scheme` (sie folgt dem Theme), aber
+          die Angabe hier wirkt schon beim ersten Zeichnen, bevor CSS greift.
+          Bewusst "light dark", nicht nur "dark": die App hat beide
+          Darstellungen, und ein festes "dark" wuerde helle Seiten falsch
+          ankuendigen.
+        */}
+        <meta name="color-scheme" content="light dark" />
         {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
       </head>
