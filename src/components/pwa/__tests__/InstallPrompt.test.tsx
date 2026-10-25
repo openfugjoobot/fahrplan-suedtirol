@@ -1,6 +1,7 @@
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { InstallMenuItem } from "../InstallPrompt";
+import { INSTALL_CAPTURE } from "../capture";
 import { withI18n } from "@/i18n/testing";
 
 /** User-Agent auf iPhone stellen (jsdom meldet sonst einen Browser am Rechner). */
@@ -21,19 +22,32 @@ function installEvent() {
 }
 
 describe("InstallMenuItem", () => {
-  test("ohne Installationsangebot und ohne iOS erscheint kein Eintrag", () => {
-    /*
-      Ein Eintrag, der nichts auslösen kann, wäre schlimmer als keiner: das
-      Menü soll nur zeigen, was auch funktioniert.
-    */
-    render(withI18n(<InstallMenuItem />));
-    expect(screen.queryByRole("menuitem")).toBeNull();
+  beforeEach(() => {
+    // Zwischen den Tests aufräumen: das Fenster lebt weiter, das Ereignis auch.
+    delete (window as unknown as Record<string, unknown>).__openclawInstallEvent;
   });
 
-  test("hält das Angebot fest und öffnet den Systemdialog auf Klick", async () => {
+  test("ohne Installationsangebot steht dort der Weg über das Browsermenü", () => {
+    /*
+      Der Eintrag ist immer sichtbar. Wartet man damit auf das Ereignis des
+      Browsers, wirkt die Funktion wie nicht vorhanden (genau die Rückmeldung
+      „ich sehe es noch nicht").
+    */
+    render(withI18n(<InstallMenuItem />));
+    const eintrag = screen.getByRole("menuitem");
+    expect(eintrag).toHaveAttribute("data-action", "hint");
+    expect(eintrag).toHaveTextContent(/Browsermenü/);
+  });
+
+  test("der frühe Abgriff hält das Angebot fest, ein Klick öffnet den Dialog", async () => {
+    /*
+      Wie im Layout: das Skript läuft VOR der App. Deshalb hier ausgewertet,
+      dann das Ereignis geworfen und erst danach gerendert.
+    */
+    // eslint-disable-next-line no-eval
+    (0, eval)(INSTALL_CAPTURE);
     render(withI18n(<InstallMenuItem />));
     const event = installEvent();
-    // In `act`: der Zustandswechsel kommt aus einem DOM-Ereignis, nicht aus React.
     await act(async () => {
       window.dispatchEvent(event);
     });

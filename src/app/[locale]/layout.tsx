@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { LOCALES, isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
+import { INSTALL_CAPTURE } from "@/components/pwa/capture";
 import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import { Providers } from "./providers";
@@ -49,6 +50,7 @@ export const viewport: Viewport = {
   themeColor: "#0D7AAC",
 };
 
+
 export default async function LocaleLayout({
   children,
   params,
@@ -63,6 +65,10 @@ export default async function LocaleLayout({
   const messages = getMessages(locale as Locale);
   return (
     <html lang={locale} className={`${fontArchivo.variable} ${fontBricolage.variable}`}>
+      <head>
+        {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
+      </head>
       <body>
         <I18nProvider locale={locale as Locale} messages={messages}>
           <Providers>{children}</Providers>

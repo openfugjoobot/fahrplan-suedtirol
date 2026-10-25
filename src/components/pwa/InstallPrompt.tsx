@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useT } from "@/i18n/provider";
+import {
+  INSTALL_AVAILABLE_EVENT,
+  INSTALL_DONE_EVENT,
+  INSTALL_EVENT_GLOBAL,
+} from "@/components/pwa/capture";
 
 /** Der Browser bietet die Installation an (Chrome, Edge, Android). */
 interface InstallEvent extends Event {
@@ -21,7 +26,7 @@ function isStandalone(): boolean {
 }
 
 /** iOS kann die Installation nicht programmatisch anstoßen. */
-function isIos(): boolean {
+function navigatorIos(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
   const ipadOs = /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
@@ -31,42 +36,62 @@ function isIos(): boolean {
 /**
  * Eintrag „Als App installieren" IM Menü, kein Hinweis beim Start.
  *
- * Sichtbar ist er nur, wenn es auch etwas zu tun gibt:
+ * Der Eintrag ist immer da (außer in einer schon installierten App) und zeigt
+ * die bestmögliche Aktion:
  * - Der Browser hat die Installation angeboten (`beforeinstallprompt`), dann
- *   öffnet ein Klick den Systemdialog. Deshalb wird das Ereignis hier
- *   mit `preventDefault` festgehalten; ohne das könnte unser Eintrag den
- *   Dialog nicht auslösen.
- * - Oder es ist iOS, wo es keinen Dialog gibt: dann steht der Weg über
- *   „Teilen" als Text darunter.
- * Ohne beides (oder wenn die App schon installiert ist) erscheint nichts. Ein
- * Eintrag, der nichts tut, wäre schlimmer als keiner.
+ *   öffnet ein Klick den Systemdialog. Das Ereignis wird deshalb im Layout
+ *   früh abgegriffen, mit `preventDefault`; ohne das könnte unser Eintrag den
+ *   Dialog nicht auslösen. Wichtig: es kann feuern, BEVOR die App geladen ist.
+ * - iOS kennt keinen Dialog: dort steht der Teilen-Weg als Hinweis darunter.
+ * - Alle übrigen (Firefox, Safari am Rechner, Chrome vor dem Angebot): Hinweis
+ *   auf das Browsermenü.
+ * Vorher war der Eintrag unsichtbar, bis das Ereignis kam, und wirkte dadurch
+ * wie nicht vorhanden.
  */
 export function InstallMenuItem() {
   const t = useT();
   const [angebot, setAngebot] = useState<InstallEvent | null>(null);
-  const [ios, setIos] = useState(false);
+  const [schonDa, setSchonDa] = useState(false);
 
   useEffect(() => {
-    if (isStandalone()) return;
+    if (isStandalone()) {
+      setSchonDa(true);
+      return;
+    }
 
-    const onPrompt = (event: Event) => {
-      // Festhalten, damit der eigene Eintrag den Systemdialog auslösen kann.
-      event.preventDefault();
-      setAngebot(event as InstallEvent);
+    /*
+      Das Ereignis wird schon im Layout abgegriffen (Inline-Skript). Es kann
+      feuern, bevor diese Komponente lebt; hier wird nur noch nachgesehen, was
+      bereits vorliegt, und auf spaetere Ereignisse gehoert.
+    */
+    const uebernehmen = () => {
+      const vorhanden = (window as unknown as Record<string, unknown>)[INSTALL_EVENT_GLOBAL] as
+      | InstallEvent
+      | undefined;
+      if (vorhanden) setAngebot(vorhanden);
     };
-    const onInstalled = () => setAngebot(null);
-
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    if (isIos()) setIos(true);
+    uebernehmen();
+    window.addEventListener(INSTALL_AVAILABLE_EVENT, uebernehmen);
+    window.addEventListener(INSTALL_DONE_EVENT, () => setAngebot(null));
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener(INSTALL_AVAILABLE_EVENT, uebernehmen);
     };
   }, []);
 
-  if (!angebot && !ios) return null;
+  // In einer schon installierten App gibt es nichts anzubieten.
+  if (schonDa) return null;
+
+  /*
+    Sonst IMMER sichtbar, mit der bestmoeglichen Aktion:
+    - Angebot da: Systemdialog.
+    - iOS: Teilen-Weg.
+    - sonst (Firefox, Safari am Rechner, Chrome vor dem Angebot): Weg ueber das
+      Browsermenue als Hinweis. Vorher blieb der Eintrag unsichtbar, bis das
+      Ereignis kam, und wirkte dadurch wie nicht vorhanden.
+  */
+  const aktion = angebot ? "prompt" : "hint";
+  const hinweis = angebot ? null : navigatorIos() ? t("pwa.iosHint") : t("pwa.browserHint");
 
   return (
     <>
@@ -76,21 +101,19 @@ export function InstallMenuItem() {
         type="button"
         role="menuitem"
         onClick={() => {
+          // Ohne Angebot bleibt der Hinweis stehen (anderer Browser, iOS).
           if (!angebot) return;
           void angebot.prompt();
         }}
-        /* Ohne Angebot (iOS) gibt es nichts auszulösen, dann nur die Anleitung. */
-        data-action={angebot ? "prompt" : "hint"}
+        data-action={aktion}
         className="flex w-full items-start gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
       >
         <Icon name="arrow-down" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
         <span className="min-w-0 flex-1">
           <span className="block">{t("pwa.menuItem")}</span>
-          {!angebot && (
-            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">
-              {t("pwa.iosHint")}
-            </span>
-          )}
+          {hinweis ? (
+            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">{hinweis}</span>
+          ) : null}
         </span>
       </button>
     </>

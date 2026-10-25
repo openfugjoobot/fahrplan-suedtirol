@@ -216,6 +216,7 @@ export const de = {
   "error.messages": "Meldungen nicht abrufbar",
 
   // ------------------------------------------------------------------- PWA
+  "pwa.browserHint": "Über das Browsermenü installieren",
   "pwa.menuItem": "Als App installieren",
   "pwa.title": "Als App installieren?",
   "pwa.body": "Fahrplan Südtirol auf dem Startbildschirm: schneller Zugriff, ohne Browserleiste.",
