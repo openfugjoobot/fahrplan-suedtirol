@@ -56,14 +56,11 @@ export const viewport: Viewport = {
   */
   viewportFit: "cover",
   /*
-    Browser-Leiste (Chrome-Toolbar, Statuszeile). Zwei Fassungen nach der
-    Systemeinstellung; waehlt man in der App eine andere Darstellung, schreibt
-    die App die Farbe nach (siehe `applyTheme`).
+    Browser-Leiste: ein Wert fuer beide Darstellungen, naemlich die
+    Markenfarbe. So bleibt die Leiste in hell und dunkel dieselbe, und sie
+    passt zum Manifest der installierten App.
   */
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#161B1E" },
-  ],
+  themeColor: "#0D7AAC",
 };
 
 

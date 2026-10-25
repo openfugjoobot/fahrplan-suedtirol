@@ -42,12 +42,12 @@
     Flaeche, damit die Leiste nicht weiss leuchtet.
   */
   /*
-    Im Hellmodus die Flaechenfarbe, nicht die Markenfarbe: die Browser-Leiste
-    sitzt direkt ueber dem Kopf der App, und ein blaues Band ueber einem weissen
-    Kopf sieht wie ein Fehler aus. Im Dunkelmodus entsprechend die dunkle
-    Flaeche.
+    Browser-Leiste (Toolbar, Statusleiste): die Markenfarbe, in BEIDEN
+    Darstellungen dieselbe. Damit gibt es keine Kante zwischen Systemleiste und
+    App und keinen Unterschied zwischen hell und dunkel. Gilt auch fuer die
+    installierte App, siehe Manifest.
   */
-  --chrome-color: #FFFFFF;
+  --chrome-color: #0D7AAC;
 
   /* Status */
   --delay: #9A5B00;
@@ -197,7 +197,7 @@
   /* Linienfarben sind hier hell → Schrift dunkel. */
   --on-line: #0E1214;
 
-  --chrome-color: #161B1E;
+  --chrome-color: #0D7AAC;
 
   --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 40px rgba(0, 0, 0, 0.55);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5);

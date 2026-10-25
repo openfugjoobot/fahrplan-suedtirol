@@ -28,7 +28,7 @@ export const THEME_BOOT_SCRIPT = `
     document.documentElement.dataset.theme = dunkel ? "dark" : "light";
     /*
       Farbe der Browser-Leiste nachziehen, sobald das CSS steht: sie kommt aus
-      dem Token `--chrome-color`, damit es nur EINE Quelle gibt (der
+      dem Token --chrome-color, damit es nur EINE Quelle gibt (der
       Design-Waechter verbietet Rohfarben in Komponenten). Das Stylesheet ist
       render-blockierend, zur DOMContentLoaded also bereits angewendet.
     */
