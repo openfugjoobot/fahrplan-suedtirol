@@ -1,4 +1,5 @@
 import { efaDate, efaTime } from "@/lib/zone";
+import { distanceMeters } from "@/lib/geo";
 import type { TransportMode } from "@/domain/transportModes";
 import { MODE_PARAMS } from "@/domain/transportModes";
 import { efaGet } from "../client";
@@ -64,9 +65,31 @@ export async function fetchDepartures(
   // Ankünfte stehen in `arrivalList` — für den Haltestellennamen beide lesen.
   const rawList = body?.departureList ?? body?.arrivalList;
   const events = Array.isArray(rawList) ? rawList : [];
+  // Nur der angefragte Tag: EFA hängt sonst den Folgetag an.
+  const departures = mapDepartures(result.data, options.date ?? efaDate(now));
+
+  /*
+    Rückfall für die Entfernung: EFA nennt sie nur für die nächsten zehn
+    Haltestellen. Für alle anderen aus den mitgelieferten Koordinaten rechnen —
+    sonst fehlt die Angabe ausgerechnet bei einigen Gruppen.
+  */
+  if (byCoord) {
+    const [lon, lat] = coordParam.split(",").map(Number);
+    if (Number.isFinite(lon) && Number.isFinite(lat)) {
+      for (const departure of departures) {
+        if (departure.distanceMeters != null || !departure.stopCoords) continue;
+        const [stopLon, stopLat] = departure.stopCoords.split(",").map(Number);
+        if (!Number.isFinite(stopLon) || !Number.isFinite(stopLat)) continue;
+        departure.distanceMeters = distanceMeters(
+          { lat, lon },
+          { lat: stopLat, lon: stopLon },
+        );
+      }
+    }
+  }
+
   return {
     stop: events[0]?.stopName ?? null,
-    // Nur der angefragte Tag: EFA hängt sonst den Folgetag an.
-    departures: mapDepartures(result.data, options.date ?? efaDate(now)),
+    departures,
   };
 }
