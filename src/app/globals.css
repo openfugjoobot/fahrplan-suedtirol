@@ -949,3 +949,229 @@ input[type="search"]::-webkit-search-results-button {
   color: var(--on-line);
   text-decoration: none;
 }
+
+/* -------------------------------------------------------------------------
+   Landing Page.
+   Eigene Klassen wie bei der 404: so haengt die Seite nicht daran, welche
+   Utilities ein Buendel mitbringt, und alle Farben kommen aus den Tokens
+   (hell und dunkel stimmen damit von selbst).
+   ------------------------------------------------------------------------- */
+.fp-landing {
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.fp-landing__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+.fp-landing__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fp-landing__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.fp-landing__langs {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  font-size: 13px;
+}
+.fp-landing__langs a {
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.fp-landing__langs a[aria-current="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.fp-landing__hero {
+  padding: 56px 0 8px;
+}
+.fp-landing__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fp-landing__title {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 6vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.fp-landing__sub {
+  margin: 16px 0 0;
+  max-width: 48ch;
+  font-size: clamp(15px, 2vw, 18px);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.fp-landing__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-line);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.fp-landing__cta--ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.fp-landing__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 40px 0 0;
+}
+.fp-landing__stat {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 16px;
+}
+.fp-landing__statValue {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+}
+.fp-landing__statLabel {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.fp-landing__section {
+  padding-top: 56px;
+}
+.fp-landing__h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3.4vw, 32px);
+  letter-spacing: -0.01em;
+}
+.fp-landing__lead {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--ink-muted);
+}
+.fp-landing__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+.fp-landing__card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 18px;
+}
+.fp-landing__cardTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.fp-landing__cardBody {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 22px;
+  margin-top: 26px;
+}
+.fp-landing__phone {
+  margin: 0;
+}
+.fp-landing__phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.fp-landing__caption {
+  margin: 10px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.fp-landing__faq {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.fp-landing__faq details {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.fp-landing__faq summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fp-landing__faq p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__footer {
+  margin-top: 56px;
+  padding: 22px 0 44px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+@media (min-width: 900px) {
+  .fp-landing__hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 44px;
+    align-items: center;
+    padding: 76px 0 20px;
+  }
+  .fp-landing__heroShot {
+    display: block;
+  }
+}
