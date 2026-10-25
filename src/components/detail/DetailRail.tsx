@@ -399,10 +399,12 @@ export function DetailRail({
             läuft und oben nichts doppelt polstert.
           */
           /*
-            `pb-2`: die Perlenkette begann direkt an der Trennlinie — der
-            Streifen braucht unten etwas Luft, bevor der erste Knoten kommt.
+            `mb-3`: die Perlenkette begann direkt an der Trennlinie (Abstand
+            gemessen: 0 px). Das Polstern INNEN half nicht — der erste Knoten
+            setzt am unteren Rand des Streifens an, also braucht es Luft
+            danach.
           */
-          <div className="-mx-4 -mt-2 border-b border-[var(--line)] bg-[var(--canvas)] px-4 pb-2">
+          <div className="-mx-4 -mt-2 mb-3 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={notices} />
           </div>
         ) : null}
