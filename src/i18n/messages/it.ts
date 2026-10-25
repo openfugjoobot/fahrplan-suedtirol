@@ -194,7 +194,7 @@ export const it: Messages = {
   "error.messages": "Avvisi non disponibili",
 
   "pwa.title": "Installare come app?",
-  "pwa.body": "Orari Alto Adige sulla schermata iniziale — accesso rapido, senza barra del browser.",
+  "pwa.body": "Orari Alto Adige sulla schermata iniziale: accesso rapido, senza barra del browser.",
   "pwa.install": "Installa",
   "pwa.later": "Più tardi",
   "pwa.iosHint": "Tocca «Condividi» e poi «Aggiungi alla schermata Home».",

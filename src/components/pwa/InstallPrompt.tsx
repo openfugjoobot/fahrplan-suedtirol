@@ -10,8 +10,8 @@ interface InstallEvent extends Event {
   userChoice?: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const DISMISS_KEY = "fahrplan-install-hint";
-/** Nach „Später" erst in einer Woche wieder fragen. */
+const DISMISS_KEY = "fahrplan:install-hint";
+/** Nach dem Wegtippen erst in einer Woche wieder fragen. */
 const DISMISS_DAYS = 7;
 
 /** Laeuft die App schon als installierte App? */
@@ -32,8 +32,16 @@ function dismissedRecently(): boolean {
     if (!Number.isFinite(zeit)) return true;
     return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
   } catch {
-    // Kein Speicher (private Modus): lieber nicht fragen als bei jedem Aufruf.
+    // Kein Speicher (privater Modus): lieber nicht fragen als bei jedem Aufruf.
     return true;
+  }
+}
+
+function merken() {
+  try {
+    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+  } catch {
+    /* egal */
   }
 }
 
@@ -41,24 +49,24 @@ function dismissedRecently(): boolean {
 function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua);
-  // Auf dem iPad meldet sich Safari als "Macintosh" mit Touch.
   const ipadOs = /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
-  return ios || ipadOs;
+  return /iPhone|iPad|iPod/.test(ua) || ipadOs;
 }
 
 /**
- * Einmaliger Hinweis beim ersten Besuch: „Als App installieren?".
+ * Installations-Hinweis als Pill in der Kopfzeile — wie bei X oder Facebook,
+ * statt als schwebende Karte ueber der Karte.
  *
- * Erscheint nur, wenn der Browser die Installation ueberhaupt anbietet
- * (sonst gibt es nichts anzustoßen) und die App nicht schon installiert ist.
- * „Später" merkt sich der Browser eine Woche lang — ein Hinweis, danach Ruhe.
+ * Steht in der Zeile der uebrigen Kopfzeilen-Knoepfe (gleiche Hoehe, gleiche
+ * Form), taucht einmalig auf und laesst sich wegtippen; danach ist eine Woche
+ * Ruhe. Auf iOS gibt es kein `beforeinstallprompt` — dort oeffnet der Knopf
+ * die Anleitung („Teilen → Zum Home-Bildschirm").
  */
 export function InstallPrompt() {
   const t = useT();
   const [angebot, setAngebot] = useState<InstallEvent | null>(null);
   const [sichtbar, setSichtbar] = useState(false);
-  const [iosHinweis, setIosHinweis] = useState(false);
+  const [anleitung, setAnleitung] = useState(false);
 
   useEffect(() => {
     if (isStandalone() || dismissedRecently()) return;
@@ -72,21 +80,20 @@ export function InstallPrompt() {
     const onInstalled = () => {
       setSichtbar(false);
       setAngebot(null);
-      try {
-        window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-      } catch {
-        /* egal */
-      }
+      setAnleitung(false);
+      merken();
     };
 
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
-    /*
-      iOS nichts anbieten: Safari feuert `beforeinstallprompt` nicht. Dort den
-      Weg über „Teilen → Zum Home-Bildschirm" zeigen — sonst passiert gar nichts.
-    */
-    const timer = isIos() ? window.setTimeout(() => { setIosHinweis(true); setSichtbar(true); }, 2500) : undefined;
+    // iOS: kein Ereignis, aber der Weg ueber „Teilen" funktioniert trotzdem.
+    const timer = isIos()
+      ? window.setTimeout(() => {
+          setSichtbar(true);
+          setAnleitung(true);
+        }, 2500)
+      : undefined;
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -95,77 +102,67 @@ export function InstallPrompt() {
     };
   }, []);
 
-  const schliessen = () => {
+  const wegtippen = () => {
     setSichtbar(false);
-    try {
-      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      /* egal */
-    }
+    setAnleitung(false);
+    merken();
   };
 
   const installieren = async () => {
-    if (!angebot) return;
+    if (!angebot) {
+      // Ohne Angebot (iOS) die Anleitung zeigen statt nichts zu tun.
+      setAnleitung(true);
+      return;
+    }
     await angebot.prompt();
     const wahl = await angebot.userChoice;
-    if (wahl?.outcome === "accepted") {
-      setSichtbar(false);
-    } else {
-      schliessen();
-    }
+    if (wahl?.outcome === "accepted") setSichtbar(false);
+    else wegtippen();
   };
 
   if (!sichtbar) return null;
 
   return (
-    <div
-      data-testid="install-hint"
-      role="dialog"
-      aria-label={t("pwa.title")}
-      className="pointer-events-auto fixed inset-x-2 bottom-2 z-[1400] rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sheet)] md:left-auto md:right-4 md:bottom-4 md:w-[380px]"
-    >
-      <div className="flex items-start gap-2.5">
-        <Icon name="arrow-down" size={18} className="mt-0.5 shrink-0 text-[var(--brand)]" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-semibold text-[var(--ink)]">{t("pwa.title")}</p>
-          <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-muted)]">
-            {iosHinweis ? t("pwa.iosHint") : t("pwa.body")}
-          </p>
-          <div className="mt-2.5 flex gap-2">
-            {!iosHinweis && (
-              <button
-                type="button"
-                onClick={() => void installieren()}
-                className="h-9 rounded-[var(--radius-field)] bg-[var(--brand)] px-3 text-[13px] font-semibold text-[var(--on-line)]"
-              >
-                {t("pwa.install")}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={schliessen}
-              className="h-9 rounded-[var(--radius-field)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
-            >
-              {t("pwa.later")}
-            </button>
-          </div>
-        </div>
+    <div className="relative order-0">
+      <div className="flex items-center gap-0.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] pl-1">
         <button
           type="button"
-          onClick={schliessen}
-          aria-label={t("pwa.close")}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          onClick={() => void installieren()}
+          aria-label={t("pwa.title")}
+          title={t("pwa.title")}
+          className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-2 text-[14px] font-semibold text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]"
         >
-          <Icon name="x" size={16} />
+          <Icon name="arrow-down" size={16} />
+          <span className="hidden md:inline">{t("pwa.install")}</span>
+        </button>
+        {/* Wegtippen: der Hinweis kommt fruehestens in einer Woche wieder. */}
+        <button
+          type="button"
+          onClick={wegtippen}
+          aria-label={t("pwa.close")}
+          className="grid size-7 place-items-center rounded-full text-[var(--brand-strong)] hover:bg-[var(--surface)]"
+        >
+          <Icon name="x" size={14} />
         </button>
       </div>
+
+      {/* iOS: Anleitung unter der Kopfzeile, weil es keinen Systemdialog gibt. */}
+      {anleitung && (
+        <div
+          data-testid="install-hint"
+          className="absolute right-0 top-full z-[1400] mt-1 w-[300px] rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-3 text-left shadow-[var(--shadow-panel)]"
+        >
+          <p className="text-[13px] font-semibold text-[var(--ink)]">{t("pwa.title")}</p>
+          <p className="mt-1 text-[12px] leading-snug text-[var(--ink-muted)]">{t("pwa.iosHint")}</p>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
  * Registriert den Service Worker. Ohne ihn bietet Chrome die Installation nicht
- * an — der Hinweis oben bekaeme dann nie ein `beforeinstallprompt`.
+ * an — der Knopf oben bekaeme dann nie ein `beforeinstallprompt`.
  */
 export function ServiceWorkerRegistrar() {
   useEffect(() => {

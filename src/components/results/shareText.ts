@@ -30,7 +30,7 @@ export function shareText(connection: Connection): string {
 
   const parts = [
     `${from} → ${to}`,
-    `${connection.depart ?? "–"} – ${connection.arrive ?? "–"}`,
+    `${connection.depart ?? "–"} bis ${connection.arrive ?? "–"}`,
   ];
   if (minutes != null) parts[1] += ` (${minutes} min)`;
   if (connection.interchange > 0) parts.push(`${connection.interchange}× umsteigen`);

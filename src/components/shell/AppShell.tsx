@@ -154,6 +154,9 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
       </Link>
 
       <div ref={menusRef} className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
+        {/* Installationshinweis als Pill: gleiche Zeile, gleiche Hoehe wie die
+            uebrigen Knoepfe — wie bei X oder Facebook in der Kopfzeile. */}
+        <InstallPrompt />
         {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
         <div className="relative order-2">
           <button
@@ -324,8 +327,6 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
         <div className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto">
           {children}
         </div>
-        {/* Einmaliger Hinweis beim ersten Besuch: als App installieren? */}
-        <InstallPrompt />
       </main>
     </div>
   );

@@ -210,7 +210,7 @@ export const de = {
 
   // ------------------------------------------------------------------- PWA
   "pwa.title": "Als App installieren?",
-  "pwa.body": "Fahrplan Südtirol auf dem Startbildschirm — schneller Zugriff, ohne Browserleiste.",
+  "pwa.body": "Fahrplan Südtirol auf dem Startbildschirm: schneller Zugriff, ohne Browserleiste.",
   "pwa.install": "Installieren",
   "pwa.later": "Später",
   "pwa.iosHint": "Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.",
