@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const locale: Locale = parsed.data.locale;
 
   try {
-    return cachedJson({ pins: await getMapPins(parsed.data.lat, parsed.data.lon, parsed.data.radius) }, TTL.pins);
+    return cachedJson({ pins: await getMapPins(parsed.data.lat, parsed.data.lon, parsed.data.radius, locale) }, TTL.pins);
   } catch (error) {
     return upstreamError(error, locale);
   }

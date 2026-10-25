@@ -145,6 +145,8 @@ export const en: Messages = {
 
   "map.stopsInView": "{count} stops in view",
   "map.zoomForStops": "Zoom in for stops",
+  "map.setAsStart": "{name} as start",
+  "map.setAsTarget": "{name} as destination",
   "map.modes": "Modes: {modes}",
   "map.ownLocation": "Your location",
   "map.start": "Start",

@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { MapPin } from "@/domain/mapPin";
 import { toMapStops, type MapStop } from "./toMapStops";
+import { useLocale } from "@/i18n/provider";
+import type { Locale } from "@/i18n/config";
 
 export interface Bounds {
   minLat: number;
@@ -60,7 +62,11 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
  * Radius deckt 1,5× Bildschirm ab, damit beim Verschieben alles schon da ist.
  * Unter Zoom 12 wird nichts geladen.
  */
-export async function loadStopsInBounds(bounds: Bounds, zoom: number): Promise<MapStop[]> {
+export async function loadStopsInBounds(
+  bounds: Bounds,
+  zoom: number,
+  locale: Locale = "en",
+): Promise<MapStop[]> {
   if (zoom < 12) return [];
 
   const padded = padBounds(bounds, PREFETCH_FACTOR);
@@ -72,6 +78,8 @@ export async function loadStopsInBounds(bounds: Bounds, zoom: number): Promise<M
     lat: lat.toFixed(5),
     lon: lon.toFixed(5),
     radius: String(radius),
+    // Sprache mitgeben: sonst kommen die Haltestellennamen immer deutsch.
+    locale,
   });
   const response = await fetch(`/api/map-pins?${params.toString()}`);
   if (!response.ok) throw new Error(`Haltestellen nicht verfügbar (${response.status})`);
@@ -81,6 +89,7 @@ export async function loadStopsInBounds(bounds: Bounds, zoom: number): Promise<M
 }
 
 export function useMapStops(bounds: Bounds | null, zoom: number) {
+  const locale = useLocale();
   const rounded = bounds
     ? {
         minLat: Number(bounds.minLat.toFixed(4)),
@@ -91,8 +100,8 @@ export function useMapStops(bounds: Bounds | null, zoom: number) {
     : null;
 
   return useQuery({
-    queryKey: ["map-stops", rounded, zoom >= 15 ? "detail" : "overview"],
-    queryFn: () => loadStopsInBounds(bounds as Bounds, zoom),
+    queryKey: ["map-stops", locale, rounded, zoom >= 15 ? "detail" : "overview"],
+    queryFn: () => loadStopsInBounds(bounds as Bounds, zoom, locale),
     enabled: Boolean(bounds) && zoom >= 12,
     staleTime: 30 * 60_000,
     refetchOnWindowFocus: false,

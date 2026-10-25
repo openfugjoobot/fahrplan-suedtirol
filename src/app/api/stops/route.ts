@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     if (parsed.data.coord) {
       const coords = parseCoords(parsed.data.coord);
       if (!coords) return badRequest("coord: lon,lat");
-      return cachedJson({ stops: await findStopsNearby(coords.lat, coords.lon) }, TTL.stops);
+      return cachedJson({ stops: await findStopsNearby(coords.lat, coords.lon, 500, locale) }, TTL.stops);
     }
     const query = parsed.data.q ?? "";
     if (query.trim().length < 3) return badRequest("q: mindestens 3 Zeichen");

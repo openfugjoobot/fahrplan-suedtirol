@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useT, type TFunction } from "@/i18n/provider";
+import { useT, useLocale, type TFunction } from "@/i18n/provider";
 import type { MessageKey } from "@/i18n/messages";
+import type { Locale } from "@/i18n/config";
 import { createRoot, type Root } from "react-dom/client";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import {
@@ -217,6 +218,7 @@ function StopPopupCard({
   stop,
   onPick,
   label,
+  locale,
 }: {
   stop: MapStop;
   /** Haltestelle als Start/Ziel in die Suchmaske übernehmen. */
@@ -227,6 +229,8 @@ function StopPopupCard({
     Hook haette hier keinen Provider.
   */
   label: TFunction;
+  /** Sprache fuer die Abfahrten im Popup (der Inhalt liegt ausserhalb des Sprach-Baums). */
+  locale: Locale;
 }) {
   const hasDepartures = /^\d{3,}$/.test(stop.id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
@@ -246,6 +250,7 @@ function StopPopupCard({
         const query = new URLSearchParams({
           stop: stop.id,
           limit: "6",
+          locale,
           date: now.date.replaceAll("-", ""),
           time: now.time.replace(":", ""),
         });
@@ -310,27 +315,23 @@ function StopPopupCard({
         <button
           type="button"
           className="stop-popup__btn"
-          aria-label={`${stop.name} als Start`}
+          aria-label={label("map.setAsStart", { name: stop.name })}
           onClick={(event) => {
             // Gehoert dem Popover, nicht der Karte (sonst setzt der
             // Kartenklick einen Kartenpunkt ueber die Auswahl).
             event.stopPropagation();
             onPick("start");
           }}
-        >
-          Start
-        </button>
+        >{label("map.start")}</button>
         <button
           type="button"
           className="stop-popup__btn stop-popup__btn--primary"
-          aria-label={`${stop.name} als Ziel`}
+          aria-label={label("map.setAsTarget", { name: stop.name })}
           onClick={(event) => {
             event.stopPropagation();
             onPick("target");
           }}
-        >
-          Ziel
-        </button>
+        >{label("map.end")}</button>
       </div>
     </div>
   );
@@ -364,6 +365,7 @@ export function MapView({
   className,
 }: MapViewProps) {
   const t = useT();
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
@@ -558,6 +560,7 @@ export function MapView({
           <StopPopupCard
             stop={stop}
             label={t}
+            locale={locale}
             onPick={(kind) => {
               popoverPinnedRef.current = false;
               onSetStopRef.current?.(kind, stop);
@@ -805,7 +808,7 @@ export function MapView({
 
       let next: MapStop[] = [];
       try {
-        next = await loadStopsInBounds(bounds, z);
+        next = await loadStopsInBounds(bounds, z, locale);
       } catch {
         next = [];
       }

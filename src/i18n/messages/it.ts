@@ -143,6 +143,8 @@ export const it: Messages = {
 
   "map.stopsInView": "{count} fermate nella visuale",
   "map.zoomForStops": "Ingrandisci per le fermate",
+  "map.setAsStart": "{name} come partenza",
+  "map.setAsTarget": "{name} come destinazione",
   "map.modes": "Mezzi: {modes}",
   "map.ownLocation": "La tua posizione",
   "map.start": "Partenza",

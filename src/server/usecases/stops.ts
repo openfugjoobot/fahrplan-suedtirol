@@ -15,10 +15,15 @@ export async function findStops(query: string, locale: Locale = "en"): Promise<S
 }
 
 /** Haltestellen im Umkreis eines GPS-Punkts (naechste zuerst). */
-export async function findStopsNearby(lat: number, lon: number, radius = 500): Promise<Stop[]> {
-  const key = `stops-near:v4:${lat.toFixed(5)}:${lon.toFixed(5)}:${radius}`;
+export async function findStopsNearby(
+  lat: number,
+  lon: number,
+  radius = 500,
+  locale: Locale = "en",
+): Promise<Stop[]> {
+  const key = `stops-near:v5:${locale}:${lat.toFixed(5)}:${lon.toFixed(5)}:${radius}`;
   return cache.wrap(key, TTL.stops, async () => {
-    const pins = await fetchMapPins(lat, lon, radius);
+    const pins = await fetchMapPins(lat, lon, radius, efaLanguage(locale));
     return pins
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 5)

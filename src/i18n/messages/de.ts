@@ -153,6 +153,8 @@ export const de = {
   // ---------------------------------------------------------------- Karte
   "map.stopsInView": "{count} Haltestellen im Ausschnitt",
   "map.zoomForStops": "Näher zoomen für Haltestellen",
+  "map.setAsStart": "{name} als Start",
+  "map.setAsTarget": "{name} als Ziel",
   "map.modes": "Verkehrsmittel: {modes}",
   "map.ownLocation": "Eigener Standort",
   "map.start": "Start",

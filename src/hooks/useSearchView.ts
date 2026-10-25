@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/i18n/provider";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
@@ -64,6 +65,7 @@ function blurActive(): void {
 const MOVE_THRESHOLD_M = 50;
 
 export function useSearchView() {
+  const t = useT();
   const [form, setForm] = useState<SearchFormValue | null>(null);
   /**
    * Zwei Zustände mit Absicht: `active` ist die Verbindung, die auf der Karte
@@ -544,7 +546,7 @@ export function useSearchView() {
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
         const here: Stop = {
           id: `${lon},${lat}`,
-          name: "Dein Standort",
+          name: t("place.ownLocation"),
           place: "",
           coords: `${lon},${lat}`,
           // Eigenständig markiert: Karte, Suchfeld und Listenkopf zeigen dafür
@@ -602,7 +604,7 @@ export function useSearchView() {
       userActedRef.current = true;
       const hier: Stop = {
         id: `${lon},${lat}`,
-        name: "Kartenpunkt",
+        name: t("place.mapPoint"),
         place: "",
         coords: `${lon},${lat}`,
         kind: "location",
