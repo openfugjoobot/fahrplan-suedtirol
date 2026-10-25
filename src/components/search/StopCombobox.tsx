@@ -21,6 +21,11 @@ const STOP_KIND_ICON: Record<NonNullable<Stop["kind"]>, Parameters<typeof Icon>[
 
 interface StopComboboxProps {
   label: string;
+  /**
+   * Formularname des Feldes. Muss eindeutig sein: zwei Felder mit demselben
+   * Namen in EINEM Formular bringen Autofill dazu, auf Zugangsdaten zu raten.
+   */
+  name?: string;
   placeholder: string;
   value: Stop | null;
   onChange: (stop: Stop | null) => void;
@@ -37,6 +42,8 @@ interface StopComboboxProps {
  */
 export function StopCombobox({
   label,
+  /** Formularname; muss eindeutig sein (zwei Felder im selben Formular). */
+  name = "stop-search",
   placeholder,
   value,
   onChange,
@@ -146,9 +153,17 @@ export function StopCombobox({
           sie kennt das Feld nicht und raet auf Zugangsdaten. Mit Namen,
           abgeschaltetem Autofill und passender Tastatur weiss sie, was es ist.
         */
-        name="stop-search"
+        /*
+          Chrome Android bot hier Passwort-Eingabe an: beide Felder hiessen
+          gleich (`stop-search`), waren `type=text` und `autocomplete=off` —
+          damit konnte Autofill sie nicht einordnen und riet auf Zugangsdaten.
+          Jetzt eigener Name, Suchfeld-Typ und ausdrueckliches "nicht suchen".
+        */
+        name={name}
+        type="search"
         inputMode="search"
         autoComplete="off"
+        enterKeyHint="search"
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}

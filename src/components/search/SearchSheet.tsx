@@ -267,6 +267,11 @@ export function SearchSheet({
       <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
         <form
           aria-label="Verbindungssuche"
+          /*
+            Autofill im ganzen Formular aus: die Felder sind eine Ortssuche und
+            keine Zugangsdaten. Sonst bietet die Android-Tastatur Passwoerter an.
+          */
+          autoComplete="off"
           onSubmit={(event) => {
             // Kein Suchbutton mehr: Enter löst sofort aus.
             event.preventDefault();
@@ -281,6 +286,7 @@ export function SearchSheet({
           <div className="flex flex-col gap-2">
             <StopCombobox
               label="Start"
+              name="from-stop"
               placeholder="Wo bist du?"
               value={from}
               onChange={setFrom}
@@ -292,6 +298,7 @@ export function SearchSheet({
               <div className="min-w-0 flex-1">
                 <StopCombobox
                   label="Ziel"
+                  name="to-stop"
                   placeholder="Wohin?"
                   value={to}
                   onChange={setTo}
@@ -380,6 +387,8 @@ export function SearchSheet({
               <div className="flex gap-2">
                 <input
                   type="date"
+                  name="departure-date"
+                  autoComplete="off"
                   aria-label="Datum"
                   value={date}
                   onChange={(event) => {
@@ -390,6 +399,8 @@ export function SearchSheet({
                 />
                 <input
                   type="time"
+                  name="departure-time"
+                  autoComplete="off"
                   aria-label={arrival ? "Ankunftszeit" : "Abfahrtszeit"}
                   value={time}
                   onChange={(event) => {

@@ -737,3 +737,13 @@ select:focus-visible {
 [data-theme="dark"] .leaflet-container .leaflet-control-attribution a {
   color: var(--brand-light);
 }
+
+/*
+  Eigene Loesch-Taste: die native Dekoration des Suchfelds (Chrome) waere eine
+  zweite Schaltflaeche neben unserer.
+*/
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button {
+  display: none;
+}
