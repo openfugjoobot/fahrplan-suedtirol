@@ -128,12 +128,19 @@ export function ConnectionList({
           {departuresMode && departuresSingleStop && shareStop ? (
             <DeparturesShareButton stop={shareStop} departures={departures ?? []} />
           ) : null}
-          {departuresMode && (
+          {/*
+            Ein einziger Aktualisieren-Knopf, je nach Modus:
+            - Abfahrten: Auto-Reload an/aus (Standard an, alle 30 s)
+            - Verbindungen: einmaliges Neuladen
+            Beides gleichzeitig war doppelt gemoppelt — zwei gleiche Symbole.
+          */}
+          {departuresMode ? (
             <button
               type="button"
               onClick={() => setAutoReload((v: boolean) => !v)}
-              aria-label={autoReload ? "Auto-Aktualisierung aus" : "Auto-Aktualisierung an"}
+              aria-label={autoReload ? "Auto-Aktualisierung ausschalten" : "Auto-Aktualisierung einschalten"}
               aria-pressed={autoReload}
+              title={autoReload ? "Auto-Aktualisierung an" : "Auto-Aktualisierung aus"}
               className={
                 autoReload
                   ? "grid size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
@@ -142,16 +149,17 @@ export function ConnectionList({
             >
               <Icon name="repeat" size={16} />
             </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onRefresh}
+              aria-label="Verbindungen aktualisieren"
+              title="Aktualisieren"
+              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            >
+              <Icon name="repeat" size={16} />
+            </button>
           )}
-          <button
-            type="button"
-            onClick={onRefresh}
-            aria-label="Verbindungen aktualisieren"
-            title="Aktualisieren"
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="repeat" size={16} />
-          </button>
           <button
             type="button"
             onClick={onClose}
