@@ -143,7 +143,7 @@ export function ConnectionRow({
     arrival?.planned ?? connection.arrive ?? null,
     arrival?.punctuality ?? { kind: "unknown" },
   );
-  // Datum der Verbindung aus dem ersten Leg extrahieren (YYYY-MM-DD oder null)
+  // Datum der Verbindung aus dem ersten Leg extrahieren (YYYY-MM-DD aus planned "YYYY-MM-DD HH:MM")
   const connectionDate = connection.legs[0]?.departure?.planned
     ? connection.legs[0].departure.planned.split(" ")[0]  // "YYYY-MM-DD HH:MM" -> "YYYY-MM-DD"
     : null;
@@ -189,7 +189,7 @@ export function ConnectionRow({
         */}
         {isDifferentDate && (
           <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
-            Am {connectionDate?.split("-").reverse().join(".")}
+            Am {connectionDate?.split("-").slice(1).reverse().join(".")}
           </span>
         )}
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">

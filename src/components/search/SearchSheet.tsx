@@ -93,7 +93,8 @@ export function SearchSheet({
     setTimeReady(true);
   }, [initial?.time]);
 
-  // Live-Update der Uhrzeit solange nicht manuell gesetzt
+  // Live-Update der Uhrzeit/Datum im Label solange nicht manuell gesetzt
+  // KEIN Auto-Submit mehr – nur Label aktualisieren
   useEffect(() => {
     if (manualTime) return;
     const timer = window.setInterval(() => {
@@ -144,11 +145,8 @@ export function SearchSheet({
     [onSubmit, onTriggered],
   );
 
-  useEffect(() => {
-    if (!from) return;
-    const timer = window.setTimeout(() => trigger(value), 450);
-    return () => window.clearTimeout(timer);
-  }, [from, to, date, time, arrival, options, modes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // NICHT automatisch suchen – nur bei manuellem Submit
+  // useEffect für auto-trigger entfernt
 
   const swap = () => {
     // Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich

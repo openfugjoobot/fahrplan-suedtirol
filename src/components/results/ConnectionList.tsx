@@ -180,6 +180,7 @@ export function ConnectionList({
             updatedAt={departuresUpdatedAt}
             isFetching={departuresFetching}
             autoReload={autoReload}
+            searchDate={searchDate}
           />
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim

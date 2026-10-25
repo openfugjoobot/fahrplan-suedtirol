@@ -8,9 +8,10 @@ import { Icon } from "@/components/ui/Icon";
 import { timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { cn } from "@/lib/cn";
+import { localNow } from "@/lib/zone";
 
 /**
- * „aktualisiert vor X s“ — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
+ * „aktualisiert vor X s" — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
  * und man sieht, dass die Liste lebt und nicht eingefroren ist.
  */
 function Freshness({ updatedAt, isFetching }: { updatedAt: number | null; isFetching: boolean }) {
@@ -102,7 +103,6 @@ function realPlatform(platform: string | null): string | null {
 const COUNTDOWN_LIMIT_MIN = 15;
 
 function countdownLabel(departure: Departure): string | null {
-  // Ausfall: „2 min“ waere gelogen.
   if (departure.cancelled) return null;
   if (departure.punctuality.kind !== "known") return null;
   const minutes = departure.countdownMin;
@@ -111,11 +111,6 @@ function countdownLabel(departure: Departure): string | null {
   return minutes <= 0 ? "jetzt" : `${minutes} min`;
 }
 
-/**
- * Verspätung als eigene Komponente: ändert sich die Zahl, gibt es einen
- * kurzen Hüpfer. Der Effekt hängt an `key` — neue Zahl, neues Element,
- * Animation läuft genau einmal pro Änderung.
- */
 function LateDelta({ minutes }: { minutes: number }) {
   return (
     <span
@@ -128,42 +123,29 @@ function LateDelta({ minutes }: { minutes: number }) {
   );
 }
 
-/**
- * Eine Abfahrtszeile: Zeit, Linie, Ziel, Steig.
- * Abfahrten in unter einer Minute bekommen den pulsierenden „jetzt“-Punkt —
- * das ist die Information, für die man den Monitor überhaupt öffnet.
- */
+interface DepartureRowProps {
+  departure: Departure;
+  index: number;
+  compact?: boolean;
+  searchDate?: string | null;
+}
+
 export function DepartureRow({
   departure,
   index,
   compact = false,
-}: {
-  departure: Departure;
-  index: number;
-  /** Gedrängte Darstellung für enge Flächen (Karten-Popover). */
-  compact?: boolean;
-}) {
+  searchDate = null,
+}: DepartureRowProps) {
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
+  const departureDate = departure.planned?.split(" ")[0] ?? null;
+  const isDifferentDate = searchDate && departureDate && departureDate !== searchDate;
   const platform = realPlatform(departure.platform);
   const countdown = countdownLabel(departure);
+
   return (
     <li
       data-animate-row="departure"
-      /*
-        KEIN `data-sheet-row`: eine Abfahrtszeile hat keine eigene Aktion.
-        Damit zählt der Tipp auf die Liste als Interaktion und zieht das Sheet
-        auf full (siehe DragSheet).
-      */
       style={{ "--i": index } as React.CSSProperties}
-      /*
-        Feste Spalten: Zeit, dann EINE Spalte für Verkehrsmittel + Badge + Ziel,
-        dann Steig. Vorher stand das Badge in einer eigenen 68-px-Spalte — bei
-        Zügen („R 16734") wurde es dadurch umgebrochen und sah kaputt aus.
-        In einer Zeile wächst die Badge-Spalte mit ihrem Inhalt, das Ziel
-        beginnt trotzdem überall an derselben Kante.
-        `compact`: schmalere Zeitspalte und weniger Innenabstand — für das
-        Karten-Popover, wo weniger Platz ist als in der Liste.
-      */
       className={cn(
         "grid items-center leading-tight",
         compact
@@ -172,17 +154,15 @@ export function DepartureRow({
       )}
     >
       <div className="text-right">
-        {/*
-          Countdown ersetzt die Uhr — nur bei echter Echtzeit und innerhalb
-          von 15 Minuten („5 min", „jetzt"). Ohne Prognose bleibt die Uhrzeit,
-          auch wenn die Abfahrt gleich ist.
-        */}
+        {isDifferentDate && departureDate && (
+          <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
+            Am {departureDate.split("-").slice(1).reverse().join(".")}
+          </span>
+        )}
         <p
           className={cn(
-            // `whitespace-nowrap`: „12 min“ darf nicht in der Zeitspalte umbrechen.
             "whitespace-nowrap font-bold leading-none tabular text-[var(--ink)]",
             compact ? "text-[13px]" : "text-[16px]",
-            // Ausfall: Zeit durchgestrichen und blass — sie gilt nicht mehr.
             departure.cancelled && "line-through opacity-60",
           )}
         >
@@ -193,12 +173,6 @@ export function DepartureRow({
             fällt aus
           </p>
         ) : null}
-        {/*
-          Dieselbe Zeit-Regel wie Liste und Detail (lib/timeLabel).
-          Kompakt (Karten-Popover): keine zweite Zeile — die Planzeit und das
-          „pünktlich“ würden die Zeilenhöhe verdoppeln und werden dort nicht
-          gebraucht.
-        */}
         {!compact &&
           (time.sub === "delay" && !departure.cancelled ? (
             <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
@@ -209,12 +183,6 @@ export function DepartureRow({
             <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">pünktlich</p>
           ) : null)}
       </div>
-      {/*
-        Verkehrsmittel, Badge und Ziel in EINER Zeile: das Badge bekommt genau
-        so viel Platz wie nötig (`shrink-0`), das Ziel nimmt den Rest und wird
-        bei Bedarf gekürzt. So bleibt lange Zugbezeichnungen wie „R 16734"
-        intakt, und alle Ziele beginnen an derselben Kante.
-      */}
       <div className="flex min-w-0 items-center gap-2">
         <LineBadge
           line={departure.line}
@@ -228,10 +196,6 @@ export function DepartureRow({
         </span>
       </div>
       {platform ? (
-        /*
-          `whitespace-nowrap`: die Auto-Spalte darf nicht auf 0 px schrumpfen,
-          sonst wird „Steig D" zwar gerendert, aber unsichtbar zusammengedrückt.
-        */
         <span className="whitespace-nowrap text-right text-[11px] leading-tight text-[var(--ink-muted)]">
           Steig {platform}
         </span>
@@ -240,11 +204,6 @@ export function DepartureRow({
   );
 }
 
-/**
- * Unsichtbarer Auslöser am Gruppenende: erscheint er im Blickfeld, werden
- * weitere Abfahrten eingeblendet. `rootMargin` lädt etwas vor, damit beim
- * Weiterscrollen keine Lücke entsteht.
- */
 function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -262,30 +221,23 @@ function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
   return <div ref={ref} aria-hidden className="h-1" />;
 }
 
-/**
- * Abfahrten im gemeinsamen Sheet: Haltestellen im Umkreis des Startpunkts,
- * jeweils die nächsten drei Abfahrten.
- */
 export function NearbyDepartures({
   departures,
   updatedAt = null,
   isFetching = false,
   singleStop = false,
   autoReload = true,
+  searchDate = null,
 }: {
   departures: Departure[];
-  /** Alle Abfahrten gehören zu einer Haltestelle: keine Gruppenköpfe. */
   singleStop?: boolean;
-  /** Zeitpunkt der letzten erfolgreichen Antwort — für „vor X s aktualisiert“. */
   updatedAt?: number | null;
-  /** Aktualisierung läuft gerade. */
   isFetching?: boolean;
-  /** Auto-Reload alle 30s (default an). */
   autoReload?: boolean;
+  searchDate?: string | null;
 }) {
   const groups = useMemo(() => groupNearby(departures), [departures]);
 
-  // Auto-Reload alle 30s
   useEffect(() => {
     if (!autoReload) return;
     const timer = window.setInterval(() => {
@@ -294,19 +246,12 @@ export function NearbyDepartures({
     return () => window.clearInterval(timer);
   }, [autoReload]);
 
-  /*
-    Sichtbare Abfahrten je Haltestelle. Beim ersten Rendern 10; erreicht der
-    Scroll das Ende einer Gruppe, kommen weitere 10 dazu.
-    Bei einer einzelnen Haltestelle gilt dasselbe — die API liefert bis 80,
-    mehr gibt EFA nicht her.
-  */
   const initial = singleStop ? PER_STOP_INITIAL : PER_STOP_NEARBY;
   const [visible, setVisible] = useState<Record<string, number>>({});
   const limitFor = (stopName: string) => visible[stopName] ?? initial;
 
   const showMore = useCallback(
     (stopName: string) => {
-      // Bei nahen Haltestellen wächst nichts: drei Zeilen pro Haltestelle.
       if (!singleStop) return;
       setVisible((current) => ({
         ...current,
@@ -316,8 +261,6 @@ export function NearbyDepartures({
     [singleStop],
   );
 
-  // Erste Antwort steht noch aus: Skizzenkarte, nicht „keine Abfahrten“.
-  // Nur ohne Daten — beim 30-s-Refetch bleibt die Liste stehen.
   if (groups.length === 0 && !updatedAt) {
     return <ListLoading label="Abfahrten werden geladen" variant="departure" rows={7} />;
   }
@@ -330,19 +273,12 @@ export function NearbyDepartures({
 
   return (
     <div className="divide-y divide-[var(--line)]">
-      {/* Nur die Aktualität — rechts, damit sie an derselben Kante wie die
-          Steig-Angaben der Zeilen sitzt. */}
       <p className="flex items-center justify-end px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
         <Freshness updatedAt={updatedAt} isFetching={isFetching} />
       </p>
-      {groups.map((group) => (
+      {groups.map((group: NearbyGroup) => (
         <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
           {!singleStop && (
-            /*
-              Ueberschrift antippen: diese Haltestelle als Start uebernehmen und
-              ihre Abfahrten zeigen. Die Zeilen darunter bleiben fuer die
-              Detailansicht — deshalb ist nur der Kopf die Schaltflaeche.
-            */
             <button
               type="button"
               onClick={() => pickStopAsStart(group)}
@@ -353,10 +289,9 @@ export function NearbyDepartures({
             </button>
           )}
           <ul>
-            {group.departures.slice(0, limitFor(group.stopName)).map((departure, index) => (
+            {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
-                <DepartureRow departure={departure} index={index} />
-                {/* Meldungen zu genau dieser Fahrt stehen direkt darunter. */}
+                <DepartureRow departure={departure} index={index} compact={!singleStop} searchDate={searchDate} />
                 {departure.notices?.length ? <NoticeRow notices={departure.notices} /> : null}
               </Fragment>
             ))}
