@@ -117,10 +117,11 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
       "rounded-full border px-3.5 py-1.5 text-sm",
       on
         /*
-          `--on-line` statt `text-white`: im Dunkelmodus ist `--brand` hellblau,
-          weisse Schrift darauf war kaum lesbar. Und der nicht gewaehlte Chip
-          war `bg-white` — im Dunkelmodus ein weisser Chip mit fast weisser
-          Schrift. `--surface` passt sich beiden Themes an.
+          `--on-line` statt einer fest verdrahteten weissen Schrift: im
+          Dunkelmodus ist `--brand` hellblau, weisse Schrift darauf war kaum
+          lesbar. Und der nicht gewaehlte Chip hatte einen festen weissen
+          Hintergrund — im Dunkelmodus ein weisser Chip mit fast weisser
+          Schrift (Kontrast 1,16:1). `--surface` passt sich beiden Themes an.
         */
         ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-[var(--on-line)]"
         : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]",

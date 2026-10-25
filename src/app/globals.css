@@ -837,12 +837,23 @@ textarea {
 */
 /* Selektoren ueber den Kartencontainer: Leaflets eigene Stil-Datei wird
    spaeter geladen und gewinnt bei gleicher Spezifitaet. */
+/*
+  Karten-Container: Leaflet bringt `background: #ddd` mit. Im Dunkelmodus
+  blitzte vor dem Laden der Kacheln eine helle Flaeche auf — und wo keine
+  Kachel liegt (ausserhalb des Kartenbereichs), blieb sie stehen.
+*/
+[data-theme="dark"] .leaflet-container {
+  background: var(--canvas);
+}
+
 [data-theme="dark"] .leaflet-container .leaflet-control-attribution {
   background: rgba(0, 0, 0, 0.6);
   color: var(--ink-muted);
 }
 [data-theme="dark"] .leaflet-container .leaflet-control-attribution a {
-  color: var(--brand-light);
+  /* `--brand-light` (#2C6E8C) kam auf Schwarz nur auf 3,72:1 — zu wenig fuer
+     den Linktext. `--brand` ist im Dunkelmodus die helle Variante. */
+  color: var(--brand);
 }
 
 /*
