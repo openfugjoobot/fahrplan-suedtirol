@@ -325,15 +325,17 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
   return (
     <div
       /*
-        `inset-0` plus Sicherheitsraender: die Flaeche deckt den ganzen
+        `inset-0` plus Sicherheitsrand oben: die Flaeche deckt den ganzen
         Bildschirm ab (auch hinter den Systemleisten), der Inhalt bleibt aber
-        innerhalb der sicheren Zone. `pt/pb` ueber `env()`, damit auf Geraeten
-        ohne Aussparung nichts passiert.
+        innerhalb der sicheren Zone.
       */
-      style={{
-        paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
+      /*
+        Nur oben: der Systemleiste oben muss der Inhalt ausweichen. Unten
+        uebernehmen die Blaetter selbst den Sicherheitsrand, weil ein
+        `padding-bottom: env(...)` an einem bodenverankerten Element laut
+        Chromes edge-to-edge-Leitfaden den "chin" einfriert.
+      */
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
       className="fixed inset-0 flex flex-col bg-[var(--canvas)]"
     >
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}

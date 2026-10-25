@@ -549,6 +549,14 @@ select:focus-visible {
   .fp-sheet {
     transition: height var(--motion-slow) var(--ease-spring);
     will-change: height;
+    /*
+      Ueber die Android-Navigationsleiste heben. Chromes Leitfaden nennt genau
+      dieses Muster (`bottom: env(safe-area-inset-bottom)`) fuer Elemente am
+      unteren Rand; die Blaetter liegen ohnehin 8 px ueber der Kante, der
+      Sicherheitsrand kommt dazu. Der Wert ist auf Geraeten ohne
+      Navigationsleiste 0.
+    */
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   }
   /* Während des Ziehens keine Beschleunigungskurve — der Finger führt. */
   .fp-sheet[data-dragging="true"] {
