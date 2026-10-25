@@ -7,6 +7,32 @@ export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "fahrplan-theme";
 
 /**
+ * Gespeicherte Darstellung anwenden und die Farbe der Browser-Leiste setzen.
+ *
+ * Fuer Seiten, die NICHT das Inline-Skript im Kopf ausfuehren — die 404-Seite
+ * wird erst im Browser gerendert, dort kommt das Skript als Teil von React und
+ * laeuft deshalb nicht. Sie ruft diese Funktion selbst auf.
+ */
+export function applyStoredTheme(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  try {
+    const wahl = window.localStorage.getItem(THEME_KEY) ?? "system";
+    const dunkel =
+      wahl === "dark" ||
+      (wahl === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dunkel ? "dark" : "light";
+    const farbe = getComputedStyle(document.documentElement).getPropertyValue("--chrome-color").trim();
+    if (!farbe) return;
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+    for (const meta of metas) meta.removeAttribute("media");
+    metas[0]?.setAttribute("content", farbe);
+    for (const meta of metas.slice(1)) meta.remove();
+  } catch {
+    /* Ohne Speicher gilt die Systemeinstellung. */
+  }
+}
+
+/**
  * Ganz früh im Dokument: gespeicherte Darstellung anwenden und die Farbe der
  * Browser-Leiste setzen.
  *

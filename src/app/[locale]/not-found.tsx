@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect } from "react";
+import { applyStoredTheme } from "@/components/shell/theme";
 import { useLocale, useT } from "@/i18n/provider";
 
 /**
@@ -8,25 +10,31 @@ import { useLocale, useT } from "@/i18n/provider";
  * Sprache und Katalog schon bereit; die Adresse fällt automatisch in die
  * richtige Sprache.
  *
- * Ohne diese Datei lieferte Next seine nackte englische Seite aus, was in einer
- * deutschsprachigen App wie ein Fehler aussieht.
+ * Zwei Eigenheiten dieser Route, die den Aufbau erklären:
+ * 1. Sie wird im Browser gerendert. Das Theme-Skript im Kopf kommt hier als
+ *    Teil von React und läuft deshalb NICHT, also wendet die Seite die
+ *    gespeicherte Darstellung selbst an (`applyStoredTheme`, vor dem Zeichnen).
+ * 2. Sie lädt ein eigenes CSS-Bündel, in dem einzelne Utilities fehlen. Deshalb
+ *    sind die Klassen hier ausgeschrieben (`fp-notfound*`) und kommen aus den
+ *    Tokens; mit Utilities stand der Knopftext in derselben Farbe wie der
+ *    Hintergrund.
  */
 export default function NotFound() {
   const t = useT();
   const locale = useLocale();
 
+  // Vor dem ersten Zeichnen, damit kein heller Blitz entsteht.
+  useLayoutEffect(() => {
+    applyStoredTheme();
+  }, []);
+
   return (
-    <main className="grid min-h-dvh place-items-center bg-[var(--canvas)] px-6">
-      <div className="w-full max-w-[420px] rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-6 text-center shadow-[var(--shadow-panel)]">
-        <p className="font-[family-name:var(--font-display)] text-[34px] font-bold leading-none text-[var(--brand)]">
-          404
-        </p>
-        <h1 className="mt-3 text-[17px] font-semibold text-[var(--ink)]">{t("notFound.title")}</h1>
-        <p className="mt-1.5 text-[13px] leading-snug text-[var(--ink-muted)]">{t("notFound.body")}</p>
-        <Link
-          href={`/${locale}`}
-          className="mt-4 inline-flex h-10 items-center justify-center rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--on-line)] no-underline"
-        >
+    <main className="fp-notfound">
+      <div className="fp-notfound__card">
+        <p className="fp-notfound__code">404</p>
+        <h1 className="fp-notfound__title">{t("notFound.title")}</h1>
+        <p className="fp-notfound__text">{t("notFound.body")}</p>
+        <Link href={`/${locale}`} className="fp-notfound__action">
           {t("notFound.action")}
         </Link>
       </div>
