@@ -7,7 +7,7 @@ describe("FilterSheet", () => {
   it("applies a chosen route type", async () => {
     const onApply = vi.fn();
     render(<FilterSheet initial={DEFAULT_FILTERS} onApply={onApply} onClose={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "kurze Fußwege" }));
+    await userEvent.click(screen.getByRole("button", { name: "kurze Wege" }));
     await userEvent.click(screen.getByRole("button", { name: "Anwenden" }));
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ routeType: "leastwalking" }));
   });
@@ -15,7 +15,7 @@ describe("FilterSheet", () => {
   it("resets to defaults", async () => {
     render(<FilterSheet initial={{ ...DEFAULT_FILTERS, routeType: "direct" }} onApply={vi.fn()} onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: /zurücksetzen/i }));
-    expect(screen.getByRole("button", { name: "schnellste" })).toHaveClass("bg-[var(--brand)]");
+    expect(screen.getByRole("button", { name: "schnell" })).toHaveClass("bg-[var(--brand)]");
   });
 
   it("counts active filters", () => {

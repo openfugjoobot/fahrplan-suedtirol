@@ -25,10 +25,14 @@ export const DEFAULT_FILTERS: SearchOptions = {
   longDistance: false,
 };
 
+/*
+  Kurz genug fuer EINE Zeile: "kurze Fußwege" brach in der 420-px-Karte um.
+  Reihenfolge und Bedeutung bleiben (leasttime/leastinterchange/leastwalking).
+*/
 const ROUTE_TYPES = [
-  { id: "leasttime", label: "schnellste" },
+  { id: "leasttime", label: "schnell" },
   { id: "leastinterchange", label: "wenig Umstiege" },
-  { id: "leastwalking", label: "kurze Fußwege" },
+  { id: "leastwalking", label: "kurze Wege" },
 ] as const;
 
 /*
