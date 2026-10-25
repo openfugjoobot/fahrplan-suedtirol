@@ -939,7 +939,8 @@ export function MapView({
         pane: "route",
         radius: isEnd ? 8 : isStart ? 7 : 5,
         color: brand,
-        fillColor: isStart ? brand : surface,
+        // Wie im Detail: Start offen (heller Kern), Ziel gesetzt (gefüllt).
+        fillColor: isEnd ? brand : surface,
         fillOpacity: 1,
         weight: isEnd ? 4 : 3,
       });

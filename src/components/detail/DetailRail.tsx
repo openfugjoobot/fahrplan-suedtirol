@@ -57,15 +57,17 @@ function StopNode({
   index?: number;
 }) {
   /*
-    Knoten wie auf der Karte (MapView, Route): Start ist der gefüllte
-    Brand-Punkt mit weißem Halo, Ziel ein Ring mit Brand-Rand und heller Mitte.
+    Knoten wie auf der Karte (MapView, Route): Start ist der LEERE Ring mit
+    Brand-Rand und heller Mitte, Ziel der GEFÜLLTE Brand-Punkt. (Bis 25.10.
+    umgekehrt — auf Wunsch getauscht, damit „wo es losgeht" offen und „wo es
+    endet" gesetzt aussieht.)
     Umstiege sind neutral grau wie die Zwischenhalte — zwei Ring-Stile in
     derselben Kette sahen nach zwei Bedeutungen aus.
   */
   const nodeClass =
-    role === "end"
+    role === "start"
       ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
-      : role === "start"
+      : role === "end"
         ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
         : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
 

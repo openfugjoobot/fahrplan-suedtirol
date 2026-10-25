@@ -43,18 +43,20 @@ describe("DetailRail", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("markiert Start und Ziel wie auf der Karte: Start gefüllt, Ziel als Ring", () => {
+  it("markiert Start und Ziel wie auf der Karte: Start als Ring, Ziel gefüllt", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
     const start = screen.getByTestId("timeline-node-start");
     const end = screen.getByTestId("timeline-node-end");
-    // Karte: Start = gefüllter Brand-Punkt, Ziel = Ring mit Brand-Rand und
-    // weißer Mitte. Dieselbe Sprache im Diagramm, nur größer.
-    expect(start.className).toContain("bg-[var(--brand)]");
-    // Halo wie der weiße Rand der Kartenpunkte.
-    expect(start.className).toContain("ring-[3px]");
-    expect(end.className).toContain("bg-[var(--surface)]");
-    expect(end.className).toContain("border-[var(--brand)]");
-    expect(end.className).toContain("border-[3px]");
+    /*
+      Karte: Start = offener Ring mit Brand-Rand (heller Kern), Ziel = gefüllter
+      Brand-Punkt. Am 25.10. getauscht — vorher war es umgekehrt.
+    */
+    expect(start.className).toContain("border-[var(--brand)]");
+    expect(start.className).toContain("border-[3px]");
+    expect(start.className).toContain("bg-[var(--surface)]");
+    expect(end.className).toContain("bg-[var(--brand)]");
+    // Halo wie der Rand der Kartenpunkte.
+    expect(end.className).toContain("ring-[3px]");
   });
 
   it("jede Teilstrecke hat ihre eigene Karte, ohne Farbbalken", () => {
