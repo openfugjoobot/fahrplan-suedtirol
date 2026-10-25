@@ -107,9 +107,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </g>
               <g className="fp-illo__line">
                 <path className="fp-illo__route" d="M56 230 L152 130 L208 180 L300 82 L352 138 L456 230" stroke="var(--brand)" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" opacity="0.97"/>
-                <circle className="fp-illo__stop" cx="152" cy="130" r="26" fill="var(--brand)"/><circle className="fp-illo__stop" cx="152" cy="130" r="11" fill="#0A3A57"/>
-                <circle className="fp-illo__stop" cx="300" cy="82" r="29" fill="var(--brand)"/><circle className="fp-illo__stop" cx="300" cy="82" r="12" fill="#0D7AAC"/>
-                <circle className="fp-illo__stop" cx="352" cy="138" r="24" fill="var(--brand)"/><circle className="fp-illo__stop" cx="352" cy="138" r="10" fill="#B03A0A"/>
+                <circle className="fp-illo__stop" cx="152" cy="130" r="26" fill="var(--brand)"/><circle className="fp-illo__stop" cx="152" cy="130" r="11" fill="var(--surface)"/>
+                <circle className="fp-illo__stop" cx="300" cy="82" r="29" fill="var(--brand)"/><circle className="fp-illo__stop" cx="300" cy="82" r="12" fill="var(--surface)"/>
+                <circle className="fp-illo__stop" cx="352" cy="138" r="24" fill="var(--brand)"/><circle className="fp-illo__stop" cx="352" cy="138" r="10" fill="var(--surface)"/>
               </g>
               <g className="fp-illo__vehicles" fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <g className="fp-illo__bus" transform="translate(84, 210) scale(4.5)">

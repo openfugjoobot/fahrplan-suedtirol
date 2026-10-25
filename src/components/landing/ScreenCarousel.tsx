@@ -53,22 +53,26 @@ export function ScreenCarousel({ names, alt, interval = 4_000 }: ScreenCarouselP
   }
 
   return (
-    <figure className="fp-landing__phone" onClick={next} style={{ cursor: names.length > 1 ? "pointer" : "default" }}>
-      {names.map((name, i) => (
-        <Image
-          key={name}
-          src={`/landing/${name}-${topic}.png`}
-          alt={i === index ? alt : ""}
-          width={780} height={1688}
-          sizes="(min-width: 900px) 20vw, 45vw"
-          priority={i === 0}
-          className={`fp-landing__screenImg${i === index ? " fp-landing__screenImg--active" : ""}`}
-        />
-      ))}
+    <figure className="fp-landing__phone fp-carousel" onClick={next} style={{ cursor: names.length > 1 ? "pointer" : "default" }}>
+      <div className="fp-carousel__track">
+        {names.map((name, i) => (
+          <Image
+            key={name}
+            src={`/landing/${name}-${topic}.png`}
+            alt={i === index ? alt : ""}
+            width={780} height={1688}
+            sizes="(min-width: 900px) 20vw, 45vw"
+            priority={i === 0}
+            className={`fp-carousel__img${i === index ? " fp-carousel__img--active" : ""}`}
+          />
+        ))}
+      </div>
       {names.length > 1 && (
-        <div className="fp-landing__dots">
+        <div className="fp-carousel__dots">
           {names.map((_, i) => (
-            <button key={i} type="button" aria-label={`Folie ${i + 1}`} className={`fp-landing__dot${i === index ? " fp-landing__dot--active" : ""}`} onClick={(e) => { e.stopPropagation(); setIndex(i); }} />
+            <button key={i} type="button" aria-label={`Folie ${i + 1}`}
+              className={`fp-carousel__dot${i === index ? " fp-carousel__dot--active" : ""}`}
+              onClick={(e) => { e.stopPropagation(); setIndex(i); }} />
           ))}
         </div>
       )}

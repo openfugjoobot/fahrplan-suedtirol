@@ -1143,34 +1143,15 @@ input[type="search"]::-webkit-search-results-button {
   margin: 0;
   position: relative;
 }
-.fp-landing__screenImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-  transition: opacity 0.45s ease;
-}
-.fp-landing__screenImg--active {
-  opacity: 1;
-}
-.fp-landing__screenImg:not(.fp-landing__screenImg--active) {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.fp-landing__dots {
-  position: absolute; bottom: 14px; left: 50%; translate: -50% 0;
-  display: flex; gap: 6px; z-index: 2;
-}
-.fp-landing__dot {
-  width: 7px; height: 7px; border-radius: 50%; border: none;
-  background: rgb(255 255 255 / 0.4); backdrop-filter: blur(4px);
-  cursor: pointer; padding: 0; transition: background 0.25s;
-}
-.fp-landing__dot--active { background: rgb(255 255 255 / 0.9); }
+/* Carousel: track hält die Höhe, Bilder stapeln absolut */
+.fp-carousel__track { position: relative; width: 100%; aspect-ratio: 390 / 844; }
+.fp-carousel__img { display: block; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
+.fp-carousel__img--active { opacity: 1; position: relative; }
+.fp-carousel__dots { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; display: flex; gap: 6px; z-index: 2; }
+.fp-carousel__dot { width: 7px; height: 7px; border-radius: 50%; border: none; background: rgb(255 255 255 / 0.4); backdop-filter: blur(4px); cursor: pointer; padding: 0; transition: background 0.25s; }
+.fp-carousel__dot--active { background: rgb(255 255 255 / 0.9); }
+
+
 {
   display: block;
 }
@@ -1256,6 +1237,7 @@ input[type="search"]::-webkit-search-results-button {
 }
 .fp-landing__illoSvg {
   width: 100%;
+  width: 100%;
   max-width: 480px;
   height: auto;
 }
@@ -1278,4 +1260,4 @@ input[type="search"]::-webkit-search-results-button {
 @keyframes fpIlloMtn { from { transform: tramlateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes fpIlloDash { to { stroke-dashoffset: 0; } }
 @keyframes fpIlloPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes fpIlloIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fpIlloIn { from { opacity: 0; } to { opacity: 1; } }
