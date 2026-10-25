@@ -48,3 +48,22 @@ describe("sharedNotices", () => {
     expect(sharedNotices([])).toHaveLength(0);
   });
 });
+
+describe("sortGroupsByDistance", () => {
+  const g = (stopName: string, meters: number | null) => ({
+    stopName,
+    departures: [{ line: "1", distanceMeters: meters } as never],
+  });
+
+  it("sortiert die nächste Haltestelle zuerst", async () => {
+    const { sortGroupsByDistance } = await import("../NearbyDepartures");
+    const out = sortGroupsByDistance([g("weit", 900), g("nah", 80), g("mittel", 400)]);
+    expect(out.map((x) => x.stopName)).toEqual(["nah", "mittel", "weit"]);
+  });
+
+  it("stellt Gruppen ohne Entfernung ans Ende", async () => {
+    const { sortGroupsByDistance } = await import("../NearbyDepartures");
+    const out = sortGroupsByDistance([g("ohne", null), g("mit", 200)]);
+    expect(out.map((x) => x.stopName)).toEqual(["mit", "ohne"]);
+  });
+});

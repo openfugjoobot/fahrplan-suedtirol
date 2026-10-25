@@ -67,6 +67,21 @@ function groupDistance(group: NearbyGroup): number | null {
   return typeof meters === "number" && Number.isFinite(meters) ? Math.round(meters) : null;
 }
 
+/**
+ * Gruppen nach Entfernung: nächste Haltestelle zuerst. Gruppen ohne Angabe
+ * (kommt nicht vor, aber sicher ist sicher) stehen am Ende.
+ */
+export function sortGroupsByDistance(groups: NearbyGroup[]): NearbyGroup[] {
+  return [...groups].sort((a, b) => {
+    const da = groupDistance(a);
+    const db = groupDistance(b);
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return da - db;
+  });
+}
+
 export interface NearbyGroup {
   stopName: string;
   departures: Departure[];
@@ -105,10 +120,14 @@ const PER_STOP_NEARBY = 3;
 
 /**
  * Abfahrten nahegelegener Haltestellen, gruppiert und (innerhalb der Gruppe)
- * chronologisch. Die Reihenfolge der Haltestellen kommt vom EFA (nächste
- * zuerst). `perStop` begrenzt die mitgeführten Einträge je Haltestelle;
+ * chronologisch. `perStop` begrenzt die mitgeführten Einträge je Haltestelle;
  * ohne Angabe bleiben alle erhalten (für das Nachladen beim Scrollen).
+ *
+ * Die Reihenfolge der Haltestellen kommt NICHT von EFA (dort stehen sie in
+ * Abfahrts-Reihenfolge); sortiert wird nach Entfernung — siehe
+ * `sortGroupsByDistance`.
  */
+/** `perStop`: hoechstens so viele Abfahrten je Haltestelle (Default: alle). */
 export function groupNearby(departures: Departure[], perStop = Number.POSITIVE_INFINITY): NearbyGroup[] {
   const groups = new Map<string, Departure[]>();
   for (const departure of departures) {
@@ -300,7 +319,7 @@ export function NearbyDepartures({
   autoReload?: boolean;
   searchDate?: string | null;
 }) {
-  const groups = useMemo(() => groupNearby(departures), [departures]);
+  const groups = useMemo(() => sortGroupsByDistance(groupNearby(departures)), [departures]);
   /*
     Meldungen, die mehrere Abfahrten betreffen, stehen einmal oben — sonst
     wiederholt sich dieselbe Zeile im ganzen Blatt.
