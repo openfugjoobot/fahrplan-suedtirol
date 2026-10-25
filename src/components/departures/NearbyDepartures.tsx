@@ -306,15 +306,17 @@ export function NearbyDepartures({
   const showMore = useCallback(
     (stopName: string) => {
       /*
-        Beim Scrollen eine Seite mehr je Haltestelle — auch in der Umkreisliste
-        (dort waren es fest drei Zeilen, deshalb konnte man nie nachladen).
+        Nachladen NUR bei EINER gewaehlten Haltestelle. In der Umkreisliste
+        bleiben bewusst drei Zeilen je Haltestelle — sonst verdraengt die erste
+        Haltestelle alle anderen.
       */
+      if (!singleStop) return;
       setVisible((current) => ({
         ...current,
         [stopName]: (current[stopName] ?? initial) + initial,
       }));
     },
-    [initial],
+    [singleStop, initial],
   );
 
   if (groups.length === 0 && !updatedAt) {
@@ -365,7 +367,8 @@ export function NearbyDepartures({
               </Fragment>
             ))}
           </ul>
-          {group.departures.length > limitFor(group.stopName) ? (
+          {/* Nur bei einer gewaehlten Haltestelle gibt es etwas nachzuladen. */}
+          {singleStop && group.departures.length > limitFor(group.stopName) ? (
             <LoadMoreSentinel onVisible={() => showMore(group.stopName)} />
           ) : null}
         </section>
