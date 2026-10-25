@@ -1,6 +1,14 @@
 /* Design tokens — einzige Quelle für Farben und Maße.
    Werte aus docs/superpowers/specs/2026-10-19-fahrplan-design.md, Abschnitt 3 und 5. */
 :root {
+  /*
+    Sagt dem Browser, in welchem Schema er SEINE eignen Flaechen zeichnen soll:
+    Android-Navigationsleiste, Bildlaufleisten, Textauswahl und die nativen
+    Bedienelemente (Datums- und Zeitfelder). Ohne diese Angabe bleiben die
+    Systemleisten im Dunkelmodus hell, und die Zeitfelder sehen im dunklen
+    Formular wie eingesetzte helle Kaesten aus.
+  */
+  color-scheme: light;
   /* Marke */
   --brand: #0D7AAC;
   --brand-strong: #005980;
@@ -133,6 +141,8 @@
   verschwindet — die Farbe muss zum Untergrund passen, nicht zur Marke.
 */
 [data-theme="dark"] {
+  /* Auch die Systemflaechen des Browsers dunkel. */
+  color-scheme: dark;
   --brand: #58AEDA;
   --brand-strong: #8FD0F0;
   --brand-soft: #16323F;
