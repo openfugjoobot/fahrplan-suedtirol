@@ -120,7 +120,7 @@ export function ConnectionList({
               departuresSingleStop ? (
                 departuresLabel
               ) : (
-                `${departuresLabel} in der Nähe`
+                t("results.nearbyTitle", { label: listLabel })
               )
             ) : (
               <>

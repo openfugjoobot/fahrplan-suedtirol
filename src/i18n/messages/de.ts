@@ -46,6 +46,10 @@ export const de = {
   "search.depArrAria": "Abfahrt oder Ankunft",
   "search.now": "jetzt",
   "search.filter": "Filter",
+  "search.historyShowAll": "alle {count} zuletzt gesuchten Verbindungen anzeigen",
+  "departures.stopAria": "Abfahrten {name}",
+  "map.stopAria": "Haltestelle {name}",
+  "map.stopCount": "{count} Haltestellen",
   "search.recent": "Zuletzt gesucht",
   "search.favorites": "Favoriten",
   "search.favoritesRemove": "{name} aus Favoriten entfernen",
@@ -86,6 +90,7 @@ export const de = {
   "results.searchingArrivals": "Ankünfte werden gesucht",
   "results.departures": "Abfahrten",
   "results.arrivals": "Ankünfte",
+  "results.nearbyTitle": "{label} in der Nähe",
   "results.nearby": "In der Nähe",
   "results.empty": "Keine Verbindung gefunden",
   "results.emptyHint":

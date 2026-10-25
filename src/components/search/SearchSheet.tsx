@@ -549,7 +549,7 @@ export function SearchSheet({
                       <li className="shrink-0">
                         <button
                           type="button"
-                          aria-label={`alle ${history.length} zuletzt gesuchten Verbindungen anzeigen`}
+                          aria-label={t("search.historyShowAll", { count: history.length })}
                           aria-expanded={false}
                           onClick={() => setShowAllHistory(true)}
                           className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"

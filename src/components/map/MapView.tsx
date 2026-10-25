@@ -548,7 +548,7 @@ export function MapView({
           Escape schließt (Leaflet-Standard).
         */
         popupEl.setAttribute("role", "dialog");
-        popupEl.setAttribute("aria-label", `Haltestelle ${stop.name}`);
+        popupEl.setAttribute("aria-label", t("map.stopAria", { name: stop.name }));
         // Steige dieser Haltestelle zeigen (eine Anfrage, die API cached 1 h).
         setPopupStop(stop);
         popupEl.tabIndex = -1;
@@ -900,6 +900,8 @@ export function MapView({
         clusterPane: "markerPane",
         iconCreateFunction: (clusterGroup) => {
           const count = clusterGroup.getChildCount();
+          // Zaehltext kommt aus dem Katalog (der Cluster-Text ist fuer Screenreader).
+          const stopCount = t("map.stopCount", { count });
           const size = count < 5 ? 26 : count < 20 ? 32 : count < 60 ? 38 : 44;
           return L.divIcon({
             className: `stop-cluster stop-cluster--${size}`,
@@ -908,7 +910,7 @@ export function MapView({
               braucht deshalb einen zugänglichen Namen — der farbige Punkt
               allein ist dekorativ. Die Zahl steht für den Screenreader im Text.
             */
-            html: `<span class="stop-cluster__dot" aria-hidden="true"></span><span class="sr-only">${count} Haltestellen</span>`,
+            html: `<span class="stop-cluster__dot" aria-hidden="true"></span><span class="sr-only">${stopCount}</span>`,
             iconSize: [size, size],
             iconAnchor: [size / 2, size / 2],
           });

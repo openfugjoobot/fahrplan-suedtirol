@@ -42,6 +42,10 @@ export const it: Messages = {
   "search.depArrAria": "Partenza o arrivo",
   "search.now": "adesso",
   "search.filter": "Filtri",
+  "search.historyShowAll": "mostra tutte le {count} ricerche recenti",
+  "departures.stopAria": "Partenze {name}",
+  "map.stopAria": "Fermata {name}",
+  "map.stopCount": "{count} fermate",
   "search.recent": "Ricerche recenti",
   "search.favorites": "Preferiti",
   "search.favoritesRemove": "Rimuovi {name} dai preferiti",
@@ -80,6 +84,7 @@ export const it: Messages = {
   "results.searchingArrivals": "Ricerca arrivi",
   "results.departures": "Partenze",
   "results.arrivals": "Arrivi",
+  "results.nearbyTitle": "{label} nelle vicinanze",
   "results.nearby": "Nelle vicinanze",
   "results.empty": "Nessun collegamento trovato",
   "results.emptyHint":

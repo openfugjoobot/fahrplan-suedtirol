@@ -409,7 +409,7 @@ export function NearbyDepartures({
         </div>
       )}
       {groups.map((group: NearbyGroup) => (
-        <section key={group.stopName} aria-label={`Abfahrten ${group.stopName}`}>
+        <section key={group.stopName} aria-label={t("departures.stopAria", { name: group.stopName })}>
           {!singleStop && (
             <button
               type="button"
