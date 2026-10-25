@@ -323,7 +323,19 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
   }, []);
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[var(--canvas)]">
+    <div
+      /*
+        `inset-0` plus Sicherheitsraender: die Flaeche deckt den ganzen
+        Bildschirm ab (auch hinter den Systemleisten), der Inhalt bleibt aber
+        innerhalb der sicheren Zone. `pt/pb` ueber `env()`, damit auf Geraeten
+        ohne Aussparung nichts passiert.
+      */
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+      className="fixed inset-0 flex flex-col bg-[var(--canvas)]"
+    >
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
       <ServiceWorkerRegistrar />
       <TopBar

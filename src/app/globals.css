@@ -24,6 +24,11 @@
 html,
 body {
   height: 100%;
+  /*
+    Grundfarbe auch hinter den Systemleisten: bei randlosem Zeichnen scheint sie
+    dort durch. `--canvas` wechselt mit dem Theme.
+  */
+  background: var(--canvas);
 }
 
 body {

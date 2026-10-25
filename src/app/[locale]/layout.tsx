@@ -48,6 +48,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   /*
+    Bis unter die Systemleisten zeichnen. Nur so kann die App-Farbe im Bereich
+    der Android-Navigationsleiste durchscheinen; ohne diese Angabe malt das
+    System dort seine eigene Farbe (im Hellmodus weiss). Die Inhalte ruecken
+    ueber `env(safe-area-inset-*)` wieder ins Sichtbare.
+  */
+  viewportFit: "cover",
+  /*
     Browser-Leiste (Chrome-Toolbar, Statuszeile). Zwei Fassungen nach der
     Systemeinstellung; waehlt man in der App eine andere Darstellung, schreibt
     die App die Farbe nach (siehe `applyTheme`).
