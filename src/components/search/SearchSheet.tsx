@@ -137,10 +137,12 @@ export function SearchSheet({
     `null` und haette die gespeicherten Filter verdeckt. Nur eine gefuellte
     Auswahl gilt als eigene.
   */
-  const hatEigene = initial?.options != null && Object.keys(initial.options).length > 0;
-  const options: SearchOptions = hatEigene && initial?.options
-    ? initial.options
-    : (storedFilters ?? DEFAULT_FILTERS);
+  /*
+    Gespeicherte Werte als Basis, die Werte des Formulars darueber. So bleiben
+    die gespeicherten Filter stehen, solange das Formular keine eigenen traegt
+    — auch wenn es nur die Verkehrsmittel fuehrt (`{modes:[…]}`).
+  */
+  const options: SearchOptions = { ...(storedFilters ?? DEFAULT_FILTERS), ...(initial?.options ?? {}) };
   // Verkehrsmittel: Standard alle an, gespeicherte Auswahl uebernimmt nach dem Mounten.
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [modesReady, setModesReady] = useState(false);
@@ -159,7 +161,7 @@ export function SearchSheet({
       Gespeicherte Filter und Verkehrsmittel uebernehmen. `hatEigene` schuetzt
       eine laufende Auswahl (z. B. Deep-Link oder gerade angewendete Filter).
     */
-    if (!hatEigene) setStoredFilters(storage.filters());
+    setStoredFilters(storage.filters());
     const gespeicherteModi = storage.modes();
     if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
     setModesReady(true);

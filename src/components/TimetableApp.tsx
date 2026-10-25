@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
-import { FilterSheet, DEFAULT_FILTERS } from "@/components/search/FilterSheet";
+import { FilterSheet, DEFAULT_FILTERS, effectiveFilters } from "@/components/search/FilterSheet";
 import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { MessageList } from "@/components/messages/MessageList";
@@ -452,7 +452,7 @@ export function TimetableApp() {
                   /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
                   <div className="pointer-events-auto">
                     <FilterSheet
-                      initial={form?.options ?? DEFAULT_FILTERS}
+                      initial={effectiveFilters(form?.options)}
                       onApply={(filters) => {
                         if (!form) return;
                         // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.

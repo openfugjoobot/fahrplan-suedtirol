@@ -8,6 +8,7 @@ import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Shee
 import { DragSheet } from "@/components/ui/DragSheet";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { storage } from "@/lib/storage";
 
 /*
   Nur noch, was nachweislich wirkt (gegen EFA geprueft, 25.10.):
@@ -44,6 +45,17 @@ const ROUTE_TYPES = [
 const IMPAIRMENTS = [
   { id: "noStairs", label: "Treppen vermeiden" },
 ] as const;
+
+/**
+ * Wirksame Filter: die GESPEICHERTEN Werte, ueberschrieben von dem, was im
+ * Formular steht. Das Formular ist die Wahrheit — aber ein Formular, das nur
+ * die Verkehrsmittel traegt (`{modes:[…]}`), laesst die gespeicherten Filter
+ * stehen. Genau daran sind sie vorher gescheitert: `{}` und `{modes}` sind
+ * nicht „leer" im Sinne von `??`.
+ */
+export function effectiveFilters(formOptions?: SearchOptions | null): SearchOptions {
+  return { ...(storage.filters() ?? DEFAULT_FILTERS), ...(formOptions ?? {}) };
+}
 
 export function activeFilterCount(filters: SearchOptions): number {
   let count = 0;
