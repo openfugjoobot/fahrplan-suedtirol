@@ -55,21 +55,51 @@ export function token(name: string): string {
 /**
  * Optik eines Halts INNERHALB einer Fahrt — EINE Definition fuer beide
  * Ansichten (Fahrzeugverlauf bei Abfahrten und Verbindung aus dem
- * Trip-Request). Gleiche Groesse, gleicher Rand; nur die Farbe sagt den
- * Zustand: gefahren grau, kommend/geplant in der Markenfarbe.
+ * Trip-Request).
  *
- * Vorher hatte jede Ansicht Groesse und Randfarbe selbst gesetzt — dieselben
- * Halte sahen je nach Ansicht anders aus.
+ * Genau wie in den Verbindungsdetails, wenn man die Halte aufklappt: ein
+ * kleiner Punkt mit gedaempftem Rand und hellem Kern. Bewusst neutral — die
+ * Farbe der Linie sagt, was gefahren und was noch offen ist; die Halte selbst
+ * wuerden sonst als farbige Punktreihe die Karte beherrschen.
  */
-export function zwischenhaltStil(zustand: "gefahren" | "kommend") {
-  const farbe = zustand === "gefahren" ? token("--ink-muted") : token("--brand");
+export function zwischenhaltStil() {
   return {
-    radius: 4,
-    weight: 1,
-    color: farbe,
-    fillColor: farbe,
+    radius: 3,
+    weight: 2,
+    color: token("--ink-muted"),
+    fillColor: token("--surface"),
     fillOpacity: 1,
     interactive: false,
+  };
+}
+
+/**
+ * Eine Linie mit weisser Umrandung. Auf dunklen Karten verschwindet sonst so
+ * manche Linienfarbe im Untergrund; der Rand trennt sie ab.
+ *
+ * Zuerst die breitere weisse Linie zeichnen, darueber die farbige — andersherum
+ * verdeckt sie den Rand. Die Umrandung erbt den Strichmuster-Verlauf, damit
+ * ein gestrichelter Fussweg nicht auf einer durchgezogenen weissen Linie liegt.
+ */
+export function linienStile(options: {
+  color: string;
+  weight: number;
+  opacity?: number;
+  dashArray?: string;
+}) {
+  return {
+    umrandung: {
+      pane: "route",
+      // Der Farbwert steht im Token (src/styles/tokens.css) — kein Rohwert in
+      // einer Komponente, und in beiden Themes derselbe.
+      color: token("--map-line-outline"),
+      weight: options.weight + 3,
+      opacity: 0.75,
+      lineCap: "round" as const,
+      interactive: false,
+      ...(options.dashArray ? { dashArray: options.dashArray } : {}),
+    },
+    linie: { pane: "route", lineCap: "round" as const, ...options },
   };
 }
 

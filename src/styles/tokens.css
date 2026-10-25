@@ -15,6 +15,12 @@
   --surface: #FFFFFF;
   --canvas: #F4F6F7;
   --line: #E3E8EA;
+  /*
+    Umrandung der Linien auf der Karte. Bewusst in BEIDEN Themes hell: der
+    Kartenstil ist unabhaengig vom Theme, und die Umrandung soll die Linie vom
+    Kartenuntergrund trennen — auch von einer dunklen Karte.
+  */
+  --map-line-outline: #FFFFFF;
 
   /* Status */
   --delay: #9A5B00;

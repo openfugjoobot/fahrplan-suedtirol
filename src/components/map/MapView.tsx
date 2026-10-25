@@ -12,6 +12,7 @@ import {
   dotIcon,
   motColorValue,
   parsePath,
+  linienStile,
   token,
   zwischenhaltStil,
   type Layer,
@@ -1075,16 +1076,20 @@ export function MapView({
         // Legs liefern mode.type statt motType.
         const legKind = motKindForLeg(leg);
         const legColor = motColorValue(legKind);
-        L.polyline(path, {
-          pane: "route",
-          weight: 5,
+        /*
+          Weiss umrandet: auf dunklen Karten verschwindet sonst die eine oder
+          andere Linienfarbe im Untergrund.
+          Fußweg gestrichelt: man sieht sofort, dass man das zu Fuß geht.
+          Längere Striche (10/8) bleiben bei Zoom 14 noch erkennbar.
+        */
+        const { umrandung, linie } = linienStile({
           color: legColor,
+          weight: 5,
           opacity: 0.85,
-          lineCap: "round",
-          // Fußweg gestrichelt: man sieht sofort, dass man das zu Fuß geht.
-          // Längere Striche (10/8) bleiben bei Zoom 14 noch erkennbar.
-          ...(legKind === "walk" ? { dashArray: "1 9", lineCap: "round" as const } : {}),
-        }).addTo(group);
+          ...(legKind === "walk" ? { dashArray: "1 9" } : {}),
+        });
+        L.polyline(path, umrandung).addTo(group);
+        L.polyline(path, linie).addTo(group);
       }
       const from = parseCoords(leg.departure?.coords);
       const to = parseCoords(leg.arrival?.coords);
@@ -1107,7 +1112,7 @@ export function MapView({
     for (const halt of zwischenhalte) {
       L.circleMarker([halt.lat, halt.lon], {
         pane: "route",
-        ...zwischenhaltStil("kommend"),
+        ...zwischenhaltStil(),
       }).addTo(zwischenhalteGruppe ?? group);
     }
 
@@ -1342,7 +1347,6 @@ export function MapView({
 
     const mitCoords = tripRun.stops.filter((stop) => stop.coords);
     const unserer = mitCoords.find((stop) => tripStopId && stop.id === tripStopId) ?? null;
-    const unsererIndex = unserer ? mitCoords.indexOf(unserer) : -1;
     /*
       Spur am Standort teilen: alles davor ist gefahren (grau), alles danach
       liegt noch vor dem Fahrzeug (Markenfarbe). Der Schnittpunkt ist der
@@ -1364,13 +1368,14 @@ export function MapView({
           : [{ teil: points, color: brand, opacity: 0.85 }];
     for (const strecke of strecken) {
       if (strecke.teil.length < 2) continue;
-      L.polyline(strecke.teil, {
-        pane: "route",
-        weight: 6,
+      // Ebenfalls weiss umrandet — dieselbe Regel fuer jede Linie.
+      const { umrandung, linie } = linienStile({
         color: strecke.color,
+        weight: 6,
         opacity: strecke.opacity,
-        lineCap: "round",
-      }).addTo(group);
+      });
+      L.polyline(strecke.teil, umrandung).addTo(group);
+      L.polyline(strecke.teil, linie).addTo(group);
     }
 
     /*
@@ -1395,17 +1400,17 @@ export function MapView({
         Gefahrene Halte grau, kommende in der Markenfarbe — dieselbe Aussage
         wie in der Liste. Anfang bleibt ein Ring, Ende ein gefuellter Punkt.
       */
-      const gefahren = unsererIndex >= 0 ? index < unsererIndex : index < 1;
       /*
         Nur die drei hervorgehobenen Halte (Standort, Anfang, Ziel) liegen
-        immer sichtbar in der Hauptebene. Alle uebrigen sind Zwischenhalte und
-        verschwinden beim Herauszoomen genau wie die Halte der Verbindungen —
-        dieselbe Sache soll in beiden Ansichten gleich aussehen.
+        immer sichtbar in der Hauptebene. Alle uebrigen sind Zwischenhalte
+        (neutral, wie in den Details) und verschwinden beim Herauszoomen genau
+        wie die Halte der Verbindungen — und was gefahren ist, sagt die Farbe
+        der Linie.
       */
       if (!istUnserer && !istZiel && !istStart) {
         L.circleMarker([parsed.lat, parsed.lon], {
           pane: "route",
-          ...zwischenhaltStil(gefahren ? "gefahren" : "kommend"),
+          ...zwischenhaltStil(),
         }).addTo(zwischenhalteRef.current ?? group);
         return;
       }
