@@ -9,6 +9,13 @@
     Formular wie eingesetzte helle Kaesten aus.
   */
   color-scheme: light;
+  /*
+    Grundfarbe, bevor die App geladen ist. Ohne sie blitzt beim Start ein
+    weisses Bild auf, in der installierten App im Dunkelmodus besonders
+    sichtbar. Die Medienabfrage greift, solange die App ihre Wahl noch nicht
+    gesetzt hat.
+  */
+  background: #FFFFFF;
   /* Marke */
   --brand: #0D7AAC;
   --brand-strong: #005980;
@@ -140,6 +147,12 @@
   Linienfarben werden HELLER, weil das Zug-Navy sonst auf dunklem Grund
   verschwindet — die Farbe muss zum Untergrund passen, nicht zur Marke.
 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    background: #0E1214;
+  }
+}
+
 [data-theme="dark"] {
   /* Auch die Systemflaechen des Browsers dunkel. */
   color-scheme: dark;
