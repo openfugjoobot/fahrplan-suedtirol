@@ -15,6 +15,10 @@ interface InstallEvent extends Event {
   userChoice?: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const DISMISS_KEY = "fahrplan:install-bar";
+/** Nach dem Wegtippen eine Woche Ruhe. */
+const DISMISS_DAYS = 7;
+
 /** Läuft die App schon als installierte App? */
 function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
@@ -23,6 +27,27 @@ function isStandalone(): boolean {
     // iOS meldet es nicht über display-mode.
     (window.navigator as { standalone?: boolean }).standalone === true
   );
+}
+
+function dismissedRecently(): boolean {
+  try {
+    const wert = window.localStorage.getItem(DISMISS_KEY);
+    if (!wert) return false;
+    const zeit = Number(wert);
+    if (!Number.isFinite(zeit)) return true;
+    return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    // Kein Speicher (privater Modus): lieber nicht zeigen als bei jedem Aufruf.
+    return true;
+  }
+}
+
+function merken() {
+  try {
+    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+  } catch {
+    /* egal */
+  }
 }
 
 /** iOS kann die Installation nicht programmatisch anstoßen. */
@@ -34,40 +59,38 @@ function navigatorIos(): boolean {
 }
 
 /**
- * Eintrag „Als App installieren" IM Menü, kein Hinweis beim Start.
+ * Leiste unter der Kopfzeile: „Als App installieren".
  *
- * Der Eintrag ist immer da (außer in einer schon installierten App) und zeigt
- * die bestmögliche Aktion:
- * - Der Browser hat die Installation angeboten (`beforeinstallprompt`), dann
- *   öffnet ein Klick den Systemdialog. Das Ereignis wird deshalb im Layout
- *   früh abgegriffen, mit `preventDefault`; ohne das könnte unser Eintrag den
- *   Dialog nicht auslösen. Wichtig: es kann feuern, BEVOR die App geladen ist.
- * - iOS kennt keinen Dialog: dort steht der Teilen-Weg als Hinweis darunter.
+ * Sitzt bewusst dort und nicht in einem Menü: man sieht sie, ohne zu suchen.
+ * Die Aktion richtet sich danach, was möglich ist:
+ * - Angebot des Browsers vorhanden (`beforeinstallprompt`, im Layout früh
+ *   abgegriffen): ein Klick öffnet den Systemdialog.
+ * - iOS: Hinweis auf den Teilen-Weg, weil es dort keinen Dialog gibt.
  * - Alle übrigen (Firefox, Safari am Rechner, Chrome vor dem Angebot): Hinweis
  *   auf das Browsermenü.
- * Vorher war der Eintrag unsichtbar, bis das Ereignis kam, und wirkte dadurch
- * wie nicht vorhanden.
+ * Verschwindet in einer installierten App, und ein X rechts schafft eine Woche
+ * Ruhe. Ohne X würde die Leiste bei jedem Aufruf stehen bleiben.
  */
-export function InstallMenuItem() {
+export function InstallBar() {
   const t = useT();
   const [angebot, setAngebot] = useState<InstallEvent | null>(null);
-  const [schonDa, setSchonDa] = useState(false);
+  const [weg, setWeg] = useState(false);
 
   useEffect(() => {
-    if (isStandalone()) {
-      setSchonDa(true);
+    if (isStandalone() || dismissedRecently()) {
+      setWeg(true);
       return;
     }
 
     /*
       Das Ereignis wird schon im Layout abgegriffen (Inline-Skript). Es kann
-      feuern, bevor diese Komponente lebt; hier wird nur noch nachgesehen, was
-      bereits vorliegt, und auf spaetere Ereignisse gehoert.
+      feuern, bevor diese Komponente lebt; hier wird nur nachgesehen, was
+      bereits vorliegt, und auf spätere Ereignisse gehört.
     */
     const uebernehmen = () => {
       const vorhanden = (window as unknown as Record<string, unknown>)[INSTALL_EVENT_GLOBAL] as
-      | InstallEvent
-      | undefined;
+        | InstallEvent
+        | undefined;
       if (vorhanden) setAngebot(vorhanden);
     };
     uebernehmen();
@@ -79,50 +102,48 @@ export function InstallMenuItem() {
     };
   }, []);
 
-  // In einer schon installierten App gibt es nichts anzubieten.
-  if (schonDa) return null;
+  if (weg) return null;
 
-  /*
-    Sonst IMMER sichtbar, mit der bestmoeglichen Aktion:
-    - Angebot da: Systemdialog.
-    - iOS: Teilen-Weg.
-    - sonst (Firefox, Safari am Rechner, Chrome vor dem Angebot): Weg ueber das
-      Browsermenue als Hinweis. Vorher blieb der Eintrag unsichtbar, bis das
-      Ereignis kam, und wirkte dadurch wie nicht vorhanden.
-  */
-  const aktion = angebot ? "prompt" : "hint";
   const hinweis = angebot ? null : navigatorIos() ? t("pwa.iosHint") : t("pwa.browserHint");
 
   return (
-    <>
-      {/* Trennlinie: der Eintrag gehört nicht zur Darstellung, steht aber dort. */}
-      <span aria-hidden className="my-1 block h-px bg-[var(--line)]" />
+    <div
+      data-testid="install-bar"
+      className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] text-[var(--brand-strong)]"
+    >
+      <Icon name="arrow-down" size={14} className="shrink-0" />
       <button
         type="button"
-        role="menuitem"
         onClick={() => {
-          // Ohne Angebot bleibt der Hinweis stehen (anderer Browser, iOS).
           if (!angebot) return;
           void angebot.prompt();
         }}
-        data-action={aktion}
-        className="flex w-full items-start gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+        data-action={angebot ? "prompt" : "hint"}
+        className="min-w-0 flex-1 text-left"
       >
-        <Icon name="arrow-down" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
-        <span className="min-w-0 flex-1">
-          <span className="block">{t("pwa.menuItem")}</span>
-          {hinweis ? (
-            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--ink-muted)]">{hinweis}</span>
-          ) : null}
-        </span>
+        <span className="font-semibold">{t("pwa.menuItem")}</span>
+        {hinweis ? <span className="ml-1.5 hidden sm:inline">{hinweis}</span> : null}
+        {/* Auf schmalen Geräten steht der Hinweis in der zweiten Zeile. */}
+        {hinweis ? <span className="mt-0.5 block sm:hidden">{hinweis}</span> : null}
       </button>
-    </>
+      <button
+        type="button"
+        onClick={() => {
+          setWeg(true);
+          merken();
+        }}
+        aria-label={t("pwa.close")}
+        className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-[var(--surface)]"
+      >
+        <Icon name="x" size={13} />
+      </button>
+    </div>
   );
 }
 
 /**
  * Registriert den Service Worker. Ohne ihn bietet der Browser die Installation
- * gar nicht an, dann bliebe der Menüeintrag für immer unsichtbar.
+ * gar nicht an, dann bliebe die Leiste für immer beim Hinweis stehen.
  */
 export function ServiceWorkerRegistrar() {
   useEffect(() => {

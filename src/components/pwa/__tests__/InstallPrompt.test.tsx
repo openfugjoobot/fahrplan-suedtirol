@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { InstallMenuItem } from "../InstallPrompt";
+import { InstallBar } from "../InstallPrompt";
 import { INSTALL_CAPTURE } from "../capture";
 import { withI18n } from "@/i18n/testing";
 
@@ -21,22 +21,23 @@ function installEvent() {
   return event;
 }
 
-describe("InstallMenuItem", () => {
+describe("InstallBar", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     // Zwischen den Tests aufräumen: das Fenster lebt weiter, das Ereignis auch.
     delete (window as unknown as Record<string, unknown>).__openclawInstallEvent;
   });
 
-  test("ohne Installationsangebot steht dort der Weg über das Browsermenü", () => {
+  test("steht unter der Kopfzeile und nennt den Weg über das Browsermenü", () => {
     /*
-      Der Eintrag ist immer sichtbar. Wartet man damit auf das Ereignis des
-      Browsers, wirkt die Funktion wie nicht vorhanden (genau die Rückmeldung
-      „ich sehe es noch nicht").
+      Ohne Angebot ist die Aktion nur ein Hinweis, aber die Leiste ist sichtbar.
+      Wartet man auf das Ereignis, wirkt die Funktion wie nicht vorhanden.
     */
-    render(withI18n(<InstallMenuItem />));
-    const eintrag = screen.getByRole("menuitem");
-    expect(eintrag).toHaveAttribute("data-action", "hint");
-    expect(eintrag).toHaveTextContent(/Browsermenü/);
+    render(withI18n(<InstallBar />));
+    const leiste = screen.getByTestId("install-bar");
+    expect(leiste).toHaveTextContent("Als App installieren");
+    expect(leiste.querySelector("[data-action]")?.getAttribute("data-action")).toBe("hint");
+    expect(leiste).toHaveTextContent(/Browsermenü/);
   });
 
   test("der frühe Abgriff hält das Angebot fest, ein Klick öffnet den Dialog", async () => {
@@ -46,26 +47,34 @@ describe("InstallMenuItem", () => {
     */
     // eslint-disable-next-line no-eval
     (0, eval)(INSTALL_CAPTURE);
-    render(withI18n(<InstallMenuItem />));
+    render(withI18n(<InstallBar />));
     const event = installEvent();
     await act(async () => {
       window.dispatchEvent(event);
     });
 
-    // `preventDefault` ist Absicht: nur so kann unser Eintrag den Dialog öffnen.
     expect(event.defaultPrevented).toBe(true);
-    const eintrag = screen.getByRole("menuitem");
-    expect(eintrag).toHaveTextContent("Als App installieren");
-
-    fireEvent.click(eintrag);
+    const aktion = screen.getByTestId("install-bar").querySelector("[data-action]") as HTMLElement;
+    expect(aktion.getAttribute("data-action")).toBe("prompt");
+    fireEvent.click(aktion);
     expect(event.prompt).toHaveBeenCalledOnce();
   });
 
-  test("auf iOS steht der Weg über das Teilen-Menü darunter", () => {
+  test("auf iOS nennt sie den Teilen-Weg", () => {
     alsIos();
-    render(withI18n(<InstallMenuItem />));
-    const eintrag = screen.getByRole("menuitem");
-    expect(eintrag).toHaveAttribute("data-action", "hint");
-    expect(eintrag).toHaveTextContent(/Teilen/);
+    render(withI18n(<InstallBar />));
+    expect(screen.getByTestId("install-bar")).toHaveTextContent(/Teilen/);
+  });
+
+  test("die X-Taste schafft eine Woche Ruhe", () => {
+    const { unmount } = render(withI18n(<InstallBar />));
+    const schliessen = screen.getByTestId("install-bar").querySelector("button:last-of-type") as HTMLElement;
+    fireEvent.click(schliessen);
+    expect(screen.queryByTestId("install-bar")).toBeNull();
+    expect(window.localStorage.getItem("fahrplan:install-bar")).not.toBeNull();
+
+    unmount();
+    render(withI18n(<InstallBar />));
+    expect(screen.queryByTestId("install-bar")).toBeNull();
   });
 });
