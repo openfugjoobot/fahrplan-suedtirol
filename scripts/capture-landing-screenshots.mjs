@@ -1,84 +1,90 @@
 #!/usr/bin/env node
-/**
- * Nimmt die Screenshots für die Landing Page auf:
- * - ohne PWA-Installationsbanner (URL-Parameter `nobanner`)
- * - in hellem und dunklem Modus
- *
- * Vorbedingung: Dev-Server läuft auf :3000.
- * Ausgabe: public/landing/<name>-dark.png, public/landing/<name>-light.png
- */
 import { chromium } from "playwright";
 
-const BASE = "http://localhost:3000";
+const BASE = "http://localhost:3005";
 const THEMES = ["dark", "light"];
 const VIEWPORT = { width: 390, height: 844 };
 
-/** Welche Seiten aufnehmen. */
-const SEITEN = [
-  { pfad: "/de/abfahrten/66000468?nobanner", name: "abfahrten" },
-  { pfad: "/de/fahrt/run?stop=66000468&line=132&trip=T-132-20261025-14-30-0-2-0&time=14%3A30&date=2026-10-25&nobanner", name: "verlauf" },
-  {
-    pfad: "/de/verbindungen?from=66000036&to=66001194&nobanner",
-    name: "verbindungen",
-  },
-  // Zweites Bild: Detailansicht der ersten Verbindung
-  {
-    pfad: "/de/fahrt?from=66000036&to=66001194&nobanner",
-    name: "verbindungen-details",
-  },
-  {
-    pfad: "/de/details?stop=66000468&line=132&dest=Bozen&nobanner",
-    name: "details",
-  },
-  { pfad: "/de/meldungen?nobanner", name: "meldungen" },
-];
+async function snap(name, thema, page) {
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: `public/landing/${name}-${thema}.png`, fullPage: false });
+  console.log(`  OK ${name}-${thema}.png`);
+}
 
 async function main() {
   const browser = await chromium.launch({ headless: true });
+  for (const thema of THEMES) {
+    const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, colorScheme: thema });
+    const p = await ctx.newPage();
 
-  for (const { pfad, name } of SEITEN) {
-    for (const thema of THEMES) {
-      const context = await browser.newContext({
-        viewport: VIEWPORT,
-        deviceScaleFactor: 2,
-        colorScheme: thema,
-        reducedMotion: "reduce",
-      });
-      const page = await context.newPage();
+    console.log(`\n=== ${thema} ===`);
 
-      try {
-        console.log(`  ${name} (${thema}) …`);
-        await page.goto(`${BASE}${pfad}`, { waitUntil: "networkidle", timeout: 30000 });
+    // -- Abfahrten --
+    console.log("Abfahrten");
+    await p.goto(`${BASE}/de`, { waitUntil: "networkidle", timeout: 30000 });
+    await p.waitForTimeout(2000);
+    const inp = p.locator('input').first();
+    await inp.click();
+    await inp.fill("Bozen");
+    await p.waitForTimeout(1500);
+    const opt = p.locator('[role="option"], li button').first();
+    if (await opt.isVisible({ timeout: 4000 }).catch(() => false)) await opt.click();
+    await p.waitForTimeout(4000);
+    await snap("abfahrten", thema, p);
 
-        // Warte, dass die Karte / Daten geladen sind
-        await page.waitForTimeout(3000);
-
-        // Schließe evtl. Overlays
-        for (const sel of ["[data-testid=install-bar]", ".fp-messages-panel"]) {
-          const el = await page.$(sel);
-          if (el) await page.evaluate((s) => document.querySelector(s)?.remove(), sel);
-        }
-
-        await page.waitForTimeout(1500);
-
-        await page.screenshot({
-          path: `public/landing/${name}-${thema}.png`,
-          fullPage: false,
-        });
-        console.log(`    ✓ ${name}-${thema}.png`);
-      } catch (err) {
-        console.error(`    ✗ ${name} (${thema}): ${err.message}`);
-      } finally {
-        await context.close();
-      }
+    // -- Verlauf --
+    console.log("Verlauf");
+    const dep = p.locator('li, [role="listitem"], button').filter({ hasText: /^[0-9]/ }).first();
+    if (await dep.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await dep.click();
+      await p.waitForTimeout(4000);
     }
+    await snap("verlauf", thema, p);
+
+    // close overlay
+    const x = p.locator('[aria-label*="schließen"], [data-testid="close"], button:has(svg)').last();
+    if (await x.isVisible({ timeout: 1500 }).catch(() => false)) { await x.click(); await p.waitForTimeout(800); }
+    if (await x.isVisible({ timeout: 1000 }).catch(() => false)) { await x.click(); await p.waitForTimeout(500); }
+
+    // -- Verbindungen --
+    console.log("Verbindungen");
+    await p.goto(`${BASE}/de`, { waitUntil: "networkidle", timeout: 30000 });
+    await p.waitForTimeout(2000);
+    const fi = p.locator('input').first();
+    await fi.click(); await fi.fill("Mals"); await p.waitForTimeout(1500);
+    const o1 = p.locator('[role="option"]').first();
+    if (await o1.isVisible({ timeout: 3000 }).catch(() => false)) { await o1.click(); await p.waitForTimeout(1200); }
+    const ti = p.locator('input').nth(1);
+    if (await ti.isVisible({ timeout: 2000 }).catch(() => false)) { await ti.click(); await ti.fill("Bruneck"); await p.waitForTimeout(1500); }
+    const o2 = p.locator('[role="option"]').first();
+    if (await o2.isVisible({ timeout: 3000 }).catch(() => false)) { await o2.click(); await p.waitForTimeout(3000); }
+    await snap("verbindungen", thema, p);
+
+    // -- Verbindungen Details --
+    console.log("Verbindungen Details");
+    const ci = p.locator('li, [role="listitem"]').first();
+    if (await ci.isVisible({ timeout: 2000 }).catch(() => false)) { await ci.click(); await p.waitForTimeout(3000); }
+    await snap("verbindungen-details", thema, p);
+
+    // close
+    if (await x.isVisible({ timeout: 1000 }).catch(() => false)) { await x.click(); await p.waitForTimeout(500); }
+    if (await x.isVisible({ timeout: 1000 }).catch(() => false)) { await x.click(); await p.waitForTimeout(500); }
+
+    // -- Details --
+    console.log("Details");
+    await snap("details", thema, p);
+
+    // -- Meldungen --
+    console.log("Meldungen");
+    await p.goto(`${BASE}/de`, { waitUntil: "networkidle", timeout: 30000 });
+    await p.waitForTimeout(2000);
+    const mb = p.locator('[aria-label*="Meldungen"], button:has-text("Meldung")').first();
+    if (await mb.isVisible({ timeout: 2000 }).catch(() => false)) { await mb.click(); await p.waitForTimeout(3000); }
+    await snap("meldungen", thema, p);
+
+    await ctx.close();
   }
-
   await browser.close();
-  console.log("Fertig.");
+  console.log("\nDONE");
 }
-
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main().catch(e => { console.error(e); process.exit(1); });
