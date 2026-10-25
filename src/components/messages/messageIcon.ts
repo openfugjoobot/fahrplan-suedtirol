@@ -9,18 +9,17 @@ import type { IconName } from "@/components/ui/Icon";
  * Meldungen einer Fahrt im Blocknamen (`stopInfos`, `lineInfos`, `tripInfos`).
  *
  * Zuordnung (mit Ivan abgestimmt, 25.10.):
- *   Sperre  → Kegel        (Absperrung, ohne Worte lesbar)
+ *   Haltestelle gesperrt → Kegel   (Absperrung, ohne Worte lesbar)
+ *   Haltestelle Info     → Pin
+ *   Linie/Fahrt (Info UND Sperre) → Schild („hier ändert sich was“)
  *   Banner  → Megafon      (Ankündigung/Plakat)
- *   Haltestelle → Pin
- *   Linie/Fahrt → Schild   („hier ändert sich was“)
- *   unbekannt   → Warn-Dreieck
+ *   unbekannt → Warn-Dreieck
  */
 export function messageIcon(type?: string | null): IconName {
   // Blocknamen kommen im Plural ("stopInfos") — auf die Einzahl bringen.
   const key = String(type ?? "").trim().toLowerCase().replace(/s$/, "");
   switch (key) {
     case "stopblocking":
-    case "lineblocking":
     case "blocking":
       return "traffic-cone";
     case "banner":
@@ -28,6 +27,7 @@ export function messageIcon(type?: string | null): IconName {
     case "stopinfo":
       return "map-pin";
     case "lineinfo":
+    case "lineblocking":
     case "tripinfo":
       return "construction";
     default:

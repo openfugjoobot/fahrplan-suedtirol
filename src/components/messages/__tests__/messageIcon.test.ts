@@ -11,7 +11,7 @@ import { messageIcon } from "../messageIcon";
 describe("messageIcon", () => {
   const faelle: Array<[string, string]> = [
     ["stopBlocking", "traffic-cone"],
-    ["lineBlocking", "traffic-cone"],
+    ["lineBlocking", "construction"],
     ["stopInfo", "map-pin"],
     ["lineInfo", "construction"],
     ["banner", "megaphone"],
