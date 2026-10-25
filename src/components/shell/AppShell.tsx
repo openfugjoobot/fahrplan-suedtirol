@@ -154,9 +154,6 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
       </Link>
 
       <div ref={menusRef} className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
-        {/* Installationshinweis als Pill: gleiche Zeile, gleiche Hoehe wie die
-            uebrigen Knoepfe — wie bei X oder Facebook in der Kopfzeile. */}
-        <InstallPrompt />
         {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
         <div className="relative order-2">
           <button
@@ -315,6 +312,12 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
         layer={layer}
         onLayerChange={onLayerChange}
       />
+
+      {/*
+        Nur auf iOS: Streifen unter der Kopfzeile. Ueberall sonst zeigt der
+        Browser seinen eigenen Installationshinweis (siehe InstallPrompt).
+      */}
+      <InstallPrompt />
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>
