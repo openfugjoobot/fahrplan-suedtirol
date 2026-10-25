@@ -392,7 +392,13 @@ export function DetailRail({
           und Inhalt und waren dort abgeschnitten).
         */}
         {notices.length ? (
-          <div className="border-b border-[var(--line)] px-4">
+          /*
+            Gleiche Fläche wie in den Abfahrten: Linie unten, `canvas`-Hintergrund,
+            16 px innen. Der Body hat selbst `px-4 pt-2` — die negativen Ränder
+            heben das auf, damit der Streifen wie dort über die volle Breite
+            läuft und oben nichts doppelt polstert.
+          */
+          <div className="-mx-4 -mt-2 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={notices} />
           </div>
         ) : null}
