@@ -57,6 +57,34 @@ describe("TripRail", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("zeigt Verspätungen vergangener Halte grau, nicht in der Verspätungsfarbe", () => {
+    render(
+      <TripRail
+        departure={{
+          ...departure,
+          prevStops: [{ name: "Bozen, Verdiplatz", time: "15:19", delayMin: 3 }],
+          nextStops: [{ name: "Bozen, Südtiroler Straße", time: "15:26", delayMin: 2 }],
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    const inSpan = (el: HTMLElement, test: (s: Element) => boolean) =>
+      [...el.querySelectorAll("span")].filter(test);
+    // Vergangen: grau (ink-muted), keine Verspaetungsfarbe.
+    const grau = inSpan(
+      screen.getByTestId("trip-stop-passed"),
+      (s) => (s.className || "").includes("var(--ink-muted)") && /^\+3$/.test(s.textContent ?? ""),
+    );
+    expect(grau).toHaveLength(1);
+    expect(
+      inSpan(screen.getByTestId("trip-stop-passed"), (s) => (s.getAttribute("style") || "").includes("--delay")),
+    ).toHaveLength(0);
+    // Kommend: bleibt farbig.
+    expect(
+      inSpan(screen.getByTestId("trip-stop-next"), (s) => (s.getAttribute("style") || "").includes("--delay")),
+    ).toHaveLength(1);
+  });
+
   it("schreibt keinen Hinweis an den Standort", () => {
     render(<TripRail departure={departure} onClose={vi.fn()} />);
     expect(screen.queryByText(/hier fährt er gerade ab/)).toBeNull();

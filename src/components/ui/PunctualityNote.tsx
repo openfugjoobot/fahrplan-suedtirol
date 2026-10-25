@@ -9,7 +9,15 @@ export type PunctualitySub = "punctual" | "delay" | "planned" | "none";
  * Abweichung als „+N"/„N" in der Verspätungsfarbe.
  * „pünktlich" erscheint nur bei echter Prognose (siehe `lib/timeLabel`).
  */
-export function DeltaText({ minutes }: { minutes: number }) {
+export function DeltaText({ minutes, muted = false }: { minutes: number; muted?: boolean }) {
+  /*
+    `muted` fuer VERGANGENE Halte: dort soll nichts mehr farbig leuchten —
+    die Abweichung ist Geschichte, kein Signal. Ueberall sonst bleibt die
+    Verspaetungsfarbe (Vorgabe: Rot nur fuer Kommendes/Aktuelles).
+  */
+  if (muted) {
+    return <span className="text-[var(--ink-muted)]">{minutes > 0 ? `+${minutes}` : minutes}</span>;
+  }
   return (
     <span className="font-bold" style={{ color: "var(--delay)" }}>
       {minutes > 0 ? `+${minutes}` : minutes}

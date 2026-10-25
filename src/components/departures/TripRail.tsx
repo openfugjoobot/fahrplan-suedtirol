@@ -86,7 +86,8 @@ function StopRow({
         {stop.time ?? ""}
         {stop.delayMin != null && stop.delayMin !== 0 ? (
           <span className="ml-1">
-            <DeltaText minutes={stop.delayMin} />
+            {/* Schon gefahren: grau statt in der Verspaetungsfarbe. */}
+            <DeltaText minutes={stop.delayMin} muted={blass} />
           </span>
         ) : null}
       </div>
