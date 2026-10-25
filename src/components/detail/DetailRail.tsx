@@ -7,7 +7,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
 import { connectionMinutes, formatDuration } from "@/lib/duration";
-import { buildTimeline } from "./buildTimeline";
+import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { NoticeList } from "@/components/departures/NoticeRow";
@@ -35,6 +35,20 @@ const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 const NODE_BOX = 16; // size-4
 const NODE_CENTER = NODE_BOX / 2; // 8 px unterhalb der Blockkante
 
+/**
+ * Linien-Hintergrund einer Etappe — dieselbe Regel wie im Fahrtabschnitt:
+ * Verkehrsmittelfarbe, Fußweg gestrichelt. Damit koennen die kurzen
+ * Achsen-Stuecke an einem Knoten die Farbe der anliegenden Etappe uebernehmen
+ * statt in Textfarbe zu stehen (das war das schwarze Stueck in der Kette).
+ */
+function legLineBackground(leg: Leg): string {
+  const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+  const color = motColor(kind);
+  return isWalking(leg)
+    ? `repeating-linear-gradient(to bottom, ${color} 0 4px, transparent 4px 8px)`
+    : color;
+}
+
 /** Ein Halt im Diagramm: Knoten + Name + Zeit. */
 function StopNode({
   name,
@@ -45,6 +59,8 @@ function StopNode({
   punctuality,
   role,
   index = 0,
+  inBackground = null,
+  outBackground = null,
 }: {
   name: string;
   platform: string | null;
@@ -53,6 +69,10 @@ function StopNode({
   date?: string | null;
   punctuality: Parameters<typeof PunctualityLabel>[0]["punctuality"];
   role: "start" | "interchange" | "end";
+  /** Linien-Hintergrund der ankommenden Etappe (oberhalb des Knotens). */
+  inBackground?: string | null;
+  /** Linien-Hintergrund der abfahrenden Etappe (unterhalb des Knotens). */
+  outBackground?: string | null;
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
   index?: number;
 }) {
@@ -81,21 +101,35 @@ function StopNode({
           den Knoten hinaus. Sie beginnt genau am Startknoten und endet am
           Zielknoten — sonst lugt oben bzw. unten ein Stummel heraus.
         */}
-        {role === "start" ? (
+        {/*
+          Oberhalb des Knotens: Farbe der ankommenden Etappe (der Start hat
+          keine). Der Stummel ist so hoch wie der halbe Knoten, damit er genau
+          an dessen Mitte endet.
+        */}
+        {role !== "start" ? (
           <span
             aria-hidden
             className={AXIS_CLASS}
-            style={{ ...AXIS_STYLE, top: `${NODE_CENTER}px`, background: "var(--ink)" }}
+            style={{
+              ...AXIS_STYLE,
+              bottom: "auto",
+              height: `${NODE_CENTER}px`,
+              background: inBackground ?? "transparent",
+            }}
           />
-        ) : role === "end" ? (
+        ) : null}
+        {/*
+          Unterhalb des Knotens: Farbe der abfahrenden Etappe (das Ziel hat
+          keine). Vorher lief hier durchgehend Textfarbe — das war das schwarze
+          Stück zwischen den farbigen Etappen.
+        */}
+        {role !== "end" ? (
           <span
             aria-hidden
             className={AXIS_CLASS}
-            style={{ ...AXIS_STYLE, bottom: "auto", height: `${NODE_CENTER}px`, background: "var(--ink)" }}
+            style={{ ...AXIS_STYLE, top: `${NODE_CENTER}px`, background: outBackground ?? "transparent" }}
           />
-        ) : (
-          <span aria-hidden className={`${AXIS_CLASS} bg-[var(--ink)]`} style={AXIS_STYLE} />
-        )}
+        ) : null}
         <span
           data-testid={`timeline-node-${role}`}
           /*
@@ -410,6 +444,13 @@ export function DetailRail({
         ) : null}
         {timeline.map((step, index) => {
           if (step.kind === "stop") {
+            /*
+              Die Stummel ueber/unter dem Knoten tragen die Farbe der
+              anliegenden Etappe. "Ankommend" ist die letzte Fahrt davor,
+              "abfahrend" die naechste danach.
+            */
+            const davor = [...timeline.slice(0, index)].reverse().find((s) => s.kind === "ride");
+            const danach = timeline.slice(index + 1).find((s) => s.kind === "ride");
             return (
               <StopNode
                 key={`stop-${index}`}
@@ -421,6 +462,8 @@ export function DetailRail({
                 punctuality={step.stop?.punctuality ?? { kind: "unknown" }}
                 role={step.role}
                 index={index}
+                inBackground={davor ? legLineBackground(davor.leg) : null}
+                outBackground={danach ? legLineBackground(danach.leg) : null}
               />
             );
           }
