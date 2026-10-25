@@ -38,7 +38,7 @@ interface MapViewProps {
   layer?: Layer;
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
   /** Klick/Tipp auf die freie Karte (nicht auf einen Marker). */
-  onMapClick?: () => void;
+  onMapClick?: (point: { lat: number; lon: number }) => void;
   /** Haltestelle angetippt: mobil wie ein Kartenklick (Maske zu). */
   onStopClick?: () => void;
   /**
@@ -298,6 +298,8 @@ export function MapView({
   const tileRef = useRef<LayerRef | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const routeRef = useRef<LayerGroup | null>(null);
+  /** Vom Nutzer per Kartenklick gesetzte Punkte. */
+  const pinRef = useRef<LayerGroup | null>(null);
   const platformRef = useRef<LayerGroup | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
@@ -751,6 +753,15 @@ export function MapView({
       map.createPane(PLATFORM_PANE);
       const platformPane = map.getPane(PLATFORM_PANE);
       if (platformPane) platformPane.style.zIndex = String(PLATFORM_PANE_Z);
+      /*
+        Vom Nutzer gesetzte Punkte (Klick auf die Karte). Eigener Pane ueber der
+        Route, unter dem eigenen Standort — und die Marker sind nicht
+        interaktiv, damit sie das Ziehen der Karte nicht abfangen.
+      */
+      map.createPane("pin");
+      const pinPaneEl = map.getPane("pin");
+      if (pinPaneEl) pinPaneEl.style.zIndex = "630";
+      pinRef.current = L.layerGroup([], { pane: "pin" }).addTo(map);
       routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
       platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
@@ -807,9 +818,31 @@ export function MapView({
       setReady(true);
       // Tipp auf die freie Karte. Callback über Ref lesen, damit die einmal
       // registrierte Handler-Funktion nicht am alten Closure hängt.
-      map.on("click", () => {
+      map.on("click", (event: L.LeafletMouseEvent) => {
         if (markerClickRef.current) return;
-        onMapClickRef.current?.();
+        const { lat, lng } = event.latlng;
+        /*
+          Jeder Klick setzt einen eigenen Punkt. `interactive: false` ist
+          wichtig: ein Marker faengt sonst Maus und Touch ab und die Karte
+          liesse sich an dieser Stelle nicht mehr ziehen.
+        */
+        pinRef.current?.addLayer(
+          L.marker([lat, lng], {
+            pane: "pin",
+            interactive: false,
+            keyboard: false,
+            icon: L.divIcon({
+              className: "map-pin-dot",
+              html:
+                '<span style="box-sizing:border-box;display:block;width:16px;height:16px;' +
+                'border-radius:9999px;border:3px solid var(--brand);background:var(--canvas);' +
+                'box-shadow:0 1px 4px rgba(0,0,0,.35)"></span>',
+              iconSize: [16, 16],
+              iconAnchor: [8, 8],
+            }),
+          }),
+        );
+        onMapClickRef.current?.({ lat, lon: lng });
       });
       // Popover gehört zur Position auf der Karte: beim Verschieben/Zoomen
       // schließen — aber nicht, wenn die Haltestelle gerade selbst das
@@ -860,6 +893,7 @@ export function MapView({
       cancelled = true;
       window.clearTimeout(timerRef.current);
       platformRef.current?.clearLayers();
+      pinRef.current?.clearLayers();
       mapRef.current?.remove();
       mapRef.current = null;
     };

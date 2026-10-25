@@ -46,6 +46,7 @@ export function TimetableApp() {
     nearbyUpdatedAt,
     nearbyFetching,
     refetchNearby,
+    searchNearbyAt,
     autoReload,
     changeAutoReload,
     locating,
@@ -342,8 +343,13 @@ export function TimetableApp() {
           */
           platformStop={departuresMode ? toMapStop(form?.from) : null}
           layer={layer}
-          onMapClick={() => {
+          /*
+            Klick auf die freie Karte: Punkt setzen (macht MapView) und von
+            dort die naechsten Haltestellen suchen.
+          */
+          onMapClick={(point) => {
             if (isMobile) collapseAll();
+            searchNearbyAt(point);
           }}
           /*
             Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt

@@ -509,6 +509,50 @@ export function useSearchView() {
   );
 
   /**
+   * Karte angetippt: von DIESEM Punkt aus die naechsten Haltestellen suchen.
+   *
+   * Der Punkt tritt wie der eigene Standort als Start-Ort auf (kind
+   * "location"), damit die Umkreissuche denselben Weg nimmt: Abfahrten der
+   * Haltestellen im Radius, Sheet klein (peek), Maske zu.
+   * Ein Ziel wird dabei geleert — die Umkreissuche ist eine Abfahrts-, keine
+   * Verbindungssuche.
+   */
+  const searchNearbyAt = useCallback(
+    (point: { lat: number; lon: number }) => {
+      if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) return;
+      const lon = point.lon.toFixed(6);
+      const lat = point.lat.toFixed(6);
+      // Wie beim Tippen in der Maske: die Start-Ortung ist damit erledigt.
+      userActedRef.current = true;
+      const hier: Stop = {
+        id: `${lon},${lat}`,
+        name: "Kartenpunkt",
+        place: "",
+        coords: `${lon},${lat}`,
+        kind: "location",
+      };
+      const now = localNow();
+      setForm((current) => ({
+        from: hier,
+        to: null,
+        via: current?.via ?? null,
+        date: current?.date ?? now.date,
+        time: current?.time ?? now.time,
+        arrival: current?.arrival ?? false,
+        options: current?.options ?? {},
+      }));
+      setSelected(null);
+      setActive(null);
+      blurActive();
+      setShowResult(true);
+      setSearchCompact(true);
+      setListSnap("peek");
+      applySheetInset("peek");
+    },
+    [applySheetInset],
+  );
+
+  /**
    * Beim Start den eigenen Standort holen — die Abfrage startet sofort, damit
    * der Browser die Freigabe erfragt (der Dialog erscheint genau beim ersten
    * Besuch). Wer ablehnt, landet auf der offenen Suchmaske ohne Umkreis-Liste;
@@ -605,6 +649,7 @@ export function useSearchView() {
     nearbyUpdatedAt,
     nearbyFetching: nearbySource.isFetching,
     refetchNearby,
+    searchNearbyAt,
     autoReload,
     changeAutoReload,
     locating,
