@@ -417,22 +417,6 @@ export function TimetableApp() {
                 überdecken sich nicht.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
-                {filtersOpen && (
-                  /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
-                  <div className="pointer-events-auto">
-                    <FilterSheet
-                      initial={form?.options ?? DEFAULT_FILTERS}
-                      onApply={(filters) => {
-                        if (!form) return;
-                        // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.
-                        changeForm({ ...form, options: { ...filters, modes: form.options?.modes } });
-                        setFiltersOpen(false);
-                      }}
-                      onClose={() => setFiltersOpen(false)}
-                    />
-                  </div>
-                )}
-
                 <div ref={searchCardRef}>
                   <div data-map-overlay className="pointer-events-auto">
                     <SearchSheet
@@ -463,6 +447,22 @@ export function TimetableApp() {
                 Meldungen liegen über allem: solange sie offen sind, bleiben die
                 anderen Sheets weg (sonst schaut unten eine zweite Karte hervor).
               */}
+                {filtersOpen && (
+                  /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
+                  <div className="pointer-events-auto">
+                    <FilterSheet
+                      initial={form?.options ?? DEFAULT_FILTERS}
+                      onApply={(filters) => {
+                        if (!form) return;
+                        // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.
+                        changeForm({ ...form, options: { ...filters, modes: form.options?.modes } });
+                        setFiltersOpen(false);
+                      }}
+                      onClose={() => setFiltersOpen(false)}
+                    />
+                  </div>
+                )}
+
               {!messagesOpen && (showResult || showStartupNearby) && (search.data || departuresShown || search.isPending) && (
                 <DragSheet
                   data-map-overlay
