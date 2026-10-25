@@ -297,6 +297,8 @@ export function SearchSheet({
   };
 
   const filterCount = activeFilterCount({ ...options, modes });
+  // DBG2
+  console.log("[DBG2]", JSON.stringify({ stored: storedFilters, initial: initial?.options ?? null, options, modes, filterCount }));
 
   return (
     <>
