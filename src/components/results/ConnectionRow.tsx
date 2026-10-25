@@ -5,6 +5,7 @@ import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { PunctualityNote } from "@/components/ui/PunctualityNote";
 import { Icon } from "@/components/ui/Icon";
+import { messageIcon } from "@/components/messages/messageIcon";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
@@ -210,16 +211,21 @@ export function ConnectionRow({
               Hinweis-Zeichen in derselben Zeile wie Dauer und Umstiege: nur
               das Zeichen, kein Text — fuer Vorleser benannt.
             */}
-            {connection.legs.some((leg) => leg.notices?.length) ? (
-              <span
-                role="img"
-                aria-label="Hinweise zur Verbindung"
-                title="Hinweise zur Verbindung"
-                className="text-[var(--delay)]"
-              >
-                <Icon name="triangle-alert" size={14} />
-              </span>
-            ) : null}
+            {(() => {
+              // Erste Meldung der Verbindung — ihr EFA-Typ bestimmt das Zeichen.
+              const notice = connection.legs.flatMap((leg) => leg.notices ?? [])[0];
+              if (!notice) return null;
+              return (
+                <span
+                  role="img"
+                  aria-label="Hinweise zur Verbindung"
+                  title="Hinweise zur Verbindung"
+                  className="text-[var(--delay)]"
+                >
+                  <Icon name={messageIcon(notice.type)} size={14} />
+                </span>
+              );
+            })()}
 
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />

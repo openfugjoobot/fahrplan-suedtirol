@@ -67,7 +67,7 @@ function parseLeg(raw: unknown): Leg {
   const path = str(leg.path).trim();
   return {
     line: str(mode.number).trim(),
-    notices: mapNotices(leg.infos),
+    notices: mapNotices(leg.infos, "lineInfo"),
     product: str(mode.product || mode.name).trim(),
     symbol: str(mode.symbol).trim() || undefined,
     code: str(mode.code).trim() || undefined,

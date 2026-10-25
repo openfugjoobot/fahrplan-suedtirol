@@ -12,7 +12,7 @@ import type { Notice } from "@/domain/notice";
  * Der Text kommt als HTML aus EFA — er wird angezeigt wie die Meldungen aus der
  * Meldungsliste (gleiche Behandlung, nichts wird selbst gebaut).
  */
-export function mapNotices(raw: unknown): Notice[] | undefined {
+export function mapNotices(raw: unknown, type?: string): Notice[] | undefined {
   // EFA liefert entweder null oder eine Liste (bei genau einem Eintrag auch ein Objekt).
   if (raw === null || raw === undefined) return undefined;
   /*
@@ -28,6 +28,8 @@ export function mapNotices(raw: unknown): Notice[] | undefined {
     .map((eintrag) => {
       const text = asWire(eintrag.infoText);
       return {
+        // Einordnung kommt aus dem EFA-Block (stopInfos/lineInfos/tripInfos).
+        type: type?.trim() || undefined,
         title: str(eintrag.infoLinkText).trim() || str(text.subtitle).trim() || "Hinweis",
         subtitle: str(text.subtitle).trim() || undefined,
         html: str(text.content).trim(),

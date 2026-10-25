@@ -3,40 +3,19 @@
 import { useMemo, useState } from "react";
 import type { Priority, TrafficMessage } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
+import { messageIcon } from "./messageIcon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { ListLoading } from "@/components/ui/ListLoading";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
 
-/**
- * Themen-Icons aus dem Meldungstext — nur Anzeige, kein Ersatz für den Titel.
- *
- * Die Muster greifen absichtlich breit (auch Wortstämme: „aufz" trifft Aufzug
- * UND Aufzüge, „verspät" trifft Verspätung/Verspätungen). Vorher fiel ein
- * Viertel der Meldungen durch und stand als nackte Kugel da — meist
- * Fahrplanänderungen, Haltestellen-Verlegungen und Verspätungen, also genau die
- * Themen, die jetzt eigene Muster haben. Bleibt nichts übrig, zeigt „info" an,
- * dass es eine allgemeine Meldung ist.
- */
-const TOPIC_ICONS: Array<{ id: IconName; pattern: RegExp }> = [
-  { id: "construction", pattern: /arbeiten|bauarbeiten|baustelle|sperr|umleitung|lavori|deviazione|cantiere/i },
-  { id: "map-pin", pattern: /haltestell|haltenstell|fermata|verlegt|verschoben/i },
-  { id: "arrow-down-up", pattern: /aufz|ascensore|lift|barriere|rampe/i },
-  { id: "timer", pattern: /verspät|verspaet|ritard|verzöger/i },
-  { id: "clock", pattern: /fahrplan|orario|streckenänderung/i },
-  { id: "cloud-rain", pattern: /wetter|schnee|regen|maltempo|neve/i },
-  { id: "snowflake", pattern: /winter|revision/i },
-  { id: "info", pattern: /entwertung|ticket|tarif|südtirolmobil pass/i },
-  { id: "megaphone", pattern: /veranstaltung|manifestazione|evento|fest/i },
-];
-
-/** Exportiert, damit die Zuordnung gegen echte Meldungstitel geprüft werden kann. */
-export function topicIcon(message: { subject: string; title: string }): IconName {
-  const haystack = `${message.subject} ${message.title}`;
-  return TOPIC_ICONS.find((entry) => entry.pattern.test(haystack))?.id ?? "info";
-}
+/*
+  Das Icon einer Meldung kommt aus EFAs `type` (stopInfo/stopBlocking/lineInfo/
+  lineBlocking) — siehe messageIcon.ts. Hier wurde vorher über Wortlisten
+  geraten; die Einteilung liefert der Server.
+*/
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   veryHigh: "sehr hoch",
@@ -279,7 +258,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                     onClick={() => setOpenId(open ? null : message.id)}
                     className="flex min-h-11 w-full items-start gap-2.5 rounded-[var(--radius-field)] px-2 py-3 text-left hover:bg-[var(--canvas)]"
                   >
-                    <Icon name={topicIcon(message)} size={16} className="mt-0.5 shrink-0" />
+                    <Icon name={messageIcon(message.type)} size={16} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
                       {important && <span className="sr-only">Priorität {PRIORITY_LABEL[message.priority]}</span>}

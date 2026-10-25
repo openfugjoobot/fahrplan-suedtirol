@@ -2,6 +2,8 @@ export type Priority = "veryLow" | "low" | "normal" | "high" | "veryHigh";
 
 export interface TrafficMessage {
   id: string;
+  /** EFA-Typ: stopInfo | stopBlocking | lineInfo | lineBlocking. */
+  type: string;
   subject: string;
   title: string;
   html: string;

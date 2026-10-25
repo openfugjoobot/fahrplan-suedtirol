@@ -34,6 +34,8 @@ export function mapMessages(payload: unknown): TrafficMessage[] {
       const period = asWire(arr(message.validityPeriod)[0]);
       return {
         id: str(message.infoID),
+        // Steuert das Icon — nicht aus dem Text raten.
+        type: str(message.type).trim(),
         subject: str(germanWire.subject || germanWire.infoLinkText || "Meldung").trim(),
         title: str(germanWire.infoLinkText).trim(),
         html: str(germanWire.content),

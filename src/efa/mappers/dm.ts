@@ -57,15 +57,21 @@ export function isMonitoredStatus(raw: unknown): boolean {
 function departureNotices(entry: unknown): Notice[] | undefined {
   const eintrag = asWire(entry);
   const gesammelt: unknown[] = [];
+  const typen = new Set<string>();
   for (const [block, inner] of [
     ["stopInfos", "stopInfo"],
     ["tripInfos", "tripInfo"],
     ["lineInfos", "lineInfo"],
   ] as const) {
     const inhalt = asWire(eintrag[block])[inner];
-    if (inhalt) gesammelt.push(inhalt);
+    if (inhalt) {
+      gesammelt.push(inhalt);
+      typen.add(inner);
+    }
   }
-  return gesammelt.length ? mapNotices(gesammelt) : undefined;
+  if (!gesammelt.length) return undefined;
+  // Ein Blockname reicht: er ist EFAs Einordnung (Haltestelle/Linie/Fahrt).
+  return mapNotices(gesammelt, [...typen][0]);
 }
 
 /**
