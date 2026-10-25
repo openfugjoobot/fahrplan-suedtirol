@@ -31,6 +31,25 @@ export function priorityEdge(priority: Priority): string {
 }
 
 /** Rang für die Sortierung: hohe Priorität zuerst. */
+/**
+ * Abstand der Gültigkeit zu heute in Tagen: |Anfang − heute| + |Ende − heute|.
+ * Fehlt ein Rand (offene Gültigkeit), zählt er als 0 — die Meldung gilt dann
+ * als „läuft jetzt" und steht oben. Mit Ivan abgestimmt (25.10.).
+ */
+export function windowDistance(
+  message: { validFrom?: string; validTo?: string },
+  todayIso: string,
+): number {
+  const day = 86_400_000;
+  const base = Date.parse(`${todayIso}T00:00:00Z`);
+  const away = (iso?: string) => {
+    if (!iso) return 0;
+    const t = Date.parse(`${iso}T00:00:00Z`);
+    return Number.isNaN(t) ? 0 : Math.abs(Math.round((t - base) / day));
+  };
+  return away(message.validFrom) + away(message.validTo);
+}
+
 const PRIORITY_RANK: Record<Priority, number> = {
   veryHigh: 0,
   high: 1,
@@ -75,7 +94,7 @@ function todayIso(): string {
 /**
  * Verkehrsmeldungen im selben Sheet wie Suche und Details: Suchfeld
  * (Liniennummer oder Freitext), Prioritätsfilter, nur heute gültige,
- * sortiert nach Priorität und Gültigkeitsbeginn.
+ * sortiert nach Priorität, dann nach Nähe der Gültigkeit zu heute.
  */
 export function MessageList({ onClose }: { onClose: () => void }) {
   const { data, error } = useMessages();
@@ -110,10 +129,15 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         return haystack.includes(needle);
       })
       .sort((a, b) => {
+        // 1. Prioritätsstufe abwärts (veryHigh zuerst).
         const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
         if (byPriority !== 0) return byPriority;
-        // Innerhalb derselben Priorität: frühester Gültigkeitsbeginn zuerst.
-        return (a.validFrom ?? "9999").localeCompare(b.validFrom ?? "9999");
+        /*
+          2. Gültigkeitsfenster, das HEUTE am nächsten liegt, zuerst:
+          |Anfang − heute| + |Ende − heute| in Tagen, aufsteigend.
+          `sort` ist stabil — bei gleicher Summe bleibt EFAs Reihenfolge.
+        */
+        return windowDistance(a, today) - windowDistance(b, today);
       });
   }, [data, query, priority, onlyToday, today]);
 
