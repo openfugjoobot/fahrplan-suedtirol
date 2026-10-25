@@ -5,6 +5,20 @@ import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
+
+/**
+ * Datum/Zeit für eine Abfrage festlegen. Leere Werte heißen „jetzt" — die
+ * Suchmaske hält im Live-Betrieb bewusst nichts fest, damit der minütliche
+ * Tick nicht jeden Query-Schlüssel ändert.
+ */
+function resolveWhen(date: string, time: string): { date: string; time: string } {
+  const now = localNow();
+  return {
+    date: (date || now.date).replaceAll("-", ""),
+    time: (time || now.time).replace(":", ""),
+  };
+}
+
 import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
@@ -165,12 +179,13 @@ export function useSearchView() {
       // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
+      const when = resolveWhen(value.date, value.time);
       search.mutate({
         from: value.from.id,
         to: value.to.id,
         via: value.via?.id ?? null,
-        date: value.date.replaceAll("-", ""),
-        time: value.time.replace(":", ""),
+        date: when.date,
+        time: when.time,
         arrival: value.arrival,
         options: value.options,
       });
@@ -193,7 +208,10 @@ export function useSearchView() {
         schon gezeigten Verbindungen noch einmal („Später" tat dann nichts).
       */
       shiftMinutes.current += direction === "next" ? PAGE_MINUTES : -PAGE_MINUTES;
-      const shifted = shiftDateTime(current.date, current.time, shiftMinutes.current);
+      // Live-Modus: form hält keine Uhrzeit — dann von „jetzt" aus rechnen.
+      const baseDate = current.date || localNow().date;
+      const baseTime = current.time || localNow().time;
+      const shifted = shiftDateTime(baseDate, baseTime, shiftMinutes.current);
 
       /*
         Liste leeren: die neue Seite ersetzt die alte. Vorher blieben die alten

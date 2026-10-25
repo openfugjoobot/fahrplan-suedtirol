@@ -281,7 +281,14 @@ export function TimetableApp() {
       onClose={backToList}
       shareContext={
         form
-          ? { from: form.from, to: form.to, date: form.date, time: form.time, arrival: form.arrival }
+          ? {
+              from: form.from,
+              to: form.to,
+              // Live-Modus: kein fester Wert — dann die aktuelle Zeit teilen.
+              date: form.date || localNow().date,
+              time: form.time || localNow().time,
+              arrival: form.arrival,
+            }
           : undefined
       }
     />

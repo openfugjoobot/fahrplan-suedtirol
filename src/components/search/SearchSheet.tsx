@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/efa/endpoints/tripRequest";
 import { StopCombobox } from "./StopCombobox";
@@ -81,9 +81,10 @@ export function SearchSheet({
   const [date, setDate] = useState(initial?.date ?? "");
   const [time, setTime] = useState(initial?.time ?? "");
   const [timeReady, setTimeReady] = useState(Boolean(initial?.time));
-  // Trackt, ob der Nutzer Datum/Zeit manuell geändert hat → dann live-Update stoppen
-  const [manualDate, setManualDate] = useState(false);
-  const [manualTime, setManualTime] = useState(false);
+  // Trackt, ob der Nutzer Datum/Zeit manuell geändert hat → dann live-Update stoppen.
+  // Ein Deep-Link bringt feste Werte mit, die gelten wie eine manuelle Wahl.
+  const [manualDate, setManualDate] = useState(Boolean(initial?.date));
+  const [manualTime, setManualTime] = useState(Boolean(initial?.time));
 
   useEffect(() => {
     if (initial?.time) return;
@@ -91,6 +92,22 @@ export function SearchSheet({
     setDate((current) => current || now.date);
     setTime((current) => current || now.time);
     setTimeReady(true);
+  }, [initial?.time]);
+
+  /*
+    Ein geteilter Link bringt Datum/Zeit mit. Sie sind eine feste Wahl, keine
+    Live-Uhr — deshalb übernehmen und als manuell markieren. Im Live-Betrieb
+    ist `initial.date` leer, der Effekt tut dann nichts.
+  */
+  useEffect(() => {
+    if (!initial?.date) return;
+    setDate(initial.date);
+    setManualDate(true);
+  }, [initial?.date]);
+  useEffect(() => {
+    if (!initial?.time) return;
+    setTime(initial.time);
+    setManualTime(true);
   }, [initial?.time]);
 
   // Live-Update der Uhrzeit/Datum im Label solange nicht manuell gesetzt
@@ -130,8 +147,11 @@ export function SearchSheet({
     from,
     to,
     via: null,
-    date: manualDate ? date : nowParts().date,
-    time: manualTime ? time : nowParts().time,
+    // Live leer lassen: der Abfrageteil setzt dann „jetzt" beim Senden ein.
+    // Ein konkreter Wert hier würde bei jedem Tick den Query-Schlüssel ändern
+    // und die Listen neu laden — genau der Fehler („aktualisiert jede Minute").
+    date: manualDate ? date : "",
+    time: manualTime ? time : "",
     arrival,
     options: { ...options, modes },
   };
@@ -139,12 +159,29 @@ export function SearchSheet({
   const setFrom = (next: Stop | null) => onChange({ ...value, from: next });
   const setTo = (next: Stop | null) => onChange({ ...value, to: next });
 
-  // Formular nach außen spiegeln (ohne Suche auszulösen).
-  // Bewusst OHNE date/time: das Live-Ticken der Uhr darf keinen Lauf starten.
+  /*
+    Formular nach außen spiegeln — aber nur bei ECHTEN Änderungen. Der
+    Live-Tick der Uhrzeit ändert zwar `date`/`time`, im Live-Betrieb geht
+    nach außen aber ein leerer Wert. Ein Vergleich der Signatur verhindert,
+    dass der Tick `changeForm` ruft: sonst würde er die Auswahl verwerfen und
+    die Abfragen neu auslösen.
+  */
+  const lastSent = useRef("");
   useEffect(() => {
+    const signature = JSON.stringify([
+      from?.id ?? null,
+      to?.id ?? null,
+      value.date,
+      value.time,
+      arrival,
+      options,
+      modes,
+    ]);
+    if (signature === lastSent.current) return;
+    lastSent.current = signature;
     onChange(value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, manualDate, manualTime, date, time, arrival, options, modes]);
+  });
 
 
   /**
