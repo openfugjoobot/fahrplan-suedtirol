@@ -61,7 +61,9 @@ export async function fetchDepartures(
   });
   if (!result.ok) throw result.error;
   const body = result.data as Wire;
-  const events = Array.isArray(body?.departureList) ? body.departureList : [];
+  // Ankünfte stehen in `arrivalList` — für den Haltestellennamen beide lesen.
+  const rawList = body?.departureList ?? body?.arrivalList;
+  const events = Array.isArray(rawList) ? rawList : [];
   return {
     stop: events[0]?.stopName ?? null,
     // Nur der angefragte Tag: EFA hängt sonst den Folgetag an.

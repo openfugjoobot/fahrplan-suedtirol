@@ -68,10 +68,18 @@ function departureNotices(entry: unknown): Notice[] | undefined {
   return gesammelt.length ? mapNotices(gesammelt) : undefined;
 }
 
+/**
+ * Abfahrten ODER Ankünfte. EFA legt das Ergebnis je nach `itdDateTimeDepArr`
+ * in `departureList` (dep) oder **`arrivalList`** (arr) ab — der jeweils
+ * andere Schlüssel fehlt ganz. Vorher wurde nur `departureList` gelesen,
+ * deshalb blieb die Ankunftsansicht leer (die offizielle Webseite liest
+ * ebenfalls `arrivalList`).
+ */
 export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
   const body = asWire(payload);
   const wanted = onlyDay?.replace(/-/g, "") ?? null;
-  return arr(body.departureList)
+  const list = body.departureList ?? body.arrivalList;
+  return arr(list)
     .map(asWire)
     /*
       EFA hängt an dieselbe Antwort den Folgetag an (bei dünnem Fahrplan ab
