@@ -5,7 +5,7 @@ import type { Connection, Leg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
-import { motColor, motKind, motKindFromModeType } from "@/components/ui/mot";
+import { motColor, motKindForLeg } from "@/components/ui/mot";
 import { connectionMinutes, formatDuration } from "@/lib/duration";
 import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
@@ -42,7 +42,11 @@ const NODE_CENTER = NODE_BOX / 2; // 8 px unterhalb der Blockkante
  * statt in Textfarbe zu stehen (das war das schwarze Stueck in der Kette).
  */
 function legLineBackground(leg: Leg): string {
-  const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+  /*
+    Ueber `motKindForLeg`: nur so wird der Ersatzbus erkannt — sein Code (17)
+    steht VOR dem Verkehrsmittel-Code (mode.type 3 = Bus), sonst waere er blau.
+  */
+  const kind = motKindForLeg(leg);
   const color = motColor(kind);
   return isWalking(leg)
     ? `repeating-linear-gradient(to bottom, ${color} 0 4px, transparent 4px 8px)`
@@ -214,7 +218,11 @@ function RideSegment({
   focused?: boolean;
 }) {
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
-  const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
+  /*
+    Ueber `motKindForLeg`: nur so wird der Ersatzbus erkannt — sein Code (17)
+    steht VOR dem Verkehrsmittel-Code (mode.type 3 = Bus), sonst waere er blau.
+  */
+  const kind = motKindForLeg(leg);
   const lineColor = motColor(kind);
   const lineBackground = walking
     ? `repeating-linear-gradient(to bottom, ${lineColor} 0 4px, transparent 4px 8px)`

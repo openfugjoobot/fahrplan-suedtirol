@@ -36,6 +36,28 @@ describe("motKind — Codes statt Namen, Zug > Seilbahn > Bus", () => {
     expect(motKind("5,6,8")).toBe("cableway"); // Seilbahn Kohlern
   });
 
+  test("Ersatzbus: 17 ALLEIN ist der Ersatzbus, neben Bus-Codes bleibt es Bus", () => {
+    /*
+      Die Abfahrtsliste liefert den Ersatzbus als einziges motType 17 („B250
+      Bus sostitutivo", Mals) — der stand dort blau statt orange. In der
+      Haltestellenliste steht 17 nie allein, deshalb darf der Einzelwert die
+      Regel „Zug > Seilbahn > Bus" nicht aufweichen.
+    */
+    expect(motKind("17")).toBe("replacement");
+    // Unveraendert: 17 neben anderen Codes zaehlt als Bus.
+    expect(motKind("5,7,17")).toBe("bus");
+    expect(motKind("0,5,6,7,17")).toBe("train");
+    expect(motKind("5,6,8,17")).toBe("cableway");
+  });
+
+  test("Ersatzbus in einer Verbindung: Liniencode schlaegt den Verkehrsmitteltyp", () => {
+    // Leg von B250: code 17, mode.type 3 (Bus) -> ohne den Code waere er blau.
+    expect(motKindForLeg({ code: "17", modeType: "3" })).toBe("replacement");
+    // Normale Bus-Etappe bleibt Bus, Zug-Etappe bleibt Zug.
+    expect(motKindForLeg({ code: "3", modeType: "3" })).toBe("bus");
+    expect(motKindForLeg({ code: "0", modeType: "6" })).toBe("train");
+  });
+
   test("leer oder unlesbar → bus", () => {
     expect(motKind(undefined)).toBe("bus");
     expect(motKind("")).toBe("bus");

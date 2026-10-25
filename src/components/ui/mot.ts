@@ -93,6 +93,15 @@ export function motKind(modes: string | undefined): MotKind {
   const codes = parseCodes(modes);
   if (codes.length === 0) return "bus";
 
+  /*
+    Ersatzbus allein. Die Abfahrtsliste liefert ihn als einziges `motType` (17,
+    z. B. „B250 Bus sostitutivo" in Mals); in der Liste einer Haltestelle steht
+    17 dagegen immer NEBEN den Bus-Codes („5,6,7,17") und zaehlt dort weiter
+    als Bus. Deshalb nur der Einzelwert — sonst wuerde ein Bahnhof mit Zug und
+    Ersatzbus zum Ersatzbus.
+  */
+  if (codes.length === 1 && codes[0] === Number(REPLACEMENT_CODE)) return "replacement";
+
   if (codes.some((code) => TRAIN_CODES.has(code) || (code >= 50 && code <= 59))) return "train";
   if (codes.some((code) => CABLE_CODES.has(code))) return "cableway";
   if (codes.some((code) => code >= 90 && code <= 99)) return "walk";
