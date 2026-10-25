@@ -46,7 +46,13 @@ export function buildOptions(options: SearchOptions = {}): Record<string, unknow
     ptOptionsActive: 1,
     imparedOptionsActive: 0,
     changeSpeed: "normal",
-    lineRestriction: 400,
+    /*
+      Fernverkehr (`longDistance`): EFA steuert das ueber `lineRestriction`.
+      401 = ohne Fernverkehr (lokal/regional), 400 = mit — laut Skill-Referenz
+      ist 401 der Standard. Vorher stand hier fest 400, deshalb tat der Filter
+      nichts und Fernverkehrszuege waren immer dabei.
+    */
+    lineRestriction: options.longDistance ? 400 : 401,
     maxChanges: 9,
     routeType: "leasttime",
     itOptionsActive: 1,

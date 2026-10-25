@@ -22,10 +22,6 @@ export const DEFAULT_FILTERS: SearchOptions = {
   routeType: "leasttime",
   maxChanges: null,
   noStairs: false,
-  noEscalators: false,
-  noElevators: false,
-  lowPlatformOnly: false,
-  wheelchair: false,
   longDistance: false,
 };
 
@@ -33,17 +29,16 @@ const ROUTE_TYPES = [
   { id: "leasttime", label: "schnellste" },
   { id: "leastinterchange", label: "wenig Umstiege" },
   { id: "leastwalking", label: "kurze Fußwege" },
-  { id: "direct", label: "Direktverbindung" },
 ] as const;
 
+/*
+  Nur noch „Treppen vermeiden": Rolltreppen, Fahrstuehle, Niederflur und
+  Rollstuhl sind auf Wunsch raus (25.10.).
+  `noSolidStairs` heißt „feste Treppen vermeiden" — das Label sagte vorher
+  das Gegenteil („mit Treppen und Stufen").
+*/
 const IMPAIRMENTS = [
-  // `noSolidStairs` heißt „feste Treppen vermeiden" — das Label sagte vorher
-  // das Gegenteil („mit Treppen und Stufen").
   { id: "noStairs", label: "Treppen vermeiden" },
-  { id: "noEscalators", label: "Rolltreppen vermeiden" },
-  { id: "noElevators", label: "Fahrstühle vermeiden" },
-  { id: "lowPlatformOnly", label: "Niederflurbus" },
-  { id: "wheelchair", label: "rollstuhlgerecht" },
 ] as const;
 
 export function activeFilterCount(filters: SearchOptions): number {
