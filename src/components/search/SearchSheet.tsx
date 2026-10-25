@@ -416,7 +416,7 @@ export function SearchSheet({
             >
               <Icon name="filter" size={16} />
               {filterCount ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold leading-4 text-white tabular">
+                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold leading-4 text-[var(--on-line)] tabular">
                   {filterCount}
                 </span>
               ) : null}

@@ -37,7 +37,7 @@ export function StatePanel({
         <button
           type="button"
           onClick={action.onClick}
-          className="mt-2 h-10 rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-[14px] font-semibold text-white"
+          className="mt-2 h-10 rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--on-line)]"
         >
           {action.label}
         </button>

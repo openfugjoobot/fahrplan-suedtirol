@@ -116,8 +116,14 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
     cn(
       "rounded-full border px-3.5 py-1.5 text-sm",
       on
-        ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-white"
-        : "border-[var(--line)] bg-white text-[var(--ink)]",
+        /*
+          `--on-line` statt `text-white`: im Dunkelmodus ist `--brand` hellblau,
+          weisse Schrift darauf war kaum lesbar. Und der nicht gewaehlte Chip
+          war `bg-white` — im Dunkelmodus ein weisser Chip mit fast weisser
+          Schrift. `--surface` passt sich beiden Themes an.
+        */
+        ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-[var(--on-line)]"
+        : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]",
     );
 
   const sheet = (
@@ -197,7 +203,7 @@ export function FilterSheet({ initial, onApply, onClose }: FilterSheetProps) {
           </button>
           <button
             type="button"
-            className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-white"
+            className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-[var(--on-line)]"
             onClick={() => {
               // Verkehrsmittel setzt die Hauptmaske — hier nicht anfassen.
               onApply(draft);
