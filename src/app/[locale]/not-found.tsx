@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { applyStoredTheme } from "@/components/shell/theme";
 import { useLocale, useT } from "@/i18n/provider";
 
@@ -31,6 +32,10 @@ export default function NotFound() {
   return (
     <main className="fp-notfound">
       <div className="fp-notfound__card">
+        {/* Dasselbe Schild, das die Meldungen fuer Linien-Infos benutzen. */}
+        <p className="fp-notfound__mark">
+          <Icon name="construction" size={24} />
+        </p>
         <p className="fp-notfound__code">404</p>
         <h1 className="fp-notfound__title">{t("notFound.title")}</h1>
         <p className="fp-notfound__text">{t("notFound.body")}</p>

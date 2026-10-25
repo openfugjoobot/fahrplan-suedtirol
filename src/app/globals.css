@@ -903,6 +903,17 @@ input[type="search"]::-webkit-search-results-button {
   text-align: center;
   box-shadow: var(--shadow-panel);
 }
+/* Das Schild aus den Meldungen, als ruhiger Anker ueber der Zahl. */
+.fp-notfound__mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
 .fp-notfound__code {
   margin: 0;
   font-family: var(--font-display);

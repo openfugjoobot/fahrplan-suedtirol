@@ -11,6 +11,12 @@ describe("404-Seite", () => {
     expect(screen.getByRole("link", { name: "Alla ricerca" })).toHaveAttribute("href", "/it");
   });
 
+  test("trägt das Schild aus den Meldungen", () => {
+    const { container } = render(withI18n(<NotFound />, "de"));
+    // Dasselbe Symbol wie bei Linien-Infos in der Meldungsliste.
+    expect(container.querySelector(".fp-notfound__mark svg")).not.toBeNull();
+  });
+
   test("deutsche Fassung", () => {
     render(withI18n(<NotFound />, "de"));
     expect(screen.getByText("Diese Seite gibt es nicht")).toBeInTheDocument();
