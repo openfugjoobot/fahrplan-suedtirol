@@ -8,6 +8,24 @@ import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
 
 /**
+ * Ein Tipp, der das Listen-Sheet gerade aufgezogen hat, gilt dem Sheet — nicht
+ * der Zeile darunter. Das Fenster muss kurz sein: der Klick kommt wenige
+ * Millisekunden nach dem Aufziehen, der naechste bewusste Tipp liegt weit
+ * darueber.
+ *
+ * Warum ueberhaupt eine Uhr? React verarbeitet das Aufziehen in der
+ * Capture-Phase und flusht es, bevor der Klick-Handler der Zeile laeuft.
+ * Beim Klick ist der Zustand also schon „offen" — ein Blick auf den Zustand
+ * kann den urspruenglichen Tipp nicht mehr von einem zweiten unterscheiden.
+ */
+export const TAP_RAISE_GRACE_MS = 350;
+
+/** Wahr, wenn der Tipp nur das Sheet aufgezogen hat (dann: Zeile ignorieren). */
+export function tapOnlyRaisedSheet(raisedAt: number, now: number): boolean {
+  return raisedAt > 0 && now - raisedAt < TAP_RAISE_GRACE_MS;
+}
+
+/**
  * Datum/Zeit für eine Abfrage festlegen. Leere Werte heißen „jetzt" — die
  * Suchmaske hält im Live-Betrieb bewusst nichts fest, damit der minütliche
  * Tick nicht jeden Query-Schlüssel ändert.
@@ -74,6 +92,8 @@ export function useSearchView() {
   const [listSnap, setListSnap] = useState<SheetSnap>("peek");
   const [detailSnap, setDetailSnap] = useState<SheetSnap>("peek");
   const [sheetInset, setSheetInset] = useState(0);
+  /** Wann ein Tipp das Listen-Sheet aufgezogen hat (siehe `tapOnlyRaisedSheet`). */
+  const raisedAtRef = useRef(0);
 
   /**
    * Karten-Inset setzen und nach der Sheet-Animation nachmessen: die Höhe
@@ -336,6 +356,8 @@ export function useSearchView() {
    * als Streifen unten kleben.
    */
   const selectDeparture = useCallback((departure: Departure) => {
+    // Nur das Aufziehen: die Zeile war nicht gemeint.
+    if (tapOnlyRaisedSheet(raisedAtRef.current, Date.now())) return;
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
@@ -435,6 +457,7 @@ export function useSearchView() {
    */
   const raiseList = useCallback(() => {
     if (listSnap !== "peek") return false;
+    raisedAtRef.current = Date.now();
     setSearchCompact(true);
     setListSnap("full");
     applySheetInset("full");

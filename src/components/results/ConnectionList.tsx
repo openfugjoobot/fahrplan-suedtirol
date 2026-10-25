@@ -55,11 +55,6 @@ interface ConnectionListProps {
   searchDate?: string | null;
   /** Abfahrtszeile angetippt: Fahrzeugverlauf öffnen. */
   onSelectDeparture?: (departure: Departure) => void;
-  /**
-   * Wahr, wenn die Liste aufgeklappt ist. Mobil oeffnet der Tipp auf eine Zeile
-   * erst dann den Fahrzeugverlauf — bei peek zieht er nur das Sheet auf.
-   */
-  departuresSelectEnabled?: boolean;
   /** Auto-Reload der Abfahrten (kontrolliert von außen; Standard an). */
   autoReload?: boolean;
   onAutoReloadChange?: (value: boolean) => void;
@@ -91,7 +86,6 @@ export function ConnectionList({
   destinationIsLocation = false,
   searchDate = null,
   onSelectDeparture,
-  departuresSelectEnabled = true,
   autoReload = true,
   onAutoReloadChange,
 }: ConnectionListProps) {
@@ -206,7 +200,6 @@ export function ConnectionList({
             */
             searchDate={departuresSingleStop ? searchDate : null}
             onSelect={onSelectDeparture}
-            selectEnabled={departuresSelectEnabled}
           />
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim

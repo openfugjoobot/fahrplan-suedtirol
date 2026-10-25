@@ -187,11 +187,6 @@ interface DepartureRowProps {
   searchDate?: string | null;
   /** Zeile angetippt: Fahrzeugverlauf öffnen. */
   onSelect?: (departure: Departure) => void;
-  /**
-   * Liste ist aufgeklappt (full). Nur dann fuehrt der Tipp in den
-   * Fahrzeugverlauf; bei kleiner Liste (peek) zieht der Tipp das Sheet auf.
-   */
-  selectEnabled?: boolean;
 }
 
 export function DepartureRow({
@@ -200,16 +195,7 @@ export function DepartureRow({
   compact = false,
   searchDate = null,
   onSelect,
-  selectEnabled = true,
 }: DepartureRowProps) {
-  /*
-    Der Tipp besteht aus pointerdown und click. DragSheet klappt das Sheet
-    bereits beim pointerdown auf — zu diesem Zeitpunkt ist `selectEnabled`
-    noch false. Der Klick danach traefe aber schon den neu gerenderten Knopf
-    mit gesetztem Handler und wuerde den Verlauf ungewollt oeffnen. Deshalb
-    entscheidet der Zustand VOM ANFANG der Geste, gemerkt im Ref.
-  */
-  const selectRef = useRef(false);
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
   // Datum (YYYY-MM-DD); Label nur wenn nicht heute.
   const departureDate = departure.date ?? null;
@@ -223,17 +209,14 @@ export function DepartureRow({
     <button
       type="button"
       data-animate-row="departure"
-      // Eigene Aktion (Fahrzeugverlauf): der Tipp darf das Sheet nicht zusätzlich aufziehen.
-      // Nur wenn der Verlauf auch aufgeht, ist die Zeile eine eigene Aktion.
-      data-sheet-row={onSelect && selectEnabled ? "" : undefined}
-      onPointerDown={
-        onSelect
-          ? () => {
-              selectRef.current = selectEnabled;
-            }
-          : undefined
-      }
-      onClick={onSelect ? () => (selectRef.current ? onSelect(departure) : undefined) : undefined}
+      /*
+        Bewusst KEIN `data-sheet-row`: bei kleiner Liste soll der Tipp zuerst
+        das Sheet aufziehen. Ob der Tipp danach auch den Verlauf oeffnen darf,
+        entscheidet die Suchlogik anhand des Aufzieh-Zeitpunkts
+        (`selectDeparture`). Ein Zustandsvergleich hier reicht nicht — React
+        hat das Aufziehen beim Klick bereits verarbeitet.
+      */
+      onClick={onSelect ? () => onSelect(departure) : undefined}
       style={{ "--i": index } as React.CSSProperties}
       className={cn(
         "grid w-full items-center text-left leading-tight",
@@ -349,7 +332,6 @@ export function NearbyDepartures({
   autoReload = true,
   searchDate = null,
   onSelect,
-  selectEnabled = true,
 }: {
   departures: Departure[];
   singleStop?: boolean;
@@ -359,8 +341,6 @@ export function NearbyDepartures({
   searchDate?: string | null;
   /** Zeile angetippt: Fahrzeugverlauf öffnen. */
   onSelect?: (departure: Departure) => void;
-  /** Nur bei aufgeklappter Liste oeffnen (sonst zieht der Tipp das Sheet auf). */
-  selectEnabled?: boolean;
 }) {
   const groups = useMemo(() => sortGroupsByDistance(groupNearby(departures)), [departures]);
   /*
@@ -440,7 +420,7 @@ export function NearbyDepartures({
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
-                <DepartureRow departure={departure} index={index} searchDate={searchDate} onSelect={onSelect} selectEnabled={selectEnabled} />
+                <DepartureRow departure={departure} index={index} searchDate={searchDate} onSelect={onSelect} />
                 {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
                 {(() => {
                   const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));

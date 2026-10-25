@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DepartureRow } from "../NearbyDepartures";
+import { tapOnlyRaisedSheet, TAP_RAISE_GRACE_MS } from "@/hooks/useSearchView";
 import type { Departure } from "@/domain/departure";
 
 const departure: Departure = {
@@ -17,22 +18,33 @@ const departure: Departure = {
 };
 
 describe("DepartureRow — erst aufklappen, dann antippen", () => {
-  it("fuehrt in den Verlauf, wenn die Liste offen ist", async () => {
+  it("laesst das Sheet den Tipp zuerst aufziehen (kein data-sheet-row)", () => {
+    const { container } = render(<DepartureRow departure={departure} index={0} onSelect={vi.fn()} />);
+    /*
+      Ohne `data-sheet-row` zaehlt der Tipp fuer DragSheet als Inhalt und zieht
+      das Sheet auf. Nur so kommt man aus „peek" heraus; die Zeilenaktion
+      entscheidet danach die Suchlogik.
+    */
+    expect(container.querySelector("[data-sheet-row]")).toBeNull();
+    expect(container.querySelector('[data-animate-row="departure"]')).not.toBeNull();
+  });
+
+  it("meldet den Tipp an den Aufrufer (Oeffnen entscheidet die Suchlogik)", async () => {
     const onSelect = vi.fn();
-    render(<DepartureRow departure={departure} index={0} onSelect={onSelect} selectEnabled />);
+    render(<DepartureRow departure={departure} index={0} onSelect={onSelect} />);
     await userEvent.click(screen.getByText("Branzoll"));
     expect(onSelect).toHaveBeenCalledWith(departure);
   });
+});
 
-  it("oeffnet nichts, solange die Liste nur als Streifen steht (peek)", async () => {
-    const onSelect = vi.fn();
-    const { container } = render(
-      <DepartureRow departure={departure} index={0} onSelect={onSelect} selectEnabled={false} />,
-    );
-    await userEvent.click(screen.getByText("Branzoll"));
-    expect(onSelect).not.toHaveBeenCalled();
-    // Ohne eigene Aktion bleibt die Zeile fuer das Sheet „Inhalt": der Tipp
-    // darf dort das Aufziehen ausloesen (data-sheet-row fehlt).
-    expect(container.querySelector("[data-sheet-row]")).toBeNull();
+describe("tapOnlyRaisedSheet", () => {
+  it("gilt fuer den Tipp, der gerade aufgezogen hat", () => {
+    expect(tapOnlyRaisedSheet(1000, 1000)).toBe(true);
+    expect(tapOnlyRaisedSheet(1000, 1000 + TAP_RAISE_GRACE_MS - 1)).toBe(true);
+  });
+
+  it("gilt nicht ohne Aufziehen und nicht nach dem Fenster", () => {
+    expect(tapOnlyRaisedSheet(0, 5000)).toBe(false);
+    expect(tapOnlyRaisedSheet(1000, 1000 + TAP_RAISE_GRACE_MS)).toBe(false);
   });
 });
