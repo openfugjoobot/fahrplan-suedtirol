@@ -77,7 +77,7 @@ export function InstallBar() {
   const [weg, setWeg] = useState(false);
 
   useEffect(() => {
-    if (isStandalone() || dismissedRecently()) {
+    if (isStandalone() || dismissedRecently() || new URLSearchParams(window.location.search).has("nobanner")) {
       setWeg(true);
       return;
     }

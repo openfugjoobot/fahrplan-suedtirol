@@ -4,15 +4,16 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
+import { ScreenCarousel, ScreenCarouselFallback } from "@/components/landing/ScreenCarousel";
+import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
 /**
  * Landing Page: die Seite, die man weitergibt, wenn es nicht um eine konkrete
  * Verbindung geht. Der Knopf oben rechts und der Hauptknopf führen in die
  * Fahrplanauskunft.
  *
- * Als Server-Komponente gebaut: sie zeigt nur Text, Bilder und Links, braucht
- * also keine Interaktion. Die Sprache kommt aus dem Abschnitt der Adresse, der
- * Text aus demselben Katalog wie die App.
+ * Die Seite ist gemischt: der Grundaufbau ist Server-Komponente, nur der
+ * Screenshot-Wechesler und die Scroll-Animationen sind Client-Komponenten.
  */
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -43,12 +44,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   ] as const satisfies Array<{ titel: MessageKey; text: MessageKey; icon: string; bald?: true }>;
 
   const ansichten = [
-    { datei: "meldungen.png", text: "landing.screen5" },
-    { datei: "verbindungen.png", text: "landing.screen3" },
-    { datei: "details.png", text: "landing.screen4" },
-    { datei: "abfahrten.png", text: "landing.screen1" },
-    { datei: "verlauf.png", text: "landing.screen2" },
-  ] as const;
+    { names: ["abfahrten"], alt: t("landing.screen1") },
+    { names: ["verlauf"], alt: t("landing.screen2") },
+    { names: ["verbindungen", "verbindungen-details"], alt: t("landing.screen3") },
+    { names: ["details"], alt: t("landing.screen4") },
+    { names: ["meldungen"], alt: t("landing.screen5") },
+  ];
 
   const fragen = [
     { frage: "landing.q1", antwort: "landing.a1" },
@@ -106,65 +107,66 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               ))}
             </div>
           </div>
-          <figure className="fp-landing__phone fp-landing__heroShot">
-            <Image
-              src="/landing/verlauf.png"
-              alt={t("landing.screen2")}
-              width={780}
-              height={1688}
-              priority
-            />
-          </figure>
+          <ScrollReveal>
+            <ScreenCarousel names={["abfahrten"]} alt={t("landing.screen1")} interval={5000} />
+          </ScrollReveal>
         </header>
 
         <section className="fp-landing__section" id="funktionen">
-          <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
+          <ScrollReveal>
+            <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
+          </ScrollReveal>
           <div className="fp-landing__grid">
             {funktionen.map((eintrag) => (
-              <article
-                className={`fp-landing__card${eintrag.bald ? " fp-landing__card--soon" : ""}`}
-                key={eintrag.titel}
-              >
-                <div className="fp-landing__cardHead">
-                  <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
-                  {eintrag.bald ? <span className="fp-landing__badgeSoon">{t("landing.comingSoon")}</span> : null}
-                </div>
-                <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
-                  {t(eintrag.titel)}
-                </h3>
-                <p className="fp-landing__cardBody">{t(eintrag.text)}</p>
-              </article>
+              <ScrollReveal key={eintrag.titel}>
+                <article
+                  className={`fp-landing__card${eintrag.bald ? " fp-landing__card--soon" : ""}`}
+                >
+                  <div className="fp-landing__cardHead">
+                    <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
+                    {eintrag.bald ? <span className="fp-landing__badgeSoon">{t("landing.comingSoon")}</span> : null}
+                  </div>
+                  <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
+                    {t(eintrag.titel)}
+                  </h3>
+                  <p className="fp-landing__cardBody">{t(eintrag.text)}</p>
+                </article>
+              </ScrollReveal>
             ))}
           </div>
         </section>
 
         <section className="fp-landing__section">
-          <h2 className="fp-landing__h2">{t("landing.screensTitle")}</h2>
-          <p className="fp-landing__lead">{t("landing.screensNote")}</p>
+          <ScrollReveal>
+            <h2 className="fp-landing__h2">{t("landing.screensTitle")}</h2>
+            <p className="fp-landing__lead">{t("landing.screensNote")}</p>
+          </ScrollReveal>
           <div className="fp-landing__screens">
             {ansichten.map((eintrag) => (
-              <figure className="fp-landing__phone" key={eintrag.datei}>
-                <Image
-                  src={`/landing/${eintrag.datei}`}
-                  alt={t(eintrag.text)}
-                  width={780}
-                  height={1688}
-                  sizes="(min-width: 900px) 20vw, 45vw"
+              <ScrollReveal key={eintrag.names[0]}>
+                <ScreenCarousel
+                  names={eintrag.names}
+                  alt={eintrag.alt}
+                  interval={4000}
                 />
-                <figcaption className="fp-landing__caption">{t(eintrag.text)}</figcaption>
-              </figure>
+                <p className="fp-landing__caption">{eintrag.alt}</p>
+              </ScrollReveal>
             ))}
           </div>
         </section>
 
         <section className="fp-landing__section">
-          <h2 className="fp-landing__h2">{t("landing.faqTitle")}</h2>
+          <ScrollReveal>
+            <h2 className="fp-landing__h2">{t("landing.faqTitle")}</h2>
+          </ScrollReveal>
           <div className="fp-landing__faq">
             {fragen.map((eintrag) => (
-              <details key={eintrag.frage}>
-                <summary>{t(eintrag.frage)}</summary>
-                <p>{t(eintrag.antwort)}</p>
-              </details>
+              <ScrollReveal key={eintrag.frage}>
+                <details>
+                  <summary>{t(eintrag.frage)}</summary>
+                  <p>{t(eintrag.antwort)}</p>
+                </details>
+              </ScrollReveal>
             ))}
           </div>
         </section>

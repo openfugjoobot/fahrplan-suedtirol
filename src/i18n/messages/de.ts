@@ -189,7 +189,7 @@ export const de = {
   "messages.closeAria": "Meldungen schließen",
 
   // ------------------------------------------------------------ Pünktlichkeit
-  "landing.badge": "Läuft im Browser und als App",
+  "landing.badge": "PWA — wie eine App, ohne Installation",
   "landing.title": "Bus und Bahn in Südtirol. Auf einen Blick.",
   "landing.subtitle": "Verbindungen, Abfahrten und Störungen für den ganzen Südtiroler Nahverkehr, live wo es Daten gibt.",
   "landing.cta": "Zur Fahrplanauskunft",
@@ -205,8 +205,8 @@ export const de = {
   "landing.comingSoon": "demnächst",
   "landing.f9Title": "Fahrpreise",
   "landing.f9Body": "Was die Fahrt im Tarif kostet, mit und ohne Abo. Eine grobe Schätzung aus den Haltestellen, sobald die Daten da sind.",
-  "landing.f10Title": "Liniennetz auf der Karte",
-  "landing.f10Body": "Alle Linien Südtirols als zarte Linien auf der Karte, in der Farbe des Verkehrsmittels. So sieht man, wo Busse und Züge fahren.",
+  "landing.f10Title": "Fahrzeuge auf der Karte",
+  "landing.f10Body": "Busse, Züge und Seilbahnen live auf der Karte, sobald das Fahrzeug seine Position meldet. Man sieht, wo der Bus wirklich ist — nicht nur, wo er sein sollte.",
   "landing.f11Title": "Fahrtbegleiter",
   "landing.f11Body": "Die Fahrt, die man gebucht hat, auf der Karte: Wo ist das Fahrzeug, wann kommt der Umstieg, und ein Hinweis, bevor man aussteigen muss.",
   "landing.featuresTitle": "Alles für die Fahrt. Nichts drumherum.",
@@ -239,7 +239,7 @@ export const de = {
   "landing.q2": "Was kostet das?",
   "landing.a2": "Nichts. Keine Anmeldung, kein Konto, keine Werbung.",
   "landing.q3": "Muss ich etwas installieren?",
-  "landing.a3": "Nein. Es läuft im Browser. Wer mag, legt es sich als App auf den Startbildschirm.",
+  "landing.a3": "Nein. Es ist eine PWA — eine Web-App, die man auf den Startbildschirm legen kann, ohne etwas zu installieren.",
   "landing.disclaimer": "Fahrpläne und Echtzeitdaten aus den offenen Daten den offenen Fahrplandaten über EFA. Unabhängiges Angebot, in keiner Verbindung zur Autonomen Provinz Bozen.",
   "notFound.title": "Diese Seite gibt es nicht",
   "notFound.body": "Der Link ist veraltet oder hat einen Tippfehler. Zurück zur Suche?",
