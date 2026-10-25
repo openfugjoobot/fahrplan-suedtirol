@@ -37,6 +37,7 @@ export function TimetableApp() {
   // Filterflaeche: Desktop unter der Suchkarte (ersetzt dort die Liste),
   // mobil als eigenes Bottom-Sheet.
   const [filtersOpen, setFiltersOpen] = useState(false);
+
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   const {
     form,
@@ -86,6 +87,19 @@ export function TimetableApp() {
     onTriggered,
     setStop,
   } = useSearchView();
+
+  /**
+   * Eine Fläche zur Zeit.
+   *
+   * Startet eine Suche, während die Filter offen sind, deckt der Filter die
+   * Ergebnisse zu. Deshalb schliessen wir ihn hier an der QUELLE (Suche), nicht
+   * an jedem Aufrufer: die Suche wird aus mehreren Wegen ausgeloest (Maske,
+   * Formularaenderung, Zurueck-Taste), und jeder einzelne waere eine Stelle,
+   * die man vergessen kann.
+   */
+  useEffect(() => {
+    if (search.isPending || search.data) setFiltersOpen(false);
+  }, [search.isPending, search.data]);
 
   /**
    * Höhe der Suchmaske über der Karte (mobil). Die Karte muss Route und
@@ -369,7 +383,11 @@ export function TimetableApp() {
   return (
     <AppShell
       messagesOpen={messagesOpen}
-      onMessagesToggle={() => setMessagesOpen((open) => !open)}
+      onMessagesToggle={() => {
+        // Meldungen und Filter nie zugleich offen: das eine deckt das andere zu.
+        setFiltersOpen(false);
+        setMessagesOpen((open) => !open);
+      }}
       layer={layer}
       onLayerChange={setLayer}
       map={
@@ -483,7 +501,11 @@ export function TimetableApp() {
                     onChange={changeForm}
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
-                    onOpenFilters={() => setFiltersOpen(true)}
+                    onOpenFilters={() => {
+                      // Umgekehrt genauso: der Filter schliesst die Meldungen.
+                      setMessagesOpen(false);
+                      setFiltersOpen(true);
+                    }}
                     onLocate={locate}
                     locating={locating}
                     compact={isMobile && searchCompact}
