@@ -119,12 +119,15 @@ export function InstallBar() {
           void angebot.prompt();
         }}
         data-action={angebot ? "prompt" : "hint"}
-        className="min-w-0 flex-1 text-left"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-left"
       >
+        {/*
+          EIN Knoten für den Hinweis: zwei Fassungen (schmal und breit) stünden
+          doppelt im DOM, und ein Screenreader läse den Satz zweimal vor. Der
+          Umbruch erledigt sich über `flex-wrap`.
+        */}
         <span className="font-semibold">{t("pwa.menuItem")}</span>
-        {hinweis ? <span className="ml-1.5 hidden sm:inline">{hinweis}</span> : null}
-        {/* Auf schmalen Geräten steht der Hinweis in der zweiten Zeile. */}
-        {hinweis ? <span className="mt-0.5 block sm:hidden">{hinweis}</span> : null}
+        {hinweis ? <span>{hinweis}</span> : null}
       </button>
       <button
         type="button"
