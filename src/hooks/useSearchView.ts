@@ -85,6 +85,13 @@ export function useSearchView() {
 
   const search = useConnectionSearch();
 
+  /*
+    Auto-Reload der Abfahrtsliste (Schalter im Kopf des Abfahrtsfensters).
+    Standard AN: die Liste folgt alle 30 s. Aus heißt wirklich aus — dann
+    unterbleibt das Intervall im Query-Hook.
+  */
+  const [autoReload, setAutoReload] = useState(true);
+
   // Nur Start gewählt: Abfahrten. Bei gesuchter Haltestelle genau diese,
   // bei Adresse/Straße/POI die Haltestellen im Umkreis der Koordinate.
   const start = form?.from ?? null;
@@ -108,13 +115,14 @@ export function useSearchView() {
       date: form?.date ? form.date.replace(/-/g, "") : undefined,
       time: form?.time ? form.time : undefined,
     },
+    autoReload,
   );
   /*
     Beim Start: Abfahrten in der Nähe des eigenen Standorts — **ohne** die
     Suchmaske zu füllen. Läuft parallel zur Formular-Abfrage; sichtbar ist
     immer nur eine: hat das Formular etwas, gewinnt es.
   */
-  const startupNearby = useDepartures(null, myLocation, 500, 60, false, {});
+  const startupNearby = useDepartures(null, myLocation, 500, 60, false, {}, autoReload);
   // Kein Start/Ziel gesetzt (ein leeres Formular-Objekt reicht schon als „gesetzt“).
   // X heisst auch hier zu: die Start-Umkreisliste bleibt geschlossen.
   const showStartupNearby =
@@ -127,18 +135,7 @@ export function useSearchView() {
   /** Neu laden der Abfahrten (Aktualisieren-Knopf im Kopf der Liste). */
   const refetchNearby = nearbySource.refetch;
 
-  /*
-    Auto-Reload im Abfahrtsfenster: die Liste im Sheet schickt alle 30 s ein
-    Ereignis, hier wird daraus der echte Refetch. Der Schalter sitzt am
-    Listenkopf (Standard an); ist er aus, kommt kein Ereignis mehr.
-  */
-  useEffect(() => {
-    const handler = () => {
-      void nearbySource.refetch();
-    };
-    document.addEventListener("sta:reload-departures", handler);
-    return () => document.removeEventListener("sta:reload-departures", handler);
-  }, [nearbySource]);
+  // Das Intervall sitzt im Query-Hook (useDepartures) und folgt `autoReload`.
   const nearbyDepartures = useMemo(
     () => (nearbySource.data ? sortDepartures(nearbySource.data.departures) : []),
     [nearbySource.data],
@@ -543,6 +540,8 @@ export function useSearchView() {
     nearbyUpdatedAt,
     nearbyFetching: nearbySource.isFetching,
     refetchNearby,
+    autoReload,
+    setAutoReload,
     locating,
     departuresMode,
     showStartupNearby,

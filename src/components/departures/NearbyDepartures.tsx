@@ -240,14 +240,6 @@ export function NearbyDepartures({
 }) {
   const groups = useMemo(() => groupNearby(departures), [departures]);
 
-  useEffect(() => {
-    if (!autoReload) return;
-    const timer = window.setInterval(() => {
-      window.dispatchEvent(new CustomEvent("sta:reload-departures"));
-    }, 30_000);
-    return () => window.clearInterval(timer);
-  }, [autoReload]);
-
   const initial = singleStop ? PER_STOP_INITIAL : PER_STOP_NEARBY;
   const [visible, setVisible] = useState<Record<string, number>>({});
   const limitFor = (stopName: string) => visible[stopName] ?? initial;

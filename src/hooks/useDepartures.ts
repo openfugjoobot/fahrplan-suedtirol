@@ -16,13 +16,16 @@ export function useDepartures(
   arrivals = false,
   /** Verkehrsmittel-Filter und Zeit aus der Suchmaske. */
   filters: { modes?: TransportMode[]; date?: string; time?: string } = {},
+  /** Automatische Aktualisierung alle 30 s (Schalter im Abfahrtsfenster). */
+  autoReload = true,
 ) {
   const key = coord ?? stopId;
   const modesKey = (filters.modes ?? []).join(",");
   return useQuery({
     queryKey: ["departures", key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time],
     enabled: Boolean(key),
-    refetchInterval: 30_000,
+    // Schalter aus: kein 30-s-Intervall mehr, die Liste bleibt stehen.
+    refetchInterval: autoReload ? 30_000 : false,
     queryFn: async (): Promise<DeparturesResult> => {
       const params = new URLSearchParams({ limit: String(limit) });
       // Bei Umkreissuche geht nur `coord` mit — `stop` bleibt leer.

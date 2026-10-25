@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "./ConnectionRow";
 import { ListLoading } from "@/components/ui/ListLoading";
@@ -55,6 +53,9 @@ interface ConnectionListProps {
   destinationIsLocation?: boolean;
   /** Suchdatum (YYYY-MM-DD) für „anderes Datum“-Kennzeichnung in Verbindungen. */
   searchDate?: string | null;
+  /** Auto-Reload der Abfahrten (kontrolliert von außen; Standard an). */
+  autoReload?: boolean;
+  onAutoReloadChange?: (value: boolean) => void;
 }
 
 /** Ergebnisfläche: Liste, Paging und die drei Zustände. */
@@ -82,9 +83,10 @@ export function ConnectionList({
   originIsLocation = false,
   destinationIsLocation = false,
   searchDate = null,
+  autoReload = true,
+  onAutoReloadChange,
 }: ConnectionListProps) {
   const departuresMode = departures !== null;
-  const [autoReload, setAutoReload] = useState(true);
   return (
     <Sheet
       /*
@@ -137,7 +139,7 @@ export function ConnectionList({
           {departuresMode ? (
             <button
               type="button"
-              onClick={() => setAutoReload((v: boolean) => !v)}
+              onClick={() => onAutoReloadChange?.(!autoReload)}
               aria-label={autoReload ? "Auto-Aktualisierung ausschalten" : "Auto-Aktualisierung einschalten"}
               aria-pressed={autoReload}
               title={autoReload ? "Auto-Aktualisierung an" : "Auto-Aktualisierung aus"}
