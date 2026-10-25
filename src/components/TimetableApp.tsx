@@ -56,6 +56,8 @@ export function TimetableApp() {
     selectedDeparture,
     selectDeparture,
     closeDeparture,
+    focusedLegIndex,
+    focusLeg,
     autoReload,
     changeAutoReload,
     locating,
@@ -294,6 +296,8 @@ export function TimetableApp() {
     <DetailRail
       connection={selected.connection}
       onClose={backToList}
+      onFocusLeg={focusLeg}
+      focusedLeg={focusedLegIndex}
       shareContext={
         form
           ? {
@@ -363,6 +367,8 @@ export function TimetableApp() {
           onFocusDone={consumeFocusMyLocation}
           // Detail offen (peek) -> Route einmal neu einpassen.
           sheetState={selected ? "detail" : "list"}
+          // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
+          focusedLegIndex={focusedLegIndex}
           /*
             Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
             auch ohne Popover (es gibt hier keins).

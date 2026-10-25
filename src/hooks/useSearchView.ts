@@ -59,6 +59,12 @@ export function useSearchView() {
    */
   const [selectedDeparture, setSelectedDeparture] = useState<Departure | null>(null);
   const [selected, setSelected] = useState<{ connection: Connection; index: number } | null>(null);
+  /**
+   * Etappe, auf die die Karte gerade schaut (Index in `selected.connection.legs`).
+   * `null` = ganze Route. Wird beim Tipp auf eine Etappe gesetzt und beim
+   * Wechsel der Verbindung wieder geleert, damit die neue Route ganz erscheint.
+   */
+  const [focusedLegIndex, setFocusedLegIndex] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
   // oder per Kartenklick.
@@ -342,9 +348,23 @@ export function useSearchView() {
     applySheetInset("full");
   }, [applySheetInset]);
 
+  /**
+   * Etappe angetippt: Detail auf "peek" (Karte frei) und Karte auf genau diese
+   * Etappe zoomen. Wiederholtes Antippen derselben Etappe hebt die Auswahl
+   * wieder auf — dann passt die Karte wieder die ganze Route ein.
+   */
+  const focusLeg = useCallback((legIndex: number) => {
+    setDetailSnap("peek");
+    setListSnap("peek");
+    applySheetInset("peek");
+    setFocusedLegIndex((current) => (current === legIndex ? null : legIndex));
+  }, [applySheetInset]);
+
   const selectConnection = useCallback((connection: Connection, index: number) => {
     // Eine Ansicht zur Zeit: der Fahrzeugverlauf weicht der Verbindung.
     setSelectedDeparture(null);
+    // Neue Verbindung: erst die ganze Route zeigen, nicht die alte Etappe.
+    setFocusedLegIndex(null);
     setActive({ connection, index });
     setSelected({ connection, index });
     /*
@@ -365,6 +385,7 @@ export function useSearchView() {
   const backToList = useCallback(() => {
     setSelected(null);
     setSelectedDeparture(null);
+    setFocusedLegIndex(null);
     setDetailSnap("peek");
     // Zurück aus dem Detail ist die Liste wieder das Ziel: sie soll ganz
     // aufgezogen erscheinen, nicht nur als Streifen (peek).
@@ -387,6 +408,7 @@ export function useSearchView() {
   const closeResults = useCallback(() => {
     setSelected(null);
     setSelectedDeparture(null);
+    setFocusedLegIndex(null);
     setActive(null);
     setShowResult(false);
     // Gilt auch für die Umkreisliste vom Start: X heisst zu.
@@ -689,6 +711,8 @@ export function useSearchView() {
     selectedDeparture,
     selectDeparture,
     closeDeparture,
+    focusedLegIndex,
+    focusLeg,
     autoReload,
     changeAutoReload,
     locating,

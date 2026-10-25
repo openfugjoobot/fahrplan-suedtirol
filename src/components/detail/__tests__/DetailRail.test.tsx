@@ -39,6 +39,26 @@ describe("DetailRail", () => {
     expect(screen.getByText("Leifers")).toBeInTheDocument();
   });
 
+  it("gibt den Etappen-Index beim Tipp auf einen Leg weiter", async () => {
+    const onFocusLeg = vi.fn();
+    render(<DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={onFocusLeg} />);
+    // Beschriftung statt Textknoten: der Knopf traegt Linie + Richtung.
+    await userEvent.click(screen.getByRole("button", { name: /Auf der Karte zeigen/ }));
+    expect(onFocusLeg).toHaveBeenCalledWith(0);
+  });
+
+  it("hebt die fokussierte Etappe hervor", () => {
+    const { getByTestId } = render(
+      <DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={vi.fn()} focusedLeg={0} />,
+    );
+    expect(getByTestId("leg-card").className).toContain("ring-[var(--brand)]");
+  });
+
+  it("macht ohne onFocusLeg keine Knöpfe aus den Etappen (reine Anzeige)", () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Auf der Karte zeigen/ })).toBeNull();
+  });
+
   it("closes through the button", async () => {
     const onClose = vi.fn();
     render(<DetailRail connection={connection} onClose={onClose} />);

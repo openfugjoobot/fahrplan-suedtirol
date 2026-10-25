@@ -85,6 +85,12 @@ interface MapViewProps {
   /** "detail", wenn die Detailansicht offen ist — dann wird neu eingepasst. */
   sheetState?: "list" | "detail";
   /**
+   * Etappe, auf die die Karte zoomen soll (Index in `connection.legs`).
+   * `null` = ganze Route. Wird beim Tipp auf eine Etappe in den
+   * Verbindungsdetails gesetzt.
+   */
+  focusedLegIndex?: number | null;
+  /**
    * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popover —
    * im Abfahrtsmodus („Abfahrten dieser Haltestelle suchen"). Ein angetippter
    * Marker hat Vorrang.
@@ -307,6 +313,7 @@ export function MapView({
   userLocation = null,
   onUserLocationPick,
   connection = null,
+  focusedLegIndex = null,
   layer = "standard",
   onSetStop,
   className,
@@ -1135,6 +1142,77 @@ export function MapView({
   }, [connection, bottomInset, leftInset]);
   // sheetState bewusst entfernt: Änderung von list->detail soll nicht neu einpassen.
   // Auch topInset löst kein Nachführen aus — wird beim nächsten echten Anlass mitgerechnet.
+
+  /*
+    Etappen-Fokus: Tipp auf einen Leg in den Verbindungsdetails zoomt genau
+    diesen Abschnitt ins Bild; ein zweiter Tipp (Index wieder null) passt die
+    ganze Route erneut ein.
+
+    Bewusst ein EIGENER Effekt: der Routen-Effekt oben ist an die Verbindung
+    gekoppelt und würde sonst bei jedem Fokuswechsel erneut die ganze Route
+    einpassen. `lastFocusRef` merkt sich, ob überhaupt ein Fokuswechsel auf
+    DERSELBEN Verbindung passiert ist — nach einem Verbindungswechsel passt
+    allein der Routen-Effekt ein, hier bleibt es still.
+  */
+  const lastFocusRef = useRef<{ key: string; leg: number | null } | null>(null);
+  useEffect(() => {
+    const L = LRef.current;
+    const map = mapRef.current;
+    if (!L || !map || !connection) return;
+    const key = `${connection.depart}-${connection.arrive}-${connection.duration}`;
+    const prev = lastFocusRef.current;
+    lastFocusRef.current = { key, leg: focusedLegIndex };
+    // Neue Verbindung: der Routen-Effekt übernimmt das Einpassen.
+    if (!prev || prev.key !== key) return;
+
+    const leg =
+      focusedLegIndex == null ? null : connection.legs[focusedLegIndex] ?? null;
+    const points: Array<[number, number]> = [];
+    if (leg) {
+      points.push(...parsePath(leg.path));
+      for (const stop of [leg.departure, leg.arrival]) {
+        const coords = parseCoords(stop?.coords);
+        if (coords) points.push([coords.lat, coords.lon]);
+      }
+    } else {
+      // Zurück auf die ganze Route (Fokus aufgehoben).
+      for (const l of connection.legs) {
+        points.push(...parsePath(l.path));
+        for (const stop of [l.departure, l.arrival]) {
+          const coords = parseCoords(stop?.coords);
+          if (coords) points.push([coords.lat, coords.lon]);
+        }
+      }
+    }
+    if (points.length === 0) return;
+
+    window.setTimeout(() => {
+      map.invalidateSize();
+      const size = map.getSize();
+      const padX = 8;
+      const padTop = (topInset > 0 ? topInset : 0) + 4;
+      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
+      // Ein einzelner Punkt (kurzer Fußweg ohne Geometrie) hätte keine
+      // Ausdehnung — dann auf den Punkt fliegen statt fitBounds.
+      if (points.length === 1) {
+        const strip = { top: padTop, bottom: size.y - inset - 8 };
+        flyToStrip(map, { lat: points[0][0], lon: points[0][1] }, focusZoom, strip, Math.max(0, leftInset) + (size.x - Math.max(0, leftInset)) / 2);
+        refresh();
+        return;
+      }
+      const bounds = L.latLngBounds(points);
+      map.stop();
+      const padding = {
+        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
+        paddingBottomRight: [padX, inset + 8] as [number, number],
+      };
+      if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
+      else map.flyToBounds(bounds, { ...padding, ...FLY });
+      refresh();
+    }, 200);
+    // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedLegIndex, connection, bottomInset, leftInset, topInset]);
 
   /*
     Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen

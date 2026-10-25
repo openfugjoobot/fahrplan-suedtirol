@@ -195,14 +195,23 @@ function StopNode({
  */
 function RideSegment({
   leg,
+  legIndex,
   walking,
   showStops,
   onToggleStops,
+  onFocus,
+  focused,
 }: {
   leg: Leg;
+  /** Index dieser Etappe in `connection.legs` (für den Kartenfokus). */
+  legIndex: number;
   walking: boolean;
   showStops: boolean;
   onToggleStops: () => void;
+  /** Etappe angetippt: Karte auf genau diesen Abschnitt zoomen. */
+  onFocus?: (legIndex: number) => void;
+  /** Diese Etappe ist gerade der Kartenfokus. */
+  focused?: boolean;
 }) {
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
   const kind = motKindFromModeType(leg.modeType) ?? motKind(leg.mot);
@@ -220,8 +229,17 @@ function RideSegment({
           <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineBackground }} />
         </div>
 
-        <div data-testid="leg-card" className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
-          <div className="flex items-center gap-2">
+        <div
+          data-testid="leg-card"
+          className={cn(
+            "mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2",
+            // Fokus sichtbar machen: die Etappe, auf die die Karte schaut.
+            focused && "ring-2 ring-[var(--brand)]",
+          )}
+        >
+          {(() => {
+            const kopf = (
+              <>
             {walking ? (
               // Fußweg als Linie wie jede andere: gleiche Badge-Höhe, Icon davor.
               // „Fußweg" bleibt als Text dahinter, damit die Etappe lesbar ist.
@@ -256,7 +274,29 @@ function RideSegment({
               <Icon name="clock" size={12} />
               {leg.durationMin} min
             </span>
-          </div>
+              </>
+            );
+            /*
+              Die Kopfzeile ist der ganze „Leg": Tipp darauf zoomt die Karte
+              auf diesen Abschnitt. `data-sheet-row` ist Pflicht — sonst zieht
+              der Tipp das Detail-Sheet zusätzlich auf, und die Karte bliebe
+              verdeckt. Ohne `onFocus` bleibt es eine reine Anzeige (Tests).
+            */
+            return onFocus ? (
+              <button
+                type="button"
+                data-sheet-row
+                onClick={() => onFocus(legIndex)}
+                aria-pressed={Boolean(focused)}
+                aria-label={`Auf der Karte zeigen: ${walking ? "Fußweg" : leg.line || leg.product}${leg.destination ? ` Richtung ${leg.destination}` : ""}`}
+                className="flex w-full items-center gap-2 text-left"
+              >
+                {kopf}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">{kopf}</div>
+            );
+          })()}
 
           {leg.intermediateStops.length > 0 && (
             <button
@@ -348,9 +388,15 @@ export function DetailRail({
   onClose,
   shareContext,
   backLabel,
+  onFocusLeg,
+  focusedLeg = null,
 }: {
   connection: Connection;
   onClose: () => void;
+  /** Etappe angetippt: Karte auf diesen Abschnitt zoomen. */
+  onFocusLeg?: (legIndex: number) => void;
+  /** Etappe, die die Karte gerade zeigt (Index) — wird hervorgehoben. */
+  focusedLeg?: number | null;
   /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
   shareContext?: ShareContext;
   /**
@@ -486,11 +532,14 @@ export function DetailRail({
               <Fragment key={`ride-${index}`}>
                 <RideSegment
                   leg={step.leg}
+                  legIndex={legIndex}
                   walking={step.walking}
                   showStops={Boolean(openLegs[legIndex])}
                   onToggleStops={() =>
                     setOpenLegs((current) => ({ ...current, [legIndex]: !current[legIndex] }))
                   }
+                  onFocus={onFocusLeg}
+                  focused={focusedLeg === legIndex}
                 />
               </Fragment>
             );
