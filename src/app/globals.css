@@ -1110,6 +1110,13 @@ input[type="search"]::-webkit-search-results-button {
   border-radius: var(--radius-card);
   background: var(--surface);
   padding: 18px;
+  /* Gleiche Höhe in einer Reihe: kurze Texte strecken sich mit. */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.fp-landing__cardBody {
+  flex: 1 1 auto;
 }
 .fp-landing__card--soon {
   border-style: dashed;
@@ -1378,6 +1385,8 @@ input[type="search"]::-webkit-search-results-button {
   opacity: 0;
   transform: translateY(18px);
   transition: opacity 0.5s ease, transform 0.5s ease;
+  /* Karten im Grid: Wrapper streckt sich, damit height:100% greift. */
+  height: 100%;
 }
 .fp-reveal--visible {
   opacity: 1;
