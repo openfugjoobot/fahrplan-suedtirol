@@ -45,7 +45,7 @@ describe("InstallBar", () => {
       Wie im Layout: das Skript läuft VOR der App. Deshalb hier ausgewertet,
       dann das Ereignis geworfen und erst danach gerendert.
     */
-    // eslint-disable-next-line no-eval
+     
     (0, eval)(INSTALL_CAPTURE);
     render(withI18n(<InstallBar />));
     const event = installEvent();

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { getTripRun } from "@/server/usecases/tripRun";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";

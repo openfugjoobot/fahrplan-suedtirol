@@ -597,7 +597,9 @@ export function useSearchView() {
         setLocating(null);
       }
     },
-    [form, runSearch, applySheetInset, myLocation],
+    // `t` uebersetzt Fehlertexte im Rumpf; fehlt es hier, bliebe die Meldung
+    // nach einem Sprachwechsel in der alten Sprache stehen.
+    [form, runSearch, applySheetInset, myLocation, t],
   );
 
   /**
@@ -649,7 +651,7 @@ export function useSearchView() {
       setListSnap("peek");
       applySheetInset("peek");
     },
-    [form, runSearch, applySheetInset],
+    [form, runSearch, applySheetInset, t],
   );
 
   /**
@@ -738,6 +740,13 @@ export function useSearchView() {
       cancelled = true;
       stopWatch();
     };
+    /*
+      `followLocation` gehoert bewusst NICHT in die Abhaengigkeiten: der
+      Effekt liest den Wert nur beim Start, um einmal zu orten. Stuende er
+      drin, laese der Effekt bei jedem Umschalten des Standort-Knopfs erneut
+      und die Umkreissuche luede nochmal.
+    */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapseAll]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */

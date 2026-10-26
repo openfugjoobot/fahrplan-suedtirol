@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
-import { FilterSheet, DEFAULT_FILTERS, effectiveFilters } from "@/components/search/FilterSheet";
+import { FilterSheet, effectiveFilters } from "@/components/search/FilterSheet";
 import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
@@ -157,7 +157,7 @@ export function TimetableApp() {
   const queryClient = useQueryClient();
   useEffect(() => {
     void queryClient.prefetchQuery(messagesQuery(locale));
-  }, [queryClient]);
+  }, [queryClient, locale]);
 
   /*
     Die Karte geht mit dem Modus: dunkel -> Kontrast, hell -> Standard.
@@ -275,7 +275,7 @@ export function TimetableApp() {
     setShowResult(true);
     // Maske einklappen: sonst verdeckt sie mobil die geteilten Abfahrten.
     collapseAll();
-  }, [setStop, setShowResult, collapseAll, runSearch, changeForm]);
+  }, [setStop, setShowResult, collapseAll, runSearch, changeForm, locale]);
 
   const toMapStop = (stop: Stop | null | undefined): MapStop | null => {
     if (!stop) return null;
@@ -629,7 +629,6 @@ export function TimetableApp() {
                       destinationIsLocation={form?.to?.kind === "location"}
                       departuresLabel={form?.arrival ? t("results.arrivals") : t("results.departures")}
                       departuresUpdatedAt={nearbyUpdatedAt}
-                      searchDate={form?.date ?? null}
                       autoReload={autoReload}
                       onAutoReloadChange={changeAutoReload}
                       /*

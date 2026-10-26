@@ -7,8 +7,9 @@ const VIEWPORT = { width: 390, height: 844 };
 
 async function snap(name, thema, page) {
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: `public/landing/${name}-${thema}.png`, fullPage: false });
-  console.log(`  OK ${name}-${thema}.png`);
+  // Rohaufnahmen getrennt von den fertigen Mockups; nur letztere gehen live.
+  await page.screenshot({ path: `public/landing/raw/${name}-${thema}.png`, fullPage: false });
+  console.log(`  OK raw/${name}-${thema}.png`);
 }
 
 async function main() {

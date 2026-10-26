@@ -176,7 +176,7 @@ export function SearchSheet({
     const gespeicherteModi = storage.modes();
     if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
     setModesReady(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Auswahl der Verkehrsmittel merken (erst nach dem Laden, sonst ueberschreibt
@@ -231,7 +231,7 @@ export function SearchSheet({
     if (signature === lastSent.current) return;
     lastSent.current = signature;
     onChange(value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   });
 
 

@@ -1,5 +1,4 @@
 import { fetchConnections, type SearchInput } from "@/efa/endpoints/tripRequest";
-import { efaLanguage, type Locale } from "@/i18n/config";
 import type { ConnectionsResult } from "@/domain/connection";
 import { cache, TTL } from "../cache";
 

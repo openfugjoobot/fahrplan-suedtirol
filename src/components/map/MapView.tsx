@@ -268,7 +268,9 @@ function StopPopupCard({
     return () => {
       cancelled = true;
     };
-  }, [stop.id, hasDepartures]);
+    // `locale` bestimmt die Sprache der Abfrage: nach einem Sprachwechsel
+    // sollen die Abfahrten im Popup mitgehen.
+  }, [stop.id, hasDepartures, locale]);
 
   return (
     <div className="stop-popup__body stop-popup__body--departures">
@@ -745,7 +747,9 @@ export function MapView({
       return;
     }
     drawPlatforms(L, group, target, platforms, t);
-  }, [ready, platformTargetId, platforms, zoom]);
+    // `t` uebersetzt die Steig-Beschriftung; ohne ihn bliebe sie nach einem
+    // Sprachwechsel stehen.
+  }, [ready, platformTargetId, platforms, zoom, t]);
 
   /*
     Start/Ziel/Zwischenziel als eigene Ringe — SOFORT, nicht erst mit dem
@@ -1529,7 +1533,7 @@ export function MapView({
     } else {
       userMarkerRef.current.setLatLng([coords.lat, coords.lon]);
     }
-  }, [userLocation, ready, followingLocation]);
+  }, [userLocation, ready, followingLocation, t]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.

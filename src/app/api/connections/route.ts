@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { DEFAULT_LOCALE, LOCALES, efaLanguage, isLocale, type Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, efaLanguage, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { searchConnections } from "@/server/usecases/connections";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";

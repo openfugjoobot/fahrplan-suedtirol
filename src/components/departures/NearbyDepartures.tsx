@@ -193,7 +193,6 @@ interface DepartureRowProps {
   departure: Departure;
   index: number;
   compact?: boolean;
-  searchDate?: string | null;
   /** Zeile angetippt: Fahrzeugverlauf öffnen. */
   onSelect?: (departure: Departure) => void;
 }
@@ -202,7 +201,6 @@ export function DepartureRow({
   departure,
   index,
   compact = false,
-  searchDate = null,
   onSelect,
 }: DepartureRowProps) {
   const t = useT();
@@ -346,7 +344,6 @@ export function NearbyDepartures({
   isFetching = false,
   singleStop = false,
   autoReload = true,
-  searchDate = null,
   onSelect,
 }: {
   departures: Departure[];
@@ -354,7 +351,6 @@ export function NearbyDepartures({
   updatedAt?: number | null;
   isFetching?: boolean;
   autoReload?: boolean;
-  searchDate?: string | null;
   /** Zeile angetippt: Fahrzeugverlauf öffnen. */
   onSelect?: (departure: Departure) => void;
 }) {
@@ -440,7 +436,7 @@ export function NearbyDepartures({
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
               <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
-                <DepartureRow departure={departure} index={index} searchDate={searchDate} onSelect={onSelect} />
+                <DepartureRow departure={departure} index={index} onSelect={onSelect} />
                 {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
                 {(() => {
                   const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));

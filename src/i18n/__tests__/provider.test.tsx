@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { LOCALES } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
-import { I18nProvider, translate, useLocale, useT } from "@/i18n/provider";
+import { translate, useLocale, useT } from "@/i18n/provider";
 import { withI18n } from "@/i18n/testing";
 
 const wrap = (locale: (typeof LOCALES)[number]) =>

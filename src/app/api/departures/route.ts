@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { getDepartures } from "@/server/usecases/departures";
 import { parseModes } from "@/domain/transportModes";

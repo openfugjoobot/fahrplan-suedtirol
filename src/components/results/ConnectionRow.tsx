@@ -119,8 +119,6 @@ interface ConnectionRowProps {
    * Fehlbedienung.
    */
   onSelect: (index: number) => void;
-  /** Suchdatum (YYYY-MM-DD) für „anderes Datum“-Kennzeichnung. */
-  searchDate?: string | null;
 }
 
 export function ConnectionRow({
@@ -129,7 +127,6 @@ export function ConnectionRow({
   selected,
   onSelect,
   expandableChain = false,
-  searchDate = null,
 }: ConnectionRowProps) {
   const t = useT();
   const first = connection.legs[0];

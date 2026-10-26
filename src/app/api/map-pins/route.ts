@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { getMapPins } from "@/server/usecases/mapPins";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";

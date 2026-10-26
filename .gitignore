@@ -49,3 +49,6 @@ verify-tmp3.mjs
 verify-tmp4.mjs
 verify-final.mjs
 shoot.mjs
+
+# Rohaufnahmen der Landing-Screenshots (Quelle, nicht live)
+public/landing/raw/

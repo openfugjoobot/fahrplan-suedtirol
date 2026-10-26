@@ -60,6 +60,40 @@ src/components/   UI nach Domäne (search, results, detail, departures, messages
 **Abhängigkeitsrichtung:** `domain` kennt niemanden, `efa` mappt hinein,
 `components` konsumiert nur Domain-Typen. Wire-Formate verlassen `efa/` nie.
 
+## Seiten
+
+Die App ist unter `/<locale>` erreichbar: `/de`, `/it`, `/en`. Middleware setzt
+die Sprache nach Browsersprache und Cookie, Rückfall ist Englisch.
+
+- **Fahrplanauskunft** — die eigentliche App (`/<locale>`)
+- **Landing Page** — `/<locale>/landing`, eigene Seite mit Auftakt, Funktions-
+  karten, Screenshot-Slider, Fragen und Fußzeile. Eigene CSS-Klassen
+  (`fp-landing*`), weil hier nicht die App-Oberfläche steht.
+- **404** — `/<locale>/not-found`, dreisprachig, mit dem Schild-Icon aus den
+  Meldungen als Anker.
+
+**Theme:** gespeichert unter `fahrplan-theme` (`system`/`light`/`dark`). Ein
+Inline-Skript im `<head>` setzt es vor dem ersten Zeichnen; nach clientseitiger
+Navigation setzt ein kleiner Wächter in `providers.tsx` die Wahl erneut, weil
+React dabei das `<html>`-Element neu rendert.
+
+**PWA:** installierbar (`public/manifest.json`, `public/sw.js`). Ein schmaler
+Streifen unter der Kopfzeile erklärt die Installation; er ist nach dem
+Wegtippen eine Woche still (`sta-mbk:pwa-dismissed`).
+
+## Screenshots der Landing Page
+
+Die Bilder werden nicht von Hand gepflegt, sondern erzeugt:
+
+```bash
+node scripts/capture-landing-screenshots.mjs   # Rohaufnahmen -> public/landing/raw/
+node scripts/build-phone-mockups.mjs           # Mockups      -> public/landing/mockups/
+```
+
+`raw/` ist nicht eingecheckt und geht nicht live; `mockups/` enthält die
+fertigen Bilder mit Gehäuse und transparenten Ecken, jeweils hell und dunkel.
+Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
+
 ## API
 
 | Route | Zweck |
@@ -119,7 +153,7 @@ erzwungen, nicht per Konvention — siehe `docs/adr/0004`.
 
 ## Qualität
 
-- 159 Unit-/Komponententests (Vitest + Testing Library)
+- 251 Unit-/Komponententests (Vitest + Testing Library)
 - 22 E2E-Tests über Desktop und Mobile (Playwright), inkl. axe-Audit
   (`e2e/a11y.spec.ts`, WCAG 2.1/2.2 AA, `target-size` begründet ausgenommen)
 - TypeScript strict, ESLint ohne Warnungen

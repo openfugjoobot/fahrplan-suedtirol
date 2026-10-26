@@ -1292,44 +1292,32 @@ input[type="search"]::-webkit-search-results-button {
 .fp-slider { margin: 0; }
 .fp-slider__viewport {
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
+  /* Kein Rahmen, kein Fuellhintergrund: die runden Ecken der Mockups liegen frei. */
+  border: 0;
+  background: transparent;
+  --fp-slider-gap: 16px;
 }
 .fp-slider__track {
   display: flex;
-  gap: 16px;
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
-  /* Mobil: ein Bild pro Schritt */
-  transform: translateX(calc(var(--fp-idx, 0) * -100%));
 }
-.fp-slider__slide {
-  flex: 0 0 100%;
-  width: 100%;
-}
-
 /*
-  Desktop: drei Bilder gleichzeitig. Die Breite je Bild ist ein Drittel minus
-  der beiden Abstaende; die Schrittweite bleibt genau eine Bildbreite, damit
-  die Bilder sauber durchlaufen.
+  Ein Bild nimmt genau seinen Anteil der Spur ein. `max-width` verhindert,
+  dass ein Bild je breiter wird als die Spur — das war die Ursache dafuer,
+  dass mobil etwas seitlich rauslief.
 */
-@media (min-width: 900px) {
-  .fp-slider__track {
-    transform: translateX(calc(var(--fp-idx, 0) * (-33.3333% - 5.3333px)));
-  }
-  .fp-slider__slide {
-    flex: 0 0 calc(33.3333% - 10.6667px);
-    width: calc(33.3333% - 10.6667px);
-  }
+.fp-slider__slide {
+  flex: 0 0 calc((100% - (var(--fp-per-view) - 1) * var(--fp-slider-gap)) / var(--fp-per-view));
+  max-width: 100%;
+  min-width: 0;
 }
 .fp-slider__slide img {
   display: block;
   width: 100%;
-  aspect-ratio: 390 / 700;
-  object-fit: cover;
-  object-position: top center;
+  height: auto;
 }
+.fp-slider__slide picture { display: block; }
 .fp-slider__dots {
   display: flex;
   justify-content: center;
@@ -1367,8 +1355,12 @@ input[type="search"]::-webkit-search-results-button {
 /* ---- Ein Slider für alle Ansichten ---- */
 .fp-landing__screens--single {
   display: block;
-  max-width: 320px;
+  width: 100%;
+  /* Mobil: ein Bild, etwas schmaler als die Seite damit Rand bleibt.
+     Die Breite des Sliders richtet sich nach dem Platz, nie nach festen px. */
+  max-width: 340px;
   margin: 28px auto 0;
+  box-sizing: border-box;
 }
 @media (min-width: 900px) {
   .fp-landing__screens--single {
