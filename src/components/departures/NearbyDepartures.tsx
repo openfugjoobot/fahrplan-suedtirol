@@ -318,7 +318,7 @@ function noticeKey(notice: Notice): string {
  * Eine Meldung, die nur an EINER Abfahrt hängt, bleibt dort — sie gehört zu
  * dieser Fahrt und wäre oben ohne Bezug.
  */
-export function sharedNotices(departures: Departure[]): Notice[] {
+export function sharedNotices(departures: Departure[], alle = false): Notice[] {
   const zaehler = new Map<string, { notice: Notice; count: number }>();
   for (const departure of departures) {
     const gesehen = new Set<string>();
@@ -331,7 +331,13 @@ export function sharedNotices(departures: Departure[]): Notice[] {
       else zaehler.set(key, { notice, count: 1 });
     }
   }
-  return [...zaehler.values()].filter((eintrag) => eintrag.count > 1).map((eintrag) => eintrag.notice);
+  const alle_ = [...zaehler.values()];
+  /*
+    `alle`: bei EINER gewaehlten Haltestelle wandern saemtliche Meldungen nach
+    oben, wie in den Verbindungsdetails. In der Umkreisliste weiterhin nur die
+    geteilten, sonst haengen fremde Hinweise ohne Bezug ueber allen Haltestellen.
+  */
+  return (alle ? alle_ : alle_.filter((e) => e.count > 1)).map((e) => e.notice);
 }
 
 export function NearbyDepartures({
@@ -361,7 +367,7 @@ export function NearbyDepartures({
     Meldungen, die mehrere Abfahrten betreffen, stehen einmal oben — sonst
     wiederholt sich dieselbe Zeile im ganzen Blatt.
   */
-  const oben = useMemo(() => sharedNotices(departures), [departures]);
+  const oben = useMemo(() => sharedNotices(departures, singleStop), [departures, singleStop]);
   const obenKeys = useMemo(() => new Set(oben.map(noticeKey)), [oben]);
 
   const initial = singleStop ? PER_STOP_INITIAL : PER_STOP_NEARBY;

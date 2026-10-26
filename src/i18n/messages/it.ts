@@ -264,7 +264,7 @@ export const it: Messages = {
  "error.departures": "Partenze non disponibili",
  "error.messages": "Avvisi non disponibili",
 
- "pwa.browserHint": "Installa dal menu del browser",
+ "pwa.browserHint": "Metti Fahrplan Südtirol nella schermata home. Si apre senza barra degli indirizzi, come un'app. Nessun download, nessun account. Nel menu del browser tocca „Installa“ o „Installa app“.",
  "pwa.menuItem": "Installa come app",
  "pwa.title": "Installare come app?",
  "pwa.body": "Orari Alto Adige sulla schermata iniziale: accesso rapido, senza barra del browser.",

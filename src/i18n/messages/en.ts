@@ -266,8 +266,8 @@ export const en: Messages = {
  "error.departures": "Departures unavailable",
  "error.messages": "Alerts unavailable",
 
- "pwa.browserHint": "Install from the browser menu",
- "pwa.menuItem": "Install as app",
+ "pwa.browserHint": "Put Fahrplan Südtirol on your home screen. It opens without an address bar, like a real app. No download, no account. In the browser menu, tap “Install” or “Install app”.",
+ "pwa.menuItem": "Install as an app",
  "pwa.title": "Install as an app?",
  "pwa.body": "South Tyrol Timetable on your home screen: quick access, no browser bar.",
  "pwa.install": "Install",

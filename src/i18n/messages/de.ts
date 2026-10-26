@@ -280,7 +280,7 @@ export const de = {
  "error.messages": "Meldungen nicht abrufbar",
 
  // ------------------------------------------------------------------- PWA
- "pwa.browserHint": "Über das Browsermenü installieren",
+ "pwa.browserHint": "Fahrplan Südtirol auf dem Startbildschirm ablegen. Öffnet sich dann ohne Adressleiste, wie eine eigene App. Kein Download, kein Konto. Im Browsermenü auf „Installieren“ oder „App installieren“ tippen.",
  "pwa.menuItem": "Als App installieren",
  "pwa.title": "Als App installieren?",
  "pwa.body": "Fahrplan Südtirol auf dem Startbildschirm: schneller Zugriff, ohne Browserleiste.",

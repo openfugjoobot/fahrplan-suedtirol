@@ -104,7 +104,12 @@ export function InstallBar() {
 
   if (weg) return null;
 
-  const hinweis = angebot ? null : navigatorIos() ? t("pwa.iosHint") : t("pwa.browserHint");
+  /*
+    Der Erklaertext bleibt jetzt IMMER stehen. Vorher verschwand er, sobald der
+    Browser ein Installationsangebot meldete: dann blieb nur "Als App
+    installieren" uebrig, und niemand wusste, was passieren wird.
+  */
+  const hinweis = navigatorIos() ? t("pwa.iosHint") : t("pwa.browserHint");
 
   return (
     <div

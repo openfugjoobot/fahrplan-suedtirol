@@ -1097,6 +1097,13 @@ input[type="search"]::-webkit-search-results-button {
   gap: 14px;
   margin-top: 24px;
 }
+/* Feature-Karten: fest drei Spalten ab Desktop, damit die sechs Karten
+   sauber in zwei Reihen aufgehen statt vier plus zwei. */
+@media (min-width: 900px) {
+  #funktionen .fp-landing__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
 .fp-landing__card {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
