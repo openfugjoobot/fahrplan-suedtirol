@@ -212,6 +212,8 @@ export const de = {
  "landing.f12Title": "Native App",
  "landing.f13Title": "Neue Hintergrundkarte",
   "landing.f13Body": "Ein eigener Kartenstil, speziell für den Nahverkehr. Heller, klarer, schöner.",
+  "landing.f14Title": "Offline-Fahrplan",
+  "landing.f14Body": "Die zuletzt geladenen Fahrplaene bleiben gespeichert. Auch im Funkloch im Tunnel oder am Berg abrufbar, ohne Datenverbindung.",
   "landing.f12Body": "Eine App für Android und iOS, mit Push bei Verspätung und Fahrplan zum Mitnehmen auch ohne Netz.",
  "landing.f11Body": "Deine gebuchte Fahrt auf der Karte: Wo ist das Fahrzeug, wann steigst du um, und ein Hinweis, bevor du raus musst.",
  "landing.featuresTitle": "Alles für die Fahrt. Nichts drumherum.",

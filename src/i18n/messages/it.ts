@@ -200,6 +200,8 @@ export const it: Messages = {
  "landing.f12Title": "App nativa",
  "landing.f13Title": "Nuova mappa di sfondo",
   "landing.f13Body": "Un nuovo stile di mappa, pensato per i trasporti pubblici. Più chiaro, più leggibile, più bello.",
+  "landing.f14Title": "Orario offline",
+  "landing.f14Body": "Gli ultimi orari caricati restano salvati. Consultabili anche senza rete, in galleria o in montagna.",
   "landing.f12Body": "Un'app per Android e iOS, con notifiche push per i ritardi e orari offline.",
  "landing.f11Body": "Il tuo itinerario sulla mappa: dov'è il veicolo, quando cambi, e un avviso prima di scendere.",
  "landing.featuresTitle": "Tutto per il viaggio. Niente fronzoli.",

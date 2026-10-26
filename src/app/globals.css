@@ -1100,7 +1100,8 @@ input[type="search"]::-webkit-search-results-button {
 /* Feature-Karten: fest drei Spalten ab Desktop, damit die sechs Karten
    sauber in zwei Reihen aufgehen statt vier plus zwei. */
 @media (min-width: 900px) {
-  #funktionen .fp-landing__grid {
+  #funktionen .fp-landing__grid,
+  .fp-landing__grid--soon {
     grid-template-columns: repeat(3, 1fr);
   }
 }
@@ -1284,12 +1285,30 @@ input[type="search"]::-webkit-search-results-button {
 }
 .fp-slider__track {
   display: flex;
+  gap: 16px;
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
+  /* Mobil: ein Bild pro Schritt */
+  transform: translateX(calc(var(--fp-idx, 0) * -100%));
 }
 .fp-slider__slide {
   flex: 0 0 100%;
   width: 100%;
+}
+
+/*
+  Desktop: drei Bilder gleichzeitig. Die Breite je Bild ist ein Drittel minus
+  der beiden Abstaende; die Schrittweite bleibt genau eine Bildbreite, damit
+  die Bilder sauber durchlaufen.
+*/
+@media (min-width: 900px) {
+  .fp-slider__track {
+    transform: translateX(calc(var(--fp-idx, 0) * (-33.3333% - 5.3333px)));
+  }
+  .fp-slider__slide {
+    flex: 0 0 calc(33.3333% - 10.6667px);
+    width: calc(33.3333% - 10.6667px);
+  }
 }
 .fp-slider__slide img {
   display: block;
@@ -1337,6 +1356,12 @@ input[type="search"]::-webkit-search-results-button {
   display: block;
   max-width: 320px;
   margin: 28px auto 0;
+}
+@media (min-width: 900px) {
+  .fp-landing__screens--single {
+    max-width: none;
+    margin-top: 32px;
+  }
 }
 .fp-slider__viewport { margin: 0; }
 .fp-landing__screens--single .fp-landing__caption {

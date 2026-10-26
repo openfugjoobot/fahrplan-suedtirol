@@ -42,7 +42,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000 }: Props)
       <figure className="fp-slider__viewport">
         <div
           className="fp-slider__track"
-          style={{ transform: `translateX(-${idx * 100}%)` }}
+          style={{ "--fp-idx": idx } as React.CSSProperties}
         >
           {names.map((name, i) => (
             <div className="fp-slider__slide" key={name}>

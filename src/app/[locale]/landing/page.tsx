@@ -37,6 +37,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
     { titel: "landing.f13Title", text: "landing.f13Body", icon: "map" },
+    { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
   ] as const;
 
   const ansichten = [
@@ -144,7 +145,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <ScrollReveal>
             <h2 className="fp-landing__h2">{t("landing.comingSoonTitle")}</h2>
           </ScrollReveal>
-          <div className="fp-landing__grid">
+          <div className="fp-landing__grid fp-landing__grid--soon">
             {demnaechst.map((eintrag) => (
               <ScrollReveal key={eintrag.titel}>
                 <article className="fp-landing__card fp-landing__card--soon">

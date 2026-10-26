@@ -202,6 +202,8 @@ export const en: Messages = {
  "landing.f12Title": "Native app",
  "landing.f13Title": "New basemap",
   "landing.f13Body": "A custom map style, designed for transit. Brighter, clearer, prettier.",
+  "landing.f14Title": "Offline timetable",
+  "landing.f14Body": "The last loaded timetables stay saved. Readable without a connection, in tunnels or up in the mountains.",
   "landing.f12Body": "An app for Android and iOS, with push notifications for delays and offline timetables.",
  "landing.f11Body": "Your booked journey on the map: where the vehicle is, when to change, and a nudge before you need to get off.",
  "landing.featuresTitle": "Everything for the ride. Nothing else.",
