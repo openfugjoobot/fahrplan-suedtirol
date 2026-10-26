@@ -1191,19 +1191,29 @@ input[type="search"]::-webkit-search-results-button {
 }
 
 @media (max-width: 899px) {
-  .fp-landing__hero { padding: 24px 0 8px; }
-  .fp-landing__illo {
-    margin-top: 28px;
+  .fp-landing__hero {
+    padding: 24px 0 0;
+    /* volle Breite: Innenabstand der Seite aufheben */
     margin-inline: -22px;
     width: calc(100% + 44px);
+  }
+  .fp-landing__hero > div:first-child {
+    padding-inline: 22px;
+  }
+  .fp-landing__illo {
+    margin-top: 28px;
+    margin-inline: 0;
+    width: 100%;
     max-width: none;
-    display: block;
+    display: flex;
+    justify-content: center;
   }
   .fp-landing__illoSvg {
     display: block;
     width: 100%;
     max-width: none;
     height: auto;
+    /* viewBox ist links/rechts beschnitten: Zeichnung reicht mittig bis zum Rand */
   }
   .fp-landing__illo svg { border-radius: 0; display: block; }
 }

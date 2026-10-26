@@ -28,7 +28,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { titel: "landing.f3Title", text: "landing.f3Body", icon: "bus" },
     { titel: "landing.f4Title", text: "landing.f4Body", icon: "traffic-cone" },
     { titel: "landing.f5Title", text: "landing.f5Body", icon: "sliders-horizontal" },
-    { titel: "landing.f6Title", text: "landing.f6Body", icon: "arrow-up-right" },
     { titel: "landing.f7Title", text: "landing.f7Body", icon: "contrast" },
     { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down" },
   ] as const;
@@ -90,9 +89,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <Link className="fp-landing__cta" href={appHref}>
                 {t("landing.cta")}
                 <Icon name="arrow-right" size={17} />
-              </Link>
-              <Link className="fp-landing__cta fp-landing__cta--ghost" href="#funktionen">
-                {t("landing.ctaSecondary")}
               </Link>
             </div>
             <div className="fp-landing__stats">

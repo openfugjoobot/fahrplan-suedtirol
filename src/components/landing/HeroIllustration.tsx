@@ -37,7 +37,7 @@ export function HeroIllustration() {
 
   return (
     <div ref={ref} className={`fp-landing__illo${visible ? " fp-landing__illo--play" : ""}`}>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none" className="fp-landing__illoSvg">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 0 536 400" fill="none" className="fp-landing__illoSvg">
         <g className="fp-illo__mtn">
           <path className="fp-illo__mtn1" d="M-20 400 V290 L96 196 L188 284 L286 180 L392 286 L470 220 L532 278 V400 Z" fill="var(--brand-soft)" opacity="0.9"/>
           <path className="fp-illo__mtn2" d="M-20 400 V348 L120 262 L232 356 L344 258 L452 352 L532 310 V400 Z" fill="var(--brand-faded)" opacity="0.85"/>
