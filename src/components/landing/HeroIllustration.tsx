@@ -37,16 +37,25 @@ export function HeroIllustration() {
 
   return (
     <div ref={ref} className={`fp-landing__illo${visible ? " fp-landing__illo--play" : ""}`}>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 0 536 400" fill="none" className="fp-landing__illoSvg">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 552 400" fill="none" className="fp-landing__illoSvg">
         <g className="fp-illo__mtn">
           <path className="fp-illo__mtn1" d="M-20 400 V290 L96 196 L188 284 L286 180 L392 286 L470 220 L532 278 V400 Z" fill="var(--brand-soft)" opacity="0.9"/>
           <path className="fp-illo__mtn2" d="M-20 400 V348 L120 262 L232 356 L344 258 L452 352 L532 310 V400 Z" fill="var(--brand-faded)" opacity="0.85"/>
         </g>
         <g className="fp-illo__line">
           <path className="fp-illo__route" d="M56 230 L152 130 L208 180 L300 82 L352 138 L456 230" stroke="var(--brand)" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" opacity="0.97"/>
-          <circle className="fp-illo__stop" cx="152" cy="130" r="26" fill="var(--brand)"/><circle className="fp-illo__stop" cx="152" cy="130" r="11" fill="var(--surface)"/>
-          <circle className="fp-illo__stop" cx="300" cy="82" r="29" fill="var(--brand)"/><circle className="fp-illo__stop" cx="300" cy="82" r="12" fill="var(--surface)"/>
-          <circle className="fp-illo__stop" cx="352" cy="138" r="24" fill="var(--brand)"/><circle className="fp-illo__stop" cx="352" cy="138" r="10" fill="var(--surface)"/>
+          <g className="fp-illo__stop" data-dir="l">
+            <circle cx="152" cy="130" r="26" fill="var(--brand)"/>
+            <circle cx="152" cy="130" r="11" fill="var(--surface)"/>
+          </g>
+          <g className="fp-illo__stop" data-dir="t">
+            <circle cx="300" cy="82" r="29" fill="var(--brand)"/>
+            <circle cx="300" cy="82" r="12" fill="var(--surface)"/>
+          </g>
+          <g className="fp-illo__stop" data-dir="r">
+            <circle cx="352" cy="138" r="24" fill="var(--brand)"/>
+            <circle cx="352" cy="138" r="10" fill="var(--surface)"/>
+          </g>
         </g>
         <g className="fp-illo__vehicles" fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <g className="fp-illo__bus" transform="translate(84, 210) scale(4.5)">

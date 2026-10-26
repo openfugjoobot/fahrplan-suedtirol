@@ -1207,6 +1207,7 @@ input[type="search"]::-webkit-search-results-button {
     max-width: none;
     display: flex;
     justify-content: center;
+    overflow: hidden;
   }
   .fp-landing__illoSvg {
     display: block;
@@ -1252,13 +1253,9 @@ input[type="search"]::-webkit-search-results-button {
   transform-box: fill-box;
   transform-origin: center;
 }
-/* Jede Kugel kommt aus einer anderen Richtung */
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(1) { animation: fpStopInL 0.5s 0.85s ease-out forwards; }
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(2) { animation: fpStopInL 0.5s 0.95s ease-out forwards; }
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(3) { animation: fpStopInT 0.5s 1.05s ease-out forwards; }
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(4) { animation: fpStopInT 0.5s 1.15s ease-out forwards; }
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(5) { animation: fpStopInR 0.5s 1.25s ease-out forwards; }
-.fp-landing__illo--play .fp-illo__stop:nth-of-type(6) { animation: fpStopInR 0.5s 1.35s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop[data-dir="l"] { animation: fpStopInL 0.55s 0.85s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop[data-dir="t"] { animation: fpStopInT 0.55s 1.05s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop[data-dir="r"] { animation: fpStopInR 0.55s 1.25s ease-out forwards; }
 
 .fp-landing__illo--play .fp-illo__bus { opacity: 0; animation: fpIlloIn 0.4s 1.6s ease-out forwards; }
 .fp-landing__illo--play .fp-illo__cable { opacity: 0; animation: fpIlloIn 0.4s 1.75s ease-out forwards; }
