@@ -738,7 +738,7 @@ export function useSearchView() {
       cancelled = true;
       stopWatch();
     };
-  }, [collapseAll, followLocation]);
+  }, [collapseAll]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
