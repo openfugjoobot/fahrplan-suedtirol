@@ -44,7 +44,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   const ansichten = [
     { names: ["abfahrten"], alt: t("landing.screen1") },
     { names: ["verlauf"], alt: t("landing.screen2") },
-    { names: ["verbindungen", "verbindungen-details"], alt: t("landing.screen3") },
+    { names: ["verbindungen"], alt: t("landing.screen3") },
     { names: ["details"], alt: t("landing.screen4") },
     { names: ["meldungen"], alt: t("landing.screen5") },
   ];

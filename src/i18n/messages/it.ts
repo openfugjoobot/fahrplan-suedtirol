@@ -182,7 +182,7 @@ export const it: Messages = {
  "landing.subtitle": "Orari per bus, treno e funivia, con dati in tempo reale dove disponibili. Niente account. Niente pubblicità.",
  "landing.cta": "Apri l'orario",
  "landing.ctaSecondary": "Cosa può fare l'app",
- "landing.s1Value": "Tutto l'Alto Adige",
+ "landing.s1Value": "In tutto il territorio",
  "landing.s1Label": "Dalla fermata più piccola alla funivia più alta. Tutto negli orari.",
  "landing.s2Value": "In tempo reale",
  "landing.s2Label": "Dati live dove disponibili. Altrimenti vale l'orario.",

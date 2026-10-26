@@ -194,7 +194,7 @@ export const de = {
  "landing.subtitle": "Der Fahrplan für Bus, Bahn und Seilbahn mit Echtzeit, wo es sie gibt. Kein Konto. Keine Werbung. Kein Schnickschnack.",
  "landing.cta": "Fahrplan öffnen",
  "landing.ctaSecondary": "Was die App kann",
- "landing.s1Value": "Ganz Südtirol",
+ "landing.s1Value": "Landesweit",
  "landing.s1Label": "Von der kleinen Haltestelle bis zur Seilbahn. Alles im Fahrplan.",
  "landing.s2Value": "Live",
  "landing.s2Label": "Echtzeit, wo sie anliegt. Sonst greift der Fahrplan.",

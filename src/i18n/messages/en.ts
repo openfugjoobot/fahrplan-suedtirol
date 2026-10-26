@@ -184,7 +184,7 @@ export const en: Messages = {
  "landing.subtitle": "Timetables for bus, train and cable car, with live data where available. No account. No ads. No clutter.",
  "landing.cta": "Open timetable",
  "landing.ctaSecondary": "What the app does",
- "landing.s1Value": "All of South Tyrol",
+ "landing.s1Value": "Everywhere",
  "landing.s1Label": "From the smallest stop to the highest cable car. All in the timetable.",
  "landing.s2Value": "Live",
  "landing.s2Label": "Real-time where available. Otherwise the schedule applies.",
