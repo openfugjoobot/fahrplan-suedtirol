@@ -1290,7 +1290,9 @@ input[type="search"]::-webkit-search-results-button {
 .fp-slider__slide img {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 390 / 700;
+  object-fit: cover;
+  object-position: top center;
 }
 .fp-slider__dots {
   display: flex;

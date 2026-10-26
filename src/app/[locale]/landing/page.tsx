@@ -28,7 +28,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { titel: "landing.f3Title", text: "landing.f3Body", icon: "bus" },
     { titel: "landing.f4Title", text: "landing.f4Body", icon: "traffic-cone" },
     { titel: "landing.f5Title", text: "landing.f5Body", icon: "sliders-horizontal" },
-    { titel: "landing.f7Title", text: "landing.f7Body", icon: "contrast" },
     { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down" },
   ] as const;
 
