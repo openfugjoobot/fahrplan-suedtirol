@@ -34,7 +34,7 @@ await p.setContent(`
     margin: 14px;
     border-radius: 40px;
     background: ${c.body};
-    box-shadow: 0 0 0 2px ${c.edge}, 0 14px 36px rgba(0,0,0,.22);
+    box-shadow: 0 0 0 2px ${c.edge};
     padding: 11px;
     box-sizing: border-box;
   }
@@ -58,5 +58,5 @@ await p.setContent(`
 </body></html>`, { waitUntil: "load" });
 
 await p.waitForTimeout(350);
-await p.locator(".frame").screenshot({ path: `/tmp/mock-${NAME}-${THEME}.png` });
+await p.locator(".frame").screenshot({ path: `/tmp/mock-${NAME}-${THEME}.png`, omitBackground: true });
 await b.close();

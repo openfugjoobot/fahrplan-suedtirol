@@ -840,7 +840,13 @@ textarea {
   Bildschirmrand. Ohne die eigenen 8 px in der Rechnung klebte es oben an der
   Navigation (die Hoehe wird von unten gemessen).
 */
-.messages-sheet {
+/*
+  Volle Sheet-Hoehe als eigenes Token. Vorher stand der Wert nur im
+  `.messages-sheet`: alle anderen Blaetter (Details, Fahrzeugverlauf) fielen
+  dadurch auf `--sheet-max-mobile` zurueck und wurden bei `full` nicht ganz
+  hochgezogen.
+*/
+:root {
   --sheet-max-mobile-full: calc(100dvh - var(--bar-height-mobile) - 16px);
 }
 
