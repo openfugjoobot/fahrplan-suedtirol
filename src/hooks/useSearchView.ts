@@ -662,11 +662,12 @@ export function useSearchView() {
   useEffect(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
     /*
-      Nur folgen, wenn ausdruecklich eingeschaltet. Vorher lief die Beobachtung
-      beim Seitenaufbau von selbst los: in Bewegung wurden die Haltestellen im
-      Umkreis bei jedem Fix neu geladen, die Liste flackerte.
+      Zwei Betriebsarten:
+      - `followLocation` an: laufend beobachten (`watchPosition`), Karte zieht mit.
+      - sonst: genau EIN Fix beim Start, damit der Umkreis einmal aufgebaut
+        wird. Kein Dauerfeuer, sonst laedt die Liste im Fahren staendig neu.
     */
-    if (!followLocation) return;
+    const dauerhaft = followLocation;
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
     let cancelled = false;
@@ -682,9 +683,13 @@ export function useSearchView() {
       navigator.geolocation.clearWatch(watchId);
       watchId = null;
     };
-    watchId = navigator.geolocation.watchPosition(
-      (position) => {
+    const onFix = (position: GeolocationPosition) => {
         if (cancelled) return;
+        // Einmaliger Startfix: Beobachtung ist damit erledigt.
+        if (!dauerhaft) {
+          cancelled = true;
+          stopWatch();
+        }
         /*
           Der Nutzer war schneller als das GPS (z. B. Haltestelle getippt oder
           schon gesucht): Ortung beenden. Sonst zog der erste (späte) Fix die
@@ -707,16 +712,28 @@ export function useSearchView() {
         setMyLocation(coords);
         // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
         // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
-        // Aktivem Folgen: Karte bei jeder Positionsaenderung nachziehen.
-        setFocusMyLocation(coords);
+        // Dauerhaftes Folgen: Karte bei jeder Positionsaenderung nachziehen.
+        // Beim einmaligen Startfix nur beim ersten Mal zentrieren.
+        if (dauerhaft || !ersterFix) setFocusMyLocation(coords);
         if (!ersterFix) {
           ersterFix = true;
           collapseAll();
         }
-      },
-      () => {},
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5_000 },
-    );
+    };
+
+    if (dauerhaft) {
+      watchId = navigator.geolocation.watchPosition(onFix, () => {}, {
+        enableHighAccuracy: true,
+        timeout: 15_000,
+        maximumAge: 5_000,
+      });
+    } else {
+      navigator.geolocation.getCurrentPosition(onFix, () => {}, {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: 0,
+      });
+    }
     return () => {
       cancelled = true;
       stopWatch();
