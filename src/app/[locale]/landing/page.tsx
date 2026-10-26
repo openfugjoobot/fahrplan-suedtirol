@@ -42,11 +42,13 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   ] as const;
 
   const ansichten = [
-    { names: ["abfahrten", "stop-departures"], alt: t("landing.screen1") },
-    { names: ["verbindungen", "search-suggest"], alt: t("landing.screen3") },
-    { names: ["verlauf"], alt: t("landing.screen2") },
-    { names: ["details"], alt: t("landing.screen4") },
-    { names: ["meldungen"], alt: t("landing.screen5") },
+    { name: "karte", alt: t("landing.screen0") },
+    { name: "suche", alt: t("landing.screen6") },
+    { name: "abfahrten", alt: t("landing.screen1") },
+    { name: "verlauf", alt: t("landing.screen2") },
+    { name: "verbindungen", alt: t("landing.screen3") },
+    { name: "details", alt: t("landing.screen4") },
+    { name: "meldungen", alt: t("landing.screen5") },
   ];
 
   const fragen = [
@@ -131,17 +133,15 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <h2 className="fp-landing__h2">{t("landing.screensTitle")}</h2>
             <p className="fp-landing__lead">{t("landing.screensNote")}</p>
           </ScrollReveal>
-          <div className="fp-landing__screens">
-            {ansichten.map((eintrag) => (
-              <ScrollReveal key={eintrag.names[0]}>
-                <ScreenCarousel
-                  names={eintrag.names}
-                  alt={eintrag.alt}
-                  interval={4000}
-                />
-                <p className="fp-landing__caption">{eintrag.alt}</p>
-              </ScrollReveal>
-            ))}
+          <div className="fp-landing__screens fp-landing__screens--single">
+            <ScrollReveal>
+              <ScreenCarousel
+                names={ansichten.map((e) => e.name)}
+                alt={t("landing.screensTitle")}
+                captions={ansichten.map((e) => e.alt)}
+                interval={4000}
+              />
+            </ScrollReveal>
           </div>
         </section>
 
