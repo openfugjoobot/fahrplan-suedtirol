@@ -113,9 +113,13 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
   dieser Haltestelle (Ziel des Teilen-Knopfs in der Abfahrtsliste).
   Die Haltestelle steht vollständig im Link, weil kein Endpunkt sie allein
   über ihre ID auflöst.
-- `/?from=<id>&to=<id>&date=&time=` — Verbindungs-Link aus der Detailansicht
-  trägt derzeit nur IDs; er öffnet die App, stellt die Suche aber noch nicht
-  wieder her (offen).
+- `/?from=<id>&to=<id>&date=&time=` — Verbindungs-Link aus der Detailansicht.
+  Die Haltestellen stehen vollständig im Link (`fromName`, `fromPlace`,
+  `fromCoord`, dasselbe für `to`), weil kein Endpunkt sie allein über die ID
+  auflöst. Dazu `arr=1` bei Ankunftssuche, `routeType`, `maxChanges`,
+  `walkingSpeed`, `modes` und die Barrierefreiheits-Schalter — nur
+  Nicht-Standard-Werte, damit der Link kurz bleibt. Die App baut die Suche
+  beim Start daraus auf und führt sie direkt aus.
 
 ## EFA-Eigenheiten (dokumentiert und getestet)
 

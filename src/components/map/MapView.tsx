@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useT, useLocale, type TFunction } from "@/i18n/provider";
-import type { MessageKey } from "@/i18n/messages";
-import type { Locale } from "@/i18n/config";
+import { useT, useLocale } from "@/i18n/provider";
 import { createRoot, type Root } from "react-dom/client";
 import type { Layer as LeafletLayer, LayerGroup, Map as LeafletMap, Marker, MarkerClusterGroup } from "leaflet";
 import {
@@ -11,7 +9,6 @@ import {
   PAN_DEBOUNCE_MS,
   STOPS_ZOOM,
   ZWISCHENHALTE_ZOOM,
-  clampZoom,
   dotIcon,
   motColorValue,
   parsePath,
@@ -24,10 +21,8 @@ import { parseCoords } from "@/lib/coords";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
 import type { MapStop } from "./toMapStops";
-import { motColor, motIcon, motKindForLeg, motKinds, type MotKind } from "@/components/ui/mot";
-import { Icon } from "@/components/ui/Icon";
+import { motKindForLeg } from "@/components/ui/mot";
 import { loadStopsInBounds, type Bounds } from "./useMapStops";
-import { nextDepartures } from "./nextDepartures";
 import {
   ACTIVE_PANE,
   ACTIVE_PANE_Z,
@@ -37,10 +32,9 @@ import {
   drawPlatforms,
 } from "./platforms";
 import { usePlatforms } from "@/hooks/usePlatforms";
-import type { Departure } from "@/domain/departure";
-import { localNow } from "@/lib/zone";
+import { StopPopupCard } from "./StopPopupCard";
+import { clamp, flyToStrip, nearestPathIndex, reducedMotion, visibleStrip, FLY } from "./strip";
 import { cn } from "@/lib/cn";
-import { DepartureRow } from "@/components/departures/NearbyDepartures";
 
 
 type LayerRef = LeafletLayer & { bringToBack?: () => void };
@@ -123,223 +117,6 @@ interface MapViewProps {
  * jeden Fokus um die halbe Topbar nach unten, und ein Inset, der waehrend der
  * Sheet-Animation gemessen wurde, um weitere ~25 px.
  */
-function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
-  const box = map.getContainer().getBoundingClientRect();
-  const mask = document.querySelector("form[data-search-form]");
-  const maskBottom = mask ? mask.getBoundingClientRect().bottom : box.top;
-  const sheet = document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
-  const sheetTop = sheet ? sheet.getBoundingClientRect().top : box.bottom;
-  const top = Math.max(0, Math.round(maskBottom - box.top) + 12);
-  const bottom = Math.max(top + 40, Math.round(Math.min(sheetTop, box.bottom) - box.top));
-  return { top, bottom };
-}
-
-/** Fahrverhalten automatischer Bewegungen — kurz und leicht einlaufend. */
-const FLY = { duration: 0.75, easeLinearity: 0.2 } as const;
-
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/**
- * Index des Spurpunkts, der einer Koordinate am naechsten liegt. Damit laesst
- * sich die Fahrspur am Standort des Fahrzeugs teilen (gefahren / noch offen) —
- * die Spur selbst kennt keine Haltestellen, nur Punkte.
- */
-function nearestPathIndex(
-  points: Array<[number, number]>,
-  coords: { lat: number; lon: number },
-): number {
-  let bester = 0;
-  let besterAbstand = Infinity;
-  for (let index = 0; index < points.length; index += 1) {
-    const dLat = points[index][0] - coords.lat;
-    const dLon = points[index][1] - coords.lon;
-    const abstand = dLat * dLat + dLon * dLon;
-    if (abstand < besterAbstand) {
-      besterAbstand = abstand;
-      bester = index;
-    }
-  }
-  return bester;
-}
-
-/**
- * Faehrt die Karte in EINER Bewegung so, dass `coords` im sichtbaren Streifen
- * landet. Vorher liefen hier `setView` + `panBy` nacheinander (zwei Spruenge)
- * plus ein zweiter Korrekturlauf — das war sichtbar ruckelig.
- *
- * Gerechnet wird vorwaerts: Punkt auf Ziel-Zoom projizieren, um die Verschiebung
- * ins Streifenzentrum korrigieren, wieder auspacken — das ist der Mittelpunkt,
- * auf den die Fahrt zielt.
- */
-function flyToStrip(
-  map: LeafletMap,
-  coords: { lat: number; lon: number },
-  zoom: number,
-  strip: { top: number; bottom: number },
-  targetX: number,
-): void {
-  const size = map.getSize();
-  const targetZoom = clampZoom(map, zoom);
-  const targetY = strip.top + (strip.bottom - strip.top) / 2;
-  const projected = map.project([coords.lat, coords.lon], targetZoom);
-  const center = map.unproject(
-    projected.subtract([targetX - size.x / 2, targetY - size.y / 2]),
-    targetZoom,
-  );
-  map.stop();
-  if (reducedMotion()) map.setView(center, targetZoom, { animate: false });
-  else map.flyTo(center, targetZoom, FLY);
-}
-
-/** Punkt in einer Spanne halten. */
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), Math.max(min, max));
-}
-
-/** Deutsche Bezeichnung der Gattungen — für das aria-label der Symbolreihe. */
-const MODE_LABEL: Record<MotKind, string> = {
-  train: "map.train",
-  bus: "map.bus",
-  replacement: "map.replacement",
-  cableway: "map.cableway",
-  walk: "map.walk",
-};
-
-/**
- * Inhalt des Haltestellen-Popovers: Kopf (Name, Ort) und darunter die nächsten
- * Abfahrten in DERSELBEN Darstellung wie die Abfahrten-Liste (`DepartureRow`).
- *
- * Als React-Baum statt loser DOM-Knoten: zuvor luden zwei click-Handler plus
- * `popupopen` denselben Pfad, und jede Antwort hängte ihre Zeilen erneut an —
- * dadurch stand im Popover alles doppelt. Ein React-Baum rendert genau einmal
- * und räumt beim Schließen selbst auf. Kein Teilen-Knopf mehr.
- */
-function StopPopupCard({
-  stop,
-  onPick,
-  label,
-  locale,
-}: {
-  stop: MapStop;
-  /** Haltestelle als Start/Ziel in die Suchmaske übernehmen. */
-  onPick: (kind: "start" | "target") => void;
-  /*
-    Uebersetzungsfunktion hereingereicht: dieser Popup-Inhalt wird mit einem
-    eigenen `createRoot` gerendert und liegt AUSSERHALB des Sprach-Baums — ein
-    Hook haette hier keinen Provider.
-  */
-  label: TFunction;
-  /** Sprache fuer die Abfahrten im Popup (der Inhalt liegt ausserhalb des Sprach-Baums). */
-  locale: Locale;
-}) {
-  const hasDepartures = /^\d{3,}$/.test(stop.id);
-  const [departures, setDepartures] = useState<Departure[] | null>(null);
-  /*
-    Nur erkannte Gattungen zeigen. Ein Rückfall auf `motKind` würde bei
-    fehlenden oder unbekannten Codes (z. B. 11 = Sonstige) ein Bus-Symbol
-    erfinden — lieber gar kein Symbol als ein falsches.
-  */
-  const kinds = motKinds(stop.mot);
-
-  useEffect(() => {
-    if (!hasDepartures) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const now = localNow();
-        const query = new URLSearchParams({
-          stop: stop.id,
-          limit: "6",
-          locale,
-          date: now.date.replaceAll("-", ""),
-          time: now.time.replace(":", ""),
-        });
-        const response = await fetch(`/api/departures?${query}`);
-        if (!response.ok) throw new Error("departures failed");
-        const body = (await response.json()) as { departures?: Departure[] };
-        const next = nextDepartures(body.departures ?? [], localNow().time, 3);
-        if (!cancelled) setDepartures(next);
-      } catch {
-        if (!cancelled) setDepartures([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // `locale` bestimmt die Sprache der Abfrage: nach einem Sprachwechsel
-    // sollen die Abfahrten im Popup mitgehen.
-  }, [stop.id, hasDepartures, locale]);
-
-  return (
-    <div className="stop-popup__body stop-popup__body--departures">
-      {/*
-        Kopf: Verkehrsmittel links (Bahn, Bus, Seilbahn — Farben wie in Liste
-        und Detail), daneben Name und Ort.
-      */}
-      <div className="stop-popup__head">
-        {kinds.length > 0 ? (
-          <div
-            className="stop-popup__modes"
-            role="img"
-            aria-label={label("map.modes", { modes: kinds.map((kind) => label(MODE_LABEL[kind] as MessageKey)).join(", ") })}
-          >
-            {kinds.map((kind) => (
-              <span key={kind} style={{ color: motColor(kind) }}>
-                <Icon name={motIcon(kind)} size={14} />
-              </span>
-            ))}
-          </div>
-        ) : null}
-        <div className="stop-popup__head-text">
-          <p className="stop-popup__title">{stop.name}</p>
-          {stop.place ? <p className="stop-popup__place">{stop.place}</p> : null}
-        </div>
-      </div>
-      {hasDepartures ? (
-        departures === null ? (
-          <p className="stop-popup__loading" role="status" aria-live="polite">{label("map.departuresHere")}</p>
-        ) : departures.length === 0 ? (
-          <p className="stop-popup__empty">{label("departures.empty")}</p>
-        ) : (
-          <ul className="stop-popup__deps">
-            {departures.map((departure, index) => (
-              <DepartureRow
-                key={`${departure.line}-${departure.planned}-${index}`}
-                departure={departure}
-                index={index}
-                compact
-              />
-            ))}
-          </ul>
-        )
-      ) : null}
-      <div className="stop-popup__actions">
-        <button
-          type="button"
-          className="stop-popup__btn"
-          aria-label={label("map.setAsStart", { name: stop.name })}
-          onClick={(event) => {
-            // Gehoert dem Popover, nicht der Karte (sonst setzt der
-            // Kartenklick einen Kartenpunkt ueber die Auswahl).
-            event.stopPropagation();
-            onPick("start");
-          }}
-        >{label("map.start")}</button>
-        <button
-          type="button"
-          className="stop-popup__btn stop-popup__btn--primary"
-          aria-label={label("map.setAsTarget", { name: stop.name })}
-          onClick={(event) => {
-            event.stopPropagation();
-            onPick("target");
-          }}
-        >{label("map.end")}</button>
-      </div>
-    </div>
-  );
-}
 
 
 /**
@@ -756,7 +533,9 @@ export function MapView({
     entprellten Laden der Haltestellen. Vorher hing das an `draw()`, deshalb
     erschien der Knoten beim Hinzoomen spürbar später als die Steige.
     Der Schlüssel hält den Effekt ruhig: `activeStops` ist bei jedem Render ein
-    neues Array, der Inhalt ändert sich aber selten.
+    neues Array, der Inhalt ändert sich aber selten. Deshalb steht `activeKey`
+    in den Abhängigkeiten und `activeStops` selbst nicht — dieselben Daten,
+    stabile Identität.
   */
   const activeKey = activeStops.map((stop) => `${stop.id}:${stop.lat}:${stop.lon}`).join("|");
   useEffect(() => {
@@ -780,8 +559,14 @@ export function MapView({
         .bindTooltip(stop.name, { direction: "top", offset: [0, -10], className: "stop-label" })
         .addTo(group);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, ready]);
+    /*
+      `locale` steht bewusst in den Abhaengigkeiten: der Popup-Inhalt wird mit
+      `createRoot` ausserhalb des Sprach-Baums gerendert und merkt einen
+      Sprachwechsel nicht von selbst. Ohne `locale` bliebe er in der alten
+      Sprache stehen. `t` haengt ebenfalls daran.
+    */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- activeStops steckt in activeKey
+  }, [activeKey, ready, locale, t]);
 
   /**
    * Lädt die Haltestellen für den Ausschnitt — genau ein Lauf zur Zeit.
