@@ -47,9 +47,9 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000 }: Props)
           {names.map((name, i) => (
             <div className="fp-slider__slide" key={name}>
               <picture>
-                <source srcSet={`/landing/${name}-dark.png`} media="(prefers-color-scheme: dark)" />
+                <source srcSet={`/landing/mockups/${name}-dark.png`} media="(prefers-color-scheme: dark)" />
                 <img
-                  src={`/landing/${name}-light.png`}
+                  src={`/landing/mockups/${name}-light.png`}
                   alt={i === idx ? (captions?.[i] ?? alt) : ""}
                   width={390}
                   height={844}

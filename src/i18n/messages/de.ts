@@ -242,6 +242,8 @@ export const de = {
  "landing.screen3": "Verbindungssuche",
  "landing.screen4": "Verbindung im Detail",
  "landing.screen5": "Aktuelle Meldungen",
+  "landing.screen8": "Haltestelle mit Abfahrten",
+  "landing.screen7": "Filter für die Verbindungssuche",
  "landing.faqTitle": "Fragen? Antworten.",
  "landing.q1": "Woher kommen die Daten?",
  "landing.a1": "Direkt aus dem Fahrplan, live aktualisiert wo verfügbar. Jede Zeit zeigt dir, ob sie in Echtzeit ist oder planmäßig.",

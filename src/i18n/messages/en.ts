@@ -232,6 +232,8 @@ export const en: Messages = {
  "landing.screen3": "Connection search",
  "landing.screen4": "Trip in detail",
  "landing.screen5": "Current alerts",
+  "landing.screen8": "Stop with departures",
+  "landing.screen7": "Connection filters",
  "landing.faqTitle": "Questions? Answers.",
  "landing.q1": "Where does the data come from?",
  "landing.a1": "Directly from the official timetable, updated in real time where possible. Every time shows whether it's live or scheduled.",

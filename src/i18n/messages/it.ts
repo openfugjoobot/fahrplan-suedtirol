@@ -230,6 +230,8 @@ export const it: Messages = {
  "landing.screen3": "Ricerca collegamenti",
  "landing.screen4": "Dettagli del viaggio",
  "landing.screen5": "Avvisi attuali",
+  "landing.screen8": "Fermata con partenze",
+  "landing.screen7": "Filtri per la ricerca",
  "landing.faqTitle": "Domande? Risposte.",
  "landing.q1": "Da dove vengono i dati?",
  "landing.a1": "Direttamente dagli orari ufficiali, aggiornati in tempo reale dove possibile. Ogni orario indica se è live o da tabella.",
