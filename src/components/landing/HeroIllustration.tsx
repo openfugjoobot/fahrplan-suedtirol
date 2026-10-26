@@ -13,6 +13,14 @@ export function HeroIllustration() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    /*
+      In Umgebungen ohne IntersectionObserver (jsdom in den Tests, sehr alte
+      Browser) sofort einblenden statt die Animation zu verschlucken.
+    */
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
     
     const obs = new IntersectionObserver(
       ([entry]) => {

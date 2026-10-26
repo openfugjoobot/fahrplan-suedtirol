@@ -17,8 +17,8 @@ describe("Landing Page", () => {
   test("zeigt echte Aufnahmen aus der App", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const bilder = [...container.querySelectorAll("img")].map((x) => x.getAttribute("src") ?? "");
-    // Fünf Aufnahmen plus das Zeichen in der Kopfzeile.
-    for (const name of ["meldungen", "verbindungen", "details", "abfahrten", "verlauf"]) {
+    // Alle Ansichten im Slider plus das Zeichen in der Kopfzeile.
+    for (const name of ["karte", "suche", "abfahrten", "verlauf", "verbindungen", "details", "meldungen"]) {
       expect(bilder.some((b) => b.includes(name)), name).toBe(true);
     }
   });

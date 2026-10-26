@@ -120,6 +120,12 @@ export function useSearchView() {
    */
   const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
   /**
+   * Standort aktiv folgen: gesetzt durch den Standort-Knopf, aus durch
+   * erneutes Druecken oder durch Entfernen des Startorts. Nur dann laeuft
+   * `watchPosition` und die Karte bleibt am eigenen Punkt.
+   */
+  const [followLocation, setFollowLocation] = useState(false);
+  /**
    * Fokuspunkt verbraucht: die Karte ist dorthin gezogen, der Wert wird
    * geloescht. Sonst zoege der naechste Render die Karte erneut dorthin — das
    * war der Sprung zum eigenen Standort, wenn beide Felder geleert wurden.
@@ -303,6 +309,12 @@ export function useSearchView() {
   const changeForm = useCallback((value: SearchFormValue) => {
     // Eingabe in der Maske: Start-Ortung abbrechen (siehe watchPosition unten).
     if (value.from || value.to) userActedRef.current = true;
+    /*
+      Start geleert oder auf einen echten Ort gesetzt: dem eigenen Standort
+      nicht mehr folgen. Sonst zoege das GPS die Karte von der gewaehlten
+      Haltestelle wieder weg.
+    */
+    if (!value.from || value.from.kind !== "location") setFollowLocation(false);
     const hadTarget = Boolean(form?.to);
     setForm(value);
     setSelected(null);
@@ -541,7 +553,8 @@ export function useSearchView() {
 
         const [lon, lat] = coords.split(",");
         setMyLocation(coords);
-        // Knopf heisst „jetzt orten": auch die Karte schaut dorthin.
+        // Knopf schaltet das Folgen ein (roter Ring), erneutes Druecken aus.
+        setFollowLocation(true);
         setFocusMyLocation(coords);
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
         const here: Stop = {
@@ -648,6 +661,12 @@ export function useSearchView() {
    */
   useEffect(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+    /*
+      Nur folgen, wenn ausdruecklich eingeschaltet. Vorher lief die Beobachtung
+      beim Seitenaufbau von selbst los: in Bewegung wurden die Haltestellen im
+      Umkreis bei jedem Fix neu geladen, die Liste flackerte.
+    */
+    if (!followLocation) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
     let cancelled = false;
@@ -688,9 +707,10 @@ export function useSearchView() {
         setMyLocation(coords);
         // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
         // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
+        // Aktivem Folgen: Karte bei jeder Positionsaenderung nachziehen.
+        setFocusMyLocation(coords);
         if (!ersterFix) {
           ersterFix = true;
-          setFocusMyLocation(coords);
           collapseAll();
         }
       },
@@ -701,10 +721,11 @@ export function useSearchView() {
       cancelled = true;
       stopWatch();
     };
-  }, [collapseAll]);
+  }, [collapseAll, followLocation]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
+    if (kind === "start") setFollowLocation(false);
     const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
     const now = localNow();
     setForm((current) => ({
@@ -750,6 +771,8 @@ export function useSearchView() {
     isStopPick,
     myLocation,
     focusMyLocation,
+    followLocation,
+    setFollowLocation,
     consumeFocusMyLocation,
     runSearch,
     goPage,

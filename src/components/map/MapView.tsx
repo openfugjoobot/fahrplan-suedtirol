@@ -79,6 +79,8 @@ interface MapViewProps {
   focusZoom?: number;
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
+  /** Standort wird aktiv verfolgt: roter Ring um den Punkt. */
+  followingLocation?: boolean;
   /**
    * Tipp auf den eigenen Standort: diesen als Start in die Suche uebernehmen.
    * Ohne Handler bleibt der Punkt nur Anzeige.
@@ -355,6 +357,7 @@ export function MapView({
   focusPoint = null,
   focusZoom = 15,
   userLocation = null,
+  followingLocation = false,
   onUserLocationPick,
   connection = null,
   focusedLegIndex = null,
@@ -1497,7 +1500,7 @@ export function MapView({
       userMarkerRef.current = L.marker([coords.lat, coords.lon], {
         pane: "user",
         icon: L.divIcon({
-          className: "user-dot",
+          className: followingLocation ? "user-dot user-dot--following" : "user-dot",
           html: '<span class="user-dot__pulse" aria-hidden="true"></span><span class="user-dot__core" aria-hidden="true"></span>',
           // Muss zur Optik passen (18 px in globals.css): sonst sitzt der
           // Punkt neben dem Ring und beide neben der echten Position.
@@ -1526,7 +1529,7 @@ export function MapView({
     } else {
       userMarkerRef.current.setLatLng([coords.lat, coords.lon]);
     }
-  }, [userLocation, ready]);
+  }, [userLocation, ready, followingLocation]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.

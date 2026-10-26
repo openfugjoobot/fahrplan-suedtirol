@@ -17,6 +17,11 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Ohne IntersectionObserver (jsdom, alte Browser): sofort zeigen.
+    if (typeof IntersectionObserver === "undefined") {
+      el.classList.add("fp-reveal--visible");
+      return;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
