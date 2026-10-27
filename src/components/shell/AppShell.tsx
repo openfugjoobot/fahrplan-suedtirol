@@ -77,6 +77,10 @@ interface AppShellProps {
   /** Meldungen liegen als Sheet über der Suchansicht. */
   messagesOpen: boolean;
   onMessagesToggle: () => void;
+  /** Warnbanner unter der Kopfzeile (oder nichts). */
+  alert?: React.ReactNode;
+  /** Anzahl wichtiger Meldungen (Badge an der Glocke); 0 = kein Badge. */
+  alertCount?: number;
   /** The map fills the stage; panels float above it. */
   map: React.ReactNode;
   children: React.ReactNode;
@@ -88,8 +92,10 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }: {
+export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange }: {
   messagesOpen: boolean;
+  /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
+  alertCount?: number;
   onMessagesToggle: () => void;
   layer: Layer;
   onLayerChange: (layer: Layer) => void;
@@ -168,7 +174,20 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           className="size-7 shrink-0 rounded-[var(--radius-badge)]"
         />
         <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
-          fahrplan<span className="text-[var(--brand)]">·</span>südtirol
+          {/*
+            Titel aus dem Sprachkatalog: im Italienischen und Englischen
+            heisst die App anders. Der Trennpunkt bleibt die Marke — er wird
+            hier als eigenes Zeichen gesetzt, damit er in jeder Sprache die
+            Markenfarbe traegt.
+          */}
+          {t("app.title").split("·").map((teil, i) =>
+            i === 0 ? teil : (
+              <span key={i}>
+                <span className="text-[var(--brand)]">·</span>
+                {teil}
+              </span>
+            ),
+          )}
         </span>
       </Link>
 
@@ -233,6 +252,20 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
           )}
         >
           <Icon name="megaphone" size={16} />
+          {/*
+            Zaehler statt Punkt: die Zahl sagt, wie viel zu lesen ist. Bleibt
+            stehen, solange wichtige Meldungen aktiv sind — unabhaengig davon,
+            ob das Banner weggetippt wurde.
+          */}
+          {alertCount > 0 ? (
+            <span
+              data-testid="messages-badge"
+              aria-hidden="true"
+              className="grid min-w-4 place-items-center rounded-full bg-[var(--delay)] px-1 text-[10px] font-bold leading-4 text-[var(--on-delay)] tabular"
+            >
+              {alertCount > 9 ? "9+" : alertCount}
+            </span>
+          ) : null}
           <span className="hidden md:inline">{t("shell.messages")}</span>
         </button>
         {/* Ganz rechts: Hell / System / Dunkel. */}
@@ -288,7 +321,16 @@ export function TopBar({ messagesOpen, onMessagesToggle, layer, onLayerChange }:
 }
 
 /** Karte ist die Bühne: sie füllt den Bildschirm, Flächen schweben darüber. */
-export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange, map, children }: AppShellProps) {
+export function AppShell({
+  messagesOpen,
+  onMessagesToggle,
+  layer,
+  onLayerChange,
+  alert,
+  alertCount = 0,
+  map,
+  children,
+}: AppShellProps) {
   /*
     Scroll-Waechter fuer die horizontalen Leisten (Favoriten, Chips, Etappen):
     setzt je Leiste, ob links bzw. rechts noch etwas kommt. Nur dort wird
@@ -347,6 +389,7 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
       <ServiceWorkerRegistrar />
       <TopBar
         messagesOpen={messagesOpen}
+        alertCount={alertCount}
         onMessagesToggle={onMessagesToggle}
         layer={layer}
         onLayerChange={onLayerChange}
@@ -354,6 +397,13 @@ export function AppShell({ messagesOpen, onMessagesToggle, layer, onLayerChange,
 
       {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
       <InstallBar />
+
+      {/*
+        Warnbanner fuer Meldungen der hoechsten Stufe (Streik, Sperre). Steht
+        direkt unter der Kopfzeile, ueber der Karte — so sieht man es beim
+        Oeffnen, ohne den Weg in den Fahrplan zu blockieren.
+      */}
+      {alert}
 
       <main className="relative flex-1 overflow-hidden">
         <div className="absolute inset-0 z-0">{map}</div>

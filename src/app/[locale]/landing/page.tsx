@@ -1,10 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
+import { InstallButton } from "@/components/pwa/InstallButton";
 import { HeroIllustration } from "@/components/landing/HeroIllustration";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
@@ -31,14 +31,28 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down" },
   ] as const;
 
-  const demnaechst = [
-    { titel: "landing.f9Title", text: "landing.f9Body", icon: "info" },
+  /*
+    Kommende Funktionen. `testing: true` kennzeichnet Kacheln, die schon
+    laufen und deshalb das Badge "testing" tragen statt "demnächst".
+  */
+  const demnaechst: Array<{
+    titel:
+      | "landing.f9Title" | "landing.f10Title" | "landing.f11Title"
+      | "landing.f12Title" | "landing.f13Title" | "landing.f14Title";
+    text:
+      | "landing.f9Body" | "landing.f10Body" | "landing.f11Body"
+      | "landing.f12Body" | "landing.f13Body" | "landing.f14Body";
+    icon: "info" | "route" | "locate-fixed" | "phone" | "map" | "arrow-down";
+    testing?: boolean;
+  }> = [
+    // Fahrpreise laufen: Preis in der Liste, Tarif-Sheet mit allen Optionen.
+    { titel: "landing.f9Title", text: "landing.f9Body", icon: "info", testing: true },
     { titel: "landing.f10Title", text: "landing.f10Body", icon: "route" },
     { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
     { titel: "landing.f13Title", text: "landing.f13Body", icon: "map" },
     { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
-  ] as const;
+  ];
 
   const ansichten = [
     { name: "karte", alt: t("landing.screen0") },
@@ -63,22 +77,36 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     <div className="fp-landing">
       <div className="fp-landing__inner">
         <nav className="fp-landing__bar">
-          <Link className="fp-landing__brand" href={appHref}>
-            <Image src="/icon.svg" alt="" width={28} height={28} />
+          <a className="fp-landing__brand" href={appHref}>
+            {/*
+              Dieselbe Datei wie in der App-Kopfzeile, und im Dunkelmodus die
+              helle Fassung — vorher stand hier immer das dunkle Zeichen, was
+              auf dunklem Grund als Kachel wirkte.
+            */}
+            <Image src="/icon.svg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-[var(--radius-badge)]" />
             <span>
               fahrplan<span className="text-[var(--brand)]">·</span>südtirol
             </span>
-          </Link>
+          </a>
           <div className="fp-landing__langs">
+            {/*
+              Bewusst ein echtes <a> statt next/link: der Sprachwechsel ist ein
+              voller Seitenaufruf. Grund: bei next/link musste man auf manchen
+              Geraeten zweimal tippen, weil der erste Tipp nur vorlaedt
+              (`prefetch`) und der Router erst beim zweiten navigiert. Ein
+              normales <a> folgt dem Link sofort — der Preis ist ein Neuladen,
+              das bei einem Sprachwechsel ohnehin sinnvoll ist (alles neu).
+            */}
             {LOCALES.map((eintrag) => (
-              <Link
+              <a
                 key={eintrag}
                 href={`/${eintrag}/landing`}
                 aria-current={eintrag === locale ? "true" : undefined}
                 hrefLang={eintrag}
+                lang={eintrag}
               >
                 {eintrag.toUpperCase()}
-              </Link>
+              </a>
             ))}
           </div>
         </nav>
@@ -88,10 +116,16 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <h1 className="fp-landing__title">{t("landing.title")}</h1>
             <p className="fp-landing__sub">{t("landing.subtitle")}</p>
             <div className="fp-landing__actions">
-              <Link className="fp-landing__cta" href={appHref}>
+              {/*
+                Auch hier ein echtes <a>: der Einstieg in die Fahrplanauskunft
+                ist ein Wechsel der Anwendung, kein Seitenwechsel innerhalb
+                der Landing — ein voller Aufruf ist ehrlicher und loest beim
+                ersten Tipp aus.
+              */}
+              <a className="fp-landing__cta" href={appHref}>
                 {t("landing.cta")}
                 <Icon name="arrow-right" size={17} />
-              </Link>
+              </a>
             </div>
             <div className="fp-landing__stats">
               {zahlen.map((eintrag) => (
@@ -153,7 +187,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 <article className="fp-landing__card fp-landing__card--soon">
                   <div className="fp-landing__cardHead">
                     <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
-                    <span className="fp-landing__badgeSoon">{t("landing.comingSoon")}</span>
+                    <span className="fp-landing__badgeSoon">
+                      {t(eintrag.testing ? "landing.testing" : "landing.comingSoon")}
+                    </span>
                   </div>
                   <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
                     {t(eintrag.titel)}
@@ -163,6 +199,24 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </ScrollReveal>
             ))}
           </div>
+        </section>
+
+        {/*
+          Installations-Block vor den Fragen: hier ist der Leser schon
+          ueberzeugt und die Seite fast zu Ende. Der Knopf steht allein in
+          einer ruhigen Flaeche, damit er nicht wie eine zweite Hauptaktion
+          wirkt.
+        */}
+        <section className="fp-landing__section">
+          <ScrollReveal>
+            <div className="fp-landing__install">
+              <div className="fp-landing__installText">
+                <h2 className="fp-landing__h2">{t("landing.installTitle")}</h2>
+                <p className="fp-landing__installSub">{t("landing.installSub")}</p>
+              </div>
+              <InstallButton />
+            </div>
+          </ScrollReveal>
         </section>
 
         <section className="fp-landing__section">

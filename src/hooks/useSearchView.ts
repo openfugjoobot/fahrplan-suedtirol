@@ -219,7 +219,11 @@ export function useSearchView() {
   const connections = extra.length ? appendUnique(base, extra) : base;
 
   const runSearch = useCallback(
-    (value: SearchFormValue) => {
+    /*
+      `still`: Liste bleibt klein (peek). Fuer Kartenpunkt und Standort —
+      dort ist die Suche ein Einstieg, kein fertiges Ergebnis.
+    */
+    (value: SearchFormValue, still = false) => {
       if (!value.from || !value.to) return;
       // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
       userActedRef.current = true;
@@ -228,14 +232,20 @@ export function useSearchView() {
       setSelected(null);
       setActive(null);
       /*
+        Auch der Fahrzeugverlauf weicht: er gehoert zur alten Abfrage. Ohne das
+        blieb die Perlenkette nach einer neuen Suche stehen und stand neben
+        Ergebnissen, die nichts mit ihr zu tun hatten.
+      */
+      setSelectedDeparture(null);
+      /*
         Nach einer Suche: Maske zu, Liste GANZ auf. Die Ergebnisse sind der
         Grund für die Suche — man will sie sehen, nicht erst antippen.
         Sobald eine Verbindung gewählt wird, geht die Liste auf peek zurück.
       */
       setSearchCompact(true);
-      setListSnap("full");
+      setListSnap(still ? "peek" : "full");
       setDetailSnap("peek");
-      applySheetInset("full");
+      applySheetInset(still ? "peek" : "full");
       // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
@@ -523,6 +533,21 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   /**
+   * Dasselbe wie `onTriggered`, aber mit vorgegebener Stufe.
+   *
+   * Kartenpunkt und Standort suchen zwar, sollen die Liste aber klein lassen —
+   * dort ist die Karte der Hauptteil. `onTriggered` laeuft trotzdem (Maske zu,
+   * Ergebnisse zeigen), nur die Stufe kommt von hier.
+   */
+  const onTriggeredStill = useCallback(() => {
+    blurActive();
+    setSearchCompact(true);
+    setShowResult(true);
+    setListSnap("peek");
+    applySheetInset("peek");
+  }, [applySheetInset]);
+
+  /**
    * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
    * Abfrage sofort ausloesen — unten erscheinen die Abfahrten (bzw. beim Ziel
    * die Verbindungen ab dieser Position).
@@ -585,7 +610,8 @@ export function useSearchView() {
         blurActive();
 
         if (next.from && next.to) {
-          runSearch(next);
+          /* Standort als Start: Liste bleibt klein, die Karte gehoert dem Ort. */
+          runSearch(next, true);
         } else if (next.from) {
           // Nur Start: Abfahrten rund um die Position, Maske zu, Liste klein.
           setShowResult(true);
@@ -641,15 +667,19 @@ export function useSearchView() {
       setActive(null);
       blurActive();
       setShowResult(true);
-      if (next.from && next.to) {
-        // Ziel da: Verbindung ab dem Kartenpunkt (gleiche Bahn wie „Suchen").
-        runSearch(next);
-        return;
-      }
-      // Ohne Ziel: Abfahrten im Umkreis des Punktes.
+      /*
+        Auch mit Ziel bleibt die Liste auf peek: ein Kartenpunkt ist ein
+        Einstieg zum Weitersuchen, kein fertiger Treffer. Die Karte soll
+        sichtbar bleiben — erst ein Tipp auf eine Zeile klappt auf.
+      */
       setSearchCompact(true);
       setListSnap("peek");
+      setDetailSnap("peek");
       applySheetInset("peek");
+      if (next.from && next.to) {
+        // Ziel da: Verbindung ab dem Kartenpunkt — Liste bleibt klein.
+        runSearch(next, true);
+      }
     },
     [form, runSearch, applySheetInset, t],
   );
@@ -813,6 +843,7 @@ export function useSearchView() {
     settleList,
     settleDetail,
     onTriggered,
+    onTriggeredStill,
     setStop,
   };
 }

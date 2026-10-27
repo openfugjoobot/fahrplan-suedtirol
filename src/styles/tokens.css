@@ -52,6 +52,10 @@
   /* Status */
   --delay: #9A5B00;
   --delay-soft: #FBF0DC;
+  /* Schrift AUF der Verzoegerungsflaeche (Zaehler-Badge an den Meldungen).
+     Im Hellmodus dunkles Braun, im Dunkelmodus fast Schwarz — feste weisse
+     Schrift waere hier im Dunkelmodus auf dem hellen Orange zu schwach. */
+  --on-delay: #FFFFFF;
   --cancel: #B3261E;
   --ok: #1D7A4C;
 
@@ -176,6 +180,7 @@
 
   --delay: #E8A84C;
   --delay-soft: #33261A;
+  --on-delay: #33261A;
   --cancel: #F0908A;
   --ok: #5FC58F;
 

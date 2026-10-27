@@ -18,12 +18,13 @@ import { cn } from "@/lib/cn";
   geraten; die Einteilung liefert der Server.
 */
 
-const PRIORITY_LABEL: Record<Priority, string> = {
-  veryHigh: "sehr hoch",
-  high: "hoch",
-  normal: "normal",
-  low: "niedrig",
-  veryLow: "sehr niedrig",
+/** Katalogschluessel je Prioritaet — die Anzeige laeuft ueber `t()`. */
+const PRIORITY_KEY: Record<Priority, Parameters<ReturnType<typeof useT>>[0]> = {
+  veryHigh: "messages.priorityVeryHigh",
+  high: "messages.priorityHigh",
+  normal: "messages.priorityNormal",
+  low: "messages.priorityLow",
+  veryLow: "messages.priorityVeryLow",
 };
 
 /** Farbe des linken Randes: wichtige Meldungen fallen am Rand auf, nicht im Text. */
@@ -175,7 +176,9 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         snap={snap}
         onSnapSettled={setSnap}
         /* Über allem: kein anderes Sheet darf darueber liegen. */
-        className="messages-sheet z-50 md:static md:h-auto"
+        className="z-50 md:static md:h-auto"
+        /* Keine Suchmaske auf dieser Seite: bei `full` bis unter die Kopfzeile. */
+        noMask
         /*
           Ausnahme: über den Meldungen liegt KEINE Suchmaske, also darf es bei
           full bis unter die Kopfzeile laufen — mit demselben Abstand wie die
@@ -279,7 +282,11 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                     <Icon name={messageIcon(message.type)} size={16} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
-                      {important && <span className="sr-only">Priorität {PRIORITY_LABEL[message.priority]}</span>}
+                      {important && (
+                        <span className="sr-only">
+                          {t("messages.priority", { level: t(PRIORITY_KEY[message.priority]) })}
+                        </span>
+                      )}
                       {/* Linien und Gültigkeit in zwei Zeilen: zusammen umgebrochen
                           war nicht mehr erkennbar, was zur Meldung gehört. */}
                       {message.lines.length > 0 && (

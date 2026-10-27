@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import { AppShell } from "@/components/shell/AppShell";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
+import { FareSheet } from "@/components/results/FareSheet";
+import { useFares, priceFor, readFareTicket, writeFareTicket, type FareChoice } from "@/hooks/useFares";
 import { FilterSheet, effectiveFilters } from "@/components/search/FilterSheet";
 import { storage } from "@/lib/storage";
 import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { MessageList } from "@/components/messages/MessageList";
-import { messagesQuery } from "@/hooks/useMessages";
+import { messagesQuery, useMessages } from "@/hooks/useMessages";
+import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
@@ -37,6 +40,10 @@ export function TimetableApp() {
   // Filterflaeche: Desktop unter der Suchkarte (ersetzt dort die Liste),
   // mobil als eigenes Bottom-Sheet.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  /** Tarif-Sheet offen (nur für die Verbindung in den Details). */
+  const [fareIndex, setFareIndex] = useState<number | null>(null);
+  /** Welcher Tarif in der Trefferzeile steht (gespeichert). */
+  const [fareChoice, setFareChoice] = useState<FareChoice>(() => readFareTicket());
 
   const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
   const {
@@ -87,6 +94,7 @@ export function TimetableApp() {
     settleList,
     settleDetail,
     onTriggered,
+    onTriggeredStill,
     setStop,
   } = useSearchView();
 
@@ -102,6 +110,35 @@ export function TimetableApp() {
   useEffect(() => {
     if (search.isPending || search.data) setFiltersOpen(false);
   }, [search.isPending, search.data]);
+
+  /*
+    Fahrpreise: nur fuer die Verbindung, die gerade in den Details offen ist.
+    In der Trefferliste war kein Platz (der Betrag brach um), und eine
+    Anfrage je Zeile machte die Liste spuerbar langsam. Im Abfahrtsmodus gibt
+    es keine Verbindung, also auch keinen Preis.
+  */
+  const fareConnections = useMemo(
+    () => (selected?.connection ? [selected.connection] : []),
+    [selected],
+  );
+  const fares = useFares({
+    connections: fareConnections,
+    from: form?.from?.id ?? "",
+    to: form?.to?.id ?? "",
+    date: form?.date ?? "",
+    time: form?.time ?? "",
+    arrival: form?.arrival ?? false,
+    locale,
+  });
+  /** Preis der offenen Verbindung, auf den gewählten Tarif gefiltert. */
+  const detailFare = useMemo(() => {
+    const tickets = fares.byIndex[0] ?? [];
+    const ticket = priceFor(tickets, fareChoice);
+    const stufeMatch = /-\s*(\d+)\s*$/.exec(ticket?.name ?? "");
+    return ticket?.price
+      ? { value: ticket.price.value, kind: ticket.kind, stufe: stufeMatch ? Number(stufeMatch[1]) : null }
+      : null;
+  }, [fares.byIndex, fareChoice]);
 
   /**
    * Höhe der Suchmaske über der Karte (mobil). Die Karte muss Route und
@@ -319,9 +356,39 @@ export function TimetableApp() {
   */
   const tripRun = useTripRun(selectedDeparture);
 
+  /*
+    Meldungen fuer das Warnbanner. Dieselbe Query wie im Meldungs-Sheet —
+    der Cache teilt sie, es laeuft also keine zweite Anfrage.
+  */
+  const { data: meldungen } = useMessages();
+  /*
+    Badge am Megafon: dieselbe Auswahl wie das Banner — sehr hohe Stufe UND
+    vom Absender als Banner markiert. Vorher zaehlte es alle `veryHigh`, dann
+    stand dort 3, waehrend nur 2 Streifen zu sehen waren.
+    Nicht die ungelesenen: das Badge zeigt, dass etwas Wichtiges aktiv ist.
+  */
+  const alertCount = (meldungen ?? []).filter(
+    (m) => m.priority === "veryHigh" && m.type === "bannerInfo",
+  ).length;
+
+  /*
+    Tarif-Sheet schliessen, sobald eine andere Verbindung gewaehlt wird: die
+    Preise gehoerten zur vorigen Verbindung. Ohne das blieb es auf dem Desktop
+    rechts stehen, waehrend das Detail schon eine andere Fahrt zeigte.
+  */
+  const gewaehlteVerbindung = selected?.index ?? null;
+  useEffect(() => {
+    setFareIndex(null);
+  }, [gewaehlteVerbindung]);
+
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
+      fare={detailFare}
+      fareKindLabel={
+        detailFare ? `${t(`fare.label.${detailFare.kind}`)}${detailFare.stufe ? ` ${detailFare.stufe}` : ""}` : undefined
+      }
+      onOpenFares={() => setFareIndex(0)}
       onClose={backToList}
       onFocusLeg={focusLeg}
       focusedLeg={focusedLegIndex}
@@ -392,6 +459,23 @@ export function TimetableApp() {
       }}
       layer={layer}
       onLayerChange={setLayer}
+      alertCount={alertCount}
+      alert={
+        /*
+          Warnbanner nur im Hauptbild — nicht ueber den Meldungen (dort steht
+          der Text ohnehin) und nicht, wenn ein Detail offen ist (die Karte
+          gehoert dann der Route).
+        */
+        !messagesOpen ? (
+          <AlertBanner
+            messages={meldungen ?? []}
+            onOpen={() => {
+              setFiltersOpen(false);
+              setMessagesOpen(true);
+            }}
+          />
+        ) : null
+      }
       map={
         <MapView
           activeStops={activeStops}
@@ -419,7 +503,12 @@ export function TimetableApp() {
           }}
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
-          focusZoom={departuresMode ? 17 : focusMyLocation ? 15 : undefined}
+          /*
+            16 statt 17 fuer die Abfahrtshaltestelle: bei 17 war die
+            Haltestelle ein Punkt ohne Umgebung, die Haeuser ringsum fehlten.
+            15 fuer den eigenen Standort bleibt — dort ist der Kreis das Ziel.
+          */
+          focusZoom={departuresMode ? 16 : focusMyLocation ? 15 : undefined}
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
           // Felder wieder auf den eigenen Standort.
           onFocusDone={consumeFocusMyLocation}
@@ -514,6 +603,7 @@ export function TimetableApp() {
                     onChange={changeForm}
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
+                    onTriggeredStill={onTriggeredStill}
                     onOpenFilters={() => {
                       // Umgekehrt genauso: der Filter schliesst die Meldungen.
                       setMessagesOpen(false);
@@ -555,6 +645,31 @@ export function TimetableApp() {
                         setFiltersOpen(false);
                       }}
                       onClose={() => setFiltersOpen(false)}
+                    />
+                  </div>
+                )}
+
+                {/*
+                  Tarif-Sheet: oeffnet aus der Preisspalte einer Verbindung.
+                  Zeigt alle Tarife dieser Verbindung und die Wahl, welcher
+                  kuenftig in der Trefferzeile steht.
+                */}
+                {fareIndex !== null && fareConnections[0] && (
+                  /*
+                    Mobil: Bottom-Sheet ueber der Seite (der FareSheet bringt
+                    das mit). Desktop: gar nicht hier rendern — das Blatt steht
+                    in der rechten Spalte beim Detail, siehe `fareSheetDesktop`.
+                  */
+                  <div className="pointer-events-auto md:hidden">
+                    <FareSheet
+                      tickets={fares.byIndex[0] ?? []}
+                      choice={fareChoice}
+                      onChoice={(next) => {
+                        setFareChoice(next);
+                        writeFareTicket(next);
+                      }}
+                      title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
+                      onClose={() => setFareIndex(null)}
                     />
                   </div>
                 )}
@@ -681,19 +796,89 @@ export function TimetableApp() {
               {(detailOpen || sheetPraesent) && !isMobile && !messagesOpen && (
                 <div
                   data-sheet-state={detailOpen ? "open" : "exit"}
-                  className="absolute left-[456px] top-[var(--sheet-gap-top)] z-30 w-[420px]"
-                  style={listTop != null ? { top: listTop } : undefined}
+                  /*
+                    Der Filter nimmt den Platz der Liste ein — das Detail daneben
+                    muss mit verschwinden, sonst stehen zwei Flaechen nebeneinander,
+                    die nichts miteinander zu tun haben.
+                  */
+                  className={cn(
+                    "absolute left-[456px] w-[420px]",
+                    /*
+                      Drei Spalten brauchen 888 + 420 = 1308 px. Darunter nimmt
+                      das Tarif-Sheet den Platz des Details ein, sonst lagen
+                      beide uebereinander (gemessen bei 1024: Detail bis 876,
+                      Preise ab 580).
+                    */
+                    filtersOpen ? "md:hidden" : "z-30",
+                    fareIndex !== null && "max-[1300px]:hidden",
+                  )}
+                  style={
+                    listTop != null ? { top: listTop } : { top: "var(--sheet-gap-top)" }
+                  }
                 >
+                  {/*
+                    `md:h-full` + `flex`: der Inhalt (Sheet) ist `h-full` und
+                    braucht einen Elternteil mit FESTER Hoehe. Mit `maxHeight`
+                    allein bekam er eine unbegrenzte Hoehe, wuchs mit dem Inhalt
+                    und der innere `overflow-y-auto` des SheetBody griff nie —
+                    Detail und Haltestellenfolge liessen sich nicht scrollen.
+                  */}
                   <div
-                    className="overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]"
-                    // Auch hier: bis zur Unterkante des Fensters, nicht darueber hinaus.
+                    className="flex h-full flex-col overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]"
                     style={
                       listTop != null
-                        ? { maxHeight: `calc(100dvh - ${listTop}px - 16px)` }
-                        : { maxHeight: "var(--sheet-max-desktop)" }
+                        ? { height: `calc(100dvh - ${listTop}px - var(--sheet-bottom-gap))` }
+                        : { height: "var(--sheet-max-desktop)" }
                     }
                   >
                     {railImBaum}
+                  </div>
+                </div>
+              )}
+
+              {/*
+                Desktop: das Tarif-Sheet steht rechts NEBEN dem Detail, nicht im
+                linken Spaltenfluss. Dort bezieht sich `absolute` auf den
+                Container, und das Blatt landete ueber der Suchkarte.
+                Eigene Spalte bei 888 px: Liste 24–444, Detail 456–876.
+              */}
+              {fareIndex !== null && fareConnections[0] && !isMobile && (
+                <div
+                  /*
+                    `bottom-4` statt nur `top` + `maxHeight`: das Blatt darin ist
+                    `h-full` und braucht einen Elternteil mit fester Hoehe, sonst
+                    waechst es mit dem Inhalt und laeuft unten heraus.
+                  */
+                  /*
+                    Breite und Position am Fenster ausrichten, nicht fest:
+                    `left-[888px]` lief bei schmaleren Fenstern rechts heraus
+                    (gemessen: 28 px Ueberstand bei 1280). Jetzt rechts buendig
+                    mit demselben Rand wie die Liste (24 px).
+                  */
+                  className={cn(
+                    /*
+                      Direkt RECHTS NEBEN dem Verbindungsdetail, nicht am
+                      Fensterrand: Detail steht bei 456–876, also beginnt das
+                      Tarif-Sheet bei 888 — dieselbe Kante wie zuvor mit
+                      `left-[888px]`, jetzt aber mit Breitenschutz fuer schmale
+                      Fenster (rechts buendig, 24 px Rand).
+                    */
+                    "absolute top-[var(--sheet-gap-top)] bottom-4 left-[888px] w-[420px] max-w-[calc(100vw-912px)] flex flex-col",
+                    filtersOpen || messagesOpen ? "md:hidden" : "z-30",
+                  )}
+                  style={listTop != null ? { top: listTop } : undefined}
+                >
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
+                    <FareSheet
+                      tickets={fares.byIndex[0] ?? []}
+                      choice={fareChoice}
+                      onChoice={(next) => {
+                        setFareChoice(next);
+                        writeFareTicket(next);
+                      }}
+                      title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
+                      onClose={() => setFareIndex(null)}
+                    />
                   </div>
                 </div>
               )}

@@ -22,7 +22,7 @@ export function DragSheet({
   onInteract,
   onSnapSettled,
   handle = true,
-  topOffset,
+  noMask = false,
 }: {
   children: ReactNode;
   className?: string;
@@ -37,14 +37,14 @@ export function DragSheet({
   onInteract?: () => boolean | void;
   /** Nutzer hat am Griff gezogen: neue Stufe nach dem Einrasten. */
   onSnapSettled?: (snap: SheetSnap) => void;
-  /**
-   * Höhe, die oben über dem Sheet liegt (mobil). Standard: die gemessene
-   * Suchmaske. Ansichten ohne Maske (Meldungen) setzen 0 und öffnen bis
-   * ganz nach oben.
-   */
-  topOffset?: number;
-  /** Griff-Linie oben (nur wo sie gebraucht wird). */
+    /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
+  /**
+   * Flaeche ohne Suchmaske (Meldungen): bei `full` bis unter die Kopfzeile,
+   * nicht bis unter die Maske. Ohne das rechnete die Hoehe weiter mit
+   * `--chrome-top` und liess oben 40 % des Bildschirms leer.
+   */
+  noMask?: boolean;
 }) {
   const t = useT();
 
@@ -60,10 +60,22 @@ export function DragSheet({
   const height = dragging
     ? `${dragHeight}px`
     : snap === "full"
-      ? topOffset === 0
-        ? // Bis unter die Topbar — nicht darüber: dort liegt die Navigation.
-          "calc(100dvh - var(--bar-height-mobile) - 8px)"
-        : "var(--sheet-max-mobile-full)"
+      ? /*
+          Bis unter die Suchmaske, nicht bis unter die Topbar: `--chrome-top`
+          ist die in TimetableApp gemessene Unterkante von Topbar plus Maske.
+          Fehlt der Wert (Desktop, erste Messung), gilt der Fallback aus
+          Topbarhoehe und Maske — vorher stand hier nur `--bar-height-mobile`,
+          damit deckte das Blatt die Suchmaske zu.
+        */
+        /*
+          Ohne Suchmaske (Meldungen): oben derselbe Abstand wie die Maske ihn
+          unten zur Liste hat — 8 px plus die gemessene Unterkante von Topbar
+          und Banner. `--chrome-top` gibt es dort nicht, weil keine Maske
+          gemessen wird; deshalb Topbar + 8 px.
+        */
+        noMask
+          ? "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 8px)"
+          : "calc(100dvh - var(--chrome-top, calc(var(--bar-height-mobile) + 56px)) - 8px)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
   // Pointer-Events am Griff: mousedown/touchstart deckt auch Browser ab, in

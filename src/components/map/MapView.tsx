@@ -33,7 +33,8 @@ import {
 } from "./platforms";
 import { usePlatforms } from "@/hooks/usePlatforms";
 import { StopPopupCard } from "./StopPopupCard";
-import { clamp, flyToStrip, nearestPathIndex, reducedMotion, visibleStrip, FLY } from "./strip";
+import { clamp, flyToStrip, flyDuration, nearestPathIndex, reducedMotion, visibleStrip, FLY, LEG_MAX_ZOOM, ROUTE_MAX_ZOOM } from "./strip";
+import { markMove, useMoveLog } from "./moveLog";
 import { cn } from "@/lib/cn";
 
 
@@ -134,7 +135,12 @@ export function MapView({
   platformStop = null,
   onFocusDone,
   focusPoint = null,
-  focusZoom = 15,
+  /*
+    14 statt 15: bei 15 fuellte der fokussierte Punkt fast den Bildschirm,
+    die Umgebung fehlte. 14 zeigt den Ort mit den Nachbarstraßen — naeher
+    herangehen kann man per Geste.
+  */
+  focusZoom = 14,
   userLocation = null,
   followingLocation = false,
   onUserLocationPick,
@@ -207,6 +213,14 @@ export function MapView({
   const [zoom, setZoom] = useState(14);
   /** Karte steht (Panes angelegt) — Effekte dürfen Marker setzen. */
   const [ready, setReady] = useState(false);
+  /*
+    Bewegungsprotokoll — nur mit `?mapdebug=1`. Es zeichnet auf, wie oft und
+    mit wie vielen Zoomstufen die Karte fahrt; ohne Messung laesst sich
+    „zu viel Bewegung" nicht beurteilen.
+  */
+  const mapDebug =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mapdebug");
+  useMoveLog(ready ? mapRef.current : null, mapDebug);
   const [count, setCount] = useState(0);
   /**
    * Haltestelle des offenen Popovers. Das Popover ist der einzige Ort, an dem
@@ -417,11 +431,20 @@ export function MapView({
             if (!popupEl || !liveMap || bottomInsetRef.current == null) return;
             const live = visibleStrip(liveMap);
             const markerY = liveMap.latLngToContainerPoint(marker.getLatLng()).y;
+            /*
+              Zwei Bedingungen: der Popover-Kopf muss unter die Suchmaske
+              passen (`minY`), UND der Marker soll nicht am unteren Rand
+              kleben. Beim ersten Tipp lag er vorher zu tief, deshalb wirkte
+              die Zentrierung falsch — bei jedem weiteren Tipp stimmte sie,
+              weil die Karte dann schon stand.
+            */
             const minY = live.top + popupEl.offsetHeight + 10;
-            const wanted = clamp(markerY, minY, live.bottom - 24);
+            const mitte = live.top + (live.bottom - live.top) / 2;
+            const wanted = Math.max(minY, Math.min(mitte, live.bottom - 24));
             const dy = Math.round(markerY - wanted);
             if (Math.abs(dy) > 2) {
               programmaticMoveRef.current += 1;
+              markMove("popup-pan");
               liveMap.panBy([0, dy], { animate: true, duration: 0.3 });
             }
           });
@@ -463,6 +486,7 @@ export function MapView({
           openWhenSettled();
         });
         // Weiche Fahrt statt Sprung — dieselbe Dauer wie die automatischen Bewegungen.
+        markMove("popup-pan");
         map.panBy([dx, dy], { animate: true, ...FLY });
       });
 
@@ -1049,9 +1073,14 @@ export function MapView({
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, bottomInset, leftInset]);
-  // sheetState bewusst entfernt: Änderung von list->detail soll nicht neu einpassen.
-  // Auch topInset löst kein Nachführen aus — wird beim nächsten echten Anlass mitgerechnet.
+  }, [connection, leftInset]);
+  /*
+    Bewusst NICHT in den Abhaengigkeiten:
+      - bottomInset: peek/full darf die Route nicht neu einpassen
+      - sheetState: Wechsel list->detail ebenso
+      - topInset: wird beim naechsten echten Anlass mitgerechnet
+    Sonst flog die Karte beim Aufziehen des Sheets noch einmal.
+  */
 
   /*
     Etappen-Fokus: Tipp auf einen Leg in den Verbindungsdetails zoomt genau
@@ -1112,12 +1141,33 @@ export function MapView({
       }
       const bounds = L.latLngBounds(points);
       map.stop();
+      /*
+        Senkrechte Mitte des SICHTBAREN Streifens anpeilen, nicht die Mitte
+        der Karte. `fitBounds` verteilt den freien Platz gleichmaessig — wenn
+        unten das Sheet 40 % der Hoehe belegt und oben die Suchmaske 20 %,
+        landete die Route trotzdem bei 50 % und klebte am Sheet. Deshalb
+        unten genau so viel Polster abziehen, wie das Sheet ueber den
+        sichtbaren Streifen hinausragt.
+
+        `mitte` = Mitte zwischen Unterkante Suchmaske und Oberkante Sheet.
+      */
+      const sheetTop = size.y - inset;
+      const mitte = (padTop + sheetTop) / 2;
+      const untenFrei = size.y - mitte;
       const padding = {
         paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
-        paddingBottomRight: [padX, inset + 8] as [number, number],
+        paddingBottomRight: [padX, Math.max(padX, untenFrei)] as [number, number],
       };
-      if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
-      else map.flyToBounds(bounds, { ...padding, ...FLY });
+      markMove(focusedLegIndex == null ? "connection-fit" : "leg-focus");
+      /*
+        Dauer nach der Sprungweite: `getBoundsZoom` sagt, welche Stufe noetig
+        waere — der Abstand zur aktuellen Stufe bestimmt, wie lange gefahren
+        wird. Ein Sprung ueber fuenf Stufen in 0,75 s wirkte wie ein Ruck.
+      */
+      const noetig = map.getBoundsZoom(bounds, false, L.point(0, 0));
+      const dauer = flyDuration(noetig - map.getZoom());
+      if (reducedMotion()) map.fitBounds(bounds, { ...padding, maxZoom: LEG_MAX_ZOOM, animate: false });
+      else map.flyToBounds(bounds, { ...padding, maxZoom: LEG_MAX_ZOOM, ...FLY, duration: dauer });
       refresh();
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
@@ -1249,15 +1299,27 @@ export function MapView({
 
     window.setTimeout(() => {
       map.invalidateSize();
-      const size = map.getSize();
-      const padX = 8;
-      const padTop = (topInset > 0 ? topInset : 0) + 4;
-      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
       map.stop();
-      map.flyToBounds(L.latLngBounds(einpassen), {
-        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
-        paddingBottomRight: [padX, inset + 8] as [number, number],
-        ...(reducedMotion() ? { animate: false } : FLY),
+      /*
+        Zoom SELBST rechnen statt `fitBounds` zu vertrauen.
+
+        `fitBounds` mit `maxZoom` begrenzt nur, wie NAH es herangeht — bei
+        kurzen Strecken greift das, bei langen nicht. Gemessen an Neumarkt–
+        Bozen: die Route fuellte den Bildschirm von oben bis unten, obwohl
+        der Zoom schon 13 war. Der Grund ist die Hoehe: der sichtbare Streifen
+        ist schmal, `fitBounds` dreht deshalb bis zum Anschlag auf.
+
+        Hier wird stattdessen die Strecke in ihre Mitte gelegt und der Zoom
+        aus der Breite bestimmt — begrenzt auf ROUTE_MAX_ZOOM.
+      */
+      const bounds = L.latLngBounds(einpassen);
+      const mitte = bounds.getCenter();
+      const ziel = Math.min(map.getBoundsZoom(bounds, false, L.point(0, 0)), ROUTE_MAX_ZOOM);
+      markMove("route-fit");
+      map.setView(mitte, ziel, {
+        animate: !reducedMotion(),
+        ...FLY,
+        duration: flyDuration(ziel - map.getZoom()),
       });
       refresh();
     }, 200);
@@ -1349,6 +1411,7 @@ export function MapView({
       const strip = bottomInset != null ? visibleStrip(map) : { top: 12, bottom: size.y };
       const left = Math.max(0, leftInset) + 12;
       const targetX = left + Math.max(80, size.x - left - 12) / 2;
+      markMove("stop-focus");
       flyToStrip(map, coords, focusZoom, strip, targetX);
       refresh();
     };

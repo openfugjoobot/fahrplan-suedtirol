@@ -244,7 +244,9 @@ export function ConnectionRow({
           {arrivalTime.main}
         </span>
         {arrivalTime.sub === "punctual" ? (
-          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">pünktlich</span>
+          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">
+            {t("punctuality.punctual")}
+          </span>
         ) : arrivalTime.sub === "delay" ? (
           <span className="mt-1 flex items-baseline justify-end gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
             {arrival?.planned ?? ""}

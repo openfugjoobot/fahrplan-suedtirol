@@ -16,8 +16,16 @@ export function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
   const box = map.getContainer().getBoundingClientRect();
   const mask = document.querySelector("form[data-search-form]");
   const maskBottom = mask ? mask.getBoundingClientRect().bottom : box.top;
-  const sheet = document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
-  const sheetTop = sheet ? sheet.getBoundingClientRect().top : box.bottom;
+  /*
+    UNTERKANTE des hoechsten Sheets nehmen, nicht die Oberkante des ersten.
+    Mit `querySelector` traf es das Detail-Sheet, das im Stapel HINTER der
+    Ergebnisliste liegt — dessen Oberkante sitzt weiter unten, also rechnete
+    der Streifen zu kurz und die Route klebte am unteren Rand.
+  */
+  const sheets = [...document.querySelectorAll<HTMLElement>("[data-testid='drag-sheet']")];
+  const sheetTop = sheets.length
+    ? Math.min(...sheets.map((el) => el.getBoundingClientRect().top))
+    : box.bottom;
   const top = Math.max(0, Math.round(maskBottom - box.top) + 12);
   const bottom = Math.max(top + 40, Math.round(Math.min(sheetTop, box.bottom) - box.top));
   return { top, bottom };
@@ -25,6 +33,33 @@ export function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
 
 /** Fahrverhalten automatischer Bewegungen — kurz und leicht einlaufend. */
 export const FLY = { duration: 0.75, easeLinearity: 0.2 } as const;
+
+/**
+ * Flugdauer abhaengig von der Strecke.
+ *
+ * Ein Sprung ueber mehrere Zoomstufen in 0,75 s wirkt wie ein Ruck — die Karte
+ * rast an Orten vorbei, ohne dass das Auge folgen kann. Bei grossen Spruengen
+ * faehrt sie deshalb laenger, bei kleinen bleibt es flott.
+ *
+ *   0–1 Stufe: 0,75 s (unveraendert)
+ *   ab 1 Stufe: +0,15 s je Stufe, hoechstens 1,5 s
+ */
+export function flyDuration(zoomDelta: number): number {
+  const stufen = Math.max(0, Math.abs(zoomDelta) - 1);
+  return Math.min(0.75 + stufen * 0.15, 1.5);
+}
+
+/**
+ * Wie nah eine Verbindung herangezoomt werden darf.
+ *
+ * `fitBounds` ohne Grenze faehrt bei kurzen Strecken (Stadtfahrt) bis Zoom
+ * 17–18 — die Route fuellt dann den Bildschirm, und man sieht nicht mehr, wo
+ * sie liegt. 13 zeigt die Strecke mit Umgebung: bei Neumarkt–Bozen sind das
+ * rund 20 km Breite, genug fuer den Zusammenhang.
+ * Einzelfokus auf eine Etappe darf naeher: dort ist der Abschnitt das Ziel.
+ */
+export const ROUTE_MAX_ZOOM = 13;
+export const LEG_MAX_ZOOM = 16;
 
 /** Systemeinstellung „Bewegung reduzieren" respektieren. */
 export function reducedMotion(): boolean {
@@ -82,8 +117,13 @@ export function flyToStrip(
     targetZoom,
   );
   map.stop();
-  if (reducedMotion()) map.setView(center, targetZoom, { animate: false });
-  else map.flyTo(center, targetZoom, FLY);
+  if (reducedMotion()) {
+    map.setView(center, targetZoom, { animate: false });
+    return;
+  }
+  /* Dauer nach der Sprungweite: grosse Spruenge fahren laenger. */
+  const dauer = flyDuration(targetZoom - map.getZoom());
+  map.flyTo(center, targetZoom, { ...FLY, duration: dauer });
 }
 
 /** Punkt in einer Spanne halten. */

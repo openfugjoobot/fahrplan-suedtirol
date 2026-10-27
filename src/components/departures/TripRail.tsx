@@ -230,9 +230,13 @@ export function TripRail({
         </button>
       </SheetHeader>
 
-      {/* Der Kopf braucht ~53 px; 4 rem Reserve, damit beides zusammen in
-          `--sheet-max-desktop` passt und der Body selbst scrollt. */}
-      <SheetBody className="px-4 pb-6 pt-3 md:max-h-[calc(var(--sheet-max-desktop)-4rem)]">
+      {/*
+        Der Body scrollt selbst und endet mit Luft zum Fensterrand.
+        `--sheet-bottom-gap` (5 rem) statt der festen 4 rem: vorher lief die
+        Perlenkette bis auf den Rand und die letzte Zeile klebte daran.
+        `min-h-0` ist noetig, damit ein Flex-Kind ueberhaupt scrollen kann.
+      */}
+      <SheetBody className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 md:max-h-[calc(var(--sheet-max-desktop)-var(--sheet-bottom-gap))]">
         {departure.notices?.length ? (
           <div className="-mx-4 -mt-3 mb-3 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={departure.notices} />

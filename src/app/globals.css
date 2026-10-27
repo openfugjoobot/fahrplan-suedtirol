@@ -836,19 +836,11 @@ textarea {
 
 
 /*
-  Meldungs-Sheet: oben dieselben 8 px Abstand zur Kopfzeile wie unten zum
-  Bildschirmrand. Ohne die eigenen 8 px in der Rechnung klebte es oben an der
-  Navigation (die Hoehe wird von unten gemessen).
+  `--sheet-max-mobile-full` steht in `styles/tokens.css` und rechnet mit der
+  gemessenen Suchmaske (`--chrome-top`). Hier stand frueher eine zweite
+  Definition, die nur die Topbar abzog — sie ueberschrieb die richtige, und
+  die Blaetter deckten bei `full` die Suchmaske zu.
 */
-/*
-  Volle Sheet-Hoehe als eigenes Token. Vorher stand der Wert nur im
-  `.messages-sheet`: alle anderen Blaetter (Details, Fahrzeugverlauf) fielen
-  dadurch auf `--sheet-max-mobile` zurueck und wurden bei `full` nicht ganz
-  hochgezogen.
-*/
-:root {
-  --sheet-max-mobile-full: calc(100dvh - var(--bar-height-mobile) - 16px);
-}
 
 /*
   Karten-Attribution (Leaflet/OSM) im Dunkelmodus mitziehen — sonst steht unten
@@ -962,30 +954,63 @@ input[type="search"]::-webkit-search-results-button {
    Utilities ein Buendel mitbringt, und alle Farben kommen aus den Tokens
    (hell und dunkel stimmen damit von selbst).
    ------------------------------------------------------------------------- */
+/*
+  `touch-action: manipulation` schaltet den 300-ms-Doppeltipp-Zoom ab. Ohne
+  das wartet der Browser auf Mobilgeraeten beim ersten Tipp, ob ein zweiter
+  folgt (Zoom), und verschluckt ihn — man musste zweimal tippen, damit ein
+  Link ausloeste. Die Seite braucht keinen Doppeltipp-Zoom; ein Fingerzoom
+  per Pinch bleibt erlaubt.
+*/
 .fp-landing {
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);
+  touch-action: manipulation;
+}
+/*
+  Links und Knoepfe auf der Landing: kein Tipp-Highlight (der graue Blitz)
+  und kein Verzögern. `-webkit-touch-callout` verhindert das iOS-Menue beim
+  langen Druck — auf einer Uebersichtsseite stoert es nur.
+*/
+.fp-landing a,
+.fp-landing button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .fp-landing__inner {
   max-width: 72rem;
   margin: 0 auto;
   padding: 0 22px;
 }
+/*
+  Gleiche Hoehe wie die App-Kopfzeile (56 px): die Marke ist 28 px hoch, bei
+  14 px Polsterung oben und unten kommt genau das heraus. Vorher stand hier
+  16 px, damit war die Leiste 6 px hoeher als in der App — sichtbar, sobald
+  man zwischen Landing und Fahrplanauskunft wechselt.
+*/
 .fp-landing__bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 0;
+  /* Feste Hoehe wie die App-Leiste — mit `min-height` allein blieben 2 px
+     aus der Zeilenhoehe der Sprachlinks uebrig. */
+  height: var(--bar-height);
   border-bottom: 1px solid var(--line);
 }
+/*
+  Marke wie in der Fahrplanauskunft: dieselbe Schriftgroesse (20 px), dieselbe
+  Laufweite. Vorher stand hier 18 px ohne Laufweite — beim Wechsel zwischen
+  Landing und App sprang die Kopfzeile sichtbar.
+*/
 .fp-landing__brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  /* 10 px wie in der App-Kopfzeile (md:gap-2.5) — vorher 8 px. */
+  gap: 10px;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
 }
@@ -1054,6 +1079,52 @@ input[type="search"]::-webkit-search-results-button {
   font-weight: 600;
   text-decoration: none;
 }
+/*
+  Installations-Block vor den FAQs: ruhige Flaeche mit Rand, damit der Knopf
+  nicht wie eine zweite Hauptaktion wirkt. Auf breiten Schirmen Text links,
+  Knopf rechts; auf schmalen untereinander.
+*/
+.fp-landing__install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+  margin-top: 8px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.fp-landing__installText {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.fp-landing__installText .fp-landing__h2 {
+  margin: 0;
+}
+.fp-landing__installSub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+/* Der Install-Knopf steht hier allein: volle Markenfarbe statt Ghost. */
+.fp-landing__install .fp-landing__cta--ghost {
+  flex: 0 0 auto;
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-line);
+}
+
+/* Hinweis unter dem Install-Knopf, wenn der Browser keinen Dialog anbietet. */
+.fp-landing__installHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
 .fp-landing__cta--ghost {
   background: transparent;
   border: 1px solid var(--line);
@@ -1396,6 +1467,17 @@ input[type="search"]::-webkit-search-results-button {
     transform: none;
     transition: none;
   }
+}
+
+/*
+  Dieselbe Regel fuer die App-Oberflaeche: ohne `touch-action: manipulation`
+  verzoegert der Browser Tipps auf Links um die Doppeltipp-Wartezeit.
+  Bewusst nur auf Links und Knoepfen, nicht auf der ganzen Seite — die Karte
+  braucht ihre eigenen Gesten (Ziehen, Zwei-Finger-Zoom).
+*/
+a,
+button {
+  touch-action: manipulation;
 }
 
 /* Standort wird aktiv verfolgt: roter Ring, dauerhaft sichtbar */

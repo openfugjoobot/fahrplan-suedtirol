@@ -7,6 +7,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
 import { connectionMinutes, formatDuration } from "@/lib/duration";
+import { formatPrice } from "@/hooks/useFares";
 import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -17,9 +18,12 @@ import { useT } from "@/i18n/provider";
 import { localNow } from "@/lib/zone";
 
 function PlatformNote({ platform }: { platform: string | null }) {
+  const t = useT();
   if (!platform) return null;
   return (
-    <span className="text-[12px] text-[var(--ink-muted)]">Gleis {platform}</span>
+    <span className="text-[12px] text-[var(--ink-muted)]">
+      {t("detail.platform", { platform })}
+    </span>
   );
 }
 
@@ -276,7 +280,7 @@ function RideSegment({
                   icon
                 />
                 <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
-                  Richtung {leg.destination || "–"}
+                  {t("detail.direction", { name: leg.destination || "–" })}
                 </span>
               </>
             )}
@@ -317,7 +321,17 @@ function RideSegment({
               data-sheet-row
               className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
             >
-              {showStops ? t("detail.hideStops") : t("detail.showStops", { count: leg.intermediateStops.length })}
+              {(() => {
+                /*
+                  Einzahl und Mehrzahl getrennt: "1 Zwischenhalte" ist falsch.
+                  Dieselbe Regel in allen drei Sprachen — im Italienischen
+                  heisst es "1 fermata intermedia", im Englischen
+                  "1 intermediate stop".
+                */
+                const n = leg.intermediateStops.length;
+                if (showStops) return t(n === 1 ? "detail.hideStopsOne" : "detail.hideStops");
+                return t(n === 1 ? "detail.showStopsOne" : "detail.showStops", { count: n });
+              })()}
             </button>
           )}
         </div>
@@ -401,6 +415,9 @@ export function DetailRail({
   backLabel,
   onFocusLeg,
   focusedLeg = null,
+  fare = null,
+  fareKindLabel,
+  onOpenFares,
 }: {
   connection: Connection;
   onClose: () => void;
@@ -416,6 +433,15 @@ export function DetailRail({
    * „zurück" heißt: Liste wieder her, Route bleibt.
    */
   backLabel?: string;
+  /**
+   * Fahrpreis der Verbindung fuer den gewaehlten Tarif. erscheint in der
+   * Kopfzeile; ein Tipp oeffnet das Tarif-Sheet. Fehlt er, bleibt die Zeile weg.
+   */
+  fare?: { value: number; kind: string } | null;
+  /** Beschriftung des gewaehlten Tarifs, z. B. "Einzelfahrschein". */
+  fareKindLabel?: string;
+  /** Preis angetippt: Tarif-Sheet oeffnen. */
+  onOpenFares?: () => void;
 }) {
   const t = useT();
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
@@ -452,13 +478,42 @@ export function DetailRail({
           <p className="truncate text-[15px] font-semibold leading-tight tabular text-[var(--ink)]">
             {connection.depart} – {connection.arrive}
           </p>
-          <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] leading-tight text-[var(--ink-muted)]">
-            <Icon name="clock" size={12} />
-            {formatDuration(connectionMinutes(connection.legs))}
-            <Icon name="repeat" size={12} className="ml-1" />
-            {connection.interchange === 0
+          {/*
+            `whitespace-nowrap`: seit der Preis in dieser Zeile steht, ist sie
+            eng geworden — „32 min" brach zwischen Zahl und Einheit um. Die
+            Zeile bleibt jetzt einzeilig; was nicht passt, wird abgeschnitten.
+          */}
+          <p className="mt-0.5 flex flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-[12px] leading-tight text-[var(--ink-muted)]">
+            <Icon name="clock" size={12} className="shrink-0" />
+            <span className="shrink-0">{formatDuration(connectionMinutes(connection.legs))}</span>
+            <Icon name="repeat" size={12} className="ml-0.5 shrink-0" />
+            <span className="shrink-0">{connection.interchange === 0
             ? t("results.direct")
-            : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
+            : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}</span>
+            {/*
+              Fahrpreis in derselben Zeile wie Dauer und Umstiege — als Link,
+              nicht als eigener Block. So bleibt der Kopf schlank.
+            */}
+            {fare ? (
+              <>
+                {/* Kein Punkt, kein Zusatzabstand: die Luecke zwischen
+                    Umstiegen und Preis kam von diesem Trenner. */}
+                <span aria-hidden="true" className="w-0.5 shrink-0" />
+                <button
+                  type="button"
+                  data-testid="detail-fare"
+                  onClick={() => onOpenFares?.()}
+                  aria-label={t("fare.openSheet", { price: formatPrice(fare.value) })}
+                  aria-haspopup="dialog"
+                  className="font-semibold text-[var(--brand)] tabular"
+                >
+                  {formatPrice(fare.value)}
+                </button>
+                {fareKindLabel ? (
+                  <span className="min-w-0 truncate text-[11px]">{fareKindLabel}</span>
+                ) : null}
+              </>
+            ) : null}
           </p>
         </div>
         {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste

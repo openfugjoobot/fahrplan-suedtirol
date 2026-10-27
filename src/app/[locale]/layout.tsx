@@ -35,10 +35,22 @@ export async function generateMetadata({
       canonical: `/${locale}`,
       languages: Object.fromEntries(LOCALES.map((entry) => [entry, `/${entry}`])),
     },
+    /*
+      Manifest je Sprache: der Name, den die installierte App auf dem
+      Startbildschirm traegt, kommt aus dem Katalog dieses Aufrufs. Eine
+      gemeinsame Datei muesste sich fuer eine Sprache entscheiden.
+    */
+    manifest: `/${locale}/manifest.webmanifest`,
     icons: {
+      /*
+        Favicon = vereinfachtes Motiv (nur Linie und drei Halte): bei 16 px im
+        Tab verschwinden Fahrzeuge und Berge. Das App-Icon behaelt das volle
+        Motiv — dort ist Platz.
+      */
       icon: [
-        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
         { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
       ],
       apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     },

@@ -44,7 +44,11 @@ interface SearchSheetProps {
   /** Initialwerte; die Fläche hält ihren eigenen Zustand. */
   initial?: Partial<SearchFormValue>;
   onChange: (value: SearchFormValue) => void;
-  onSubmit: (value: SearchFormValue) => void;
+  /**
+   * Suche auslösen. `still` hält die Liste klein (Kartenpunkt, Standort) —
+   * dort ist die Karte der Hauptteil, die Treffer bleiben ein Streifen.
+   */
+  onSubmit: (value: SearchFormValue, still?: boolean) => void;
   /** Mobile: Maske zugeklappt (nur Start/Ziel). */
   compact?: boolean;
   /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
@@ -54,6 +58,8 @@ interface SearchSheetProps {
   /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
   /** `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten). */
   onTriggered?: (withTarget: boolean) => void;
+  /** Dasselbe, aber die Liste bleibt klein (Kartenpunkt, Standort). */
+  onTriggeredStill?: () => void;
   /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
   onLocate?: (kind: "start" | "target") => void;
   /** Welches Feld gerade ortet (Rückmeldung im Eingabefeld). */
@@ -72,6 +78,7 @@ export function SearchSheet({
   onExpandRequest,
   onOpenFilters,
   onTriggered,
+  onTriggeredStill,
   onLocate,
   locating = null,
 }: SearchSheetProps) {
@@ -211,6 +218,24 @@ export function SearchSheet({
   const setTo = (next: Stop | null) => onChange({ ...value, to: next });
 
   /*
+    Die automatische Suche darf NUR nach einer echten Auswahl laufen, nicht
+    nach dem Tippen: das Kombinationsfeld meldet beim Tippen `null`, und der
+    Effekt unten haette dann eine Suche ausgeloest — die nimmt mobil den
+    Fokus vom Feld und schliesst damit die Tastatur. Beim Start faellt das
+    nicht auf, weil dort meist noch kein Ziel gesetzt ist.
+  */
+  const auswahlRef = useRef(false);
+  const waehle =
+    (setter: (next: Stop | null) => void) =>
+    (next: Stop | null) => {
+      auswahlRef.current = Boolean(next);
+      /* Zaehler hochziehen: loest den Such-Effekt auch dann aus, wenn nur das
+         Ziel gewaehlt wurde und sich sonst nichts aendert. */
+      if (next) setAuswahlZaehler((n) => n + 1);
+      setter(next);
+    };
+
+  /*
     Formular nach außen spiegeln — aber nur bei ECHTEN Änderungen. Der
     Live-Tick der Uhrzeit ändert zwar `date`/`time`, im Live-Betrieb geht
     nach außen aber ein leerer Wert. Ein Vergleich der Signatur verhindert,
@@ -236,38 +261,116 @@ export function SearchSheet({
 
 
   /**
+ * Wartezeit vor der automatischen Suche. 450 ms waren zu knapp: wer eine
+ * Haltestelle aus der Vorschlagsliste waehlte und gleich danach das Ziel
+ * tippte, loeste schon einen Lauf aus und die Liste flackerte zweimal.
+ * Lieber eine Zehntelsekunde laenger warten und dafuer ruhig suchen.
+ */
+const TRIGGER_DELAY_MS = 650;
+
+/**
    * Automatisch suchen: Start/Ziel/Filter/Verkehrsmittel lösen nach kurzer
    * Pause einen Durchlauf aus. Datum und Uhrzeit tun das NICHT — die laufen
    * live mit, ohne die Ergebnisse neu zu holen (Ivan: „nicht die gesamte
    * Seite neu laden").
    */
   const trigger = useCallback(
-    (current: SearchFormValue) => {
+    (
+      current: SearchFormValue,
+      /*
+        `still`: Liste bleibt klein (peek). Kartenpunkt und Standort setzen das,
+        weil dort die Karte der Hauptteil ist — die Suche laeuft trotzdem.
+      */
+      still = false,
+    ) => {
       if (!current.from) return;
       if (current.to) setHistory(storage.pushHistory(current.from, current.to));
-      onSubmit(current);
-      onTriggered?.(Boolean(current.to));
+      onSubmit(current, still);
+      if (!still) onTriggered?.(Boolean(current.to));
+      else onTriggeredStill?.();
     },
-    [onSubmit, onTriggered],
+    [onSubmit, onTriggered, onTriggeredStill],
   );
+
+  /*
+    Wann automatisch gesucht wird:
+      - Haltestelle aus dem Dropdown gewaehlt (auswahlRef)
+      - Filter, Verkehrsmittel oder eine manuelle Zeit geaendert
+    NICHT beim Tippen: das Kombinationsfeld meldet dann `null`, die Suche
+    naehme den Fokus vom Feld und schloesse mobil die Tastatur.
+  */
+  const nebenSignatur = useMemo(
+    () => JSON.stringify([arrival, options, modes, manualWhen]),
+    [arrival, options, modes, manualWhen],
+  );
+  /*
+    Drei Ausloeser in EINER Signatur:
+      1. Haltestelle aus dem Dropdown (Zaehler, nicht der Objektwert — sonst
+         liefe der Effekt bei jedem Render neu)
+      2. Filter, Verkehrsmittel, manuelle Zeit
+      3. ob ein Start gesetzt ist
+    Vorher standen nur 2 und 3 in den Abhaengigkeiten: waehlte man das ZIEL
+    aus dem Dropdown, aenderte sich keiner von beiden und der Effekt lief
+    gar nicht — die Suche blieb aus.
+  */
+  const [auswahlZaehler, setAuswahlZaehler] = useState(0);
+  const signatur = `${nebenSignatur}|${from != null}|${auswahlZaehler}`;
+  const letzteSignatur = useRef<string | null>(null);
+
+  /*
+    Aenderungen von AUSSEN nicht doppelt suchen lassen.
+    Kartenpunkt und Standort setzen `form` selbst und suchen direkt — die
+    Sheet sieht danach den neuen Wert und feuerte denselben Lauf noch einmal,
+    diesmal mit voller Liste (`full`). Deshalb vergleicht der Effekt auch
+    die von aussen kommenden Werte und steigt aus, wenn sie sich bewegt
+    haben, ohne dass hier jemand getippt hat.
+  */
+  const aussenSignatur = `${from?.id ?? ""}|${to?.id ?? ""}`;
+  const letzteAussen = useRef<string | null>(null);
 
   useEffect(() => {
     if (!from) return;
-    const timer = window.setTimeout(() => trigger({ ...value, date: manualDate ? date : nowParts().date, time: manualTime ? time : nowParts().time }), 450);
+    const vonAussenGeaendert =
+      letzteAussen.current !== null && letzteAussen.current !== aussenSignatur;
+    letzteAussen.current = aussenSignatur;
+    const geaendert = letzteSignatur.current !== null && letzteSignatur.current !== signatur;
+    letzteSignatur.current = signatur;
+    const ausDropdown = auswahlRef.current;
+    auswahlRef.current = false;
+    /* Von aussen gesetzt und hier nichts getippt: die Suche lief schon. */
+    if (vonAussenGeaendert && !ausDropdown) return;
+    if (!ausDropdown && !geaendert) return;
+    const timer = window.setTimeout(
+      () =>
+        trigger({
+          ...value,
+          date: manualDate ? date : nowParts().date,
+          time: manualTime ? time : nowParts().time,
+        }),
+      TRIGGER_DELAY_MS,
+    );
     return () => window.clearTimeout(timer);
     /*
-      `manualWhen` ändert sich NUR bei einer manuellen Datums-/Zeitwahl. Der
-      Live-Tick der Uhr schreibt zwar auch in `date`/`time`, im Live-Betrieb
-      bleibt die Signatur aber konstant („") — sonst würde die Liste minütlich
-      neu geladen. Eine echte Änderung soll dagegen sofort suchen und das
-      Ergebnis öffnen (auch am Desktop).
+      Der Live-Tick der Uhr schreibt zwar in `date`/`time`, `manualWhen` bleibt
+      dabei aber konstant („") — sonst laedt die Liste minuetlich neu.
+      Absicht: die Signatur steuert den Lauf, nicht jedes Feld einzeln — sonst
+      waere der Effekt bei jeder Uhr-Aenderung wieder dran.
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, arrival, options, modes, manualWhen]);
+  }, [signatur]);
 
   const swap = () => {
-    // Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich
-    // gegenseitig überschreiben (jeder kennt nur den alten Wert des anderen).
+    /*
+      Beide Felder in einem Schritt: zwei onChange-Aufrufe würden sich
+      gegenseitig überschreiben (jeder kennt nur den alten Wert des anderen).
+      Der Zaehler ist hier PFLICHT: getauscht bleiben Start und Ziel beide
+      gesetzt, `from != null` und die Nebensignatur aendern sich also nicht —
+      ohne den Zaehler liefe der Such-Effekt gar nicht.
+    */
+    if (from && to) {
+      auswahlRef.current = true;
+      setAuswahlZaehler((n) => n + 1);
+    }
     onChange({ ...value, from: to, to: from });
   };
 
@@ -278,6 +381,9 @@ export function SearchSheet({
       jeweils aus demselben alten `value` — der zweite überschreibt den ersten,
       und der Start fiel weg (derselbe Fehler wie beim Tausch-Knopf).
     */
+    /* Direktes Suchen: `auswahlRef` bleibt false, sonst feuert der Effekt
+       gleich noch einmal. */
+    auswahlRef.current = false;
     onChange({ ...value, from: entry.from, to: entry.to });
     onSubmit({
       from: entry.from,
@@ -336,7 +442,7 @@ export function SearchSheet({
               name="from-stop"
               placeholder={t("search.fromPlaceholder")}
               value={from}
-              onChange={setFrom}
+              onChange={waehle(setFrom)}
               onLocate={onLocate ? () => onLocate("start") : undefined}
               locating={locating === "start"}
             />
@@ -348,7 +454,7 @@ export function SearchSheet({
                   name="to-stop"
                   placeholder={t("search.toPlaceholder")}
                   value={to}
-                  onChange={setTo}
+                  onChange={waehle(setTo)}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
                   locating={locating === "target"}
                 />
@@ -367,8 +473,13 @@ export function SearchSheet({
           {!compact && (
             <FavoriteChips
               onPick={(stop) => {
-                if (!from) setFrom(stop);
-                else setTo(stop);
+                /*
+                  Ueber `waehle`, nicht direkt: nur der Wrapper zieht den
+                  Zaehler hoch, und nur der loest die Suche aus. Mit `setTo`
+                  landete die Haltestelle im Feld, gesucht wurde aber nicht.
+                */
+                if (!from) waehle(setFrom)(stop);
+                else waehle(setTo)(stop);
               }}
             />
           )}
