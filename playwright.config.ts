@@ -7,6 +7,13 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3200",
+    /*
+      Sprache festnageln: die Specs gehen auf "/" ohne Praefix, und die
+      Middleware leitet dann nach `accept-language` um. Ohne diese Zeile
+      landete der Lauf je nach Umgebung auf /en, und jeder Selektor mit
+      deutschem Text ("Start", "Meldungen") lief in einen Timeout.
+    */
+    locale: "de-DE",
     // reuse the browser already present on this host
     launchOptions: {
       ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
@@ -15,6 +22,17 @@ export default defineConfig({
       // this host runs without unprivileged user namespaces
       args: ["--no-sandbox", "--disable-setuid-sandbox"],
     },
+  },
+  /*
+    Der Dev-Server gehoert zum Lauf: vorher musste ihn jemand von Hand auf
+    3200 starten, sonst scheiterte jeder Test mit ERR_CONNECTION_REFUSED.
+    `reuseExistingServer` laesst einen bereits laufenden Server stehen.
+  */
+  webServer: {
+    command: "npx next dev -p 3200",
+    url: "http://127.0.0.1:3200/de",
+    reuseExistingServer: true,
+    timeout: 120_000,
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

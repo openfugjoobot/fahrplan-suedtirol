@@ -27,6 +27,8 @@ export const de = {
  "shell.ariaMap": "Karte",
  "shell.ariaLayerType": "Kartentyp",
  "shell.ariaMessages": "Meldungen",
+ "shell.ariaMessagesCount": "Meldungen, {count} wichtige",
+ "shell.badgeCount": "{count} neue Meldungen",
  "shell.ariaAppearance": "Darstellung",
 
  // ---------------------------------------------------------------- Suche

@@ -302,7 +302,13 @@ function RideSegment({
                 data-sheet-row
                 onClick={() => onFocus(legIndex)}
                 aria-pressed={Boolean(focused)}
-                aria-label={t("departures.showOnMap", { line: walking ? t("map.walk") : leg.line || leg.product })}
+                /*
+                  Kein `aria-label` mehr: es enthielt nur die Linie
+                  („Auf der Karte zeigen: 17159"), sichtbar stehen dort aber
+                  auch Abfahrtsort, Zeit und Ziel — WCAG 2.5.3 verlangt, dass
+                  der sichtbare Text im Namen vorkommt. Ohne eigenen Namen ist
+                  der Inhalt der Name und enthaelt alles, was dasteht.
+                */
                 className="flex w-full items-center gap-2 text-left"
               >
                 {kopf}

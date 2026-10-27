@@ -27,6 +27,8 @@ export const en: Messages = {
  "shell.ariaMap": "Map",
  "shell.ariaLayerType": "Map type",
  "shell.ariaMessages": "Alerts",
+ "shell.ariaMessagesCount": "Alerts, {count} important",
+ "shell.badgeCount": "{count} new alerts",
  "shell.ariaAppearance": "Appearance",
 
  "search.title": "Journey search",

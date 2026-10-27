@@ -24,6 +24,8 @@ export const it: Messages = {
  "shell.ariaMap": "Mappa",
  "shell.ariaLayerType": "Tipo di mappa",
  "shell.ariaMessages": "Avvisi",
+ "shell.ariaMessagesCount": "Avvisi, {count} importanti",
+ "shell.badgeCount": "{count} nuovi avvisi",
  "shell.ariaAppearance": "Aspetto",
 
  "search.title": "Ricerca collegamenti",

@@ -243,7 +243,16 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
         <button
           type="button"
           aria-expanded={messagesOpen}
-          aria-label={t("shell.ariaMessages")}
+          /*
+            KEIN `aria-label` hier. WCAG 2.5.3 (`label-content-name-mismatch`)
+            verlangt, dass der sichtbare Text im zugaenglichen Namen vorkommt.
+            Mit eigenem Namen und einem Zaehler daneben scheiterten beide
+            Varianten: Zaehler mit `aria-hidden` (Zahl fehlte im Namen) und
+            Zaehler mit eigenem Label (axe ordnete die Zahl dem Knopf nicht zu).
+            Ohne `aria-label` ist der Inhalt der Name — er besteht aus Zaehler
+            und „Meldungen", also genau dem, was dasteht. Der Zaehler selbst
+            traegt fuer Screenreader den Satz „N neue Meldungen".
+          */
           style={{ order: 1 }}
           onClick={onMessagesToggle}
           className={cn(
@@ -260,7 +269,9 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
           {alertCount > 0 ? (
             <span
               data-testid="messages-badge"
-              aria-hidden="true"
+              /* Hoerbarer Satz statt nackter Ziffer — und der Grund, warum der
+                 Knopf keinen eigenen Namen braucht (siehe oben). */
+              aria-label={t("shell.badgeCount", { count: alertCount > 9 ? "9+" : String(alertCount) })}
               className="grid min-w-4 place-items-center rounded-full bg-[var(--delay)] px-1 text-[10px] font-bold leading-4 text-[var(--on-delay)] tabular"
             >
               {alertCount > 9 ? "9+" : alertCount}
