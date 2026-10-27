@@ -17,6 +17,13 @@ export interface MoveLog {
   distanz: number;
   /** Dauer laut Leaflet, 0 bei einem Sprung. */
   dauer: number;
+  /**
+   * Wann die Bewegung begann und endete (ms seit Aufzeichnungsstart).
+   * `t` allein sagt nur, dass etwas passierte — erst `start`/`ende` zeigt,
+   * ob sich zwei Fahrten ueberlappen und eine die andere abwuergt.
+   */
+  start: number;
+  ende: number;
 }
 
 /**
@@ -76,6 +83,8 @@ export function useMoveLog(map: LeafletMap | null, enabled: boolean) {
       if (laufend.current) return;
       laufend.current = {
         t: Math.round(performance.now() - start),
+        start: Math.round(performance.now() - start),
+        ende: 0,
         quelle: "unbekannt",
         von: stand(),
         nach: stand(),
@@ -94,6 +103,7 @@ export function useMoveLog(map: LeafletMap | null, enabled: boolean) {
       const a = map.latLngToContainerPoint([eintrag.von.lat, eintrag.von.lng]);
       const b = map.latLngToContainerPoint([nach.lat, nach.lng]);
       eintrag.nach = nach;
+      eintrag.ende = Math.round(performance.now() - start);
       eintrag.zoomSchritte = Math.abs(nach.zoom - eintrag.von.zoom);
       eintrag.distanz = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
       /* Zuordnung ueber das zuletzt gesetzte Etikett. */
