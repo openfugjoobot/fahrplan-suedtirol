@@ -175,8 +175,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
       <DragSheet
         snap={snap}
         onSnapSettled={setSnap}
-        /* Über allem: kein anderes Sheet darf darueber liegen. */
-        className="z-50 md:static md:h-auto"
+        className="md:static md:h-auto"
         /* Keine Suchmaske auf dieser Seite: bei `full` bis unter die Kopfzeile. */
         noMask
         /*

@@ -104,6 +104,10 @@
 
   --shadow-sheet: 0 1px 2px rgba(15, 28, 34, 0.06), 0 12px 40px rgba(15, 28, 34, 0.14);
   --shadow-panel: 0 1px 2px rgba(15, 28, 34, 0.08), 0 4px 14px rgba(15, 28, 34, 0.10);
+  /* Abdunklung unter einem Dialog (`Overlay`). Im Hellmodus schwächer, weil
+     der Kontrast von selbst stimmt; im Dunkelmodus tiefer, sonst trennt sich
+     das Blatt nicht mehr von der Karte. */
+  --scrim: rgba(15, 28, 34, 0.30);
 
   /* Bewegung — eine Sprache für die ganze Oberfläche.
      Kurz und mit Nachdruck: Dinge rutschen, sie schweben nicht. */
@@ -206,4 +210,5 @@
 
   --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 40px rgba(0, 0, 0, 0.55);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
 }

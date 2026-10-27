@@ -7,6 +7,7 @@ import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
+import { Overlay } from "@/components/ui/Overlay";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { storage } from "@/lib/storage";
@@ -107,13 +108,6 @@ export function FilterSheet({
   const isMobile = useIsMobile();
 
   useEffect(() => setDraft(initial), [initial]);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const chip = (on: boolean) =>
     cn(
@@ -135,13 +129,9 @@ export function FilterSheet({
         snap={snap}
         onSnapSettled={setSnap}
         onInteract={() => setSnap("full")}
-        className="!z-50 md:static md:!h-auto"
+        className="md:static md:!h-auto"
       >
-      <Sheet
-        role="dialog"
-        ariaLabel={t("filter.title")}
-        className="max-h-full md:w-[420px]"
-      >
+      <Sheet className="max-h-full md:w-[420px]">
         <SheetHeader className="px-4 pt-3 pb-2.5">
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
             <Icon name="filter" size={18} className="text-[var(--brand)]" />
@@ -222,15 +212,14 @@ export function FilterSheet({
   );
 
   if (!isMobile) return sheet;
+  /*
+    Mobil: Maske und Verhalten kommen aus `Overlay` — Abdunklung aus dem
+    Token `--scrim`, Escape und Klick daneben an einer Stelle für alle
+    Blätter. Vorher baute dieses Blatt seine Fläche selbst nach.
+  */
   return (
-    /* Mobil: dunkle Fläche, ein Tipp daneben schliesst. */
-    <div
-      className="pointer-events-auto fixed inset-0 z-50 flex flex-col bg-black/30"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <Overlay ariaLabel={t("filter.title")} onClose={onClose}>
       {sheet}
-    </div>
+    </Overlay>
   );
 }

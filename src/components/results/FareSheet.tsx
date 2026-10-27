@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
+import { Overlay } from "@/components/ui/Overlay";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { FareKind, FareTicket } from "@/server/usecases/fares";
@@ -61,14 +62,6 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
   const [snap, setSnap] = useState<SheetSnap>("full");
   const isMobile = useIsMobile();
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   /*
     Wertkarten bleiben aussen vor: sie sind ein vorher aufgeladenes Guthaben
     und im Alltag selten der Vergleichswert.
@@ -105,9 +98,9 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
         Spaltenfluss, dort bezieht sich `absolute` auf diesen Container und das
         Blatt sass bei left 24 statt rechts neben dem Detail.
       */
-      className="!z-50 md:!h-auto"
+      className="md:!h-auto"
     >
-      <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden">
+      <Sheet className="max-h-full min-w-0 overflow-x-hidden">
         <SheetHeader className="px-4 pt-3 pb-2.5" data-sheet-head>
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-bold text-[var(--ink)]">{t("fare.title")}</h2>
@@ -211,14 +204,10 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
   );
 
   if (!isMobile) return sheet;
+  /* Mobil: Maske und Verhalten aus `Overlay` — wie Filter, Liste und Details. */
   return (
-    <div
-      className="pointer-events-auto fixed inset-0 z-50 flex flex-col bg-black/30"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <Overlay ariaLabel={t("fare.title")} onClose={onClose}>
       {sheet}
-    </div>
+    </Overlay>
   );
 }
