@@ -88,7 +88,6 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
       snap={snap}
       onSnapSettled={setSnap}
       onInteract={() => setSnap("full")}
-      handle
       /*
         Bewusst schlicht: die Positionierung macht der Aufrufer. Vorher standen
         hier `md:absolute`/`md:fixed` — das Element liegt aber im linken

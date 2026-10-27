@@ -120,9 +120,10 @@ export function DragSheet({
         // Gleiche Breite und Kanten wie die Suchkarte oben: 8 px Luft zum
         // Bildschirmrand, alle vier Ecken gerundet.
         /*
-          `z-30`: das Blatt liegt INNERHALB einer Maske (`Overlay`, `z-40`) —
-          eine eigene, höhere Lage würde gegen den Scrim kämpfen. Vorher stand
-          hier `z-40` bzw. an Aufrufstellen `!z-50`, was den Scrim überschrieb.
+          `z-30`: alle Blätter liegen in einer Ebene. Es gibt keine eigene
+          Maske mehr — früher lag hier ein `Overlay` bei `z-40`, und einzelne
+          Aufrufstellen hoben ihr Blatt mit `!z-50` darüber. Das ist entfallen,
+          damit jedes DragSheet gleich stapelt.
         */
         "fp-sheet pointer-events-auto fixed inset-x-2 bottom-2 z-30 flex flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
         "md:static md:inset-x-auto md:bottom-auto md:h-auto md:rounded-none md:bg-transparent md:shadow-none",
