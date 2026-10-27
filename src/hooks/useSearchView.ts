@@ -786,20 +786,83 @@ export function useSearchView() {
   }, [collapseAll]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
-  const setStop = useCallback((kind: "start" | "target", stop: { id: string; name: string; place?: string; lon: number; lat: number }) => {
-    if (kind === "start") setFollowLocation(false);
-    const picked: Stop = { id: stop.id, name: stop.name, place: stop.place, coords: `${stop.lon},${stop.lat}` };
-    const now = localNow();
-    setForm((current) => ({
-      from: kind === "start" ? picked : (current?.from ?? null),
-      to: kind === "target" ? picked : (current?.to ?? null),
-      via: current?.via ?? null,
-      date: current?.date ?? now.date,
-      time: current?.time ?? now.time,
-      arrival: current?.arrival ?? false,
-      options: current?.options ?? {},
-    }));
-  }, []);
+  /**
+   * Halt aus der Karte in Start oder Ziel setzen.
+   *
+   * Zeigt das Ergebnis sofort: mit beiden Feldern die Verbindungssuche, mit
+   * Start allein die Abfahrten dieser Haltestelle.
+   *
+   * `suchen: false` fuer Aufrufer, die selbst entscheiden (Abfahrts-Links,
+   * Naehe-Liste: dort zeigt die Liste Abfahrten, keine Verbindungen).
+   */
+  const setStop = useCallback(
+    (
+      kind: "start" | "target",
+      stop: { id: string; name: string; place?: string; lon: number; lat: number },
+      options?: { suchen?: boolean },
+    ) => {
+      if (kind === "start") setFollowLocation(false);
+      const picked: Stop = {
+        id: stop.id,
+        name: stop.name,
+        place: stop.place,
+        coords: `${stop.lon},${stop.lat}`,
+      };
+      const now = localNow();
+      /*
+        Das naechste Formular entsteht INNERHALB von `setForm`: der Updater
+        bekommt immer den aktuellen Stand. Vorher las die Funktion `form` aus
+        dem Closure — und der Popover-Callback haelt eine Fassung von dem
+        Moment, in dem das Popup geoeffnet wurde. Stand dort noch kein Start,
+        war `from` null, die Bedingung „beide Felder" nie erfuellt, und die
+        Suche lief nie: Feld gefuellt, Popup zu, sonst nichts (gemeldet am
+        27.10. fuer Ziel „Bahnhofstrasse" bei Start „Vill").
+      */
+      let next: SearchFormValue | null = null;
+      setForm((current) => {
+        next = {
+          from: kind === "start" ? picked : (current?.from ?? null),
+          to: kind === "target" ? picked : (current?.to ?? null),
+          via: current?.via ?? null,
+          date: current?.date ?? now.date,
+          time: current?.time ?? now.time,
+          arrival: current?.arrival ?? false,
+          options: current?.options ?? {},
+        };
+        return next;
+      });
+      // React ruft den Updater synchron; danach steht der neue Stand fest.
+      const gewaehlt = next as SearchFormValue | null;
+      if (options?.suchen === false) return;
+
+      setSelected(null);
+      setActive(null);
+      blurActive();
+      setShowResult(true);
+      setSearchCompact(true);
+
+      if (gewaehlt?.from && gewaehlt.to) {
+        /*
+          Beides da: Verbindungssuche. Sie laeuft hier, nicht ueber den Effekt
+          in `SearchSheet` — das Popup liegt ausserhalb dieses Baums und setzt
+          dort keinen Zaehler. Der Aufruf kommt nach dem Render, damit er den
+          neuen Formularstand sieht.
+        */
+        setListSnap("full");
+        applySheetInset("full");
+        window.setTimeout(() => void runSearch(gewaehlt, true), 0);
+      } else {
+        /*
+          Nur Start: Abfahrten dieser Haltestelle. Die Liste laedt ueber
+          `isStopPick`; sichtbar wird sie hier. Bewusst gewaehlte Abfahrten
+          ziehen ganz auf (siehe `departuresMode`-Effekt weiter oben).
+        */
+        setListSnap("full");
+        applySheetInset("full");
+      }
+    },
+    [applySheetInset, runSearch],
+  );
 
   return {
     form,

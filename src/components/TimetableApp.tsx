@@ -221,7 +221,8 @@ export function TimetableApp() {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ id: string; name: string; lon: number; lat: number }>).detail;
       if (!detail?.id) return;
-      setStop("start", { id: detail.id, name: detail.name, lon: detail.lon, lat: detail.lat });
+      // Abfahrten einer Haltestelle, keine Verbindungssuche: kein Auto-Lauf.
+      setStop("start", { id: detail.id, name: detail.name, lon: detail.lon, lat: detail.lat }, { suchen: false });
     };
     document.addEventListener("sta:pick-stop", handler);
     return () => document.removeEventListener("sta:pick-stop", handler);
@@ -308,8 +309,16 @@ export function TimetableApp() {
     const coords = parseCoords(params.get("coord"));
     if (!stopId || !name || !coords) return;
     deepLinkDone.current = true;
-    // Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
-    setStop("start", { id: stopId, name, place: params.get("place") ?? undefined, lon: coords.lon, lat: coords.lat });
+    /*
+      Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
+      `suchen: false`: ein Abfahrts-Link zeigt Abfahrten, keine Verbindung; und
+      Start und Ziel sind hier nie beide gesetzt, eine Suche liefe ins Leere.
+    */
+    setStop(
+      "start",
+      { id: stopId, name, place: params.get("place") ?? undefined, lon: coords.lon, lat: coords.lat },
+      { suchen: false },
+    );
     setShowResult(true);
     // Maske einklappen: sonst verdeckt sie mobil die geteilten Abfahrten.
     collapseAll();
