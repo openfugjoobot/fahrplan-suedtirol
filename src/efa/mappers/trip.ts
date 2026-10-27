@@ -37,6 +37,7 @@ function parsePoint(
   const monitored = legFlag || modeFlag ? "1" : "0";
   const ref = asWire(p.ref);
   return {
+    id: str(ref.id).trim() || undefined,
     name: str(p.name),
     platform: str(p.platformName).trim() || null,
     planned,
@@ -67,7 +68,22 @@ function parseLeg(raw: unknown): Leg {
     `ref.depDateTime`/`arrDateTime` plus `depDelay`/`arrDelay` und die
     Gueltigkeitsflags. Ohne diese Angaben zeigte die Detailansicht nur Namen.
   */
-  const intermediateStops = parseSequence(leg.stopSeq).filter(
+  const sequence = parseSequence(leg.stopSeq);
+
+  /*
+    Tarifzone an Start und Ziel haengen. `points[].ref` fuehrt keine Zone —
+    sie steht nur in `stopSeq[]`, und dort sind Start und Ziel die ersten
+    bzw. letzten Eintraege. Ohne Zone laesst sich beim Ticketing-Dienst kein
+    Preis erfragen (siehe usecases/fares).
+  */
+  if (sequence.length > 0) {
+    const firstZone = sequence[0]?.tariffZone;
+    const lastZone = sequence[sequence.length - 1]?.tariffZone;
+    if (departure && firstZone) departure.tariffZone = firstZone;
+    if (arrival && lastZone) arrival.tariffZone = lastZone;
+  }
+
+  const intermediateStops = sequence.filter(
     (stop) => stop.name !== departure?.name && stop.name !== arrival?.name,
   );
 
@@ -87,6 +103,24 @@ function parseLeg(raw: unknown): Leg {
     mot: mode.motType != null ? str(mode.motType) : undefined,
     // Fußwege tragen kein motType; ihr mode.type ist 99.
     modeType: mode.type != null ? str(mode.type) : undefined,
+    /*
+      Die Roh-Etappe in EFA-Form. Der Ticketing-Dienst rechnet den Fahrpreis
+      aus ihr und verlangt `points`, `mode` und `stopSeq` in genau dieser
+      Gestalt — ohne sie antwortet er mit 400. Sie wird nicht angezeigt,
+      sondern nur durchgereicht (siehe usecases/fares).
+    */
+    /*
+      Die Etappe UNVERAENDERT durchreichen. Der Ticketing-Dienst verlangt
+      genau die Felder, die EFA liefert — `controlled` (Echtzeit), `format`,
+      `vAI`, `attrs` fehlten in einer handverlesenen Fassung, und ohne sie
+      brach er mit 503 ab.
+    */
+    raw: (() => {
+      /* Kopie ohne `infos`: die Meldungen braucht der Ticketing-Dienst nicht. */
+      const kopie = { ...(leg as Record<string, unknown>) };
+      delete kopie.infos;
+      return kopie;
+    })(),
   };
 }
 
@@ -101,13 +135,18 @@ function durationFromLegs(legs: Leg[]): string {
 export function mapConnections(payload: unknown): Connection[] {
   const body = asWire(payload);
   /*
-    KEIN active=0-Filter (entfernt am 25.10.): `active=0` + `desc=9999` markiert
-    bei EFA nur die UNGERANKTE Zusatzverbindung aus `itOptionsActive` — das ist
-    regelmäßig die nützlichste (z. B. Ankunft 07:25 für „ankommen bis 09:00").
-    Die als störend gemeldete Nightliner-Verbindung (N301) trägt `active=None`
-    und `desc=2`, wird von dem Filter also ohnehin nicht erfasst.
+    Zusatzverbindungen ausblenden: EFA haengt je Suchlauf eine ungerankte
+    Alternative an, erkennbar an `desc="-1"`. Sie hat keine Linie, keinen
+    Umstieg und passt nicht zum Suchprofil — in der App stand sie als
+    Geisterzeile zwischen echten Verbindungen (27.10., Bozen Stadtfahrt 12:56:
+    Trip 6 mit leerer Linie zwischen den Treffern 1–5).
+
+    Der frueher hier vermutete Filter auf `active=0` war ein Irrtum: dieses
+    Feld kommt in der Antwort gar nicht vor. `desc` ist das verlaessliche
+    Merkmal — die regulaeren Treffer tragen 1..n nach Rang.
   */
   return arr(body.trips ?? body.trip)
+    .filter((rawTrip) => str(asWire(rawTrip).desc) !== "-1")
     .map((rawTrip) => {
       const trip = asWire(rawTrip);
       const legs = arr(trip.legs ?? trip.leg).map(parseLeg);
@@ -124,6 +163,8 @@ export function mapConnections(payload: unknown): Connection[] {
           gefunden als Liste direkt hinter den Etappen (Mals -> Bozen, 24.10.26).
         */
         notices: mapNotices(trip.infos),
+        /* Fuer die Fahrpreisabfrage: der Pass-Zuschlag haengt an diesem Block. */
+        itdFare: trip.itdFare,
       };
     });
 }

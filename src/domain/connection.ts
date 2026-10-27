@@ -2,6 +2,8 @@ import type { Notice } from "./notice";
 import type { Punctuality } from "./punctuality";
 
 export interface StopPoint {
+  /** EFA-Haltestellen-ID (`ref.id`), z. B. "66000468". */
+  id?: string;
   name: string;
   platform: string | null;
   planned: string | null;
@@ -10,6 +12,8 @@ export interface StopPoint {
   date?: string | null;
   punctuality: Punctuality;
   coords?: string;
+  /** Tarifzone des Halts (EFA `ref.zone`, z. B. "apb:4001"). */
+  tariffZone?: string;
   cancelled: boolean;
 }
 
@@ -29,6 +33,13 @@ export interface TripStop {
   platform?: string | null;
   /** WGS84 "lon,lat" des Halts (EFA `ref.coords`). */
   coords?: string;
+  /**
+   * Tarifzone des Halts (EFA `ref.zone`, z. B. "apb:4001"). Wird fuer die
+   * Fahrpreisabfrage gebraucht: der Ticketing-Dienst erwartet diese Zone als
+   * `platform` im `tripInfo`. Bewusst aus `stopSeq`, dort steht sie —
+   * `points[].ref` traegt sie nicht.
+   */
+  tariffZone?: string;
 }
 
 export interface Leg {
@@ -51,6 +62,11 @@ export interface Leg {
   mot?: string;
   /** EFA mode.type: 99 ist ein Fußweg (mode.motType fehlt dort). */
   modeType?: string;
+  /**
+   * Roh-Etappe in EFA-Form (`points`, `mode`, `stopSeq`). Nur für die
+   * Fahrpreisabfrage beim Ticketing-Dienst — nie in der Anzeige verwenden.
+   */
+  raw?: unknown;
 }
 
 export interface Connection {
@@ -61,6 +77,12 @@ export interface Connection {
   duration: string;
   interchange: number;
   legs: Leg[];
+  /**
+   * EFA-Tarifblock der Verbindung (`itdFare`). Wird nicht angezeigt, sondern
+   * an den Ticketing-Dienst weitergereicht: ohne ihn berechnet er keine
+   * Zuzahlungen fuer den Suedtirol-Pass.
+   */
+  itdFare?: unknown;
 }
 
 export interface Session {

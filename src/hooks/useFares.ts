@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Connection } from "@/domain/connection";
+import type { FareTicket } from "@/server/usecases/fares";
+
+/**
+ * Gewaehlter Fahrschein: Art und — beim Suedtirol-Pass — die Stufe.
+ * „Pass Flex 3" heisst: Zuzahlung der Kategorie 3.
+ */
+export interface FareChoice {
+  kind: "single" | "day" | "pass" | "family";
+  /** Nur bei Pass/Family gesetzt (1–5). */
+  stufe?: number | null;
+}
+
+const STORAGE_KEY = "sta-mbk:fare-ticket";
+
+/** Ohne Wahl: Einzelfahrschein. */
+export const DEFAULT_FARE: FareChoice = { kind: "single" };
+
+/** Gespeicherte Wahl lesen. Unbekannte Werte fallen auf den Standard zurueck. */
+export function readFareTicket(): FareChoice {
+  if (typeof window === "undefined") return DEFAULT_FARE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_FARE;
+    const parsed = JSON.parse(raw) as FareChoice;
+    const arten = ["single", "day", "pass", "family"];
+    if (!arten.includes(parsed.kind)) return DEFAULT_FARE;
+    return { kind: parsed.kind, stufe: parsed.stufe ?? null };
+  } catch {
+    return DEFAULT_FARE;
+  }
+}
+
+export function writeFareTicket(choice: FareChoice): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
+}
+
+export interface FareLookup {
+  tickets: FareTicket[];
+  loading: boolean;
+}
+
+interface Params {
+  connections: Connection[];
+  from: string;
+  to: string;
+  date: string;
+  time: string;
+  arrival: boolean;
+  locale: string;
+}
+
+/** Datum nach EFA: `2026-10-27` -> `20261027`, `27.10.2026` -> `20261027`. */
+function efaDate(input: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  if (iso) return `${iso[1]}${iso[2]}${iso[3]}`;
+  const punkt = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(input);
+  if (punkt) return `${punkt[3]}${punkt[2]}${punkt[1]}`;
+  return input.replaceAll("-", "").replaceAll(".", "").slice(0, 8);
+}
+
+/** Uhrzeit nach EFA: `09:02` -> `0902`. */
+function efaTime(input: string): string {
+  return input.replace(":", "").slice(0, 4);
+}
+
+/** Stufe aus dem Ticketnamen: "… Pass Flex - 3" -> 3. */
+function stufeVon(name: string): number | null {
+  const m = /-\s*(\d+)\s*$/.exec(name);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Holt die Fahrpreise fuer die uebergebenen Verbindungen (in der Praxis: die
+ * eine, die in den Details offen ist) und haelt sie lokal.
+ */
+export function useFares({ connections, from, to, date, time, arrival, locale }: Params) {
+  const [byIndex, setByIndex] = useState<Record<number, FareTicket[]>>({});
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (connections.length === 0) {
+      setByIndex({});
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    /*
+      Leere Maske heisst „jetzt": im Live-Betrieb haelt die Suchmaske Datum
+      und Zeit bewusst nicht fest. Fuer den Fahrpreis wird die Abfahrt der
+      jeweiligen Verbindung genommen — sie ist genauer als „jetzt".
+    */
+
+    (async () => {
+      const results: Record<number, FareTicket[]> = {};
+      for (let index = 0; index < connections.length; index += 1) {
+        try {
+          const query = new URLSearchParams({
+            locale,
+            from,
+            to,
+            date: efaDate(date || connections[index]?.legs[0]?.departure?.date || ""),
+            time: efaTime(time || connections[index]?.legs[0]?.departure?.planned || ""),
+            arrival: arrival ? "1" : "0",
+            index: String(index),
+          });
+          const response = await fetch(`/api/fares?${query}`);
+          if (response.ok) {
+            const body = (await response.json()) as { tickets?: FareTicket[] };
+            results[index] = body.tickets ?? [];
+          }
+        } catch {
+          /* Ein fehlender Preis ist kein Fehler — die Anzeige laesst ihn weg. */
+        }
+        if (cancelled) return;
+      }
+      if (!cancelled) {
+        setByIndex(results);
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [connections, from, to, date, time, arrival, locale]);
+
+  return { byIndex, loading };
+}
+
+/**
+ * Passenden Fahrschein fuer die Wahl finden.
+ *
+ * Reihenfolge: exakte Uebereinstimmung (Art + Stufe), dann dieselbe Art ohne
+ * Stufenwuensche, dann der Einzelfahrschein, dann der erste Eintrag. Wertkarten
+ * ueberspringen — sie stehen nicht zur Wahl.
+ */
+export function priceFor(tickets: FareTicket[], choice: FareChoice): FareTicket | null {
+  const sichtbar = tickets.filter((ticket) => ticket.kind !== "valuecard");
+  if (sichtbar.length === 0) return null;
+
+  const passt = sichtbar.find(
+    (ticket) =>
+      ticket.kind === choice.kind &&
+      (choice.stufe == null || stufeVon(ticket.name) === choice.stufe),
+  );
+  if (passt) return passt;
+
+  /* Gewaehlte Art gibt es hier nicht (z. B. kein Pass auf dieser Strecke):
+     Einzelfahrschein zeigen statt gar nichts. */
+  return (
+    sichtbar.find((ticket) => ticket.kind === "single") ??
+    sichtbar[0] ??
+    null
+  );
+}
+
+/** Betrag in Euro, immer mit zwei Nachkommastellen. */
+export function formatPrice(value: number): string {
+  return new Intl.NumberFormat("de-DE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}

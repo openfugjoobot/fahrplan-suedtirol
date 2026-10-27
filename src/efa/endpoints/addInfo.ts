@@ -41,5 +41,5 @@ export function messageParams(now = new Date()): Record<string, unknown> {
 export async function fetchMessages(language: EfaLanguage = "de"): Promise<TrafficMessage[]> {
   const result = await efaGet<unknown>("XML_ADDINFO_REQUEST", { ...messageParams(), language });
   if (!result.ok) throw result.error;
-  return mapMessages(result.data);
+  return mapMessages(result.data, language);
 }

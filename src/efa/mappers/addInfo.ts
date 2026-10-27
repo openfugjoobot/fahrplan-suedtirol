@@ -1,3 +1,4 @@
+import type { EfaLanguage } from "@/i18n/config";
 import { VISIBLE_PRIORITIES, type Priority, type TrafficMessage } from "@/domain/message";
 import { arr, asWire, str } from "../wire";
 
@@ -14,7 +15,15 @@ function isoDate(wire: unknown): string | undefined {
  * Traffic messages require the AIXMLReduction set used by the separate
  * trafficMessages bundle — without it EFA returns an unfiltered body.
  */
-export function mapMessages(payload: unknown): TrafficMessage[] {
+/**
+ * Meldungen aus der EFA-Antwort.
+ *
+ * Jede Meldung traegt ALLE Sprachfassungen in `infoLink[]` — je Sprache ein
+ * Eintrag mit `infoLinkText` (Betreff) und `content` (HTML). Vorher wurde fest
+ * die deutsche Fassung genommen, deshalb blieben die Meldungen auch auf
+ * Italienisch deutsch.
+ */
+export function mapMessages(payload: unknown, language: EfaLanguage = "de"): TrafficMessage[] {
   const body = asWire(payload);
   const additional = asWire(body.additionalInformation);
   const travel = asWire(additional.travelInformations);
@@ -24,21 +33,29 @@ export function mapMessages(payload: unknown): TrafficMessage[] {
     .filter((message) => message.valid !== "false" && message.publish !== "0")
     .map((message) => {
       const links = arr(message.infoLink).map(asWire);
-      const german = links.find((link) => link.language === "de") ?? links[0] ?? {};
+      /*
+        Gewuenschte Sprache, sonst Deutsch, sonst die erste Fassung — eine
+        Meldung ohne Uebersetzung soll nicht verschwinden.
+      */
+      const passend =
+        links.find((link) => link.language === language) ??
+        links.find((link) => link.language === "de") ??
+        links[0] ??
+        {};
       const concern = arr(message.concernedLines).map(asWire);
       const lines = [
         ...new Set(concern.map((entry) => str(entry.lineName || entry.number).trim()).filter(Boolean)),
       ];
-      const germanWire = asWire(german);
+      const wire = asWire(passend);
       // Erste Gueltigkeitsperiode ist die Anzeige-Periode der Meldung.
       const period = asWire(arr(message.validityPeriod)[0]);
       return {
         id: str(message.infoID),
         // Steuert das Icon — nicht aus dem Text raten.
         type: str(message.type).trim(),
-        subject: str(germanWire.subject || germanWire.infoLinkText || "Meldung").trim(),
-        title: str(germanWire.infoLinkText).trim(),
-        html: str(germanWire.content),
+        subject: str(wire.subject || wire.infoLinkText || "Meldung").trim(),
+        title: str(wire.infoLinkText).trim(),
+        html: str(wire.content),
         priority: (str(message.priority) || "normal") as Priority,
         provider: str(message.providerCode),
         lines,

@@ -60,6 +60,12 @@ export function parseSequenceStop(raw: unknown): TripStop | null {
     platform: str(entry.platformName).trim() || null,
     // Nicht jeder Verlauf liefert Koordinaten (die Abfahrtsliste nicht).
     coords: str(ref.coords).trim() || undefined,
+    /*
+      Tarifzone des Halts. Steht NUR in `stopSeq[].ref.zone` — die Halte in
+      `legs[].points` fuehren sie nicht. Ohne sie laesst sich beim
+      Ticketing-Dienst kein Preis erfragen.
+    */
+    tariffZone: str(ref.zone).trim() || undefined,
   };
 }
 
