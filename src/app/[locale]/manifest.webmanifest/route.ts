@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { isLocale } from "@/i18n/config";
+import { getMessages } from "@/i18n/messages";
+
+/**
+ * Web-App-Manifest je Sprache.
+ *
+ * Der Name der installierten App kommt aus dem Katalog des Aufrufs: Wer die
+ * Seite auf Italienisch installiert, bekommt „orari·alto adige" auf dem
+ * Startbildschirm. Eine gemeinsame Datei muesste sich fuer eine Sprache
+ * entscheiden — genau das war vorher der Fall (immer Deutsch).
+ *
+ * Als Route statt als `manifest.ts`, weil die Sprache im Pfad steckt.
+ */
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ locale: string }> },
+) {
+  const { locale } = await params;
+  const sprache = isLocale(locale) ? locale : "en";
+  const messages = getMessages(sprache);
+
+  /* Kurzform fuer den Startbildschirm: nur der erste Teil des Titels. */
+  const kurz = messages["app.title"].split("·")[0].trim();
+
+  return NextResponse.json(
+    {
+      name: messages["app.title"],
+      short_name: kurz,
+      description: messages["app.description"],
+      lang: sprache,
+      start_url: `/${sprache}`,
+      display: "standalone",
+      background_color: "#0D7AAC",
+      theme_color: "#0D7AAC",
+      icons: [
+        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    },
+    {
+      headers: {
+        "Content-Type": "application/manifest+json",
+        "Cache-Control": "public, max-age=3600",
+      },
+    },
+  );
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Favicon: vereinfachtes Motiv — Bergkette, Linie, drei Halte. Bei 16 px im
+    Tab zaehlen nur Umriss und Kontrast; Fahrzeuge und Berge verschwimmen dort
+    zu Flecken. Deshalb kraeftigere Linien und kein Beiwerk.
+  -->
+  <rect width="512" height="512" rx="0" fill="#0D7AAC"/>
+  <path d="M80 330 L180 200 L240 262 L332 148 L390 220 L440 300"
+        fill="none" stroke="#FFFFFF" stroke-width="42"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="180" cy="200" r="44" fill="#FFFFFF"/>
+  <circle cx="180" cy="200" r="18" fill="#0D7AAC"/>
+  <circle cx="332" cy="148" r="48" fill="#FFFFFF"/>
+  <circle cx="332" cy="148" r="20" fill="#0D7AAC"/>
+  <circle cx="390" cy="220" r="40" fill="#FFFFFF"/>
+  <circle cx="390" cy="220" r="16" fill="#C2410C"/>
+</svg>
