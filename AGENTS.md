@@ -1,0 +1,119 @@
+# AGENTS.md — fahrplan·südtirol
+
+Fahrplan-Frontend für Südtirols öffentliche Verkehrsmittel. Next.js 15
+(App Router), React 19, TypeScript strict, Tailwind 4. Die Daten kommen
+ausschließlich vom EFA-Server der STA (`https://efa.sta.bz.it/app`).
+
+Diese Datei ist für Agenten und Menschen gleichermaßen: was hier steht,
+ist bindend. Das README beschreibt das Produkt, `docs/adr/` die
+Entscheidungen, `CONTRIBUTING.md` die Testpflichten.
+
+## Kommandos
+
+```bash
+npm run dev            # http://localhost:3000
+npm run typecheck      # tsc --noEmit
+npm run lint           # ESLint
+npm test               # Vitest, ein Lauf
+npm run test:e2e       # Playwright (Desktop + Mobile, inkl. axe)
+npm run build          # next build
+```
+
+Vor jedem Commit muss `npm run typecheck && npm run lint && npm test`
+grün sein. Ein roter Test ist ein Blocker, nicht ein Kommentar im Commit.
+
+## Schichtung — nicht umgehen
+
+```
+src/efa/        EFA-Wire-Format: client, endpoints, mappers, fixtures
+src/domain/     reine Typen und Regeln (kein EFA, kein React)
+src/server/     Use-Cases + SQLite-TTL-Cache
+src/app/api/    dünne Route Handler (Zod → Use-Case → JSON)
+src/hooks/      Zustand und Datenabruf (React Query)
+src/lib/        Helfer ohne UI (Datum, Label, Text, Geo)
+src/components/ UI nach Domäne
+```
+
+Abhängigkeiten zeigen in eine Richtung: `domain` kennt niemanden, `efa`
+mappt hinein, `components` konsumiert nur Domain-Typen. **Wire-Formate
+verlassen `efa/` nie.** Braucht die UI ein Feld, gehört es in `domain/`
+und wird im Mapper gesetzt — nicht als `any` durchgereicht.
+
+Neue EFA-Felder immer erst als Fixture festhalten (`CONTRIBUTING.md`),
+dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
+
+## Harte Regeln
+
+- **Pünktlichkeit:** „pünktlich" darf nur bei `Punctuality.kind === "known"`
+  gerendert werden. Das ist per Union erzwungen (ADR 0004) — nicht
+  aufweichen, nicht mit `delayMin === 0` abkürzen.
+- **Farben:** keine Farb-Literale außerhalb `src/styles/tokens.css`.
+  Kein `text-white`/`bg-white` in Komponenten (rote Linie:
+  `src/styles/__tests__/no-raw-colors.test.ts`); Schrift auf farbiger
+  Fläche über `--on-line`, `--on-delay` bzw. die passenden Tokens.
+  Neue Tokens in **beiden** Themes definieren, sonst fallen sie still zurück.
+- **Icons:** nur über `components/ui/Icon` mit den mitgelieferten Namen
+  (`import-lucide.mjs` erzeugt `lucide.ts`).
+- **Ortsnamen:** nur aus EFA (`mainLoc`, `STOP_NAME_WITH_PLACE`, über `omc`
+  verknüpft — ADR 0006). Keine eigene Übersetzungstabelle, kein
+  Sprachwörterbuch für Orte.
+- **Persistenz:** Favoriten, Verlauf, Filter, Theme und Ticketwahl liegen in
+  `localStorage` unter `sta-mbk:*`. Keys sind Vertrag mit den Bestandsnutzern
+  (ADR 0003) — umbenennen bricht deren Daten. Keine Accounts einführen.
+- **Abfahrts-Echtzeit** steht in `realDateTime`, nicht in `dateTime.rtTime`.
+  Fehlt sie, sagt die UI „keine Echtzeit" — sie erfindet nichts.
+- **Früher/Später** ist keine EFA-Session, sondern je Seite eine eigene
+  Suche mit verschobenem Zeitfenster (`lib/shiftDateTime`, `PAGE_MINUTES`).
+
+## Änderungen an der API
+
+Route Handler bleiben dünn: Zod-Parsing → ein Use-Case → `cachedJson`.
+Neue Route heißt: Zod-Schema, Use-Case in `src/server/usecases/`,
+Integrationstest und ein Eintrag in der API-Tabelle im README.
+Cache-Header gehören in `src/lib/http.ts`, nicht in die Route.
+
+## Tests
+
+| Änderung | Pflicht |
+|---|---|
+| Mapper oder Domain-Regel | Unit-Test, EFA-Fall als Fixture |
+| neue API-Route | Integrationstest + Zod-Schema |
+| Komponentenverhalten | Testing Library |
+| Nutzerfluss | Playwright-Spec in `e2e/` |
+
+Tests laufen gegen Fixtures, nie gegen das echte EFA. Für E2E gilt:
+`playwright.config.ts` startet den Dev-Server selbst.
+
+## Betrieb
+
+- **Primär Vercel**, Region `fra1`, `https://fahrplan.fugjoo.com`.
+  Auf Vercel gibt es keine gemeinsame Platte → dort cached das CDN
+  (`s-maxage` + `stale-while-revalidate`), der Prozess-Cache ist flüchtig.
+  Deploy: `vercel deploy --prod --yes`.
+- **Sekundär Docker** auf dem Server: `scripts/deploy.sh`, Container auf
+  Port 3210, SQLite im Volume `cache-data`. Das Skript prunt nach dem Build —
+  ohne das wächst `/var/lib/docker` um ~1 GB pro Deploy (ENOSPC, 22.10.).
+- Health: `GET /api/health` prüft auch die EFA-Erreichbarkeit.
+- `.env.local` und `.vercel/` bleiben lokal. Keine Secrets in Commits,
+  Docs oder Logs. `EFA_BASE_URL` und `CACHE_DB_PATH` sind die einzigen
+  relevanten Variablen (`CACHE_DB_PATH` beim Build auf `/tmp` legen,
+  sonst kollidiert der Build mit dem laufenden Container: `npm run build:ci`).
+
+## Arbeitsweise im Repo
+
+- Branch ist `master`. Der CI-Workflow (`.github/workflows/ci.yml`) hört
+  auf `main` — vor dem Verlass darauf den Trigger prüfen oder anpassen.
+- Commit-Stil: `type(scope): summary`, Deutsch, keine Umlaute im Subject
+  (bisherige Historie). Ein Commit = eine Sache.
+- Kein Remote konfiguriert: nicht pushen, keines hinzufügen.
+- Wegwerfskripte (Mitschnitte, Screenshots, Debug) gehören nach `/tmp`,
+  nicht ins Repo. `public/landing/raw/` ist bewusst nicht eingecheckt.
+- `data/`, `.next/`, `test-results/` sind generiert — nicht anfassen,
+  nicht committen.
+
+## Wenn du unsicher bist
+
+Lies zuerst das passende ADR, dann den Mapper, dann den Test. EFA-Verhalten
+ist oft kontraintuitiv (drei verschiedene Echtzeit-Felder, sprachgemischte
+Ortsnamen, Steige ohne Namen). Lieber eine Fixture mehr aufnehmen als eine
+Annahme in den Code schreiben.
