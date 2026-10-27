@@ -807,6 +807,18 @@ export function MapView({
         });
         if (ausPopover) return;
         /*
+          Tipp auf die freie Karte schliesst das Haltestellen-Popover.
+          Leaflet tut das selbst ueber sein `preclick` — das funktioniert aber
+          nur, solange ein Klick den Karten-Handler erreicht. Hier steht der
+          zweite Weg, unabhaengig von Leaflets Ereignis-Reihenfolge: das
+          Popover haengt an einer Haltestelle, ein Tipp daneben meint sie nicht
+          mehr. Ohne diese Zeile blieb es auf dem Touchscreen stehen, bis ein
+          zweiter Tipp kam.
+        */
+        popoverPinnedRef.current = false;
+        pinnedStopIdRef.current = null;
+        mapRef.current?.closePopup();
+        /*
           Nur melden, keinen eigenen Marker setzen: der Punkt wird zum Start
           und erscheint damit als aktive Haltestelle (Ring). Ein zusätzlicher
           Klick-Pin war doppelt und sah dem eigenen Standort zu ähnlich.
