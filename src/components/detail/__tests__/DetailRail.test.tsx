@@ -46,8 +46,13 @@ describe("DetailRail", () => {
   it("gibt den Etappen-Index beim Tipp auf einen Leg weiter", async () => {
     const onFocusLeg = vi.fn();
     render(<DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={onFocusLeg} />);
-    // Beschriftung statt Textknoten: der Knopf traegt Linie + Richtung.
-    await userEvent.click(screen.getByRole("button", { name: /Auf der Karte zeigen/ }));
+    /*
+      Kein eigenes `aria-label` mehr: der Knopf ist die Kopfzeile der Etappe,
+      sein Name ist der sichtbare Inhalt (Linie, Ort, Zeit — WCAG 2.5.3).
+      Angesprochen wird er ueber seine Rolle innerhalb der Etappenkarte.
+    */
+    // Der Kopf-Knopf ist der einzige mit `aria-pressed` (Fokus-Zustand).
+    await userEvent.click(screen.getAllByRole("button").find((b) => b.hasAttribute("aria-pressed"))!);
     expect(onFocusLeg).toHaveBeenCalledWith(0);
   });
 
@@ -60,7 +65,7 @@ describe("DetailRail", () => {
 
   it("macht ohne onFocusLeg keine Knöpfe aus den Etappen (reine Anzeige)", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /Auf der Karte zeigen/ })).toBeNull();
+    expect(screen.queryAllByRole("button").some((b) => b.hasAttribute("aria-pressed"))).toBe(false);
   });
 
   it("closes through the button", async () => {
