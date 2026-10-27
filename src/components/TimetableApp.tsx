@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
+import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
@@ -582,7 +583,19 @@ export function TimetableApp() {
         />
       }
     >
-      {messagesOpen && <MessageList onClose={() => setMessagesOpen(false)} />}
+      {/*
+        Ein-/Austritt wie bei Liste und Detail. `SheetStage` haelt den letzten
+        Inhalt kurz im Baum, damit `fp-sheet-out` laeuft.
+      */}
+      <SheetStage offen={messagesOpen}>
+        {({ state }) =>
+          state && (
+            <div data-sheet-state={state}>
+              <MessageList onClose={() => setMessagesOpen(false)} />
+            </div>
+          )
+        }
+      </SheetStage>
       {/*
         Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
         klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
@@ -639,9 +652,12 @@ export function TimetableApp() {
                 Meldungen liegen über allem: solange sie offen sind, bleiben die
                 anderen Sheets weg (sonst schaut unten eine zweite Karte hervor).
               */}
-                {filtersOpen && (
+                {/* Filter mit demselben Ein-/Austritt wie die uebrigen Blaetter. */}
+                <SheetStage offen={filtersOpen}>
+                {({ state }) =>
+                  state && (
                   /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
-                  <div className="pointer-events-auto">
+                  <div className="pointer-events-auto" data-sheet-state={state}>
                     <FilterSheet
                       initial={effectiveFilters(form?.options)}
                       onApply={(filters) => {
@@ -656,20 +672,24 @@ export function TimetableApp() {
                       onClose={() => setFiltersOpen(false)}
                     />
                   </div>
-                )}
+                  )
+                }
+                </SheetStage>
 
                 {/*
                   Tarif-Sheet: oeffnet aus der Preisspalte einer Verbindung.
                   Zeigt alle Tarife dieser Verbindung und die Wahl, welcher
                   kuenftig in der Trefferzeile steht.
                 */}
-                {fareIndex !== null && fareConnections[0] && (
+                <SheetStage offen={fareIndex !== null && Boolean(fareConnections[0])}>
+                  {({ state }) =>
+                    state && (
                   /*
                     Mobil: Bottom-Sheet ueber der Seite (der FareSheet bringt
                     das mit). Desktop: gar nicht hier rendern — das Blatt steht
                     in der rechten Spalte beim Detail, siehe `fareSheetDesktop`.
                   */
-                  <div className="pointer-events-auto md:hidden">
+                  <div className="pointer-events-auto md:hidden" data-sheet-state={state}>
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}
@@ -681,7 +701,9 @@ export function TimetableApp() {
                       onClose={() => setFareIndex(null)}
                     />
                   </div>
-                )}
+                    )
+                  }
+                </SheetStage>
 
               {!messagesOpen && (showResult || showStartupNearby) && (search.data || departuresShown || search.isPending) && (
                 <DragSheet

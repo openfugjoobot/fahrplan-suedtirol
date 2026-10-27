@@ -176,14 +176,18 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         snap={snap}
         onSnapSettled={setSnap}
         className="md:static md:h-auto"
-        /* Keine Suchmaske auf dieser Seite: bei `full` bis unter die Kopfzeile. */
-        noMask
         /*
-          Ausnahme: über den Meldungen liegt KEINE Suchmaske, also darf es bei
-          full bis unter die Kopfzeile laufen — mit demselben Abstand wie die
-          anderen Sheets (8 px), sonst klebt es an der Navigationsleiste. Vorher
-          fehlte dieser Rueckruf, deshalb blieb es auf peek kleben, wenn man
-          nicht genau den Griff traf.
+          Griff wie bei den uebrigen Blaettern. Er fehlte hier, deshalb liessen
+          sich die Meldungen nicht ziehen — man musste die Stufe ueber den
+          Inhalt umschalten.
+        */
+        handle
+        /*
+          KEIN `noMask` mehr: die Suchkarte bleibt beim Oeffnen der Meldungen
+          sichtbar und reicht unter die Kopfzeile. Mit `noMask` rechnete das
+          Blatt nur gegen die Topbar, sein Kopf landete damit UNTER der Karte —
+          auf dem Telefon liess es sich deshalb nicht schliessen, der X-Knopf
+          war verdeckt (gemessen 27.10.).
         */
         onInteract={() => setSnap("full")}
         // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.
