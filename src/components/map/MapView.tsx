@@ -9,6 +9,12 @@ import {
   PAN_DEBOUNCE_MS,
   STOPS_ZOOM,
   ZWISCHENHALTE_ZOOM,
+  LINE_PANE,
+  LINE_PANE_OUTLINE,
+  LINE_PANE_STOPS,
+  LINE_Z,
+  LINE_Z_OUTLINE,
+  LINE_Z_STOPS,
   dotIcon,
   motColorValue,
   parsePath,
@@ -208,6 +214,21 @@ export function MapView({
   bottomInsetRef.current = bottomInset ?? 0;
   const topInsetRef = useRef<number>(topInset ?? 0);
   topInsetRef.current = topInset ?? 0;
+  /*
+    Ränder als Ref: der Einpass-Effekt hängt bewusst NICHT an `leftInset`
+    (sonst flog die Karte beim Aufgehen des Details ein zweites Mal). Gelesen
+    wird deshalb der aktuelle Wert zur Laufzeit des Timers, nicht der aus dem
+    Render, der den Effekt gestartet hat.
+  */
+  const leftInsetRef = useRef<number>(leftInset ?? 0);
+  leftInsetRef.current = leftInset ?? 0;
+  /* Aktuelle Verbindung/Spur zur Laufzeit des Fokus-Timers (siehe unten). */
+  const connectionRef = useRef<Connection | null>(connection);
+  connectionRef.current = connection;
+  const tripRunRef = useRef<TripRun | null>(tripRun);
+  tripRunRef.current = tripRun;
+  const bottomInsetLiveRef = useRef<number | undefined>(bottomInset);
+  bottomInsetLiveRef.current = bottomInset;
   const [belowZoom, setBelowZoom] = useState(true);
   /** Aktuelle Zoomstufe — steuert, ob die Steig-Ebene sichtbar ist. */
   const [zoom, setZoom] = useState(14);
@@ -653,10 +674,22 @@ export function MapView({
       // Pinch/Drag bzw. am Desktop über Mausrad und Doppelklick.
       // MarkerCluster: übernimmt Pane-Verwaltung und inkrementelles Hinzufügen.
       await import("leaflet.markercluster");
-      // Routen liegen unter den Haltestellen, aber über den Kacheln.
-      map.createPane("route");
-      const routePane = map.getPane("route");
-      if (routePane) routePane.style.zIndex = "420";
+      /*
+        Linienverläufe liegen ÜBER den Haltestellen und Clustern (630), aber
+        UNTER dem Popover (700): der Verlauf ist die Hauptinformation, ein
+        grauer Punkt darf ihn nicht zudecken. Rand, Farbe und Halte bekommen
+        getrennte Ebenen — sonst entscheidet die DOM-Reihenfolge, ob der Rand
+        einer Linie die Farbe der nächsten überdeckt.
+      */
+      for (const [name, z] of [
+        [LINE_PANE_OUTLINE, LINE_Z_OUTLINE],
+        [LINE_PANE, LINE_Z],
+        [LINE_PANE_STOPS, LINE_Z_STOPS],
+      ] as const) {
+        map.createPane(name);
+        const el = map.getPane(name);
+        if (el) el.style.zIndex = String(z);
+      }
       // Eigener Pane über Markern und Route: der eigene Standort bleibt auch
       // sichtbar, wenn die Haltestellen bei aktiver Route gedämpft werden.
       map.createPane("user");
@@ -684,11 +717,11 @@ export function MapView({
       const activePaneEl = map.getPane(ACTIVE_PANE);
       if (activePaneEl) activePaneEl.style.zIndex = String(ACTIVE_PANE_Z);
       activeRef.current = L.layerGroup([], { pane: ACTIVE_PANE }).addTo(map);
-      routeRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+      routeRef.current = L.layerGroup([], { pane: LINE_PANE }).addTo(map);
       // Eigene Ebene fuer die Fahrspur einer Abfahrt: sie und die Route einer
       // Verbindung schliessen sich aus, teilen sich aber dieselbe Zeichenflaeche.
-      tripRouteRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
-      zwischenhalteRef.current = L.layerGroup([], { pane: "route" }).addTo(map);
+      tripRouteRef.current = L.layerGroup([], { pane: LINE_PANE }).addTo(map);
+      zwischenhalteRef.current = L.layerGroup([], { pane: LINE_PANE_STOPS }).addTo(map);
       platformRef.current = L.layerGroup([], { pane: PLATFORM_PANE }).addTo(map);
 
       /*
@@ -949,7 +982,7 @@ export function MapView({
     zwischenhalteGruppe?.clearLayers();
     for (const halt of zwischenhalte) {
       L.circleMarker([halt.lat, halt.lon], {
-        pane: "route",
+        pane: LINE_PANE_STOPS,
         ...zwischenhaltStil(),
       }).addTo(zwischenhalteGruppe ?? group);
     }
@@ -958,7 +991,7 @@ export function MapView({
       const isStart = index === 0;
       const isEnd = index === stops.length - 1;
       const marker = L.circleMarker([stop.lat, stop.lon], {
-        pane: "route",
+        pane: LINE_PANE_STOPS,
         radius: isEnd ? 8 : isStart ? 7 : 5,
         color: brand,
         // Wie im Detail: Start offen (heller Kern), Ziel gesetzt (gefüllt).
@@ -1012,10 +1045,22 @@ export function MapView({
   // Track the connection identity separately from sheetState to avoid double-fitting
   // when both connection and sheetState change in the same render (opening detail view).
   const fittedConnectionRef = useRef<string | null>(null);
+    /* Laufender Einpass-Timer: ein neuer Lauf bricht den vorigen ab. */
+  const fitTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {
     const L = LRef.current;
     const map = mapRef.current;
-    if (!L || !map || !connection) return;
+    /*
+      Beim ZURÜCK (`connection` wird null) den gemerkten Schluessel vergessen:
+      sonst bekommt dieselbe Verbindung beim erneuten Öffnen kein Einpassen
+      mehr, und die Karte bleibt, wo sie beim Schliessen war.
+    */
+    if (!connection) {
+      fittedConnectionRef.current = null;
+      clearTimeout(fitTimerRef.current);
+      return;
+    }
+    if (!L || !map) return;
     /*
       Neu einpassen nur bei neuer Verbindung, NICHT bei Sheet-State-Änderung.
       Der Sheet-State (list/detail) ändert nur den unteren Inset (peek vs. full),
@@ -1038,9 +1083,17 @@ export function MapView({
     if (points.length < 2) return;
 
     const bounds = L.latLngBounds(points);
-    // Erst nach dem Paint fitten/zentrieren: im Frame davor hat die Karte noch
-    // keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
-    window.setTimeout(() => {
+    /*
+      Erst nach dem Paint fitten/zentrieren: im Frame davor hat die Karte noch
+      keine Maße, und fitBounds landet dann auf einem viel zu weiten Zoom.
+
+      Der Timer wird gemerkt und bei einem neuen Lauf abgebrochen. Vorher liefen
+      beide: `leftInset` wechselt, wenn das Detail aufgeht (444 -> 888), der
+      Effekt startete erneut, und der zweite Lauf riss die Fahrt des ersten mit
+      `map.stop()` ab — gemessen zwei `connection-fit` im Abstand von 300 ms.
+    */
+    clearTimeout(fitTimerRef.current);
+    fitTimerRef.current = window.setTimeout(() => {
       map.invalidateSize();
       /*
         Die Route muss in den SICHTBAREN Bereich passen — links die Suchspalte
@@ -1055,16 +1108,16 @@ export function MapView({
       // Etwas weniger Rand als frueher: die Route soll die Flaeche fuellen,
       // nicht in der Mitte kleben.
       const padX = 8;
-      const padTop = (topInset > 0 ? topInset : 0) + 4;
+      const padTop = (topInsetRef.current > 0 ? topInsetRef.current : 0) + 4;
       /*
         Unterer Rand: die Detailansicht liegt auf "peek" (35 % der Sheet-Hoehe),
         mehr Platz braucht die Route nicht. Vorher zaehlte hier die volle
         Sheet-Hoehe — deshalb war der Ausschnitt zu weit weg.
       */
-      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
+      const inset = Math.min(Math.max(0, bottomInsetLiveRef.current ?? 0), Math.round(size.y * 0.30));
       map.stop();
       const padding = {
-        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
+        paddingTopLeft: [Math.max(0, leftInsetRef.current) + padX, padTop] as [number, number],
         paddingBottomRight: [padX, inset + 8] as [number, number],
       };
       if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
@@ -1072,8 +1125,11 @@ export function MapView({
       refresh();
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
+    // `leftInset` fehlt absichtlich: es verschiebt nur den Rand und wechselt
+    // beim Aufgehen des Details (444 -> 888). Stand es hier, flog die Karte
+    // direkt nach dem Einpassen ein zweites Mal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, leftInset]);
+  }, [connection]);
   /*
     Bewusst NICHT in den Abhaengigkeiten:
       - bottomInset: peek/full darf die Route nicht neu einpassen
@@ -1097,11 +1153,25 @@ export function MapView({
   useEffect(() => {
     const L = LRef.current;
     const map = mapRef.current;
-    if (!L || !map || !connection) return;
+    /*
+      Beim Zurück (`connection` null) nichts tun — aber den Fokus merken
+      vergessen, sonst gilt der nächste Aufbau als „kein Wechsel" und die
+      Route wird ungefragt eingepasst.
+    */
+    if (!connection) {
+      lastFocusRef.current = null;
+      return;
+    }
+    if (!L || !map) return;
     const key = `${connection.depart}-${connection.arrive}-${connection.duration}`;
     const prev = lastFocusRef.current;
     lastFocusRef.current = { key, leg: focusedLegIndex };
-    // Neue Verbindung: der Routen-Effekt übernimmt das Einpassen.
+    /*
+      Neue Verbindung: der Routen-Effekt übernimmt das Einpassen. Auch beim
+      ersten Lauf bleibt es hier still (`prev` null) — vorher lief der Effekt
+      dann durch und passte die Route ein ZWEITES Mal ein, gemessen 850 ms
+      nach dem ersten Einpassen, mit identischer Distanz.
+    */
     if (!prev || prev.key !== key) return;
 
     const leg =
@@ -1129,13 +1199,13 @@ export function MapView({
       map.invalidateSize();
       const size = map.getSize();
       const padX = 8;
-      const padTop = (topInset > 0 ? topInset : 0) + 4;
-      const inset = Math.min(Math.max(0, bottomInset ?? 0), Math.round(size.y * 0.30));
+      const padTop = (topInsetRef.current > 0 ? topInsetRef.current : 0) + 4;
+      const inset = Math.min(Math.max(0, bottomInsetLiveRef.current ?? 0), Math.round(size.y * 0.30));
       // Ein einzelner Punkt (kurzer Fußweg ohne Geometrie) hätte keine
       // Ausdehnung — dann auf den Punkt fliegen statt fitBounds.
       if (points.length === 1) {
         const strip = { top: padTop, bottom: size.y - inset - 8 };
-        flyToStrip(map, { lat: points[0][0], lon: points[0][1] }, focusZoom, strip, Math.max(0, leftInset) + (size.x - Math.max(0, leftInset)) / 2);
+        flyToStrip(map, { lat: points[0][0], lon: points[0][1] }, focusZoom, strip, Math.max(0, leftInsetRef.current) + (size.x - Math.max(0, leftInsetRef.current)) / 2);
         refresh();
         return;
       }
@@ -1155,7 +1225,7 @@ export function MapView({
       const mitte = (padTop + sheetTop) / 2;
       const untenFrei = size.y - mitte;
       const padding = {
-        paddingTopLeft: [Math.max(0, leftInset) + padX, padTop] as [number, number],
+        paddingTopLeft: [Math.max(0, leftInsetRef.current) + padX, padTop] as [number, number],
         paddingBottomRight: [padX, Math.max(padX, untenFrei)] as [number, number],
       };
       markMove(focusedLegIndex == null ? "connection-fit" : "leg-focus");
@@ -1170,9 +1240,14 @@ export function MapView({
       else map.flyToBounds(bounds, { ...padding, maxZoom: LEG_MAX_ZOOM, ...FLY, duration: dauer });
       refresh();
     }, 200);
-    // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
+    /*
+      Nur der Fokus selbst und die Verbindung. `bottomInset`/`leftInset`/
+      `topInset` aendern beim Aufziehen des Sheets den sichtbaren Streifen,
+      nicht den gewaehlten Abschnitt — standen sie hier, flog die Karte bei
+      jeder Sheet-Bewegung erneut (gelesen werden die Refs).
+    */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedLegIndex, connection, bottomInset, leftInset, topInset]);
+  }, [focusedLegIndex, connection]);
 
   /*
     Fahrspur der offenen Abfahrt. Sie kommt aus EFAs Haltestellensequenz
@@ -1273,7 +1348,7 @@ export function MapView({
       */
       if (!istUnserer && !istZiel && !istStart) {
         L.circleMarker([parsed.lat, parsed.lon], {
-          pane: "route",
+          pane: LINE_PANE_STOPS,
           ...zwischenhaltStil(),
         }).addTo(zwischenhalteRef.current ?? group);
         return;
@@ -1284,7 +1359,7 @@ export function MapView({
           ? { radius: 8, color: brand, fillColor: brand, weight: 4 }
           : { radius: 6, color: muted, fillColor: surface, weight: 3 };
       L.circleMarker([parsed.lat, parsed.lon], {
-        pane: "route",
+        pane: LINE_PANE_STOPS,
         fillOpacity: 1,
         interactive: false,
         ...stil,
@@ -1400,16 +1475,18 @@ export function MapView({
     */
     if (!map || !coords || connection || tripRun) return;
     /*
-      Zweimal rechnen: direkt nach dem Fokus sieht das DOM noch die alte
-      Geometrie (Suchmaske klappt ein, Sheet animiert 200 ms), der Punkt landete
-      dadurch 24 px zu tief. Der zweite Lauf nach dem Setzen korrigiert das.
-      Erst danach wird der Fokuspunkt verbraucht.
+      Gemerkt wird der START des Timers: der Effekt laeuft nach 200 ms noch
+      einmal (Verbindung aufgegangen -> `connection` neu), und dann steht
+      `connection` schon, waehrend der Timer des ersten Laufs noch laeuft. Ohne
+      diese Sperre zentrierte der Fokuspunkt die Karte UEBER die eben
+      eingepasste Route — gemessen als `stop-focus` mit fuenf Zoomstufen beim
+      Oeffnen einer Verbindung.
     */
     const apply = () => {
       const size = map.getSize();
       // Sichtbarer Streifen, direkt am DOM gemessen (Suchmaske oben, Sheet unten).
-      const strip = bottomInset != null ? visibleStrip(map) : { top: 12, bottom: size.y };
-      const left = Math.max(0, leftInset) + 12;
+      const strip = bottomInsetLiveRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.y };
+      const left = Math.max(0, leftInsetRef.current) + 12;
       const targetX = left + Math.max(80, size.x - left - 12) / 2;
       markMove("stop-focus");
       flyToStrip(map, coords, focusZoom, strip, targetX);
@@ -1420,12 +1497,28 @@ export function MapView({
       es keinen Korrekturlauf mehr (der war als zweiter Sprung sichtbar).
     */
     const start = window.setTimeout(() => {
+      /*
+        Sperre erst HIER, zur Laufzeit: beim Start des Timers ist die Verbindung
+        oft noch nicht da (der Klick auf eine Zeile und das Setzen von
+        `connection` passieren im selben Render). Zwischen Start und Ablauf
+        kann der Nutzer eine Verbindung oeffnen — dann gehoert die Kamera der
+        Route, nicht dem Standort. Vorher zentrierte der Standort die Karte
+        ueber die eben eingepasste Route (gemessen: fuenf Zoomstufen).
+      */
+      if (connectionRef.current || tripRunRef.current) return;
       apply();
       onFocusDoneRef.current?.();
     }, reducedMotion() ? 0 : 200);
     return () => window.clearTimeout(start);
+    /*
+      `bottomInset` und `leftInset` fehlen absichtlich: das Aufziehen des
+      Sheets aendert nur den sichtbaren Streifen, nicht den Fokuspunkt. Standen
+      sie hier, rechnete die Karte bei jeder Sheet-Bewegung neu und flog erneut
+      — gegen den eigenen Kommentar weiter oben. Gelesen werden die aktuellen
+      Werte ueber die Refs.
+    */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection, bottomInset, leftInset, ready]);
+  }, [focusPoint, focusZoom, connection, ready]);
   // `topInset` (Höhe der Suchmaske) steht bewusst NICHT in den Abhängigkeiten:
   // Maske auf/zu darf die Karte nicht verschieben — sie geht nur in die Rechnung ein.
 

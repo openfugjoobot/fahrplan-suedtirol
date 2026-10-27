@@ -46,6 +46,30 @@ export function parsePath(path?: string): Array<[number, number]> {
     .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
 }
 
+/**
+ * Ebenen für Linienverläufe.
+ *
+ * Vorher lag jede Route im Pane `route` (z 420) — also UNTER den Haltestellen
+ * (630) und den Clustern. Auf dichten Karten verschwand der Verlauf dadurch
+ * hinter grauen Punkten, obwohl er die Hauptinformation war.
+ *
+ * Jetzt drei Ebenen über den Clustern (710) und unter dem Popover (700 wird
+ * NICHT überschritten — es bleibt obenauf):
+ *   linien-rand  712  weiße Umrandung (breiter, liegt unter der Farbe)
+ *   linien       714  die farbige Linie
+ *   linien-halte 716  Halte einer Fahrt (Zwischenhalte, Endpunkte)
+ *
+ * Getrennte Ebenen für Rand und Farbe: lägen beide in derselben, entscheidet
+ * die DOM-Reihenfolge — der Rand der nächsten Linie konnte die Farbe der
+ * vorigen überdecken.
+ */
+export const LINE_PANE_OUTLINE = "lineOutline";
+export const LINE_PANE = "line";
+export const LINE_PANE_STOPS = "lineStops";
+export const LINE_Z_OUTLINE = 712;
+export const LINE_Z = 714;
+export const LINE_Z_STOPS = 716;
+
 /** SVG in Leaflet versteht keine CSS-Variablen — Tokens einmal auflösen. */
 export function token(name: string): string {
   if (typeof window === "undefined") return "";
@@ -89,7 +113,7 @@ export function linienStile(options: {
 }) {
   return {
     umrandung: {
-      pane: "route",
+      pane: LINE_PANE_OUTLINE,
       // Der Farbwert steht im Token (src/styles/tokens.css) — kein Rohwert in
       // einer Komponente, und in beiden Themes derselbe.
       color: token("--map-line-outline"),
@@ -99,7 +123,7 @@ export function linienStile(options: {
       interactive: false,
       ...(options.dashArray ? { dashArray: options.dashArray } : {}),
     },
-    linie: { pane: "route", lineCap: "round" as const, ...options },
+    linie: { pane: LINE_PANE, lineCap: "round" as const, ...options },
   };
 }
 

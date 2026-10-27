@@ -120,6 +120,12 @@ export function useSearchView() {
    */
   const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
   /**
+   * Laeuft schon eine Verbindungssuche? Dann gehoert die Kamera der Route, und
+   * der Startfix darf nicht mehr zentrieren. Als Ref, weil der
+   * Ortungs-Effekt nur einmal laeuft und den aktuellen Wert sehen muss.
+   */
+
+  /**
    * Standort aktiv folgen: gesetzt durch den Standort-Knopf, aus durch
    * erneutes Druecken oder durch Entfernen des Startorts. Nur dann laeuft
    * `watchPosition` und die Karte bleibt am eigenen Punkt.
