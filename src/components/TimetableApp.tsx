@@ -19,7 +19,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
-import { Overlay } from "@/components/ui/Overlay";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
@@ -903,8 +902,8 @@ export function TimetableApp() {
                 <div data-sheet-state={detailOpen ? "open" : "exit"}>
                   {/* Feste Höhe statt max-h: die Rail (h-full) braucht einen
                       begrenzten Elternteil, sonst wächst sie über den Viewport. */}
-                    <Overlay ariaLabel={t("detail.title")} onClose={backToList}>
                     <DragSheet
+                      data-map-overlay
                       snap={detailSnap}
                       onSnapChange={onSnapChange}
                       /*
@@ -919,7 +918,6 @@ export function TimetableApp() {
                     >
                       {railImBaum}
                     </DragSheet>
-                    </Overlay>
                 </div>
               )}
 

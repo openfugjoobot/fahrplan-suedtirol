@@ -5,9 +5,7 @@ import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
-import { Overlay } from "@/components/ui/Overlay";
 import type { SheetSnap } from "@/lib/sheetGeometry";
-import { useIsMobile } from "@/hooks/useIsMobile";
 import type { FareKind, FareTicket } from "@/server/usecases/fares";
 import { formatPrice, type FareChoice } from "@/hooks/useFares";
 import { cn } from "@/lib/cn";
@@ -60,7 +58,6 @@ interface Props {
 export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) {
   const t = useT();
   const [snap, setSnap] = useState<SheetSnap>("full");
-  const isMobile = useIsMobile();
 
   /*
     Wertkarten bleiben aussen vor: sie sind ein vorher aufgeladenes Guthaben
@@ -203,11 +200,13 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
     </DragSheet>
   );
 
-  if (!isMobile) return sheet;
-  /* Mobil: Maske und Verhalten aus `Overlay` — wie Filter, Liste und Details. */
-  return (
-    <Overlay ariaLabel={t("fare.title")} onClose={onClose}>
-      {sheet}
-    </Overlay>
-  );
+  /*
+    Mobil KEINE eigene Maske: das Blatt haengt im selben klickdurchlaessigen
+    Layer wie Liste, Detail und Meldungen (`data-map-overlay` am DragSheet).
+    Vorher lag hier ein `Overlay` mit `fixed inset-0` — eine zweite, volle
+    Klickflaeche ueber der Karte, die sich anders verhielt als die uebrigen
+    Blaetter. Alle DragSheets sollen gleich funktionieren: Blatt bedienbar,
+    daneben die Karte.
+  */
+  return sheet;
 }

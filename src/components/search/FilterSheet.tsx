@@ -7,9 +7,7 @@ import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { DragSheet } from "@/components/ui/DragSheet";
-import { Overlay } from "@/components/ui/Overlay";
 import type { SheetSnap } from "@/lib/sheetGeometry";
-import { useIsMobile } from "@/hooks/useIsMobile";
 import { storage } from "@/lib/storage";
 
 /*
@@ -105,7 +103,6 @@ export function FilterSheet({
     verdraengt dort die Ergebnisliste — kein schwebendes Modal. Mobil: eigenes
     Bottom-Sheet ueber einer dunklen Flaeche.
   */
-  const isMobile = useIsMobile();
 
   useEffect(() => setDraft(initial), [initial]);
 
@@ -211,15 +208,13 @@ export function FilterSheet({
     </DragSheet>
   );
 
-  if (!isMobile) return sheet;
   /*
-    Mobil: Maske und Verhalten kommen aus `Overlay` — Abdunklung aus dem
-    Token `--scrim`, Escape und Klick daneben an einer Stelle für alle
-    Blätter. Vorher baute dieses Blatt seine Fläche selbst nach.
+    Mobil KEINE eigene Maske: das Blatt haengt im selben klickdurchlaessigen
+    Layer wie Liste, Detail und Meldungen (`data-map-overlay` am DragSheet).
+    Vorher lag hier ein `Overlay` mit `fixed inset-0` — eine zweite, volle
+    Klickflaeche ueber der Karte, die sich anders verhielt als die uebrigen
+    Blaetter. Alle DragSheets sollen gleich funktionieren: Blatt bedienbar,
+    daneben die Karte.
   */
-  return (
-    <Overlay ariaLabel={t("filter.title")} onClose={onClose}>
-      {sheet}
-    </Overlay>
-  );
+  return sheet;
 }
