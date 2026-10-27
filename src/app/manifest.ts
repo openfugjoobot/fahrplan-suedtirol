@@ -55,9 +55,18 @@ export default function manifest(): MetadataRoute.Manifest {
     */
     background_color: "#0D7AAC",
     theme_color: "#0D7AAC",
+    /*
+      Zwei Familien, und die Zuordnung ist wichtig:
+      - `any`: randloses Quadrat ohne Transparenz. Daraus baut Android den
+        Splashscreen. Fehlte es, nahm Chrome die maskable-Variante und legte
+        sie skaliert auf `background_color` — die Kante wurde sichtbar.
+      - `maskable`: auf 78 % verkleinert, damit Androids runder Zuschnitt nichts
+        abschneidet. Als Splash-Icon ist es zu klein.
+      SVG zuerst: Chrome bevorzugt es, und es bleibt bei jeder Dichte scharf.
+    */
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: "/icon-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };

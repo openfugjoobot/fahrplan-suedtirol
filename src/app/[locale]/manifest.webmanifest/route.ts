@@ -39,9 +39,14 @@ export async function GET(
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",
+      /*
+        `any` (randlos, deckend) getrennt von `maskable` (verkleinert). Siehe
+        `src/app/manifest.ts`: aus dem `any`-Icon baut Android den Splashscreen,
+        und nur dort darf die Kante mit `background_color` verschmelzen.
+      */
       icons: [
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+        { src: "/icon-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
         { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
