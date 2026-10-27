@@ -83,9 +83,19 @@ function parseLeg(raw: unknown): Leg {
     if (arrival && lastZone) arrival.tariffZone = lastZone;
   }
 
-  const intermediateStops = sequence.filter(
-    (stop) => stop.name !== departure?.name && stop.name !== arrival?.name,
-  );
+  /*
+    Zwischenhalte nur bei Fahrten mit Fahrzeug. Ein Fussweg (mode.type 99/100)
+    hat keine Haltestellen: seine `stopSeq` enthaelt Start und Ziel, und wenn
+    Start oder Ziel ueber eine Koordinate statt eine Haltestelle kommt, heisst
+    der eine Punkt anders als `departure`/`arrival` — dann stand ein fremder
+    Name als „Zwischenhalt" im Fussweg. Gemessen an Reischach -> Kartenpunkt:
+    der Fussweg Vill -> Via Cavalese 19 trug den Startpunkt als Zwischenhalt.
+  */
+  const intermediateStops = walking
+    ? []
+    : sequence.filter(
+        (stop) => stop.name !== departure?.name && stop.name !== arrival?.name,
+      );
 
   const path = str(leg.path).trim();
   return {

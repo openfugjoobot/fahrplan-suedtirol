@@ -13,19 +13,21 @@ import type { MetadataRoute } from "next";
 const TEXTE = {
   de: {
     name: "fahrplan·südtirol",
-    short: "fahrplan",
+    /* Nicht der Titel-Rest („fahrplan"), sondern der lesbare Name: derselbe
+       wie in `app.shortName` des Katalogs. */
+    short: "Fahrplan Südtirol",
     description:
       "Verbindungen, Abfahrten und aktuelle Meldungen für Südtirols öffentliche Verkehrsmittel.",
   },
   it: {
     name: "orari·alto adige",
-    short: "orari",
+    short: "Orari Alto Adige",
     description:
       "Collegamenti, partenze e avvisi attuali per i trasporti pubblici dell'Alto Adige.",
   },
   en: {
     name: "timetable·south tyrol",
-    short: "timetable",
+    short: "South Tyrol Timetable",
     description:
       "Connections, departures and live alerts for public transport in South Tyrol.",
   },

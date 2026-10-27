@@ -12,6 +12,7 @@ export const en: Messages = {
  "app.description":
  "Connections, departures and current alerts for South Tyrol's public transport.",
  "app.applicationName": "South Tyrol Timetable",
+ "app.shortName": "South Tyrol Timetable",
 
  "shell.map": "Map",
  "shell.messages": "Alerts",

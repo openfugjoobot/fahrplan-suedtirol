@@ -9,6 +9,7 @@ export const it: Messages = {
  "app.description":
  "Collegamenti, partenze e avvisi aggiornati per i mezzi pubblici dell'Alto Adige.",
  "app.applicationName": "Orari Alto Adige",
+ "app.shortName": "Orari Alto Adige",
 
  "shell.map": "Mappa",
  "shell.messages": "Avvisi",

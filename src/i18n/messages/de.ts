@@ -11,6 +11,7 @@ export const de = {
  "app.description":
  "Verbindungen, Abfahrten und aktuelle Meldungen für Südtirols öffentliche Verkehrsmittel.",
  "app.applicationName": "Fahrplan Südtirol",
+ "app.shortName": "Fahrplan Südtirol",
 
  // -------------------------------------------------------------- Kopfzeile
  "shell.map": "Karte",

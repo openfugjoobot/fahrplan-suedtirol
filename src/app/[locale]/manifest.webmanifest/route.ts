@@ -20,8 +20,14 @@ export async function GET(
   const sprache = isLocale(locale) ? locale : "en";
   const messages = getMessages(sprache);
 
-  /* Kurzform fuer den Startbildschirm: nur der erste Teil des Titels. */
-  const kurz = messages["app.title"].split("·")[0].trim();
+  /*
+    Kurzform fuer den Startbildschirm. Vorher wurde der Titel am „·" geteilt,
+    und dabei fiel die Haelfte weg: auf dem Homescreen stand nur „fahrplan"
+    statt „fahrplan·südtirol". Android und iOS kuerzen lange Namen selbst —
+    der kurze Name soll kuerzer sein, aber nicht verstuemmelt. Die Kuerzung
+    steht deshalb im Katalog (`app.shortName`) und ist uebersetzt.
+  */
+  const kurz = messages["app.shortName"];
 
   return NextResponse.json(
     {
