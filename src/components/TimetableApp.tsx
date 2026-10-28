@@ -76,6 +76,7 @@ export function TimetableApp() {
     changeAutoReload,
     locating,
     myLocation,
+    mapPoint,
     focusMyLocation,
     consumeFocusMyLocation,
     departuresMode,
@@ -530,11 +531,20 @@ export function TimetableApp() {
             und "Suche gestartet"; in dieser Luecke feuerte der Fokus und riss
             die Kamera auf die Haltestelle (gemessen 28.10.).
           */
+          /*
+            Reihenfolge mit Absicht: ein getippter Kartenpunkt hat Vorrang vor
+            dem (aelteren) Standort — und beide werden geloescht, sobald eine
+            Haltestelle gewaehlt wird. Sonst sprang die Karte beim Antippen
+            einer Haltestelle zum zuletzt eingegebenen Kartenpunkt (28.10.).
+          */
           focusPoint={
             departuresMode && !route && !sucheLaeuft && !showResult
               ? form?.from?.coords ?? null
-              : focusMyLocation
+              : (mapPoint ?? focusMyLocation)
           }
+          /* Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
+             darf die Kamera nicht mehr holen. */
+          focusToken={mapPoint ?? focusMyLocation}
           /*
             Beide Felder gefuellt heisst: Verbindungssuche laeuft. Der Fokus
             darf dann nicht mehr zentrieren, auch nicht mit laufendem Timer.

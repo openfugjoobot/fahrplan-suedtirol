@@ -87,6 +87,14 @@ interface MapViewProps {
   /** Zoom für den Fokuspunkt (Standard 15). */
   focusZoom?: number;
   /**
+   * Ab welchem Punkt der Fokus wieder zentrieren darf. Jeder Kartenklick setzt
+   * einen neuen Punkt; ohne dieses Kennzeichen gilt der alte Standort-Fokus
+   * weiter und holt die Karte beim naechsten Haltestellen-Tipp wieder dorthin
+   * (gemeldet 28.10.: Kartenpunkt gesetzt, dann Haltestelle angetippt ->
+   * Karte sprang zum zuletzt eingegebenen Kartenpunkt).
+   */
+  focusToken?: string | null;
+  /**
    * Beide Suchfelder gefuellt: dann laeuft eine Verbindungssuche und die
    * Kamera gehoert der Route. Der Fokuspunkt darf nicht mehr zentrieren —
    * auch nicht, wenn sein Timer schon laeuft.
@@ -159,6 +167,7 @@ export function MapView({
     herangehen kann man per Geste.
   */
   focusZoom = 14,
+  focusToken = null,
   sucheLaeuft = false,
   userLocation = null,
   onUserLocationPick,
@@ -244,6 +253,8 @@ export function MapView({
     Haltestelle im Startfeld. Als Prop von aussen gesetzt (beide Felder
     gefuellt) — der Fokus-Timer liest den Wert zur Laufzeit.
   */
+  /** Kennzeichen des Fokus-Laufs, der zentrieren darf (siehe Fokus-Effekt). */
+  const focusTokenRef = useRef<string | null>(null);
   const sucheLaeuftRef = useRef(sucheLaeuft);
   sucheLaeuftRef.current = sucheLaeuft;
   const bottomInsetLiveRef = useRef<number | undefined>(bottomInset);
@@ -1520,6 +1531,9 @@ export function MapView({
       Einmal rechnen und fahren: das Ziel wird vorher bestimmt, deshalb braucht
       es keinen Korrekturlauf mehr (der war als zweiter Sprung sichtbar).
     */
+    /* Kennzeichen dieses Laufs: nur der aktuelle Timer darf zentrieren. */
+    const tokenFor = focusToken;
+    focusTokenRef.current = tokenFor;
     const start = window.setTimeout(() => {
       /*
         Sperre erst HIER, zur Laufzeit: beim Start des Timers ist die Verbindung
@@ -1544,6 +1558,14 @@ export function MapView({
         `changeForm` mit beiden Feldern erst bei 11,0 s.
       */
       if (connectionRef.current || tripRunRef.current || sucheLaeuftRef.current) return;
+      /*
+        Und nicht, wenn der Fokus waehrend dieses Timers ueberholt wurde: ein
+        Kartenpunkt (oder ein neuer Standort) hat den alten Punkt abgeloest.
+        Der Effekt laeuft dann erneut und raeumt den alten Timer weg; das
+        Kennzeichen deckt zusaetzlich den Fall ab, dass `onFocusDone` nie kam,
+        weil der Verbraucher ihn inzwischen verworfen hat.
+      */
+      if (focusTokenRef.current !== tokenFor) return;
       apply();
       onFocusDoneRef.current?.();
     }, reducedMotion() ? 0 : 200);
@@ -1556,7 +1578,7 @@ export function MapView({
       Werte ueber die Refs.
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusPoint, focusZoom, connection, ready]);
+  }, [focusPoint, focusZoom, connection, ready, focusToken]);
   // `topInset` (Höhe der Suchmaske) steht bewusst NICHT in den Abhängigkeiten:
   // Maske auf/zu darf die Karte nicht verschieben — sie geht nur in die Rechnung ein.
 

@@ -164,6 +164,14 @@ export function useSearchView() {
   /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
   const [startupNearbyClosed, setStartupNearbyClosed] = useState(false);
   /**
+   * Zuletzt getippter Kartenpunkt. Anders als `myLocation` (GPS) muss er beim
+   * Wechsel auf eine Haltestelle geloescht werden — sonst gilt sein Fokus
+   * weiter und die Kamera springt zurueck, sobald der neue Fokus verbraucht
+   * ist (gemeldet 28.10.). Der Punkt steht auch in `form.from`, dort aber als
+   * Ort; hier ist es die Karten-Anweisung.
+   */
+  const [mapPoint, setMapPoint] = useState<string | null>(null);
+  /**
    * Der Nutzer hat inzwischen selbst gesucht/eingegeben. Dann wird die
    * Start-Ortung abgebrochen: sie darf die Karte nicht mehr auf den eigenen
    * Standort ziehen, während schon eine Verbindung dasteht.
@@ -255,6 +263,12 @@ export function useSearchView() {
       if (!value.from || !value.to) return;
       // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
       userActedRef.current = true;
+      /*
+        Und den Kartenpunkt-Fokus: er stand noch auf dem zuletzt getippten
+        Punkt und holte die Karte nach der Suche wieder dorthin, statt die
+        Route einzupassen (gemeldet 28.10.).
+      */
+      setMapPoint(null);
       blurActive();
       setShowResult(true);
       setSelected(null);
@@ -627,6 +641,9 @@ export function useSearchView() {
 
         const [lon, lat] = coords.split(",");
         setMyLocation(coords);
+        // Standort loest den Kartenpunkt ab — sonst kaeme nach dem Verbrauchen
+        // des Standort-Fokus wieder der alte Punkt zum Zug.
+        setMapPoint(null);
         // Karte einmal dorthin ziehen; kein Dauerfolgen (siehe Ortungs-Effekt).
         setFocusMyLocation(coords);
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
@@ -710,6 +727,7 @@ export function useSearchView() {
         options: current?.options ?? {},
       };
       setForm(next);
+      setMapPoint(`${lon},${lat}`);
       setSelected(null);
       setActive(null);
       blurActive();
@@ -795,6 +813,12 @@ export function useSearchView() {
         place: stop.place,
         coords: `${stop.lon},${stop.lat}`,
       };
+      /*
+        Gezielt gewaehlte Haltestelle: der Kartenpunkt-Fokus ist damit erledigt.
+        Ohne das blieb er gesetzt und zog die Kamera beim naechsten Tipp wieder
+        auf den alten Kartenpunkt.
+      */
+      setMapPoint(null);
       const now = localNow();
       /*
         Das naechste Formular entsteht INNERHALB von `setForm`: der Updater
@@ -883,6 +907,7 @@ export function useSearchView() {
     showStartupNearby,
     isStopPick,
     myLocation,
+    mapPoint,
     focusMyLocation,
     consumeFocusMyLocation,
     runSearch,
