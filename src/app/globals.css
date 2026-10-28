@@ -159,6 +159,13 @@ select:focus-visible {
   Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
+
+  Die Regel steht WEITER UNTEN (`.stop-cluster .stop-cluster__dot`), nicht
+  hier: als einzelne Klasse war sie gleich spezifisch wie Leaflets
+  `.leaflet-marker-icon { display: block }`, und Leaflets Stylesheet laedt nach
+  diesem — der Inhalt blieb `inline` (0 Breite, keine Farbe), die Cluster
+  sahen wie nackte graue Kacheln aus. Der Zweier-Selektor gewinnt unabhaengig
+  von der Ladereihenfolge, wie bei `.user-dot`.
 */
 /*
   Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
@@ -392,8 +399,12 @@ select:focus-visible {
   font-weight: 600;
 }
 
-.stop-cluster__dot {
-  display: block;
+/*
+  Zwei Klassen mit Absicht (siehe Kommentar oben): Leaflet setzt `display` auf
+  `.leaflet-marker-icon` und wird nach dieser Datei geladen.
+*/
+.stop-cluster .stop-cluster__dot {
+  display: block !important;
   width: 100%;
   height: 100%;
   border-radius: 999px;
