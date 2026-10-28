@@ -129,7 +129,7 @@ export const de = {
  "detail.hideStops": "Zwischenhalte verbergen",
  "detail.transfer": "Umstieg",
  "detail.transferWait": "Umstieg · {min} min Zeit",
- "detail.noticesAria": "Hinweise zur Verbindung",
+ "detail.noticesAria": "Meldungen zur Verbindung",
  "detail.allLegs": "alle Etappen untereinander anzeigen",
  "detail.departing": "Abfahrt",
  "detail.arriving": "Ankunft",
@@ -154,9 +154,9 @@ export const de = {
  "departures.runEmpty": "Für diese Fahrt liegt kein Verlauf vor.",
  "departures.destination": "Zielhaltestelle",
 
- // -------------------------------------------------------------- Hinweise
- "notice.one": "Hinweis",
- "notice.many": "{count} Hinweise",
+ // -------------------------------------------------------------- Meldungen an einer Fahrt
+ "notice.one": "Meldung",
+ "notice.many": "{count} Meldungen",
 
  // ---------------------------------------------------------------- Karte
  "map.stopsInView": "{count} Haltestellen im Ausschnitt",
@@ -219,7 +219,7 @@ export const de = {
   "landing.f14Title": "Offline-Fahrplan",
   "landing.f14Body": "Die zuletzt geladenen Fahrplaene bleiben gespeichert. Auch im Funkloch im Tunnel oder am Berg abrufbar, ohne Datenverbindung.",
   "landing.f12Body": "Eine App für Android und iOS, mit Push bei Verspätung und Fahrplan zum Mitnehmen auch ohne Netz.",
- "landing.f11Body": "Deine gebuchte Fahrt auf der Karte: Wo ist das Fahrzeug, wann steigst du um, und ein Hinweis, bevor du raus musst.",
+ "landing.f11Body": "Deine gebuchte Fahrt auf der Karte: Wo ist das Fahrzeug, wann steigst du um, und eine Meldung, bevor du raus musst.",
  "landing.featuresTitle": "Alles für die Fahrt. Nichts drumherum.",
  "landing.f1Title": "Von A nach B",
  "landing.f1Body": "Start und Ziel eingeben, den Rest macht die App. Mit Echtzeit, Umstiegen und Fußwegen auf der Karte.",
@@ -295,7 +295,7 @@ export const de = {
  "pwa.install": "Installieren",
  "pwa.later": "Später",
  "pwa.iosHint": "„Teilen“ → „Zum Home-Bildschirm“.",
- "pwa.close": "Hinweis schließen",
+ "pwa.close": "Meldung schließen",
  "pwa.installed": "Installiert",
   "fare.openSheet": "Fahrpreise ansehen: {price}",
   "fare.title": "Fahrpreise",
@@ -328,7 +328,7 @@ export const de = {
   "messages.priorityLow": "niedrig",
   "messages.priorityVeryLow": "sehr niedrig",
   "alert.more": "Details ansehen",
-  "alert.dismiss": "Hinweis ausblenden",
+  "alert.dismiss": "Meldung ausblenden",
   "detail.showStopsOne": "1 Zwischenhalt anzeigen",
   "detail.hideStopsOne": "Zwischenhalt verbergen",
 } as const;

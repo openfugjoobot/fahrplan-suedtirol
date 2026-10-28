@@ -38,7 +38,7 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         onClick={() => setOffen((wert) => !wert)}
         className="flex w-full items-center gap-1.5 text-left text-[12px] text-[var(--delay)] hover:underline"
       >
-        {/* Die Zeile heißt „Hinweis“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
+        {/* Die Zeile heißt „Meldung“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
         <Icon name="triangle-alert" size={13} />
         {mehrere ? t("notice.many", { count: notices.length }) : t("notice.one")}
         {/* Ein Pfeil, der dreht — vorher wurden zwei Symbole getauscht. */}
