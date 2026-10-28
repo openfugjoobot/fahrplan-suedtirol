@@ -78,6 +78,12 @@ interface MapViewProps {
   focusPoint?: string | null;
   /** Zoom für den Fokuspunkt (Standard 15). */
   focusZoom?: number;
+  /**
+   * Beide Suchfelder gefuellt: dann laeuft eine Verbindungssuche und die
+   * Kamera gehoert der Route. Der Fokuspunkt darf nicht mehr zentrieren —
+   * auch nicht, wenn sein Timer schon laeuft.
+   */
+  sucheLaeuft?: boolean;
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
   /** Standort wird aktiv verfolgt: roter Ring um den Punkt. */
@@ -147,6 +153,7 @@ export function MapView({
     herangehen kann man per Geste.
   */
   focusZoom = 14,
+  sucheLaeuft = false,
   userLocation = null,
   followingLocation = false,
   onUserLocationPick,
@@ -227,6 +234,13 @@ export function MapView({
   connectionRef.current = connection;
   const tripRunRef = useRef<TripRun | null>(tripRun);
   tripRunRef.current = tripRun;
+  /*
+    Laeuft eine Verbindungssuche? Dann gehoert die Kamera der Route, nicht der
+    Haltestelle im Startfeld. Als Prop von aussen gesetzt (beide Felder
+    gefuellt) — der Fokus-Timer liest den Wert zur Laufzeit.
+  */
+  const sucheLaeuftRef = useRef(sucheLaeuft);
+  sucheLaeuftRef.current = sucheLaeuft;
   const bottomInsetLiveRef = useRef<number | undefined>(bottomInset);
   bottomInsetLiveRef.current = bottomInset;
   const [belowZoom, setBelowZoom] = useState(true);
@@ -1517,7 +1531,21 @@ export function MapView({
         Route, nicht dem Standort. Vorher zentrierte der Standort die Karte
         ueber die eben eingepasste Route (gemessen: fuenf Zoomstufen).
       */
-      if (connectionRef.current || tripRunRef.current) return;
+      /*
+        Kein Standort-Fokus, wenn inzwischen eine Verbindungssuche laeuft: die
+        Haltestelle im Startfeld ist dann nur ein Suchfeld-Inhalt, kein Ziel
+        der Karte. Der Effekt startet frueher (focusPoint gesetzt), der Timer
+        laeuft 200 ms spaeter — hier zaehlt der Zustand zur LAUFZEIT.
+        `suchenLaufenRef` spiegelt "beide Felder gesetzt".
+      */
+      /*
+        Zur LAUFZEIT pruefen, nicht beim Start des Effekts: der Effekt feuert,
+        sobald nur der START gesetzt ist (Abfahrtsmodus), sein Timer laeuft
+        200 ms spaeter. Waehlt der Nutzer in der Zwischenzeit ein Ziel, gehoert
+        die Kamera der Route — gemessen 28.10.: `stop-focus` bei 9,4 s,
+        `changeForm` mit beiden Feldern erst bei 11,0 s.
+      */
+      if (connectionRef.current || tripRunRef.current || sucheLaeuftRef.current) return;
       apply();
       onFocusDoneRef.current?.();
     }, reducedMotion() ? 0 : 200);

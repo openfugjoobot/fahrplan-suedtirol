@@ -353,6 +353,12 @@ export function TimetableApp() {
   */
   /** Abfahrtsliste sichtbar: gewählter Start ODER Umkreis beim Start. */
   const departuresShown = departuresMode || showStartupNearby;
+  /*
+    Sobald eine Suche gestartet ist (beide Felder), gehoert die Kamera den
+    Ergebnissen. `showResult` allein reicht nicht: es steht auch im
+    Abfahrtsmodus an.
+  */
+  const sucheLaeuft = Boolean(form?.from && form?.to);
 
   /*
     Beide Ansichten teilen sich denselben Platz: die Verbindungsdetails oder
@@ -506,7 +512,30 @@ export function TimetableApp() {
           connection={route}
           // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
           // der Punkt selbst folgt jedem Update (`userLocation`).
-          focusPoint={departuresMode ? form?.from?.coords ?? null : focusMyLocation}
+          /*
+            Abfahrtsmodus zentriert die Start-Haltestelle — aber nur, wenn
+            wirklich Abfahrten gezeigt werden. Waehrend einer Verbindungssuche
+            steht `departuresMode` kurz auf true (Start gesetzt, Ziel noch
+            nicht durchgereicht) und riss die Kamera fuenf Zoomstufen weit auf
+            die Haltestelle, obwohl gleich Verbindungen kamen (gemessen 28.10.).
+          */
+          /*
+            Abfahrtsmodus: die Karte schaut auf die Gewaehlte Haltestelle —
+            aber nur, solange kein Ziel gesetzt ist UND keine Suche laeuft.
+            Beim Tippen des Ziels vergehen Sekunden zwischen "Start gesetzt"
+            und "Suche gestartet"; in dieser Luecke feuerte der Fokus und riss
+            die Kamera auf die Haltestelle (gemessen 28.10.).
+          */
+          focusPoint={
+            departuresMode && !route && !sucheLaeuft && !showResult
+              ? form?.from?.coords ?? null
+              : focusMyLocation
+          }
+          /*
+            Beide Felder gefuellt heisst: Verbindungssuche laeuft. Der Fokus
+            darf dann nicht mehr zentrieren, auch nicht mit laufendem Timer.
+          */
+          sucheLaeuft={sucheLaeuft}
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
           userLocation={myLocation}
