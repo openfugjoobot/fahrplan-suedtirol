@@ -1480,13 +1480,3 @@ button {
   touch-action: manipulation;
 }
 
-/* Standort wird aktiv verfolgt: roter Ring, dauerhaft sichtbar */
-.user-dot--following .user-dot__pulse {
-  border-color: #e03131;
-  opacity: 0.85;
-  animation: none;
-  transform: scale(2.1);
-}
-.user-dot--following .user-dot__core {
-  box-shadow: 0 0 0 1.5px #e03131, 0 1px 4px rgba(15, 28, 34, 0.35);
-}

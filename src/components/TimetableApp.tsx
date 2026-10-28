@@ -76,8 +76,6 @@ export function TimetableApp() {
     changeAutoReload,
     locating,
     myLocation,
-    followLocation,
-    setFollowLocation,
     focusMyLocation,
     consumeFocusMyLocation,
     departuresMode,
@@ -540,20 +538,10 @@ export function TimetableApp() {
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
           userLocation={myLocation}
-          followingLocation={followLocation}
           // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
-          // der GPS-Knopf), nicht ein Kartenpunkt.
-          onUserLocationPick={() => {
-            /*
-              Tipp auf den eigenen Punkt schaltet das Folgen um: an = roter
-              Ring und Karte bleibt dran, nochmal tippen = aus.
-            */
-            if (followLocation) {
-              setFollowLocation(false);
-            } else {
-              void locate("start");
-            }
-          }}
+          // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
+          // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
+          onUserLocationPick={() => void locate("start")}
           // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
           // auf der Stadtkarte. 17 zeigt Straßen und Steige.
           /*

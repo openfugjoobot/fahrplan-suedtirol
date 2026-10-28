@@ -44,7 +44,6 @@ import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
 import { SHEET_MOTION_MS, sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
-import { distanceMeters } from "@/lib/coords";
 import { localNow } from "@/lib/zone";
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
@@ -58,12 +57,6 @@ function blurActive(): void {
  * Zustand und Abläufe der Suchansicht: Formular, Treffer, Paging, Abfahrten
  * im Umkreis, Sheet-Stufen. Die Darstellung liegt in `TimetableApp`.
  */
-/**
- * Ab dieser Bewegung (Meter) gilt eine neue GPS-Position als „echt": darunter
- * ist es Zittern, das keine neue EFA-Abfrage auslösen soll.
- */
-const MOVE_THRESHOLD_M = 50;
-
 export function useSearchView() {
   const t = useT();
   const [form, setForm] = useState<SearchFormValue | null>(null);
@@ -163,19 +156,11 @@ export function useSearchView() {
    */
 
   /**
-   * Standort aktiv folgen: gesetzt durch den Standort-Knopf, aus durch
-   * erneutes Druecken oder durch Entfernen des Startorts. Nur dann laeuft
-   * `watchPosition` und die Karte bleibt am eigenen Punkt.
-   */
-  const [followLocation, setFollowLocation] = useState(false);
-  /**
    * Fokuspunkt verbraucht: die Karte ist dorthin gezogen, der Wert wird
    * geloescht. Sonst zoege der naechste Render die Karte erneut dorthin — das
    * war der Sprung zum eigenen Standort, wenn beide Felder geleert wurden.
    */
   const consumeFocusMyLocation = useCallback(() => setFocusMyLocation(null), []);
-  /** Zuletzt verwendete Position — Grundlage für den Bewegungsfilter. */
-  const lastFixRef = useRef<string | null>(null);
   /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
   const [startupNearbyClosed, setStartupNearbyClosed] = useState(false);
   /**
@@ -360,14 +345,8 @@ export function useSearchView() {
    * bis die Verbindungen da sind — nicht erst, wenn die Antwort eintrifft.
    */
   const changeForm = useCallback((value: SearchFormValue) => {
-    // Eingabe in der Maske: Start-Ortung abbrechen (siehe watchPosition unten).
+    // Eingabe in der Maske: Start-Ortung abbrechen (siehe Ortungs-Effekt unten).
     if (value.from || value.to) userActedRef.current = true;
-    /*
-      Start geleert oder auf einen echten Ort gesetzt: dem eigenen Standort
-      nicht mehr folgen. Sonst zoege das GPS die Karte von der gewaehlten
-      Haltestelle wieder weg.
-    */
-    if (!value.from || value.from.kind !== "location") setFollowLocation(false);
     const hadTarget = Boolean(form?.to);
     setForm(value);
     setSelected(null);
@@ -648,8 +627,7 @@ export function useSearchView() {
 
         const [lon, lat] = coords.split(",");
         setMyLocation(coords);
-        // Knopf schaltet das Folgen ein (roter Ring), erneutes Druecken aus.
-        setFollowLocation(true);
+        // Karte einmal dorthin ziehen; kein Dauerfolgen (siehe Ortungs-Effekt).
         setFocusMyLocation(coords);
         // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
         const here: Stop = {
@@ -760,90 +738,39 @@ export function useSearchView() {
    */
   useEffect(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
-    /*
-      Zwei Betriebsarten:
-      - `followLocation` an: laufend beobachten (`watchPosition`), Karte zieht mit.
-      - sonst: genau EIN Fix beim Start, damit der Umkreis einmal aufgebaut
-        wird. Kein Dauerfeuer, sonst laedt die Liste im Fahren staendig neu.
-    */
-    const dauerhaft = followLocation;
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
     let cancelled = false;
-    let ersterFix = false;
     /*
-      Beobachten statt einmal fragen: das Gerät liefert laufend bessere
-      Positionen. Mit einer Einzelabfrage fror der Punkt auf dem ersten
-      (groben) Fix ein — genau die Abweichung, die Ivan gesehen hat.
+      Genau EIN Fix beim Start, damit der Umkreis einmal aufgebaut wird — kein
+      `watchPosition`. Das frühere Dauerfolgen (roter Ring am Standort-Punkt)
+      ist entfernt: es hat nie zuverlaessig funktioniert, und mit ihm ging die
+      einzige Quelle dauernder Positions-Updates. Wer den Punkt verschieben
+      will, tippt erneut auf den Ortungs-Knopf.
     */
-    let watchId: number | null = null;
-    const stopWatch = () => {
-      if (watchId === null) return;
-      navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-    };
     const onFix = (position: GeolocationPosition) => {
         if (cancelled) return;
-        // Einmaliger Startfix: Beobachtung ist damit erledigt.
-        if (!dauerhaft) {
-          cancelled = true;
-          stopWatch();
-        }
         /*
           Der Nutzer war schneller als das GPS (z. B. Haltestelle getippt oder
           schon gesucht): Ortung beenden. Sonst zog der erste (späte) Fix die
           Karte mitten in die Ergebnisse wieder auf den eigenen Standort.
         */
-        if (userActedRef.current) {
-          stopWatch();
-          return;
-        }
+        if (userActedRef.current) return;
         const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
-        /*
-          Bewegungsfilter: ein GPS-Fix zittert um wenige Meter. Jede
-          Änderung würde den Abfrage-Schlüssel wechseln und damit eine
-          neue EFA-Abfrage auslösen — die Umkreis-Liste lüde bei jedem
-          Update neu. Übernommen wird erst ab MOVE_THRESHOLD_M.
-        */
-        const vorher = lastFixRef.current;
-        if (vorher && distanceMeters(vorher, coords) < MOVE_THRESHOLD_M) return;
-        lastFixRef.current = coords;
         setMyLocation(coords);
-        // Erster Fix: Karte dorthin und Maske zuklappen, damit der eigene
-        // Standort sichtbar ist. Weitere Updates bewegen die Karte nicht.
-        // Dauerhaftes Folgen: Karte bei jeder Positionsaenderung nachziehen.
-        // Beim einmaligen Startfix nur beim ersten Mal zentrieren.
-        if (dauerhaft || !ersterFix) setFocusMyLocation(coords);
-        if (!ersterFix) {
-          ersterFix = true;
-          collapseAll();
-        }
+        // Karte dorthin und Maske zuklappen, damit der eigene Standort sichtbar ist.
+        setFocusMyLocation(coords);
+        collapseAll();
     };
 
-    if (dauerhaft) {
-      watchId = navigator.geolocation.watchPosition(onFix, () => {}, {
-        enableHighAccuracy: true,
-        timeout: 15_000,
-        maximumAge: 5_000,
-      });
-    } else {
-      navigator.geolocation.getCurrentPosition(onFix, () => {}, {
-        enableHighAccuracy: true,
-        timeout: 10_000,
-        maximumAge: 0,
-      });
-    }
+    navigator.geolocation.getCurrentPosition(onFix, () => {}, {
+      enableHighAccuracy: true,
+      timeout: 10_000,
+      maximumAge: 0,
+    });
     return () => {
       cancelled = true;
-      stopWatch();
     };
-    /*
-      `followLocation` gehoert bewusst NICHT in die Abhaengigkeiten: der
-      Effekt liest den Wert nur beim Start, um einmal zu orten. Stuende er
-      drin, laese der Effekt bei jedem Umschalten des Standort-Knopfs erneut
-      und die Umkreissuche luede nochmal.
-    */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapseAll]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
@@ -862,7 +789,6 @@ export function useSearchView() {
       stop: { id: string; name: string; place?: string; lon: number; lat: number },
       options?: { suchen?: boolean },
     ) => {
-      if (kind === "start") setFollowLocation(false);
       const picked: Stop = {
         id: stop.id,
         name: stop.name,
@@ -958,8 +884,6 @@ export function useSearchView() {
     isStopPick,
     myLocation,
     focusMyLocation,
-    followLocation,
-    setFollowLocation,
     consumeFocusMyLocation,
     runSearch,
     goPage,

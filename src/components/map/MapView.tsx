@@ -94,8 +94,6 @@ interface MapViewProps {
   sucheLaeuft?: boolean;
   /** Eigener Standort ("lon,lat"): pulsierender Punkt, immer sichtbar. */
   userLocation?: string | null;
-  /** Standort wird aktiv verfolgt: roter Ring um den Punkt. */
-  followingLocation?: boolean;
   /**
    * Tipp auf den eigenen Standort: diesen als Start in die Suche uebernehmen.
    * Ohne Handler bleibt der Punkt nur Anzeige.
@@ -163,7 +161,6 @@ export function MapView({
   focusZoom = 14,
   sucheLaeuft = false,
   userLocation = null,
-  followingLocation = false,
   onUserLocationPick,
   connection = null,
   focusedLegIndex = null,
@@ -1443,7 +1440,7 @@ export function MapView({
       userMarkerRef.current = L.marker([coords.lat, coords.lon], {
         pane: "user",
         icon: L.divIcon({
-          className: followingLocation ? "user-dot user-dot--following" : "user-dot",
+          className: "user-dot",
           html: '<span class="user-dot__pulse" aria-hidden="true"></span><span class="user-dot__core" aria-hidden="true"></span>',
           // Muss zur Optik passen (18 px in globals.css): sonst sitzt der
           // Punkt neben dem Ring und beide neben der echten Position.
@@ -1460,8 +1457,8 @@ export function MapView({
         interactive: Boolean(onUserLocationPickRef.current),
         keyboard: Boolean(onUserLocationPickRef.current),
       }).addTo(map);
-      // Eigener Kartenklick darf nicht zusaetzlich feuern (setzt sonst einen
-      // Kartenpunkt) — dieselbe Sperre wie bei den Haltestellen-Markern.
+      // Ein Tipp auf den eigenen Punkt oeffnet keine Blase und setzt keinen
+      // Kartenpunkt; er geht denselben Weg wie der Ortungs-Knopf.
       userMarkerRef.current.on("click", () => {
         markerClickRef.current = true;
         window.setTimeout(() => {
@@ -1472,7 +1469,13 @@ export function MapView({
     } else {
       userMarkerRef.current.setLatLng([coords.lat, coords.lon]);
     }
-  }, [userLocation, ready, followingLocation, t]);
+    /*
+      Ein bestehender Marker wird nur verschoben. Das reicht fuer den Standort-
+      Punkt (Marke und Puls haengen an der CSS-Klasse, nicht an Props) — der
+      rote Ring des frueheren Folgemodus kam genau deshalb nie an, sobald der
+      Marker schon stand.
+    */
+  }, [userLocation, ready, t]);
 
   /*
     Kein Routenbild, aber ein Fokuspunkt (Abfahrtsmodus): die Haltestelle bzw.
