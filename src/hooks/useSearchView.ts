@@ -43,7 +43,7 @@ import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
-import { sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
+import { SHEET_MOTION_MS, sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
 import { distanceMeters } from "@/lib/coords";
 import { localNow } from "@/lib/zone";
 
@@ -98,12 +98,27 @@ export function useSearchView() {
   const raisedAtRef = useRef(0);
 
   /**
+   * Noch laufende Nachmessung. Ohne diesen Griff blieb der alte Timer stehen:
+   * wer in den 300 ms zweimal umschaltet (Liste auf, Detail auf), bekam 300 ms
+   * nach dem ERSTEN Umschalten ein Inset, das zur schon veralteten Stufe
+   * gehörte — die Route zentrierte dann auf dem falschen Streifen.
+   */
+  const insetTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(insetTimer.current), []);
+
+  /**
    * Karten-Inset setzen und nach der Sheet-Animation nachmessen: die Höhe
-   * animiert (200 ms), direkt nach dem Umschalten wäre die Messung noch alt.
+   * animiert (`--motion-slow`, 320 ms), direkt nach dem Umschalten wäre die
+   * Messung noch alt. Vorher stand hier hart 300 — also 20 ms VOR dem Ende der
+   * Animation, und die Karte rechnete ein Zwischenbild als Endstand.
    */
   const applySheetInset = useCallback((snap: SheetSnap) => {
     setSheetInset(sheetInsetFor(snap));
-    window.setTimeout(() => setSheetInset(sheetInsetFor(snap)), 300);
+    window.clearTimeout(insetTimer.current);
+    insetTimer.current = window.setTimeout(
+      () => setSheetInset(sheetInsetFor(snap)),
+      SHEET_MOTION_MS + 40,
+    );
   }, []);
 
   const [extra, setExtra] = useState<Connection[]>([]);

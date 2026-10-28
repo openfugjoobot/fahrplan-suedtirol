@@ -3,10 +3,18 @@
  * Karten-Inset. Vorher stand die Stufen-Tabelle in `DragSheet` und die
  * Höhenrechnung noch einmal in `useSearchView`; beide konnten auseinanderlaufen.
  */
+import { snapForHeight } from "./sheetSnap";
 
 /** Zwei Stufen als Anteil der verfügbaren Höhe: klein oder ganz. */
 export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
+
+/**
+ * Dauer der Hoehenanimation des Sheets — muss zu `--motion-slow` in
+ * `src/styles/tokens.css` passen (320 ms). Wer das Token aendert, aendert hier
+ * mit; sonst misst `applySheetInset` wieder ein Zwischenbild statt des Endes.
+ */
+export const SHEET_MOTION_MS = 320;
 
 /** Höhe einer Stufe als Anteil (0–1). */
 export function snapRatio(snap: SheetSnap): number {
@@ -31,6 +39,8 @@ export function sheetMaxMobile(): number {
  * 8 px Luft — gezogen wird bis unter die Maske, nicht dahinter.
  */
 export function sheetDragLimit(): number {
+  /* Kein Browser (SSR, jsdom): die Grenze ist unbekannt, nicht 0 — sonst
+     rastete jede Geste in Tests und beim ersten Rendern auf `full`. */
   if (typeof window === "undefined") return 0;
   const chrome = Number.parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
@@ -40,12 +50,12 @@ export function sheetDragLimit(): number {
 }
 
 /**
- * Einrasten nach dem Ziehen: unter 62 % zurück auf peek, darüber ganz auf.
- * Mit nur zwei Stufen ist das ehrlicher als „nächstgelegene“ — man zieht
- * entweder kurz (Abbruch) oder ganz auf.
+ * Einrasten nach dem Ziehen. Die Regel selbst steht in `sheetSnap.ts` (rein,
+ * testbar) — hier kommt nur die gemessene Zieh-Grenze dazu. Der `|| 1`-Trick
+ * ist entfallen: bei Grenze 0 galt er als erfüllt und das Blatt sprang auf.
  */
 export function nearestSnap(px: number): SheetSnap {
-  return px / (sheetDragLimit() || 1) >= 0.62 ? "full" : "peek";
+  return snapForHeight(px, sheetDragLimit());
 }
 
 /**
