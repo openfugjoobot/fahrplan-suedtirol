@@ -96,7 +96,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
       */
       className="md:!h-auto"
     >
-      <Sheet className="max-h-full min-w-0 overflow-x-hidden">
+      <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden">
         <SheetHeader className="px-4 pt-3 pb-2.5" data-sheet-head>
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-bold text-[var(--ink)]">{t("fare.title")}</h2>

@@ -1,0 +1,39 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * Jedes Sheet klappt die Suchmaske zu, bevor es aufgeht. Vorher blieb sie bei
+ * Meldungen, Filter und Fahrpreisen stehen und lag ueber dem Blattkopf — auf
+ * dem Telefon war der X-Knopf der Meldungen dadurch verdeckt.
+ */
+
+async function maskeZugeklappt(page: Page): Promise<boolean> {
+  // Die Maske misst sich ueber `--chrome-top` (Unterkante Topbar + Maske).
+  return page.evaluate(() => {
+    const form = document.querySelector("form[data-search-form]");
+    if (!form) return true;
+    const r = form.getBoundingClientRect();
+    // Zugeklappt ist sie ein schmaler Streifen; offen deutlich hoeher.
+    return r.height < 140;
+  });
+}
+
+test("Meldungen klappen die Suchmaske zu", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobil ist die Maske der Knackpunkt");
+  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.waitForTimeout(3500);
+
+  // Maske zuerst aufklappen, dann Meldungen oeffnen.
+  await page.locator("[data-search-form]").first().dispatchEvent("pointerdown");
+  await page.waitForTimeout(600);
+
+  await page.getByRole("button", { name: /Meldungen/ }).first().click();
+  await expect(page.getByRole("dialog", { name: "Meldungen" }).last()).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(600);
+
+  expect(await maskeZugeklappt(page), "Suchmaske muss zugeklappt sein").toBe(true);
+
+  // Und der Schliessen-Knopf ist erreichbar (nicht von der Maske verdeckt).
+  await page.getByRole("button", { name: "Meldungen schließen", exact: true }).click();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole("button", { name: "Meldungen schließen", exact: true })).toHaveCount(0);
+});

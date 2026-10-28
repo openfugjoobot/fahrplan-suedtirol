@@ -398,7 +398,11 @@ export function TimetableApp() {
       fareKindLabel={
         detailFare ? `${t(`fare.label.${detailFare.kind}`)}${detailFare.stufe ? ` ${detailFare.stufe}` : ""}` : undefined
       }
-      onOpenFares={() => setFareIndex(0)}
+      onOpenFares={() => {
+        // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
+        collapseAll();
+        setFareIndex(0);
+      }}
       onClose={backToList}
       onFocusLeg={focusLeg}
       focusedLeg={focusedLegIndex}
@@ -465,6 +469,13 @@ export function TimetableApp() {
       onMessagesToggle={() => {
         // Meldungen und Filter nie zugleich offen: das eine deckt das andere zu.
         setFiltersOpen(false);
+        /*
+          Suchmaske zuklappen, BEVOR das Blatt aufgeht. Sonst oeffnete es gegen
+          die sichtbare Maske (mit `noMask` rechnete es nur gegen die Topbar),
+          und der Blattkopf lag darunter — auf dem Telefon war der X-Knopf
+          dadurch verdeckt.
+        */
+        if (!messagesOpen) collapseAll();
         setMessagesOpen((open) => !open);
       }}
       layer={layer}
@@ -481,6 +492,8 @@ export function TimetableApp() {
             messages={meldungen ?? []}
             onOpen={() => {
               setFiltersOpen(false);
+              // Wie ueber die Kopfzeile: Maske zu, dann Meldungen auf.
+              collapseAll();
               setMessagesOpen(true);
             }}
           />
@@ -629,6 +642,8 @@ export function TimetableApp() {
                     onOpenFilters={() => {
                       // Umgekehrt genauso: der Filter schliesst die Meldungen.
                       setMessagesOpen(false);
+                      // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
+                      collapseAll();
                       setFiltersOpen(true);
                     }}
                     onLocate={locate}
