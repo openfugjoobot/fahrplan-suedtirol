@@ -381,9 +381,11 @@ export function useSearchView() {
    * und man musste zweimal auf dieselbe Zeile zielen.
    */
   /**
-   * Abfahrtszeile angetippt: Fahrzeugverlauf zeigen. Mobil oeffnet er GANZ
-   * (full) — die Haltestellenliste soll auf einen Blick lesbar sein, nicht
-   * als Streifen unten kleben.
+   * Abfahrtszeile angetippt: Fahrzeugverlauf zeigen.
+   *
+   * Mobil auf `peek` — wie das Verbindungsdetail. Beide teilen sich dieselbe
+   * Flaeche; vorher oeffnete der Verlauf ganz und das Verbindungsdetail halb,
+   * je nachdem, was man angetippt hatte.
    */
   const selectDeparture = useCallback((departure: Departure) => {
     // Nur das Aufziehen: die Zeile war nicht gemeint.
@@ -391,9 +393,9 @@ export function useSearchView() {
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
-    setDetailSnap("full");
+    setDetailSnap("peek");
     setListSnap("peek");
-    applySheetInset("full");
+    applySheetInset("peek");
   }, [applySheetInset]);
 
   /** Zurueck aus dem Fahrzeugverlauf: Liste wieder zeigen. */
