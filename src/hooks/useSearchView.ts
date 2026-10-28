@@ -390,6 +390,8 @@ export function useSearchView() {
   const selectDeparture = useCallback((departure: Departure) => {
     // Nur das Aufziehen: die Zeile war nicht gemeint.
     if (tapOnlyRaisedSheet(raisedAtRef.current, Date.now())) return;
+    // Marker setzen: der Tipp oeffnet den Verlauf, er darf ihn nicht aufziehen.
+    raisedAtRef.current = Date.now();
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
@@ -419,6 +421,8 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   const selectConnection = useCallback((connection: Connection, index: number) => {
+    // Der Tipp oeffnet das Detail — er darf es nicht gleich wieder aufziehen.
+    raisedAtRef.current = Date.now();
     // Eine Ansicht zur Zeit: der Fahrzeugverlauf weicht der Verbindung.
     setSelectedDeparture(null);
     // Neue Verbindung: erst die ganze Route zeigen, nicht die alte Etappe.
@@ -498,6 +502,13 @@ export function useSearchView() {
 
   const raiseDetail = useCallback(() => {
     if (detailSnap !== "peek") return false;
+    /*
+      Nicht, wenn das Detail gerade durch einen Tipp auf eine Listenzeile
+      aufgegangen ist: derselbe Tipp erreicht den frisch eingehängten Inhalt,
+      und das Blatt sprang sofort auf `full`. `selectDeparture`/
+      `selectConnection` setzen `raisedAtRef` beim Anlegen.
+    */
+    if (tapOnlyRaisedSheet(raisedAtRef.current, Date.now())) return false;
     setSearchCompact(true);
     setDetailSnap("full");
     return true;

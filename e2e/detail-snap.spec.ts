@@ -1,13 +1,16 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 /**
  * Beide Detail-Ansichten teilen sich dieselbe Flaeche und sollen gleich
- * oeffnen: auf `peek`. Vorher oeffnete der Fahrzeugverlauf (Abfahrt) ganz und
- * das Verbindungsdetail halb.
+ * oeffnen: auf `peek`.
+ *
+ * Vorher oeffnete der Fahrzeugverlauf ganz — nicht nur wegen `detailSnap`,
+ * sondern weil derselbe Tipp, der ihn oeffnete, im frisch eingehaengten
+ * Detail ankam und `raiseDetail` ausloeste. Der Test wartet deshalb kurz und
+ * prueft dann die Stufe.
  */
-test("Verbindungsdetail und Fahrzeugverlauf oeffnen beide auf peek", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Stufen sind mobil relevant");
 
+async function suche(page: Page) {
   await page.goto("/de", { waitUntil: "networkidle" });
   await page.waitForTimeout(3500);
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
@@ -17,11 +20,46 @@ test("Verbindungsdetail und Fahrzeugverlauf oeffnen beide auf peek", async ({ pa
   await page.waitForTimeout(1500);
   await page.getByRole("option").first().click();
   await page.keyboard.press("Enter");
-
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 30_000 });
+}
+
+test("Verbindungsdetail oeffnet auf peek", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Stufen sind mobil relevant");
+  await suche(page);
   await page.locator("[data-sheet-row]").first().click();
   await expect(page.getByRole("dialog", { name: "Verbindungsdetails" }).last()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(900);
+  await expect(page.locator("[data-testid='drag-sheet']").last()).toHaveAttribute("data-snap", "peek");
+});
 
-  const detail = page.locator("[data-testid='drag-sheet']").last();
-  await expect(detail).toHaveAttribute("data-snap", "peek");
+test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Stufen sind mobil relevant");
+  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.waitForTimeout(3500);
+  // Abfahrtsmodus: nur Start setzen.
+  await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
+  await page.waitForTimeout(1500);
+  await page.getByRole("option").first().click();
+  await page.waitForTimeout(2500);
+
+  /*
+    Abfahrtszeilen tragen bewusst KEIN `data-sheet-row` (bei kleiner Liste
+    zieht der erste Tipp das Sheet auf). Angesprochen werden sie ueber ihr
+    Merkmal `data-animate-row="departure"`.
+  */
+  /*
+    Im Abfahrtsmodus liegt die Liste bei `full`; ein Tipp auf eine Zeile zieht
+    zuerst das Sheet (peek) und oeffnet beim ZWEITEN Tipp den Verlauf. Genau
+    wie ein Nutzer es tut: erst antippen, dann noch einmal.
+  */
+  const zeile = page.locator("[data-animate-row='departure']").first();
+  await expect(zeile).toBeVisible({ timeout: 30_000 });
+  await zeile.click();
+  await page.waitForTimeout(700);
+  await zeile.click();
+
+  await expect(page.getByRole("dialog", { name: /Verlauf|Fahrt/ }).last()).toBeVisible({ timeout: 15_000 });
+  // Nach dem Oeffnen: der Tipp darf das Blatt nicht gleich aufziehen.
+  await page.waitForTimeout(900);
+  await expect(page.locator("[data-testid='drag-sheet']").last()).toHaveAttribute("data-snap", "peek");
 });
