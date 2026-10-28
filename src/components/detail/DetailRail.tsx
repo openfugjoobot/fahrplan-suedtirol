@@ -11,6 +11,7 @@ import { formatPrice } from "@/hooks/useFares";
 import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import type { SheetSnap } from "@/lib/sheetGeometry";
 import { SHEET_HEAD, SHEET_ROW } from "@/lib/sheetMarkers";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
@@ -211,6 +212,7 @@ function RideSegment({
   onToggleStops,
   onFocus,
   focused,
+  armed = true,
 }: {
   leg: Leg;
   /** Index dieser Etappe in `connection.legs` (für den Kartenfokus). */
@@ -222,6 +224,12 @@ function RideSegment({
   onFocus?: (legIndex: number) => void;
   /** Diese Etappe ist gerade der Kartenfokus. */
   focused?: boolean;
+  /**
+   * Klick darf wirken. Falsch bei kleinem Blatt (`peek`): dort soll der Tipp
+   * zuerst das Blatt aufziehen. `disabled` statt „Handler weglassen", damit
+   * der Knopf nicht als toter Knopf aussieht und Screenreader es ansagen.
+   */
+  armed?: boolean;
 }) {
   const t = useT();
   // Etappenlinie in der Verkehrsmittelfarbe (gleiche Regel wie das Badge).
@@ -302,6 +310,7 @@ function RideSegment({
                 type="button"
                 {...{ [SHEET_ROW]: "" }}
                 onClick={() => onFocus(legIndex)}
+                disabled={!armed}
                 aria-pressed={Boolean(focused)}
                 /*
                   Kein `aria-label` mehr: es enthielt nur die Linie
@@ -310,7 +319,7 @@ function RideSegment({
                   der sichtbare Text im Namen vorkommt. Ohne eigenen Namen ist
                   der Inhalt der Name und enthaelt alles, was dasteht.
                 */
-                className="flex w-full items-center gap-2 text-left"
+                className="flex w-full items-center gap-2 text-left disabled:cursor-default"
               >
                 {kopf}
               </button>
@@ -422,6 +431,7 @@ export function DetailRail({
   backLabel,
   onFocusLeg,
   focusedLeg = null,
+  sheetSnap = "full",
   fare = null,
   fareKindLabel,
   onOpenFares,
@@ -432,6 +442,14 @@ export function DetailRail({
   onFocusLeg?: (legIndex: number) => void;
   /** Etappe, die die Karte gerade zeigt (Index) — wird hervorgehoben. */
   focusedLeg?: number | null;
+  /**
+   * Stufe des mobilen Blattes. Bei `peek` sind die Etappen absichtlich nicht
+   * anklickbar: der Tipp soll zuerst das Blatt aufziehen (DragSheet), nicht
+   * gleichzeitig die Karte auf einen Abschnitt zoomen. Gemeldet am 28.10. —
+   * man konnte im kleinen Blatt „durchklicken" und sah nichts davon.
+   * Desktop reicht immer `full` (statisches Layout, kein Ziehen).
+   */
+  sheetSnap?: SheetSnap;
   /** Start/Ziel/Datum/Zeit der offenen Suche, damit der Link reproduzierbar ist. */
   shareContext?: ShareContext;
   /**
@@ -616,6 +634,7 @@ export function DetailRail({
                   }
                   onFocus={onFocusLeg}
                   focused={focusedLeg === legIndex}
+                  armed={sheetSnap === "full"}
                 />
               </Fragment>
             );

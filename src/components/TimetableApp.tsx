@@ -399,6 +399,11 @@ export function TimetableApp() {
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
+      /*
+        Mobil die echte Blattstufe: bei `peek` greifen die Etappen erst nach
+        dem Aufziehen. Desktop hat kein Ziehen — dort ist immer Platz.
+      */
+      sheetSnap={isMobile ? detailSnap : "full"}
       fare={detailFare}
       fareKindLabel={
         detailFare ? `${t(`fare.label.${detailFare.kind}`)}${detailFare.stufe ? ` ${detailFare.stufe}` : ""}` : undefined

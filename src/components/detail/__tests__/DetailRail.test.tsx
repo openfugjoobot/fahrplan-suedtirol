@@ -56,6 +56,30 @@ describe("DetailRail", () => {
     expect(onFocusLeg).toHaveBeenCalledWith(0);
   });
 
+  it("Etappen greifen im kleinen Blatt nicht — erst nach dem Aufziehen", async () => {
+    /*
+      Gemeldet: bei `peek` liessen sich die Etappen durchklicken, obwohl das
+      Blatt erst aufgehen sollte. Ein Tipp auf eine Zeile soll das Blatt
+      aufziehen, nicht die Karte auf eine Etappe zoomen — sonst ist beides
+      gleichzeitig passiert und man sieht nichts davon.
+    */
+    const onFocusLeg = vi.fn();
+    render(<DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={onFocusLeg} sheetSnap="peek" />);
+    const kopf = screen.getAllByRole("button").find((b) => b.hasAttribute("aria-pressed"))!;
+    expect(kopf).toBeDisabled();
+    await userEvent.click(kopf);
+    expect(onFocusLeg).not.toHaveBeenCalled();
+  });
+
+  it("im grossen Blatt greifen die Etappen wieder", async () => {
+    const onFocusLeg = vi.fn();
+    render(<DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={onFocusLeg} sheetSnap="full" />);
+    const kopf = screen.getAllByRole("button").find((b) => b.hasAttribute("aria-pressed"))!;
+    expect(kopf).toBeEnabled();
+    await userEvent.click(kopf);
+    expect(onFocusLeg).toHaveBeenCalledWith(0);
+  });
+
   it("hebt die fokussierte Etappe hervor", () => {
     const { getByTestId } = render(
       <DetailRail connection={connection} onClose={vi.fn()} onFocusLeg={vi.fn()} focusedLeg={0} />,
