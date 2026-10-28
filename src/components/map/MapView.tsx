@@ -39,8 +39,9 @@ import {
 } from "./platforms";
 import { usePlatforms } from "@/hooks/usePlatforms";
 import { StopPopupCard } from "./StopPopupCard";
-import { clamp, flyToStrip, flyDuration, nearestPathIndex, reducedMotion, visibleStrip, FLY, LEG_MAX_ZOOM, ROUTE_MAX_ZOOM } from "./strip";
+import { flyToStrip, flyDuration, nearestPathIndex, reducedMotion, visibleStrip, FLY, LEG_MAX_ZOOM, ROUTE_MAX_ZOOM } from "./strip";
 import { fitPadding, focusX, clampBottomInset, type Box } from "./fitPadding";
+import { isNegligible, panDelta, popupCenterTarget, stopTargetY } from "./popupPosition";
 import { markMove, useMoveLog } from "./moveLog";
 import { cn } from "@/lib/cn";
 
@@ -473,16 +474,9 @@ export function MapView({
             if (!popupEl || !liveMap || bottomInsetRef.current == null) return;
             const live = visibleStrip(liveMap);
             const markerY = liveMap.latLngToContainerPoint(marker.getLatLng()).y;
-            /*
-              Zwei Bedingungen: der Popover-Kopf muss unter die Suchmaske
-              passen (`minY`), UND der Marker soll nicht am unteren Rand
-              kleben. Beim ersten Tipp lag er vorher zu tief, deshalb wirkte
-              die Zentrierung falsch — bei jedem weiteren Tipp stimmte sie,
-              weil die Karte dann schon stand.
-            */
-            const minY = live.top + popupEl.offsetHeight + 10;
-            const mitte = live.top + (live.bottom - live.top) / 2;
-            const wanted = Math.max(minY, Math.min(mitte, live.bottom - 24));
+            /* Regel in `popupPosition.ts` (getestet): Kopf unter die Maske
+               bringen, Marker nicht ans Sheet kleben. */
+            const wanted = popupCenterTarget(live, popupEl.offsetHeight);
             const dy = Math.round(markerY - wanted);
             if (Math.abs(dy) > 2) {
               programmaticMoveRef.current += 1;
@@ -511,13 +505,13 @@ export function MapView({
           am DOM (Topbar- und Animationsversatz fallen damit weg).
         */
         const strip = bottomInsetRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.y };
-        const targetY = clamp(strip.top + (strip.bottom - strip.top) / 2, strip.top + 40, strip.bottom - 24);
+        const targetY = stopTargetY(strip);
         const point = map.latLngToContainerPoint(marker.getLatLng());
-        const dx = Math.round(point.x - size.x / 2);
-        const dy = Math.round(point.y - targetY);
+        const delta = panDelta(point, boxOf(map), targetY);
+        const { dx, dy } = delta;
 
         // Schon mittig: keine Bewegung, also auch kein Warten.
-        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
+        if (isNegligible(delta)) {
           openWhenSettled();
           return;
         }
