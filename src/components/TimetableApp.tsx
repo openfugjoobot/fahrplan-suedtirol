@@ -564,7 +564,12 @@ export function TimetableApp() {
             Haltestelle ein Punkt ohne Umgebung, die Haeuser ringsum fehlten.
             15 fuer den eigenen Standort bleibt — dort ist der Kreis das Ziel.
           */
-          focusZoom={departuresMode ? 16 : focusMyLocation ? 15 : undefined}
+          /*
+            Abfahrts-Haltestelle: naeher heran (16), damit man sie erkennt.
+            Kartenpunkt und eigener Standort: KEINE eigene Stufe (`null`) —
+            die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
+          */
+          focusZoom={departuresMode ? 16 : null}
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
           // Felder wieder auf den eigenen Standort.
           onFocusDone={consumeFocusMyLocation}

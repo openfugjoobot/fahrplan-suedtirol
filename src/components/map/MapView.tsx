@@ -85,7 +85,11 @@ interface MapViewProps {
    */
   focusPoint?: string | null;
   /** Zoom für den Fokuspunkt (Standard 15). */
-  focusZoom?: number;
+  /**
+   * Ziel-Zoom fuer den Fokuspunkt. `null` = Stufe behalten und nur
+   * verschieben (Standard fuer Kartenpunkt und eigener Standort).
+   */
+  focusZoom?: number | null;
   /**
    * Ab welchem Punkt der Fokus wieder zentrieren darf. Jeder Kartenklick setzt
    * einen neuen Punkt; ohne dieses Kennzeichen gilt der alte Standort-Fokus
@@ -166,7 +170,7 @@ export function MapView({
     die Umgebung fehlte. 14 zeigt den Ort mit den Nachbarstraßen — naeher
     herangehen kann man per Geste.
   */
-  focusZoom = 14,
+  focusZoom = null,
   focusToken = null,
   sucheLaeuft = false,
   userLocation = null,

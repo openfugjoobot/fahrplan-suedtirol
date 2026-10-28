@@ -105,12 +105,18 @@ export function nearestPathIndex(
 export function flyToStrip(
   map: LeafletMap,
   coords: { lat: number; lon: number },
-  zoom: number,
+  zoom: number | null,
   strip: { top: number; bottom: number },
   targetX: number,
 ): void {
   const size = map.getSize();
-  const targetZoom = clampZoom(map, zoom);
+  /*
+    `null` heisst: Zoomstufe behalten, nur verschieben. Fuer den eigenen
+    Standort und einen getippten Kartenpunkt ist das die richtige Geste — der
+    Nutzer hat eine Stufe eingestellt, und ein Sprung auf 15 nimmt ihm die
+    Umgebung weg, die er gerade ansieht.
+  */
+  const targetZoom = zoom == null ? map.getZoom() : clampZoom(map, zoom);
   const targetY = strip.top + (strip.bottom - strip.top) / 2;
   const projected = map.project([coords.lat, coords.lon], targetZoom);
   const center = map.unproject(
