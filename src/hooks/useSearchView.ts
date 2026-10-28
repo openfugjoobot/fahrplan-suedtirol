@@ -121,6 +121,28 @@ export function useSearchView() {
     );
   }, []);
 
+  /**
+   * Klein aufgehen, ohne dass jemand es nachtraeglich wieder gross macht.
+   *
+   * Gemeldet: „mein Standort, Kartenpunkt, in der Naehe sollten auf peek
+   * starten — tun sie aber nicht." Ursache waren zwei Effekte, die die Stufe
+   * NACH diesen Pfaden noch einmal setzten: der Fahrten-Effekt
+   * (`showStartupNearby`) und der Abfahrts-Effekt (`departuresMode`). Beide
+   * schauten nur auf „Start gesetzt, Ziel leer" — und jeder Kartenpunkt ist
+   * genau das. Sie sind jetzt auf das Abfahrts-SHEET festgelegt; hier wird
+   * ausserdem die Stufe nach der Einblend-Animation noch einmal gesetzt, weil
+   * die Hoehe dann erst wirklich gemessen ist.
+   */
+  const settlePeek = useCallback(() => {
+    setListSnap("peek");
+    setDetailSnap("peek");
+    applySheetInset("peek");
+    window.setTimeout(() => {
+      setListSnap("peek");
+      applySheetInset("peek");
+    }, SHEET_MOTION_MS + 60);
+  }, [applySheetInset]);
+
   const [extra, setExtra] = useState<Connection[]>([]);
   const [locating, setLocating] = useState<"start" | "target" | null>(null);
   /**
@@ -367,25 +389,34 @@ export function useSearchView() {
   }, [form?.to, search, applySheetInset]);
 
   /**
-   * Abfahrts-/Standortmodus: das Fenster startet VOLL aufgezogen, damit man
-   * gleich mehrere Abfahrten sieht (statt nur eines Streifens unten).
+   * Abfahrtsmodus: die Haltestelle wurde selbst gewaehlt (Suchfeld, Verlauf,
+   * Popover) — dann zeigt das Abfahrts-SHEET gleich mehrere Abfahrten.
+   *
+   * Bewusst nur das Detail-/Abfahrtsblatt, NICHT die Liste: Standort und
+   * Kartenpunkt setzen dasselbe Formular („Start gesetzt, Ziel leer") und
+   * sollen klein bleiben. Vorher zog dieser Effekt die Liste danach wieder
+   * ganz auf — deshalb starteten „in der Naehe" und „Kartenpunkt" nie auf peek
+   * (gemeldet am 28.10.).
    */
   useEffect(() => {
     const bewusst = Boolean(form?.from) && !form?.to; // Haltestelle selbst gewählt
-    /*
-      Zwei Fälle mit Absicht unterschiedlich:
-      - Start der Seite (GPS-Umkreis): klein unten (peek) — die Karte bleibt
+    if (!bewusst) {
+      /*
+        Start der Seite (GPS-Umkreis): klein unten (peek) — die Karte bleibt
         der Hauptteil, die Liste ist nur ein Streifen.
-      - Bewusst aufgerufene Abfahrten einer Haltestelle: ganz aufgezogen.
-    */
-    if (showStartupNearby && !bewusst) {
-      setListSnap("peek");
-      applySheetInset("peek");
+      */
+      if (showStartupNearby) {
+        setListSnap("peek");
+        applySheetInset("peek");
+      }
       return;
     }
-    if (!bewusst) return;
-    setListSnap("full");
-    applySheetInset("full");
+    /*
+      Beim Start braucht das Abfahrtsblatt Luft: es liegt ueber der Liste, ein
+      voll aufgezogenes Blatt verschluckte sie komplett. Erst ein Tipp auf den
+      Griff oder in den Inhalt zieht es auf „ganz".
+    */
+    setDetailSnap("peek");
     // Nur beim Wechsel in den Modus, nicht bei jedem Rerender.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(form?.from) && !form?.to, showStartupNearby]);
@@ -551,19 +582,24 @@ export function useSearchView() {
     setDetailSnap(snap);
   }, []);
 
-  /** Abfrage ausgelöst (auch nur Start): Maske zu, Liste klein (peek). */
   /**
    * Abfrage ausgelöst (automatisch nach Eingabe, Enter oder GPS): Maske zu.
-   * Mit Ziel öffnet die Liste GANZ (Ergebnisse sind der Zweck der Suche),
-   * nur beim Start allein bleibt sie klein, damit die Karte sichtbar ist.
+   * Mit Ziel oeffnet das Abfahrts-/Detailblatt GANZ (Ergebnisse sind der Zweck
+   * der Suche), nur beim Start allein bleibt es klein, damit die Karte sichtbar
+   * ist. Die LISTE bekommt ihre Stufe vom Aufrufer.
    */
   const onTriggered = useCallback((withTarget: boolean) => {
     blurActive();
     setSearchCompact(true);
     setShowResult(true);
     const snap: SheetSnap = withTarget ? "full" : "peek";
-    setListSnap(snap);
-    applySheetInset(snap);
+    /*
+      Nur das Abfahrts-SHEET aufgehen lassen: die Liste bekommt ihre Stufe vom
+      Aufrufer (Standort/Kartenpunkt: peek). Vorher zog auch dieser Weg die
+      Liste wieder ganz auf.
+    */
+    setDetailSnap(withTarget ? snap : "peek");
+    applySheetInset("peek");
   }, [applySheetInset]);
 
   /**
@@ -650,8 +686,7 @@ export function useSearchView() {
           // Nur Start: Abfahrten rund um die Position, Maske zu, Liste klein.
           setShowResult(true);
           setSearchCompact(true);
-          setListSnap("peek");
-          applySheetInset("peek");
+          settlePeek();
         }
       } finally {
         setLocating(null);
@@ -659,7 +694,7 @@ export function useSearchView() {
     },
     // `t` uebersetzt Fehlertexte im Rumpf; fehlt es hier, bliebe die Meldung
     // nach einem Sprachwechsel in der alten Sprache stehen.
-    [form, runSearch, applySheetInset, myLocation, t],
+    [form, runSearch, settlePeek, myLocation, t],
   );
 
   /**
@@ -707,15 +742,13 @@ export function useSearchView() {
         sichtbar bleiben — erst ein Tipp auf eine Zeile klappt auf.
       */
       setSearchCompact(true);
-      setListSnap("peek");
-      setDetailSnap("peek");
-      applySheetInset("peek");
+      settlePeek();
       if (next.from && next.to) {
         // Ziel da: Verbindung ab dem Kartenpunkt — Liste bleibt klein.
         runSearch(next, true);
       }
     },
-    [form, runSearch, applySheetInset, t],
+    [form, runSearch, settlePeek, t],
   );
 
   /**
@@ -877,6 +910,7 @@ export function useSearchView() {
           neuen Formularstand sieht.
         */
         setListSnap("full");
+        setDetailSnap("full");
         applySheetInset("full");
         window.setTimeout(() => void runSearch(gewaehlt, true), 0);
       } else {
