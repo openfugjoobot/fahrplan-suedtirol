@@ -40,11 +40,18 @@ import {
 import { usePlatforms } from "@/hooks/usePlatforms";
 import { StopPopupCard } from "./StopPopupCard";
 import { clamp, flyToStrip, flyDuration, nearestPathIndex, reducedMotion, visibleStrip, FLY, LEG_MAX_ZOOM, ROUTE_MAX_ZOOM } from "./strip";
+import { fitPadding, focusX, clampBottomInset, type Box } from "./fitPadding";
 import { markMove, useMoveLog } from "./moveLog";
 import { cn } from "@/lib/cn";
 
 
 type LayerRef = LeafletLayer & { bringToBack?: () => void };
+
+/** Leaflets `Point` als `Box` — die Einpass-Rechnung braucht nur Breite/Höhe. */
+function boxOf(map: LeafletMap): Box {
+  const size = map.getSize();
+  return { width: size.x, height: size.y };
+}
 
 interface MapViewProps {
   activeStops: MapStop[];
@@ -1130,24 +1137,24 @@ export function MapView({
         Der untere Rand wird gedeckelt: steht das Sheet ganz offen, soll die
         Route nicht in einen Streifen von 100 px gequetscht werden.
       */
-      const size = map.getSize();
-      // Etwas weniger Rand als frueher: die Route soll die Flaeche fuellen,
-      // nicht in der Mitte kleben.
-      const padX = 8;
-      const padTop = (topInsetRef.current > 0 ? topInsetRef.current : 0) + 4;
       /*
-        Unterer Rand: die Detailansicht liegt auf "peek" (35 % der Sheet-Hoehe),
-        mehr Platz braucht die Route nicht. Vorher zaehlte hier die volle
-        Sheet-Hoehe — deshalb war der Ausschnitt zu weit weg.
+        Ränder aus `fitPadding`: EINE Regel für Route und Etappe. Vorher rechnete
+        dieser Effekt symmetrisch um die Sheet-Unterkante, der Etappen-Effekt um
+        die Mitte des sichtbaren Streifens — bei gleichem Sheet kam deshalb ein
+        anderer Ausschnitt heraus.
       */
-      const inset = Math.min(Math.max(0, bottomInsetLiveRef.current ?? 0), Math.round(size.y * 0.30));
+      const padding = fitPadding(boxOf(map), {
+        left: leftInsetRef.current,
+        top: topInsetRef.current,
+        bottom: bottomInsetLiveRef.current,
+      });
       map.stop();
-      const padding = {
-        paddingTopLeft: [Math.max(0, leftInsetRef.current) + padX, padTop] as [number, number],
-        paddingBottomRight: [padX, inset + 8] as [number, number],
+      const leafletPadding = {
+        paddingTopLeft: padding.topLeft,
+        paddingBottomRight: padding.bottomRight,
       };
-      if (reducedMotion()) map.fitBounds(bounds, { ...padding, animate: false });
-      else map.flyToBounds(bounds, { ...padding, ...FLY });
+      if (reducedMotion()) map.fitBounds(bounds, { ...leafletPadding, animate: false });
+      else map.flyToBounds(bounds, { ...leafletPadding, ...FLY });
       refresh();
     }, 200);
     // refresh wird pro Render neu erzeugt — im Dep-Array liefe der Effekt endlos.
@@ -1223,37 +1230,23 @@ export function MapView({
 
     window.setTimeout(() => {
       map.invalidateSize();
-      const size = map.getSize();
-      const padX = 8;
-      const padTop = (topInsetRef.current > 0 ? topInsetRef.current : 0) + 4;
-      const inset = Math.min(Math.max(0, bottomInsetLiveRef.current ?? 0), Math.round(size.y * 0.30));
+      const size = boxOf(map);
+      const padding = fitPadding(size, {
+        left: leftInsetRef.current,
+        top: topInsetRef.current,
+        bottom: bottomInsetLiveRef.current,
+      });
       // Ein einzelner Punkt (kurzer Fußweg ohne Geometrie) hätte keine
       // Ausdehnung — dann auf den Punkt fliegen statt fitBounds.
       if (points.length === 1) {
-        const strip = { top: padTop, bottom: size.y - inset - 8 };
-        flyToStrip(map, { lat: points[0][0], lon: points[0][1] }, focusZoom, strip, Math.max(0, leftInsetRef.current) + (size.x - Math.max(0, leftInsetRef.current)) / 2);
+        flyToStrip(map, { lat: points[0][0], lon: points[0][1] }, focusZoom, padding.strip, focusX(size, leftInsetRef.current));
         refresh();
         return;
       }
       const bounds = L.latLngBounds(points);
       map.stop();
-      /*
-        Senkrechte Mitte des SICHTBAREN Streifens anpeilen, nicht die Mitte
-        der Karte. `fitBounds` verteilt den freien Platz gleichmaessig — wenn
-        unten das Sheet 40 % der Hoehe belegt und oben die Suchmaske 20 %,
-        landete die Route trotzdem bei 50 % und klebte am Sheet. Deshalb
-        unten genau so viel Polster abziehen, wie das Sheet ueber den
-        sichtbaren Streifen hinausragt.
-
-        `mitte` = Mitte zwischen Unterkante Suchmaske und Oberkante Sheet.
-      */
-      const sheetTop = size.y - inset;
-      const mitte = (padTop + sheetTop) / 2;
-      const untenFrei = size.y - mitte;
-      const padding = {
-        paddingTopLeft: [Math.max(0, leftInsetRef.current) + padX, padTop] as [number, number],
-        paddingBottomRight: [padX, Math.max(padX, untenFrei)] as [number, number],
-      };
+      /* Die senkrechte Mitte kommt aus `fitPadding` (oben im Effekt gerechnet):
+         Streifen zwischen Suchmaske und Sheet, nicht Kartenmitte. */
       markMove(focusedLegIndex == null ? "connection-fit" : "leg-focus");
       /*
         Dauer nach der Sprungweite: `getBoundsZoom` sagt, welche Stufe noetig
@@ -1262,8 +1255,12 @@ export function MapView({
       */
       const noetig = map.getBoundsZoom(bounds, false, L.point(0, 0));
       const dauer = flyDuration(noetig - map.getZoom());
-      if (reducedMotion()) map.fitBounds(bounds, { ...padding, maxZoom: LEG_MAX_ZOOM, animate: false });
-      else map.flyToBounds(bounds, { ...padding, maxZoom: LEG_MAX_ZOOM, ...FLY, duration: dauer });
+      const leafletPadding = {
+        paddingTopLeft: padding.topLeft,
+        paddingBottomRight: padding.bottomRight,
+      };
+      if (reducedMotion()) map.fitBounds(bounds, { ...leafletPadding, maxZoom: LEG_MAX_ZOOM, animate: false });
+      else map.flyToBounds(bounds, { ...leafletPadding, maxZoom: LEG_MAX_ZOOM, ...FLY, duration: dauer });
       refresh();
     }, 200);
     /*
@@ -1509,13 +1506,17 @@ export function MapView({
       Oeffnen einer Verbindung.
     */
     const apply = () => {
-      const size = map.getSize();
-      // Sichtbarer Streifen, direkt am DOM gemessen (Suchmaske oben, Sheet unten).
-      const strip = bottomInsetLiveRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.y };
-      const left = Math.max(0, leftInsetRef.current) + 12;
-      const targetX = left + Math.max(80, size.x - left - 12) / 2;
+      const size = boxOf(map);
+      /*
+        Sichtbarer Streifen, direkt am DOM gemessen (Suchmaske oben, Sheet
+        unten) — und begrenzt wie beim Einpassen (`clampBottomInset`), sonst
+        stand der Fokuspunkt bei ganz offenem Sheet unter dem Sheet.
+      */
+      const measured = bottomInsetLiveRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.height };
+      const limitedBottom = size.height - clampBottomInset(bottomInsetLiveRef.current, size.height);
+      const strip = { top: measured.top, bottom: Math.min(measured.bottom, limitedBottom) };
       markMove("stop-focus");
-      flyToStrip(map, coords, focusZoom, strip, targetX);
+      flyToStrip(map, coords, focusZoom, strip, focusX(size, leftInsetRef.current));
       refresh();
     };
     /*
