@@ -48,6 +48,9 @@ import { cn } from "@/lib/cn";
 
 type LayerRef = LeafletLayer & { bringToBack?: () => void };
 
+/** Popover-Breite (px) — gebunden an `maxWidth` unten und an die Messung. */
+const POPUP_MAX_WIDTH = 280;
+
 /** Leaflets `Point` als `Box` — die Einpass-Rechnung braucht nur Breite/Höhe. */
 function boxOf(map: LeafletMap): Box {
   const size = map.getSize();
@@ -206,6 +209,14 @@ export function MapView({
   const timerRef = useRef<number | undefined>(undefined);
   const runRef = useRef(0);
   const markerIndex = useRef(new Map<string, { marker: Marker; stop: MapStop }>());
+  /**
+   * Popup-Knoten je Haltestelle, noch ohne Inhalt. Er wird beim Oeffnen
+   * gefuellt; gebraucht wird er vorher, um die Hoehe zu kennen. Beim ERSTEN
+   * Tipp gibt es naemlich noch kein offenes Popup, dessen Masse man messen
+   * koennte — Leaflet zeigt den Inhalt erst nach dem Oeffnen (und dann ohne
+   * Hoehe).
+   */
+  const popupEls = useRef(new Map<string, HTMLDivElement>());
 
   /** Per Tipp geöffnetes Popup bleibt stehen (kein Hover-Close). */
   const popoverPinnedRef = useRef(false);
@@ -299,6 +310,40 @@ export function MapView({
   stateRef.current = { stops: stateRef.current.stops, activeIds, activeStops, connection, hovered: stateRef.current.hovered };
 
   /**
+   * Hoehe des Popovers, die zum ersten Tipp passt.
+   *
+   * Vorher: `popupEl.offsetHeight` — beim ersten Tipp 0 (das Popup oeffnete
+   * erst danach). Die Rechnung fiel damit auf „Mitte des Streifens" zurueck,
+   * der Kopf stand hinter der Suchmaske, und korrekt wurde es erst beim
+   * zweiten Tipp, wenn das Popup schon offen war.
+   *
+   * Jetzt: aus dem festen Popup-Knoten der Haltestelle eine Attrappe bauen
+   * (gleiche Breite, gleiche Klassen) und deren Hoehe messen. Sie liegt
+   * unsichtbar im Kartencontainer — nicht im Dokumentfluss, also ohne
+   * Layoutsprung.
+   */
+  const measurePopup = (stopId: string, maxWidth: number): number => {
+    const el = popupEls.current.get(stopId);
+    const container = containerRef.current;
+    if (!el || !container) return 0;
+    const probe = el.cloneNode(true) as HTMLElement;
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    /*
+      Gleiche Huelle und Breite wie das echte Popup: Leaflet setzt
+      `leaflet-popup-content-wrapper` (weiss, Radius, Schatten) und
+      `maxWidth` als `content`-Breite; `min-width: 240px` steht in globals.css.
+    */
+    probe.className = "leaflet-popup stop-popup";
+    probe.innerHTML = `<div class="leaflet-popup-content-wrapper"><div class="leaflet-popup-content" style="width:${maxWidth}px">${el.innerHTML}</div></div>`;
+    container.appendChild(probe);
+    const height = probe.offsetHeight;
+    probe.remove();
+    return height;
+  };
+
+  /**
    * Gemeinsamer Header: Name + Ort.
    */
   const stopHeaderNode = (stop: MapStop): HTMLElement => {
@@ -358,7 +403,7 @@ export function MapView({
     // Rein, was neu ist. Reihenfolge der stops = Reihenfolge der Marker.
     const markers: Marker[] = [];
 
-    const makeMarker = (stop: MapStop) => {
+    const makeMarker = (stop: MapStop): { marker: Marker; popupEl: HTMLDivElement } => {
       const marker: Marker = L.marker([stop.lat, stop.lon], {
         icon: dotIcon(L, false, stop.mot),
         title: stop.name,
@@ -387,7 +432,7 @@ export function MapView({
         offset: [0, -10],
         className: "stop-popup",
         autoPan: false,
-        maxWidth: 280,
+        maxWidth: POPUP_MAX_WIDTH,
       });
 
       let popupRoot: Root | null = null;
@@ -481,14 +526,17 @@ export function MapView({
               („Popover wird verdeckt"). Beides gemessen, nicht geschätzt —
               deshalb stimmt es auch bei 2 oder 3 Abfahrten.
             */
-            const popupEl = marker.getPopup()?.getElement();
+            const popupEl = marker.getPopup()?.getElement() ?? popupEls.current.get(stop.id) ?? null;
             const liveMap = mapRef.current;
             if (!popupEl || !liveMap || bottomInsetRef.current == null) return;
             const live = visibleStrip(liveMap);
             const markerY = liveMap.latLngToContainerPoint(marker.getLatLng()).y;
             /* Regel in `popupPosition.ts` (getestet): Kopf unter die Maske
-               bringen, Marker nicht ans Sheet kleben. */
-            const wanted = popupCenterTarget(live, popupEl.offsetHeight);
+               bringen, Marker nicht ans Sheet kleben. Die Hoehe kommt aus der
+               Attrappe — beim ersten Tipp ist das echte Popup noch nicht
+               gemessen (`offsetHeight` waere 0). */
+            const popupHeight = popupEl.offsetHeight || measurePopup(stop.id, POPUP_MAX_WIDTH);
+            const wanted = popupCenterTarget(live, popupHeight);
             const dy = Math.round(markerY - wanted);
             if (Math.abs(dy) > 2) {
               programmaticMoveRef.current += 1;
@@ -517,7 +565,12 @@ export function MapView({
           am DOM (Topbar- und Animationsversatz fallen damit weg).
         */
         const strip = bottomInsetRef.current != null ? visibleStrip(map) : { top: 12, bottom: size.y };
-        const targetY = stopTargetY(strip);
+        /*
+          Ziel inklusive Popover-Hoehe: das Popover waechst vom Marker nach
+          oben. Ohne das stand der Kopf beim ERSTEN Tipp hinter der Suchmaske —
+          die Korrektur sah man erst beim zweiten (Meldung 28.10.).
+        */
+        const targetY = stopTargetY(strip, measurePopup(stop.id, POPUP_MAX_WIDTH));
         const point = map.latLngToContainerPoint(marker.getLatLng());
         const delta = panDelta(point, boxOf(map), targetY);
         const { dx, dy } = delta;
@@ -538,15 +591,24 @@ export function MapView({
         map.panBy([dx, dy], { animate: true, ...FLY });
       });
 
-      markerIndex.current.set(stop.id, { marker, stop });
-      return marker;
+      /*
+        Den Popup-Knoten mitgeben: beim ersten Tipp existiert kein offenes
+        Popup, dessen Hoehe man messen koennte — Leaflet zeigt den Inhalt erst
+        nach dem Oeffnen (und dann ohne Masse). Ohne diese Hoehe landete der
+        Kopf hinter der Suchmaske, und die Korrektur kam erst beim zweiten Tipp.
+      */
+      return { marker, popupEl };
     };
 
     // Nur fehlende Marker erzeugen; vorhandene bleiben samt Popup stehen.
+    const neu: Array<{ id: string; popupEl: HTMLDivElement }> = [];
     for (const stop of stops) {
       if (markerIndex.current.has(stop.id)) continue;
-      markers.push(makeMarker(stop));
+      const created = makeMarker(stop);
+      markers.push(created.marker);
+      neu.push({ id: stop.id, popupEl: created.popupEl });
     }
+    for (const entry of neu) popupEls.current.set(entry.id, entry.popupEl);
 
     cluster.addLayers(markers);
 

@@ -23,13 +23,20 @@ export interface Strip {
  * Vertikales Ziel für den Marker beim Antippen: Mitte des sichtbaren Streifens,
  * aber mindestens 40 px unter der Kante (sonst klebt der Marker an der Maske)
  * und höchstens 24 px über der Unterkante (sonst am Sheet).
+ *
+ * `popupHeight` (optional): das Popover waechst vom Marker nach OBEN, sein
+ * Kopf muss unter die Suchmaske passen. Kennt man die Höhe, ist der Marker
+ * nicht mehr die Zielmitte, sondern der Bezugspunkt darüber. Ohne diesen Wert
+ * landete der Kopf beim ersten Tipp hinter der Maske und die Korrektur kam
+ * erst beim zweiten — gemeldet am 28.10.
  */
-export function stopTargetY(strip: Strip): number {
+export function stopTargetY(strip: Strip, popupHeight = 0): number {
   const mid = strip.top + (strip.bottom - strip.top) / 2;
   // Untere Grenze gewinnt: in einem kurzen Streifen (Sheet fast offen) waere
   // „40 px unter der Maske" sonst hinter dem Sheet.
   const lowest = strip.bottom - BOTTOM_GUARD;
-  return Math.max(strip.top + 40, Math.min(mid, lowest), Math.min(lowest, strip.top + 40));
+  const mitKopf = Math.max(mid, strip.top + popupHeight + HEAD_GAP);
+  return Math.max(strip.top + 40, Math.min(mitKopf, lowest), Math.min(lowest, strip.top + 40));
 }
 
 /**

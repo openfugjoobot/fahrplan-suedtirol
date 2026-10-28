@@ -17,6 +17,26 @@ describe("stopTargetY", () => {
   });
 });
 
+describe("stopTargetY mit Popover-Hoehe", () => {
+  test("ohne Hoehe bleibt es bei der Streifenmitte", () => {
+    expect(stopTargetY(strip)).toBe(500);
+  });
+
+  test("Popover, das ueber die Mitte hinausragt, schiebt den Marker nach unten", () => {
+    // Streifen 200–800, Popover 470 hoch + 10 px Abstand -> Kopf muesste bei
+    // 680 aufhoeren, damit er unter der Maske steht.
+    expect(stopTargetY(strip, 470)).toBe(680);
+  });
+
+  test("kurzes Popover aendert nichts", () => {
+    expect(stopTargetY(strip, 120)).toBe(500);
+  });
+
+  test("Popover hoeher als der Streifen: Marker bleibt so tief wie moeglich", () => {
+    expect(stopTargetY({ top: 200, bottom: 400 }, 500)).toBe(376);
+  });
+});
+
 describe("panDelta", () => {
   test("Marker auf die Strecke ziehen und waagerecht zentrieren", () => {
     // Marker bei y=700, Ziel 500 -> dy = 200 (Karte schiebt nach unten,
