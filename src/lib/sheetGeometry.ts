@@ -4,6 +4,7 @@
  * Höhenrechnung noch einmal in `useSearchView`; beide konnten auseinanderlaufen.
  */
 import { snapForHeight } from "./sheetSnap";
+import { SEL } from "./sheetMarkers";
 
 /** Zwei Stufen als Anteil der verfügbaren Höhe: klein oder ganz. */
 export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
@@ -72,7 +73,7 @@ export function sheetInsetFor(snap: SheetSnap): number {
   const element =
     typeof document === "undefined"
       ? null
-      : document.querySelector<HTMLElement>("[data-testid='drag-sheet']");
+      : document.querySelector<HTMLElement>(SEL.dragSheet);
   if (element) {
     const rect = element.getBoundingClientRect();
     const covered = Math.round(window.innerHeight - rect.top);

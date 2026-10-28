@@ -7,6 +7,7 @@
  */
 import type { Map as LeafletMap } from "leaflet";
 import { clampZoom } from "./mapLayer";
+import { SEL } from "@/lib/sheetMarkers";
 
 /**
  * Sichtbarer Streifen der Karte: oben unter der Suchmaske, unten ueber dem
@@ -22,7 +23,7 @@ export function visibleStrip(map: LeafletMap): { top: number; bottom: number } {
     Ergebnisliste liegt — dessen Oberkante sitzt weiter unten, also rechnete
     der Streifen zu kurz und die Route klebte am unteren Rand.
   */
-  const sheets = [...document.querySelectorAll<HTMLElement>("[data-testid='drag-sheet']")];
+  const sheets = [...document.querySelectorAll<HTMLElement>(SEL.dragSheet)];
   const sheetTop = sheets.length
     ? Math.min(...sheets.map((el) => el.getBoundingClientRect().top))
     : box.bottom;

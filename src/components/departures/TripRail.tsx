@@ -6,6 +6,7 @@ import type { TripStop } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { SEL, SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DeltaText } from "@/components/ui/PunctualityNote";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
@@ -138,7 +139,7 @@ export function TripRail({
   const aktuellRef = useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     const el = aktuellRef.current;
-    const scroller = el?.closest("[data-sheet-body]") as HTMLElement | null;
+    const scroller = el?.closest(SEL.sheetBody) as HTMLElement | null;
     if (!el || !scroller) return;
     const frame = requestAnimationFrame(() => {
       const r = el.getBoundingClientRect();
@@ -207,7 +208,7 @@ export function TripRail({
       */
       className="pointer-events-auto relative rounded-none md:max-h-[var(--sheet-max-desktop)] md:rounded-[var(--radius-sheet)]"
     >
-      <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
+      <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
             <LineBadge line={departure.line} product={departure.product} mot={departure.mot} icon compact />

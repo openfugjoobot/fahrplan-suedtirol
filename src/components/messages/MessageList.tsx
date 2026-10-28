@@ -7,6 +7,7 @@ import { useMessages } from "@/hooks/useMessages";
 import { Icon } from "@/components/ui/Icon";
 import { messageIcon } from "./messageIcon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { ListLoading } from "@/components/ui/ListLoading";
 import type { SheetSnap } from "@/lib/sheetGeometry";
@@ -194,7 +195,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
       >
       <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
         <Sheet role="dialog" ariaLabel={t("messages.title")} className="max-h-full md:w-full">
-          <SheetHeader data-sheet-head className="px-4 pt-3 pb-2.5">
+          <SheetHeader {...{ [SHEET_HEAD]: "" }} className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">
               <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
             </div>

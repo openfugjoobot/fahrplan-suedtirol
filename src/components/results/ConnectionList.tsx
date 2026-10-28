@@ -7,6 +7,7 @@ import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
+import { MAP_OVERLAY, SHEET_HEAD, SHEET_LIFT, SHEET_ROW } from "@/lib/sheetMarkers";
 
 import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
 import { DeparturesShareButton, type ShareableStop } from "@/components/departures/DeparturesShareButton";
@@ -102,9 +103,9 @@ export function ConnectionList({
       */
       ariaLabel={departuresMode ? listLabel : t("results.connections")}
       className="md:rounded-[var(--radius-sheet)]"
-      data-map-overlay
+      {...{ [MAP_OVERLAY]: "" }}
     >
-      <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
+      <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
           {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
           <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
@@ -185,7 +186,7 @@ export function ConnectionList({
         (full) — außer auf einer Zeile mit eigener Aktion. Klicks im Kopf heben
         nichts an.
       */}
-      <SheetBody className={departuresMode ? "" : "p-1.5"} data-sheet-lift>
+      <SheetBody className={departuresMode ? "" : "p-1.5"} {...{ [SHEET_LIFT]: "" }}>
         {departuresMode && locating && !(departures ?? []).length ? (
           <ListLoading label={t("results.locating")} variant="departure" rows={6} />
         ) : null}
@@ -254,7 +255,7 @@ export function ConnectionList({
             >
               {/* `data-sheet-row`: eigene Aktion. Ein Tipp hier wählt die
                   Verbindung — er soll nicht zusätzlich das Sheet aufziehen. */}
-              <div data-sheet-row>
+              <div {...{ [SHEET_ROW]: "" }}>
                 <ConnectionRow
                   connection={connection}
                   index={index}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
+import { DRAG_HANDLE_TESTID, DRAG_SHEET_TESTID, MAP_OVERLAY, SEL } from "@/lib/sheetMarkers";
 
 /**
  * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
@@ -86,7 +87,7 @@ export function DragSheet({
     target.setPointerCapture?.(event.pointerId);
     drag.current = {
       startY: event.clientY,
-      startHeight: target.closest<HTMLElement>("[data-testid='drag-sheet']")?.getBoundingClientRect().height ?? 0,
+      startHeight: target.closest<HTMLElement>(SEL.dragSheet)?.getBoundingClientRect().height ?? 0,
       target,
     };
   }
@@ -112,7 +113,7 @@ export function DragSheet({
     <div
       // Marker für die Overlay-Ebene: dieses Sheet fängt Klicks, alles andere
       // darüber bleibt für die Karte durchlässig.
-      data-map-overlay=""
+      {...{ [MAP_OVERLAY]: "" }}
       className={cn(
         // Mobil: Bottom-Sheet mit Stufen, Desktop: unverändert (statisch im Layout)
         // `pointer-events-auto`: die Overlay-Ebene schaltet nur auf Klickdurchlass,
@@ -132,7 +133,7 @@ export function DragSheet({
       style={{ height }}
       data-snap={snap}
       data-dragging={dragging ? "true" : undefined}
-      data-testid="drag-sheet"
+      data-testid={DRAG_SHEET_TESTID}
       // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
       // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
       onPointerDownCapture={(event) => {
@@ -140,7 +141,7 @@ export function DragSheet({
         // Geste am Griff gehört dem Ziehen — nicht dem Aufziehen per Tipp.
         // Sonst würde jedes Anfassen des Griffs das Sheet per Tipp aufziehen und
         // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
-        if (target.closest("[data-testid='drag-handle']")) return;
+        if (target.closest(SEL.dragHandle)) return;
         /*
           Aufziehen aus dem Inhalt: jeder Tipp unterhalb des Kopfes zählt, nicht
           nur auf markierten Zeilen. Vorher brauchte es ein `[data-sheet-lift]` —
@@ -153,9 +154,9 @@ export function DragSheet({
           öffnet der Tipp das Sheet und die Zeilenaktion setzt es im selben
           Moment auf peek zurück — man sieht ein kurzes Aufblitzen.
         */
-        if (target.closest("[data-sheet-row]")) return;
-        const inBody = !target.closest("[data-sheet-head]");
-        if (!target.closest("[data-sheet-lift]") && !inBody) return;
+        if (target.closest(SEL.sheetRow)) return;
+        const inBody = !target.closest(SEL.sheetHead);
+        if (!target.closest(SEL.sheetLift) && !inBody) return;
         onInteract?.();
       }}
       onWheelCapture={() => onInteract?.()}
@@ -167,7 +168,7 @@ export function DragSheet({
           aria-label={t("state.dragHandle")}
           aria-orientation="horizontal"
           className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center pt-1 active:cursor-grabbing md:hidden"
-          data-testid="drag-handle"
+          data-testid={DRAG_HANDLE_TESTID}
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
           onPointerUp={endDrag}

@@ -11,6 +11,7 @@ import { formatPrice } from "@/hooks/useFares";
 import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { SHEET_HEAD, SHEET_ROW } from "@/lib/sheetMarkers";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
@@ -299,7 +300,7 @@ function RideSegment({
             return onFocus ? (
               <button
                 type="button"
-                data-sheet-row
+                {...{ [SHEET_ROW]: "" }}
                 onClick={() => onFocus(legIndex)}
                 aria-pressed={Boolean(focused)}
                 /*
@@ -324,7 +325,7 @@ function RideSegment({
               onClick={onToggleStops}
               aria-expanded={showStops}
               /* Eigene Aktion: darf das Sheet nicht zusätzlich aufziehen. */
-              data-sheet-row
+              {...{ [SHEET_ROW]: "" }}
               className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
             >
               {(() => {
@@ -478,7 +479,7 @@ export function DetailRail({
     >
       {/* `data-sheet-head`: Kopf bleibt vom Aufziehen ausgenommen — hier liegen
           die Knöpfe (X, Stops einblenden), die man treffen will. */}
-      <SheetHeader className="px-4 pt-1.5 pb-2.5" data-sheet-head>
+      <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
           {/* Referenz-Kopfzeile: 15px Titel, 12px Unterzeile, 12px Abstand oben. */}
           <p className="truncate text-[15px] font-semibold leading-tight tabular text-[var(--ink)]">

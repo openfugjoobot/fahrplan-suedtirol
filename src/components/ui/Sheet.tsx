@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { SHEET_BODY } from "@/lib/sheetMarkers";
 
 /**
  * Gemeinsame Fläche für Ergebnisliste und Verbindungsdetails.
@@ -75,7 +76,7 @@ export function SheetBody({
       tabIndex={0}
       // Markiert den Scroller: Inhalte holen damit ihre Position ins Bild,
       // ohne dass die Seite selbst mitscrollt.
-      data-sheet-body=""
+      {...{ [SHEET_BODY]: "" }}
       className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
       {...rest}
     >

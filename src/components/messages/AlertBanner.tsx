@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import type { TrafficMessage } from "@/domain/message";
 import { localNow } from "@/lib/zone";
+import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 
 const SEEN_KEY = "sta-mbk:alert-seen";
 
@@ -121,7 +122,7 @@ export function AlertBanner({ messages, onOpen }: Props) {
     <div
       ref={ref}
       data-testid="alert-banner"
-      data-map-overlay
+      {...{ [MAP_OVERLAY]: "" }}
       className="pointer-events-auto border-b border-[var(--delay)]/30 bg-[var(--delay)]/10 text-[13px] text-[var(--ink)]"
     >
       {sichtbar.map((meldung, i) => (

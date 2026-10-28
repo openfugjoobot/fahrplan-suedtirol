@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import type { FareKind, FareTicket } from "@/server/usecases/fares";
@@ -97,7 +98,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
       className="md:!h-auto"
     >
       <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden">
-        <SheetHeader className="px-4 pt-3 pb-2.5" data-sheet-head>
+        <SheetHeader className="px-4 pt-3 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-bold text-[var(--ink)]">{t("fare.title")}</h2>
             <p className="mt-0.5 truncate text-[12px] text-[var(--ink-muted)]">

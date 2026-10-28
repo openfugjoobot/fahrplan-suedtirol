@@ -23,6 +23,7 @@ import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/cn";
+import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 import { useT, useLocale } from "@/i18n/provider";
 
 import { parseCoords } from "@/lib/coords";
@@ -660,7 +661,7 @@ export function TimetableApp() {
               */}
               <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
                 <div ref={searchCardRef}>
-                  <div data-map-overlay className="pointer-events-auto">
+                  <div {...{ [MAP_OVERLAY]: "" }} className="pointer-events-auto">
                     <SearchSheet
                     // Kontrolliert: was in form steht, steht in den Feldern.
                     initial={form ?? undefined}
@@ -751,7 +752,7 @@ export function TimetableApp() {
 
               {!messagesOpen && (showResult || showStartupNearby) && (search.data || departuresShown || search.isPending) && (
                 <DragSheet
-                  data-map-overlay
+                  {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
                   // Griff wie in den Details: die Lasche ist auch die Ziehfläche
                   // und die sichtbare Einladung, das Sheet aufzuziehen.
@@ -969,7 +970,7 @@ export function TimetableApp() {
                   {/* Feste Höhe statt max-h: die Rail (h-full) braucht einen
                       begrenzten Elternteil, sonst wächst sie über den Viewport. */}
                     <DragSheet
-                      data-map-overlay
+                      {...{ [MAP_OVERLAY]: "" }}
                       snap={detailSnap}
                       onSnapChange={onSnapChange}
                       /*
