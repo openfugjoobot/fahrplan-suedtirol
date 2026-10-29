@@ -359,21 +359,60 @@ export function MapViewLibre({
         Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
         Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
       */
+      /*
+        Reihenfolge: erst Cluster, dann Einzelpunkt. Beide mit derselben
+        Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
+        Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
+
+        MapLibre liefert `getClusterExpansionZoom` als PROMISE, nicht als
+        Callback wie Mapbox GL JS. Der frueher hier benutzte Callback-Aufruf
+        `(id, (err, zoom) => …)` wurde von MapLibre als Promise-Rueckgabe
+        verworfen: der Guard `typeof clusterId === "number"` griff, der Aufruf
+        lief, aber die Callback-Funktion wurde nie gerufen — deshalb passierte
+        beim Tippen auf einen Cluster nichts.
+
+        `queryRenderedFeatures` mit einer Box liefert den dichtesten Treffer
+        zuerst nicht garantiert; der Cluster-Layer hat bei gleicher Trefferlage
+        Vorrang, weil er zuerst abgefragt wird.
+      */
       const cluster = map.queryRenderedFeatures(box, { layers: ["stops-cluster"] });
       if (cluster.length > 0) {
         const props = cluster[0].properties as { cluster_id?: number } | undefined;
         const clusterId = props?.cluster_id;
         const source = map.getSource(SOURCE_STOPS) as unknown as {
-          getClusterExpansionZoom?: (
-            id: number,
-            cb: (err: Error | null, zoom: number) => void,
-          ) => void;
+          getClusterExpansionZoom?: (id: number) => Promise<number>;
         };
         stopClickRef.current?.();
-        if (typeof clusterId === "number") {
-          source.getClusterExpansionZoom?.(clusterId, (err, zoom) => {
-            if (err) return;
-                map.easeTo({ center: e.lngLat, zoom, duration: 400, essential: true });
+        if (typeof clusterId === "number" && source.getClusterExpansionZoom) {
+          void source.getClusterExpansionZoom(clusterId).then(
+            (zoom) => {
+              /*
+                MapLibre liefert den Zoom, bei dem der Cluster zerfaellt. Der
+                Wert kann ueber `maxZoom` liegen (dann waere die Karte schon
+                am Anschlag); deshalb begrenzen. Mindestens eine Stufe hinein,
+                damit ein Tipp immer eine sichtbare Reaktion hat.
+              */
+              const maxZoom = map.getMaxZoom();
+              const target = Math.min(
+                Math.max(zoom, map.getZoom() + 1),
+                Number.isFinite(maxZoom) ? maxZoom : zoom,
+              );
+              map.easeTo({ center: e.lngLat, zoom: target, duration: 400 });
+            },
+            () => {
+              // Quelle ohne Cluster-Unterstuetzung: wenigstens eine Stufe hinein.
+              map.easeTo({
+                center: e.lngLat,
+                zoom: Math.min(map.getZoom() + 2, map.getMaxZoom()),
+                duration: 400,
+              });
+            },
+          );
+        } else {
+          map.easeTo({
+            center: e.lngLat,
+            zoom: Math.min(map.getZoom() + 2, map.getMaxZoom()),
+            duration: 400,
           });
         }
         return;
