@@ -65,8 +65,15 @@ const lang: MapLang = (() => {
   const raw = new URLSearchParams(location.search).get("lang");
   return LANGS.includes(raw as MapLang) ? (raw as MapLang) : "de";
 })();
+/*
+  `hash: false` im Stil: der MapLibre-Standard setzt beim Laden
+  `#zoom/lat/lng` in die URL. In der Vorschau zerlegte das den Query-String
+  (`?lang=de#14/46.50/11.35`), ein Reload verlor dann `from`/`to` — die Route
+  blieb nach dem ersten Rendern aus. Die App braucht den Hash nicht.
+*/
 const map = new MapCtor({
   container: "map",
+  hash: false,
   style: withKey(styleFor(current, lang)),
   center: [11.3548, 46.4983],
   zoom: 14,
@@ -80,7 +87,19 @@ map.on("error", (e) => {
   const msg = (e as { error?: { message?: string } })?.error?.message ?? "Kartenfehler";
   say(`Fehler: ${msg}`, true);
 });
-map.on("idle", () => say(`bereit · ${current}`));
+/*
+  ACHTUNG: `idle` feuert hier alle paar Sekunden wieder (Pins werden geladen,
+  jede Pindaten-Aenderung ist ein neuer Frame). Ein einfaches `say` hier hat
+  deshalb jede Fortschrittsmeldung ueberschrieben — die Route meldete
+  „2 Etappen”, eine halbe Sekunde spaeter stand wieder „bereit · standard” da,
+  und der Test las das als „Route fehlt”. Der Status wird nur noch gesetzt,
+  solange noch keine Route da ist.
+*/
+let routeNote: string | null = null;
+let statusNote: string | null = null;
+map.on("idle", () => {
+  say(routeNote ?? statusNote ?? `bereit · ${current}`);
+});
 map.on("load", () => {
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
@@ -284,7 +303,8 @@ async function loadPins() {
   abort?.abort();
   abort = new AbortController();
 
-  say(`lade Haltestellen …`);
+  statusNote = `lade Haltestellen …`;
+  say(statusNote);
   try {
     const pins = await fetchPins(center.lat, center.lng, radius, abort.signal);
     const source = map.getSource(PIN_SOURCE) as { setData?: (d: unknown) => void } | undefined;
@@ -296,7 +316,8 @@ async function loadPins() {
         properties: { id: p.id, name: p.name, kind: pinKind(p.mot) },
       })),
     });
-    say(`bereit · ${current} · ${pins.length} Haltestellen`);
+    statusNote = null;
+    say(routeNote ?? `bereit · ${current} · ${pins.length} Haltestellen`);
   } catch (err) {
     if ((err as Error)?.name === "AbortError") return;
     say(`Haltestellen nicht geladen: ${(err as Error).message}`, true);
@@ -396,6 +417,18 @@ function addRouteLayers() {
   }
 }
 
+/** Heutiges Datum als ``YYYYMMDD`` (EFA-Format, lokale Zeit). */
+function todayForEfa(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Uhrzeit als ``HHMM`` (EFA-Format). */
+function nowForEfa(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 /**
  * Verbindung von A nach B holen (XML_TRIP_REQUEST2).
  *
@@ -404,6 +437,12 @@ function addRouteLayers() {
  * pruefen — mit denselben Pflichtparametern wie in der App
  * (`includedMeans=checkbox` plus mindestens ein `inclMOT_*`, sonst liefert
  * EFA null Verbindungen).
+ *
+ * Datum und Uhrzeit kommen aus der laufenden Zeit, nicht aus einer festen
+ * Zeile: mit hartkodiertem `itdDate=20261029` liefert der Server ab dem
+ * Folgetag nichts mehr, und die Vorschau sähe „kaputt“ aus, obwohl nur das
+ * Datum veraltet ist. `itdDate=0&itdTime=0` (laut Doku „jetzt“) hat im Test
+ * still nichts geliefert — deshalb explizit das echte Datum.
  */
 async function fetchTrip(originId: string, destinationId: string) {
   const url = new URL("https://efa.sta.bz.it/web/XML_TRIP_REQUEST2");
@@ -423,8 +462,8 @@ async function fetchTrip(originId: string, destinationId: string) {
     type_destination: "stop",
     name_destination: destinationId,
     nameState_destination: "identified",
-    itdDate: "20261029",
-    itdTime: "0900",
+    itdDate: todayForEfa(),
+    itdTime: nowForEfa(),
     itdTripDateTimeDepArr: "dep",
     calcNumberOfTrips: "1",
     includedMeans: "checkbox",
@@ -511,7 +550,8 @@ async function loadDemoRoute() {
       return;
     }
     const n = setRoute(trip);
-    say(`bereit · ${current} · Route mit ${n} Etappen`);
+    routeNote = `bereit · ${current} · Route mit ${n} Etappen`;
+    say(routeNote);
   } catch (err) {
     say(`Route nicht geladen: ${(err as Error).message}`, true);
   }

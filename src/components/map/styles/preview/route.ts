@@ -41,19 +41,38 @@ export function parsePathToGeoJson(path?: string | null): Array<[number, number]
 }
 
 /**
+ * EFA-JSON: ein Wert, ein Objekt mit numerischen Schluesseln oder eine Liste.
+ *
+ * Gemessen an der echten Antwort (29.10., EFA02): `legs` ist ein OBJEKT
+ * `{ "0": {...}, "1": {...}, "2": {...} }` — weder Array noch `{leg:[...]}`.
+ * Der frueher hier benutzte `Array.isArray(...) ? ... : []` hat deshalb
+ * immer null Etappen geliefert (`routeFeatures: 0`). Alle drei Formen werden
+ * jetzt abgefangen, die Objektform ueber `Object.values` in Schluesselreihenfolge.
+ */
+function legList(value: unknown): unknown[] {
+  if (value == null) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === "object") {
+    const v = value as { leg?: unknown } & Record<string, unknown>;
+    const inner = v.leg;
+    if (inner != null) return Array.isArray(inner) ? inner : [inner];
+    return Object.values(v);
+  }
+  return [];
+}
+
+/**
  * Verbindung → GeoJSON-Features.
  *
- * `legs` kommt in EFA-JSON als Liste von `{ leg: {...} }`-Hüllen ODER direkt
- * als Objekte — je nach Endpunkt-Version. Beides wird abgefangen, statt sich
- * auf eine Form zu verlassen.
+ * Die Huellen (`{ leg: {...} }`) und die Objektform oben werden abgefangen,
+ * statt sich auf eine Form zu verlassen.
  *
  * Die Gattung kommt aus `motKindForLeg`, also derselben Regel wie Badge und
  * Detailansicht: Ersatzbus-Code 17 vor `mode.type` vor `motType`. Kein
  * zweiter Codesatz hier.
  */
 export function legsToFeatures(trip: unknown): LegFeature[] {
-  const legsRaw = (trip as { legs?: unknown })?.legs;
-  const legs = Array.isArray(legsRaw) ? legsRaw : [];
+  const legs = legList((trip as { legs?: unknown })?.legs);
 
   const features: LegFeature[] = [];
   for (const wrapper of legs) {

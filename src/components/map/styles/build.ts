@@ -114,105 +114,150 @@ interface BuildOptions {
 export type MapLang = "de" | "it" | "en";
 
 /**
- * Ab welchem Rang ein Ortsname gezeichnet wird.
+ * Welche Ortsnamen gezeichnet werden — drei Layer, drei statische Filter.
  *
- * Gemessen (z14, Bozen; `querySourceFeatures` im Ausschnitt): 224 der 240
- * Ortsnamen haben Rang 1–3 — Hofnamen (Eder, Egger, Glöggl …), die Protomaps
- * selbst erst spaeter zeigt. Gemeinden ab 4: Rentsch (Stadtviertel, `village`,
- * 4), Leifers 6, Brixen 7, Bozen 8. Grenze 4 ist damit die Trennlinie
- * zwischen „Gemeinde” und „Hof/Weiler”.
+ * Der Umweg ist teuer gelernt: die Vorlage hat EINEN Layer `places_locality`
+ * fuer alles, was `kind == locality` ist (Bozen genauso wie der Hof
+ * „Egger“). Zahlenfilter auf `population_rank` liefern auf dieser
+ * Vektorkachel-Quelle 0 Features, `minzoom` ist statisch, und `case` im
+ * `text-field` verwirft `format` still. Was messbar funktioniert, sind
+ * String-Vergleiche auf `kind_detail`:
+ *
+ *   - `locality`  → Gemeinde/Stadt (Bozen, Meran, Brixen …), Rang 6–8
+ *   - `village`   → Stadtviertel/Dorf, Rang 4 bzw. hoeher (Rentsch)
+ *   - `hamlet`/`suburb`/`quarter` → erst ab z15 und blass (Hoefe, Weiler)
+ *
+ * Gemessen im Ausschnitt Bozen z14: von 226 `locality`-Features haben 214
+ * `kind_detail: "hamlet"` und Rang 1–3. Genau die waren im Bild.
  */
-export const MIN_PLACE_RANK = 4;
+const PLACE_NAME_DETAILS = {
+  locality: ["locality", "city"],
+  village: ["village", "suburb", "quarter"],
+  hamlet: ["hamlet", "isolated_dwelling"],
+} as const;
 
 /**
- * Zusatz-Rang fuer alles, was kleiner als eine Gemeinde ist.
+ * Schriftgroesse fuer Ortsnamen, je nach Detail und Zoom.
  *
- * Protomaps rankt nach Einwohnern; Bozen liegt bei 8, Rentsch (Stadtviertel,
- * `village`) ebenfalls bei 4 — die Zahl allein unterscheidet sie also nicht.
- * Deshalb kommt bei `village`/`hamlet`/`suburb`/`quarter` ein Strafzuschlag
- * obendrauf: sie werden gezeichnet, aber erst wenn Platz uebrig ist.
+ * Bewusst ohne `population_rank`: das Feld ist im Style-Spec nur als
+ * Eigenschaft erlaubt, wo MapLibre es statisch auswerten kann — in
+ * `text-size` innerhalb von `interpolate` funktioniert es, aber die Vorlage
+ * liefert dann ab z10 den Wert 0 fuer Raenge unter 9, also unsichtbare
+ * Gemeinden. Feste Werte sind hier robuster und lesbarer.
  */
-const SUBPLACE_PRIORITY_PENALTY = 10;
+const PLACE_TEXT_SIZE: Record<keyof typeof PLACE_NAME_DETAILS, unknown> = {
+  locality: ["interpolate", ["linear"], ["zoom"], 6, 11, 10, 13, 14, 15, 18, 18],
+  village: ["interpolate", ["linear"], ["zoom"], 8, 10, 12, 12, 14, 12, 18, 13],
+  hamlet: ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 12],
+};
 
 /**
- * Schaltet POIs und Stadtteile stumm und gewichtet Ortsnamen.
- * Gilt fuer JEDEN Kartenstil — eine gemeinsame Funktion statt drei Kopien.
+ * Baut einen eigenen Ortsnamen-Layer auf der `places`-Quelle.
+ *
+ * `text-field` waehlen wir selbst (`name:<lang>` mit Rueckfall auf `name`),
+ * damit Sprachwahl und Doppelnamen unter unserer Kontrolle bleiben und kein
+ * `format` in einem `case` landet.
+ */
+function placeLabel(
+  id: string,
+  detail: keyof typeof PLACE_NAME_DETAILS,
+  lang: MapLang,
+): StyleSpecification["layers"][number] {
+  const layer: Record<string, unknown> = {
+    id,
+    type: "symbol",
+    source: SOURCE_ID,
+    "source-layer": "places",
+    filter: ["in", ["get", "kind_detail"], ["literal", [...PLACE_NAME_DETAILS[detail]]]],
+    layout: {
+      /*
+        Bewusst EIN Name pro Label, in der Zielsprache, ohne `format`:
+        zwei Zeilen (Ziel- und lokaler Name) verdoppelten die Labelhoehe, und
+        die Namen ueberlappten sich im Bild („Rentsch - Rencio“ ueber
+        „Rentsch“, gemessen 04:25 bei z14). Einzeilig bleibt die Karte ruhig,
+        und Bozen/Meran sind in der jeweiligen Sprache eindeutig. Der lokale
+        Name steht weiter in `properties.name` fuer Popups.
+      */
+      "text-field": ["coalesce", ["get", `name:${lang}`], ["get", "name"]],
+      "text-font": ["Noto Sans Regular"],
+      /*
+        Kein `text-max-width`: die Vorlage setzt 7, und MapLibre bricht dann
+        „Bolzano - Bozen“ in zwei Zeilen um — genau ein Label, das im
+        Kollisionswettbewerb zwei Plaetze belegt und andere verdraengt.
+        Einzeilig, dafuer grosszuegiger `text-padding`.
+      */
+      "text-size": PLACE_TEXT_SIZE[detail],
+      "text-padding": detail === "hamlet" ? 6 : 8,
+      "text-justify": "auto",
+      "text-anchor": "center",
+      /*
+        Reihenfolge im Kollisionswettbewerb: Gemeinden zuerst. Der Wert ist
+        statisch pro Layer — ein Sortier-Schluessel pro Feature hat hier
+        nichts zu suchen, er wuerde nur die Vorlage nachbauen.
+      */
+      "symbol-sort-key": detail === "locality" ? 0 : detail === "village" ? 1 : 2,
+    },
+    paint: {
+      "text-color": ["get", "__unused"],
+      "text-halo-color": ["get", "__unused"],
+      "text-halo-width": 1,
+    },
+  };
+  if (detail === "hamlet") layer.minzoom = 15;
+  return layer as StyleSpecification["layers"][number];
+}
+
+/**
+ * Ersetzt den Vorlagen-Layer `places_locality` durch drei eigene Layer und
+ * uebernimmt deren Farben aus `themeFor()` (die Palette steckt in der
+ * Vorlage, nicht in den Overrides).
+ */
+function replaceLocalityLayer(
+  layers: StyleSpecification["layers"],
+  lang: MapLang,
+): StyleSpecification["layers"] {
+  const template = layers.find((l) => l.id === "places_locality") as
+    | (StyleSpecification["layers"][number] & { paint?: Record<string, unknown> })
+    | undefined;
+  const paint = {
+    "text-color": template?.paint?.["text-color"] ?? "#5c5c5c",
+    "text-halo-color": template?.paint?.["text-halo-color"] ?? "#e0e0e0",
+    "text-halo-width": 1,
+  };
+
+  const built = (["locality", "village", "hamlet"] as const).map((detail) => {
+    const layer = placeLabel(`places_${detail}_label`, detail, lang) as unknown as Record<
+      string,
+      unknown
+    >;
+    layer.paint = { ...paint };
+    return layer as unknown as StyleSpecification["layers"][number];
+  });
+
+  return layers.flatMap((l) => (l.id === "places_locality" ? built : [l]));
+}
+
+/**
+ * Schaltet POIs und Stadtteile stumm.
+ *
+ * `light`/`dark` bringen Haltestellensymbole und Sehenswuerdigkeiten mit.
+ * Die Haltestellen kommen bei uns aus der EFA-API und liegen nach
+ * OSM-Geometrie versetzt; doppelt waeren sie schlimmer als gar nicht.
  */
 function applyProjectFilters(
   layers: StyleSpecification["layers"],
+  lang: MapLang,
 ): StyleSpecification["layers"] {
-  return layers.map((l) => {
+  const withPlaces = replaceLocalityLayer(layers, lang);
+  return withPlaces.map((l) => {
     if (l.type !== "symbol") return l;
     const layout = ("layout" in l ? l.layout : undefined) as Record<string, unknown> | undefined;
-
-    /*
-      POIs und Stadtteile: Icon und Text leer.
-
-      `light`/`dark` bringen Haltestellensymbole und Sehenswuerdigkeiten mit.
-      Die Haltestellen kommen bei uns aus der EFA-API und liegen nach
-      OSM-Geometrie versetzt; doppelt waeren sie schlimmer als gar nicht.
-    */
     if (l.id === "pois" || l.id === "places_subplace") {
       return {
         ...l,
         layout: { ...(layout ?? {}), "icon-image": "", "text-field": "" },
       } as StyleSpecification["layers"][number];
     }
-
-    /*
-      Ortsnamen — der Stand, plus die Sackgassen (alles in der Vorschau
-      gemessen, nicht geraten):
-
-      1. `[">=", ["get", "population_rank"], 0]` im Layer-`filter` → 0 Labels.
-      2. `text-size` mit `case` → unzulaessig (zoom nur unter step/interpolate).
-      3. `text-field` mit `case` auf den Rang → Bozen und Rentsch verschwunden.
-         MapLibres Kollisionslogik sortiert Symbole nach dem statisch
-         bestimmbaren `text-field`; ein `case`, das je Feature verschiedene
-         Ausdruecke liefert, nimmt sie aus der Reihenfolge. Ergebnis: 1–2
-         Labels pro Ansicht, und die zufaelligen.
-      4. `symbol-sort-key` allein reicht nicht: sortieren beeinflusst nur, wer
-         sich bei Ueberlappung durchsetzt, nicht wer ueberhaupt kommen darf.
-         Bei z14 standen deshalb 44 Weilernamen (Eder, Egger, Glöggl …) im Bild.
-      5. Rang in `text-allow-overlap` → Style bricht ab: „data expressions not
-         supported" (die Eigenschaft kennt per Spezifikation nur `true`/`false`).
-      6. `minzoom` in `layout` → „unknown property": `minzoom` ist eine
-         Layer-Eigenschaft, kein Layout-Feld.
-      7. `minzoom` auf Layer-Ebene mit `case` → „number expected, array
-         found": `minzoom` ist eine STATISCHE Eigenschaft, keine Expression.
-      8. `text-field` mit `case` auf den Rang, Vorlage im zweiten Zweig →
-         Bozen und Rentsch wieder da, aber z14 nur noch zwei Namen: die
-         Vorlage formatiert Doppelnamen ueber `format`, und `format` darf
-         nicht in einem `case` stehen. MapLibre verwirft solche Labels still.
-
-      Jetzt (Stand 03:45): `text-field` bleibt komplett die Vorlage, Bozen und
-      Rentsch sind wieder da. Offen: bei z14 stehen die Hofnamen (Rang 1–3)
-      noch mit im Bild, nur schwaecher sortiert. Grund siehe MIGRATION.md —
-      jeder Rang-Filter kollidiert mit einer Einschraenkung dieser Quelle.
-    */
-    if (l.id === "places_locality") {
-      return {
-        ...l,
-        filter: ["==", ["get", "kind"], "locality"],
-        layout: {
-          ...(layout ?? {}),
-          "symbol-sort-key": [
-            "+",
-            ["to-number", ["get", "population_rank"], 0],
-            [
-              "case",
-              [
-                "in",
-                ["get", "kind"],
-                ["literal", ["village", "hamlet", "suburb", "quarter"]],
-              ],
-              SUBPLACE_PRIORITY_PENALTY,
-              0,
-            ],
-          ],
-        },
-      } as unknown as StyleSpecification["layers"][number];
-    }
-
     return l;
   });
 }
@@ -231,7 +276,7 @@ export function vectorStyle({ name, lang = "de" }: BuildOptions): StyleSpecifica
     glyphs: GLYPHS_URL,
     sprite: SPRITE_URL,
     sources,
-    layers: applyProjectFilters(layers),
+    layers: applyProjectFilters(layers, lang),
   };}
 
 /**
@@ -267,6 +312,7 @@ export function satelliteStyle(lang: MapLang = "de"): StyleSpecification {
           labelsOnly: true,
           lang,
         }) as StyleSpecification["layers"],
+        lang,
       ),
     ],
   };
