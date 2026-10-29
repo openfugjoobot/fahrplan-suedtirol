@@ -1054,14 +1054,53 @@ function addLayers(map: ml.Map) {
         "circle-stroke-width": 1.6,
       },
     });
+    /*
+      Start und Ziel wie die Perlenkette in den Verbindungsdetails:
+
+        Start  offener Ring — Brand-Rand, heller Kern („hier geht es los“)
+        Ziel   gefuellter Punkt in der Markenfarbe („hier ist es zu Ende“)
+
+      Vorher waren beide ein heller Kern mit Brand-Rand und unterschieden
+      sich nur in der Groesse. Das las sich als „zwei aehnliche Punkte“,
+      nicht als Anfang und Ende. Leaflet zeichnet dieselbe Aufteilung
+      (`fillColor: isEnd ? brand : surface`), die Perlenkette im Detail
+      ebenso.
+
+      Der helle Ring aussen (`circle-stroke-color: pinStroke`) ist der Halo
+      gegen den Untergrund — in der Perlenkette `ring-2 ring-[--surface]`.
+      MapLibre kennt nur einen stroke, deshalb uebernimmt er hier den Halo;
+      der Brand-Rand liegt als zweiter, innerer Layer darueber.
+    */
     map.addLayer({
       id: "route-endpoints",
       type: "circle",
       source: SOURCE_ENDPOINTS,
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 8, 17, 11],
-        "circle-color": LIGHT.pinSurface,
-        "circle-stroke-color": colors.train,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5.5, 14, 8.5, 17, 11],
+        "circle-color": [
+          "case",
+          ["==", ["get", "role"], "end"],
+          LIGHT.stop,
+          LIGHT.pinSurface,
+        ],
+        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-width": 2.5,
+      },
+    });
+    /*
+      Brand-Rand NUR am Start — als eigener Layer ohne Fuellung, einen
+      Hauch kleiner, damit er als Ring auf dem hellen Kern sitzt und nicht
+      daneben. Ohne ihn waere der Start ein blosses Loch.
+    */
+    map.addLayer({
+      id: "route-endpoints-ring",
+      type: "circle",
+      source: SOURCE_ENDPOINTS,
+      filter: ["==", ["get", "role"], "start"],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5.5, 14, 8.5, 17, 11],
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-stroke-color": LIGHT.stop,
         "circle-stroke-width": 3,
       },
     });
@@ -1187,6 +1226,7 @@ function settleAppLayers(map: ml.Map): void {
     "route-run-stops",
     "route-ours",
     "route-endpoints",
+    "route-endpoints-ring",
     "stops-cluster",
     "stops-point",
     "stops-label",
