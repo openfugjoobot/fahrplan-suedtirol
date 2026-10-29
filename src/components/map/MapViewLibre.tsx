@@ -494,7 +494,7 @@ export function MapViewLibre({
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
-      applyMe(map, userLocation, t("map.ownLocation"));
+      applyMe(map, userLocation, t("place.ownLocation"));
     });
 
     return () => {
@@ -584,7 +584,7 @@ export function MapViewLibre({
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
-      applyMe(map, userLocation, t("map.ownLocation"));
+      applyMe(map, userLocation, t("place.ownLocation"));
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
     });
@@ -633,7 +633,7 @@ export function MapViewLibre({
       applyMe(
         map,
         userLocationRef.current,
-        tRef.current("map.ownLocation"),
+        tRef.current("place.ownLocation"),
       );
     };
 
@@ -737,7 +737,7 @@ export function MapViewLibre({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.getSource(SOURCE_ME)) return;
-    applyMe(map, userLocation, t("map.ownLocation"));
+    applyMe(map, userLocation, t("place.ownLocation"));
   }, [userLocation]);
 
   /*
