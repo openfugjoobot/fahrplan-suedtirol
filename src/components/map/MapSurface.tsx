@@ -22,8 +22,58 @@ export const MAP_ENGINE = process.env.NEXT_PUBLIC_MAP_ENGINE === "maplibre" ? "m
 
 export type MapEngineProps = ComponentProps<typeof MapView>;
 
+/**
+ * Was MapLibre noch NICHT kann — jede Zeile ist ein Eintrag in MIGRATION.md.
+ *
+ * Bewusst als Positivliste der Faehigkeiten: eine neue Prop, die hier
+ * fehlt, faellt automatisch auf Leaflet zurueck, statt still zu wirken.
+ */
+const LIBRE_UNSUPPORTED = [
+  "platformStop",
+  "focusedLegIndex",
+  "tripRun",
+  "tripStopId",
+  "bottomInset",
+  "topInset",
+] as const satisfies ReadonlyArray<keyof MapEngineProps>;
+
+/**
+ * Sprachkuerzel fuer Kartenbeschriftung und Haltestellennamen.
+ *
+ * Nicht aus `props.lang` (die App reicht sie nicht durch), sondern aus der
+ * URL: in der App steht die Locale vorn (`/de`, `/it`, `/en`). Die Vorschau
+ * nutzt `?lang=`, daher beides.
+ */
+function mapLangFromLocation(): "de" | "it" | "en" {
+  const fromQuery = new URLSearchParams(window.location.search).get("lang");
+  if (fromQuery === "de" || fromQuery === "it" || fromQuery === "en") return fromQuery;
+  const first = window.location.pathname.split("/")[1];
+  return first === "it" || first === "en" ? first : "de";
+}
+
 export function MapSurface(props: MapEngineProps) {
-  if (MAP_ENGINE === "maplibre") {
+  /*
+    Der Aufrufer setzt fast alle dieser Props immer — `bottomInset={undefined}`
+    auf Desktop, `leftInset={0}`, `focusPoint={null}`, `focusToken` als
+    Standort. Ein „gesetzt“-Test greift deshalb nie (gemessen 04:56: die
+    gebaute App mit Flag zeigte weiter Leaflet). Es zaehlt nur ein echter
+    Wert: Inset > 0, Punkt vorhanden, ID vorhanden.
+  */
+  const aktiv = (key: (typeof LIBRE_UNSUPPORTED)[number]): boolean => {
+    const v = props[key] as unknown;
+    if (v === undefined || v === null || v === false || v === 0 || v === "") return false;
+    if (Array.isArray(v)) return v.length > 0;
+    return true;
+  };
+  const fehlt = LIBRE_UNSUPPORTED.some(aktiv);
+  // Diagnose: welcher Fall genau auf Leaflet zurueckfaellt (Debug-Konsole).
+  if (typeof window !== "undefined" && MAP_ENGINE === "maplibre" && fehlt) {
+    console.warn(
+      "[map] Leaflet statt MapLibre, offen:",
+      LIBRE_UNSUPPORTED.filter(aktiv).join(", "),
+    );
+  }
+  if (MAP_ENGINE === "maplibre" && !fehlt) {
     /*
       Nur die Props durchreichen, die MapLibre schon versteht. Alles andere
       (Popups, Steige, Fokus, Fahrspur) ist in der neuen Komponente noch nicht
@@ -36,6 +86,18 @@ export function MapSurface(props: MapEngineProps) {
       layer: props.layer,
       onMapClick: props.onMapClick,
       userLocation: props.userLocation,
+      // Fokus ist in MapViewLibre seit 05:20 umgesetzt (easeTo mit Padding).
+      focusPoint: props.focusPoint,
+      focusZoom: props.focusZoom,
+      focusToken: props.focusToken,
+      onFocusDone: props.onFocusDone,
+      leftInset: props.leftInset,
+      /*
+        Erst beim Rendern lesen: `window` gibt es im Server-Render nicht. Die
+        App reicht seit 05:52 `lang` selbst durch; der Pfad ist nur der
+        Rueckfall fuer Stellen, die es nicht setzen.
+      */
+      lang: props.lang ?? (typeof window === "undefined" ? "de" : mapLangFromLocation()),
       className: props.className,
     };
     return <MapViewLibre {...teilmenge} />;

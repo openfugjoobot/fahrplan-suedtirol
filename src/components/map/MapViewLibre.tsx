@@ -8,11 +8,14 @@ import { styleFor } from "./styles";
 import { LIGHT } from "./styles/palette.generated";
 import { legColors, legsToFeatures, endpointsOf, LEG_OUTLINE_COLOR } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
+import { loadStopsInBounds } from "./useMapStops";
+import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { motKind } from "@/components/ui/mot";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
 import type { MapStop } from "./toMapStops";
 import type { Layer } from "./mapLayer";
+import type { MapLang } from "./styles";
 
 /**
  * MapLibre-Karte — Ersatz fuer die Leaflet-Variante, schrittweise.
@@ -53,6 +56,28 @@ export interface MapViewLibreProps {
   onMapClick?: (point: { lat: number; lon: number }) => void;
   /** Eigener Standort als "lon,lat". */
   userLocation?: string | null;
+  /**
+   * Punkt, auf den die Karte schaut, wenn keine Verbindung gezeichnet wird
+   * (Abfahrtsmodus: Start Haltestelle oder eigener Standort), "lon,lat".
+   */
+  focusPoint?: string | null;
+  /** Ziel-Zoom des Fokus; `null` = Stufe behalten, nur verschieben. */
+  focusZoom?: number | null;
+  /**
+   * Kennzeichen des aktuellen Fokus. Wechselt es, darf erneut zentriert
+   * werden — ohne das holt die Karte beim naechsten Prop-Update den alten
+   * Punkt zurueck (gleiche Falle wie in der Leaflet-Variante).
+   */
+  focusToken?: string | null;
+  /** Der Fokus wurde gesetzt; der Aufrufer darf ihn vergessen. */
+  onFocusDone?: () => void;
+  /**
+   * Breite, die links von der Suchspalte bzw. dem Detail belegt ist. Wird der
+   * Fokus gesetzt, verschiebt sie das Ziel nach rechts in den freien Rest.
+   */
+  leftInset?: number;
+  /** Sprache der Haltestellennamen, aus derselben Locale wie die Oberflaeche. */
+  lang?: MapLang;
   className?: string;
 }
 
@@ -71,6 +96,12 @@ export function MapViewLibre({
   layer = "standard",
   onMapClick,
   userLocation = null,
+  focusPoint = null,
+  focusZoom = null,
+  focusToken = null,
+  onFocusDone,
+  leftInset = 0,
+  lang = "de",
   className,
 }: MapViewLibreProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -79,6 +110,21 @@ export function MapViewLibre({
    *  sich trotzdem mit jedem Render aendern. */
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
+  /** Fokus-Handler und Inset in Refs: die Karte wird einmal gebaut. */
+  const focusDoneRef = useRef(onFocusDone);
+  focusDoneRef.current = onFocusDone;
+  const leftInsetRef = useRef(leftInset ?? 0);
+  leftInsetRef.current = leftInset ?? 0;
+  /** Zuletzt angewandter Fokus — ein Prop-Update darf ihn nicht wiederholen. */
+  const lastFocusRef = useRef<string | null>(null);
+  /** Laufende Haltestellen-Anfrage: nur die letzte Antwort darf zeichnen. */
+  const stopsRunRef = useRef(0);
+  const stopsTimerRef = useRef<number | undefined>(undefined);
+  const activeIdsRef = useRef(activeIds);
+  activeIdsRef.current = activeIds;
+  /** Sprache der Haltestellennamen (EFA liefert uebersetzt). */
+  const langRef = useRef<MapLang>(lang);
+  langRef.current = lang;
 
   // --- Karte einmal aufbauen ------------------------------------------------
   useEffect(() => {
@@ -158,6 +204,61 @@ export function MapViewLibre({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /*
+    Haltestellen im Ausschnitt laden — wie in der Leaflet-Variante, nur ohne
+    MarkerCluster-Plugin: die GeoJSON-Quelle clustert selbst.
+
+    Das fehlte bisher komplett: `activeStops` sind nur Start/Ziel/Zwischenziel
+    aus der Suche, nicht die Haltestellen der Umgebung. Die Karte zeigte
+    deshalb ein leeres Netz (gemessen 05:40: Startbild ohne einen Punkt).
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const refresh = () => {
+      window.clearTimeout(stopsTimerRef.current);
+      stopsTimerRef.current = window.setTimeout(async () => {
+        const run = ++stopsRunRef.current;
+        const zoom = map.getZoom();
+        if (zoom < STOPS_ZOOM) {
+          // Ausgezoomt: keine Punkte, sonst steht das ganze Tal voller Kreise.
+          applyStops(map, [], activeIdsRef.current);
+          return;
+        }
+        const b = map.getBounds();
+        let next: Awaited<ReturnType<typeof loadStopsInBounds>> = [];
+        try {
+          next = await loadStopsInBounds(
+            {
+              minLat: b.getSouth(),
+              minLon: b.getWest(),
+              maxLat: b.getNorth(),
+              maxLon: b.getEast(),
+            },
+            zoom,
+            langRef.current,
+          );
+        } catch {
+          next = [];
+        }
+        // Ein neuerer Lauf hat uebernommen — diese Antwort ist veraltet.
+        if (run !== stopsRunRef.current) return;
+        applyStops(map, next, activeIdsRef.current);
+      }, PAN_DEBOUNCE_MS);
+    };
+
+    map.on("moveend", refresh);
+    // Erster Lauf, sobald Stil und Quellen stehen.
+    if (map.isStyleLoaded()) refresh();
+    else map.once("load", refresh);
+
+    return () => {
+      map.off("moveend", refresh);
+      window.clearTimeout(stopsTimerRef.current);
+    };
+  }, []);
+
   // --- Stilwechsel ----------------------------------------------------------
   useEffect(() => {
     const map = mapRef.current;
@@ -176,6 +277,8 @@ export function MapViewLibre({
       applyStops(map, activeStops, activeIds);
       applyConnection(map, connection);
       applyMe(map, userLocation);
+      // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
+      map.fire("moveend");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer]);
@@ -198,6 +301,41 @@ export function MapViewLibre({
     if (!map || !map.getSource(SOURCE_ME)) return;
     applyMe(map, userLocation);
   }, [userLocation]);
+
+  /*
+    Fokus: nur wenn keine Verbindung gezeichnet wird (die hat Vorrang und
+    passt sich selbst ein). Der sichtbare Bereich wird um `leftInset`
+    beschnitten — sonst liegt der Punkt hinter dem Detail-Panel, weil MapLibre
+    wie Leaflet auf die volle Containerbreite zentriert.
+
+    `padding` statt `offset`: MapLibre rechnet es in den `easeTo`-Zielpunkt ein,
+    ein nachtraegliches `panBy` waere ein zweiter Sprung.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const coords = parseCoords(focusPoint);
+    if (!coords || connection) return;
+    const key = `${focusToken ?? focusPoint}:${focusZoom ?? ""}:${leftInsetRef.current}`;
+    if (lastFocusRef.current === key) return;
+    lastFocusRef.current = key;
+
+    const width = map.getCanvas().clientWidth || map.getContainer().clientWidth;
+    const left = Math.max(0, Math.min(leftInsetRef.current ?? 0, Math.round(width * 0.6)));
+    const zoom = typeof focusZoom === "number" ? focusZoom : map.getZoom();
+    map.easeTo({
+      center: [coords.lon, coords.lat],
+      zoom,
+      duration: 600,
+      padding: { left, right: 0, top: 0, bottom: 0 },
+    });
+    /*
+      Wie in der Leaflet-Variante: der Aufrufer soll den Punkt danach
+      vergessen. Ohne den Rueckruf bleibt ein Standort-Fokus fuer immer
+      gesetzt und holt die Karte beim naechsten Update zurueck.
+    */
+    focusDoneRef.current?.();
+  }, [focusPoint, focusToken, focusZoom, connection]);
 
   return <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }} />;
 }

@@ -513,6 +513,13 @@ export function TimetableApp() {
       }
       map={
         <MapSurface
+          /*
+            Sprache der Karte kommt aus derselben Locale wie die Oberflaeche.
+            Ohne sie liest die MapLibre-Variante den Pfad selbst — das ging
+            schief, weil sie bei jedem Render aus `window` las, statt aus dem
+            Provider (und beim Server-Render gar nicht kann).
+          */
+          lang={locale}
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}

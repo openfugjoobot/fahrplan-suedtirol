@@ -140,6 +140,12 @@ interface MapViewProps {
    * Marker hat Vorrang.
    */
   platformStop?: MapStop | null;
+  /**
+   * Sprache der Kartenbeschriftung. Wird von `MapSurface` durchgereicht; hier
+   * wird sie nur uebernommen, damit die Prop-Typen beider Engines gleich
+   * bleiben (MapLibre braucht sie zum Laden der Haltestellennamen).
+   */
+  lang?: "de" | "it" | "en";
   className?: string;
 }
 
