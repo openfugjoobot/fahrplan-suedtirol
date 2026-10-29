@@ -59,6 +59,78 @@ export interface CameraInsets {
   bottom?: number;
 }
 
+/** Geografische Ausdehnung, wie sie `LngLatBounds` liefert. */
+export interface LngLatBox {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
+
+/** Weltbreite in Pixeln auf Stufe 0 (MapLibre-Standardkugeleinteilung). */
+const WORLD_PX_Z0 = 512;
+const MAX_MERCATOR_LAT = 85.05112878;
+
+const mercLat = (y: number) => {
+  const clamped = Math.max(0, Math.min(1, y));
+  return (Math.atan(Math.sinh(Math.PI * (1 - 2 * clamped))) * 180) / Math.PI;
+};
+
+const mercY = (lat: number) => {
+  const clamped = Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, lat));
+  return (1 - Math.log(Math.tan(Math.PI / 4 + (clamped * Math.PI) / 360)) / Math.PI) / 2;
+};
+
+/**
+ * Zoomstufe, bei der `bounds` in das Pixel-Rechteck passt.
+ *
+ * Warum nicht `map.fitBounds`: in der gebauten App (gemessen 29.10.) lag das
+ * Ziel bei z5.97, der Stil setzt aber `minZoom` 13. `fitBounds` quittiert ein
+ * Ziel ausserhalb des erlaubten Bereichs still — kein Fehler, keine Warnung,
+ * die Kamera bleibt stehen (`map.getZoom()` unveraendert, keine
+ * Canvas-Transform). `easeTo` mit derselben Stufe bewegte die Karte.
+ *
+ * Deshalb wird hier gerechnet, was MapLibre sonst intern tut, und das
+ * Ergebnis offen auf `[minZoom, maxZoom]` geklemmt. Web-Mercator: die
+ * Pixel-Ausdehnung ist `worldPx * dLng / 360` waagerecht und
+ * `worldPx * |dY|` senkrecht.
+ */
+export function zoomForBox(
+  bounds: LngLatBox,
+  box: Box,
+  maxZoom: number = ROUTE_MAX_ZOOM,
+  minZoom: number = 0,
+): number {
+  const dLng = Math.max(1e-6, Math.abs(bounds.east - bounds.west));
+  const dY = Math.max(1e-9, Math.abs(mercY(bounds.south) - mercY(bounds.north)));
+
+  const fitX = (box.width * 360) / (dLng * WORLD_PX_Z0);
+  const fitY = box.height / (dY * WORLD_PX_Z0);
+  const raw = Math.log2(Math.max(1e-9, Math.min(fitX, fitY)));
+
+  return Math.min(maxZoom, Math.max(minZoom, raw));
+}
+
+/** Mittelpunkt einer Ausdehnung (fuer `easeTo`). */
+export function centerOf(bounds: LngLatBox): [number, number] {
+  const lat = (bounds.north + bounds.south) / 2;
+  // Waagerecht ueber die kuerzere Seite, falls die Route den 180. Grad quert.
+  const lng =
+    Math.abs(bounds.east - bounds.west) > 180
+      ? ((((bounds.east + bounds.west) / 2 + 180) % 360) + 360) % 360 - 180
+      : (bounds.east + bounds.west) / 2;
+  return [lng, lat];
+}
+
+/** Muss nachgezogen werden, wenn sich die Insets geaendert haben? (siehe Aufrufer) */
+const INSET_EPSILON = 2;
+
+export function shouldRefitOnInsets(before: CameraInsets, after: CameraInsets): boolean {
+  const differs = (a: number | undefined, b: number | undefined) =>
+    Math.abs((b ?? 0) - (a ?? 0)) > INSET_EPSILON;
+  return differs(before.top, after.top) || differs(before.bottom, after.bottom) || differs(before.left, after.left);
+}
+
 /**
  * Route (oder Etappe) einpassen — im SICHTBAREN Streifen, nicht in der
  * Kartenmitte.
@@ -100,20 +172,67 @@ export function fitRoute(
     eine Route, die rechts am Bildrand klebt — genau das war am 29.10. in der
     gebauten App zu sehen (Bozen unten mittig, Meran ausserhalb des Bildes).
   */
-  const options = {
-    padding: {
-      left: padding.topLeft[0],
-      top: padding.topLeft[1],
-      right: padding.bottomRight[0],
-      bottom: padding.bottomRight[1],
-    },
-    maxZoom,
-    duration: reducedMotion() ? 0 : 750,
-    essential: true,
+  const boundsBox: LngLatBox = {
+    west: bounds.getWest(),
+    south: bounds.getSouth(),
+    east: bounds.getEast(),
+    north: bounds.getNorth(),
   };
 
-  if (reducedMotion()) map.fitBounds(bounds, { ...options, duration: 0 });
-  else map.fitBounds(bounds, options);
+  /*
+    Eigene Rechnung statt `fitBounds` — Begruendung bei `zoomForBox`. Die
+    Raender aus `fitPadding` bestimmen dabei, in welchem Pixel-Rechteck die
+    Route liegen soll; ohne sie wuerde sie hinter Sheet oder Suchspalte
+    landen. Weil `easeTo` anders als `fitBounds` NICHT selbst auf den
+    sichtbaren Streifen zentriert, wird der Mittelpunkt zusaetzlich um die
+    halbe Randdifferenz verschoben.
+  */
+  const left = padding.topLeft[0];
+  const top = padding.topLeft[1];
+  const right = padding.bottomRight[0];
+  const bottom = padding.bottomRight[1];
+
+  /*
+    Das freie Rechteck ist der SICHTBARE Streifen, nicht „Karte minus
+    Raender": bei 20 px oben und einer Karte, die bis unter das Sheet reicht,
+    waere das Rechteck hoeher als das, was man sieht. Der Streifen kommt aus
+    `fitPadding` (`strip`), damit Sheet und Maske dieselbe Quelle bleiben.
+    Ist er sehr flach (aufgezogenes Sheet), bleibt trotzdem Platz fuer einen
+    lesbaren Ausschnitt — sonst waere die Route auf 40 px zusammengedrueckt.
+  */
+  const stripHeight = Math.max(120, padding.strip.bottom - padding.strip.top);
+  const freeWidth = Math.max(40, box.width - left - right);
+  const freeHeight = Math.min(Math.max(40, box.height - top - bottom), stripHeight);
+
+  const minZoomDerKarte = typeof map.getMinZoom === "function" ? map.getMinZoom() : 0;
+  const maxZoomDerKarte = typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22;
+  const zoom = zoomForBox(boundsBox, { width: freeWidth, height: freeHeight }, Math.min(maxZoom, maxZoomDerKarte), minZoomDerKarte);
+
+  /*
+    Pixel-Versatz: der Zielpunkt liegt im Rechteckmittelpunkt, die Karte
+    zentriert aber auf ihren eigenen Mittelpunkt. Der Versatz ist die halbe
+    Differenz der Raender, in Grad bei `zoom` umgerechnet.
+  */
+  /*
+    Pixel-Versatz in Kartenkoordinaten (y waechst nach UNTEN, wie auf dem
+    Bildschirm): die Route soll im Rechteckmittelpunkt liegen, die Karte
+    zentriert aber auf ihren eigenen Mittelpunkt. Beim Verschieben wandert
+    das Bild nach links/oben, wenn der Zielpunkt nach rechts/unten soll.
+  */
+  const [lng, lat] = centerOf(boundsBox);
+  const offsetX = (right - left) / 2;
+  // Senkrecht auf die Streifenmitte: dieselbe Regel wie `fitPadding.centerY`.
+  const offsetY = (top + freeHeight / 2) - box.height / 2;
+  const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
+  const centerLng = lng + (offsetX * 360) / worldPx;
+  const centerLat = mercLat(mercY(lat) + offsetY / worldPx);
+
+  map.easeTo({
+    center: [centerLng, centerLat],
+    zoom,
+    duration: reducedMotion() ? 0 : 750,
+    essential: true,
+  });
 }
 
 /**

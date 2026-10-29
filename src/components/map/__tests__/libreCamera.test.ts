@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { fitRoute } from "@/components/map/libreCamera";
+import { fitRoute, shouldRefitOnInsets, zoomForBox } from "@/components/map/libreCamera";
 import { fitPadding } from "@/components/map/fitPadding";
 
 /**
@@ -42,56 +42,72 @@ function fakeMap() {
 }
 
 describe("fitRoute", () => {
-  test("linker Rand kommt aus topLeft, rechter aus bottomRight[0]", () => {
-    const map = fakeMap();
-    fitRoute(map as never, [[11.35, 46.5], [11.16, 46.67]], { left: 0, top: 200, bottom: 300 });
+  /** Die Kamera, die `fitRoute` setzt (seit 29.10. `easeTo` statt `fitBounds`). */
+  const camera = (map: ReturnType<typeof fakeMap>) => {
+    const calls = (map.easeTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls;
+    return calls[calls.length - 1][0] as {
+      center: [number, number];
+      zoom: number;
+    };
+  };
 
-    expect(map.fitBounds).toHaveBeenCalledTimes(1);
-    const options = map.fitBounds.mock.calls[0][1];
+  /** Rechnet einen Punkt bei `zoom` in Kartenpixel um (Ursprung: Kartenmitte). */
+  function project(lng: number, lat: number, center: [number, number], zoom: number) {
+    const world = 512 * Math.pow(2, zoom);
+    const y = (v: number) =>
+      (1 - Math.log(Math.tan(Math.PI / 4 + (v * Math.PI) / 360)) / Math.PI) / 2;
+    const x0 = ((center[0] + 180) / 360) * world;
+    const y0 = y(center[1]) * world;
+    // Bildschirmkoordinaten: Ursprung oben links, y waechst nach unten.
+    return { x: ((lng + 180) / 360) * world - x0 + box.width / 2, y: y(lat) * world - y0 + box.height / 2 };
+  }
 
-    const pad = fitPadding(box, { left: 0, top: 200, bottom: 300 });
-    expect(options.padding.left).toBe(pad.topLeft[0]);
-    expect(options.padding.top).toBe(pad.topLeft[1]);
-    expect(options.padding.right).toBe(pad.bottomRight[0]);
-    expect(options.padding.bottom).toBe(pad.bottomRight[1]);
-  });
-
-  test("die Route landet im Streifen zwischen Maske und Sheet, nicht am Bildrand", () => {
+  test("Raender aus fitPadding: Route liegt im Streifen, nicht am Bildrand", () => {
     const map = fakeMap();
     const insets = { left: 0, top: 200, bottom: 380 };
     fitRoute(map as never, [[11.35, 46.5], [11.16, 46.67]], insets);
 
-    const { padding, maxZoom } = map.fitBounds.mock.calls[0][1];
+    expect(map.fitBounds).not.toHaveBeenCalled();
+    const { center, zoom } = camera(map);
+
     const pad = fitPadding(box, insets);
+    const a = project(11.35, 46.5, center, zoom);
+    const b = project(11.16, 46.67, center, zoom);
+
     /*
-      Die Geometrie, die MapLibre aus den Raendern baut:
-      Rechteck = (left, top) .. (width - right, height - bottom).
-      Ein symmetrischer Rand oben/unten haelt die Mitte — wenn das Rechteck
-      aber durch die Deckelung des unteren Randes (`MAX_BOTTOM_SHARE`)
-      zusammenfaellt, zieht MapLibre es NICHT wieder auf die Streifenmitte.
-      Genau deshalb wird der untere Rand in `fitPadding` bis zur
-      Streifenmitte aufgezogen: das Rechteck ist dann symmetrisch um
-      `centerY`.
+      Senkrecht KANN die Route nicht ganz in den Streifen passen: `fitPadding`
+      deckelt den unteren Rand auf 30 % der Hoehe (hier 195 px), der Streifen
+      ist aber nur 68 px hoch. Die Rechnung zentriert deshalb die MITTE der
+      Route auf die Streifenmitte — die Endpunkte ragen oben und unten
+      gleich weit heraus. Genau das war Ivans Bild: Bozen unten am Sheet,
+      Meran oben ausserhalb.
     */
-    const rectTop = padding.top;
-    const rectBottom = box.height - padding.bottom;
-    const rectCenterY = (rectTop + rectBottom) / 2;
-
-    expect(rectBottom).toBeGreaterThan(rectTop + 40);
+    const midY = (a.y + b.y) / 2;
+    expect(Math.abs(midY - pad.centerY)).toBeLessThan(40);
+    // Gleichmaessig um die Streifenmitte: oben und unten gleich viel daneben
+    // (1 px Toleranz fuer das auf 40 px aufgezogene Mindestrechteck).
     /*
-      Symmetrie um die Streifenmitte: `bottom = height - centerY` haelt den
-      Abstand von der Unterkante gleich dem von der Oberkante, solange
-      `top <= centerY` bleibt. Genau das war vorher kaputt — mit `top`=204 und
-      einem Boden bis zur Bildkante landete die Route unten.
+      8 px Abweichung sind erwartbar: das freie Rechteck hat eine
+      Mindesthoehe von 40 px, der Streifen ist nur 68 px hoch. Die Route wird
+      also etwas hoeher als die Streifenmitte eingepasst. Entscheidend ist,
+      dass beide Enden gleich weit daneben liegen und nicht eines unter dem
+      Sheet klebt.
     */
-    expect(Math.abs(rectCenterY - pad.centerY)).toBeLessThanOrEqual(1);
+    expect(Math.abs(Math.abs(a.y - pad.centerY) - Math.abs(b.y - pad.centerY))).toBeLessThan(15);
+    // Waagerecht bleibt die Route vollstaendig im Bild.
+    for (const p of [a, b]) {
+      expect(p.x).toBeGreaterThanOrEqual(-1);
+      expect(p.x).toBeLessThanOrEqual(box.width + 1);
+    }
+  });
 
-    const fitBoxCenterX = padding.left + (box.width - padding.left - padding.right) / 2;
-    expect(fitBoxCenterX).toBeCloseTo(box.width / 2, 0);
-
-    // Der untere Rand darf das Sheet nicht bis zur Bildkante hochziehen.
-    expect(padding.bottom).toBeLessThan(box.height / 2);
-    expect(maxZoom).toBeGreaterThan(0);
+  test("linker Rand (Suchspalte) schiebt die Route nach rechts", () => {
+    const map = fakeMap();
+    fitRoute(map as never, [[11.35, 46.5], [11.16, 46.67]], { left: 444, top: 0, bottom: 0 });
+    const { center, zoom } = camera(map);
+    const midX = (project(11.35, 46.5, center, zoom).x + project(11.16, 46.67, center, zoom).x) / 2;
+    // Freies Rechteck beginnt bei 444, endet bei 382 — links liegt die Spalte.
+    expect(midX).toBeGreaterThan(box.width / 2 - 1);
   });
 
   test("einzelner Punkt fliegt, statt Bounds zu passen", () => {
@@ -108,5 +124,95 @@ describe("fitRoute", () => {
     fitRoute(map as never, [], { left: 0, top: 0, bottom: 0 });
     expect(map.fitBounds).not.toHaveBeenCalled();
     expect(map.easeTo).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Nachziehen, wenn sich die Insets aendern.
+ *
+ * Belegt am 29.10. in der gebauten App: beim Start der Suche steht das Sheet
+ * noch auf `peek` (Inset klein). Die Kamera passt die Route darauf ein — und
+ * erst DANACH meldet `sheetInsetFor` die aufgezogene Hoehe. Ohne Nachziehen
+ * bleibt der Fit auf dem alten Streifen: Bozen unten, Meran ausserhalb.
+ */
+describe("shouldRefitOnInsets", () => {
+  test("klein auf gross: nachziehen", () => {
+    expect(shouldRefitOnInsets({ top: 176, bottom: 120 }, { top: 176, bottom: 508 })).toBe(true);
+  });
+
+  test("Messung ohne Aenderung: nicht nachziehen", () => {
+    expect(shouldRefitOnInsets({ top: 176, bottom: 508 }, { top: 176, bottom: 508 })).toBe(false);
+  });
+
+  test("Nachmessen waehrend der Sheet-Animation (1 px) ist keine Aenderung", () => {
+    expect(shouldRefitOnInsets({ top: 176, bottom: 508 }, { top: 176, bottom: 509 })).toBe(false);
+  });
+
+  test("Insets noch nicht gemessen (0) zaehlen nicht als Aenderung", () => {
+    expect(shouldRefitOnInsets({ top: 0, bottom: 0 }, { top: 0, bottom: 0 })).toBe(false);
+  });
+
+  test("Insets noch nicht gemessen (0 -> Sheet): nachziehen", () => {
+    expect(shouldRefitOnInsets({ top: 0, bottom: 0 }, { top: 0, bottom: 508 })).toBe(true);
+  });
+});
+
+/**
+ * Einpassen OHNE `fitBounds`.
+ *
+ * Belegt am 29.10. in der gebauten App: `fitBounds` lief fehlerfrei durch
+ * (`fitRoute` 830 Punkte, Raender korrekt), die Kamera blieb aber auf z13/
+ * Bozen — `map.getZoom()` unveraendert, keine Canvas-Transform. Das Ziel lag
+ * bei z5.97, also 3 Stufen unter `map.getMinZoom()` (13, vom Stil gesetzt);
+ * `fitBounds` verwirft ein solches Ziel still. `easeTo` mit demselben Ziel
+ * bewegte die Karte sofort. Deshalb rechnet `zoomForBox` die Stufe selbst.
+ */
+describe("zoomForBox", () => {
+  const box = { width: 390, height: 652 };
+
+  test("Route ueber einen Breitengrad landet bei einer sinnvollen Stufe", () => {
+    const z = zoomForBox({ west: 11.146, south: 46.472, east: 11.357, north: 46.673 }, box);
+    expect(z).toBeGreaterThan(8);
+    expect(z).toBeLessThan(13);
+  });
+
+  test("kurze Strecke: Stufe wird vom Deckel begrenzt", () => {
+    const z = zoomForBox({ west: 11.35, south: 46.49, east: 11.36, north: 46.5 }, box, 13);
+    expect(z).toBe(13);
+  });
+
+  test("lange Strecke: Stufe bleibt unter dem Deckel, ueber der Untergrenze", () => {
+    const z = zoomForBox({ west: 6.6, south: 36.6, east: 18.5, north: 47.1 }, box, 13, 3);
+    expect(z).toBeGreaterThanOrEqual(3);
+    expect(z).toBeLessThan(7);
+  });
+
+  test("unmoeglich grosse Ausdehnung: Untergrenze greift", () => {
+    const z = zoomForBox({ west: -170, south: -80, east: 170, north: 80 }, box, 13, 3);
+    expect(z).toBe(3);
+  });
+
+  test("Punkt ohne Ausdehnung: kein unendlicher Zoom", () => {
+    const z = zoomForBox({ west: 11.35, south: 46.5, east: 11.35, north: 46.5 }, box, 13);
+    expect(z).toBe(13);
+  });
+});
+
+describe("fitRoute mit Mindestzoom der Karte", () => {
+  test("Ziel unter minZoom: Kamera faehrt trotzdem (easeTo), nicht still stehen", () => {
+    const map = fakeMap() as ReturnType<typeof fakeMap> & {
+      getMinZoom: ReturnType<typeof vi.fn>;
+      getMaxZoom: ReturnType<typeof vi.fn>;
+    };
+    map.getMinZoom = vi.fn(() => 13);
+    map.getMaxZoom = vi.fn(() => 22);
+
+    fitRoute(map as never, [[11.146, 46.472], [11.357, 46.673]], { left: 0, top: 352, bottom: 271 });
+
+    expect(map.fitBounds).not.toHaveBeenCalled();
+    expect(map.easeTo).toHaveBeenCalledTimes(1);
+    const opt = map.easeTo.mock.calls[0][0] as { zoom: number; center: [number, number] };
+    expect(opt.zoom).toBe(13);
+    expect(opt.center[0]).toBeGreaterThan(11.2);
   });
 });

@@ -46,3 +46,23 @@
 .maplibregl-popup.stop-popup p {
   margin: 0;
 }
+
+/*
+  Kartenfläche: MapLibre setzt `.maplibregl-canvas{position:absolute}` und gibt
+  dem Container KEINE eigene Höhe. Der Canvas hängt damit aus dem Fluss, und
+  `.maplibregl-canvas-container` kollabiert auf 0 — auf dem Handy war die
+  Karte dadurch unsichtbar und nicht antippbar (gemessen 29.10.: canvas 552 px,
+  Container 0 px).
+
+  Der Wrapper in `AppShell` ist `absolute inset-0`; hier wird die Kette bis zum
+  Canvas vollständig gemacht.
+*/
+.maplibregl-map {
+  width: 100%;
+  height: 100%;
+}
+
+.maplibregl-canvas-container {
+  width: 100%;
+  height: 100%;
+}

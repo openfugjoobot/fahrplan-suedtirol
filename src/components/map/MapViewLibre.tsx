@@ -15,7 +15,15 @@ import {
   LEG_OUTLINE_COLOR,
 } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
-import { connectionPoints, fitRoute, legPoints, ROUTE_MAX_ZOOM, LEG_MAX_ZOOM } from "./libreCamera";
+import {
+  connectionPoints,
+  fitRoute,
+  legPoints,
+  shouldRefitOnInsets,
+  type CameraInsets,
+  ROUTE_MAX_ZOOM,
+  LEG_MAX_ZOOM,
+} from "./libreCamera";
 import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
@@ -23,6 +31,7 @@ import { parsePathToGeoJson } from "./styles/preview/route";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { motKind } from "@/components/ui/mot";
+import { SHEET_MOTION_MS } from "@/lib/sheetGeometry";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
 import type { MapStop } from "./toMapStops";
@@ -250,6 +259,10 @@ export function MapViewLibre({
   topInsetRef.current = topInset ?? 0;
   const bottomInsetRef = useRef<number | undefined>(bottomInset);
   bottomInsetRef.current = bottomInset;
+  /** Insets, auf die zuletzt wirklich eingepasst wurde (Vergleichsbasis). */
+  const lastFitInsetsRef = useRef<CameraInsets | null>(null);
+  /** Welche Verbindung/Etappe zuletzt eingepasst wurde (siehe Routen-Effekt). */
+  const lastFitSubjectRef = useRef<string | null>(null);
   /** Zuletzt angewandter Fokus — ein Prop-Update darf ihn nicht wiederholen. */
   const lastFocusRef = useRef<string | null>(null);
   /** Laufende Haltestellen-Anfrage: nur die letzte Antwort darf zeichnen. */
@@ -257,6 +270,17 @@ export function MapViewLibre({
   const stopsTimerRef = useRef<number | undefined>(undefined);
   const activeIdsRef = useRef(activeIds);
   activeIdsRef.current = activeIds;
+  /*
+    Letzter Stand fuer den Nachsetz-Effekt beim Stilwechsel: der laeuft in
+    `[]` und darf nicht die Werte vom allerersten Render sehen (dort ist noch
+    keine Verbindung da), sondern die aktuellen.
+  */
+  const activeStopsRef = useRef(activeStops);
+  activeStopsRef.current = activeStops;
+  const connectionRef = useRef(connection);
+  connectionRef.current = connection;
+  const userLocationRef = useRef(userLocation);
+  userLocationRef.current = userLocation;
   /** Sprache der Haltestellennamen (EFA liefert uebersetzt). */
   const langRef = useRef<MapLang>(lang);
   langRef.current = lang;
@@ -333,7 +357,7 @@ export function MapViewLibre({
         if (typeof clusterId === "number") {
           source.getClusterExpansionZoom?.(clusterId, (err, zoom) => {
             if (err) return;
-            map.easeTo({ center: e.lngLat, zoom, duration: 400, essential: true });
+                map.easeTo({ center: e.lngLat, zoom, duration: 400, essential: true });
           });
         }
         return;
@@ -494,6 +518,51 @@ export function MapViewLibre({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer]);
 
+  /*
+    Stil fertig geladen — Daten nachsetzen.
+
+    Gemessen 29.10. in der gebauten App (Flag `maplibre`): Stopps und Route
+    waren im Zustand da, `MapViewLibre` baute Quellen und Layer auch an, aber
+    `route-line` blieb unsichtbar und `getSource("route")` lieferte 0 Features.
+    Ursache: die Daten-Effekte unten laufen EINMAL nach dem ersten Render. Zu
+    dem Zeitpunkt ist der Stil noch nicht geladen (`isStyleLoaded()` false),
+    also gibt es die Quellen noch nicht und der Effekt bricht ab — beim
+    fertigen Stil wiederholt ihn niemand. `stops` faellt nicht auf, weil
+    `moveend` sie ohnehin nachlaedt; die Verbindung wurde nie gezeichnet.
+  */
+  useEffect(() => {
+    let attached = false;
+    let timer: number | undefined;
+    let restore = () => {};
+
+    const attach = () => {
+      const map = mapRef.current;
+      if (!map || attached) return;
+      attached = true;
+      window.clearInterval(timer);
+      const run = () => restore();
+      if (map.isStyleLoaded() && map.getLayer("route-line")) run();
+      else map.once("load", run);
+    };
+    restore = () => {
+      const map = mapRef.current;
+      if (!map || !map.getSource(SOURCE_ROUTE)) return;
+      applyStops(map, activeStopsRef.current, activeIdsRef.current);
+      applyConnection(map, connectionRef.current);
+      applyMe(map, userLocationRef.current);
+    };
+
+    // Der eigene Effekt laeuft vor dem Aufbau-Effekt des Elternteils (React
+    // arbeitet Kind-Effekte zuerst ab), `mapRef` ist dann noch leer.
+    attach();
+    if (!attached) timer = window.setInterval(attach, 100);
+    return () => {
+      window.clearInterval(timer);
+      const map = mapRef.current;
+      if (map) map.off("load", restore);
+    };
+  }, []);
+
   // --- Daten ---------------------------------------------------------------
   useEffect(() => {
     const map = mapRef.current;
@@ -637,25 +706,42 @@ export function MapViewLibre({
         : legPoints(connection, focusedLegIndex);
     if (points.length === 0) return;
 
+    /*
+      Die Insets sind im Dep-Array, weil das Sheet beim Start der Suche noch
+      klein ist und erst danach aufgezogen wird. Nachgezogen wird nur, wenn ein
+      Rand wirklich gewandert ist — sonst flog die Karte bei jeder Bewegung.
+
+      Und gemessen (29.10.): kurz nach dem Umschalten meldet das Sheet noch
+      einen Zwischenstand (Inset 524), 400 ms spaeter den Endstand (508).
+      Auf den Zwischenstand eingepasst wirkt die Route schief — deshalb erst
+      warten, dann EINMAL mit dem dann gueltigen Rand einpassen.
+    */
+    const usedInsets = {
+      left: leftInsetRef.current,
+      top: topInsetRef.current,
+      bottom: bottomInsetRef.current,
+    };
+    const subject = `${focusedLegIndex ?? "all"}:${connection.legs?.length ?? 0}`;
+    const vorher = lastFitInsetsRef.current;
+    const schonEingepasst = lastFitSubjectRef.current === subject && vorher != null;
+    if (schonEingepasst && !shouldRefitOnInsets(vorher, usedInsets)) return;
+
     const timer = window.setTimeout(() => {
-      fitRoute(
-        map,
-        points,
-        {
-          left: leftInsetRef.current,
-          top: topInsetRef.current,
-          bottom: bottomInsetRef.current,
-        },
-        focusedLegIndex == null ? ROUTE_MAX_ZOOM : LEG_MAX_ZOOM,
-      );
-    }, 200);
+      /* Erst JETZT lesen: `setTimeout` haelt die Werte des Renders fest, der
+         Timer laeuft aber nach der Sheet-Animation. */
+      const final = {
+        left: leftInsetRef.current,
+        top: topInsetRef.current,
+        bottom: bottomInsetRef.current,
+      };
+      if (schonEingepasst && vorher && !shouldRefitOnInsets(vorher, final)) return;
+      lastFitSubjectRef.current = subject;
+      lastFitInsetsRef.current = final;
+      fitRoute(map, points, final, focusedLegIndex == null ? ROUTE_MAX_ZOOM : LEG_MAX_ZOOM);
+    }, schonEingepasst ? 600 : 350);
 
     return () => window.clearTimeout(timer);
-    // Insets absichtlich NICHT im Dep-Array: sie aendern beim Aufziehen des
-    // Sheets nur den Rand, nicht den gewaehlten Abschnitt — standen sie hier,
-    // flog die Karte bei jeder Sheet-Bewegung erneut.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, focusedLegIndex]);
+  }, [connection, focusedLegIndex, leftInset, topInset, bottomInset]);
 
   return <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }} />;
 }
