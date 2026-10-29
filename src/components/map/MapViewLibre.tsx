@@ -14,6 +14,11 @@ import {
   LEG_OUTLINE_COLOR,
 } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
+import { connectionPoints, fitRoute, legPoints, ROUTE_MAX_ZOOM, LEG_MAX_ZOOM } from "./libreCamera";
+import { popupHtml, stopAtPoint } from "./librePopup";
+import { platformsToGeoJson } from "./librePlatforms";
+import { loadPlatforms } from "./librePlatforms";
+import { parsePathToGeoJson } from "./styles/preview/route";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { motKind } from "@/components/ui/mot";
@@ -62,6 +67,10 @@ export interface MapViewLibreProps {
   layer?: Layer;
   /** Klick auf die freie Karte. */
   onMapClick?: (point: { lat: number; lon: number }) => void;
+  /** Haltestelle angetippt (mobil: Maske zu, wie bei einem Kartenklick). */
+  onStopClick?: () => void;
+  /** Aus dem Popup: Haltestelle als Start oder Ziel uebernehmen. */
+  onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
   /** Eigener Standort als "lon,lat". */
   userLocation?: string | null;
   /**
@@ -86,6 +95,21 @@ export interface MapViewLibreProps {
   leftInset?: number;
   /** Sprache der Haltestellennamen, aus derselben Locale wie die Oberflaeche. */
   lang?: MapLang;
+  /**
+   * Haltestelle, deren Steige gezeigt werden, auch ohne offenes Popup
+   * (Abfahrtsmodus). Ein angetippter Punkt hat Vorrang.
+   */
+  platformStop?: MapStop | null;
+  /** Haltestelle der gezeigten Abfahrten — wird als offener Ring markiert. */
+  tripStopId?: string | null;
+  /** Etappe, auf die die Kamera zoomen soll; `null` = ganze Route. */
+  focusedLegIndex?: number | null;
+  /** Kompletter Fahrzeugverlauf: echte Fahrspur plus Einpassen. */
+  tripRun?: TripRun | null;
+  /** Anteil der Kartenhoehe, den das mobile Sheet unten belegt. */
+  bottomInset?: number;
+  /** Hoehe, die die Suchmaske oben belegt (mobil). */
+  topInset?: number;
   className?: string;
 }
 
@@ -94,6 +118,8 @@ const SOURCE_ROUTE = "route";
 const SOURCE_ENDPOINTS = "route-endpoints";
 const SOURCE_TRIP_STOPS = "route-stops";
 const SOURCE_ME = "me";
+const SOURCE_PLATFORMS = "platforms";
+const SOURCE_TRIP_RUN = "trip-run";
 
 /** Radius, den EFA fuer die Haltestellen liefert — hier nicht relevant, die
  *  Punkte kommen fertig vom Aufrufer. */
@@ -104,6 +130,8 @@ export function MapViewLibre({
   connection = null,
   layer = "standard",
   onMapClick,
+  onStopClick,
+  onSetStop,
   userLocation = null,
   focusPoint = null,
   focusZoom = null,
@@ -111,19 +139,35 @@ export function MapViewLibre({
   onFocusDone,
   leftInset = 0,
   lang = "de",
+  platformStop = null,
+  tripStopId = null,
+  focusedLegIndex = null,
+  tripRun = null,
+  bottomInset,
+  topInset = 0,
   className,
 }: MapViewLibreProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<ml.Map | null>(null);
+  /** Offenes Popup — wird vor dem naechsten ersetzt, sonst stapeln sie sich. */
+  const popupRef = useRef<ml.Popup | null>(null);
   /** Callback in einer Ref: die Karte wird einmal gebaut, der Handler darf
    *  sich trotzdem mit jedem Render aendern. */
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
+  const stopClickRef = useRef(onStopClick);
+  stopClickRef.current = onStopClick;
+  const setStopRef = useRef(onSetStop);
+  setStopRef.current = onSetStop;
   /** Fokus-Handler und Inset in Refs: die Karte wird einmal gebaut. */
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
   const leftInsetRef = useRef(leftInset ?? 0);
   leftInsetRef.current = leftInset ?? 0;
+  const topInsetRef = useRef(topInset ?? 0);
+  topInsetRef.current = topInset ?? 0;
+  const bottomInsetRef = useRef<number | undefined>(bottomInset);
+  bottomInsetRef.current = bottomInset;
   /** Zuletzt angewandter Fokus — ein Prop-Update darf ihn nicht wiederholen. */
   const lastFocusRef = useRef<string | null>(null);
   /** Laufende Haltestellen-Anfrage: nur die letzte Antwort darf zeichnen. */
@@ -169,7 +213,26 @@ export function MapViewLibre({
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
 
+    /*
+      Klick: erst pruefen, ob ein Haltestellen-Punkt getroffen wurde. Ohne
+      diese Pruefung setzt jeder Tipp auf einen Punkt zusaetzlich einen
+      Kartenpunkt — in der Leaflet-Variante war genau das ein Fehler.
+    */
     map.on("click", (e) => {
+      const treffer = stopAtPoint(
+        map.queryRenderedFeatures(e.point, { layers: ["stops-point"] }) as Array<{
+          properties?: unknown;
+        }>,
+      );
+      if (treffer) {
+        stopClickRef.current?.();
+        popupRef.current?.remove();
+        popupRef.current = new ml.Popup({ closeButton: true, offset: 12, maxWidth: "260px" })
+          .setLngLat([treffer.lon, treffer.lat])
+          .setHTML(popupHtml(treffer.name, treffer.place))
+          .addTo(map);
+        return;
+      }
       clickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
 
@@ -202,6 +265,14 @@ export function MapViewLibre({
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
+      map.addSource(SOURCE_PLATFORMS, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addSource(SOURCE_TRIP_RUN, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
 
       addLayers(map);
       settleAppLayers(map);
@@ -212,6 +283,8 @@ export function MapViewLibre({
     });
 
     return () => {
+      popupRef.current?.remove();
+      popupRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -353,8 +426,118 @@ export function MapViewLibre({
     focusDoneRef.current?.();
   }, [focusPoint, focusToken, focusZoom, connection]);
 
+  /*
+    Steige laden. Ziel ist der angetippte Punkt, sonst die Haltestelle des
+    Abfahrtsmodus — dieselbe Rangfolge wie in der Leaflet-Variante
+    (`popupStop ?? platformStop`), hier ueber `tripStopId` fuer den Punkt und
+    `platformStop` fuer die Haltestelle.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getSource(SOURCE_PLATFORMS)) return;
+
+    /*
+      Steige erst ab z16 zeichnen; darunter waeren es Kugeln ohne Bedeutung.
+      Der Layer hat `minzoom: 16`, die Daten werden trotzdem gesetzt — so ist
+      beim Hineinzoomen sofort alles da, ohne Nachladen.
+    */
+    const target = platformStop;
+    if (!target) {
+      (map.getSource(SOURCE_PLATFORMS) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+        type: "FeatureCollection",
+        features: [],
+      });
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      const platforms = await loadPlatforms(target.id, langRef.current).catch(() => []);
+      if (cancelled) return;
+      (map.getSource(SOURCE_PLATFORMS) as { setData?: (d: unknown) => void } | undefined)?.setData?.(
+        platformsToGeoJson(target, platforms),
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [platformStop]);
+
+  /*
+    Fahrspur einer laufenden Fahrt: der echte Weg des Fahrzeugs, wie ihn
+    `tripRun.path` liefert (dasselbe "lon,lat"-Format wie eine Etappe).
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getSource(SOURCE_TRIP_RUN)) return;
+    const path = tripRun?.path ?? null;
+    const line = parsePathToGeoJson(path);
+    (map.getSource(SOURCE_TRIP_RUN) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+      type: "FeatureCollection",
+      features:
+        line.length > 1
+          ? [
+              {
+                type: "Feature" as const,
+                geometry: { type: "LineString" as const, coordinates: line },
+                properties: {},
+              },
+            ]
+          : [],
+    });
+
+    /*
+      Fahrspur einpassen, sobald sie da ist — aber nur, wenn keine Verbindung
+      gezeichnet wird: die hat Vorrang und passt sich selbst ein.
+    */
+    if (line.length > 1 && !connection) {
+      fitRoute(map, line, {
+        left: leftInsetRef.current,
+        top: topInsetRef.current,
+        bottom: bottomInsetRef.current,
+      });
+    }
+  }, [tripRun, connection]);
+
+  /*
+    Etappen-Fokus: auf den gewaehlten Abschnitt zoomen, sonst auf die ganze
+    Route. Ersetzt den Leaflet-Effekt, der dieselbe Rechnung mit `fitPadding`
+    machte — die Formel steht jetzt in `libreCamera`.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !connection) return;
+
+    const points =
+      focusedLegIndex == null
+        ? connectionPoints(connection)
+        : legPoints(connection, focusedLegIndex);
+    if (points.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      fitRoute(
+        map,
+        points,
+        {
+          left: leftInsetRef.current,
+          top: topInsetRef.current,
+          bottom: bottomInsetRef.current,
+        },
+        focusedLegIndex == null ? ROUTE_MAX_ZOOM : LEG_MAX_ZOOM,
+      );
+    }, 200);
+
+    return () => window.clearTimeout(timer);
+    // Insets absichtlich NICHT im Dep-Array: sie aendern beim Aufziehen des
+    // Sheets nur den Rand, nicht den gewaehlten Abschnitt — standen sie hier,
+    // flog die Karte bei jeder Sheet-Bewegung erneut.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection, focusedLegIndex]);
+
   return <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }} />;
 }
+
 
 // ---------------------------------------------------------------------------
 
@@ -491,6 +674,77 @@ function addLayers(map: ml.Map) {
         "circle-color": LIGHT.pinSurface,
         "circle-stroke-color": colors.train,
         "circle-stroke-width": 3,
+      },
+    });
+  }
+
+  /*
+    Steige einer Haltestelle: duenne punktierte Linie von der Haltestelle zum
+    Steig, dort eine Kugel in der Gattungsfarbe. Erst ab z16 — darunter liegen
+    die Kugeln nur uebereinander.
+
+    Die Linie kommt aus der Quelle (ein LineString je Steig), die Kugel als
+    Punkt: so bleibt es bei zwei Layern statt einem Marker je Steig.
+  */
+  if (!map.getLayer("platform-link")) {
+    map.addLayer({
+      id: "platform-link",
+      type: "line",
+      source: SOURCE_PLATFORMS,
+      minzoom: 16,
+      filter: ["==", ["geometry-type"], "LineString"],
+      paint: {
+        "line-color": LIGHT.labelMuted,
+        "line-width": 1,
+        "line-opacity": 0.45,
+        "line-dasharray": ["literal", [1, 6]],
+      },
+    });
+    map.addLayer({
+      id: "platform-pin",
+      type: "circle",
+      source: SOURCE_PLATFORMS,
+      minzoom: 16,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        /*
+          Kugel in der Gattungsfarbe. Der Name des Steigs („C", „1") steht
+          nicht drin — MapLibre braucht dafuer einen Symbol-Layer mit
+          Kollisionspruefung, und die Kugeln stehen dicht. Der Name steht im
+          `title` der Haltestelle bzw. im Popup.
+        */
+        "circle-radius": ["case", ["get", "named"], 9, 4],
+        "circle-color": [
+          "match",
+          ["get", "kind"],
+          "train", colors.train,
+          "bus", colors.bus,
+          "cableway", colors.cableway,
+          "walk", colors.walk,
+          LIGHT.labelMuted,
+        ],
+        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-width": 1.5,
+      },
+    });
+  }
+
+  /*
+    Fahrspur einer laufenden Fahrt: der echte Weg des Fahrzeugs, gedaempft
+    unter der eigenen Route. Bewusst ohne Halte-Beschriftung — die Halte
+    stehen schon als Punkte der Verbindung.
+  */
+  if (!map.getLayer("trip-run")) {
+    map.addLayer({
+      id: "trip-run",
+      type: "line",
+      source: SOURCE_TRIP_RUN,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": LIGHT.labelMuted,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4],
+        "line-opacity": 0.55,
+        "line-dasharray": ["literal", [2, 2]],
       },
     });
   }

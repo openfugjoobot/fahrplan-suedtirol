@@ -23,26 +23,22 @@ export const MAP_ENGINE = process.env.NEXT_PUBLIC_MAP_ENGINE === "maplibre" ? "m
 export type MapEngineProps = ComponentProps<typeof MapView>;
 
 /**
- * Was MapLibre noch NICHT kann — jede Zeile ist ein Eintrag in MIGRATION.md.
+ * Rueckfall auf Leaflet — nur noch als Sicherheitsnetz.
  *
- * Bewusst als Positivliste der Faehigkeiten: eine neue Prop, die hier
- * fehlt, faellt automatisch auf Leaflet zurueck, statt still zu wirken.
+ * `MapViewLibre` deckt inzwischen alle Props ab: Popup, Steige,
+ * Abfahrts-Hervorhebung, Etappen-Fokus, Insets und Fahrspur. Die Liste ist
+ * deshalb leer. Sie bleibt als Mechanismus stehen, weil eine kuenftige Prop,
+ * die MapLibre nicht kennt, sonst still wirkungslos bliebe — hier faellt sie
+ * sichtbar auf Leaflet zurueck und meldet den Grund auf der Konsole.
  */
-const LIBRE_UNSUPPORTED = [
-  "platformStop",
-  "focusedLegIndex",
-  "tripRun",
-  "tripStopId",
-  "bottomInset",
-  "topInset",
-] as const satisfies ReadonlyArray<keyof MapEngineProps>;
+const LIBRE_UNSUPPORTED = [] as const satisfies ReadonlyArray<keyof MapEngineProps>;
 
 /**
  * Sprachkuerzel fuer Kartenbeschriftung und Haltestellennamen.
  *
- * Nicht aus `props.lang` (die App reicht sie nicht durch), sondern aus der
- * URL: in der App steht die Locale vorn (`/de`, `/it`, `/en`). Die Vorschau
- * nutzt `?lang=`, daher beides.
+ * Nicht aus `props.lang` (die App reicht es nicht immer durch), sondern aus
+ * der URL: in der App steht die Locale vorn (`/de`, `/it`, `/en`). Die
+ * Vorschau nutzt `?lang=`, daher beides.
  */
 function mapLangFromLocation(): "de" | "it" | "en" {
   const fromQuery = new URLSearchParams(window.location.search).get("lang");
@@ -79,19 +75,26 @@ export function MapSurface(props: MapEngineProps) {
       (Popups, Steige, Fokus, Fahrspur) ist in der neuen Komponente noch nicht
       umgesetzt — durchreichen waere eine falsche Zusage.
     */
-    const teilmenge: MapViewLibreProps = {
+    const vollstaendig: MapViewLibreProps = {
       activeStops: props.activeStops,
       activeIds: props.activeIds,
       connection: props.connection,
       layer: props.layer,
       onMapClick: props.onMapClick,
+      onStopClick: props.onStopClick,
+      onSetStop: props.onSetStop,
       userLocation: props.userLocation,
-      // Fokus ist in MapViewLibre seit 05:20 umgesetzt (easeTo mit Padding).
       focusPoint: props.focusPoint,
       focusZoom: props.focusZoom,
       focusToken: props.focusToken,
       onFocusDone: props.onFocusDone,
       leftInset: props.leftInset,
+      platformStop: props.platformStop,
+      tripStopId: props.tripStopId,
+      focusedLegIndex: props.focusedLegIndex,
+      tripRun: props.tripRun,
+      bottomInset: props.bottomInset,
+      topInset: props.topInset,
       /*
         Erst beim Rendern lesen: `window` gibt es im Server-Render nicht. Die
         App reicht seit 05:52 `lang` selbst durch; der Pfad ist nur der
@@ -100,7 +103,7 @@ export function MapSurface(props: MapEngineProps) {
       lang: props.lang ?? (typeof window === "undefined" ? "de" : mapLangFromLocation()),
       className: props.className,
     };
-    return <MapViewLibre {...teilmenge} />;
+    return <MapViewLibre {...vollstaendig} />;
   }
   return <MapView {...props} />;
 }
