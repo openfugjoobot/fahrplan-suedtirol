@@ -1034,7 +1034,7 @@ function addLayers(map: ml.Map) {
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": LEG_OUTLINE_COLOR,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 3, 12, 4.2, 14, 6.4, 17, 9],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 4.4, 12, 6, 14, 8.6, 17, 12],
         "line-opacity": 0.9,
       },
     });
@@ -1054,7 +1054,7 @@ function addLayers(map: ml.Map) {
           "walk", colors.walk,
           colors.bus,
         ],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 2.4, 14, 4, 17, 6],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.6, 12, 3.6, 14, 5.8, 17, 8.4],
         "line-opacity": 0.9,
         /*
           Fussweg fast punktiert: kurze Striche, kleine Luecke. Vorher [1, 4]
