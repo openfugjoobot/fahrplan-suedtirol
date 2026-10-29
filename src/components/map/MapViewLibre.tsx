@@ -114,6 +114,15 @@ export interface MapViewLibreProps {
   className?: string;
 }
 
+/**
+ * Trefferradius um den Klickpunkt in Pixeln.
+ *
+ * Finger sind breiter als Mauszeiger; ohne dieses Polster trifft man eine
+ * Haltestelle nur mit Glueck. 22 px entspricht grob der halben Fingerbreite
+ * und bleibt kleiner als der Abstand zweier benachbarter Punkte bei z16.
+ */
+const TREFFER_TOLERANZ = 22;
+
 const SOURCE_STOPS = "stops";
 const SOURCE_ROUTE = "route";
 const SOURCE_ENDPOINTS = "route-endpoints";
@@ -287,13 +296,25 @@ export function MapViewLibre({
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
 
     /*
-      Klick: erst pruefen, ob ein Haltestellen-Punkt getroffen wurde. Ohne
-      diese Pruefung setzt jeder Tipp auf einen Punkt zusaetzlich einen
-      Kartenpunkt — in der Leaflet-Variante war genau das ein Fehler.
+      Klick: erst pruefen, ob eine Haltestelle getroffen wurde. Ohne diese
+      Pruefung setzt jeder Tipp auf einen Punkt zusaetzlich einen Kartenpunkt —
+      in der Leaflet-Variante war genau das ein Fehler.
+
+      Mit TREFFER_TOLERANZ statt exakt am Klickpunkt: die Haltestellen sind
+      wenige Pixel gross (Groesse bewusst unveraendert), ein Finger ist rund
+      40 px breit. Ein exakter Treffer war mit dem Finger praktisch nie zu
+      landen — gemeldet am 29.10. („kann nicht antippen"). Leaflet hatte das
+      ueber Marker-Icons mit Trefferflaeche geloest; MapLibre kennt das nicht,
+      deshalb hier das Rechteck um den Finger.
     */
     map.on("click", (e) => {
+      const t = TREFFER_TOLERANZ;
+      const box: [ml.PointLike, ml.PointLike] = [
+        [e.point.x - t, e.point.y - t],
+        [e.point.x + t, e.point.y + t],
+      ];
       const treffer = stopAtPoint(
-        map.queryRenderedFeatures(e.point, { layers: ["stops-point"] }) as Array<{
+        map.queryRenderedFeatures(box, { layers: ["stops-point"] }) as Array<{
           properties?: unknown;
         }>,
       );
