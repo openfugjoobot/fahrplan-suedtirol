@@ -49,6 +49,18 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(field?.["text-field"]).not.toBe("");
   });
 
+  it("legt keinen eigenen Stadt-Layer mehr an (Sackgasse)", () => {
+    /*
+      Zwischenstand 06:5x: ein eigener `places_city_label` zeichnete Bozen im
+      Bild, aber `queryRenderedFeatures` meldete ihn nach einem Zoomwechsel
+      nicht (z12: Bild ja, Abfrage leer — reproduzierbar mit frischem
+      Ladevorgang, ohne jeden Eingriff von aussen). Damit war der Test blind
+      und die Doku hat sich selbst widersprochen. Der Vorlagen-Layer bleibt
+      der einzige Weg; dieser Test haelt das fest.
+    */
+    expect(style.layers.some((l) => l.id === "places_city_label")).toBe(false);
+  });
+
   it("schaltet POIs und Stadtteile stumm, ohne Layer zu entfernen", () => {
     const pois = find("pois");
     const subplace = find("places_subplace");
