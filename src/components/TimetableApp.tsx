@@ -60,7 +60,21 @@ export function TimetableApp() {
   /** Welcher Tarif in der Trefferzeile steht (gespeichert). */
   const [fareChoice, setFareChoice] = useState<FareChoice>(() => readFareTicket());
 
-  const [layer, setLayer] = useState<Layer>("standard");
+  /*
+    Startwert aus dem Theme, NICHT fest "standard".
+
+    `THEME_BOOT_SCRIPT` setzt `data-theme` schon vor dem ersten React-Render.
+    Mit einem festen Startwert baute die Karte sich erst hell auf und wurde
+    dann per `setStyle` auf dunkel umgebaut — beim Neuladen im Dunkelmodus sah
+    man deshalb die helle Karte aufblitzen (gemeldet 29.10.).
+
+    Der Lazy-Initialisierer liest das Merkmal genau einmal. Im Dunkeln startet
+    die Karte also direkt mit `contrast`.
+  */
+  const [layer, setLayer] = useState<Layer>(() => {
+    if (typeof document === "undefined") return "standard";
+    return document.documentElement.dataset.theme === "dark" ? "contrast" : "standard";
+  });
   const {
     form,
     active,
