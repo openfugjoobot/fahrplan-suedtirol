@@ -77,9 +77,24 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
   const features: LegFeature[] = [];
   for (const wrapper of legs) {
     const leg = (wrapper as { leg?: unknown })?.leg ?? wrapper;
+    /*
+      Zwei Formen: die ROHE EFA-Etappe traegt `mode: {code, type}` und
+      `points`; die App-Connection (`@/domain/connection`) traegt `code`,
+      `modeType` und `mot` FLACH — `MapViewLibre` bekommt diese Form.
+
+      Vorher las der Code nur `l.mode?.code`; bei einer App-Connection waren
+      alle drei Felder `undefined`, `motKindForLeg` fiel auf `motKind(undefined)`
+      und damit auf "bus" zurueck. Ergebnis: jede Linie in Bus-Blau, waehrend
+      Leaflet (das `motKindForLeg(leg)` direkt aufruft) die richtige Farbe
+      zeichnete. Beide Formen werden jetzt gelesen.
+    */
     const l = leg as {
       path?: string;
       mode?: { type?: string; number?: string; code?: string };
+      /** App-Form: flach, siehe Leg in @/domain/connection. */
+      code?: string;
+      modeType?: string;
+      mot?: string;
       departure?: { name?: string; coords?: string; ref?: { coords?: string } };
       arrival?: { name?: string; coords?: string; ref?: { coords?: string } };
     };
@@ -99,9 +114,9 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
           `motKindForLeg` mit allen drei Feldern aufruft.
         */
         kind: motKindForLeg({
-          code: l.mode?.code,
-          modeType: l.mode?.type,
-          mot: (l as { mot?: string }).mot,
+          code: l.code ?? l.mode?.code,
+          modeType: l.modeType ?? l.mode?.type,
+          mot: l.mot,
         }),
         line: String(l.mode?.number ?? ""),
         from: String(l.departure?.name ?? ""),
