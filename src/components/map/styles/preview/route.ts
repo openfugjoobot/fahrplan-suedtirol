@@ -97,8 +97,12 @@ export function legColors(dark: boolean): Record<string, string> {
   };
 }
 
-/** Weiße Umrandung unter der Linie — auf dunklen Karten sonst unsichtbar. */
-export const LEG_OUTLINE_COLOR = "#FFFFFF";
+/**
+ * Umrandung unter der Linie. Aus der Palette, nicht als Literal: der Wert
+ * steht in tokens.css (`--map-line-outline`) und ist bewusst in beiden Themes
+ * hell — sonst verschwindet die Linie auf dunklem Grund.
+ */
+export const LEG_OUTLINE_COLOR = LIGHT.lineOutline;
 
 /**
  * Start- und Endpunkt einer Etappenkette als eigene Punkte.

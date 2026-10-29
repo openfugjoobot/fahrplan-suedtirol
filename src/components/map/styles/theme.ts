@@ -175,9 +175,9 @@ export const LIGHT_OVERRIDES: TokenOverrides = {
   roads_label_minor_halo: LIGHT.labelHalo,
   address_label: LIGHT.labelMuted,
   address_label_halo: LIGHT.labelHalo,
-  // Kein Token: Flussnamen sind bewusst blasser als Ortsnamen, sonst
-  // konkurrieren sie mit den Haltestellen.
-  waterway_label: "#7FA8BC",
+  // Flussnamen sind bewusst blasser als Ortsnamen, sonst konkurrieren sie
+  // mit den Haltestellen.
+  waterway_label: LIGHT.waterwayLabel,
 };
 
 /** Überlagerung für den dunklen Stil (Kontrast). */
@@ -232,7 +232,7 @@ export const DARK_OVERRIDES: TokenOverrides = {
   address_label: DARK.labelMuted,
   address_label_halo: DARK.labelHalo,
   // Kein Token — siehe heller Stil.
-  waterway_label: "#5B7A88",
+  waterway_label: DARK.waterwayLabel,
 };
 
 export const OVERRIDES: Record<Exclude<StyleId, "satellite">, TokenOverrides> = {

@@ -5,6 +5,7 @@ import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "./styles";
+import { LIGHT } from "./styles/palette.generated";
 import { legColors, legsToFeatures, endpointsOf, LEG_OUTLINE_COLOR } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
 import { motKind } from "@/components/ui/mot";
@@ -82,6 +83,23 @@ export function MapViewLibre({
   // --- Karte einmal aufbauen ------------------------------------------------
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+
+    /*
+      MapLibre braucht einen Web Worker.
+
+      Warum als statische Datei: der Next-Build kopiert den Worker NICHT ins
+      Bundle, und `new URL("maplibre-gl/dist/...", import.meta.url)` zeigt
+      nach dem Build ins Leere — Fehler "Worker failed to load", die Karte
+      bleibt dann leer. Die Datei liegt deshalb unter
+      `public/maplibre-gl-worker.mjs` (Kopie aus node_modules; bei einem
+      maplibre-gl-Update erneuern).
+
+      In der Vite-Vorschau loest Vite die Modul-URL selbst auf — dort faellt
+      das Problem nicht auf, in der gebauten App schon.
+    */
+    if (typeof ml.setWorkerUrl === "function") {
+      ml.setWorkerUrl("/maplibre-gl-worker.mjs");
+    }
 
     const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;
     const map = new MapCtor({
@@ -197,7 +215,7 @@ function addLayers(map: ml.Map) {
       filter: ["has", "point_count"],
       paint: {
         "circle-color": "rgba(13, 122, 172, 0.18)",
-        "circle-stroke-color": "#0D7AAC",
+        "circle-stroke-color": LIGHT.stop,
         "circle-stroke-width": 2,
         "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26, 200, 32],
       },
@@ -212,7 +230,7 @@ function addLayers(map: ml.Map) {
         "text-font": ["Noto Sans Regular"],
         "text-size": 12,
       },
-      paint: { "text-color": "#0D7AAC" },
+      paint: { "text-color": LIGHT.stop },
     });
   }
 
@@ -227,10 +245,10 @@ function addLayers(map: ml.Map) {
         "circle-color": [
           "case",
           ["get", "active"],
-          "#0D7AAC",
-          "#9BA9B1",
+          LIGHT.stop,
+          LIGHT.stopMuted,
         ],
-        "circle-stroke-color": "#FFFFFF",
+        "circle-stroke-color": LIGHT.pinStroke,
         "circle-stroke-width": 1.5,
         "circle-opacity": ["case", ["get", "active"], 1, 0.55],
       },
@@ -249,7 +267,7 @@ function addLayers(map: ml.Map) {
         "text-anchor": "top",
         "text-optional": true,
       },
-      paint: { "text-color": "#0F1C22", "text-halo-color": "#FFFFFF", "text-halo-width": 1.4 },
+      paint: { "text-color": LIGHT.label, "text-halo-color": LIGHT.labelHalo, "text-halo-width": 1.4 },
     });
   }
 
@@ -299,7 +317,7 @@ function addLayers(map: ml.Map) {
       source: SOURCE_ENDPOINTS,
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 8, 17, 11],
-        "circle-color": "#FFFFFF",
+        "circle-color": LIGHT.pinSurface,
         "circle-stroke-color": colors.train,
         "circle-stroke-width": 3,
       },
@@ -314,8 +332,8 @@ function addLayers(map: ml.Map) {
       source: SOURCE_ME,
       paint: {
         "circle-radius": 7,
-        "circle-color": "#0D7AAC",
-        "circle-stroke-color": "#FFFFFF",
+        "circle-color": LIGHT.stop,
+        "circle-stroke-color": LIGHT.pinStroke,
         "circle-stroke-width": 3,
       },
     });

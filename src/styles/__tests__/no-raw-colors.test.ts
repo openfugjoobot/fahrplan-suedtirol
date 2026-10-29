@@ -12,7 +12,16 @@ function walk(dir: string): string[] {
 describe("Design-Wächter", () => {
   test("keine Roh-Hex-Farben in UI-Komponenten", () => {
     const root = join(__dirname, "../../components");
-    const allowed = ["LineBadge.tsx"];
+    /*
+      `palette.generated.ts` ist die Ausnahme mit Begruendung: MapLibre malt in
+      WebGL und kennt keine CSS-Variablen, die Datei ist die maschinell
+      erzeugte Bruecke von tokens.css zu Hex. Sie wird nicht von Hand
+      bearbeitet (Generator: `scripts/gen-map-palette.mjs`), also kann dort
+      auch keine Farbe „aus Versehen" landen. Ohne diesen Eintrag muesste jede
+      Kartenfarbe doppelt gepflegt werden — genau der Zustand, den der Waechter
+      verhindern soll.
+    */
+    const allowed = ["LineBadge.tsx", "palette.generated.ts"];
 
     const offenders = walk(root)
       .filter((file) => /\.(tsx?|css)$/.test(file))

@@ -54,10 +54,29 @@ function themeFor(id: Exclude<StyleId, "satellite">): Theme {
   return { ...base, ...OVERRIDES[id] } as Theme;
 }
 
+/**
+ * Kachelquelle mit eingebautem API-Key.
+ *
+ * Der Key MUSS in der URL stehen — ohne ihn antwortet api.protomaps.com mit
+ * ``ERR_FAILED`` und die Karte bleibt leer, was im Browser nur als
+ * fehlgeschlagener Request auffaellt (kein Hinweis auf den fehlenden Key).
+ *
+ * `NEXT_PUBLIC_` ist noetig, weil der Style im Browser gebaut wird und
+ * `process.env.PROTOMAPS_API_KEY` dort leer waere. Ein Karten-Key ist kein
+ * Geheimnis wie ein Server-Token: er liegt ohnehin in jeder Kachel-URL, die
+ * der Browser anfordert.
+ */
+function tilesUrl(): string {
+  const key =
+    process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_KEY ?? "";
+  if (!key) return PROTOMAPS_TILES_URL;
+  return `${PROTOMAPS_TILES_URL}${PROTOMAPS_TILES_URL.includes("?") ? "&" : "?"}key=${key}`;
+}
+
 function vectorSource() {
   return {
     type: "vector" as const,
-    tiles: [PROTOMAPS_TILES_URL],
+    tiles: [tilesUrl()],
     maxzoom: PROTOMAPS_MAX_ZOOM,
     attribution: PROTOMAPS_ATTRIBUTION,
   };

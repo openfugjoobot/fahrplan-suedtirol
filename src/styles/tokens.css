@@ -36,6 +36,9 @@
     Kartenuntergrund trennen — auch von einer dunklen Karte.
   */
   --map-line-outline: #FFFFFF;
+  /* Rand der Haltestellen-Punkte und Flaeche von Start/Ziel. */
+  --map-pin-stroke: #FFFFFF;
+  --map-pin-surface: #FFFFFF;
   /*
     Kartenfarben (Basemap). Eigene Tokens statt Literale in
     `components/map/styles/theme.ts`: MapLibre malt in WebGL und versteht
@@ -62,6 +65,15 @@
 
   /* Verwaltung */
   --map-boundary: #D5D8DA;
+  --map-waterway-label: #7FA8BC;
+  /*
+    Haltestellen und Standort auf der Karte. `--map-stop` ist die aktive
+    Haltestelle, `--map-stop-muted` die inaktive (wird zusaetzlich per
+    Opazitaet zurueckgenommen). Beide muessen mit der Karte lesbar bleiben,
+    nicht mit der App — deshalb eigene Tokens statt `--brand`.
+  */
+  --map-stop: #0D7AAC;
+  --map-stop-muted: #9BA9B1;
   /*
     Farbe fuer die Browser-Leiste (Chrome faerbt damit Toolbar und Statuszeile,
     `theme-color`). Im Hellmodus die Markenfarbe, im Dunkelmodus die dunkle
@@ -209,6 +221,13 @@
   --map-label-muted: #9BA9B1;
   --map-label-halo: #0E1214;
   --map-boundary: #2B3338;
+  --map-waterway-label: #5B7A88;
+  /*
+    Haltestellen auf dunkler Karte. Der aktive Ton wird bewusst einen Hauch
+    heller als im hellen Theme gewaehlt, sonst versinkt er im Wasser-Blau.
+  */
+  --map-stop: #58B4E0;
+  --map-stop-muted: #6F7D85;
   --brand: #58AEDA;
   --brand-strong: #8FD0F0;
   --brand-soft: #16323F;

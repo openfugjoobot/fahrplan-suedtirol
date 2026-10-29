@@ -32,6 +32,9 @@ const REQUIRED = [
   "label-muted",
   "label-halo",
   "boundary",
+  "waterway-label",
+  "stop",
+  "stop-muted",
 ];
 
 /**
@@ -40,6 +43,14 @@ const REQUIRED = [
  * Die Vorschau braucht sie als Hex, weil MapLibre keine CSS-Variablen kennt.
  */
 const LINE_TOKENS = ["line-train", "line-bus", "line-cable", "line-replacement", "line-walk"];
+
+/**
+ * Chrome der Karte, das NICHT theme-abhaengig ist: Umrandung der Linien,
+ * Rand der Haltestellen-Punkte, Flaeche von Start/Ziel. Bewusst in beiden
+ * Themes hell bzw. gleich — der Kartenstil folgt dem Karten-Thema, nicht dem
+ * App-Theme, und diese Elemente sollen sich in beiden Faellen abheben.
+ */
+const CHROME_TOKENS = ["line-outline", "pin-stroke", "pin-surface"];
 
 const css = readFileSync(TOKENS, "utf8");
 
@@ -76,6 +87,20 @@ function tokensOf(source, selector) {
 const light = tokensOf(css, ":root");
 const dark = tokensOf(css, '[data-theme="dark"]');
 
+const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+/*
+  Map-Chrome steht nur in `:root` (kann aber per Theme ueberschrieben werden).
+  Fehlt ein Chrome-Token, ist das ein Fehler wie bei den Kartenfarben.
+*/
+const chrome = Object.fromEntries(
+  CHROME_TOKENS.map((n) => {
+    const v = dark[`map-${n}`] ?? light[`map-${n}`];
+    if (!v) throw new Error(`Token --map-${n} fehlt in tokens.css`);
+    return [camel(n), v];
+  }),
+);
+
 const missing = [];
 for (const name of REQUIRED) {
   if (!light[`map-${name}`]) missing.push(`:root --map-${name}`);
@@ -86,9 +111,9 @@ if (missing.length) {
   process.exit(1);
 }
 
-const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 const pick = (src) => ({
   ...Object.fromEntries(REQUIRED.map((n) => [camel(n), src[`map-${n}`]])),
+  ...chrome,
   lines: Object.fromEntries(
     LINE_TOKENS.map((n) => [camel(n.replace(/^line-/, "")), src[n] ?? null]),
   ),

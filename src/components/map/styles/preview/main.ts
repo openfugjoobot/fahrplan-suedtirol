@@ -2,6 +2,7 @@ import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "../index";
+import { LIGHT } from "../palette.generated";
 import type { MapLang } from "../build";
 import type { Layer } from "@/components/map/mapLayer";
 import { fetchPins, pinColors, pinKind } from "./pins";
@@ -23,14 +24,20 @@ const say = (msg: string, err = false) => {
   status.className = err ? "err" : "";
 };
 
-/** Key in die Kachel-URL jeder Vektorquelle einsetzen. */
+/** Key in die Kachel-URL jeder Vektorquelle einsetzen.
+ *
+ * Seit build.ts den Key selbst aus NEXT_PUBLIC_PROTOMAPS_API_KEY anhaengt,
+ * darf hier nichts mehr doppelt angehaengt werden — `?key=A&key=B` quittiert
+ * api.protomaps.com mit 403, und die Karte bleibt leer. Nur ergaenzen, wenn
+ * noch keiner dransteht (Vorschau aus einer aelteren Datei o. ae.).
+ */
 function withKey(style: ReturnType<typeof styleFor>) {
   const out = structuredClone(style);
   for (const src of Object.values(out.sources ?? {})) {
     const s = src as { tiles?: string[] };
     if (s && Array.isArray(s.tiles)) {
       s.tiles = s.tiles.map((u) =>
-        u.includes("api.protomaps.com") && API_KEY
+        u.includes("api.protomaps.com") && API_KEY && !u.includes("key=")
           ? `${u}${u.includes("?") ? "&" : "?"}key=${API_KEY}`
           : u,
       );
@@ -240,7 +247,7 @@ function addPinLayers() {
           "walk", colors.walk,
           colors.bus,
         ],
-        "circle-stroke-color": "#FFFFFF",
+        "circle-stroke-color": LIGHT.pinStroke,
         "circle-stroke-width": 1.5,
       },
     });
@@ -259,7 +266,7 @@ function addPinLayers() {
         "text-anchor": "top",
         "text-optional": true,
       },
-      paint: { "text-color": "#0F1C22", "text-halo-color": "#FFFFFF", "text-halo-width": 1.4 },
+      paint: { "text-color": LIGHT.label, "text-halo-color": LIGHT.labelHalo, "text-halo-width": 1.4 },
     });
   }
 }
@@ -464,7 +471,7 @@ function addEndpointLayer() {
     source: ENDPOINT_SOURCE,
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 8, 17, 11],
-      "circle-color": "#FFFFFF",
+      "circle-color": LIGHT.pinSurface,
       "circle-stroke-color": ["match", ["get", "role"], "start", colors.train, colors.train],
       "circle-stroke-width": 3,
     },
