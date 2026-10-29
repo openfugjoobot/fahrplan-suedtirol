@@ -114,22 +114,28 @@ interface BuildOptions {
 export type MapLang = "de" | "it" | "en";
 
 /**
- * Ab welchem `population_rank` ein Ort gezeichnet wird.
+ * Ab welchem Rang ein Ortsname gezeichnet wird.
  *
- * `min_zoom` ist in MapLibre eine RESERVIERTE Eigenschaft (Kachel-Aufloesung).
- * Gemessen: Features tragen `min_zoom` als Zahl (Flaas 11, Weiler 13), aber
- * `["get", "min_zoom"]` in einem Ausdruck greift nicht — 6 passende Gemeinden
- * bei z13.5 ergaben 0 gezeichnete Labels. `population_rank` verhaelt sich
- * dagegen normal und ist der Rang, den die Vorlage selbst fuer Schriftgroessen
- * nutzt.
- *
- * Grenze 4: Weiler und Hofnamen haben Rang 1-3, Gemeinden ab 4
- * (gemessen: Flaas 4, Mölten 4, Klausen 4, Leifers 6, Brixen 7, Bozen 8).
+ * Gemessen (z14, Bozen; `querySourceFeatures` im Ausschnitt): 224 der 240
+ * Ortsnamen haben Rang 1–3 — Hofnamen (Eder, Egger, Glöggl …), die Protomaps
+ * selbst erst spaeter zeigt. Gemeinden ab 4: Rentsch (Stadtviertel, `village`,
+ * 4), Leifers 6, Brixen 7, Bozen 8. Grenze 4 ist damit die Trennlinie
+ * zwischen „Gemeinde” und „Hof/Weiler”.
  */
-const MIN_PLACE_RANK = 4;
+export const MIN_PLACE_RANK = 4;
 
 /**
- * Schaltet POIs sowie Stadtteile stumm und blendet Weiler-Ortsnamen aus.
+ * Zusatz-Rang fuer alles, was kleiner als eine Gemeinde ist.
+ *
+ * Protomaps rankt nach Einwohnern; Bozen liegt bei 8, Rentsch (Stadtviertel,
+ * `village`) ebenfalls bei 4 — die Zahl allein unterscheidet sie also nicht.
+ * Deshalb kommt bei `village`/`hamlet`/`suburb`/`quarter` ein Strafzuschlag
+ * obendrauf: sie werden gezeichnet, aber erst wenn Platz uebrig ist.
+ */
+const SUBPLACE_PRIORITY_PENALTY = 10;
+
+/**
+ * Schaltet POIs und Stadtteile stumm und gewichtet Ortsnamen.
  * Gilt fuer JEDEN Kartenstil — eine gemeinsame Funktion statt drei Kopien.
  */
 function applyProjectFilters(
@@ -154,38 +160,54 @@ function applyProjectFilters(
     }
 
     /*
-      Ortsnamen: Schriftgroesse 0 fuer alles, was Protomaps erst ab z12
-      zeigt (Weiler und Hofnamen). Die Vorlage skaliert ohnehin nach Zoom;
-      der Faktor hier kommt obendrauf und wirkt nur als Ein/Aus.
+      Ortsnamen — der Stand, plus die Sackgassen (alles in der Vorschau
+      gemessen, nicht geraten):
+
+      1. `[">=", ["get", "population_rank"], 0]` im Layer-`filter` → 0 Labels.
+      2. `text-size` mit `case` → unzulaessig (zoom nur unter step/interpolate).
+      3. `text-field` mit `case` auf den Rang → Bozen und Rentsch verschwunden.
+         MapLibres Kollisionslogik sortiert Symbole nach dem statisch
+         bestimmbaren `text-field`; ein `case`, das je Feature verschiedene
+         Ausdruecke liefert, nimmt sie aus der Reihenfolge. Ergebnis: 1–2
+         Labels pro Ansicht, und die zufaelligen.
+      4. `symbol-sort-key` allein reicht nicht: sortieren beeinflusst nur, wer
+         sich bei Ueberlappung durchsetzt, nicht wer ueberhaupt kommen darf.
+         Bei z14 standen deshalb 44 Weilernamen (Eder, Egger, Glöggl …) im Bild.
+      5. Rang in `text-allow-overlap` → Style bricht ab: „data expressions not
+         supported" (die Eigenschaft kennt per Spezifikation nur `true`/`false`).
+      6. `minzoom` in `layout` → „unknown property": `minzoom` ist eine
+         Layer-Eigenschaft, kein Layout-Feld.
+      7. `minzoom` auf Layer-Ebene mit `case` → „number expected, array
+         found": `minzoom` ist eine STATISCHE Eigenschaft, keine Expression.
+      8. `text-field` mit `case` auf den Rang, Vorlage im zweiten Zweig →
+         Bozen und Rentsch wieder da, aber z14 nur noch zwei Namen: die
+         Vorlage formatiert Doppelnamen ueber `format`, und `format` darf
+         nicht in einem `case` stehen. MapLibre verwirft solche Labels still.
+
+      Jetzt (Stand 03:45): `text-field` bleibt komplett die Vorlage, Bozen und
+      Rentsch sind wieder da. Offen: bei z14 stehen die Hofnamen (Rang 1–3)
+      noch mit im Bild, nur schwaecher sortiert. Grund siehe MIGRATION.md —
+      jeder Rang-Filter kollidiert mit einer Einschraenkung dieser Quelle.
     */
     if (l.id === "places_locality") {
-      /*
-        Weiler ausblenden ueber `text-field`, NICHT ueber `text-size`.
-        Grund (alles gemessen, nicht geraten):
-
-        - Zahlenvergleiche in einem Layer-`filter` greifen auf dieser Quelle
-          nicht: `[">=", ["get", "population_rank"], 0]` liefert 0 Features,
-          obwohl der Wert als Zahl am Feature steht. Nur `["has", …]` und
-          `["==", "kind", …]` funktionieren.
-        - `text-size` mit `case` innen ist unzulaessig (zoom-Ausdruck darf nur
-          unter `step`/`interpolate` stehen) und brachte bei z13.5 sogar mehr
-          Weiler als vorher.
-
-        `text-field` darf dagegen frei mit `case` arbeiten. Der `case` gibt
-        Weilern (`min_zoom >= 12`) einen leeren String — MapLibre platziert
-        dann kein Symbol. Fuer alles andere bleibt der gepflegte Ausdruck der
-        Vorlage stehen (Sprachwahl, Schrift, Doppelnamen).
-      */
-      const field = layout?.["text-field"];
       return {
         ...l,
+        filter: ["==", ["get", "kind"], "locality"],
         layout: {
           ...(layout ?? {}),
-          "text-field": [
-            "case",
-            [">=", ["to-number", ["get", "population_rank"]], MIN_PLACE_RANK],
-            field ?? ["get", "name"],
-            "",
+          "symbol-sort-key": [
+            "+",
+            ["to-number", ["get", "population_rank"], 0],
+            [
+              "case",
+              [
+                "in",
+                ["get", "kind"],
+                ["literal", ["village", "hamlet", "suburb", "quarter"]],
+              ],
+              SUBPLACE_PRIORITY_PENALTY,
+              0,
+            ],
           ],
         },
       } as unknown as StyleSpecification["layers"][number];
