@@ -393,9 +393,25 @@ export function TimetableApp() {
     Preise gehoerten zur vorigen Verbindung. Ohne das blieb es auf dem Desktop
     rechts stehen, waehrend das Detail schon eine andere Fahrt zeigte.
   */
+  /*
+    Tarif-Sheet schliessen, sobald eine ANDERE Verbindung gewaehlt wird: die
+    Preise gehoerten zur vorigen Verbindung. Ohne das blieb es auf dem Desktop
+    rechts stehen, waehrend das Detail schon eine andere Fahrt zeigte.
+
+    Wichtig ist das Wort „andere“: `null` zaehlt NICHT als Wechsel. Mobil
+    schliesst das Oeffnen der Preise das Detail (`backToList`), damit beide
+    nicht um denselben Platz kaempfen — dabei wird `selected` null. Reagierte
+    der Effekt darauf, loeschte er das gerade gesetzte `fareIndex` sofort
+    wieder, und der Tipp auf den Preis tat nichts mehr (gemeldet 29.10.).
+  */
   const gewaehlteVerbindung = selected?.index ?? null;
+  const letzteVerbindungRef = useRef<number | null>(null);
   useEffect(() => {
-    setFareIndex(null);
+    const vorher = letzteVerbindungRef.current;
+    letzteVerbindungRef.current = gewaehlteVerbindung;
+    // Nur ein Wechsel zwischen zwei echten Verbindungen schliesst die Preise.
+    if (gewaehlteVerbindung === null) return;
+    if (vorher !== null && vorher !== gewaehlteVerbindung) setFareIndex(null);
   }, [gewaehlteVerbindung]);
 
   const rail = selected ? (
