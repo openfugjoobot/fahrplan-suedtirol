@@ -1337,39 +1337,65 @@ function addLayers(map: ml.Map) {
 }
 
 /**
- * App-Layer hinter die Ortsnamen legen.
+ * App-Layer ueber die Basemap legen, unter die Ortsnamen.
  *
- * Die Ortsnamen kommen unveraendert aus dem Stil der Vorlage (siehe
- * styles/build.ts) — hier wird nichts umsortiert und kein Ortsnamen-Layer
- * angefasst.
+ * Die Reihenfolge im Protomaps-Stil endet mit den Labels: `address_label`,
+ * `water_label_*`, `roads_labels_*`, `pois`, `places_subplace`,
+ * `places_locality`, `places_region`, `places_country`. `moveLayer(id,
+ * beforeId)` setzt einen Layer VOR `beforeId` — wer den LETZTEN Layer als
+ * Anker nimmt, schiebt alles vor `places_country` und damit hinter jede
+ * Strasse und jede Flaeche. Genau das passierte: die Route lag unter der
+ * Basemap und war auf der Standard-Karte unsichtbar (gemeldet 29.10.).
  *
- * Gebraucht wird nur: Haltestellen und Route liegen HINTER dem letzten
- * Ortsnamen-Layer, damit ihre Labels (Cluster-Zahl, Haltestellenname) den
- * Stadtnamen nicht wegnehmen. Anker ist der letzte Layer im Stil; `setStyle`
- * haengt die Ortsnamen zuletzt an.
+ * Der Anker ist deshalb der ERSTE Label-Layer: davor bleiben die Flaechen und
+ * Strassen unten, dahinter stehen die Ortsnamen oben. Anker ueber eine
+ * Praefix-Liste statt ueber den Index — die Stildefinition kann sich mit einer
+ * neuen Protomaps-Version aendern, die Namen sind stabiler.
  */
+const BASEMAP_LABEL_PREFIXES = [
+  "address_label",
+  "water_label",
+  "roads_labels",
+  "pois",
+  "places_",
+  "water_waterway_label",
+];
+
 function settleAppLayers(map: ml.Map): void {
   const style = map.getStyle() as { layers?: Array<{ id: string }> } | undefined;
   const layers = style?.layers ?? [];
-  const anchor = layers[layers.length - 1]?.id;
-  if (!anchor || anchor.startsWith("stops-") || anchor.startsWith("route-") || anchor === "me") return;
+  /*
+    Erster Layer, der ein Basemap-Label ist — und nicht schon ein App-Layer
+    (nach `setStyle` bauen wir die App-Layer neu; ein zweiter Aufruf wuerde
+    sonst den eigenen Layer als Anker finden und nichts tun).
+  */
+  const anchor = layers.find((l) =>
+    !l.id.startsWith("stops-") &&
+    !l.id.startsWith("route-") &&
+    !l.id.startsWith("me") &&
+    l.id !== "active-point" &&
+    BASEMAP_LABEL_PREFIXES.some((p) => l.id.startsWith(p)),
+  )?.id;
+
   for (const id of [
     "route-outline",
     "route-line",
     "route-stops",
     "route-run-stops",
     "route-ours",
-    "route-endpoints",
     "route-endpoints-ring",
+    "route-endpoints",
     "stops-cluster",
     "stops-point",
-    "stops-label",
     "active-point",
+    "stops-label",
     "me",
     "me-core",
     "me-label",
   ]) {
-    if (map.getLayer(id)) map.moveLayer(id, anchor);
+    if (!map.getLayer(id)) continue;
+    // Ohne Anker bleibt der Layer, wo der Stil ihn anlegt (oberste Ebene).
+    if (anchor) map.moveLayer(id, anchor);
   }
 }
 

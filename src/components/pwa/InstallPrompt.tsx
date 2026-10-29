@@ -8,46 +8,17 @@ import {
   INSTALL_DONE_EVENT,
   INSTALL_EVENT_GLOBAL,
 } from "@/components/pwa/capture";
+import {
+  dismissInstallHint,
+  dismissedRecently,
+  istInstalliert,
+  merkeInstalliert,
+} from "@/components/pwa/installState";
 
 /** Der Browser bietet die Installation an (Chrome, Edge, Android). */
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
   userChoice?: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-const DISMISS_KEY = "fahrplan:install-bar";
-/** Nach dem Wegtippen eine Woche Ruhe. */
-const DISMISS_DAYS = 7;
-
-/** Läuft die App schon als installierte App? */
-function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    // iOS meldet es nicht über display-mode.
-    (window.navigator as { standalone?: boolean }).standalone === true
-  );
-}
-
-function dismissedRecently(): boolean {
-  try {
-    const wert = window.localStorage.getItem(DISMISS_KEY);
-    if (!wert) return false;
-    const zeit = Number(wert);
-    if (!Number.isFinite(zeit)) return true;
-    return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
-  } catch {
-    // Kein Speicher (privater Modus): lieber nicht zeigen als bei jedem Aufruf.
-    return true;
-  }
-}
-
-function merken() {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-  } catch {
-    /* egal */
-  }
 }
 
 /** iOS kann die Installation nicht programmatisch anstoßen. */
@@ -77,7 +48,11 @@ export function InstallBar() {
   const [weg, setWeg] = useState(false);
 
   useEffect(() => {
-    if (isStandalone() || dismissedRecently() || new URLSearchParams(window.location.search).has("nobanner")) {
+    if (
+      istInstalliert() ||
+      dismissedRecently() ||
+      new URLSearchParams(window.location.search).has("nobanner")
+    ) {
       setWeg(true);
       return;
     }
@@ -95,7 +70,12 @@ export function InstallBar() {
     };
     uebernehmen();
     window.addEventListener(INSTALL_AVAILABLE_EVENT, uebernehmen);
-    window.addEventListener(INSTALL_DONE_EVENT, () => setAngebot(null));
+    window.addEventListener(INSTALL_DONE_EVENT, () => {
+      // Auch hier merken: sonst kommt die Leiste im Browser-Tab wieder.
+      merkeInstalliert();
+      setAngebot(null);
+      setWeg(true);
+    });
 
     return () => {
       window.removeEventListener(INSTALL_AVAILABLE_EVENT, uebernehmen);
@@ -138,7 +118,7 @@ export function InstallBar() {
         type="button"
         onClick={() => {
           setWeg(true);
-          merken();
+          dismissInstallHint();
         }}
         aria-label={t("pwa.close")}
         className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-[var(--surface)]"

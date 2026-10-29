@@ -8,6 +8,7 @@ import {
   INSTALL_DONE_EVENT,
   INSTALL_EVENT_GLOBAL,
 } from "./capture";
+import { istInstalliert, merkeInstalliert } from "./installState";
 
 /** Das Ereignis, das der Browser beim Installieren auslöst. */
 interface InstallEvent extends Event {
@@ -38,6 +39,17 @@ export function InstallButton() {
   const [hinweis, setHinweis] = useState(false);
 
   useEffect(() => {
+    /*
+      Schon installiert (eigenes Fenster ODER gemerkt)? Dann gibt es nichts
+      anzubieten. Vorher pruefte nur die Leiste in der App, nicht dieser Knopf:
+      wer die App installiert hatte, sah auf der Landing Page bei jedem Besuch
+      wieder „App installieren" (gemeldet 29.10.).
+    */
+    if (istInstalliert()) {
+      setInstalliert(true);
+      setBereit(true);
+      return;
+    }
     setBereit(true);
     const vorhanden = (window as unknown as Record<string, InstallEvent | null>)[
       INSTALL_EVENT_GLOBAL
@@ -51,6 +63,7 @@ export function InstallButton() {
       if (ereignis) setAngebot(ereignis);
     };
     const onDone = () => {
+      merkeInstalliert();
       setInstalliert(true);
       setAngebot(null);
     };
@@ -81,7 +94,10 @@ export function InstallButton() {
     setHinweis(false);
     await angebot.prompt();
     const wahl = await angebot.userChoice;
-    if (wahl.outcome === "accepted") setInstalliert(true);
+    if (wahl.outcome === "accepted") {
+      merkeInstalliert();
+      setInstalliert(true);
+    }
   };
 
   return (
