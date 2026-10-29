@@ -896,13 +896,17 @@ export function TimetableApp() {
                   className={cn(
                     "absolute left-[456px] w-[420px]",
                     /*
-                      Drei Spalten brauchen 888 + 420 = 1308 px. Darunter nimmt
-                      das Tarif-Sheet den Platz des Details ein, sonst lagen
-                      beide uebereinander (gemessen bei 1024: Detail bis 876,
-                      Preise ab 580).
+                      Drei Spalten brauchen 1332 px: 24 Rand + 420 Liste + 12
+                      Abstand + 420 Detail + 12 Abstand + 420 Preise + 24 Rand.
+
+                      Vorher stand hier 1308 (888 + 420) — ohne die beiden
+                      Aussenraender gerechnet. Bei genau 1308 px lagen Detail
+                      und Preise ohne jede Luecke nebeneinander, und darunter
+                      schrumpfte das Tarif-Sheet per `max-w` auf eine
+                      unbrauchbare Breite, statt das Detail zu verdraengen.
                     */
                     filtersOpen ? "md:hidden" : "z-30",
-                    fareIndex !== null && "max-[1300px]:hidden",
+                    fareIndex !== null && "max-[1332px]:hidden",
                   )}
                   style={
                     listTop != null ? { top: listTop } : { top: "var(--sheet-gap-top)" }
@@ -955,10 +959,24 @@ export function TimetableApp() {
                       `left-[888px]`, jetzt aber mit Breitenschutz fuer schmale
                       Fenster (rechts buendig, 24 px Rand).
                     */
-                    "absolute top-[var(--sheet-gap-top)] bottom-4 left-[888px] w-[420px] max-w-[calc(100vw-912px)] flex flex-col",
+                    "absolute bottom-4 left-[888px] w-[420px] max-w-[calc(100vw-912px)] flex flex-col",
                     filtersOpen || messagesOpen ? "md:hidden" : "z-30",
                   )}
-                  style={listTop != null ? { top: listTop } : undefined}
+                  /*
+                    Oberkante und Hoehe vom Detail uebernehmen, nicht vom
+                    Suchkarten-Abstand: `--sheet-gap-top` ist 4rem (64 px), das
+                    Detail beginnt aber erst bei `listTop` (gemessen, je nach
+                    Suchkarte 100–140 px). Mit `top: 4rem` stand das Tarif-Sheet
+                    sichtbar hoeher als das Detail daneben.
+                  */
+                  style={
+                    listTop != null
+                      ? {
+                          top: listTop,
+                          height: `calc(100dvh - ${listTop}px - var(--sheet-bottom-gap))`,
+                        }
+                      : { top: "var(--sheet-gap-top)", height: "var(--sheet-max-desktop)" }
+                  }
                 >
                   <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
                     <FareSheet
