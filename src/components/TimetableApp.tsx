@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
+import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
 import type { Layer } from "@/components/map/mapLayer";
 import { SearchSheet } from "@/components/search/SearchSheet";
@@ -45,6 +46,17 @@ export function TimetableApp() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   /** Tarif-Sheet offen (nur für die Verbindung in den Details). */
   const [fareIndex, setFareIndex] = useState<number | null>(null);
+  /*
+    Verbindung, deren Preise gerade gezeigt werden.
+
+    Mobil schliesst das Oeffnen der Preise das Detail (`backToList`), damit
+    Tarif- und Detail-Sheet nicht um denselben Platz kaempfen — dabei wird
+    `selected` null und `fareConnections` leer. Der SheetStage-Guard
+    (`Boolean(fareConnections[0])`) schlug dann fehl: statt der Preise kam die
+    Liste. Die Verbindung wird deshalb beim Oeffnen hier festgehalten und beim
+    Schliessen wieder freigegeben.
+  */
+  const [fareConnection, setFareConnection] = useState<Connection | null>(null);
   /** Welcher Tarif in der Trefferzeile steht (gespeichert). */
   const [fareChoice, setFareChoice] = useState<FareChoice>(() => readFareTicket());
 
@@ -120,8 +132,8 @@ export function TimetableApp() {
     es keine Verbindung, also auch keinen Preis.
   */
   const fareConnections = useMemo(
-    () => (selected?.connection ? [selected.connection] : []),
-    [selected],
+    () => (fareConnection ? [fareConnection] : selected?.connection ? [selected.connection] : []),
+    [selected, fareConnection],
   );
   const fares = useFares({
     connections: fareConnections,
@@ -430,16 +442,13 @@ export function TimetableApp() {
         // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
         collapseAll();
         /*
-          Mobil nimmt das Tarif-Sheet den Platz des Details ein: beide sind
-          `DragSheet` mit `z-30` und liegen im selben Bottom-Bereich. Bleibt
-          das Detail offen, steht es im DOM SPAETER und gewinnt bei gleichem
-          z-index — die Preise erschienen hinter dem Detail (gemeldet 29.10.).
-          Deshalb hier zurueck zur Liste, wie es der Kommentar an der
-          Desktop-Spalte schon beschreibt.
-
-          Desktop nicht: dort stehen die beiden als eigene Spalten nebeneinander
-          (456–876 und 888–1308), ein Schliessen waere ein Rueckschritt.
+          Verbindung VOR dem Schliessen festhalten: mobil nimmt das Tarif-
+          Sheet den Platz des Details ein (beide sind `DragSheet` mit `z-30`
+          im selben Bottom-Bereich, und das Detail steht im DOM spaeter).
+          `backToList` setzt `selected` auf null — ohne diesen Griff waere
+          `fareConnections` leer und der SheetStage-Guard schluege fehl.
         */
+        setFareConnection(selected?.connection ?? null);
         if (isMobile) backToList();
         setFareIndex(0);
       }}
@@ -795,9 +804,15 @@ export function TimetableApp() {
                           sich den Bottom-Bereich und koennen nicht gleichzeitig
                           stehen). Wer die Preise nur nachsieht, will danach
                           wieder bei der Verbindung sein, nicht neu suchen.
+
+                          Reihenfolge: erst die gemerkte Verbindung zurueck in
+                          die Auswahl, dann den Merker loesen. Sonst rechnet
+                          `fareConnections` fuer einen Render mit leerem
+                          Merker und leerem `selected`.
                         */
-                        const wieder = fareConnections[0];
+                        const wieder = fareConnection;
                         if (wieder) selectConnection(wieder, 0);
+                        setFareConnection(null);
                       }}
                     />
                   </div>
