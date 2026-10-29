@@ -902,6 +902,10 @@ function applyStops(
         id: s.id,
         name: s.name,
         kind: motKind(s.mot),
+        // lat/lon gehoeren mit: stopAtPoint() verwirft Features ohne
+        // Koordinaten, und das Popup braucht sie fuer den Haltestellen-Link.
+        lat: s.lat,
+        lon: s.lon,
         active: active.size === 0 || active.has(s.id),
       },
     })),
