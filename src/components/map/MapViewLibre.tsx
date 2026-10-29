@@ -191,6 +191,7 @@ export function MapViewLibre({
       });
 
       addLayers(map);
+      raiseCityLabels(map);
       // Startwerte setzen, die vor `load` eingetroffen sind.
       applyStops(map, activeStops, activeIds);
       applyConnection(map, connection);
@@ -274,6 +275,8 @@ export function MapViewLibre({
     */
     map.once("styledata", () => {
       addLayers(map);
+      // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
+      raiseCityLabels(map);
       applyStops(map, activeStops, activeIds);
       applyConnection(map, connection);
       applyMe(map, userLocation);
@@ -475,6 +478,52 @@ function addLayers(map: ml.Map) {
         "circle-stroke-width": 3,
       },
     });
+  }
+}
+
+/**
+ * Stadtnamen ueber die Haltestellen-Beschriftung heben.
+ *
+ * MapLibre loest Symbol-Kollisionen nur innerhalb eines Layers; bei gleicher
+ * Prioritaet entscheidet die Layer-Reihenfolge, und der spaetere Layer setzt
+ * zuerst. `stops-cluster-count` (Zahl im Cluster) steht mitten in Bozen und
+ * verdraengte „Bolzano - Bozen“ bei z12/13 — gemessen 06:3x: Layer allein
+ * sichtbar, mit den Haltestellen-Layern weg. Die App-Layer werden deshalb
+ * vor dem Stadt-Layer eingefuegt (nicht dahinter, `moveLayer` waere ein
+ * zweiter Rendervorgang).
+ */
+function raiseCityLabels(map: ml.Map): void {
+  const style = map.getStyle() as { layers?: Array<{ id: string }> } | undefined;
+  const anchor = style?.layers?.find((l) => l.id === "places_city_label")?.id;
+  /*
+    Ohne Anker (Fremdstil, Test) nichts tun. Reihenfolge der App-Layer:
+    Umriss, Linie, Punkte, Haltestellen — alle davor, damit der Stadtname
+    zuletzt setzt und gewinnt.
+  */
+  if (!anchor) return;
+  for (const id of [
+    "route-outline",
+    "route-line",
+    "route-endpoints",
+    "stops-cluster",
+    "stops-cluster-count",
+    "stops-point",
+    "stops-label",
+    "me",
+  ]) {
+    if (map.getLayer(id)) map.moveLayer(id, anchor);
+  }
+  /*
+    Und die drei uebrigen Rang-Layer hinter die Stadt: mit der Stadt als
+    letztem Rang-Layer im Stil setzten die Weiler zuerst und verdraengten
+    sie (z12/13 leer). Erst „Stadt ueber allen Rang-Layern“ zeigte Bozen.
+  */
+  for (const id of [
+    "places_locality_label_rank",
+    "places_district_label",
+    "places_hamlet_label_rank",
+  ]) {
+    if (map.getLayer(id)) map.moveLayer(id, anchor);
   }
 }
 

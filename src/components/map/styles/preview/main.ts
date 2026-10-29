@@ -106,6 +106,7 @@ map.on("load", () => {
   addPinLayers();
   addRouteLayers();
   addEndpointLayer();
+  raiseCityLabels();
   void loadPins();
   void loadDemoRoute();
 });
@@ -128,10 +129,49 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
       addPinLayers();
       addRouteLayers();
       addEndpointLayer();
+      raiseCityLabels();
       void loadPins();
       void loadDemoRoute();
     });
   });
+}
+
+/**
+ * Stadtnamen ueber App-Layer heben.
+ *
+ * MapLibre loest Symbol-Kollisionen nur innerhalb eines Layers; bei gleicher
+ * Prioritaet setzt der spaetere Layer zuerst. `stops-cluster-count` steht
+ * mitten in Bozen und verdraengte „Bolzano - Bozen“ bei z12/13 — gemessen
+ * 06:3x: Stadt-Layer allein sichtbar, mit Cluster-Zahl weg. Die App-Layer
+ * wandern deshalb VOR den Stadt-Layer. Muss NACH allen `add*Layers()` laufen.
+ */
+function raiseCityLabels() {
+  const anchor = map.getLayer("places_city_label") ? "places_city_label" : undefined;
+  if (!anchor) return;
+  for (const id of [
+    "stops-cluster",
+    "stops-cluster-count",
+    "stops-point",
+    "stops-label",
+    "route-outline",
+    "route-line",
+    "route-endpoints",
+  ]) {
+    if (map.getLayer(id)) map.moveLayer(id, anchor);
+  }
+  /*
+    Die drei uebrigen Rang-Layer stehen im Stil HINTER der Stadt (Stadt ist
+    der letzte Rang-Layer). MapLibre setzt dann die Stadt vor den Weilern und
+    die Weiler nehmen ihr den Platz — genau der Fehler. Sie werden deshalb
+    vor die Stadt gehaengt, damit die Stadt zuletzt (also zuerst) setzt.
+  */
+  for (const id of [
+    "places_locality_label_rank",
+    "places_district_label",
+    "places_hamlet_label_rank",
+  ]) {
+    if (map.getLayer(id)) map.moveLayer(id, anchor);
+  }
 }
 
 /*
