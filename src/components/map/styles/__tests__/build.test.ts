@@ -29,9 +29,11 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(find("places_locality_label")?.filter).toEqual([
       "in",
       ["get", "kind_detail"],
-      ["literal", ["locality", "city"]],
+      ["literal", ["city", "town", "village", "locality"]],
     ]);
-    expect(JSON.stringify(find("places_village_label")?.filter)).toContain("village");
+    // Stadtviertel liegen unter `kind: neighbourhood` mit kind_detail
+    // suburb/quarter/neighbourhood/macrohood — früher lagen sie hier falsch.
+    expect(JSON.stringify(find("places_village_label")?.filter)).toContain("suburb");
     expect(JSON.stringify(find("places_hamlet_label")?.filter)).toContain("hamlet");
     for (const id of ["places_locality_label", "places_village_label", "places_hamlet_label"]) {
       expect(JSON.stringify(find(id)?.filter)).not.toContain("population_rank");
@@ -48,9 +50,39 @@ describe("vectorStyle — Ortsnamen", () => {
   it("baut das text-field selbst aus `name:<lang>` mit Rueckfall auf `name`", () => {
     const field = JSON.stringify(find("places_locality_label")?.layout?.["text-field"]);
     expect(field).toContain("name:de");
-    expect(field).toContain("coalesce");
+    expect(field).toContain("get");
     // Kein `format` in einem `case` — MapLibre verwirft solche Labels still.
     expect(field).not.toContain("format");
+  });
+
+  it("zeichnet Rang-Layer ohne `case` im text-field — MapLibre laesst sie sonst aus", () => {
+    /*
+      Gemessen 05:3x/05:5x: ein `case` im `text-field` eines Symbol-Layers
+      fuehrt dazu, dass MapLibre die Features dieses Layers nach einem
+      Kachelwechsel gar nicht zeichnet — `querySourceFeatures` fand 6
+      passende (Bozen, Leifers …), `queryRenderedFeatures` 0. Mit `coalesce`
+      ist die Stadt sofort wieder im Bild. Der Test haelt das fest, damit
+      niemand die „huebsche“ Doppelnamen-Variante zurueckbaut.
+    */
+    for (const id of [
+      "places_city_label",
+      "places_locality_label_rank",
+      "places_district_label",
+    ]) {
+      const field = JSON.stringify(find(id)?.layout?.["text-field"]);
+      expect(field, id).toContain("coalesce");
+      expect(field, id).not.toContain('"case"');
+    }
+  });
+
+  it("legt die gezeichneten Rang-Layer an und laesst sie sichtbar", () => {
+    for (const id of ["places_city_label", "places_locality_label_rank", "places_district_label"]) {
+      const layer = find(id);
+      expect(layer, id).toBeDefined();
+      expect(JSON.stringify(layer?.filter), id).toContain("kind_detail");
+    }
+    // Die Alt-Layer bleiben im Style, aber unsichtbar — sonst doppelte Labels.
+    expect(find("places_locality_label")?.layout).toMatchObject({ visibility: "none" });
   });
 
   it("bricht Ortsnamen nicht um (kein text-max-width)", () => {

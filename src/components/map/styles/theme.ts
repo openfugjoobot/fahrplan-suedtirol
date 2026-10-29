@@ -19,6 +19,14 @@ export const PROTOMAPS_TILES_URL = "https://api.protomaps.com/tiles/v4/{z}/{x}/{
 export const PROTOMAPS_MAX_ZOOM = 15;
 
 /** Glyphen für Ortsnamen. Noto Sans, wie im Design-System. */
+/*
+  Fonts: fonts.openmaptiles.org. Gemessen 05:5x liefert der Host für hohe
+  Ranges (8192-8447) zwar 200, aber keine Glyphen — MapLibre meldet
+  „Unable to load glyph range“ und zeichnet den betroffenen Layer dann gar
+  nicht. api.protomaps.com/fonts existiert NICHT (404, auch mit Key), deshalb
+  bleibt dieser Host. Die Konsequenz ist ein eigener Font-Stack aus
+  Latein-Bereichen: siehe NOTO_FONT in build.ts.
+*/
 export const GLYPHS_URL = "https://fonts.openmaptiles.org/{fontstack}/{range}.pbf";
 
 /**

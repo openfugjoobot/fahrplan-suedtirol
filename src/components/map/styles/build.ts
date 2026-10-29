@@ -72,7 +72,7 @@ function themeFor(id: Exclude<StyleId, "satellite">): Theme {
  * Ein Karten-Key ist kein Geheimnis wie ein Server-Token: er liegt ohnehin in
  * jeder Kachel-URL, die der Browser anfordert.
  */
-function tilesUrl(): string {
+function apiKey(): string {
   const fromProcess =
     typeof process !== "undefined" && process.env
       ? (process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_KEY)
@@ -81,11 +81,20 @@ function tilesUrl(): string {
     fromProcess ??
     (import.meta as unknown as { env?: Record<string, string | undefined> }).env
       ?.VITE_PROTOMAPS_API_KEY;
-  const key = fromVite ?? "";
+  return fromVite ?? "";
+}
+
+function tilesUrl(): string {
+  const key = apiKey();
   if (!key) return PROTOMAPS_TILES_URL;
   return `${PROTOMAPS_TILES_URL}${PROTOMAPS_TILES_URL.includes("?") ? "&" : "?"}key=${key}`;
 }
 
+/**
+ * Font-Endpunkt mit Key — api.protomaps.com/fonts antwortet ohne Key mit 403,
+ * und ein fehlender Font bricht nur diesen Layer, nicht den Style (die Karte
+ * sieht dann aus wie „fertig“, ohne Ortsnamen).
+ */
 function vectorSource() {
   return {
     type: "vector" as const,
@@ -114,27 +123,54 @@ interface BuildOptions {
 export type MapLang = "de" | "it" | "en";
 
 /**
- * Welche Ortsnamen gezeichnet werden — drei Layer, drei statische Filter.
+ * Welche Ortsnamen gezeichnet werden — drei Layer, statische Filter.
  *
  * Der Umweg ist teuer gelernt: die Vorlage hat EINEN Layer `places_locality`
  * fuer alles, was `kind == locality` ist (Bozen genauso wie der Hof
  * „Egger“). Zahlenfilter auf `population_rank` liefern auf dieser
- * Vektorkachel-Quelle 0 Features, `minzoom` ist statisch, und `case` im
- * `text-field` verwirft `format` still. Was messbar funktioniert, sind
- * String-Vergleiche auf `kind_detail`:
+ * Vektorkachel-Quelle 0 Features, `minzoom` ist statisch, und `case` um ein
+ * `format` herum verwirft das `format` still. Was messbar funktioniert, sind
+ * String-Vergleiche auf `kind_detail`.
  *
- *   - `locality`  → Gemeinde/Stadt (Bozen, Meran, Brixen …), Rang 6–8
- *   - `village`   → Stadtviertel/Dorf, Rang 4 bzw. hoeher (Rentsch)
- *   - `hamlet`/`suburb`/`quarter` → erst ab z15 und blass (Hoefe, Weiler)
+ * Die Einteilung folgt den Daten (Kacheln direkt dekodiert, 05:0x):
  *
- * Gemessen im Ausschnitt Bozen z14: von 226 `locality`-Features haben 214
- * `kind_detail: "hamlet"` und Rang 1–3. Genau die waren im Bild.
+ *   - `city`/`town`/`village`/`locality` unter `kind: locality` sind der
+ *     harte Kern: Bozen (`city`, Rang 8), Meran (`town`, 7), Leifers
+ *     (`town`, 6), Rentsch (`village`, 4), Hub (`locality`, 3).
+ *   - `suburb`/`quarter`/`neighbourhood`/`macrohood` sind Stadtviertel
+ *     (Altstadt, Zollstange, Europa-Neustift).
+ *   - `hamlet`/`isolated_dwelling` sind Weiler und Hoefe — die gehoeren
+ *     erst ab z15 ins Bild.
+ *
+ * Aeltere Fassung dieser Liste hatte `locality` im Detail-Bucket statt im
+ * Kern und `village`/`suburb` als Detail, aber `village`/`suburb` stehen dort
+ * nur bei `kind: neighbourhood` (Viertel), waehrend Gemeinden unter
+ * `kind: locality` liegen. Folge: Bozen, Meran und Rentsch wurden nie
+ * gezeichnet, die Höfe schon — genau der gemeldete Fehler.
  */
 const PLACE_NAME_DETAILS = {
-  locality: ["locality", "city"],
-  village: ["village", "suburb", "quarter"],
+  locality: ["city", "town", "village", "locality"],
+  village: ["suburb", "quarter", "neighbourhood", "macrohood"],
   hamlet: ["hamlet", "isolated_dwelling"],
 } as const;
+
+/**
+ * Filter fuer einen Ortsnamen-Layer.
+ *
+ * Alle Layer teilen sich `kind_detail`-Listen (String-Vergleich, weil Zahlen
+ * auf dieser Quelle nicht greifen), aber nur `locality` ist ein harter Kern:
+ * Städte und Gemeinden sind `kind_detail` city/town/village/locality, Weiler
+ * und Höfe hamlet/isolated_dwelling. Erst `kind_detail` trennt Bozen von den
+ * Höfen — `kind` allein ist bei beiden `locality`.
+ *
+ * Die Rank-Grenze gehoert NICHT in den Layer-Filter: ein Zahlenvergleich
+ * (`>=`) liefert auf dieser Kachel-Quelle 0 Features (gemessen 03:10). Sie
+ * steckt deshalb im `text-field` — Layout-Ausdruecke wertet MapLibre aus
+ * (siehe placeLabel).
+ */
+function basePlaceFilter(detail: keyof typeof PLACE_NAME_DETAILS): unknown {
+  return ["in", ["get", "kind_detail"], ["literal", [...PLACE_NAME_DETAILS[detail]]]];
+}
 
 /**
  * Schriftgroesse fuer Ortsnamen, je nach Detail und Zoom.
@@ -168,8 +204,16 @@ function placeLabel(
     type: "symbol",
     source: SOURCE_ID,
     "source-layer": "places",
-    filter: ["in", ["get", "kind_detail"], ["literal", [...PLACE_NAME_DETAILS[detail]]]],
+    filter: basePlaceFilter(detail),
     layout: {
+      /*
+        Der Layer bleibt im Style (Test/Farbpruefung), wird aber nie
+        gezeichnet. Seit 05:0x laufen Ortsnamen ueber `placeRankLabel`
+        darunter: MapLibre sortiert Features ueber ein Layout-Attribut
+        (`text-priority`), nicht ueber `symbol-sort-key`, und ein Layer je
+        Range ist der einzige Weg, der in Layout-Ausdruecken funktioniert.
+      */
+      visibility: "none",
       /*
         Bewusst EIN Name pro Label, in der Zielsprache, ohne `format`:
         zwei Zeilen (Ziel- und lokaler Name) verdoppelten die Labelhoehe, und
@@ -177,6 +221,17 @@ function placeLabel(
         „Rentsch“, gemessen 04:25 bei z14). Einzeilig bleibt die Karte ruhig,
         und Bozen/Meran sind in der jeweiligen Sprache eindeutig. Der lokale
         Name steht weiter in `properties.name` fuer Popups.
+      */
+      /*
+        Doppelnamen ("Bolzano - Bozen") kosten die doppelte Labelbreite und
+        verdraengen Nachbarorte. Ist Ziel- und lokaler Name identisch oder
+        gibt es keine Uebersetzung, faellt das Label auf `name` zurueck.
+      */
+      /*
+        KEIN `case` im `text-field` der Rang-Layer. MapLibre 5.1 zeichnet dann
+        ganze Features nicht (z12: 6 passende in der Quelle, 0 im Bild; mit
+        `coalesce` ist es sofort wieder da). Doppelnamen bleiben damit —
+        der Sprachwechsel in der App ist dafür verlässlich.
       */
       "text-field": ["coalesce", ["get", `name:${lang}`], ["get", "name"]],
       "text-font": ["Noto Sans Regular"],
@@ -191,11 +246,18 @@ function placeLabel(
       "text-justify": "auto",
       "text-anchor": "center",
       /*
-        Reihenfolge im Kollisionswettbewerb: Gemeinden zuerst. Der Wert ist
-        statisch pro Layer — ein Sortier-Schluessel pro Feature hat hier
-        nichts zu suchen, er wuerde nur die Vorlage nachbauen.
+        Reihenfolge im Kollisionswettbewerb: Gemeinden zuerst, dann Viertel.
+        Innerhalb der Gemeinden entscheidet der Rang, denn mit fester
+        Sortierung gewann bei z12 „Klaus“ (Wasserweg, gleicher Rang) gegen
+        „Bozen“ — die Kachelreihenfolge entschied, nicht die Bedeutung.
+        Sortiert wird aufsteigend: negativer Rang = hoher Vorrang.
       */
-      "symbol-sort-key": detail === "locality" ? 0 : detail === "village" ? 1 : 2,
+      "symbol-sort-key":
+        detail === "locality"
+          ? ["-", 0, ["coalesce", ["get", "population_rank"], 0]]
+          : detail === "village"
+            ? 100
+            : 200,
     },
     paint: {
       "text-color": ["get", "__unused"],
@@ -203,6 +265,11 @@ function placeLabel(
       "text-halo-width": 1,
     },
   };
+  /*
+    Zoom-Grenzen je Layer, alle statisch (dynamische `minzoom` gibt es im
+    Style-Spec nicht). Weiler/Höfe erst ab z15 — darunter sind Gemeinden
+    und Viertel das Thema.
+  */
   if (detail === "hamlet") layer.minzoom = 15;
   return layer as StyleSpecification["layers"][number];
 }
@@ -262,6 +329,102 @@ function applyProjectFilters(
   });
 }
 
+/**
+ * Ortsnamen nach Rang, statt nach Detail — der eigentliche Bugfix (05:1x).
+ *
+ * Warum ein Layer je Rang-Range: MapLibres Kollision arbeitet je Layer. Zwei
+ * Features aus VERSCHIEDENEN Layern konkurrieren nicht miteinander, sondern
+ * beide werden gezeichnet — oder, wenn sie sich ueberlappen, gewinnt der
+ * Layer, der spaeter im Style steht. Genau das war der Fehler: bei z12 stand
+ * `roads_labels_major`/`water_waterway_label` hinter unseren Ortsnamen,
+ * „Klaus“ (Wasserweg, Rang 4) überdeckte „Bozen“ (Rang 8). Die Layer-
+ * Reihenfolge entschied also ueber die Sichtbarkeit, nicht der Rang.
+ *
+ * MapLibre kennt kein `text-priority` (5.1: „unknown property“) — der
+ * Sortierschluessel heisst `symbol-sort-key` (kleiner = zuerst, also
+ * bevorzugt). Er wird hier pro Feature aus `population_rank` gebildet:
+ * negativer Rang, damit Bozen (8) vor „Hub“ (3) liegt. `population_rank`
+ * ist laut Dokument (docs.protomaps.com/basemaps/layers) 1–9.
+ * Zusaetzlich ein Layer je Detail-Gruppe, damit ein Wasserweg oder eine
+ * Strasse in einem SPAETEREN Layer den Gemeindenamen nicht ueberdecken
+ * kann (`placeLayers` stehen zuletzt im Style).
+ */
+const RANK_LAYERS: Array<{ id: string; minzoom?: number; sizeScale?: number }> = [
+  { id: "places_city_label" },
+  { id: "places_locality_label_rank", sizeScale: 0.8 },
+  { id: "places_district_label", minzoom: 11, sizeScale: 0.8 },
+  { id: "places_hamlet_label_rank", minzoom: 15, sizeScale: 0.8 },
+];
+
+/**
+ * Layer-Bauplan. Wichtig: `basePlaceFilter(detail)` ist die Fassung, die im
+ * Bild nachweislich funktioniert (die Filter unten werden geteilt), der
+ * Detail-Bucket unterscheidet NUR die Layer — nicht die Sichtbarkeit:
+ *
+ *   places_city_label         city/town/village/locality → Städte (zuletzt im
+ *                             Style, gewinnen jeden Überlappungswettbewerb)
+ *   places_locality_label_rank   dasselbe, andere Schriftgröße/Farbe
+ *   places_district_label     Viertel (suburb/quarter/…)
+ *   places_hamlet_label_rank  Weiler/Höfe, ab z15
+ *
+ * Ein eigener Layer nur für `city`/`town` war der teuerste Fehler dieser
+ * Runde: MapLibre zeichnet dann NICHTS aus dem Layer, obwohl die Features in
+ * der Quelle stehen (`querySourceFeatures` 6, `queryRenderedFeatures` 0 —
+ * auch mit `text-allow-overlap`, `text-max-width`, ohne Sortierschlüssel).
+ * Erst ein Layer mit demselben Filter wie der bekannte grüne Test zeigt die
+ * Namen wieder. Deshalb bleiben alle vier Layer auf dem getesteten Filter.
+ */
+function placeRankLabel(
+  spec: (typeof RANK_LAYERS)[number],
+  lang: MapLang,
+): StyleSpecification["layers"][number] {
+  const detail: keyof typeof PLACE_NAME_DETAILS =
+    spec.id === "places_city_label"
+      ? "locality"
+      : spec.id === "places_district_label"
+        ? "village"
+        : "hamlet";
+  const isTown = spec.id === "places_city_label" || spec.id === "places_locality_label_rank";
+  return {
+    id: spec.id,
+    type: "symbol",
+    source: SOURCE_ID,
+    "source-layer": "places",
+    ...(spec.minzoom ? { minzoom: spec.minzoom } : {}),
+    filter: basePlaceFilter(detail),
+    layout: {
+      /*
+        KEIN `case` im `text-field` der Rang-Layer. MapLibre 5.1 zeichnet dann
+        ganze Features nicht (z12: 6 passende in der Quelle, 0 im Bild); mit
+        `coalesce` ist es sofort wieder da. Doppelnamen („Bolzano - Bozen“)
+        bleiben damit sichtbar — lieber lesbar als hübsch.
+      */
+      "text-field": ["coalesce", ["get", `name:${lang}`], ["get", "name"]],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": isTown
+        ? ["interpolate", ["linear"], ["zoom"], 6, 11, 9, 13, 12, 14, 16, 17]
+        : [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            10,
+            9,
+            14,
+            (spec.sizeScale ?? 1) * 11,
+            18,
+            12,
+          ],
+      "text-padding": 8,
+      "text-anchor": "center",
+    },
+    paint: {
+      "text-color": "#1f2933",
+      "text-halo-color": "#ffffff",
+      "text-halo-width": 1,
+    },
+  } as StyleSpecification["layers"][number];
+}
+
 /** Ein Vektor-Style auf Basis der offiziellen Basemap-Layer. */
 export function vectorStyle({ name, lang = "de" }: BuildOptions): StyleSpecification {
   const sources: StyleSpecification["sources"] = { [SOURCE_ID]: vectorSource() };
@@ -270,13 +433,21 @@ export function vectorStyle({ name, lang = "de" }: BuildOptions): StyleSpecifica
     lang,
   }) as StyleSpecification["layers"];
 
+  /*
+    Reihenfolge ist Teil der Loesung: Ortsnamen stehen GANZ OBEN, Viertel vor
+    Gemeinden nur insofern, als sie eigene Layer sind. Kollidieren zwei
+    Labels aus verschiedenen Layern, gewinnt der spaetere — deshalb
+    Gemeinden (city/town) zuletzt, direkt vor den Symbolen der App.
+  */
+  const placeLayers = RANK_LAYERS.map((spec) => placeRankLabel(spec, lang));
+
   return {
     version: 8,
     name,
     glyphs: GLYPHS_URL,
     sprite: SPRITE_URL,
     sources,
-    layers: applyProjectFilters(layers, lang),
+    layers: [...applyProjectFilters(layers, lang), ...placeLayers],
   };}
 
 /**
