@@ -24,12 +24,13 @@ const say = (msg: string, err = false) => {
   status.className = err ? "err" : "";
 };
 
-/** Key in die Kachel-URL jeder Vektorquelle einsetzen.
+/**
+ * Key in die Kachel-URL jeder Vektorquelle einsetzen — nur als Sicherheitsnetz.
  *
- * Seit build.ts den Key selbst aus NEXT_PUBLIC_PROTOMAPS_API_KEY anhaengt,
- * darf hier nichts mehr doppelt angehaengt werden — `?key=A&key=B` quittiert
- * api.protomaps.com mit 403, und die Karte bleibt leer. Nur ergaenzen, wenn
- * noch keiner dransteht (Vorschau aus einer aelteren Datei o. ae.).
+ * `build.ts` haengt den Key seit heute selbst an (aus NEXT_PUBLIC_… bzw. der
+ * Vite-Umgebung). Doppelt darf er nicht werden: `?key=A&key=B` quittiert
+ * api.protomaps.com mit 403 und die Karte bleibt leer. Deshalb wird nur
+ * ergaenzt, wenn noch keiner dransteht.
  */
 function withKey(style: ReturnType<typeof styleFor>) {
   const out = structuredClone(style);

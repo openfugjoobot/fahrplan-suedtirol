@@ -61,14 +61,27 @@ function themeFor(id: Exclude<StyleId, "satellite">): Theme {
  * ``ERR_FAILED`` und die Karte bleibt leer, was im Browser nur als
  * fehlgeschlagener Request auffaellt (kein Hinweis auf den fehlenden Key).
  *
- * `NEXT_PUBLIC_` ist noetig, weil der Style im Browser gebaut wird und
- * `process.env.PROTOMAPS_API_KEY` dort leer waere. Ein Karten-Key ist kein
- * Geheimnis wie ein Server-Token: er liegt ohnehin in jeder Kachel-URL, die
- * der Browser anfordert.
+ * Zwei Wege, beide noetig:
+ *   - Next.js:  `process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY` wird beim Build
+ *               statisch ersetzt.
+ *   - Vite-Vorschau: dort gibt es kein `process`. Der Zugriff lief hier in
+ *               "process is not defined" und die Vorschau blieb bei "lade …"
+ *               stehen — deshalb `typeof process` pruefen und sonst
+ *               `import.meta.env` lesen.
+ *
+ * Ein Karten-Key ist kein Geheimnis wie ein Server-Token: er liegt ohnehin in
+ * jeder Kachel-URL, die der Browser anfordert.
  */
 function tilesUrl(): string {
-  const key =
-    process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_KEY ?? "";
+  const fromProcess =
+    typeof process !== "undefined" && process.env
+      ? (process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_KEY)
+      : undefined;
+  const fromVite =
+    fromProcess ??
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+      ?.VITE_PROTOMAPS_API_KEY;
+  const key = fromVite ?? "";
   if (!key) return PROTOMAPS_TILES_URL;
   return `${PROTOMAPS_TILES_URL}${PROTOMAPS_TILES_URL.includes("?") ? "&" : "?"}key=${key}`;
 }
