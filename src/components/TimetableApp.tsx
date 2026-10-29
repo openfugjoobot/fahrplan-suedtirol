@@ -211,14 +211,34 @@ export function TimetableApp() {
   }, [queryClient, locale]);
 
   /*
-    Die Karte geht mit dem Modus: dunkel -> Kontrast, hell -> Standard.
-    Beobachtet wird das Merkmal am <html>, das der Schalter in der Kopfzeile
+    Die Karte folgt dem Modus, laesst aber Satellit in Ruhe.
+
+    Regel (A):
+      hell    -> standard
+      dunkel  -> contrast
+      Satellit bleibt Satellit, in beiden Modi
+
+    Beobachtet wird `data-theme` am <html>, das der Schalter in der Kopfzeile
     setzt — so folgt die Karte auch, wenn das Geraet selbst umschaltet.
+
+    Vorher setzte der Effekt IMMER `contrast` oder `standard` und warf damit
+    jede bewusste Satellit-Wahl weg, sobald der Modus wechselte (gemeldet
+    29.10.). Jetzt wird nur getauscht, wenn der aktuelle Satz ueberhaupt ein
+    Theme-Satz ist.
   */
   useEffect(() => {
     const apply = () => {
       if (typeof document === "undefined") return;
-      setLayer(document.documentElement.dataset.theme === "dark" ? "contrast" : "standard");
+      const dunkel = document.documentElement.dataset.theme === "dark";
+      /*
+        `setLayer` mit Updater statt mit einem konstanten Wert: der Effekt
+        laeuft in `[]` und wuerde sonst den Stand vom ersten Render sehen.
+        Der Updater entscheidet am AKTUELLEN Satz.
+      */
+      setLayer((aktuell) => {
+        if (aktuell === "satellite") return aktuell;
+        return dunkel ? "contrast" : "standard";
+      });
     };
     apply();
     const observer = new MutationObserver(apply);
