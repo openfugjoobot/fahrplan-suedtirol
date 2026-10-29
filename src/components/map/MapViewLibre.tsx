@@ -288,6 +288,8 @@ export function MapViewLibre({
   */
   const activeStopsRef = useRef(activeStops);
   activeStopsRef.current = activeStops;
+  /** Laufende Puls-Schleife am eigenen Standort (siehe startUserPulse). */
+  const stopPulseRef = useRef<(() => void) | null>(null);
   const connectionRef = useRef(connection);
   connectionRef.current = connection;
   const userLocationRef = useRef(userLocation);
@@ -497,6 +499,9 @@ export function MapViewLibre({
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
       applyDim(map, Boolean(connection) || Boolean(tripRun));
       applyMe(map, userLocation, t("place.ownLocation"));
+      // Die Pulse-Schleife haengt am Layer-Objekt, nicht am Stil: neu starten.
+      stopPulseRef.current?.();
+      stopPulseRef.current = startUserPulse(map);
     });
 
     return () => {
@@ -589,6 +594,9 @@ export function MapViewLibre({
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
       applyDim(map, Boolean(connection) || Boolean(tripRun));
       applyMe(map, userLocation, t("place.ownLocation"));
+      // Die Pulse-Schleife haengt am Layer-Objekt, nicht am Stil: neu starten.
+      stopPulseRef.current?.();
+      stopPulseRef.current = startUserPulse(map);
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
     });
@@ -1255,18 +1263,37 @@ function addLayers(map: ml.Map) {
   }
 
   /*
-    Eigener Standort: gefuellter Brand-Kern mit hellem Ring.
+    Eigener Standort — wie in der Leaflet-Fassung (`.user-dot`):
 
-    Vorher war es EIN Kreis mit `radius: 7` und `stroke-width: 3`. Der Stroke
-    liegt bei MapLibre AUSSEN am Radius, der sichtbare Punkt war damit 10 px
-    gross und um 1.5 px gegen den echten Standort versetzt. Leaflet zentriert
-    dagegen ein 18x18-Icon mit `iconAnchor: [9,9]`.
+      me-pulse  Ring, der von 1x auf 2.6x waechst und dabei ausblendet
+      me        heller Grundkreis (der Halo gegen den Untergrund)
+      me-core   gefuellter Brand-Kern mit hellem Rand
+      me-label  „Dein Standort"
 
-    Jetzt zwei Layer: Kern (7 px, ohne Stroke, exakt zentriert) plus ein
-    Ring darueber, dessen Innenkante am Kern endet. So sitzt der Punkt genau
-    auf der Koordinate.
+    Vorher lagen hier nur zwei starre Kreise ohne Puls — der Punkt sah
+    dadurch anders aus als in der alten Karte (gemeldet 29.10.). MapLibre
+    kann `circle-radius` nicht zeitgesteuert animieren (nur Zoom-Ausdruecke),
+    deshalb schreibt ein `requestAnimationFrame` in `me-pulse` den Radius und
+    die Deckkraft. Siehe `startUserPulse`.
+
+    Der Stroke liegt bei MapLibre AUSSEN am Radius — deshalb ist `me` der
+    Rand: ein heller Kreis, darauf der kleinere Brand-Kern. So sitzt der
+    Punkt exakt auf der Koordinate (Leaflet: 18x18-Icon, anchor 9/9).
   */
   if (!map.getLayer("me")) {
+    map.addLayer({
+      id: "me-pulse",
+      type: "circle",
+      source: SOURCE_ME,
+      paint: {
+        "circle-radius": 9,
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-stroke-color": LIGHT.stop,
+        "circle-stroke-width": 2,
+        "circle-opacity": 0.55,
+        "circle-stroke-opacity": 0.55,
+      },
+    });
     map.addLayer({
       id: "me",
       type: "circle",
@@ -1286,9 +1313,9 @@ function addLayers(map: ml.Map) {
       },
     });
     /*
-      Beschriftung: Leaflet setzt `title`/`alt` mit dem Text „Dein Standort“,
-      hier fehlte sie ganz. MapLibre braucht dafuer einen Symbol-Layer; der
-      Text steht unter dem Punkt wie bei den Haltestellen.
+      Beschriftung: Leaflet setzt `title`/`alt` mit dem Text, hier fehlte sie
+      ganz. MapLibre braucht dafuer einen Symbol-Layer; der Text steht unter
+      dem Punkt wie bei den Haltestellen.
     */
     map.addLayer({
       id: "me-label",
@@ -1298,7 +1325,7 @@ function addLayers(map: ml.Map) {
         "text-field": ["get", "label"],
         "text-font": ["Noto Sans Regular"],
         "text-size": 11,
-        "text-offset": [0, 1.3],
+        "text-offset": [0, 1.6],
         "text-anchor": "top",
         "text-allow-overlap": true,
       },
@@ -1309,6 +1336,53 @@ function addLayers(map: ml.Map) {
       },
     });
   }
+}
+
+/**
+ * Pulsierender Ring am eigenen Standort.
+ *
+ * Leaflet hatte dafuer CSS (`@keyframes fp-user-ping`: 1x -> 2.6x, Deckkraft
+ * 0.55 -> 0). MapLibre kann `circle-radius` nur ueber Zoom-Ausdruecke
+ * aendern, nicht zeitgesteuert. Deshalb schreibt diese Schleife die Werte pro
+ * Frame: 2.6 s Zyklus, dieselbe Kurve wie das CSS.
+ *
+ * Laeuft nur, solange das Kartenobjekt lebt und der Ring existiert. Bei
+ * `prefers-reduced-motion` bleibt sie aus — der Ring steht dann still, wie es
+ * die CSS-Regel in Leaflet gemacht hat.
+ */
+function startUserPulse(map: ml.Map): () => void {
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  if (reduced) return () => {};
+
+  const DAUER = 2600;
+  let frame = 0;
+  let abgebrochen = false;
+
+  const tick = (jetzt: number) => {
+    if (abgebrochen) return;
+    if (!map.getLayer("me-pulse")) {
+      frame = window.requestAnimationFrame(tick);
+      return;
+    }
+    const t = (jetzt % DAUER) / DAUER;
+    // CSS-Kurve: 0 % scale 1 / opacity .55, 70-100 % scale 2.6 / opacity 0.
+    // Der Ausklang beginnt bei 70 % und laeuft bis 100 % — daher die
+    // gestauchte Kurve bis 0.7 statt linear.
+    const phase = Math.min(t / 0.7, 1);
+    const scale = 1 + 1.6 * phase;
+    const deckkraft = Math.max(0, 0.55 * (1 - phase));
+    map.setPaintProperty("me-pulse", "circle-radius", 9 * scale);
+    map.setPaintProperty("me-pulse", "circle-stroke-opacity", deckkraft);
+    frame = window.requestAnimationFrame(tick);
+  };
+  frame = window.requestAnimationFrame(tick);
+
+  return () => {
+    abgebrochen = true;
+    window.cancelAnimationFrame(frame);
+  };
 }
 
 /**
