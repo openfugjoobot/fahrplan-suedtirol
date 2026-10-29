@@ -313,6 +313,32 @@ export function MapViewLibre({
         [e.point.x - t, e.point.y - t],
         [e.point.x + t, e.point.y + t],
       ];
+
+      /*
+        Reihenfolge: erst Cluster, dann Einzelpunkt. Beide mit derselben
+        Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
+        Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
+      */
+      const cluster = map.queryRenderedFeatures(box, { layers: ["stops-cluster"] });
+      if (cluster.length > 0) {
+        const props = cluster[0].properties as { cluster_id?: number } | undefined;
+        const clusterId = props?.cluster_id;
+        const source = map.getSource(SOURCE_STOPS) as unknown as {
+          getClusterExpansionZoom?: (
+            id: number,
+            cb: (err: Error | null, zoom: number) => void,
+          ) => void;
+        };
+        stopClickRef.current?.();
+        if (typeof clusterId === "number") {
+          source.getClusterExpansionZoom?.(clusterId, (err, zoom) => {
+            if (err) return;
+            map.easeTo({ center: e.lngLat, zoom, duration: 400, essential: true });
+          });
+        }
+        return;
+      }
+
       const treffer = stopAtPoint(
         map.queryRenderedFeatures(box, { layers: ["stops-point"] }) as Array<{
           properties?: unknown;
@@ -332,6 +358,12 @@ export function MapViewLibre({
         data: { type: "FeatureCollection", features: [] },
         cluster: true,
         clusterRadius: 44,
+        /*
+          Ab z16 loesen sich Cluster auf — bei Leaflet war das
+          `disableClusteringAtZoom: 17`, hier einen Schritt frueher, weil die
+          Punkte kleiner sind und einzelne Haltestellen sonst erst spaet
+          antippbar werden (gemeldet 29.10.: „kann nicht antippen“).
+        */
         clusterMaxZoom: 15,
         clusterProperties: {
           trains: ["+", ["case", ["==", ["get", "kind"], "train"], 1, 0]],
@@ -633,7 +665,26 @@ export function MapViewLibre({
 
 /** Layer einmal anlegen; idempotent, damit ein Stilwechsel sie neu bauen kann. */
 function addLayers(map: ml.Map) {
-  // Haltestellen: Cluster-Kreis, Zahl, Einzelpunkt, Beschriftung ab z15.
+  /*
+    Haltestellen: Cluster-Kreis, Einzelpunkt, Beschriftung ab z15.
+
+    Optik wie in der Leaflet-Fassung: der Cluster ist ein SOLIDER Punkt in der
+    Markenfarbe, ohne Zahl. Die Zahl zog beim kleinsten Verschieben die
+    Aufmerksamkeit; die Flaeche waechst mit der Dichte, das reicht. Fuer
+    Screenreader steht der Zaehltext weiter in der Beschriftung des Punktes
+    (`point_count_abbreviated` bleibt am Feature, nur nicht sichtbar).
+
+    Groesse DYNAMISCH statt in Stufen: der Radius waechst mit der Wurzel der
+    Anzahl. Die Wurzel, weil sich Punkte in der Flaeche verteilen — doppelte
+    Anzahl braucht die doppelte Flaeche, also rund 1.41-fachen Durchmesser.
+    Damit gibt es keine Sprungstellen mehr, an denen ein Cluster beim
+    Hinzukommen eines einzigen Halts ploetzlich eine Stufe groesser wird.
+
+    `sqrt` kennt MapLibre nicht als Ausdruck; die Annaeherung ueber
+    `interpolate` mit dicht gesetzten Stuetzstellen ist stetig und billig
+    (lookup statt Rechnung je Frame). Die Werte folgen 2*sqrt(n) und bleiben
+    im Bereich 9–26 px Radius.
+  */
   if (!map.getLayer("stops-cluster")) {
     map.addLayer({
       id: "stops-cluster",
@@ -641,27 +692,34 @@ function addLayers(map: ml.Map) {
       source: SOURCE_STOPS,
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": "rgba(13, 122, 172, 0.18)",
-        "circle-stroke-color": LIGHT.stop,
-        "circle-stroke-width": 2,
-        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26, 200, 32],
+        "circle-color": LIGHT.stop,
+        "circle-opacity": 0.92,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["get", "point_count"],
+          2, 9,
+          5, 11,
+          10, 13.5,
+          20, 16.5,
+          40, 19.5,
+          80, 22.5,
+          150, 25,
+          300, 26,
+        ],
       },
-    });
-    map.addLayer({
-      id: "stops-cluster-count",
-      type: "symbol",
-      source: SOURCE_STOPS,
-      filter: ["has", "point_count"],
-      layout: {
-        "text-field": ["get", "point_count_abbreviated"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": 12,
-      },
-      paint: { "text-color": LIGHT.stop },
     });
   }
 
   if (!map.getLayer("stops-point")) {
+    /*
+      Farbe zeigt das Verkehrsmittel, nicht mehr ein einziges Blau: Bus, Bahn,
+      Ersatzbus und Seilbahn sind auf einen Blick unterscheidbar — genau wie
+      die Leaflet-Punkte (`dotIcon` mit `motColorValue`). Der helle Rand
+      (`--surface`) trennt den Punkt vom Untergrund, wie der box-shadow dort.
+      Inaktive Haltestellen bleiben gedaempft.
+    */
+    const stopsColors = legColors(false);
     map.addLayer({
       id: "stops-point",
       type: "circle",
@@ -670,10 +728,13 @@ function addLayers(map: ml.Map) {
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4, 17, 7],
         "circle-color": [
-          "case",
-          ["get", "active"],
-          LIGHT.stop,
-          LIGHT.stopMuted,
+          "match",
+          ["get", "kind"],
+          "train", stopsColors.train,
+          "bus", stopsColors.bus,
+          "cableway", stopsColors.cableway,
+          "replacement", stopsColors.replacement,
+          stopsColors.bus,
         ],
         "circle-stroke-color": LIGHT.pinStroke,
         "circle-stroke-width": 1.5,
@@ -878,7 +939,6 @@ function settleAppLayers(map: ml.Map): void {
     "route-stops",
     "route-endpoints",
     "stops-cluster",
-    "stops-cluster-count",
     "stops-point",
     "stops-label",
   ]) {
