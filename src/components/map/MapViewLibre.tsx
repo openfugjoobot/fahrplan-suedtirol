@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useT, useLocale } from "@/i18n/provider";
 import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -15,7 +16,7 @@ import {
 } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
 import { connectionPoints, fitRoute, legPoints, ROUTE_MAX_ZOOM, LEG_MAX_ZOOM } from "./libreCamera";
-import { popupHtml, stopAtPoint } from "./librePopup";
+import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
 import { parsePathToGeoJson } from "./styles/preview/route";
@@ -147,10 +148,74 @@ export function MapViewLibre({
   topInset = 0,
   className,
 }: MapViewLibreProps) {
+  /*
+    Sprache kommt aus dem Provider, nicht von Props: `t` braucht der
+    Popup-Inhalt (Start/Ziel, Abfahrten), `locale` die Abfahrten-Abfrage.
+    Genau wie in der Leaflet-Variante.
+  */
+  const t = useT();
+  const locale = useLocale();
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<ml.Map | null>(null);
-  /** Offenes Popup — wird vor dem naechsten ersetzt, sonst stapeln sie sich. */
-  const popupRef = useRef<ml.Popup | null>(null);
+  /** Offenes Popup samt React-Root — wird vor dem naechsten ersetzt. */
+  const popupRef = useRef<PopupHandle | null>(null);
+
+  /**
+   * Popup fuer eine Haltestelle oeffnen.
+   *
+   * Aufbau wie in der Leaflet-Variante: ein fester DOM-Knoten im Popup, darin
+   * EIN React-Root. Vor dem Oeffnen wird das alte Popup geschlossen — sonst
+   * stapeln sich Blasen und der alte Root bleibt im Speicher.
+   *
+   * `stopClickRef` schliesst vorher die mobile Suchmaske, damit das Popup
+   * nicht darunter liegt.
+   */
+  const openStopPopup = (map: ml.Map, stop: ReturnType<typeof stopAtPoint>) => {
+    if (!stop) return;
+
+    popupRef.current?.close();
+    popupRef.current = null;
+
+    const el = document.createElement("div");
+    el.className = "stop-popup-body";
+    const popup = new ml.Popup({
+      closeButton: false,
+      offset: 14,
+      maxWidth: "280px",
+      className: "stop-popup",
+    })
+      .setLngLat([stop.lon, stop.lat])
+      .setDOMContent(el)
+      .addTo(map);
+
+    const root = mountPopup(el, stop, {
+      label: tRef.current,
+      locale: localeRef.current,
+      onPick: (kind, picked) => {
+        setStopRef.current?.(kind, picked);
+        popup.remove();
+      },
+    });
+
+    /*
+      Genau ein Root pro Popup. `popup.remove()` feuert kein React-Ereignis —
+      deshalb haengt das Abraeumen am `close`-Ereignis von MapLibre, das auch
+      beim Ersetzen durch ein neues Popup kommt.
+    */
+    let closed = false;
+    const handle: PopupHandle = {
+      close: () => {
+        if (closed) return;
+        closed = true;
+        popup.remove();
+        root.unmount();
+        if (popupRef.current === handle) popupRef.current = null;
+      },
+    };
+    popup.once("close", () => handle.close());
+    popupRef.current = handle;
+  };
   /** Callback in einer Ref: die Karte wird einmal gebaut, der Handler darf
    *  sich trotzdem mit jedem Render aendern. */
   const clickRef = useRef(onMapClick);
@@ -159,6 +224,14 @@ export function MapViewLibre({
   stopClickRef.current = onStopClick;
   const setStopRef = useRef(onSetStop);
   setStopRef.current = onSetStop;
+  /*
+    `t` und `locale` in Refs: der Karten-Klick-Handler wird EINMAL registriert
+    und darf nicht am alten Sprachstand hängen.
+  */
+  const tRef = useRef(t);
+  tRef.current = t;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   /** Fokus-Handler und Inset in Refs: die Karte wird einmal gebaut. */
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
@@ -226,11 +299,7 @@ export function MapViewLibre({
       );
       if (treffer) {
         stopClickRef.current?.();
-        popupRef.current?.remove();
-        popupRef.current = new ml.Popup({ closeButton: true, offset: 12, maxWidth: "260px" })
-          .setLngLat([treffer.lon, treffer.lat])
-          .setHTML(popupHtml(treffer.name, treffer.place))
-          .addTo(map);
+        openStopPopup(map, treffer);
         return;
       }
       clickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
@@ -283,7 +352,7 @@ export function MapViewLibre({
     });
 
     return () => {
-      popupRef.current?.remove();
+      popupRef.current?.close();
       popupRef.current = null;
       map.remove();
       mapRef.current = null;

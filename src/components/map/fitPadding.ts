@@ -54,8 +54,9 @@ export function clampBottomInset(bottom: number | undefined, height: number): nu
  *
  * Leaflet verteilt den freien Platz gleichmäßig. Belegt das Sheet unten 35 %
  * und die Maske oben 20 %, landet eine symmetrisch gepolsterte Route bei 50 %
- * der Karte — also hinter dem Sheet. Deshalb wird der untere Rand bis zur Mitte
- * des Streifens aufgezogen; die Route sitzt dann exakt zwischen Maske und Sheet.
+ * der Karte — also hinter dem Sheet. Deshalb wird der untere Rand so
+ * aufgezogen, dass die Rechteckmitte GENAU auf `centerY` des sichtbaren
+ * Streifens liegt (Herleitung bei `bottomRight`).
  */
 export function fitPadding(box: Box, insets: Insets): FitPadding {
   const left = Math.max(0, insets.left ?? 0);
@@ -63,10 +64,31 @@ export function fitPadding(box: Box, insets: Insets): FitPadding {
   const bottom = clampBottomInset(insets.bottom, box.height);
   const stripTop = top;
   const stripBottom = Math.max(stripTop + 40, box.height - bottom);
-  const centerY = (stripTop + stripBottom) / 2;
+  /*
+    Mitte des SICHTBAREN Streifens — aber nie hoeher als die Kartenmitte.
+
+    Warum die Deckelung (29.10., gemessen an einem echten Routing-Fall): steht
+    die Suchmaske weit offen (oben 20 %) und das Sheet (unten gedeckelt 30 %),
+    liegt `centerY` bei 33 % der Hoehe — hoeher als die Mitte. Der Abstand
+    zum oberen Rand (`top` = 20 %) ist dann kleiner als der zur Unterkante
+    (`height - centerY` = 67 %). MapLibre zieht das Fit-Rechteck auf den
+    GLEICHEN Rand oben und unten; bei ungleichen Raendern landet das Fit-Ziel
+    nicht bei `centerY`, sondern in der Rechteckmitte (33 % vs. 41 %) — die
+    Route rutschte sichtbar nach unten. Mit `centerY <= height / 2` ist der
+    obere Rand nie groesser als der untere und beide Formeln stimmen ueberein.
+  */
+  const centerY = Math.min((stripTop + stripBottom) / 2, box.height / 2);
   return {
     topLeft: [left + PAD_X, top],
-    bottomRight: [PAD_X, Math.max(PAD_X, box.height - centerY)],
+    /*
+      Unten so viel Rand, wie das Fit-Rechteck braucht, um `centerY` zu
+      treffen: MapLibre spiegelt bei UNGLEICHEN Raendern den oberen Rand an
+      der Unterkante. `top + (height - top - bottom) / 2 == centerY`
+      aufgeloest nach `bottom` ergibt genau `height + top - 2 * centerY` —
+      ohne die fruehere `height - centerY`, die nur bei `top == 0` stimmt
+      (die Route sass damit unterhalb der Streifenmitte, gemessen 29.10.).
+    */
+    bottomRight: [PAD_X, Math.max(PAD_X, box.height + top - 2 * centerY)],
     strip: { top: stripTop, bottom: stripBottom },
     centerY,
   };

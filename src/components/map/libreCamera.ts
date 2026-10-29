@@ -93,6 +93,12 @@ export function fitRoute(
     MapLibre-Raender sind Objektwerte in Pixeln: links/rechts/oben/unten.
     `fitPadding` liefert die Leaflet-Form (topLeft/bottomRight) — hier wird
     sie umgesetzt, damit beide Karten dieselbe Geometrie zeigen.
+
+    Achtung, die Naemlichkeiten der Form: `topLeft[0]` ist der Rand LINKS,
+    `bottomRight[0]` ist der Rand RECHTS (in `fitPadding` steht dort PAD_X,
+    nicht die Breite links). Wer `bottomRight[0]` als `left` einsetzt, bekommt
+    eine Route, die rechts am Bildrand klebt — genau das war am 29.10. in der
+    gebauten App zu sehen (Bozen unten mittig, Meran ausserhalb des Bildes).
   */
   const options = {
     padding: {

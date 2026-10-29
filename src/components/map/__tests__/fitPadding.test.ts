@@ -21,14 +21,22 @@ describe("fitPadding", () => {
     // Streifen: 204 ... 700, Mitte 452.
     expect(pad.strip).toEqual({ top: 204, bottom: 700 });
     expect(pad.centerY).toBe(452);
-    // Unterer Rand bis zur Mitte des Streifens — nicht nur bis zur Sheetkante.
-    expect(pad.bottomRight).toEqual([8, 1000 - 452]);
+    /*
+      Unterer Rand so, dass das Fit-Rechteck (MapLibre spiegelt den oberen
+      Rand bei ungleichen Raendern) in der Streifenmitte landet:
+      bottom = height + top - 2 * centerY = 1000 + 204 - 904 = 300.
+      Die fruehere Erwartung `1000 - 452` setzte `top == 0` voraus und liess
+      die Route 63 px unter der Streifenmitte landen (gemessen 29.10.).
+    */
+    expect(pad.bottomRight).toEqual([8, 1000 + 204 - 2 * 452]);
   });
 
   test("unterer Rand deckelt sich selbst bei ganz offenem Sheet", () => {
     const pad = fitPadding(box, { left: 0, top: 0, bottom: 900 });
     expect(pad.strip.bottom).toBe(700);
-    expect(pad.bottomRight[1]).toBe(1000 - pad.centerY);
+    // Deckelung greift (900 -> 300), Streifen 4 ... 700, Mitte 352.
+    expect(pad.centerY).toBe(352);
+    expect(pad.bottomRight[1]).toBe(1000 + 4 - 2 * 352);
   });
 
   test("Desktop: Suchspalte schiebt den linken Rand", () => {

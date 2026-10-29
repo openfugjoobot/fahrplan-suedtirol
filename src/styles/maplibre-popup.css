@@ -1,0 +1,48 @@
+/*
+  Haltestellen-Popup in MapLibre.
+
+  Der Inhalt ist derselbe React-Baum wie in der Leaflet-Variante
+  (StopPopupCard): Name, Verkehrsmittel-Symbole, naechste Abfahrten und die
+  Knoepfe Start/Ziel. Die Optik der inneren Regeln (.stop-popup__*) wird
+  geteilt — was Leaflet ueber seinen Wrapper stylt, macht hier MapLibre.
+
+  Warum das noetig ist, obwohl MapLibre eine eigene Blase mitbringt: MapLibre
+  zeichnet den Wrapper selbst (Radius, Rand, Schatten, Pfeil). Ohne diese
+  Regeln sieht das Popup neben der App aus wie ein Fremdkoerper.
+*/
+.maplibregl-popup.stop-popup .maplibregl-popup-content {
+  padding: 0;
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-panel);
+  background: var(--surface);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .maplibregl-popup.stop-popup .maplibregl-popup-content {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Der Pfeil unten: MapLibre faerbt ihn ueber `border-top-color`. */
+[data-theme="dark"] .maplibregl-popup.stop-popup .maplibregl-popup-tip {
+  border-top-color: var(--surface);
+  border-bottom-color: var(--surface);
+}
+
+.maplibregl-popup.stop-popup .maplibregl-popup-close-button {
+  display: none;
+}
+
+/*
+  Mindestbreite wie bei Leaflet (240 px). Sonst ruscht der Kopf mit den
+  Verkehrsmittel-Symbolen zusammen, weil im Popup kein `width` gesetzt ist.
+*/
+.maplibregl-popup.stop-popup .maplibregl-popup-content > div {
+  min-width: 240px;
+}
+
+/* MapLibre setzt keine Absatz-Raender; die Karte bringt ihre eigenen. */
+.maplibregl-popup.stop-popup p {
+  margin: 0;
+}

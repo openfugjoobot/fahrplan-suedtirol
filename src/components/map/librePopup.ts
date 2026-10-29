@@ -1,33 +1,69 @@
 import type { MapLibreEvent, MapMouseEvent } from "maplibre-gl";
+import { createRoot, type Root } from "react-dom/client";
+import { createElement } from "react";
+
 import { parseCoords } from "@/lib/coords";
+import type { TFunction } from "@/i18n/provider";
+import type { Locale } from "@/i18n/config";
+import { StopPopupCard } from "./StopPopupCard";
+import type { MapStop } from "./toMapStops";
 
 /**
- * Popup-Inhalt: ein Haltestellen-Name, sonst nichts.
+ * Haltestellen-Popup: derselbe React-Baum wie in der Leaflet-Variante.
  *
- * Die Leaflet-Variante rendert hier einen React-Baum (`StopPopupCard`) mit
- * Abfahrten und Start/Ziel-Knoepfen in einem eigenen `createRoot`. Das laesst
- * sich hier nicht uebernehmen: MapLibre-Popups sind reine DOM-Container ohne
- * React-Kontext, und der Umweg ueber ein zweites Root haette denselben
- * Doppelrender-Fehler zurueckgebracht, den die Leaflet-Variante schon einmal
- * hatte.
+ * Warum ein eigenes Root: MapLibre gibt einem Popup nur einen DOM-Knoten.
+ * Der Inhalt ist `StopPopupCard` mit Abfahrten und Start/Ziel — ein React-
+ * Baum, der einen Provider (Sprache) braucht und deshalb mit `createRoot`
+ * eingehängt wird, genau wie bei Leaflet.
  *
- * Deshalb bewusst schlank: Name und Ort. Was das Popup anklickbar macht
- * (`onStopClick`), laeuft weiter ueber den Klick auf den Punkt.
+ * Der Doppelrender-Fehler der Leaflet-Variante kam nicht vom Root selbst,
+ * sondern von ZWEI Ladepfaden (click-Handler plus `popupopen`), die beide
+ * dasselbe Element befüllten. Hier gibt es genau einen Weg: beim Öffnen wird
+ * das Root neu erzeugt und beim Schließen abgebaut (`closePopupRoot`).
  */
-export function popupHtml(name: string, place: string): string {
-  const safe = (value: string) =>
-    value.replace(/[&<>"']/g, (ch) =>
-      ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === '"' ? "&quot;" : "&#39;",
-    );
-  return `<div class="maplibre-stop-popup"><p class="maplibre-stop-popup__title">${safe(name)}</p>${
-    place ? `<p class="maplibre-stop-popup__place">${safe(place)}</p>` : ""
-  }</div>`;
+
+export interface PopupHandle {
+  /** Schließt Popup und React-Root. Mehrfach aufrufbar. */
+  close: () => void;
 }
 
-/** Haltestelle unter dem Zeiger — nur Einzelpunkte, keine Cluster. */
+/**
+ * Öffnet den Inhalt in einem Knoten, der schon im Popup hängt.
+ *
+ * `label` und `locale` kommen von außen: der Popup-Inhalt liegt außerhalb des
+ * React-Baums der Karte und hätte sonst keinen Provider.
+ */
+export function mountPopup(
+  el: HTMLElement,
+  stop: MapStop,
+  options: {
+    label: TFunction;
+    locale: Locale;
+    onPick: (kind: "start" | "target", stop: MapStop) => void;
+  },
+): Root {
+  const root = createRoot(el);
+  root.render(
+    createElement(StopPopupCard, {
+      stop,
+      label: options.label,
+      locale: options.locale,
+      onPick: (kind: "start" | "target") => options.onPick(kind, stop),
+    }),
+  );
+  return root;
+}
+
+/**
+ * Haltestelle unter dem Zeiger — nur Einzelpunkte, keine Cluster.
+ *
+ * Liest auch `lat`/`lon` mit: das Popup braucht keine Koordinate (MapLibre
+ * setzt es an `lngLat`), aber der Aufrufer will den Punkt vielleicht später
+ * weiterverwenden.
+ */
 export function stopAtPoint(
   features: Array<{ properties?: unknown }>,
-): { id: string; name: string; place: string; lat: number; lon: number } | null {
+): (MapStop & { lat: number; lon: number }) | null {
   for (const feature of features) {
     const props = feature.properties as Record<string, unknown> | undefined;
     if (!props || typeof props.id !== "string") continue;
@@ -38,6 +74,7 @@ export function stopAtPoint(
       id: props.id,
       name: String(props.name ?? ""),
       place: String(props.place ?? ""),
+      mot: typeof props.mot === "string" ? props.mot : undefined,
       lat,
       lon,
     };
@@ -45,8 +82,11 @@ export function stopAtPoint(
   return null;
 }
 
-/** Klickpunkt als "lon,lat"-String, wie ihn die App sonst weiterreicht. */
-export function pointOf(event: MapMouseEvent | MapLibreEvent<MouseEvent>): { lat: number; lon: number } {
+/** Klickpunkt der Karte. */
+export function pointOf(event: MapMouseEvent | MapLibreEvent<MouseEvent>): {
+  lat: number;
+  lon: number;
+} {
   const e = event as MapMouseEvent;
   return { lat: e.lngLat.lat, lon: e.lngLat.lng };
 }
