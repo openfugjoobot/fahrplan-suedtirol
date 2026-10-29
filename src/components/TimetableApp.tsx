@@ -771,7 +771,18 @@ export function TimetableApp() {
                         writeFareTicket(next);
                       }}
                       title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
-                      onClose={() => setFareIndex(null)}
+                      onClose={() => {
+                        setFareIndex(null);
+                        /*
+                          Zurueck ins Detail statt in die Liste: das Oeffnen der
+                          Preise hat `backToList` gerufen (beide Sheets teilen
+                          sich den Bottom-Bereich und koennen nicht gleichzeitig
+                          stehen). Wer die Preise nur nachsieht, will danach
+                          wieder bei der Verbindung sein, nicht neu suchen.
+                        */
+                        const wieder = fareConnections[0];
+                        if (wieder) selectConnection(wieder, 0);
+                      }}
                     />
                   </div>
                     )
