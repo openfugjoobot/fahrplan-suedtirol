@@ -80,8 +80,8 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
     const l = leg as {
       path?: string;
       mode?: { type?: string; number?: string; code?: string };
-      departure?: { name?: string };
-      arrival?: { name?: string };
+      departure?: { name?: string; coords?: string; ref?: { coords?: string } };
+      arrival?: { name?: string; coords?: string; ref?: { coords?: string } };
     };
 
     const coords = parsePathToGeoJson(l.path);
@@ -102,6 +102,87 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
     });
   }
   return features;
+}
+
+/**
+ * Halte entlang der Verbindung als Punkte.
+ *
+ * Quelle sind die bereits gezeichneten Etappen (`departure`/`arrival`) plus
+ * die Zwischenhalte, sofern die Quelle sie mit Koordinaten liefert. Bewusst
+ * keine zweite Abfrage: die Karte soll ohne Netz genau das zeigen, was in
+ * der Detailansicht steht. Doppelte Punkte (gleicher Halt in zwei Etappen,
+ * Umstieg) werden ueber die Koordinaten entprellt — sonst liegt am Umstieg
+ * ein Punkt exakt auf dem anderen.
+ */
+export function stopFeaturesOf(connection: unknown): Array<{
+  type: "Feature";
+  geometry: { type: "Point"; coordinates: [number, number] };
+  properties: { name: string; role: "start" | "stop" | "end" };
+}> {
+  const legs = legList((connection as { legs?: unknown })?.legs)
+    .map((wrapper) => (wrapper as { leg?: unknown })?.leg ?? wrapper)
+    .filter(Boolean) as Array<{
+    points?: Array<{ name?: string; usage?: string; ref?: { coords?: string } }>;
+    departure?: { name?: string; coords?: string; ref?: { coords?: string } };
+    arrival?: { name?: string; coords?: string; ref?: { coords?: string } };
+    intermediateStops?: Array<{ name?: string; coords?: string; ref?: { coords?: string } }>;
+  }>;
+  if (legs.length === 0) return [];
+
+  /*
+    Echte EFA-Antwort (gemessen 29.10.): eine Etappe traegt KEINEN
+    `departure`/`arrival`, sondern `points` (Abfahrt, Ankunft) und `stopSeq`
+    (alle Halte mit `ref.coords`). Der Mapper der App baut daraus
+    `departure`/`arrival`; die Vorschau bekommt die Rohantwort. Deshalb beide
+    Formen lesen — sonst bleibt die Halte-Ebene leer, obwohl die Linie da ist.
+  */
+  const coordsOf = (p?: { coords?: string; ref?: { coords?: string } }) =>
+    p?.coords ?? p?.ref?.coords;
+
+  const seen = new Set<string>();
+  const out: Array<{
+    type: "Feature";
+    geometry: { type: "Point"; coordinates: [number, number] };
+    properties: { name: string; role: "start" | "stop" | "end" };
+  }> = [];
+
+  const push = (
+    name: string | undefined,
+    coords: string | undefined,
+    role: "start" | "stop" | "end",
+  ) => {
+    const point = parsePathToGeoJson(coords)[0];
+    if (!point || !name) return;
+    const key = `${point[0].toFixed(5)},${point[1].toFixed(5)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: point },
+      properties: { name, role },
+    });
+  };
+
+  legs.forEach((leg, index) => {
+    const isFirst = index === 0;
+    const isLast = index === legs.length - 1;
+
+    if (leg.points && leg.points.length > 0) {
+      const from = leg.points.find((p) => p.usage === "departure") ?? leg.points[0];
+      const to = leg.points.find((p) => p.usage === "arrival") ?? leg.points[1];
+      push(from?.name, coordsOf(from), isFirst ? "start" : "stop");
+      push(to?.name, coordsOf(to), isLast ? "end" : "stop");
+      return;
+    }
+
+    if (isFirst) push(leg.departure?.name, coordsOf(leg.departure), "start");
+    for (const stop of leg.intermediateStops ?? []) {
+      push(stop.name, coordsOf(stop), "stop");
+    }
+    push(leg.arrival?.name, coordsOf(leg.arrival), isLast ? "end" : "stop");
+  });
+
+  return out;
 }
 
 /** Hex-Farben je Gattung (MapLibre kennt kein `var(--x)`). */

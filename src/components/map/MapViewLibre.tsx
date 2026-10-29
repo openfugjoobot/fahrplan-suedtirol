@@ -6,7 +6,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "./styles";
 import { LIGHT } from "./styles/palette.generated";
-import { legColors, legsToFeatures, endpointsOf, LEG_OUTLINE_COLOR } from "./styles/preview/route";
+import {
+  legColors,
+  legsToFeatures,
+  stopFeaturesOf,
+  endpointsOf,
+  LEG_OUTLINE_COLOR,
+} from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
@@ -30,6 +36,8 @@ import type { MapLang } from "./styles";
  *   - alle vier Kartenstile (Protomaps, Palette aus tokens.css)
  *   - Haltestellen aus EFA-Antworten als Cluster, gefaerbt nach Gattung
  *   - Verbindung als Linie je Etappe (Farbe/Strich nach Verkehrsmittel)
+ *   - Halte der Verbindung: Start/Ziel immer, Umstiege ab z11 (die
+ *     Zwischenhalte je Etappe fuehren in den App-Daten keine Koordinaten)
  *   - Start/Ziel der Verbindung
  *   - eigener Standort
  *   - Klick auf die freie Karte (lat/lon an den Aufrufer)
@@ -84,6 +92,7 @@ export interface MapViewLibreProps {
 const SOURCE_STOPS = "stops";
 const SOURCE_ROUTE = "route";
 const SOURCE_ENDPOINTS = "route-endpoints";
+const SOURCE_TRIP_STOPS = "route-stops";
 const SOURCE_ME = "me";
 
 /** Radius, den EFA fuer die Haltestellen liefert — hier nicht relevant, die
@@ -182,6 +191,10 @@ export function MapViewLibre({
         data: { type: "FeatureCollection", features: [] },
       });
       map.addSource(SOURCE_ENDPOINTS, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addSource(SOURCE_TRIP_STOPS, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
@@ -452,6 +465,23 @@ function addLayers(map: ml.Map) {
         ],
       },
     });
+    /*
+      Halte entlang der Linie: kleiner Ring, Start/Ziel bleiben gross. Bewusst
+      erst ab z11 — bei Stadt-Uebersicht waeren es Punkte ohne Bedeutung.
+    */
+    map.addLayer({
+      id: "route-stops",
+      type: "circle",
+      source: SOURCE_TRIP_STOPS,
+      minzoom: 11,
+      filter: ["==", ["get", "role"], "stop"],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 4],
+        "circle-color": LIGHT.pinSurface,
+        "circle-stroke-color": colors.bus,
+        "circle-stroke-width": 1.6,
+      },
+    });
     map.addLayer({
       id: "route-endpoints",
       type: "circle",
@@ -504,6 +534,7 @@ function raiseCityLabels(map: ml.Map): void {
   for (const id of [
     "route-outline",
     "route-line",
+    "route-stops",
     "route-endpoints",
     "stops-cluster",
     "stops-cluster-count",
@@ -556,12 +587,18 @@ function applyConnection(map: ml.Map, connection: Connection | null) {
   if (!connection) {
     lineSrc?.setData?.({ type: "FeatureCollection", features: [] });
     endSrc?.setData?.({ type: "FeatureCollection", features: [] });
+    (map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+      type: "FeatureCollection",
+      features: [],
+    });
     return;
   }
 
   const features = legsToFeatures(connection);
   lineSrc?.setData?.({ type: "FeatureCollection", features });
   endSrc?.setData?.({ type: "FeatureCollection", features: endpointsOf(features) });
+  const stopsSrc = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
+  stopsSrc?.setData?.({ type: "FeatureCollection", features: stopFeaturesOf(connection) });
 }
 
 function applyMe(map: ml.Map, userLocation: string | null) {

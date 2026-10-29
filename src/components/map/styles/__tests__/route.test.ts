@@ -75,3 +75,104 @@ describe("endpointsOf", () => {
     expect(endpointsOf([])).toEqual([]);
   });
 });
+
+describe("stopFeaturesOf", () => {
+  it("nimmt Start, Zwischenhalte und Ziel in Fahrtrichtung", async () => {
+    const { stopFeaturesOf } = await import("../preview/route");
+    const features = stopFeaturesOf({
+      legs: [
+        {
+          path,
+          departure: { name: "Bozen", coords: "11.3500,46.4900" },
+          arrival: { name: "Meran", coords: "11.1600,46.6700" },
+          intermediateStops: [
+            { name: "Leifers", coords: "11.3000,46.4200" },
+            { name: "Auer", coords: "11.2900,46.3400" },
+          ],
+        },
+      ],
+    });
+    expect(features.map((f) => f.properties.name)).toEqual([
+      "Bozen",
+      "Leifers",
+      "Auer",
+      "Meran",
+    ]);
+    expect(features[0].properties.role).toBe("start");
+    expect(features[features.length - 1].properties.role).toBe("end");
+  });
+
+  it("entprellt denselben Halt an einem Umstieg und nimmt nur Halte mit Koordinaten", async () => {
+    const { stopFeaturesOf } = await import("../preview/route");
+    const features = stopFeaturesOf({
+      legs: {
+        0: {
+          departure: { name: "Bozen", coords: "11.3500,46.4900" },
+          arrival: { name: "Meran", coords: "11.1600,46.6700" },
+          intermediateStops: [{ name: "ohne Koordinaten" }],
+        },
+        1: {
+          departure: { name: "Meran", coords: "11.1600,46.6700" },
+          arrival: { name: "Passeier", coords: "11.1900,46.7400" },
+        },
+      },
+    });
+    // Meran nur einmal, „ohne Koordinaten“ entfaellt.
+    expect(features.map((f) => f.properties.name)).toEqual(["Bozen", "Meran", "Passeier"]);
+    expect(features[1].properties.role).toBe("stop");
+  });
+
+  it("liefert bei leerer Verbindung keine Punkte", async () => {
+    const { stopFeaturesOf } = await import("../preview/route");
+    expect(stopFeaturesOf(null)).toEqual([]);
+    expect(stopFeaturesOf({ legs: [] })).toEqual([]);
+  });
+});
+
+describe("stopFeaturesOf mit roher EFA-Antwort", () => {
+  it("liest points (Abfahrt/Ankunft) mit ref.coords statt departure/arrival", async () => {
+    const { stopFeaturesOf } = await import("../preview/route");
+    // Gemessene Form der EFA-Antwort (29.10.): points statt departure/arrival.
+    const features = stopFeaturesOf({
+      legs: {
+        0: {
+          path,
+          points: [
+            {
+              name: "Bozen, Waltherplatz",
+              usage: "departure",
+              ref: { coords: "11.354295,46.497856" },
+            },
+            {
+              name: "Bozen, Bahnhof Bozen",
+              usage: "arrival",
+              ref: { coords: "11.357931,46.496647" },
+            },
+          ],
+        },
+        1: {
+          path,
+          points: [
+            {
+              name: "Bozen, Bahnhof Bozen",
+              usage: "departure",
+              ref: { coords: "11.357931,46.496647" },
+            },
+            {
+              name: "Meran, Bahnhof",
+              usage: "arrival",
+              ref: { coords: "11.160000,46.670000" },
+            },
+          ],
+        },
+      },
+    });
+    expect(features.map((f) => f.properties.name)).toEqual([
+      "Bozen, Waltherplatz",
+      "Bozen, Bahnhof Bozen",
+      "Meran, Bahnhof",
+    ]);
+    expect(features[0].properties.role).toBe("start");
+    expect(features[features.length - 1].properties.role).toBe("end");
+  });
+});

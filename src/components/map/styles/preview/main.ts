@@ -6,7 +6,13 @@ import { LIGHT } from "../palette.generated";
 import type { MapLang } from "../build";
 import type { Layer } from "@/components/map/mapLayer";
 import { fetchPins, pinColors, pinKind } from "./pins";
-import { endpointsOf, legColors, legsToFeatures, LEG_OUTLINE_COLOR } from "./route";
+import {
+  endpointsOf,
+  legColors,
+  legsToFeatures,
+  stopFeaturesOf,
+  LEG_OUTLINE_COLOR,
+} from "./route";
 
 /**
  * Vorschau der vier Kartenstile.
@@ -105,6 +111,7 @@ map.on("load", () => {
   map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
   addPinLayers();
   addRouteLayers();
+  addTripStopLayer();
   addEndpointLayer();
   raiseCityLabels();
   void loadPins();
@@ -128,6 +135,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
     map.once("styledata", () => {
       addPinLayers();
       addRouteLayers();
+      addTripStopLayer();
       addEndpointLayer();
       raiseCityLabels();
       void loadPins();
@@ -380,6 +388,7 @@ async function loadPins() {
 */
 const ROUTE_SOURCE = "route";
 const ENDPOINT_SOURCE = "route-endpoints";
+const TRIP_STOP_SOURCE = "trip-stops";
 
 function addRouteLayers() {
   if (!map.getSource(ROUTE_SOURCE)) {
@@ -536,6 +545,36 @@ async function fetchTrip(originId: string, destinationId: string) {
   return list[0] ?? null;
 }
 
+/**
+ * Halte entlang der Verbindung — dieselbe Regel wie in der App
+ * (`stopFeaturesOf`), damit Vorschau und Karte nicht auseinanderlaufen.
+ */
+function addTripStopLayer() {
+  if (!map.getSource(TRIP_STOP_SOURCE)) {
+    map.addSource(TRIP_STOP_SOURCE, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+  }
+  if (map.getLayer("route-stops")) return;
+  map.addLayer(
+    {
+      id: "route-stops",
+      type: "circle",
+      source: TRIP_STOP_SOURCE,
+      minzoom: 11,
+      filter: ["==", ["get", "role"], "stop"],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 4],
+        "circle-color": LIGHT.pinSurface,
+        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-width": 1.6,
+      },
+    },
+    "route-endpoints",
+  );
+}
+
 function addEndpointLayer() {
   const colors = legColors(false);
   if (!map.getSource(ENDPOINT_SOURCE)) {
@@ -558,14 +597,30 @@ function addEndpointLayer() {
   });
 }
 
-/** Route aus EFA-Antwort setzen (Linie plus Start/Ziel). */
+/**
+ * Route aus EFA-Antwort setzen (Linie, Halte, Start/Ziel).
+ *
+ * Beim Stilwechsel raeumt `setStyle` die Quellen weg; dann tun die `setData`
+ * unten nichts und die Layer entstehen erst mit `add*Layers` neu. Deshalb
+ * werden die Halte-Layer hier mit angelegt, nicht nur einmal beim `load`.
+ */
 export function setRoute(trip: unknown) {
+  addRouteLayers();
+  addTripStopLayer();
+  addEndpointLayer();
   const features = legsToFeatures(trip);
-  const lineSrc = map.getSource(ROUTE_SOURCE) as { setData?: (d: unknown) => void } | undefined;
-  lineSrc?.setData?.({ type: "FeatureCollection", features });
-
-  const endSrc = map.getSource(ENDPOINT_SOURCE) as { setData?: (d: unknown) => void } | undefined;
-  endSrc?.setData?.({ type: "FeatureCollection", features: endpointsOf(features) });
+  (map.getSource(ROUTE_SOURCE) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+    type: "FeatureCollection",
+    features,
+  });
+  (map.getSource(ENDPOINT_SOURCE) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+    type: "FeatureCollection",
+    features: endpointsOf(features),
+  });
+  (map.getSource(TRIP_STOP_SOURCE) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+    type: "FeatureCollection",
+    features: stopFeaturesOf(trip),
+  });
 
   return features.length;
 }
