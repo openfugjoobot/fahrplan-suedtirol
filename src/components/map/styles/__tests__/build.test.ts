@@ -55,8 +55,7 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(field).not.toContain("format");
   });
 
-  it("zeichnet Rang-Layer ohne `case` im text-field — MapLibre laesst sie sonst aus", () => {
-    /*
+  it("zeichnet Rang-Layer ohne `case` im text-field — MapLibre laesst sie sonst aus", () => {    /*
       Gemessen 05:3x/05:5x: ein `case` im `text-field` eines Symbol-Layers
       fuehrt dazu, dass MapLibre die Features dieses Layers nach einem
       Kachelwechsel gar nicht zeichnet — `querySourceFeatures` fand 6
@@ -72,6 +71,29 @@ describe("vectorStyle — Ortsnamen", () => {
       const field = JSON.stringify(find(id)?.layout?.["text-field"]);
       expect(field, id).toContain("coalesce");
       expect(field, id).not.toContain('"case"');
+    }
+  });
+
+  it("gibt jedem Rang-Layer genau eine kind_detail-Gruppe (Bug z11-13)", () => {
+    /*
+      Gemessen 05:2x: mit `city`/`town` im selben Layer wie `locality`
+      (und dem Viertel-Layer davor) verlor Bozen im dichten Innenstadt-
+      bereich jeden Kollisionswettbewerb — `queryRenderedFeatures` fand den
+      Namen bei z12/13 nicht, obwohl die Quelle ihn hatte. Leifers (`town`)
+      ebenso. Seit dem Split hat jeder Layer EINEN Filter mit EINER Gruppe,
+      und `all`-Filter sind ausdruecklich verboten: `["all", ["get", …],
+      ["in", …]]` liefert auf dieser Quelle 0 Features.
+    */
+    const filterOf = (id: string) => JSON.stringify(find(id)?.filter);
+    expect(filterOf("places_city_label")).toBe(
+      JSON.stringify(["in", ["get", "kind_detail"], ["literal", ["city", "town"]]]),
+    );
+    expect(filterOf("places_locality_label_rank")).toBe(
+      JSON.stringify(["in", ["get", "kind_detail"], ["literal", ["locality"]]]),
+    );
+    for (const id of ["places_city_label", "places_locality_label_rank", "places_district_label", "places_hamlet_label_rank"]) {
+      expect(filterOf(id), id).not.toContain('"all"');
+      expect(filterOf(id), id).not.toContain("city\\\",\\\"town\\\",\\\"village");
     }
   });
 

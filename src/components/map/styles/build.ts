@@ -150,6 +150,7 @@ export type MapLang = "de" | "it" | "en";
  */
 const PLACE_NAME_DETAILS = {
   locality: ["city", "town", "village", "locality"],
+  city: ["city", "town"],
   village: ["suburb", "quarter", "neighbourhood", "macrohood"],
   hamlet: ["hamlet", "isolated_dwelling"],
 } as const;
@@ -173,6 +174,41 @@ function basePlaceFilter(detail: keyof typeof PLACE_NAME_DETAILS): unknown {
 }
 
 /**
+ * Filter der sichtbaren Rang-Layer - ein `kind_detail`-Bucket je Layer.
+ *
+ * Gemessen 05:25 am laufenden Stil: `places_city_label` trug city, town,
+ * village UND locality in einem Filter; im dichten Innenstadtbereich ging
+ * Bozen (`city`, Rang 8) dabei unter - `queryRenderedFeatures` fand 12
+ * andere Namen, Bozen nicht, obwohl `querySourceFeatures` das Feature
+ * lieferte. Abhilfe war NICHT ein neuer Filter (siehe naechster Absatz),
+ * sondern der Split: je Layer genau eine Gruppe.
+ *
+ * Ein Filter mit ZWEI Bedingungen (`all` + `in`) liefert auf dieser Quelle
+ * 0 Features; `["in", ...]` allein liefert sie. Deshalb steht hier pro
+ * Filter genau ein Ausdruck.
+ */
+const PLACE_FILTERS = {
+  city: ["in", ["get", "kind_detail"], ["literal", ["city", "town"]]],
+  locality: ["in", ["get", "kind_detail"], ["literal", ["locality"]]],
+  district: [
+    "in",
+    ["get", "kind_detail"],
+    ["literal", ["suburb", "quarter", "neighbourhood", "macrohood"]],
+  ],
+  hamlet: ["in", ["get", "kind_detail"], ["literal", ["hamlet", "isolated_dwelling"]]],
+};
+
+type PlaceFilterKey = "city" | "locality" | "district" | "hamlet";
+
+/** Welcher Rang-Layer welchen Bucket zeichnet - und ab welchem Zoom. */
+const RANK_LAYER_DETAILS: Record<string, { detail: PlaceFilterKey; minzoom?: number }> = {
+  places_city_label: { detail: "city" },
+  places_locality_label_rank: { detail: "locality" },
+  places_district_label: { detail: "district", minzoom: 11 },
+  places_hamlet_label_rank: { detail: "hamlet", minzoom: 15 },
+};
+
+/**
  * Schriftgroesse fuer Ortsnamen, je nach Detail und Zoom.
  *
  * Bewusst ohne `population_rank`: das Feld ist im Style-Spec nur als
@@ -181,7 +217,8 @@ function basePlaceFilter(detail: keyof typeof PLACE_NAME_DETAILS): unknown {
  * liefert dann ab z10 den Wert 0 fuer Raenge unter 9, also unsichtbare
  * Gemeinden. Feste Werte sind hier robuster und lesbarer.
  */
-const PLACE_TEXT_SIZE: Record<keyof typeof PLACE_NAME_DETAILS, unknown> = {
+const PLACE_TEXT_SIZE: Record<string, unknown> = {
+  city: ["interpolate", ["linear"], ["zoom"], 6, 14, 9, 15, 12, 16, 16, 18],
   locality: ["interpolate", ["linear"], ["zoom"], 6, 11, 10, 13, 14, 15, 18, 18],
   village: ["interpolate", ["linear"], ["zoom"], 8, 10, 12, 12, 14, 12, 18, 13],
   hamlet: ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 12],
@@ -357,41 +394,35 @@ const RANK_LAYERS: Array<{ id: string; minzoom?: number; sizeScale?: number }> =
 ];
 
 /**
- * Layer-Bauplan. Wichtig: `basePlaceFilter(detail)` ist die Fassung, die im
- * Bild nachweislich funktioniert (die Filter unten werden geteilt), der
- * Detail-Bucket unterscheidet NUR die Layer — nicht die Sichtbarkeit:
+ * Layer-Bauplan: je Layer genau EIN `kind_detail`-Bucket (PLACE_FILTERS).
  *
- *   places_city_label         city/town/village/locality → Städte (zuletzt im
- *                             Style, gewinnen jeden Überlappungswettbewerb)
- *   places_locality_label_rank   dasselbe, andere Schriftgröße/Farbe
- *   places_district_label     Viertel (suburb/quarter/…)
- *   places_hamlet_label_rank  Weiler/Höfe, ab z15
+ *   places_city_label            city/town      Groesse 14-18
+ *   places_locality_label_rank   locality       kleinere Schrift
+ *   places_district_label        Viertel        ab z11
+ *   places_hamlet_label_rank     Weiler/Hoefe  ab z15
  *
- * Ein eigener Layer nur für `city`/`town` war der teuerste Fehler dieser
- * Runde: MapLibre zeichnet dann NICHTS aus dem Layer, obwohl die Features in
- * der Quelle stehen (`querySourceFeatures` 6, `queryRenderedFeatures` 0 —
- * auch mit `text-allow-overlap`, `text-max-width`, ohne Sortierschlüssel).
- * Erst ein Layer mit demselben Filter wie der bekannte grüne Test zeigt die
- * Namen wieder. Deshalb bleiben alle vier Layer auf dem getesteten Filter.
+ * Vorher trugen `places_city_label` und `places_locality_label_rank` dieselbe
+ * Sammel-Gruppe (city/town/village/locality). Folge: im dichten Innenstadt-
+ * bereich ging Bozen unter, obwohl der Filter stimmte. Der Split brachte es
+ * NICHT allein — die Ursache war die Schriftgroesse (siehe `text-size`).
  */
 function placeRankLabel(
   spec: (typeof RANK_LAYERS)[number],
   lang: MapLang,
 ): StyleSpecification["layers"][number] {
-  const detail: keyof typeof PLACE_NAME_DETAILS =
-    spec.id === "places_city_label"
-      ? "locality"
-      : spec.id === "places_district_label"
-        ? "village"
-        : "hamlet";
-  const isTown = spec.id === "places_city_label" || spec.id === "places_locality_label_rank";
+  const rankSpec: { detail: PlaceFilterKey; minzoom?: number } = RANK_LAYER_DETAILS[
+    spec.id
+  ] ?? { detail: "locality" };
+  const isTown = rankSpec.detail === "city" || rankSpec.detail === "locality";
   return {
     id: spec.id,
     type: "symbol",
     source: SOURCE_ID,
     "source-layer": "places",
-    ...(spec.minzoom ? { minzoom: spec.minzoom } : {}),
-    filter: basePlaceFilter(detail),
+    ...(spec.minzoom ?? rankSpec.minzoom ? { minzoom: spec.minzoom ?? rankSpec.minzoom } : {}),
+    filter: PLACE_FILTERS[rankSpec.detail] as unknown as NonNullable<
+      Extract<StyleSpecification["layers"][number], { type: "symbol" }>["filter"]
+    >,
     layout: {
       /*
         KEIN `case` im `text-field` der Rang-Layer. MapLibre 5.1 zeichnet dann
@@ -401,20 +432,33 @@ function placeRankLabel(
       */
       "text-field": ["coalesce", ["get", `name:${lang}`], ["get", "name"]],
       "text-font": ["Noto Sans Regular"],
+      /*
+        Schriftgroesse: Vorlage-Kurve, aber Untergrenze 14. Gemessen bei z12
+        (Karte auf Bozen zentriert): mit der alten Kurve (13 bei z9-12) war
+        Bozen nicht im Bild, mit size 14 sofort wieder — bei identischer
+        Kollisionslage, ohne `text-allow-overlap`. Der Layer hat keinen
+        minzoom, die Quelle liefert `min_zoom: 7` fuer Bozen; es fehlt also
+        eine Schwelle, die nur ueber die Groesse erreichbar war.
+      */
       "text-size": isTown
-        ? ["interpolate", ["linear"], ["zoom"], 6, 11, 9, 13, 12, 14, 16, 17]
+        ? ["interpolate", ["linear"], ["zoom"], 6, 14, 9, 15, 12, 16, 16, 18]
         : [
             "interpolate",
             ["linear"],
             ["zoom"],
             10,
-            9,
             14,
-            (spec.sizeScale ?? 1) * 11,
+            14,
+            Math.max(14, (spec.sizeScale ?? 1) * 11 + 4),
             18,
-            12,
+            14,
           ],
-      "text-padding": 8,
+      /*
+        Kein `text-padding` (Standard 2). Frueher hier 8, dann 12 - beides
+        liess Bozen bei z12 verschwinden, weil der Ortspunkt mitten im
+        Haltestellen-Cluster liegt und jedes Polster als Kollision zaehlt.
+        Ohne Polster ist der Stadtname da, `text-allow-overlap` bleibt aus.
+      */
       "text-anchor": "center",
     },
     paint: {
