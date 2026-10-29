@@ -601,6 +601,54 @@ export function MapViewLibre({
   }, [connection]);
 
   /*
+    Haltestellen und Cluster daempfen, solange eine Route gezeigt wird: der
+    Blick soll auf der Linie liegen. In Leaflet lag dafuer `fp-dimmed` auf dem
+    `markerPane` (CSS `grayscale(0.75) opacity(0.45)`); MapLibre kennt keine
+    Panes, deshalb hier die Layer-Paint-Werte umschalten.
+
+    Gedämpft werden genau die Elemente, die NICHT zur gezeigten Fahrt gehoeren:
+    alle Haltestellen (`stops-point`, `stops-cluster`) und ihre Beschriftung.
+    Die Halte der Route selbst liegen in `route-stops`/`route-run-stops` und
+    bleiben unveraendert.
+
+    `filter` waere der CSS-Weg, aber MapLibre kann keinen Graustufen-Filter auf
+    einzelne Layer legen. Ersatz: entsaettigte Farbe plus halbe Deckkraft —
+    dieselbe Wirkung, nur pro Layer statt pro Pane.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const dim = Boolean(connection) || Boolean(tripRun);
+    const stopsColors = legColors(false);
+
+    if (map.getLayer("stops-point")) {
+      map.setPaintProperty("stops-point", "circle-color", dim
+        ? LIGHT.stopMuted
+        : [
+            "match",
+            ["get", "kind"],
+            "train", stopsColors.train,
+            "bus", stopsColors.bus,
+            "cableway", stopsColors.cableway,
+            "replacement", stopsColors.replacement,
+            stopsColors.bus,
+          ]);
+      map.setPaintProperty(
+        "stops-point",
+        "circle-opacity",
+        dim ? 0.35 : ["case", ["get", "active"], 1, 0.55],
+      );
+    }
+    if (map.getLayer("stops-cluster")) {
+      map.setPaintProperty("stops-cluster", "circle-color", dim ? LIGHT.stopMuted : LIGHT.stop);
+      map.setPaintProperty("stops-cluster", "circle-opacity", dim ? 0.35 : 0.92);
+    }
+    if (map.getLayer("stops-label")) {
+      map.setPaintProperty("stops-label", "text-opacity", dim ? 0.35 : 1);
+    }
+  }, [connection, tripRun]);
+
+  /*
     Laufende Fahrt: die Halte der Sequenz in dieselbe Quelle wie die Halte der
     Verbindung. Eine Verbindung hat Vorrang — ihre Halte zeigen Start, Ziel
     und Umstieg; die Sequenz der Fahrt tritt dann zurueck, sonst laegen zwei

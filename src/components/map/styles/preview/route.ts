@@ -91,9 +91,17 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
       type: "Feature",
       geometry: { type: "LineString", coordinates: coords },
       properties: {
+        /*
+          `code` gehoert mit: die EFA-Antwort markiert Ersatzbusse ueber
+          `mode.code: "17"`, waehrend `mode.type` ein gewoehnlicher Bus (3)
+          bleibt. Ohne den Code fiel jeder Ersatzbus auf Bus-Farbe zurueck und
+          die Linie sah anders aus als in der Leaflet-Fassung, die
+          `motKindForLeg` mit allen drei Feldern aufruft.
+        */
         kind: motKindForLeg({
           code: l.mode?.code,
           modeType: l.mode?.type,
+          mot: (l as { mot?: string }).mot,
         }),
         line: String(l.mode?.number ?? ""),
         from: String(l.departure?.name ?? ""),
@@ -167,19 +175,42 @@ export function stopFeaturesOf(connection: unknown): Array<{
     const isFirst = index === 0;
     const isLast = index === legs.length - 1;
 
+    /*
+      Reihenfolge: erst die Zwischenhalte EINER Etappe, dann Abfahrt und
+      Ankunft. Vorher kehrte die `points`-Verzweigung frueh zurueck und liess
+      `intermediateStops` liegen — deshalb fehlten in der MapLibre-Fassung
+      alle Halte zwischen zwei Knoten, obwohl Leaflet sie zeichnet.
+
+      Die Quelle liefert je nach Endpunkt beide Formen: `points`
+      (Abfahrt/Ankunft) und `intermediateStops` (die Halte dazwischen).
+      Beide werden gelesen, `points` nur fuer die Endpunkte.
+    */
+    let fromName: string | undefined;
+    let fromCoords: string | undefined;
+    let toName: string | undefined;
+    let toCoords: string | undefined;
+
     if (leg.points && leg.points.length > 0) {
-      const from = leg.points.find((p) => p.usage === "departure") ?? leg.points[0];
-      const to = leg.points.find((p) => p.usage === "arrival") ?? leg.points[1];
-      push(from?.name, coordsOf(from), isFirst ? "start" : "stop");
-      push(to?.name, coordsOf(to), isLast ? "end" : "stop");
-      return;
+      const from =
+        leg.points.find((p) => p.usage === "departure") ?? leg.points[0];
+      const to =
+        leg.points.find((p) => p.usage === "arrival") ?? leg.points[1];
+      fromName = from?.name;
+      fromCoords = coordsOf(from);
+      toName = to?.name;
+      toCoords = coordsOf(to);
+    } else {
+      fromName = leg.departure?.name;
+      fromCoords = coordsOf(leg.departure);
+      toName = leg.arrival?.name;
+      toCoords = coordsOf(leg.arrival);
     }
 
-    if (isFirst) push(leg.departure?.name, coordsOf(leg.departure), "start");
+    push(fromName, fromCoords, isFirst ? "start" : "stop");
     for (const stop of leg.intermediateStops ?? []) {
       push(stop.name, coordsOf(stop), "stop");
     }
-    push(leg.arrival?.name, coordsOf(leg.arrival), isLast ? "end" : "stop");
+    push(toName, toCoords, isLast ? "end" : "stop");
   });
 
   return out;
