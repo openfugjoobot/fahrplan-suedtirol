@@ -204,7 +204,7 @@ export function MapViewLibre({
       });
 
       addLayers(map);
-      raiseCityLabels(map);
+      settleAppLayers(map);
       // Startwerte setzen, die vor `load` eingetroffen sind.
       applyStops(map, activeStops, activeIds);
       applyConnection(map, connection);
@@ -289,7 +289,7 @@ export function MapViewLibre({
     map.once("styledata", () => {
       addLayers(map);
       // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
-      raiseCityLabels(map);
+      settleAppLayers(map);
       applyStops(map, activeStops, activeIds);
       applyConnection(map, connection);
       applyMe(map, userLocation);
@@ -512,25 +512,22 @@ function addLayers(map: ml.Map) {
 }
 
 /**
- * Stadtnamen ueber die Haltestellen-Beschriftung heben.
+ * App-Layer hinter die Ortsnamen legen.
  *
- * MapLibre loest Symbol-Kollisionen nur innerhalb eines Layers; bei gleicher
- * Prioritaet entscheidet die Layer-Reihenfolge, und der spaetere Layer setzt
- * zuerst. `stops-cluster-count` (Zahl im Cluster) steht mitten in Bozen und
- * verdraengte „Bolzano - Bozen“ bei z12/13 — gemessen 06:3x: Layer allein
- * sichtbar, mit den Haltestellen-Layern weg. Die App-Layer werden deshalb
- * vor dem Stadt-Layer eingefuegt (nicht dahinter, `moveLayer` waere ein
- * zweiter Rendervorgang).
+ * Die Ortsnamen kommen unveraendert aus dem Stil der Vorlage (siehe
+ * styles/build.ts) — hier wird nichts umsortiert und kein Ortsnamen-Layer
+ * angefasst.
+ *
+ * Gebraucht wird nur: Haltestellen und Route liegen HINTER dem letzten
+ * Ortsnamen-Layer, damit ihre Labels (Cluster-Zahl, Haltestellenname) den
+ * Stadtnamen nicht wegnehmen. Anker ist der letzte Layer im Stil; `setStyle`
+ * haengt die Ortsnamen zuletzt an.
  */
-function raiseCityLabels(map: ml.Map): void {
+function settleAppLayers(map: ml.Map): void {
   const style = map.getStyle() as { layers?: Array<{ id: string }> } | undefined;
-  const anchor = style?.layers?.find((l) => l.id === "places_city_label")?.id;
-  /*
-    Ohne Anker (Fremdstil, Test) nichts tun. Reihenfolge der App-Layer:
-    Umriss, Linie, Punkte, Haltestellen — alle davor, damit der Stadtname
-    zuletzt setzt und gewinnt.
-  */
-  if (!anchor) return;
+  const layers = style?.layers ?? [];
+  const anchor = layers[layers.length - 1]?.id;
+  if (!anchor || anchor.startsWith("stops-") || anchor.startsWith("route-") || anchor === "me") return;
   for (const id of [
     "route-outline",
     "route-line",
@@ -540,19 +537,6 @@ function raiseCityLabels(map: ml.Map): void {
     "stops-cluster-count",
     "stops-point",
     "stops-label",
-    "me",
-  ]) {
-    if (map.getLayer(id)) map.moveLayer(id, anchor);
-  }
-  /*
-    Und die drei uebrigen Rang-Layer hinter die Stadt: mit der Stadt als
-    letztem Rang-Layer im Stil setzten die Weiler zuerst und verdraengten
-    sie (z12/13 leer). Erst „Stadt ueber allen Rang-Layern“ zeigte Bozen.
-  */
-  for (const id of [
-    "places_locality_label_rank",
-    "places_district_label",
-    "places_hamlet_label_rank",
   ]) {
     if (map.getLayer(id)) map.moveLayer(id, anchor);
   }

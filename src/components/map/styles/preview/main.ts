@@ -113,7 +113,7 @@ map.on("load", () => {
   addRouteLayers();
   addTripStopLayer();
   addEndpointLayer();
-  raiseCityLabels();
+  settleAppLayers();
   void loadPins();
   void loadDemoRoute();
 });
@@ -137,7 +137,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
       addRouteLayers();
       addTripStopLayer();
       addEndpointLayer();
-      raiseCityLabels();
+      settleAppLayers();
       void loadPins();
       void loadDemoRoute();
     });
@@ -145,17 +145,28 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
 }
 
 /**
- * Stadtnamen ueber App-Layer heben.
+ * App-Layer (Haltestellen, Route) hinter die Ortsnamen legen.
  *
- * MapLibre loest Symbol-Kollisionen nur innerhalb eines Layers; bei gleicher
- * Prioritaet setzt der spaetere Layer zuerst. `stops-cluster-count` steht
- * mitten in Bozen und verdraengte „Bolzano - Bozen“ bei z12/13 — gemessen
- * 06:3x: Stadt-Layer allein sichtbar, mit Cluster-Zahl weg. Die App-Layer
- * wandern deshalb VOR den Stadt-Layer. Muss NACH allen `add*Layers()` laufen.
+ * Warum ueberhaupt: die Ortsnamen kommen aus dem Stil der Vorlage und stehen
+ * dort an fester Stelle. Haengen die App-Layer dahinter, setzen sie ihren
+ * Text zuerst und verdraengen die Ortsnamen im dichten Innenstadtbereich —
+ * „Bozen“ verschwand unter der Cluster-Zahl.
+ *
+ * Frueher stand hier zusaetzlich ein Umbau, der eigene Ortsnamen-Layer des
+ * Projekts nach vorn schob. Diese Layer gibt es nicht mehr (siehe build.ts);
+ * die Sonderbehandlung entfaellt damit komplett.
  */
-function raiseCityLabels() {
-  const anchor = map.getLayer("places_city_label") ? "places_city_label" : undefined;
-  if (!anchor) return;
+function settleAppLayers() {
+  const layers = map.getStyle().layers;
+  if (!layers.length) return;
+
+  /*
+    Anker ist der letzte Layer im Stil. Die App-Layer werden VOR ihn gehaengt
+    und liegen damit hinter den Ortsnamen, die die Vorlage zuletzt anlegt.
+  */
+  const anchor = layers[layers.length - 1].id;
+  if (anchor.startsWith("stops-") || anchor.startsWith("route-")) return;
+
   for (const id of [
     "stops-cluster",
     "stops-cluster-count",
@@ -163,20 +174,8 @@ function raiseCityLabels() {
     "stops-label",
     "route-outline",
     "route-line",
+    "route-stops",
     "route-endpoints",
-  ]) {
-    if (map.getLayer(id)) map.moveLayer(id, anchor);
-  }
-  /*
-    Die drei uebrigen Rang-Layer stehen im Stil HINTER der Stadt (Stadt ist
-    der letzte Rang-Layer). MapLibre setzt dann die Stadt vor den Weilern und
-    die Weiler nehmen ihr den Platz — genau der Fehler. Sie werden deshalb
-    vor die Stadt gehaengt, damit die Stadt zuletzt (also zuerst) setzt.
-  */
-  for (const id of [
-    "places_locality_label_rank",
-    "places_district_label",
-    "places_hamlet_label_rank",
   ]) {
     if (map.getLayer(id)) map.moveLayer(id, anchor);
   }
