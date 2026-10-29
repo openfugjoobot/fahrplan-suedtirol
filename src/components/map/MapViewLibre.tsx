@@ -989,10 +989,16 @@ function addLayers(map: ml.Map) {
         ],
         "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 2.4, 14, 4, 17, 6],
         "line-opacity": 0.9,
+        /*
+          Fussweg fast punktiert: kurze Striche, kleine Luecke. Vorher [1, 4]
+          — die Striche standen weit auseinander und lasen sich als gestrichelte
+          Linie statt als Fussweg. [0.6, 2.2] bleibt bei z14 noch erkennbar
+          punktiert und verschmilzt bei z9 nicht zu einer durchgezogenen Linie.
+        */
         "line-dasharray": [
           "case",
           ["==", ["get", "kind"], "walk"],
-          ["literal", [1, 4]],
+          ["literal", [0.6, 2.2]],
           ["literal", [1, 0]],
         ],
       },
