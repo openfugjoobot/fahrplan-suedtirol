@@ -15,6 +15,7 @@ import {
   LEG_OUTLINE_COLOR,
 } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
+import { nearestPathIndex } from "./strip";
 import {
   connectionPoints,
   fitRoute,
@@ -28,6 +29,7 @@ import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
 import { parsePathToGeoJson } from "./styles/preview/route";
+import { runStopFeatures, stopCoordsFromRun } from "./runStops";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { motKind } from "@/components/ui/mot";
@@ -284,6 +286,20 @@ export function MapViewLibre({
   /** Sprache der Haltestellennamen (EFA liefert uebersetzt). */
   const langRef = useRef<MapLang>(lang);
   langRef.current = lang;
+  /*
+    Laufende Fahrt (Abfahrtsmodus): Sequenz mit Koordinaten, unsere Haltestelle
+    als ID und Position. In Refs, weil der Nachsetz-Effekt nach einem
+    Stilwechsel den AKTUELLEN Stand braucht, nicht den vom ersten Render.
+  */
+  const tripRunRef = useRef<TripRun | null>(tripRun);
+  tripRunRef.current = tripRun;
+  const tripStopIdRef = useRef<string | null>(tripStopId);
+  tripStopIdRef.current = tripStopId;
+  /** Koordinate unserer Abfahrt, falls die Abfahrtsliste keine ID mitgibt. */
+  /** Hat `applyRunStops` zuletzt die Halte-Ebene geschrieben? Dann raeumt sie. */
+  const runWrittenRef = useRef(false);
+  const tripStopCoordsRef = useRef<string | null>(null);
+  tripStopCoordsRef.current = stopCoordsFromRun(tripRun?.stops, tripStopId);
 
   // --- Karte einmal aufbauen ------------------------------------------------
   useEffect(() => {
@@ -549,6 +565,14 @@ export function MapViewLibre({
       if (!map || !map.getSource(SOURCE_ROUTE)) return;
       applyStops(map, activeStopsRef.current, activeIdsRef.current);
       applyConnection(map, connectionRef.current);
+      applyRunStops(
+        map,
+        tripRunRef.current,
+        tripStopIdRef.current,
+        tripStopCoordsRef.current,
+        connectionRef.current,
+        runWrittenRef,
+      );
       applyMe(map, userLocationRef.current);
     };
 
@@ -575,6 +599,25 @@ export function MapViewLibre({
     if (!map || !map.getSource(SOURCE_ROUTE)) return;
     applyConnection(map, connection);
   }, [connection]);
+
+  /*
+    Laufende Fahrt: die Halte der Sequenz in dieselbe Quelle wie die Halte der
+    Verbindung. Eine Verbindung hat Vorrang — ihre Halte zeigen Start, Ziel
+    und Umstieg; die Sequenz der Fahrt tritt dann zurueck, sonst laegen zwei
+    Punktsaetze uebereinander am selben Halt.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getSource(SOURCE_TRIP_STOPS)) return;
+    applyRunStops(
+      map,
+      tripRun,
+      tripStopId,
+      stopCoordsFromRun(tripRun?.stops, tripStopId),
+      connection,
+      runWrittenRef,
+    );
+  }, [tripRun, tripStopId, connection]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -664,18 +707,39 @@ export function MapViewLibre({
     if (!map || !map.getSource(SOURCE_TRIP_RUN)) return;
     const path = tripRun?.path ?? null;
     const line = parsePathToGeoJson(path);
+
+    /*
+      Am eigenen Halt teilen — dieselbe Aussage wie in der Leaflet-Variante:
+      gefahrener Teil gedaempft, kommender Teil in der Markenfarbe. Die Spur
+      selbst kennt keine Haltestellen; der Schnittpunkt ist der naechste
+      Spurpunkt zu unserer Haltestelle.
+    */
+    const ourStop = tripRun?.stops.find((stop) => tripStopId && stop.id === tripStopId) ?? null;
+    const ourPoint = ourStop?.coords ? parsePathToGeoJson(ourStop.coords)[0] : null;
+    const schnitt =
+      ourPoint && line.length > 1
+        ? nearestPathIndex(
+            line.map(([lon, lat]) => [lat, lon] as [number, number]),
+            { lat: ourPoint[1], lon: ourPoint[0] },
+          )
+        : -1;
+    const teile =
+      schnitt > 0 && schnitt < line.length - 1
+        ? [
+            { teil: line.slice(0, schnitt + 1), phase: "past" },
+            { teil: line.slice(schnitt), phase: "ahead" },
+          ]
+        : [{ teil: line, phase: "ahead" }];
+
     (map.getSource(SOURCE_TRIP_RUN) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
       type: "FeatureCollection",
-      features:
-        line.length > 1
-          ? [
-              {
-                type: "Feature" as const,
-                geometry: { type: "LineString" as const, coordinates: line },
-                properties: {},
-              },
-            ]
-          : [],
+      features: teile
+        .filter((t) => t.teil.length > 1)
+        .map((t) => ({
+          type: "Feature" as const,
+          geometry: { type: "LineString" as const, coordinates: t.teil },
+          properties: { phase: t.phase },
+        })),
     });
 
     /*
@@ -689,7 +753,7 @@ export function MapViewLibre({
         bottom: bottomInsetRef.current,
       });
     }
-  }, [tripRun, connection]);
+  }, [tripRun, tripStopId, connection]);
 
   /*
     Etappen-Fokus: auf den gewaehlten Abschnitt zoomen, sonst auf die ganze
@@ -889,6 +953,46 @@ function addLayers(map: ml.Map) {
       Halte entlang der Linie: kleiner Ring, Start/Ziel bleiben gross. Bewusst
       erst ab z11 — bei Stadt-Uebersicht waeren es Punkte ohne Bedeutung.
     */
+    /*
+      Laufende Fahrt: alle Halte der Sequenz als kleine Punkte (Rollen
+      `start`/`ours`/`end`), erst ab z11 — bei Stadt-Uebersicht waeren es
+      Punkte ohne Bedeutung. Die Punkte der Verbindung (`role: "stop"`,
+      Start/Ziel/Umstieg) stehen in derselben Quelle und bleiben unten.
+    */
+    map.addLayer({
+      id: "route-run-stops",
+      type: "circle",
+      source: SOURCE_TRIP_STOPS,
+      minzoom: 11,
+      filter: ["in", ["get", "role"], ["literal", ["start", "ours", "end"]]],
+      paint: {
+        "circle-radius": [
+          "interpolate", ["linear"], ["zoom"],
+          11, ["case", ["==", ["get", "role"], "ours"], 3, 2],
+          15, ["case", ["==", ["get", "role"], "ours"], 5, 3.5],
+        ],
+        "circle-color": LIGHT.pinSurface,
+        "circle-stroke-color": LIGHT.labelMuted,
+        "circle-stroke-width": 1.4,
+      },
+    });
+    /*
+      Unsere Haltestelle: offener Ring in der Markenfarbe mit hellem Kern —
+      wie im Leaflet-Weg. Der Ring liegt auf dem letzten Punkt der Fahrt, damit
+      er auch ohne Verbindung zeigt, wo das Fahrzeug steht.
+    */
+    map.addLayer({
+      id: "route-ours",
+      type: "circle",
+      source: SOURCE_TRIP_STOPS,
+      filter: ["==", ["get", "role"], "ours"],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8],
+        "circle-color": LIGHT.pinSurface,
+        "circle-stroke-color": colors.train,
+        "circle-stroke-width": 3,
+      },
+    });
     map.addLayer({
       id: "route-stops",
       type: "circle",
@@ -967,9 +1071,14 @@ function addLayers(map: ml.Map) {
   }
 
   /*
-    Fahrspur einer laufenden Fahrt: der echte Weg des Fahrzeugs, gedaempft
-    unter der eigenen Route. Bewusst ohne Halte-Beschriftung — die Halte
-    stehen schon als Punkte der Verbindung.
+    Fahrspur einer laufenden Fahrt: der echte Weg des Fahrzeugs, in zwei
+    Teilen — gefahren (gedaempft) und noch vor uns (Markenfarbe). Der
+    Schnittpunkt kommt aus der Quelle (`phase`, siehe Effekt oben).
+
+    Durchgezogen statt gestrichelt: das Strichmuster war eine Spur, die
+    niemand als Fahrtlas liest; die Farbe und der Punkt an unserer Haltestelle
+    tragen die Aussage. Bewusst ohne Halte-Beschriftung — die Halte stehen in
+    `route-run-stops`.
   */
   if (!map.getLayer("trip-run")) {
     map.addLayer({
@@ -978,10 +1087,14 @@ function addLayers(map: ml.Map) {
       source: SOURCE_TRIP_RUN,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": LIGHT.labelMuted,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4],
-        "line-opacity": 0.55,
-        "line-dasharray": ["literal", [2, 2]],
+        "line-color": [
+          "case",
+          ["==", ["get", "phase"], "past"],
+          LIGHT.labelMuted,
+          colors.train,
+        ],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 15, 5],
+        "line-opacity": ["case", ["==", ["get", "phase"], "past"], 0.45, 0.85],
       },
     });
   }
@@ -1023,6 +1136,8 @@ function settleAppLayers(map: ml.Map): void {
     "route-outline",
     "route-line",
     "route-stops",
+    "route-run-stops",
+    "route-ours",
     "route-endpoints",
     "stops-cluster",
     "stops-point",
@@ -1058,25 +1173,81 @@ function applyStops(
   });
 }
 
+/**
+ * Zeichnet die Verbindung? Genau eine Stelle entscheidet, wer die Halte-Ebene
+ * schreibt — sonst loeschen sich zwei Effekte gegenseitig.
+ */
+function connectionDrawn(connection: Connection | null): boolean {
+  return legsToFeatures(connection).length > 0;
+}
+
 function applyConnection(map: ml.Map, connection: Connection | null) {
   const lineSrc = map.getSource(SOURCE_ROUTE) as { setData?: (d: unknown) => void } | undefined;
   const endSrc = map.getSource(SOURCE_ENDPOINTS) as { setData?: (d: unknown) => void } | undefined;
+  const stopsSrc = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
 
   if (!connection) {
     lineSrc?.setData?.({ type: "FeatureCollection", features: [] });
     endSrc?.setData?.({ type: "FeatureCollection", features: [] });
-    (map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
-      type: "FeatureCollection",
-      features: [],
-    });
+    /*
+      Die Halte-Ebene wird hier NICHT geleert: `route-stops` ist auch die
+      Ebene der laufenden Fahrt (`route-run-stops`, `route-ours`), und die
+      steht im Abfahrtsmodus ohne Verbindung da. Sie zu leeren ist Aufgabe von
+      `applyRunStops` — genau eine Stelle schreibt die Quelle.
+    */
     return;
   }
 
   const features = legsToFeatures(connection);
   lineSrc?.setData?.({ type: "FeatureCollection", features });
   endSrc?.setData?.({ type: "FeatureCollection", features: endpointsOf(features) });
-  const stopsSrc = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
-  stopsSrc?.setData?.({ type: "FeatureCollection", features: stopFeaturesOf(connection) });
+  if (features.length > 0) {
+    stopsSrc?.setData?.({ type: "FeatureCollection", features: stopFeaturesOf(connection) });
+  }
+}
+
+/**
+ * Halte einer laufenden Fahrt in die Halte-Ebene schreiben.
+ *
+ * Warum hier und nicht in `applyConnection`: eine Verbindung hat Vorrang, ihre
+ * Punkte sagen Start, Ziel und Umstieg. Im Abfahrtsmodus gibt es keine
+ * Verbindung, dort gehoert die Ebene der Fahrt — mit ALLEN Halten, samt
+ * Koordinaten (EFA liefert sie in `stopSeq[].ref.coords`).
+ *
+ * Nur der Schreibende raeumt: diese Funktion leert die Quelle dann, wenn sie
+ * selbst zuletzt geschrieben hat (`runWrittenRef`) und die Fahrt verschwindet.
+ * So bleibt nach dem Schliessen der Verbindung nicht der Fahrt-Stand stehen,
+ * und eine gezeichnete Verbindung wird nicht durch ein spaetes `null`
+ * geloescht.
+ */
+function applyRunStops(
+  map: ml.Map,
+  run: TripRun | null,
+  stopId: string | null,
+  oursCoords: string | null,
+  connection: Connection | null,
+  written: { current: boolean },
+) {
+  const src = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
+  if (!src) return;
+
+  if (connectionDrawn(connection)) {
+    // Verbindung gewinnt: sie schreibt die Quelle, hier nur Buchhaltung.
+    written.current = false;
+    return;
+  }
+
+  const features =
+    run && run.stops.length > 0 ? runStopFeatures(run.stops, stopId, oursCoords) : [];
+
+  if (features.length === 0) {
+    if (written.current) src.setData?.({ type: "FeatureCollection", features: [] });
+    written.current = false;
+    return;
+  }
+
+  src.setData?.({ type: "FeatureCollection", features });
+  written.current = true;
 }
 
 function applyMe(map: ml.Map, userLocation: string | null) {
@@ -1096,5 +1267,5 @@ function applyMe(map: ml.Map, userLocation: string | null) {
   });
 }
 
-/** TripRun ist fuer den naechsten Durchgang reserviert (Fahrspur). */
-export type { TripRun };
+/** Rolle eines Halts auf der Karte (Start, unsere Haltestelle, Ziel, Zwischenhalt). */
+export type { RunStopRole } from "./runStops";
