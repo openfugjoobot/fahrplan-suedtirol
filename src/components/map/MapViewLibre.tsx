@@ -135,6 +135,15 @@ export interface MapViewLibreProps {
 const TREFFER_TOLERANZ = 22;
 
 const SOURCE_STOPS = "stops";
+/*
+  Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt) in einer
+  EIGENEN Quelle. In Leaflet lag das im `activePane`, getrennt von den
+  geladenen Haltestellen; hier lagen beide in `SOURCE_STOPS`, und jeder
+  `moveend`-Refresh (`applyStops(map, next, …)`) ueberschrieb die Quelle
+  komplett — der getippte Kartenpunkt verschwand also, sobald die
+  Umgebungs-Haltestellen geladen waren.
+*/
+const SOURCE_ACTIVE = "active-points";
 const SOURCE_ROUTE = "route";
 const SOURCE_ENDPOINTS = "route-endpoints";
 const SOURCE_TRIP_STOPS = "route-stops";
@@ -466,6 +475,10 @@ export function MapViewLibre({
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
+      map.addSource(SOURCE_ACTIVE, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
       map.addSource(SOURCE_PLATFORMS, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -479,8 +492,9 @@ export function MapViewLibre({
       settleAppLayers(map);
       // Startwerte setzen, die vor `load` eingetroffen sind.
       applyStops(map, activeStops, activeIds);
+      applyActivePoints(map, activeStops);
       applyConnection(map, connection);
-      applyMe(map, userLocation);
+      applyMe(map, userLocation, t("map.ownLocation"));
     });
 
     return () => {
@@ -533,6 +547,9 @@ export function MapViewLibre({
         // Ein neuerer Lauf hat uebernommen — diese Antwort ist veraltet.
         if (run !== stopsRunRef.current) return;
         applyStops(map, next, activeIdsRef.current);
+        // Aktive Punkte nachsetzen: in einer eigenen Quelle, damit der Refresh
+        // sie nicht mit den Umgebungs-Haltestellen ueberschreibt.
+        applyActivePoints(map, activeStopsRef.current);
       }, PAN_DEBOUNCE_MS);
     };
 
@@ -565,8 +582,9 @@ export function MapViewLibre({
       // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
       settleAppLayers(map);
       applyStops(map, activeStops, activeIds);
+      applyActivePoints(map, activeStops);
       applyConnection(map, connection);
-      applyMe(map, userLocation);
+      applyMe(map, userLocation, t("map.ownLocation"));
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
     });
@@ -612,7 +630,11 @@ export function MapViewLibre({
         connectionRef.current,
         runWrittenRef,
       );
-      applyMe(map, userLocationRef.current);
+      applyMe(
+        map,
+        userLocationRef.current,
+        tRef.current("map.ownLocation"),
+      );
     };
 
     // Der eigene Effekt laeuft vor dem Aufbau-Effekt des Elternteils (React
@@ -630,7 +652,13 @@ export function MapViewLibre({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.getSource(SOURCE_STOPS)) return;
-    applyStops(map, activeStops, activeIds);
+    /*
+      Zwei Ziele: die geladenen Haltestellen bekommen nur ihre `active`-Marke
+      (Daempfung), die aktiven Punkte ihre eigene Quelle. In einer gemeinsamen
+      Quelle ueberschrieb der `moveend`-Refresh die aktiven Punkte.
+    */
+    applyStops(map, activeStopsRef.current, activeIds);
+    applyActivePoints(map, activeStops);
   }, [activeStops, activeIds]);
 
   useEffect(() => {
@@ -709,7 +737,7 @@ export function MapViewLibre({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.getSource(SOURCE_ME)) return;
-    applyMe(map, userLocation);
+    applyMe(map, userLocation, t("map.ownLocation"));
   }, [userLocation]);
 
   /*
@@ -1231,17 +1259,78 @@ function addLayers(map: ml.Map) {
     });
   }
 
-  // Eigener Standort: heller Ring, immer sichtbar.
+  /*
+    Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt): eigener
+    Ring in der Markenfarbe, heller Kern — wie `stop-dot--active` in der
+    Leaflet-Fassung (14 px Punkt, 3 px Brand-Rand). Eigener Layer, damit der
+    `moveend`-Refresh der Haltestellen ihn nicht ueberschreibt.
+  */
+  if (!map.getLayer("active-point")) {
+    map.addLayer({
+      id: "active-point",
+      type: "circle",
+      source: SOURCE_ACTIVE,
+      paint: {
+        "circle-radius": 6,
+        "circle-color": LIGHT.pinSurface,
+        "circle-stroke-color": LIGHT.stop,
+        "circle-stroke-width": 3,
+      },
+    });
+  }
+
+  /*
+    Eigener Standort: gefuellter Brand-Kern mit hellem Ring.
+
+    Vorher war es EIN Kreis mit `radius: 7` und `stroke-width: 3`. Der Stroke
+    liegt bei MapLibre AUSSEN am Radius, der sichtbare Punkt war damit 10 px
+    gross und um 1.5 px gegen den echten Standort versetzt. Leaflet zentriert
+    dagegen ein 18x18-Icon mit `iconAnchor: [9,9]`.
+
+    Jetzt zwei Layer: Kern (7 px, ohne Stroke, exakt zentriert) plus ein
+    Ring darueber, dessen Innenkante am Kern endet. So sitzt der Punkt genau
+    auf der Koordinate.
+  */
   if (!map.getLayer("me")) {
     map.addLayer({
       id: "me",
       type: "circle",
       source: SOURCE_ME,
       paint: {
-        "circle-radius": 7,
+        "circle-radius": 9,
+        "circle-color": LIGHT.pinSurface,
+      },
+    });
+    map.addLayer({
+      id: "me-core",
+      type: "circle",
+      source: SOURCE_ME,
+      paint: {
+        "circle-radius": 5.5,
         "circle-color": LIGHT.stop,
-        "circle-stroke-color": LIGHT.pinStroke,
-        "circle-stroke-width": 3,
+      },
+    });
+    /*
+      Beschriftung: Leaflet setzt `title`/`alt` mit dem Text „Dein Standort“,
+      hier fehlte sie ganz. MapLibre braucht dafuer einen Symbol-Layer; der
+      Text steht unter dem Punkt wie bei den Haltestellen.
+    */
+    map.addLayer({
+      id: "me-label",
+      type: "symbol",
+      source: SOURCE_ME,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-offset": [0, 1.3],
+        "text-anchor": "top",
+        "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": LIGHT.label,
+        "text-halo-color": LIGHT.labelHalo,
+        "text-halo-width": 1.4,
       },
     });
   }
@@ -1275,6 +1364,10 @@ function settleAppLayers(map: ml.Map): void {
     "stops-cluster",
     "stops-point",
     "stops-label",
+    "active-point",
+    "me",
+    "me-core",
+    "me-label",
   ]) {
     if (map.getLayer(id)) map.moveLayer(id, anchor);
   }
@@ -1302,6 +1395,28 @@ function applyStops(
         lon: s.lon,
         active: active.size === 0 || active.has(s.id),
       },
+    })),
+  });
+}
+
+/**
+ * Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt) in ihre
+ * EIGENE Quelle schreiben.
+ *
+ * Getrennt von `applyStops`, weil jeder `moveend`-Refresh die Haltestellen-
+ * Quelle komplett neu beschreibt — in derselben Quelle verschwand der
+ * getippte Kartenpunkt, sobald die Umgebungs-Haltestellen geladen waren
+ * (gemeldet 29.10.). In Leaflet lag er im `activePane` und war davon
+ * unberuehrt.
+ */
+function applyActivePoints(map: ml.Map, stops: MapStop[]) {
+  const src = map.getSource(SOURCE_ACTIVE) as { setData?: (d: unknown) => void } | undefined;
+  src?.setData?.({
+    type: "FeatureCollection",
+    features: stops.map((s) => ({
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates: [s.lon, s.lat] },
+      properties: { name: s.name },
     })),
   });
 }
@@ -1383,7 +1498,7 @@ function applyRunStops(
   written.current = true;
 }
 
-function applyMe(map: ml.Map, userLocation: string | null) {
+function applyMe(map: ml.Map, userLocation: string | null, label: string) {
   const src = map.getSource(SOURCE_ME) as { setData?: (d: unknown) => void } | undefined;
   const coords = parseCoords(userLocation);
   src?.setData?.({
@@ -1393,7 +1508,9 @@ function applyMe(map: ml.Map, userLocation: string | null) {
           {
             type: "Feature",
             geometry: { type: "Point", coordinates: [coords.lon, coords.lat] },
-            properties: {},
+            // `label` fuers Symbol-Layer: Leaflet setzt denselben Text als
+            // title/alt, hier steht er unter dem Punkt.
+            properties: { label },
           },
         ]
       : [],
