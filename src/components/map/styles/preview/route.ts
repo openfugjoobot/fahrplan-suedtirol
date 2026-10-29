@@ -22,6 +22,12 @@ export interface LegFeature {
     line: string;
     from: string;
     to: string;
+    /**
+     * Umstiegs-Fussweg (aus `raw.footpath`). Traegt dieselbe `kind: "walk"`
+     * wie eine Fussweg-Etappe, damit Farbe und Strichmuster aus einem Layer
+     * kommen — unterschieden wird nur, woher er stammt.
+     */
+    transfer?: boolean;
   };
 }
 
@@ -97,6 +103,8 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
       mot?: string;
       departure?: { name?: string; coords?: string; ref?: { coords?: string } };
       arrival?: { name?: string; coords?: string; ref?: { coords?: string } };
+      /** App-Form: die rohe EFA-Etappe, inkl. `footpath`, siehe domain/connection. */
+      raw?: unknown;
     };
 
     const coords = parsePathToGeoJson(l.path);
@@ -123,8 +131,80 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
         to: String(l.arrival?.name ?? ""),
       },
     });
+
+    /*
+      Umstiegs-Fussweg dieser Etappe zeichnen.
+
+      Die EFA-Antwort legt ihn NICHT in `leg.path`, sondern als eigene Liste
+      `raw.footpath[].footpathElem[]` mit `orig`/`dest` je Wegstueck. Ohne
+      diesen Schritt springt die Linie zwischen zwei Etappen ueber die Luecke:
+      am Oberbozen-Bahnhof 55 m, am Bozner Bahnhof 87 m — und im Detail steht
+      dort trotzdem ein Fussweg-Schritt.
+
+      Farbe und Strichmuster kommen aus demselben `kind: "walk"` wie eine
+      echte Fussweg-Etappe, damit die Karte nicht zwei Grautoene zeigt. Die
+      Treppen (`type: STAIRS`) bekommen keine eigene Optik: auf dieser Karte
+      ist ein Umstieg zu Fuss ein Umstieg zu Fuss.
+    */
+    for (const teil of footpathLegs(l.raw)) {
+      features.push({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: teil },
+        properties: {
+          kind: "walk",
+          line: "",
+          from: String(l.arrival?.name ?? ""),
+          to: "",
+          transfer: true,
+        },
+      });
+    }
   }
   return features;
+}
+
+/**
+ * Umstiegs-Fusswege einer Etappe als Linien.
+ *
+ * `raw.footpath` ist eine Liste von Bloecken (Vorbereitung/Nachbereitung),
+ * jeder Block eine Liste `footpathElem`. Jedes Element laeuft von `orig` nach
+ * `dest`, beide mit `x`/`y` als String. Ein Element ohne brauchbare
+ * Koordinaten faellt weg — lieber eine Luecke als eine Linie zum Nullpunkt.
+ *
+ * Die Stuecke werden NICHT zu einer Linie verkettet: sie koennen an einer
+ * Treppe die Ebene wechseln, und eine gerade Verbindung zwischen zwei
+ * Ebenen waere eine Luege. Jedes Stueck bleibt fuer sich.
+ */
+function footpathLegs(raw: unknown): Array<Array<[number, number]>> {
+  const bloecke = (raw as { footpath?: unknown })?.footpath;
+  if (!Array.isArray(bloecke)) return [];
+
+  const punkt = (p?: { x?: string | number; y?: string | number }) => {
+    const lon = Number(p?.x);
+    const lat = Number(p?.y);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+    if (Math.abs(lon) > 180 || Math.abs(lat) > 90) return null;
+    return [lon, lat] as [number, number];
+  };
+
+  const out: Array<Array<[number, number]>> = [];
+  for (const block of bloecke) {
+    const elemente = (block as { footpathElem?: unknown })?.footpathElem;
+    if (!Array.isArray(elemente)) continue;
+    for (const el of elemente) {
+      const e = el as {
+        orig?: { x?: string; y?: string };
+        dest?: { x?: string; y?: string };
+      };
+      const a = punkt(e.orig);
+      const b = punkt(e.dest);
+      if (!a || !b) continue;
+      // Ein Stueck ohne Ausdehnung ist kein Weg, sondern ein Datenrest.
+      if (a[0] === b[0] && a[1] === b[1]) continue;
+      out.push([a, b]);
+    }
+  }
+  return out;
 }
 
 /**
