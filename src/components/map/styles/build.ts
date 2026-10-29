@@ -200,14 +200,6 @@ const PLACE_FILTERS = {
 
 type PlaceFilterKey = "city" | "locality" | "district" | "hamlet";
 
-/** Welcher Rang-Layer welchen Bucket zeichnet - und ab welchem Zoom. */
-const RANK_LAYER_DETAILS: Record<string, { detail: PlaceFilterKey; minzoom?: number }> = {
-  places_city_label: { detail: "city" },
-  places_locality_label_rank: { detail: "locality" },
-  places_district_label: { detail: "district", minzoom: 11 },
-  places_hamlet_label_rank: { detail: "hamlet", minzoom: 15 },
-};
-
 /**
  * Schriftgroesse fuer Ortsnamen, je nach Detail und Zoom.
  *
@@ -386,11 +378,18 @@ function applyProjectFilters(
  * Strasse in einem SPAETEREN Layer den Gemeindenamen nicht ueberdecken
  * kann (`placeLayers` stehen zuletzt im Style).
  */
-const RANK_LAYERS: Array<{ id: string; minzoom?: number; sizeScale?: number }> = [
-  { id: "places_city_label" },
-  { id: "places_locality_label_rank", sizeScale: 0.8 },
-  { id: "places_district_label", minzoom: 11, sizeScale: 0.8 },
-  { id: "places_hamlet_label_rank", minzoom: 15, sizeScale: 0.8 },
+const RANK_LAYERS: Array<{ id: string; detail: PlaceFilterKey; minzoom?: number; sizeScale?: number }> = [
+  /*
+    Reihenfolge = Prioritaet. MapLibre loest Kollisionen nur INNERHALB eines
+    Layers; bei Ueberlappung gewinnt der spaetere Layer im Style. Stadt zuerst
+    hiess: „Drei Bankelen“ (Weiler) setzte im Zentrum zuerst und Bozen fiel
+    weg. Stadt steht deshalb am Ende der Rang-Layer (06:2x, per moveLayer
+    live gegengeprueft: [] -> Bozen -> []).
+  */
+  { id: "places_locality_label_rank", detail: "locality", sizeScale: 0.8 },
+  { id: "places_district_label", detail: "district", minzoom: 11, sizeScale: 0.8 },
+  { id: "places_hamlet_label_rank", detail: "hamlet", minzoom: 15, sizeScale: 0.8 },
+  { id: "places_city_label", detail: "city" },
 ];
 
 /**
@@ -410,9 +409,7 @@ function placeRankLabel(
   spec: (typeof RANK_LAYERS)[number],
   lang: MapLang,
 ): StyleSpecification["layers"][number] {
-  const rankSpec: { detail: PlaceFilterKey; minzoom?: number } = RANK_LAYER_DETAILS[
-    spec.id
-  ] ?? { detail: "locality" };
+  const rankSpec: { detail: PlaceFilterKey; minzoom?: number } = spec;
   const isTown = rankSpec.detail === "city" || rankSpec.detail === "locality";
   return {
     id: spec.id,

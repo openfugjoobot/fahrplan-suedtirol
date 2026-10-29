@@ -97,6 +97,25 @@ describe("vectorStyle — Ortsnamen", () => {
     }
   });
 
+  it("stellt die Stadt ans Ende der Rang-Layer (Kollision nur innerhalb eines Layers)", () => {
+    /*
+      Gemessen 06:1x-06:3x auf der Vorschau (Bozen, z12/13): MapLibre loest
+      Kollisionen nur INNERHALB eines Layers. Stand `places_city_label` vor
+      den Weiler-/Viertel-Layern, setzten die zuerst und Bozen fiel weg
+      (sichtbar: „Drei Bankelen“, „Rondell“). Live umgehaengt mit moveLayer
+      und wieder zurueck: [] -> Bozen -> [] bei identischer Lage.
+    */
+    const order = style.layers.map((l) => l.id);
+    const at = (id: string) => {
+      const i = order.indexOf(id);
+      expect(i, id).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(at("places_city_label")).toBeGreaterThan(at("places_hamlet_label_rank"));
+    expect(at("places_city_label")).toBeGreaterThan(at("places_district_label"));
+    expect(at("places_city_label")).toBeGreaterThan(at("places_locality_label_rank"));
+  });
+
   it("legt die gezeichneten Rang-Layer an und laesst sie sichtbar", () => {
     for (const id of ["places_city_label", "places_locality_label_rank", "places_district_label"]) {
       const layer = find(id);
