@@ -147,7 +147,6 @@ const SOURCE_ACTIVE = "active-points";
 const SOURCE_ROUTE = "route";
 const SOURCE_ENDPOINTS = "route-endpoints";
 const SOURCE_TRIP_STOPS = "route-stops";
-const SOURCE_ME = "me";
 const SOURCE_PLATFORMS = "platforms";
 const SOURCE_TRIP_RUN = "trip-run";
 
@@ -288,8 +287,8 @@ export function MapViewLibre({
   */
   const activeStopsRef = useRef(activeStops);
   activeStopsRef.current = activeStops;
-  /** Laufende Puls-Schleife am eigenen Standort (siehe startUserPulse). */
-  const stopPulseRef = useRef<(() => void) | null>(null);
+  /** Eigener Standort als HTML-Marker (siehe applyMe). */
+  const meMarkerRef = useRef<ml.Marker | null>(null);
   const connectionRef = useRef(connection);
   connectionRef.current = connection;
   const userLocationRef = useRef(userLocation);
@@ -473,10 +472,6 @@ export function MapViewLibre({
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
-      map.addSource(SOURCE_ME, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
       map.addSource(SOURCE_ACTIVE, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -498,15 +493,14 @@ export function MapViewLibre({
       applyConnection(map, connection);
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
       applyDim(map, Boolean(connection) || Boolean(tripRun));
-      applyMe(map, userLocation, t("place.ownLocation"));
-      // Die Pulse-Schleife haengt am Layer-Objekt, nicht am Stil: neu starten.
-      stopPulseRef.current?.();
-      stopPulseRef.current = startUserPulse(map);
+      applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
     });
 
     return () => {
       popupRef.current?.close();
       popupRef.current = null;
+      meMarkerRef.current?.remove();
+      meMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -593,10 +587,7 @@ export function MapViewLibre({
       applyConnection(map, connection);
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
       applyDim(map, Boolean(connection) || Boolean(tripRun));
-      applyMe(map, userLocation, t("place.ownLocation"));
-      // Die Pulse-Schleife haengt am Layer-Objekt, nicht am Stil: neu starten.
-      stopPulseRef.current?.();
-      stopPulseRef.current = startUserPulse(map);
+      applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
     });
@@ -644,6 +635,7 @@ export function MapViewLibre({
       );
       applyMe(
         map,
+        meMarkerRef,
         userLocationRef.current,
         tRef.current("place.ownLocation"),
       );
@@ -719,9 +711,12 @@ export function MapViewLibre({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.getSource(SOURCE_ME)) return;
-    applyMe(map, userLocation, t("place.ownLocation"));
-  }, [userLocation]);
+    // Kein `getSource`-Guard mehr: der Standort ist ein HTML-Marker, keine
+    // GeoJSON-Quelle. Ein fehlender Guard haette ihn beim ersten Render
+    // verworfen, bevor die Karte steht — der Marker prueft das selbst.
+    if (!map) return;
+    applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
+  }, [userLocation, t]);
 
   /*
     Fokus: nur wenn keine Verbindung gezeichnet wird (die hat Vorrang und
@@ -1262,127 +1257,6 @@ function addLayers(map: ml.Map) {
     });
   }
 
-  /*
-    Eigener Standort — wie in der Leaflet-Fassung (`.user-dot`):
-
-      me-pulse  Ring, der von 1x auf 2.6x waechst und dabei ausblendet
-      me        heller Grundkreis (der Halo gegen den Untergrund)
-      me-core   gefuellter Brand-Kern mit hellem Rand
-      me-label  „Dein Standort"
-
-    Vorher lagen hier nur zwei starre Kreise ohne Puls — der Punkt sah
-    dadurch anders aus als in der alten Karte (gemeldet 29.10.). MapLibre
-    kann `circle-radius` nicht zeitgesteuert animieren (nur Zoom-Ausdruecke),
-    deshalb schreibt ein `requestAnimationFrame` in `me-pulse` den Radius und
-    die Deckkraft. Siehe `startUserPulse`.
-
-    Der Stroke liegt bei MapLibre AUSSEN am Radius — deshalb ist `me` der
-    Rand: ein heller Kreis, darauf der kleinere Brand-Kern. So sitzt der
-    Punkt exakt auf der Koordinate (Leaflet: 18x18-Icon, anchor 9/9).
-  */
-  if (!map.getLayer("me")) {
-    map.addLayer({
-      id: "me-pulse",
-      type: "circle",
-      source: SOURCE_ME,
-      paint: {
-        "circle-radius": 9,
-        "circle-color": "rgba(0,0,0,0)",
-        "circle-stroke-color": LIGHT.stop,
-        "circle-stroke-width": 2,
-        "circle-opacity": 0.55,
-        "circle-stroke-opacity": 0.55,
-      },
-    });
-    map.addLayer({
-      id: "me",
-      type: "circle",
-      source: SOURCE_ME,
-      paint: {
-        "circle-radius": 9,
-        "circle-color": LIGHT.pinSurface,
-      },
-    });
-    map.addLayer({
-      id: "me-core",
-      type: "circle",
-      source: SOURCE_ME,
-      paint: {
-        "circle-radius": 5.5,
-        "circle-color": LIGHT.stop,
-      },
-    });
-    /*
-      Beschriftung: Leaflet setzt `title`/`alt` mit dem Text, hier fehlte sie
-      ganz. MapLibre braucht dafuer einen Symbol-Layer; der Text steht unter
-      dem Punkt wie bei den Haltestellen.
-    */
-    map.addLayer({
-      id: "me-label",
-      type: "symbol",
-      source: SOURCE_ME,
-      layout: {
-        "text-field": ["get", "label"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": 11,
-        "text-offset": [0, 1.6],
-        "text-anchor": "top",
-        "text-allow-overlap": true,
-      },
-      paint: {
-        "text-color": LIGHT.label,
-        "text-halo-color": LIGHT.labelHalo,
-        "text-halo-width": 1.4,
-      },
-    });
-  }
-}
-
-/**
- * Pulsierender Ring am eigenen Standort.
- *
- * Leaflet hatte dafuer CSS (`@keyframes fp-user-ping`: 1x -> 2.6x, Deckkraft
- * 0.55 -> 0). MapLibre kann `circle-radius` nur ueber Zoom-Ausdruecke
- * aendern, nicht zeitgesteuert. Deshalb schreibt diese Schleife die Werte pro
- * Frame: 2.6 s Zyklus, dieselbe Kurve wie das CSS.
- *
- * Laeuft nur, solange das Kartenobjekt lebt und der Ring existiert. Bei
- * `prefers-reduced-motion` bleibt sie aus — der Ring steht dann still, wie es
- * die CSS-Regel in Leaflet gemacht hat.
- */
-function startUserPulse(map: ml.Map): () => void {
-  const reduced =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-  if (reduced) return () => {};
-
-  const DAUER = 2600;
-  let frame = 0;
-  let abgebrochen = false;
-
-  const tick = (jetzt: number) => {
-    if (abgebrochen) return;
-    if (!map.getLayer("me-pulse")) {
-      frame = window.requestAnimationFrame(tick);
-      return;
-    }
-    const t = (jetzt % DAUER) / DAUER;
-    // CSS-Kurve: 0 % scale 1 / opacity .55, 70-100 % scale 2.6 / opacity 0.
-    // Der Ausklang beginnt bei 70 % und laeuft bis 100 % — daher die
-    // gestauchte Kurve bis 0.7 statt linear.
-    const phase = Math.min(t / 0.7, 1);
-    const scale = 1 + 1.6 * phase;
-    const deckkraft = Math.max(0, 0.55 * (1 - phase));
-    map.setPaintProperty("me-pulse", "circle-radius", 9 * scale);
-    map.setPaintProperty("me-pulse", "circle-stroke-opacity", deckkraft);
-    frame = window.requestAnimationFrame(tick);
-  };
-  frame = window.requestAnimationFrame(tick);
-
-  return () => {
-    abgebrochen = true;
-    window.cancelAnimationFrame(frame);
-  };
 }
 
 /**
@@ -1490,9 +1364,6 @@ function settleAppLayers(map: ml.Map): void {
     "stops-point",
     "active-point",
     "stops-label",
-    "me",
-    "me-core",
-    "me-label",
   ]) {
     if (!map.getLayer(id)) continue;
     // Ohne Anker bleibt der Layer, wo der Stil ihn anlegt (oberste Ebene).
@@ -1625,23 +1496,56 @@ function applyRunStops(
   written.current = true;
 }
 
-function applyMe(map: ml.Map, userLocation: string | null, label: string) {
-  const src = map.getSource(SOURCE_ME) as { setData?: (d: unknown) => void } | undefined;
+/**
+ * Eigener Standort als HTML-Marker — wie in der Leaflet-Fassung.
+ *
+ * Warum kein Kreis-Layer: MapLibre kann `circle-radius` nicht zeitgesteuert
+ * animieren. Die Spec kennt nur `transition` (Uebergang zwischen zwei Werten,
+ * kein Dauerlauf) und Ausdruecke ueber Zoom und Feature-Daten — keinen
+ * Zeitbezug, kein `sin`. Ein `requestAnimationFrame`-Loop waere moeglich, kostet
+ * aber einen Map-Repaint pro Frame.
+ *
+ * Ein `Marker` mit HTML-Element umgeht das: die Animation laeuft als CSS im
+ * Compositor, `prefers-reduced-motion` greift automatisch, und es ist exakt
+ * dieselbe Optik wie vorher (`.user-dot`, `@keyframes fp-user-ping`).
+ *
+ * Der Marker liegt in einem eigenen DOM-Container ueber der Leinwand — beim
+ * Standort ist das richtig, er soll immer obenauf sein.
+ */
+function applyMe(
+  map: ml.Map,
+  markerRef: { current: ml.Marker | null },
+  userLocation: string | null,
+  label: string,
+): void {
   const coords = parseCoords(userLocation);
-  src?.setData?.({
-    type: "FeatureCollection",
-    features: coords
-      ? [
-          {
-            type: "Feature",
-            geometry: { type: "Point", coordinates: [coords.lon, coords.lat] },
-            // `label` fuers Symbol-Layer: Leaflet setzt denselben Text als
-            // title/alt, hier steht er unter dem Punkt.
-            properties: { label },
-          },
-        ]
-      : [],
-  });
+
+  if (!coords) {
+    markerRef.current?.remove();
+    markerRef.current = null;
+    return;
+  }
+
+  if (!markerRef.current) {
+    const el = document.createElement("div");
+    el.className = "user-dot";
+    el.innerHTML =
+      '<span class="user-dot__pulse" aria-hidden="true"></span>' +
+      '<span class="user-dot__core" aria-hidden="true"></span>';
+    /*
+      Groesse und Anker wie Leaflet (18x18, Mitte) — sonst sitzt der Punkt
+      neben dem Ring und beide neben der echten Position.
+    */
+    markerRef.current = new ml.Marker({ element: el, anchor: "center" })
+      .setLngLat([coords.lon, coords.lat])
+      .addTo(map);
+  } else {
+    markerRef.current.setLngLat([coords.lon, coords.lat]);
+  }
+
+  const el = markerRef.current.getElement();
+  el.title = label;
+  el.setAttribute("aria-label", label);
 }
 
 /** Rolle eines Halts auf der Karte (Start, unsere Haltestelle, Ziel, Zwischenhalt). */
