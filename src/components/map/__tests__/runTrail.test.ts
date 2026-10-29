@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { parsePathToGeoJson } from "../styles/preview/route";
-import { nearestPathIndex } from "../strip";
+import { nearestPathIndex } from "../libreCamera";
 
 /**
  * Teilung der Fahrspur am eigenen Halt.

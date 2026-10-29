@@ -157,6 +157,7 @@ export const en: Messages = {
  "map.setAsTarget": "{name} as destination",
  "map.modes": "Modes: {modes}",
  "map.ownLocation": "Your location",
+  "map.north": "Face north",
  "map.start": "Start",
  "map.end": "Destination",
  "map.departuresHere": "Departures …",

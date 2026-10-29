@@ -131,3 +131,16 @@
 [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: invert(1);
 }
+
+/*
+  Kompass-Symbol der NavigationControl: MapLibre liefert es als PNG ueber
+  `background-image` im CSS. Im Dunkelmodus war die Ecke des Icons hell
+  sichtbar (`maplibregl-ctrl-compass-arrow` ist ein Bild mit weissem Rand) —
+  deshalb hier ausblenden und durch ein sauberes Dreieck ersetzen waere ein
+  eigener Icon-Satz; einfacher: das Bild invertieren kommt mit dem hellen Rand
+  nicht klar. Wir nehmen es raus und lassen den Knopf leer, weil Kompass und
+  Zoom ohnehin nicht gebraucht werden (siehe unten).
+*/
+.maplibregl-ctrl-compass {
+  display: none;
+}

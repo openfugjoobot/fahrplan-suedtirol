@@ -140,33 +140,13 @@ select:focus-visible {
 .stop-dot:focus-visible {
   opacity: 1;
 }
-/*
-  Route aktiv: Haltestellen und Cluster treten zurück, damit die Linie der
-  Blickfang ist. `filter` statt `opacity`, weil es auch die farbigen Punkte
-  entsättigt — sie sollen nicht mehr mit den Linienfarben konkurrieren.
-*/
-.leaflet-marker-pane.fp-dimmed {
-  filter: grayscale(0.75) opacity(0.45);
-  transition: filter var(--motion-base) var(--ease-out);
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .leaflet-marker-pane.fp-dimmed {
-    transition: none;
-  }
-}
 
 /*
   Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
   die Aufmerksamkeit. Die Fläche wächst mit der Dichte, das reicht.
 
-  Die Regel steht WEITER UNTEN (`.stop-cluster .stop-cluster__dot`), nicht
-  hier: als einzelne Klasse war sie gleich spezifisch wie Leaflets
-  `.leaflet-marker-icon { display: block }`, und Leaflets Stylesheet laedt nach
-  diesem — der Inhalt blieb `inline` (0 Breite, keine Farbe), die Cluster
-  sahen wie nackte graue Kacheln aus. Der Zweier-Selektor gewinnt unabhaengig
-  von der Ladereihenfolge, wie bei `.user-dot`.
 */
 /*
   Eigener Standort: ruhiger Punkt mit pulsierendem Ring. Liegt im eigenen
@@ -174,17 +154,12 @@ select:focus-visible {
   Haltestellen zurücktreten lässt.
 */
 /*
-  Spezifität nötig: Leaflet liefert `.leaflet-marker-icon { display: block }`
-  mit gleicher Spezifität und wird nach dieser Datei geladen — ohne
-  `.leaflet-marker-icon.user-dot` stapelten sich Ring und Punkt untereinander
-  und sassen beide neben der echten Position.
-
-  Seit 2026-10-29 auch fuer den MapLibre-Marker: dort heisst das Element nur
-  `.user-dot` (kein Leaflet-Klassenpaar). Ohne `display: grid` lagen Kern und
-  Puls als Block-Elemente untereinander — der Ring stand ueber dem Punkt,
-  beide neben der echten Position (gemeldet 29.10.).
+  Nur noch fuer den MapLibre-Marker. Der frueher noetige
+  `.leaflet-marker-icon.user-dot`-Selektor ist entfallen (Leaflet-Fassung
+  entfernt). Ohne `display: grid` lagen Kern und Puls als Block-Elemente
+  untereinander — der Ring stand ueber dem Punkt, beide neben der echten
+  Position (gemeldet 29.10.).
 */
-.leaflet-marker-icon.user-dot,
 .user-dot {
   display: grid;
   place-items: center;
@@ -229,45 +204,20 @@ select:focus-visible {
   }
 }
 
-/*
-  Haltestellen-Popup (Leaflet-Hausmittel). Kompakt: Name plus zwei Aktionen.
-  Leaflet setzt Position und Rand-Abstand, hier kommt nur die Optik.
-*/
-.leaflet-popup.stop-popup .leaflet-popup-content-wrapper {
-  border-radius: var(--radius-field);
-  box-shadow: var(--shadow-panel);
-  padding: 0;
-}
 
 /*
   Im Dunkelmodus auch der Hintergrund: unsere Regel setzt nur Rahmen, Schatten
   und Innenabstand, den Hintergrund brachte Leaflet mit (weiss). Der Selektor
   ist bewusst scharf, damit er Leaflets Stil-Datei sicher ueberstimmt.
 */
-[data-theme="dark"] .leaflet-popup.stop-popup .leaflet-popup-content-wrapper,
-[data-theme="dark"] .leaflet-popup.stop-popup .leaflet-popup-tip {
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.leaflet-popup.stop-popup .leaflet-popup-content {
-  margin: 0;
-  width: auto;
-  min-width: 240px;
-}
+[data-theme="dark"] 
 
 /*
   Leaflet setzt `content p { margin: 17px 0 }` — das hat höhere Spezifität als
   die einzelnen .stop-popup__*-Regeln und blähte Kopf (83 px) und jede
   Abfahrtszeile (47 px) auf. Hier mit passender Spezifität aufheben.
 */
-.leaflet-popup.stop-popup .leaflet-popup-content p {
-  margin: 0;
-}
 
-.leaflet-popup.stop-popup .leaflet-popup-tip {
-  box-shadow: none;
-}
 
 .stop-popup__body {
   padding: 9px 11px 10px;
@@ -800,14 +750,6 @@ textarea {
 
 /* Kartenmarker beim Zoomen: blenden ein, statt zu springen. */
 
-/*
-  Fahrspur und Halte der gezeigten Fahrt liegen als SVG im `route`-Pane. Sie
-  blenden genauso ein wie die Haltestellen-Marker — vorher ploppten ausgerechnet
-  die neuen Teile als einzige ohne Uebergang ins Bild.
-*/
-.leaflet-route-pane path {
-  animation: fp-fade-in var(--motion-base) var(--ease-out) both;
-}
 
 @media (prefers-reduced-motion: reduce) {
   /*
@@ -820,8 +762,7 @@ textarea {
   .fp-axis-draw,
   .fp-node-in,
   .fp-late-badge,
-  .stop-dot > span,
-  .leaflet-route-pane path {
+  .stop-dot > span {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -871,19 +812,7 @@ textarea {
   blitzte vor dem Laden der Kacheln eine helle Flaeche auf — und wo keine
   Kachel liegt (ausserhalb des Kartenbereichs), blieb sie stehen.
 */
-[data-theme="dark"] .leaflet-container {
-  background: var(--canvas);
-}
 
-[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
-  background: rgba(0, 0, 0, 0.6);
-  color: var(--ink-muted);
-}
-[data-theme="dark"] .leaflet-container .leaflet-control-attribution a {
-  /* `--brand-light` (#2C6E8C) kam auf Schwarz nur auf 3,72:1 — zu wenig fuer
-     den Linktext. `--brand` ist im Dunkelmodus die helle Variante. */
-  color: var(--brand);
-}
 
 /*
   Eigene Loesch-Taste: die native Dekoration des Suchfelds (Chrome) waere eine

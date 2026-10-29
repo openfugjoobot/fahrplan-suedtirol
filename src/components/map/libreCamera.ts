@@ -2,7 +2,6 @@ import * as ml from "maplibre-gl";
 import type { Map as MlMap } from "maplibre-gl";
 import { parseCoords } from "@/lib/coords";
 import { fitPadding, focusX, type Box } from "./fitPadding";
-import { LEG_MAX_ZOOM, ROUTE_MAX_ZOOM, reducedMotion } from "./strip";
 import { parsePathToGeoJson } from "./styles/preview/route";
 import type { Connection } from "@/domain/connection";
 
@@ -286,4 +285,47 @@ export function focusCamera(
   flyToPoint(map, coords, zoom, padding.strip, focusX(box, insets.left ?? 0));
 }
 
-export { LEG_MAX_ZOOM, ROUTE_MAX_ZOOM };
+
+/**
+ * „Bewegung reduzieren" des Systems. jsdom kennt `matchMedia` nicht — dann
+ * gilt `false` (Animation an), wie im Browser ohne gesetzte Praeferenz.
+ */
+export function reducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+
+
+/** Staerkster Zoom fuer eine ganze Route — darueber verliert sie den Rahmen. */
+export const ROUTE_MAX_ZOOM = 13;
+/** Staerkster Zoom fuer eine einzelne Etappe. */
+export const LEG_MAX_ZOOM = 16;
+
+/**
+ * Index des naechsten Spurpunkts zu einer Koordinate.
+ *
+ * Verschoben aus `strip.ts` (Leaflet-Fassung), weil `MapView` sie fuer die
+ * Fahrtspur braucht und `strip.ts` mit der Engine entfallen ist. Reine
+ * Rechnung, keine Karten-API — deshalb hier bei der Kamera, wo die Spur
+ * ausgewertet wird.
+ */
+export function nearestPathIndex(
+  points: Array<[number, number]>,
+  coords: { lat: number; lon: number },
+): number {
+  let bester = 0;
+  let besterAbstand = Infinity;
+  for (let index = 0; index < points.length; index += 1) {
+    const dLat = points[index][0] - coords.lat;
+    const dLon = points[index][1] - coords.lon;
+    const abstand = dLat * dLat + dLon * dLon;
+    if (abstand < besterAbstand) {
+      besterAbstand = abstand;
+      bester = index;
+    }
+  }
+  return bester;
+}
+
+

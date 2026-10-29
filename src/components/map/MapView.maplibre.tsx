@@ -15,7 +15,7 @@ import {
   LEG_OUTLINE_COLOR,
 } from "./styles/preview/route";
 import { parseCoords } from "@/lib/coords";
-import { nearestPathIndex } from "./strip";
+import { nearestPathIndex } from "./libreCamera";
 import {
   connectionPoints,
   fitRoute,
@@ -68,7 +68,7 @@ import type { MapLang } from "./styles";
  * Diese Punkte sind in MIGRATION.md notiert.
  */
 
-export interface MapViewLibreProps {
+export interface MapViewProps {
   /** Haltestellen im aktuellen Ausschnitt (bereits normalisiert). */
   activeStops: MapStop[];
   /** Diese IDs sind Teil der aktiven Suche und werden hervorgehoben. */
@@ -81,6 +81,17 @@ export interface MapViewLibreProps {
   onMapClick?: (point: { lat: number; lon: number }) => void;
   /** Haltestelle angetippt (mobil: Maske zu, wie bei einem Kartenklick). */
   onStopClick?: () => void;
+  /**
+   * Karte ist abgesenkt (Suche laeuft / Abfahrten gezeigt). Wird hier nicht
+   * gebraucht: die Absenkung ist eine Bewegung, die `fitRoute` und die Insets
+   * schon abbilden. Der Prop bleibt in der Signatur, weil der Aufrufer ihn
+   * setzt und `MapView`-Props deckungsgleich mit dem Aufruf bleiben sollen.
+   */
+  sucheLaeuft?: boolean;
+  /** Tipp auf den eigenen Standort-Punkt: als Start uebernehmen. */
+  onUserLocationPick?: () => void;
+  /** Zustand des Blattes — `detail` heisst: die Route wird gezeigt. */
+  sheetState?: "list" | "detail" | null;
   /** Aus dem Popup: Haltestelle als Start oder Ziel uebernehmen. */
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
   /** Eigener Standort als "lon,lat". */
@@ -118,6 +129,14 @@ export interface MapViewLibreProps {
   focusedLegIndex?: number | null;
   /** Kompletter Fahrzeugverlauf: echte Fahrspur plus Einpassen. */
   tripRun?: TripRun | null;
+  /**
+   * Drehung der Karte in Grad (0 = Norden oben). Die App haelt den Wert und
+   * bietet dafuer einen Knopf "nach Norden ausrichten" an; hier wird er nur
+   * angewandt.
+   */
+  bearing?: number;
+  /** Karte wurde gedreht (Geste oder `easeTo`) — der Aufrufer merkt es sich. */
+  onBearingChange?: (bearing: number) => void;
   /** Anteil der Kartenhoehe, den das mobile Sheet unten belegt. */
   bottomInset?: number;
   /** Hoehe, die die Suchmaske oben belegt (mobil). */
@@ -153,7 +172,7 @@ const SOURCE_TRIP_RUN = "trip-run";
 /** Radius, den EFA fuer die Haltestellen liefert — hier nicht relevant, die
  *  Punkte kommen fertig vom Aufrufer. */
 
-export function MapViewLibre({
+export function MapView({
   activeStops,
   activeIds = [],
   connection = null,
@@ -169,13 +188,15 @@ export function MapViewLibre({
   leftInset = 0,
   lang = "de",
   platformStop = null,
+  bearing = 0,
+  onBearingChange,
   tripStopId = null,
   focusedLegIndex = null,
   tripRun = null,
   bottomInset,
   topInset = 0,
   className,
-}: MapViewLibreProps) {
+}: MapViewProps) {
   /*
     Sprache kommt aus dem Provider, nicht von Props: `t` braucht der
     Popup-Inhalt (Start/Ziel, Abfahrten), `locale` die Abfahrten-Abfrage.
@@ -289,6 +310,8 @@ export function MapViewLibre({
   activeStopsRef.current = activeStops;
   /** Eigener Standort als HTML-Marker (siehe applyMe). */
   const meMarkerRef = useRef<ml.Marker | null>(null);
+  const bearingChangeRef = useRef(onBearingChange);
+  bearingChangeRef.current = onBearingChange;
   const connectionRef = useRef(connection);
   connectionRef.current = connection;
   const userLocationRef = useRef(userLocation);
@@ -357,6 +380,15 @@ export function MapViewLibre({
       ueber Marker-Icons mit Trefferflaeche geloest; MapLibre kennt das nicht,
       deshalb hier das Rechteck um den Finger.
     */
+    /*
+      Drehung melden: nach einer Geste steht die Karte schief, und der Knopf
+      "nach Norden" soll sie zurueckholen koennen. Ohne diese Meldung bliebe
+      der Zustand im Aufrufer auf 0 und der Knopf taete nichts.
+    */
+    map.on("rotateend", () => {
+      bearingChangeRef.current?.(Math.round(map.getBearing()));
+    });
+
     map.on("click", (e) => {
       const t = TREFFER_TOLERANZ;
       const box: [ml.PointLike, ml.PointLike] = [
@@ -593,6 +625,17 @@ export function MapViewLibre({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer]);
+
+  /*
+    Kartenausrichtung. `rotateTo` animiert nur bei tatsaechlicher Aenderung —
+    ein Aufruf mit demselben Wert kostet nichts.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (Math.abs(map.getBearing() - bearing) < 0.5) return;
+    map.easeTo({ bearing, duration: 300 });
+  }, [bearing]);
 
   /*
     Stil fertig geladen — Daten nachsetzen.

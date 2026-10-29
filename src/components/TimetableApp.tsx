@@ -18,7 +18,7 @@ import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
-import { MapSurface } from "@/components/map/MapSurface";
+import { MapView } from "@/components/map/MapView";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { SheetStage } from "@/components/ui/useSheetPresence";
@@ -71,6 +71,13 @@ export function TimetableApp() {
     Der Lazy-Initialisierer liest das Merkmal genau einmal. Im Dunkeln startet
     die Karte also direkt mit `contrast`.
   */
+  /**
+   * Kartenausrichtung in Grad. 0 = Norden oben. Der Knopf unter der Suchkarte
+   * setzt sie zurueck; die Karte kann per Geste gedreht werden, deshalb wird
+   * der Wert auch bei `rotate` nachgezogen (siehe MapView).
+   */
+  const [bearing, setBearing] = useState(0);
+
   const [layer, setLayer] = useState<Layer>(() => {
     if (typeof document === "undefined") return "standard";
     return document.documentElement.dataset.theme === "dark" ? "contrast" : "standard";
@@ -583,7 +590,7 @@ export function TimetableApp() {
         ) : null
       }
       map={
-        <MapSurface
+        <MapView
           /*
             Sprache der Karte kommt aus derselben Locale wie die Oberflaeche.
             Ohne sie liest die MapLibre-Variante den Pfad selbst — das ging
@@ -649,6 +656,8 @@ export function TimetableApp() {
             die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
           */
           focusZoom={departuresMode ? 16 : null}
+          bearing={bearing}
+          onBearingChange={setBearing}
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
           // Felder wieder auf den eigenen Standort.
           onFocusDone={consumeFocusMyLocation}
@@ -770,6 +779,37 @@ export function TimetableApp() {
                       onExpandRequest={expandSearch}
                     />
                   </div>
+                  {/*
+                    Kartenwerkzeug unter der Suchkarte: nach Norden ausrichten.
+
+                    Der Knopf zeigt die aktuelle Drehung als Nadel mit: bei 0°
+                    steht sie senkrecht, sonst gedreht. Ein Tipp setzt zurueck.
+                  */}
+                  {(
+                    <div className="pointer-events-auto mt-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setBearing(0)}
+                        aria-label={t("map.north")}
+                        title={t("map.north")}
+                        className="flex size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                      >
+                        {/*
+                          Nadel als SVG: zeigt nach oben = Norden. Der ganze
+                          Knopf dreht mit, damit die Abweichung sichtbar ist.
+                        */}
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="16"
+                          height="16"
+                          aria-hidden="true"
+                          style={{ transform: `rotate(${-bearing}deg)` }}
+                        >
+                          <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
               {showResult && search.isError && (

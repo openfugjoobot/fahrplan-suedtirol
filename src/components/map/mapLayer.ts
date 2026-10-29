@@ -123,31 +123,6 @@ export function linienStile(options: {
   };
 }
 
-/** Farbe einer Gattung als konkreter Wert (für Leaflet-SVG). */
-export function motColorValue(kind: MotKind): string {
-  const value = motColor(kind);
-  return value.startsWith("var(") ? token(value.slice(4, -1)) : value;
-}
-
-/**
- * Punkt-Icon einer Haltestelle; Farbe zeigt das Verkehrsmittel.
- * Klickziel mindestens 24 px (WCAG 2.2), der sichtbare Punkt bleibt klein.
- */
-export function dotIcon(
-  L: typeof import("leaflet"),
-  hovered: boolean,
-  mot?: string,
-) {
-  const dot = hovered ? 13 : 11;
-  const box = 24;
-  return L.divIcon({
-    className: "stop-dot stop-dot--hit",
-    html: `<span style="background:${motColorValue(motKind(mot))};width:${dot}px;height:${dot}px"></span>`,
-    iconSize: [box, box],
-    iconAnchor: [box / 2, box / 2],
-  });
-}
-
 /** Zoom auf die Grenzen der Karte begrenzen (Leaflet erlaubt fractional). */
 export function clampZoom(map: { getMinZoom(): number; getMaxZoom(): number }, zoom: number): number {
   const min = map.getMinZoom();

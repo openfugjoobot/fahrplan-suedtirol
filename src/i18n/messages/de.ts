@@ -165,6 +165,7 @@ export const de = {
  "map.setAsTarget": "{name} als Ziel",
  "map.modes": "Verkehrsmittel: {modes}",
  "map.ownLocation": "Eigener Standort",
+  "map.north": "Nach Norden ausrichten",
  "map.start": "Start",
  "map.end": "Ziel",
  "map.departuresHere": "Abfahrten …",
