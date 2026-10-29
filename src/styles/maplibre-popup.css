@@ -66,3 +66,68 @@
   width: 100%;
   height: 100%;
 }
+
+/*
+  Karten-Bedienelemente: Attributionsleiste und Massstab.
+
+  MapLibre bringt sie weiss mit — im dunklen Kartenstil standen zwei helle
+  Kacheln ueber einer fast schwarzen Flaeche (gemeldet 29.10.). Hier bekommen
+  sie dieselben Tokens wie alle anderen Flaechen: `--surface` als Grund,
+  `--ink` als Schrift, `--line` als Rand.
+
+  Absichtlich fuer BEIDE Themes, nicht nur fuer `[data-theme="dark"]`: im
+  hellen Stil aendern die Tokens nichts am bisherigen Bild, und es gibt nur
+  eine Regel zu pflegen — bei drei Kartenstilen mal zwei Themes waere alles
+  andere fehleranfaellig.
+*/
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  color: var(--ink-muted);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-panel);
+  font-size: 11px;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-muted);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+}
+
+/* Der runde i-Knopf im aufgeklappten Zustand. */
+.maplibregl-ctrl-attrib-button {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+/*
+  Massstab: MapLibre zeichnet einen weissen Block mit schwarzer Schrift.
+  Die Breite kommt aus dem Skript (Style-Attribut), deshalb nur Farbe und
+  Rand — kein `width`.
+*/
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  border-color: var(--ink-muted) !important;
+  color: var(--ink) !important;
+  border-radius: 2px;
+}
+
+/* Die Zoom-Knoepfe der NavigationControl, gleiche Behandlung. */
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-panel) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--line) !important;
+}
+
+/*
+  Im Dunkelmodus sind die Icons schwarz auf hellem Grund -> invertieren, sonst
+  waeren sie auf `--surface` (dunkel) unsichtbar.
+*/
+[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}

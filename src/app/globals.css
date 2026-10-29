@@ -178,8 +178,14 @@ select:focus-visible {
   mit gleicher Spezifität und wird nach dieser Datei geladen — ohne
   `.leaflet-marker-icon.user-dot` stapelten sich Ring und Punkt untereinander
   und sassen beide neben der echten Position.
+
+  Seit 2026-10-29 auch fuer den MapLibre-Marker: dort heisst das Element nur
+  `.user-dot` (kein Leaflet-Klassenpaar). Ohne `display: grid` lagen Kern und
+  Puls als Block-Elemente untereinander — der Ring stand ueber dem Punkt,
+  beide neben der echten Position (gemeldet 29.10.).
 */
-.leaflet-marker-icon.user-dot {
+.leaflet-marker-icon.user-dot,
+.user-dot {
   display: grid;
   place-items: center;
   background: transparent;
