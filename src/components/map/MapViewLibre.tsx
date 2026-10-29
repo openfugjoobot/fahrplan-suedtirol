@@ -494,6 +494,8 @@ export function MapViewLibre({
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
+      // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
+      applyDim(map, Boolean(connection) || Boolean(tripRun));
       applyMe(map, userLocation, t("place.ownLocation"));
     });
 
@@ -584,6 +586,8 @@ export function MapViewLibre({
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
+      // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
+      applyDim(map, Boolean(connection) || Boolean(tripRun));
       applyMe(map, userLocation, t("place.ownLocation"));
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
@@ -683,36 +687,7 @@ export function MapViewLibre({
     dieselbe Wirkung, nur pro Layer statt pro Pane.
   */
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const dim = Boolean(connection) || Boolean(tripRun);
-    const stopsColors = legColors(false);
-
-    if (map.getLayer("stops-point")) {
-      map.setPaintProperty("stops-point", "circle-color", dim
-        ? LIGHT.stopMuted
-        : [
-            "match",
-            ["get", "kind"],
-            "train", stopsColors.train,
-            "bus", stopsColors.bus,
-            "cableway", stopsColors.cableway,
-            "replacement", stopsColors.replacement,
-            stopsColors.bus,
-          ]);
-      map.setPaintProperty(
-        "stops-point",
-        "circle-opacity",
-        dim ? 0.35 : ["case", ["get", "active"], 1, 0.55],
-      );
-    }
-    if (map.getLayer("stops-cluster")) {
-      map.setPaintProperty("stops-cluster", "circle-color", dim ? LIGHT.stopMuted : LIGHT.stop);
-      map.setPaintProperty("stops-cluster", "circle-opacity", dim ? 0.35 : 0.92);
-    }
-    if (map.getLayer("stops-label")) {
-      map.setPaintProperty("stops-label", "text-opacity", dim ? 0.35 : 1);
-    }
+    applyDim(mapRef.current, Boolean(connection) || Boolean(tripRun));
   }, [connection, tripRun]);
 
   /*
@@ -1333,6 +1308,58 @@ function addLayers(map: ml.Map) {
         "text-halo-width": 1.4,
       },
     });
+  }
+}
+
+/**
+ * Haltestellen und Cluster daempfen, solange eine Route gezeigt wird.
+ *
+ * In Leaflet lag dafuer `fp-dimmed` auf dem `markerPane` (CSS
+ * `grayscale(0.75) opacity(0.45)`); MapLibre kennt keine Panes, deshalb hier
+ * die Layer-Paint-Werte umschalten.
+ *
+ * Gedämpft werden genau die Elemente, die NICHT zur gezeigten Fahrt gehoeren:
+ * alle Haltestellen (`stops-point`, `stops-cluster`) und ihre Beschriftung.
+ * Die Halte der Route selbst liegen in `route-stops`/`route-run-stops` und
+ * bleiben unveraendert.
+ *
+ * Als eigene Funktion, weil sie an ZWEI Stellen laufen muss: beim Wechsel der
+ * Verbindung und nach jedem Stilwechsel. `setStyle` baut alle Layer neu mit
+ * den Originalwerten — ohne zweiten Aufruf war die Daempfung nach einem
+ * Kartenwechsel wieder weg (gemeldet 29.10.).
+ */
+function applyDim(map: ml.Map | null, dim: boolean): void {
+  if (!map) return;
+  const stopsColors = legColors(false);
+
+  if (map.getLayer("stops-point")) {
+    map.setPaintProperty(
+      "stops-point",
+      "circle-color",
+      dim
+        ? LIGHT.stopMuted
+        : [
+            "match",
+            ["get", "kind"],
+            "train", stopsColors.train,
+            "bus", stopsColors.bus,
+            "cableway", stopsColors.cableway,
+            "replacement", stopsColors.replacement,
+            stopsColors.bus,
+          ],
+    );
+    map.setPaintProperty(
+      "stops-point",
+      "circle-opacity",
+      dim ? 0.35 : ["case", ["get", "active"], 1, 0.55],
+    );
+  }
+  if (map.getLayer("stops-cluster")) {
+    map.setPaintProperty("stops-cluster", "circle-color", dim ? LIGHT.stopMuted : LIGHT.stop);
+    map.setPaintProperty("stops-cluster", "circle-opacity", dim ? 0.35 : 0.92);
+  }
+  if (map.getLayer("stops-label")) {
+    map.setPaintProperty("stops-label", "text-opacity", dim ? 0.35 : 1);
   }
 }
 
