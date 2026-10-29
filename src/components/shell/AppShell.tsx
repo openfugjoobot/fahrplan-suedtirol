@@ -62,11 +62,10 @@ function applyTheme(choice: ThemeChoice): boolean {
   return dark;
 }
 
-/** Die vier Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
+/** Die drei Kartentypen — Auswahl sitzt in der Kopfzeile, nicht mehr auf der Karte. */
 const MAP_LAYERS: Array<{ id: Layer; label: MessageKey; icon: IconName }> = [
   { id: "standard", label: "shell.layerStandard", icon: "map" },
   { id: "satellite", label: "shell.layerSatellite", icon: "globe" },
-  { id: "topographic", label: "shell.layerTopographic", icon: "layers" },
   { id: "contrast", label: "shell.layerContrast", icon: "contrast" },
 ];
 

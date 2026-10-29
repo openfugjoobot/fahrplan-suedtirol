@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import { AppShell } from "@/components/shell/AppShell";
+import type { Layer } from "@/components/map/mapLayer";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FareSheet } from "@/components/results/FareSheet";
@@ -16,7 +17,7 @@ import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
-import { MapView } from "@/components/map/MapView";
+import { MapSurface } from "@/components/map/MapSurface";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { SheetStage } from "@/components/ui/useSheetPresence";
@@ -47,7 +48,7 @@ export function TimetableApp() {
   /** Welcher Tarif in der Trefferzeile steht (gespeichert). */
   const [fareChoice, setFareChoice] = useState<FareChoice>(() => readFareTicket());
 
-  const [layer, setLayer] = useState<"standard" | "satellite" | "topographic" | "contrast">("standard");
+  const [layer, setLayer] = useState<Layer>("standard");
   const {
     form,
     active,
@@ -511,7 +512,7 @@ export function TimetableApp() {
         ) : null
       }
       map={
-        <MapView
+        <MapSurface
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protomaps-Styles · Vorschau</title>
+    <link rel="stylesheet" href="/maplibre.css" />
+    <style>
+      :root {
+        --bar-h: 64px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0f1c22;
+      }
+      #map {
+        position: absolute;
+        inset: 0 0 var(--bar-h) 0;
+      }
+      #bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--bar-h);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        background: #fff;
+        border-top: 1px solid #e3e8ea;
+        z-index: 10;
+        overflow-x: auto;
+      }
+      #bar strong {
+        font-size: 13px;
+        color: #5b6b73;
+        margin-right: 8px;
+        white-space: nowrap;
+      }
+      button {
+        border: 1px solid #e3e8ea;
+        background: #f4f6f7;
+        color: #0f1c22;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button[aria-pressed="true"] {
+        background: #0d7aac;
+        border-color: #0d7aac;
+        color: #fff;
+      }
+      #status {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 10;
+        background: rgba(15, 28, 34, 0.86);
+        color: #fff;
+        font-size: 12px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        max-width: 60ch;
+        line-height: 1.45;
+      }
+      #status.err {
+        background: #b3261e;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "maplibre-gl": "/maplibre.mjs" } }
+    </script>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="status">lade …</div>
+    <div id="bar">
+      <strong>Kartenstil:</strong>
+      <button data-style="standard" aria-pressed="true">Standard</button>
+      <button data-style="satellite" aria-pressed="false">Satellit</button>
+      <button data-style="topographic" aria-pressed="false">Topografisch</button>
+      <button data-style="contrast" aria-pressed="false">Kontrast</button>
+    </div>
+
+    <script type="module">
+      import * as ml from "maplibre-gl";
+      /*
+        Cache-Buster: Cloudflare cached das Bundle sonst vier Stunden
+        (cf-cache-status: HIT) und liefert einen veralteten Stil aus. Der
+        Server baut bei jedem Aufruf neu, also darf der Browser hier nie
+        zwischenspeichern.
+      */
+      const bust = "?v=" + Date.now();
+      const { styleFor } = await import("/styles/index.js" + bust);
+
+      const MapCtor = ml.Map ?? ml.default?.Map;
+      if (ml.setWorkerUrl) ml.setWorkerUrl("/maplibre-gl-worker.mjs");
+
+      const status = document.getElementById("status");
+      const say = (msg, err = false) => {
+        status.textContent = msg;
+        status.className = err ? "err" : "";
+      };
+
+      const apiKey = new URLSearchParams(location.search).get("key") || "";
+      const withKey = (style) => {
+        const out = structuredClone(style);
+        for (const src of Object.values(out.sources || {})) {
+          if (src && Array.isArray(src.tiles)) {
+            src.tiles = src.tiles.map((u) =>
+              u.includes("api.protomaps.com") && apiKey
+                ? `${u}${u.includes("?") ? "&" : "?"}key=${apiKey}`
+                : u,
+            );
+          }
+        }
+        return out;
+      };
+
+      let current = "standard";
+      const map = new MapCtor({
+        container: "map",
+        style: withKey(styleFor(current)),
+        center: [11.3548, 46.4983],
+        zoom: 14,
+        attributionControl: { compact: true },
+      });
+
+      // Handle für Tests/Debug: erlaubt jumpTo ohne eigenes UI.
+      window.__map = map;
+
+      map.on("error", (e) => {
+        const msg = e?.error?.message || "unbekannter Kartenfehler";
+        say(`Fehler: ${msg}`, true);
+      });
+      map.on("idle", () => say(`bereit · ${current}`));
+
+      map.on("load", () => {
+        map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
+      });
+
+      for (const btn of document.querySelectorAll("#bar button")) {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.style;
+          if (id === current) return;
+          current = id;
+          for (const b of document.querySelectorAll("#bar button")) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          }
+          say(`lade ${id} …`);
+          map.setStyle(withKey(styleFor(id)));
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import type { MotKind } from "@/components/ui/mot";
 
 /** Kartenstil. */
-export type Layer = "standard" | "satellite" | "topographic" | "contrast";
+export type Layer = "standard" | "satellite" | "contrast";
 import { motColor, motKind } from "@/components/ui/mot";
 
 /** Kartenstile: Kachel-URL und Attribution je Ebene. */
@@ -13,10 +13,6 @@ export const LAYERS: Record<Layer, { url: string; attribution: string }> = {
   satellite: {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attribution: "&copy; Esri &copy; Maxar",
-  },
-  topographic: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
   },
   contrast: {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",

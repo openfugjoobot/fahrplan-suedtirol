@@ -13,7 +13,10 @@
     "coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "gen:map-palette": "node scripts/gen-map-palette.mjs",
+    "preview:map": "vite --config src/components/map/styles/vite.preview.config.ts",
+    "pretypecheck": "npm run --silent gen:map-palette -- --check || (npm run --silent gen:map-palette && echo \"palette regeneriert\" )"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.4",
@@ -21,7 +24,9 @@
     "drizzle-orm": "^0.45.4",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
+    "maplibre-gl": "^6.16.0",
     "next": "15.5.28",
+    "protomaps-themes-base": "^4.5.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "zod": "^4.6.7"

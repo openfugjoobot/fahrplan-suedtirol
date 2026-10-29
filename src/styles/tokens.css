@@ -37,6 +37,32 @@
   */
   --map-line-outline: #FFFFFF;
   /*
+    Kartenfarben (Basemap). Eigene Tokens statt Literale in
+    `components/map/styles/theme.ts`: MapLibre malt in WebGL und versteht
+    `var(--x)` nicht, also liest ein Generator (`scripts/gen-map-palette.mjs`)
+    diese Werte beim Build und schreibt sie als Hex in die Palettendatei.
+    Damit bleibt tokens.css die einzige Farbquelle (AGENTS.md).
+  */
+  /* Grund und Flaechen */
+  --map-land: #F7F8F8;
+  --map-vegetation: #E4EBE2;
+  --map-vegetation-soft: #DCE7DC;
+  --map-urban: #F7F8F8;
+  --map-water: #D4E3EA;
+
+  /* Strassen */
+  --map-road: #FFFFFF;
+  --map-road-major: #F8F9FA;
+  --map-road-casing: #E3E8EA;
+
+  /* Beschriftung */
+  --map-label: #0F1C22;
+  --map-label-muted: #5B6B73;
+  --map-label-halo: #FFFFFF;
+
+  /* Verwaltung */
+  --map-boundary: #D5D8DA;
+  /*
     Farbe fuer die Browser-Leiste (Chrome faerbt damit Toolbar und Statuszeile,
     `theme-color`). Im Hellmodus die Markenfarbe, im Dunkelmodus die dunkle
     Flaeche, damit die Leiste nicht weiss leuchtet.
@@ -170,6 +196,19 @@
 [data-theme="dark"] {
   /* Auch die Systemflaechen des Browsers dunkel. */
   color-scheme: dark;
+  /* Kartenfarben dunkel — Gegenstueck zu den Tokens im Hellmodus. */
+  --map-land: #161B1E;
+  --map-vegetation: #1D2721;
+  --map-vegetation-soft: #22322B;
+  --map-urban: #161B1E;
+  --map-water: #22323A;
+  --map-road: #2B3338;
+  --map-road-major: #333C42;
+  --map-road-casing: #0E1214;
+  --map-label: #E9EFF2;
+  --map-label-muted: #9BA9B1;
+  --map-label-halo: #0E1214;
+  --map-boundary: #2B3338;
   --brand: #58AEDA;
   --brand-strong: #8FD0F0;
   --brand-soft: #16323F;
