@@ -413,6 +413,18 @@ export function TimetableApp() {
       onOpenFares={() => {
         // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
         collapseAll();
+        /*
+          Mobil nimmt das Tarif-Sheet den Platz des Details ein: beide sind
+          `DragSheet` mit `z-30` und liegen im selben Bottom-Bereich. Bleibt
+          das Detail offen, steht es im DOM SPAETER und gewinnt bei gleichem
+          z-index — die Preise erschienen hinter dem Detail (gemeldet 29.10.).
+          Deshalb hier zurueck zur Liste, wie es der Kommentar an der
+          Desktop-Spalte schon beschreibt.
+
+          Desktop nicht: dort stehen die beiden als eigene Spalten nebeneinander
+          (456–876 und 888–1308), ein Schliessen waere ein Rueckschritt.
+        */
+        if (isMobile) backToList();
         setFareIndex(0);
       }}
       onClose={backToList}
