@@ -29,6 +29,18 @@ export async function generateMetadata({
     title: messages["app.title"],
     description: messages["app.description"],
     applicationName: messages["app.applicationName"],
+    /*
+      Feste Basis fuer alle relativen Metadaten. Ohne sie loest Next
+      `canonical: "/de"` relativ auf, und Google bekommt je nach Domain
+      (vercel.app oder die abgeschaltete fugjoo-Domain) eine andere URL als
+      kanonisch genannt. Die Hauptadresse ist die Vercel-Domain (siehe
+      AGENTS.md); `VERCEL_PROJECT_PRODUCTION_URL` liefert sie im Build.
+    */
+    metadataBase: new URL(
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "https://fahrplan-suedtirol.vercel.app",
+    ),
     // Jede Sprachfassung zeigt auf sich selbst und auf alle anderen —
     // sonst indexiert Google nur die zufaellig zuerst gefundene.
     alternates: {
