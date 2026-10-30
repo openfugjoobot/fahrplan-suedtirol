@@ -21,7 +21,10 @@ npm run build && npm start
 ## Betrieb
 
 **Produktiv: Vercel** (Region `fra1`, Projekt `fahrplan-suedtirol`,
-Domain `https://fahrplan.fugjoo.com`).
+Domain `https://fahrplan-suedtirol.vercel.app`).
+
+`fahrplan.fugjoo.com` leitet dorthin um und wird abgeschaltet — wer Links
+baut oder in Doku schreibt, nimmt die `vercel.app`-Adresse.
 
 ```bash
 vercel deploy --prod --yes    # Build und Deploy in der Cloud

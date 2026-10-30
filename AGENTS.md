@@ -86,7 +86,9 @@ Tests laufen gegen Fixtures, nie gegen das echte EFA. Für E2E gilt:
 
 ## Betrieb
 
-- **Primär Vercel**, Region `fra1`, `https://fahrplan.fugjoo.com`.
+- **Primär Vercel**, Region `fra1`, `https://fahrplan-suedtirol.vercel.app`.
+  Das ist die Hauptadresse; `fahrplan.fugjoo.com` leitet nur noch dorthin um
+  und wird abgeschaltet — neue Links und Doku-Einträge auf die `vercel.app`.
   Auf Vercel gibt es keine gemeinsame Platte → dort cached das CDN
   (`s-maxage` + `stale-while-revalidate`), der Prozess-Cache ist flüchtig.
   Deploy: `vercel deploy --prod --yes`.
