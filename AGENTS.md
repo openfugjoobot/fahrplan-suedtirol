@@ -86,10 +86,16 @@ Tests laufen gegen Fixtures, nie gegen das echte EFA. Für E2E gilt:
 
 **Kartenklicks lassen sich nicht mehr ueber das DOM pruefen** (Stand 30.10.):
 seit der MapLibre-Umstellung malt die Karte in WebGL, es gibt keine
-`.stop-dot`-Knoten. Die Specs `popup-pick`, `popup-close`, `platforms` und
-`map-usable` sind deshalb mit Begruendung uebersprungen; wer sie zurueckholt,
-braucht entweder eine Karte mit festem Ausschnitt (fester Seed/Viewport ohne
-Banner) oder einen Karten-Hook, der die Treffer eines Punkts meldet.
+`.stop-dot`-Knoten. Die Karte meldet deshalb selbst, was ein Klick getroffen
+hat (`onPointClick`, `window.__hit`, siehe `src/components/map/mapHit.ts`) —
+damit ist jedoch nur die AUSKUNFT eindeutig, nicht der Treffer: gemessen
+30.10. traf ein 16-px-Raster auf Desktop bei 336 Versuchen keinen einzigen
+Halt, weil die Karte je Lauf mit anderem Ausschnitt startet (Install- und
+Warnbanner verschieben das Bild um 40–90 px) und die Halte rund 7 px gross
+sind. `map-stops` prueft darum nur die gezeichneten Daten; `popup-pick`,
+`popup-close` und `map-usable` bleiben offen. Wer sie zurueckholt, braucht
+einen festen Ausschnitt: Banner vor dem Lauf wegklicken oder die Karte vor dem
+Test auf einen bekannten Punkt setzen (`easeTo` ueber einen Test-Hook).
 
 ## Betrieb
 
