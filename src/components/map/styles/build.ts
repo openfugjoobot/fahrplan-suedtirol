@@ -147,6 +147,47 @@ function applyProjectFilters(
         layout: { ...(layout ?? {}), "icon-image": "", "text-field": "" },
       } as StyleSpecification["layers"][number];
     }
+    if (l.id === "places_locality") {
+      /*
+        Weiler und Hoefe nach hinten sortieren, statt sie zu verstecken
+        (Wunsch 30.10.: „eigentlich nur Staedte und Doerfer sehen").
+
+        Ein FILTER scheidet aus — gemessen 30.10.: mit
+        `kind_detail in [city, locality, village]` waren alle Hofnamen weg, aber
+        auch Bozen, Rondell, Kardaun, Kampenn, Pigner, Mila und Virgl. MapLibre
+        loest Kollisionen nur innerhalb eines Layers, und die Vorlage staffelt
+        den Platz nach `population_rank`; ohne die Hoefe ruecken die
+        Strassennamen nach und verdraengen die Ortschaften.
+
+        Mit `symbol-sort-key` bleibt der Layer vollstaendig: er gewinnt jeden
+        Wettbewerb um Platz nach dem Schluessel, und Hofnamen duerfen nur noch
+        Luecken fuellen, die sonst leer blieben. Genau das war schon vor dem
+        MapLibre-Umbau die Loesung — hier kommt sie zurueck.
+      */
+      const detail = ["get", "kind_detail"];
+      const gewicht = (kind: string) => ["case", ["==", detail, kind], 1, 0];
+      return {
+        ...l,
+        layout: {
+          ...(layout ?? {}),
+          /*
+            Stadt 0, Dorf 10, Rest 20, Weiler/Hof 30, alles Unbekannte 40.
+            Kleinere Zahl gewinnt. Summen aus `+` (kein `any`/`all`): das
+            laesst sich auch auf Kachel-Quellen auswerten, anders als
+            Zahlenvergleiche im `filter` (dort: 0 Labels, gemessen 30.10.).
+          */
+          "symbol-sort-key": [
+            "+",
+            ["*", 0, gewicht("city")],
+            ["*", 10, gewicht("village")],
+            ["*", 20, gewicht("locality")],
+            ["*", 30, gewicht("hamlet")],
+            ["*", 30, gewicht("isolated_dwelling")],
+            ["*", 40, gewicht("farm")],
+          ],
+        },
+      } as unknown as StyleSpecification["layers"][number];
+    }
     return l;
   });
 }

@@ -61,6 +61,20 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(style.layers.some((l) => l.id === "places_city_label")).toBe(false);
   });
 
+  it("sortiert Weiler und Hoefe nach hinten, statt sie zu filtern", () => {
+    /*
+      Gemessen 30.10.: ein Filter auf `kind_detail` raeumte die Hofnamen weg —
+      aber auch Bozen, Rondell, Kardaun, Kampenn, Pigner, Mila und Virgl. Der
+      Layer loest Kollisionen nur intern, und ohne die Hoefe ruecken die
+      Strassennamen nach. `symbol-sort-key` ist der Weg: kleiner gewinnt,
+      Hofnamen fuellen nur Luecken.
+    */
+    expect(JSON.stringify(find("places_locality")?.filter)).toBe('["==","kind","locality"]');
+    const sort = find("places_locality")?.layout?.["symbol-sort-key"];
+    expect(sort).toBeDefined();
+    expect(JSON.stringify(sort)).toContain("kind_detail");
+  });
+
   it("zeichnet Ortsnamen zwei Zoomstufen frueher (Staedte und Doerfer sichtbar)", () => {
     /*
       Wunsch 30.10.: „nur Staedte und Doerfer sehen". Die Vorlage staffelt die
