@@ -1032,11 +1032,18 @@ function addLayers(map: ml.Map) {
       type: "symbol",
       source: SOURCE_STOPS,
       filter: ["!", ["has", "point_count"]],
-      minzoom: 15,
+      /*
+        Beschriftung frueh zeigen (Wunsch 30.10.): ab z12 statt z15. Die
+        Haltestellen selbst erscheinen ab z11 — ab z12 sind es genug, dass man
+        die Namen lesen will, und MapLibre blendet Kollisionen selbst aus
+        (`text-optional` + automatisches Placement). Die Schrift waechst mit
+        dem Zoom mit, sonst kleben die Namen bei z12 aneinander.
+      */
+      minzoom: 12,
       layout: {
         "text-field": ["get", "name"],
         "text-font": ["Noto Sans Regular"],
-        "text-size": 11,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 11, 17, 12],
         "text-offset": [0, 1.1],
         "text-anchor": "top",
         "text-optional": true,
@@ -1391,6 +1398,13 @@ function settleAppLayers(map: ml.Map): void {
     immer oben.
   */
   const UNTEN_NACH_OBEN = [
+    /*
+      Steige zuerst: sie gehoeren zur Haltestelle und sollen UNTER dem
+      Haltestellen-Punkt liegen (Wunsch 30.10.), damit der Punkt die Kugel
+      ueberdeckt statt umgekehrt.
+    */
+    "platform-link",
+    "platform-pin",
     "stops-cluster",
     "stops-point",
     "route-outline",
@@ -1403,8 +1417,6 @@ function settleAppLayers(map: ml.Map): void {
     "trip-run",
     "active-point",
     "stops-label",
-    "platform-link",
-    "platform-pin",
   ];
 
   for (const id of UNTEN_NACH_OBEN) {
