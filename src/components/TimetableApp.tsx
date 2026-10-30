@@ -707,6 +707,14 @@ export function TimetableApp() {
           onStopsChange={(stops) => {
             (window as unknown as { __stops?: unknown }).__stops = stops;
           }}
+          /*
+            Treffer eines Kartenklicks nach aussen. Die Karte malt in WebGL —
+            ein Test kann nicht nachsehen, ob an einem Punkt ein Halt lag. Hier
+            steht es: `stops` leer heisst „Klick auf freie Flaeche".
+          */
+          onPointClick={(hit) => {
+            (window as unknown as { __hit?: unknown }).__hit = hit;
+          }}
           // Detail offen (peek) -> Route einmal neu einpassen.
           sheetState={selected ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.

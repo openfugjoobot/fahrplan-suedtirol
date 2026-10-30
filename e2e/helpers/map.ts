@@ -3,93 +3,73 @@ import type { Page } from "@playwright/test";
 /**
  * Haltestellen auf der MapLibre-Karte finden — fuer E2E-Klicks.
  *
- * Die Karte malt Haltestellen in WebGL; im DOM gibt es keine `.stop-dot`-Knoten
- * mehr. Die Specs suchten genau danach und liefen deshalb in einen Timeout,
- * ohne dass es auffiel (gemessen 30.10.).
+ * Die Karte malt in WebGL; im DOM gibt es keine `.stop-dot`-Knoten (Leaflet
+ * hatte sie). Ein Test kann also nicht nachsehen, ob an einer Stelle ein Halt
+ * liegt. Die Karte beantwortet das selbst und meldet es nach aussen:
  *
- * Zwei Auskuenfte gibt die Karte nach aussen:
+ *   `window.__hit`    letzter Klick: { point, stops, clusterId, stop }
+ *   `window.__stops`  alle gezeichneten Halte (id, name, lat, lon)
+ *   `window.__cam`    Kamerazustand (lat, lon, zoom)
  *
- *   `window.__stops`     alle gezeichneten Halte (ID, Name, lat/lon)
- *   `window.__stopsHit`  Anzahl der Halte im Treffer-Rechteck des letzten
- *                        Klicks — die einzige belastbare Antwort auf „lag hier
- *                        ein Halt?" Ein Popover allein sagt das nicht: ein
- *                        Fehlklick setzt einen Kartenpunkt und oeffnet die
- *                        Abfahrten-Suche.
+ * Siehe `src/components/map/mapHit.ts` — dieselbe Auskunft dient jedem
+ * Aufrufer, nicht nur Tests.
  */
-
-const POPUP = ".maplibregl-popup-content";
 
 export interface Klickpunkt {
   x: number;
   y: number;
 }
 
-/** Titel des offenen Haltestellen-Popovers, falls eins offen ist. */
-async function popupTitel(page: Page): Promise<string | null> {
-  return page.evaluate(() => document.querySelector(".stop-popup__title")?.textContent?.trim() ?? null);
-}
-
 /**
- * Nach einem Fehlversuch die Karte wieder freilegen.
+ * Klickt ein Raster ueber den freien Kartenbereich ab, bis die Karte einen Halt
+ * meldet. Zurueck kommt der Punkt und der Titel des Popovers.
  *
- * `Escape` allein reicht mobil nicht: ein Fehlklick setzt einen Kartenpunkt,
- * und das Abfahrts-Sheet deckt danach den unteren Bildschirm ab. Deshalb
- * zusaetzlich „Ergebnisse schliessen", falls vorhanden.
- */
-async function zuruecksetzen(page: Page, mobil: boolean): Promise<void> {
-  await page.keyboard.press("Escape").catch(() => {});
-  if (!mobil) return;
-  const zu = page.getByRole("button", { name: /Ergebnisse schließen|Meldung schließen/ });
-  if (await zu.count()) {
-    await zu.first().click({ timeout: 2000 }).catch(() => {});
-    await page.waitForTimeout(150);
-  }
-}
-
-/**
- * Sucht eine anklickbare Haltestelle im freien Kartenbereich.
- *
- * Schritt 1: fester Punkt (schnell, wenn gerade einer passt).
- * Schritt 2: Raster ueber den freien Bereich, 20 px, harte Frist 20 s.
- *
- * Erfolg wird ueber `__stopsHit` erkannt, nicht ueber das Popover — siehe
- * oben. Zurueck kommt der Punkt; der Name steht im Popover.
+ * Der Treffer wird ueber `__hit` erkannt, nicht ueber das Popover: ein
+ * Fehlklick setzt einen Kartenpunkt und oeffnet die Abfahrten-Suche, deren
+ * Inhalt nicht „Kartenpunkt" heissen muss (gemessen 30.10.).
  */
 export async function freieHaltestelleKlicken(
   page: Page,
   mobil: boolean,
 ): Promise<{ punkt: Klickpunkt; name: string } | null> {
+  /*
+    Zwei Raster: erst die freie Flaeche im Bild, dann eines um die Kartenmitte
+    herum. Die Karte startet je Lauf mit anderem Ausschnitt (Install- und
+    Warnbanner verschieben das Bild um 40–90 px), ein einzelnes Raster verfehlt
+    sie dann.
+  */
   const raster: Klickpunkt[] = [];
-  const vonX = mobil ? 20 : 460;
-  const bisX = mobil ? 360 : 1180;
-  const vonY = mobil ? 200 : 140;
-  const bisY = mobil ? 640 : 780;
-  for (let y = vonY; y <= bisY; y += 20) {
-    for (let x = vonX; x <= bisX; x += 20) raster.push({ x, y });
+  const vonX = mobil ? 16 : 460;
+  const bisX = mobil ? 374 : 1180;
+  const vonY = mobil ? 180 : 130;
+  const bisY = mobil ? 660 : 790;
+  for (let y = vonY; y <= bisY; y += 16) {
+    for (let x = vonX; x <= bisX; x += 16) raster.push({ x, y });
   }
 
-  const frist = Date.now() + 20_000;
+  const frist = Date.now() + 25_000;
 
   for (const punkt of raster) {
     if (Date.now() > frist) return null;
-    /*
-      Mobil tippen, Desktop klicken: auf dem Touchscreen loest `mouse.click`
-      keinen vollstaendigen Tap aus, im Desktop-Kontext ist `touchscreen`
-      nicht verfuegbar (`hasTouch` false).
-    */
     if (mobil) await page.touchscreen.tap(punkt.x, punkt.y).catch(() => {});
     else await page.mouse.click(punkt.x, punkt.y);
-    await page.waitForTimeout(90);
+    await page.waitForTimeout(70);
 
-    const treffer = await page.evaluate(
-      () => (window as unknown as { __stopsHit?: number }).__stopsHit ?? 0,
+    const hit = await page.evaluate(
+      () =>
+        (window as unknown as {
+          __hit?: { stops?: string[]; stop?: { name?: string } | null };
+        }).__hit ?? null,
       { timeout: 2000 } as never,
     );
-    if (treffer > 0) {
-      const name = await popupTitel(page);
-      return { punkt, name: name ?? "" };
+    if (hit && (hit.stops?.length ?? 0) > 0) {
+      const name = await page.evaluate(
+        () => document.querySelector(".stop-popup__title")?.textContent?.trim() ?? null,
+        { timeout: 2000 } as never,
+      );
+      return { punkt, name: name ?? hit.stop?.name ?? "" };
     }
-    await zuruecksetzen(page, mobil);
+    await page.keyboard.press("Escape").catch(() => {});
   }
   return null;
 }
@@ -102,9 +82,7 @@ export async function warteAufKarte(page: Page): Promise<void> {
   await page.waitForTimeout(1500);
 }
 
-/** Anzahl gezeichneter Haltestellen laut App (0, wenn die Karte nichts meldet). */
+/** Anzahl gezeichneter Haltestellen laut App. */
 export async function haltestellenAnzahl(page: Page): Promise<number> {
   return page.evaluate(() => (window as unknown as { __stops?: unknown[] }).__stops?.length ?? 0);
 }
-
-export { POPUP };

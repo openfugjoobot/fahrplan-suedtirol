@@ -33,6 +33,7 @@ import { runStopFeatures, stopCoordsFromRun } from "./runStops";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { BoundsCache, boundsKey } from "./boundsCache";
+import type { MapHit } from "./mapHit";
 import { motKind } from "@/components/ui/mot";
 import { SHEET_MOTION_MS } from "@/lib/sheetGeometry";
 import type { Connection } from "@/domain/connection";
@@ -94,6 +95,12 @@ export interface MapViewProps {
    * echten Zustand brauchen statt der Absicht. Optional.
    */
   onCameraChange?: (camera: { lat: number; lon: number; zoom: number }) => void;
+  /**
+   * Ein Klick auf die Karte: was die Karte getroffen hat (Halt, Cluster oder
+   * nichts). Siehe `mapHit.ts` — fuer Aufrufer, die den Treffer brauchen, ohne
+   * im WebGL-Bild raten zu muessen.
+   */
+  onPointClick?: (hit: MapHit) => void;
   /**
    * Fertige Kartenhaltestellen nach jeder Lieferung (Ausschnitt, Sprache).
    *
@@ -185,6 +192,7 @@ export function MapView({
   userLocation = null,
   focusPoint = null,
   onCameraChange,
+  onPointClick,
   onStopsChange,
   focusZoom = null,
   focusToken = null,
@@ -273,6 +281,8 @@ export function MapView({
    *  sich trotzdem mit jedem Render aendern. */
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
+  const pointClickRef = useRef(onPointClick);
+  pointClickRef.current = onPointClick;
   const stopClickRef = useRef(onStopClick);
   stopClickRef.current = onStopClick;
   const setStopRef = useRef(onSetStop);
@@ -436,9 +446,22 @@ export function MapView({
         Vorrang, weil er zuerst abgefragt wird.
       */
       const cluster = map.queryRenderedFeatures(box, { layers: ["stops-cluster"] });
+      /*
+        Treffer melden — VOR jeder Reaktion, damit ein Aufrufer weiss, was der
+        Klick getroffen hat (Halt, Cluster, nichts). Siehe `mapHit.ts`.
+      */
+      const gemeldet: MapHit = {
+        point: { x: Math.round(e.point.x), y: Math.round(e.point.y) },
+        stops: [],
+        clusterId: null,
+        stop: null,
+      };
+
       if (cluster.length > 0) {
         const props = cluster[0].properties as { cluster_id?: number } | undefined;
         const clusterId = props?.cluster_id;
+        gemeldet.clusterId = typeof clusterId === "number" ? clusterId : null;
+        pointClickRef.current?.(gemeldet);
         const source = map.getSource(SOURCE_STOPS) as unknown as {
           getClusterExpansionZoom?: (id: number) => Promise<number>;
         };
@@ -478,16 +501,21 @@ export function MapView({
         return;
       }
 
-      const treffer = stopAtPoint(
-        map.queryRenderedFeatures(box, { layers: ["stops-point"] }) as Array<{
-          properties?: unknown;
-        }>,
-      );
+      const allStops = map.queryRenderedFeatures(box, {
+        layers: ["stops-point"],
+      }) as Array<{ properties?: unknown }>;
+      const treffer = stopAtPoint(allStops);
       if (treffer) {
+        gemeldet.stops = allStops
+          .map((halt) => (halt.properties as { id?: unknown } | undefined)?.id)
+          .filter((id): id is string => typeof id === "string");
+        gemeldet.stop = { id: treffer.id, name: treffer.name, lat: treffer.lat, lon: treffer.lon };
+        pointClickRef.current?.(gemeldet);
         stopClickRef.current?.();
         openStopPopup(map, treffer);
         return;
       }
+      pointClickRef.current?.(gemeldet);
       clickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
 
