@@ -1411,11 +1411,16 @@ function settleAppLayers(map: ml.Map): void {
     "route-line",
     "route-endpoints",
     "route-endpoints-ring",
-    "route-stops",
     "route-ours",
     "route-run-stops",
     "trip-run",
     "active-point",
+    /*
+      Die Halte der gezeigten Verbindung ganz nach oben (Wunsch 30.10.): sie
+      sind das, was man auf der Route anklicken und lesen will, und sollen
+      nicht unter Fahrspur oder Kartenpunkt verschwinden.
+    */
+    "route-stops",
     "stops-label",
   ];
 
