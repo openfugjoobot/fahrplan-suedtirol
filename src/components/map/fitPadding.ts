@@ -13,8 +13,14 @@
  * Höchster Anteil der Kartenhöhe, den das Sheet beim Einpassen belegen darf.
  * Steht es ganz offen, soll die Route nicht in einen 100-px-Streifen gequetscht
  * werden — dann nimmt die Karte 30 %, der Rest bleibt unten verdeckt.
+ *
+ * 0.55 statt 0.3 (gemeldet 30.10.). Mit 30 % rechnete das Einpassen mit einer
+ * Karte, die es so gar nicht gibt: mobil steht das Abfahrts-/Detailblatt bei
+ * `peek` schon auf rund der Haelfte, das Sheet verdeckte den Sueden der Route
+ * (Neumarkt unter der Blattkante). Der Deckel bleibt nur fuer den Extremfall
+ * „Blatt ganz offen und Karte waere nur noch ein Streifen".
  */
-export const MAX_BOTTOM_SHARE = 0.3;
+export const MAX_BOTTOM_SHARE = 0.55;
 
 /** Seitlicher Rand (px). */
 export const PAD_X = 8;
@@ -65,38 +71,28 @@ export function fitPadding(box: Box, insets: Insets): FitPadding {
   const stripTop = top;
   const stripBottom = Math.max(stripTop + 40, box.height - bottom);
   /*
-    Waagerecht: der schmale Rand reicht nicht mehr aus.
-    `bottomRight[1]` wird unten bis zur Streifenmitte aufgezogen, weil
-    MapLibre-Raender symmetrisch um die Kartenmitte wirken. Seit `fitRoute`
-    den Ausschnitt selbst rechnet (`easeTo`, siehe `zoomForBox`), ist das
-    falsch herum: die Rechnung braucht die ECHTEN Raender, sonst ist das
-    freie Rechteck auf 40 px geschrumpft und die Route landete bei z6.6
-    (gemessen 29.10. in der gebauten App: Bozen/Meran als Punkt, Innsbruck
-    im Bild). Unten also `bottom`, nicht der aufgezogene Wert.
-  */
-  /*
-    Mitte des SICHTBAREN Streifens — aber nie hoeher als die Kartenmitte.
+    Mitte des SICHTBAREN Streifens — das Ziel, auf das die Route eingepasst
+    wird (waagerecht und senkrecht).
 
-    Warum die Deckelung (29.10., gemessen an einem echten Routing-Fall): steht
-    die Suchmaske weit offen (oben 20 %) und das Sheet (unten gedeckelt 30 %),
-    liegt `centerY` bei 33 % der Hoehe — hoeher als die Mitte. Der Abstand
-    zum oberen Rand (`top` = 20 %) ist dann kleiner als der zur Unterkante
-    (`height - centerY` = 67 %). MapLibre zieht das Fit-Rechteck auf den
-    GLEICHEN Rand oben und unten; bei ungleichen Raendern landet das Fit-Ziel
-    nicht bei `centerY`, sondern in der Rechteckmitte (33 % vs. 41 %) — die
-    Route rutschte sichtbar nach unten. Mit `centerY <= height / 2` ist der
-    obere Rand nie groesser als der untere und beide Formeln stimmen ueberein.
+    Die Raender selbst bleiben die ECHTEN (siehe unten); `topLeft` dient also
+    nicht mehr als Fit-Rechteck, sondern nur noch als Beschreibung der
+    verdeckten Flaechen.
   */
-  const centerY = Math.min((stripTop + stripBottom) / 2, box.height / 2);
+  const centerY = (stripTop + stripBottom) / 2;
   return {
     topLeft: [left + PAD_X, top],
     /*
-      Unten so viel Rand, wie das Fit-Rechteck braucht, um `centerY` zu
-      treffen: MapLibre spiegelt bei UNGLEICHEN Raendern den oberen Rand an
-      der Unterkante. `top + (height - top - bottom) / 2 == centerY`
-      aufgeloest nach `bottom` ergibt genau `height + top - 2 * centerY` —
-      ohne die fruehere `height - centerY`, die nur bei `top == 0` stimmt
-      (die Route sass damit unterhalb der Streifenmitte, gemessen 29.10.).
+      Der untere Rand ist der ECHTE Rand (Sheet), nicht der aufgezogene Wert.
+
+      Achtung, die Naemlichkeiten der Form: `topLeft[0]` ist der Rand LINKS,
+      `bottomRight[0]` ist der Rand RECHTS. Wer `bottomRight[0]` als `left`
+      einsetzt, bekommt eine Route, die rechts am Bildrand klebt — genau das
+      war am 29.10. in der gebauten App zu sehen.
+
+      (Frueher stand hier die symmetrische Rechnung `height + top - 2*centerY`.
+      Sie stammt aus MapLibres `fitBounds` und gilt fuer `fitRoute` nicht mehr:
+      das rechnet den Ausschnitt selbst und braucht die echten Raender, sonst
+      schrumpft der freie Streifen auf 40 px.)
     */
     bottomRight: [PAD_X, Math.max(PAD_X, bottom)],
     strip: { top: stripTop, bottom: stripBottom },

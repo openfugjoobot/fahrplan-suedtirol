@@ -199,9 +199,15 @@ export function fitRoute(
     Ist er sehr flach (aufgezogenes Sheet), bleibt trotzdem Platz fuer einen
     lesbaren Ausschnitt — sonst waere die Route auf 40 px zusammengedrueckt.
   */
+  /*
+    Mindesthoehe 120 px auch dann, wenn der Streifen (Suchmaske + Sheet) noch
+    flacher ist. Der Streifen dient weiterhin als Ziel fuer den VERSATZ
+    (`offsetY`), die Zoomstufe rechnet mit dem freien Rechteck — sonst
+    quetschte ein flacher Streifen die Route auf Zoomstufen unter 8.
+  */
   const stripHeight = Math.max(120, padding.strip.bottom - padding.strip.top);
   const freeWidth = Math.max(40, box.width - left - right);
-  const freeHeight = Math.min(Math.max(40, box.height - top - bottom), stripHeight);
+  const freeHeight = Math.max(40, Math.min(box.height - top - bottom, stripHeight));
 
   const minZoomDerKarte = typeof map.getMinZoom === "function" ? map.getMinZoom() : 0;
   const maxZoomDerKarte = typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22;
@@ -220,11 +226,30 @@ export function fitRoute(
   */
   const [lng, lat] = centerOf(boundsBox);
   const offsetX = (right - left) / 2;
-  // Senkrecht auf die Streifenmitte: dieselbe Regel wie `fitPadding.centerY`.
-  const offsetY = (top + freeHeight / 2) - box.height / 2;
+  /*
+    Senkrecht auf die Streifenmitte (`fitPadding.centerY`).
+
+    Vorzeichen: Mercator-y waechst nach UNTEN. Soll die Route TIEFER stehen als
+    die Kartenmitte (`centerY > height / 2`), muss der Kartenmittelpunkt nach
+    OBEN — also ein negatives y. Genau das ist `centerY - height / 2`. Hier
+    stand `top + freeHeight / 2`, das ergab den umgekehrten Versatz: die Route
+    landete eine halbe Bildhöhe zu tief (gemessen 404 statt 248 px am
+    30.10.).
+  */
+  /*
+    Versatz in PIXELN, positiv = Zielpunkt liegt unter der Kartenmitte.
+
+    Vorzeichen: Mercator-y waechst nach unten. Liegt das Ziel tiefer, muss der
+    Kartenmittelpunkt nach OBEN — also ein negatives y in Mercator-Anteilen.
+    Deshalb `-` vor dem Versatz. (Vorher stand hier `top + freeHeight/2`,
+    danach kurz `+offsetY`: beides ergab den umgekehrten Versatz, die Route
+    landete eine halbe Bildhoehe zu tief — gemessen 404 statt 248 px am
+    30.10.)
+  */
+  const offsetY = padding.centerY - box.height / 2;
   const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
   const centerLng = lng + (offsetX * 360) / worldPx;
-  const centerLat = mercLat(mercY(lat) + offsetY / worldPx);
+  const centerLat = mercLat(mercY(lat) - offsetY / worldPx);
 
   map.easeTo({
     center: [centerLng, centerLat],

@@ -4,8 +4,8 @@ import { MAX_BOTTOM_SHARE, clampBottomInset, fitPadding, focusX } from "@/compon
 const box = { width: 1000, height: 1000 };
 
 describe("clampBottomInset", () => {
-  test("unten nie mehr als 30 % der Hoehe", () => {
-    expect(clampBottomInset(700, 1000)).toBe(300);
+  test("unten nie mehr als MAX_BOTTOM_SHARE der Hoehe", () => {
+    expect(clampBottomInset(700, 1000)).toBe(550);
     expect(clampBottomInset(250, 1000)).toBe(250);
   });
 
@@ -33,10 +33,11 @@ describe("fitPadding", () => {
 
   test("unterer Rand deckelt sich selbst bei ganz offenem Sheet", () => {
     const pad = fitPadding(box, { left: 0, top: 0, bottom: 900 });
-    expect(pad.strip.bottom).toBe(700);
-    // Deckelung greift (900 -> 300), Streifen 4 ... 700, Mitte 352.
-    expect(pad.centerY).toBe(352);
-    expect(pad.bottomRight[1]).toBe(1000 + 4 - 2 * 352);
+    // Deckelung greift (900 -> 550), Streifen 4 ... 450.
+    expect(pad.strip.bottom).toBe(450);
+    // Mitte 227, aber nie unter die Kartenmitte gedrueckt.
+    expect(pad.centerY).toBe(227);
+    expect(pad.bottomRight[1]).toBe(550);
   });
 
   test("Desktop: Suchspalte schiebt den linken Rand", () => {
@@ -71,6 +72,11 @@ describe("focusX", () => {
   });
 });
 
-test("MAX_BOTTOM_SHARE bleibt 0.3", () => {
-  expect(MAX_BOTTOM_SHARE).toBe(0.3);
+test("MAX_BOTTOM_SHARE laesst das Sheet ueber die Haelfte belegen", () => {
+  /*
+    0.3 war zu knapp: das Blatt steht mobil bei `peek` schon auf rund der
+    Haelfte, das Einpassen rechnete aber mit 30 % — die Route verschwand unten
+    unter der Kante (gemeldet 30.10.).
+  */
+  expect(MAX_BOTTOM_SHARE).toBe(0.55);
 });

@@ -75,12 +75,12 @@ describe("fitRoute", () => {
     const b = project(11.16, 46.67, center, zoom);
 
     /*
-      Senkrecht KANN die Route nicht ganz in den Streifen passen: `fitPadding`
-      deckelt den unteren Rand auf 30 % der Hoehe (hier 195 px), der Streifen
-      ist aber nur 68 px hoch. Die Rechnung zentriert deshalb die MITTE der
-      Route auf die Streifenmitte — die Endpunkte ragen oben und unten
-      gleich weit heraus. Genau das war Ivans Bild: Bozen unten am Sheet,
-      Meran oben ausserhalb.
+      Senkrecht KANN die Route in einen flachen Streifen nicht vollstaendig
+      passen. Mit dem alten Deckel (30 %, hier 195 px) lag die Streifenmitte
+      bei 34 % der Hoehe — hoeher als die Kartenmitte. `fitRoute` zentriert
+      aber auf die Kartenmitte, wenn der obere Rand den unteren uebersteigt
+      (Erklaerung bei `centerY` in `fitPadding`). Mit dem Deckel 0.55 gibt es
+      diesen Widerspruch nicht mehr, und die Rechnung trifft `centerY`.
     */
     const midY = (a.y + b.y) / 2;
     expect(Math.abs(midY - pad.centerY)).toBeLessThan(40);
