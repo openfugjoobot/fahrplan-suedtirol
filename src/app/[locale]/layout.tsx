@@ -30,17 +30,18 @@ export async function generateMetadata({
     description: messages["app.description"],
     applicationName: messages["app.applicationName"],
     /*
-      Feste Basis fuer alle relativen Metadaten. Ohne sie loest Next
-      `canonical: "/de"` relativ auf, und Google bekommt je nach Domain
-      (vercel.app oder die abgeschaltete fugjoo-Domain) eine andere URL als
-      kanonisch genannt. Die Hauptadresse ist die Vercel-Domain (siehe
-      AGENTS.md); `VERCEL_PROJECT_PRODUCTION_URL` liefert sie im Build.
+      Feste Basis fuer alle relativen Metadaten — und zwar fest getippt.
+
+      `VERCEL_PROJECT_PRODUCTION_URL` ist hier NICHT brauchbar: Vercel gibt
+      darin die zuerst zugewiesene Domain aus, und das ist
+      `fahrplan.fugjoo.com` (gemessen 30.10.). Damit zeigte die kanonische
+      Adresse weiter auf die Domain, die abgeschaltet werden soll, und
+      Google indexierte die falsche URL.
+
+      Hauptadresse steht in AGENTS.md: `https://fahrplan-suedtirol.vercel.app`.
+      Wer sie aendert, aendert sie hier mit.
     */
-    metadataBase: new URL(
-      process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "https://fahrplan-suedtirol.vercel.app",
-    ),
+    metadataBase: new URL("https://fahrplan-suedtirol.vercel.app"),
     // Jede Sprachfassung zeigt auf sich selbst und auf alle anderen —
     // sonst indexiert Google nur die zufaellig zuerst gefundene.
     alternates: {
