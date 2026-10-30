@@ -702,7 +702,21 @@ export function MapView({
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
       applyDim(map, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
       applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
-      // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
+      /*
+        Haltestellen neu setzen — und zwar MIT dem zuletzt geladenen Satz.
+
+        Vorher stand hier nur `map.fire("moveend")`: der Refresh laedt dann zwar
+        neu, aber (a) ueber eine API-Antwort bzw. den Zwischenspeicher statt
+        sofort, und (b) nur, wenn der Stil schon als geladen gilt. Beim Wechsel
+        der Theme-Einstellung (hell -> dunkel -> automatisch) war das Fenster
+        zwischen `styledata` und dem naechsten `moveend` sichtbar leer: keine
+        Haltestellen, keine Linie (gemeldet 31.10.).
+
+        `stopsDrawnRef` haelt den zuletzt gezeichneten Satz — damit steht die
+        Karte im selben Moment wieder vollstaendig da, in dem der neue Stil
+        greift.
+      */
+      applyStops(map, stopsDrawnRef.current, activeIdsRef.current);
       map.fire("moveend");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

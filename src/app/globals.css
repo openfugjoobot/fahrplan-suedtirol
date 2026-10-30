@@ -955,10 +955,19 @@ input[type="search"]::-webkit-search-results-button {
   display: flex;
   align-items: center;
   gap: 12px;
-  /* Feste Hoehe wie die App-Leiste — mit `min-height` allein blieben 2 px
-     aus der Zeilenhoehe der Sprachlinks uebrig. */
-  height: var(--bar-height);
+  /*
+    Feste Hoehe wie die App-Leiste — mobil 52, ab `md` 56. Vorher stand hier
+    nur `var(--bar-height)` (56): auf dem Telefon war die Landing-Leiste 4 px
+    hoeher als die App-Leiste, und beim Wechsel sprang der Inhalt (gemessen
+    31.10.).
+  */
+  height: var(--bar-height-mobile);
   border-bottom: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .fp-landing__bar {
+    height: var(--bar-height);
+  }
 }
 /*
   Marke wie in der Fahrplanauskunft: dieselbe Schriftgroesse (20 px), dieselbe

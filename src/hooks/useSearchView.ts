@@ -81,7 +81,17 @@ export function useSearchView() {
   const [showResult, setShowResult] = useState(false);
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
   // oder per Kartenklick.
-  const [searchCompact, setSearchCompact] = useState(false);
+  /*
+    Suchmaske startet ZUGEKLAPPT (Wunsch 31.10.): beim ersten Bild soll die
+    Karte im Vordergrund stehen, nicht ein Formular. Vorher stand sie kurz offen
+    und klappte erst zu, wenn die Haltestellen in der Naehe eintrafen — ein
+    sichtbares Springen.
+
+    Bewusst die Ausnahme: wer ueber einen Deep-Link kommt (`?stop=`,
+    `?from=&to=`), will die Maske nicht — der Effekt unten oeffnet sie fuer
+    die Start-Umkreissuche wieder, wenn keine Haltestelle gewaehlt ist.
+  */
+  const [searchCompact, setSearchCompact] = useState(true);
   // Sheets starten immer klein (peek). Aufgezogen wird bewusst: Tipp oder
   // Griff — nicht automatisch, sonst verdeckt das Sheet die Karte.
   const [listSnap, setListSnap] = useState<SheetSnap>("peek");

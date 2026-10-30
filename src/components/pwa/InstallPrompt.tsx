@@ -45,7 +45,22 @@ function navigatorIos(): boolean {
 export function InstallBar() {
   const t = useT();
   const [angebot, setAngebot] = useState<InstallEvent | null>(null);
-  const [weg, setWeg] = useState(false);
+  /*
+    Standardmaessig AUS (Wunsch 31.10.): beim ersten Start soll zuerst die Karte
+    da sein, keine Leiste. Erst nach rund einer Minute — wer bis dahin bleibt,
+    hat Interesse an der App — erscheint der Hinweis. Wer sie schon im Browser
+    installiert hat oder sie weggeklickt hat, sieht sie nie.
+  */
+  const [weg, setWeg] = useState(true);
+  const [reif, setReif] = useState(false);
+
+  /** Nachlauf der Leiste. Eine Zahl, damit sich Tests/Anpassungen leicht tun. */
+  const ANZEIGE_NACH_MS = 60_000;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReif(true), ANZEIGE_NACH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (
@@ -56,6 +71,8 @@ export function InstallBar() {
       setWeg(true);
       return;
     }
+    /* Nicht mehr gebraucht: die Leiste ist bereit, sobald die Minute um ist. */
+    setWeg(false);
 
     /*
       Das Ereignis wird schon im Layout abgegriffen (Inline-Skript). Es kann
@@ -82,7 +99,8 @@ export function InstallBar() {
     };
   }, []);
 
-  if (weg) return null;
+  /* Vor Ablauf der Minute oder wenn abgelehnt/installiert: nichts zeigen. */
+  if (!reif || weg) return null;
 
   /*
     Der Erklaertext bleibt jetzt IMMER stehen. Vorher verschwand er, sobald der

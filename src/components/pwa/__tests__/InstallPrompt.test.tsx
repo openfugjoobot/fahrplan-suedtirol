@@ -21,19 +21,38 @@ function installEvent() {
   return event;
 }
 
+/**
+ * Die Leiste erscheint erst nach rund einer Minute (Wunsch 31.10.). In Tests
+ * wird die Zeit vorgespult, statt eine Minute zu warten: `act` laesst den
+ * Timer laufen und den Re-Render passieren.
+ */
+async function minuteVerstreichen() {
+  await act(async () => {
+    vi.advanceTimersByTime(61_000);
+  });
+}
+
 describe("InstallBar", () => {
   beforeEach(() => {
+    /*
+      Fake-Timer: die Leiste haengt an `setTimeout(60_000)`. `shouldAdvanceTime`
+      laesst `waitFor`/`userEvent` weiter funktionieren, ohne dass echte Zeit
+      vergeht.
+    */
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     window.localStorage.clear();
     // Zwischen den Tests aufräumen: das Fenster lebt weiter, das Ereignis auch.
     delete (window as unknown as Record<string, unknown>).__openclawInstallEvent;
   });
 
-  test("steht unter der Kopfzeile und nennt den Weg über das Browsermenü", () => {
+  test("steht unter der Kopfzeile und nennt den Weg über das Browsermenü", async () => {
     /*
-      Ohne Angebot ist die Aktion nur ein Hinweis, aber die Leiste ist sichtbar.
-      Wartet man auf das Ereignis, wirkt die Funktion wie nicht vorhanden.
+      Ohne Angebot ist die Aktion nur ein Hinweis, aber die Leiste ist sichtbar —
+      nach der Anlaufzeit.
     */
     render(withI18n(<InstallBar />));
+    expect(screen.queryByTestId("install-bar")).toBeNull();
+    await minuteVerstreichen();
     const leiste = screen.getByTestId("install-bar");
     expect(leiste).toHaveTextContent("Als App installieren");
     expect(leiste.querySelector("[data-action]")?.getAttribute("data-action")).toBe("hint");
@@ -52,6 +71,7 @@ describe("InstallBar", () => {
     await act(async () => {
       window.dispatchEvent(event);
     });
+    await minuteVerstreichen();
 
     expect(event.defaultPrevented).toBe(true);
     const aktion = screen.getByTestId("install-bar").querySelector("[data-action]") as HTMLElement;
@@ -60,14 +80,16 @@ describe("InstallBar", () => {
     expect(event.prompt).toHaveBeenCalledOnce();
   });
 
-  test("auf iOS nennt sie den Teilen-Weg", () => {
+  test("auf iOS nennt sie den Teilen-Weg", async () => {
     alsIos();
     render(withI18n(<InstallBar />));
+    await minuteVerstreichen();
     expect(screen.getByTestId("install-bar")).toHaveTextContent(/Teilen/);
   });
 
-  test("die X-Taste schafft eine Woche Ruhe", () => {
+  test("die X-Taste schafft eine Woche Ruhe", async () => {
     const { unmount } = render(withI18n(<InstallBar />));
+    await minuteVerstreichen();
     const schliessen = screen.getByTestId("install-bar").querySelector("button:last-of-type") as HTMLElement;
     fireEvent.click(schliessen);
     expect(screen.queryByTestId("install-bar")).toBeNull();
