@@ -785,8 +785,18 @@ export function MapView({
       Zwei Ziele: die geladenen Haltestellen bekommen nur ihre `active`-Marke
       (Daempfung), die aktiven Punkte ihre eigene Quelle. In einer gemeinsamen
       Quelle ueberschrieb der `moveend`-Refresh die aktiven Punkte.
+
+      Achtung — hier stand `activeStopsRef.current`, der Stand vom LETZTEN
+      Render. `applyStops` schreibt damit die GANZE Haltestellenquelle, und der
+      Effekt laeuft bei jedem neuen `activeStops`-Array: das sind nur Start,
+      Ziel und Zwischenziel aus der Suche, NICHT die Umgebungs-Haltestellen
+      (gemeldet 30.10.: „nach 20–30 s verschwinden die anderen Punkte, Ziehen
+      holt sie zurueck"). Der 30-s-Takt der Abfahrten aktualisiert `active`
+      in `activeIds`, der Effekt schrieb die Quelle neu — und dann waren nur
+      noch drei Punkte drin. Jetzt bleibt der geladene Satz stehen
+      (`stopsDrawnRef`), dieser Effekt setzt nur die Marken.
     */
-    applyStops(map, activeStopsRef.current, activeIds);
+    applyStops(map, stopsDrawnRef.current, activeIds);
     applyActivePoints(map, activeStops);
   }, [activeStops, activeIds]);
 
