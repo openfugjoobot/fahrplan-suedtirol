@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { BrandLink } from "@/components/shell/BrandLink";
 import { isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
@@ -77,17 +77,16 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     <div className="fp-landing">
       <div className="fp-landing__inner">
         <nav className="fp-landing__bar">
-          <a className="fp-landing__brand" href={appHref}>
-            {/*
-              Dieselbe Datei wie in der App-Kopfzeile, und im Dunkelmodus die
-              helle Fassung — vorher stand hier immer das dunkle Zeichen, was
-              auf dunklem Grund als Kachel wirkte.
-            */}
-            <Image src="/icon.svg" alt="" width={28} height={28} className="size-7 shrink-0 rounded-[var(--radius-badge)]" />
-            <span>
-              fahrplan<span className="text-[var(--brand)]">·</span>südtirol
-            </span>
-          </a>
+          {/*
+            Dieselbe Marke wie in der Fahrplanauskunft (`BrandLink`): Schrift,
+            Abstand und Dunkelmodus kommen aus einer Quelle. Vorher war die
+            Marke hier nachgebaut und beim Wechsel zwischen beiden Seiten
+            sichtbar versetzt (gemeldet 30.10.).
+
+            Der Link fuehrt auf die Landing Page selbst — die ist der Einstieg
+            der Website; die Auskunft erreicht man ueber den Aufruf-Knopf.
+          */}
+          <BrandLink href={`/${locale}/landing`} />
           <div className="fp-landing__langs">
             {/*
               Bewusst ein echtes <a> statt next/link: der Sprachwechsel ist ein

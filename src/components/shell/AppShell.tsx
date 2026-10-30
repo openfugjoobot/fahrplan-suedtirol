@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
+import { BrandLink } from "./BrandLink";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -158,52 +157,12 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       {/*
-        Marke und Titel fuehren beide zur Startseite. `no-underline`: Links sind
-        im Browser standardmaessig unterstrichen — auch im Besuchtzustand, was
-        hier wie ein Fehler aussieht.
+        Marke und Titel: gemeinsame Komponente mit der Landing Page, damit
+        Schriftgroesse, Abstand und Dunkelmodus nicht wieder auseinanderlaufen
+        (gemeldet 30.10.). Der Link fuehrt zur Landing Page; die Auskunft ist
+        ueber deren Aufruf-Knopf erreichbar.
       */}
-      <Link
-        /*
-          Marke und Titel fuehren zur LANDING PAGE (Wunsch 30.10.), nicht zur
-          Fahrplanauskunft. Die Auskunft ist ueber den Aufruf-Knopf dort und
-          ueber die Domain selbst erreichbar.
-
-          Kein `preventDefault`: die Navigation ist ein echter Seitenwechsel,
-          damit der Auftakt von oben beginnt. Der Zustand der Auskunft bleibt
-          dabei im localStorage — wer zurueckkommt, findet seine Felder wieder.
-        */
-        href={`/${locale}/landing`}
-        data-testid="brand"
-        className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
-      >
-        {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
-        {/* Im Dunkelmodus die helle Fassung des Zeichens — sonst steht dort eine
-            dunkle Kachel auf dunklem Grund. */}
-        <Image
-          src={darkNow ? "/icon-bright.svg" : "/icon.svg"}
-          alt=""
-          width={28}
-          height={28}
-          priority
-          className="size-7 shrink-0 rounded-[var(--radius-badge)]"
-        />
-        <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
-          {/*
-            Titel aus dem Sprachkatalog: im Italienischen und Englischen
-            heisst die App anders. Der Trennpunkt bleibt die Marke — er wird
-            hier als eigenes Zeichen gesetzt, damit er in jeder Sprache die
-            Markenfarbe traegt.
-          */}
-          {t("app.title").split("·").map((teil, i) =>
-            i === 0 ? teil : (
-              <span key={i}>
-                <span className="text-[var(--brand)]">·</span>
-                {teil}
-              </span>
-            ),
-          )}
-        </span>
-      </Link>
+      <BrandLink href={`/${locale}/landing`} className="pl-4 pr-4 md:pl-6" />
 
       <div ref={menusRef} className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
         {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
