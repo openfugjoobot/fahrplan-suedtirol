@@ -464,9 +464,15 @@ export function AppShell({
             in der Overlay-Ebene der Karte: absolut, `pointer-events-none`
             aussen, nur der Knopf selbst klickbar.
           */}
+          {/*
+            `bottom: 40` hebt den Knopf ueber die Attributionsleiste der Karte
+            („Protomaps © OpenStreetMap", 11 px Schrift plus Innenabstand).
+            Vorher sass er bei 12 px und deckte den Link zu Protomaps zu
+            (gemeldet 30.10.).
+          */}
           <div
             className="pointer-events-none absolute z-0 flex justify-end"
-            style={{ right: 12, bottom: 12 }}
+            style={{ right: 12, bottom: 40 }}
           >
             <button
               type="button"
