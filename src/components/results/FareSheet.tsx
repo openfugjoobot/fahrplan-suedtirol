@@ -104,7 +104,13 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
         Spaltenfluss, dort bezieht sich `absolute` auf diesen Container und das
         Blatt sass bei left 24 statt rechts neben dem Detail.
       */
-      className="z-40 md:!h-auto"
+      /*
+        `pointer-events-auto`: das Blatt liegt auf `z-40` und deckt das Detail
+        ab — dessen Flaeche darf darunter keine Tipps mehr annehmen. Der
+        DragSheet-Rumpf setzt `pointer-events-auto` selbst, hier steht es
+        noch einmal, damit es beim naechsten Umbau nicht still verloren geht.
+      */
+      className="pointer-events-auto z-40 md:!h-auto"
     >
       <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden">
         <SheetHeader className="px-4 pt-3 pb-2.5" {...{ [SHEET_HEAD]: "" }}>

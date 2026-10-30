@@ -509,6 +509,25 @@ export function useSearchView() {
     applySheetInset("full");
   }, [applySheetInset]);
 
+  /**
+   * Tarif-Sheet oeffnen: Detail bleibt, Liste weg (mobil), Preise darueber.
+   *
+   * Soll (30.10.): beim Tipp auf den Preis erscheint NUR das Tarif-Sheet —
+   * das Verbindungsdetail bleibt als Kontext dahinter stehen, die
+   * Ergebnisliste nicht. Vorher rief der Weg mobil `backToList()`: das Detail
+   * schloss, die Liste zog auf `full` und stand unter den Preisen.
+   *
+   * `peek` fuer beide Stufen: die Liste bleibt unsichtbar (`invisible` bei
+   * offenem Detail), und das Detail bleibt klein, falls man es nach dem
+   * Schliessen der Preise wieder sieht.
+   */
+  const openFares = useCallback(() => {
+    setSearchCompact(true);
+    setListSnap("peek");
+    setDetailSnap("peek");
+    applySheetInset("peek");
+  }, [applySheetInset]);
+
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
     setSearchCompact(true);
@@ -976,6 +995,7 @@ export function useSearchView() {
     changeForm,
     collapseAll,
     closeResults,
+    openFares,
     resetToStart,
     expandSearch,
     raiseList,

@@ -121,6 +121,7 @@ export function TimetableApp() {
     changeForm,
     collapseAll,
     closeResults,
+    openFares,
     resetToStart,
     expandSearch,
     raiseList,
@@ -481,24 +482,14 @@ export function TimetableApp() {
         detailFare ? `${t(`fare.label.${detailFare.kind}`)}${detailFare.stufe ? ` ${detailFare.stufe}` : ""}` : undefined
       }
       onOpenFares={() => {
-        // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
-        collapseAll();
         /*
-          Verbindung VOR dem Schliessen festhalten: mobil nimmt das Tarif-
-          Sheet den Platz des Details ein (beide sind `DragSheet` mit `z-30`
-          im selben Bottom-Bereich, und das Detail steht im DOM spaeter).
-          `backToList` setzt `selected` auf null — ohne diesen Griff waere
-          `fareConnections` leer und der SheetStage-Guard schluege fehl.
+          Preis antippen zeigt NUR die Preise (Soll 30.10.). Vorher lief mobil
+          `backToList`: Detail zu, Liste auf `full` — die Preise standen darunter.
+          Jetzt bleibt das Detail als Kontext stehen, die Liste bleibt zu, und
+          das Tarif-Sheet liegt mit `z-40` darueber.
         */
+        openFares();
         setFareConnection(selected?.connection ?? null);
-        /*
-          Nur mobil nimmt das Tarif-Sheet den Platz des Details ein. Am Desktop
-          zieht `backToList` die Ergebnisliste auf `full` und schliesst das
-          Detail — dann standen Liste und Preise gleichzeitig da (gemeldet
-          30.10.). Desktop: das Detail bleibt offen, die Preise oeffnen sich
-          in der Spalte rechts daneben (`fareSheetDesktop`).
-        */
-        if (isMobile) backToList();
         setFareIndex(0);
       }}
       onClose={backToList}
@@ -1136,7 +1127,13 @@ export function TimetableApp() {
                 </div>
               )}
 
-              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && (
+              {/*
+                Detail ausblenden, solange die Preise offen sind: beide teilen
+                sich den Bottom-Bereich, das Tarif-Sheet liegt mit `z-40`
+                darueber. Ohne diese Bedingung stand das Detail sichtbar
+                daneben/darunter (gemeldet 30.10.).
+              */}
+              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && fareIndex === null && (
                 /*
                   Wrapper nur fuer den Uebergang. Das Blatt ist `fixed`, ein
                   `transform` hier wuerde es auf den Wrapper beziehen und
