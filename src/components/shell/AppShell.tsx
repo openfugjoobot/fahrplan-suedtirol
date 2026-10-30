@@ -465,15 +465,19 @@ export function AppShell({
             aussen, nur der Knopf selbst klickbar.
           */}
           {/*
-            Ueber BEIDEN Karten-Bedienelementen: Attributionsleiste unten
-            („Protomaps © OpenStreetMap", 24 px hoch) und Massstab darueber
-            (22 px, gemessen 30.10.). Beide sitzen rechtsbuendig am unteren
-            Rand; bei 12 px deckte der Knopf den Protomaps-Link zu, bei 40 px
-            den Massstab. 72 px = Attribut + Massstab + Luft.
+            Ueber beiden Karten-Bedienelementen, mit demselben Abstand, den
+            Massstab und Attributionsleiste zueinander haben.
+
+            Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846 —
+            20 px zwischen Oberkante Attribut und Unterkante Massstab. Der
+            Knopf (36 px) steht darum bei `bottom: 846 + 20 + 10` (= 876 bzw.
+            10 unten), damit die Luecke zwischen Knopf und Massstab dieselben
+            20 px hat. `10` statt `12`: der Kartenrand rechts liegt bei 12,
+            der Knopf soll buendig mit dem Massstab abschliessen.
           */}
           <div
             className="pointer-events-none absolute z-0 flex justify-end"
-            style={{ right: 12, bottom: 72 }}
+            style={{ right: 12, bottom: 96 }}
           >
             <button
               type="button"
