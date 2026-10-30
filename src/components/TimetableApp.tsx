@@ -672,7 +672,7 @@ export function TimetableApp() {
             Kartenpunkt und eigener Standort: KEINE eigene Stufe (`null`) —
             die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
           */
-          focusZoom={departuresMode ? 16 : null}
+          focusZoom={departuresMode ? 15 : null}
           bearing={bearing}
           onBearingChange={setBearing}
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der

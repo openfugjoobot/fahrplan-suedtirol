@@ -889,7 +889,6 @@ export function useSearchView() {
       setSelected(null);
       setActive(null);
       blurActive();
-      setShowResult(true);
       setSearchCompact(true);
 
       if (gewaehlt?.from && gewaehlt.to) {
@@ -898,19 +897,26 @@ export function useSearchView() {
           in `SearchSheet` — das Popup liegt ausserhalb dieses Baums und setzt
           dort keinen Zaehler. Der Aufruf kommt nach dem Render, damit er den
           neuen Formularstand sieht.
+
+          `peek` (Soll 30.10.): die Liste bleibt Streifen, die Karte zeigt die
+          Route. Vorher zog dieser Weg beide Blaetter auf `full` — die Route
+          lag dann hinter dem Blatt.
         */
-        setListSnap("full");
-        setDetailSnap("full");
-        applySheetInset("full");
+        setShowResult(true);
+        setListSnap("peek");
+        setDetailSnap("peek");
+        applySheetInset("peek");
         window.setTimeout(() => void runSearch(gewaehlt, true), 0);
       } else {
         /*
-          Nur Start: Abfahrten dieser Haltestelle. Die Liste laedt ueber
-          `isStopPick`; sichtbar wird sie hier. Bewusst gewaehlte Abfahrten
-          ziehen ganz auf (siehe `departuresMode`-Effekt weiter oben).
+          Nur Start: Abfahrten dieser Haltestelle, gleiche Stufe wie aus dem
+          Suchfeld (`peek`). Vorher zog dieser Weg ganz auf, der aus dem
+          Suchfeld nicht — derselbe Eingriff, zwei Verhalten (gemeldet 30.10.).
         */
-        setListSnap("full");
-        applySheetInset("full");
+        setShowResult(false);
+        setListSnap("peek");
+        setDetailSnap("peek");
+        applySheetInset("peek");
       }
     },
     [applySheetInset, runSearch],
