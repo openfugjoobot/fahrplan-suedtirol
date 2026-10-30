@@ -5,6 +5,7 @@ import { useLayoutEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { applyStoredTheme } from "@/components/shell/theme";
 import { useLocale, useT } from "@/i18n/provider";
+import { appPath } from "@/i18n/config";
 
 /**
  * 404 innerhalb eines Sprachabschnitts. Sie erbt das Layout, deshalb stehen
@@ -39,7 +40,7 @@ export default function NotFound() {
         <p className="fp-notfound__code">404</p>
         <h1 className="fp-notfound__title">{t("notFound.title")}</h1>
         <p className="fp-notfound__text">{t("notFound.body")}</p>
-        <Link href={`/${locale}/fahrplan`} className="fp-notfound__action">
+        <Link href={`/${appPath(locale)}`} className="fp-notfound__action">
           {t("notFound.action")}
         </Link>
       </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isLocale } from "@/i18n/config";
+import { appPath, isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 
 /**
@@ -40,7 +40,8 @@ export async function GET(
         Landing Page (30.10.). Die Landing Page ist der Einstieg der Website;
         wer die App installiert, will sie benutzen.
       */
-      start_url: `/${sprache}/fahrplan`,
+      /* Sprachpfad der Auskunft: /de/fahrplan, /it/orari, /en/timetable. */
+      start_url: `/${appPath(sprache)}`,
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

@@ -22,6 +22,27 @@ export const INTL_LOCALE: Record<Locale, string> = {
   en: "en-GB",
 };
 
+/**
+ * Adresse der Fahrplanauskunft je Sprache.
+ *
+ * „fahrplan" ist ein deutsches Wort; in der italienischen und englischen
+ * Fassung war es bis 30.10. stehengeblieben (`/it/fahrplan`, `/en/fahrplan`) —
+ * sichtbar in jeder geteilten URL und beim Teilen eines Links.
+ *
+ * Die Segmente muessen zu den Ordnern unter `src/app/[locale]/` passen
+ * (`fahrplan`, `orari`, `timetable`). Wer hier etwas aendert, benennt dort um.
+ */
+export const APP_PATH: Record<Locale, string> = {
+  de: "fahrplan",
+  it: "orari",
+  en: "timetable",
+};
+
+/** Vollstaendiger Pfad der Auskunft in dieser Sprache, ohne fuehrendes `/`. */
+export function appPath(locale: Locale): string {
+  return `${locale}/${APP_PATH[locale]}`;
+}
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }

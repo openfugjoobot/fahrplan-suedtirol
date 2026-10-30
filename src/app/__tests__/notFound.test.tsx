@@ -8,7 +8,7 @@ describe("404-Seite", () => {
     render(withI18n(<NotFound />, "it"));
     expect(screen.getByText("Questa pagina non esiste")).toBeInTheDocument();
     // Der Weg zurück bleibt in derselben Sprache.
-    expect(screen.getByRole("link", { name: "Alla ricerca" })).toHaveAttribute("href", "/it/fahrplan");
+    expect(screen.getByRole("link", { name: "Alla ricerca" })).toHaveAttribute("href", "/it/orari");
   });
 
   test("trägt das Schild aus den Meldungen", () => {

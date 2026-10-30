@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { BrandLink } from "@/components/shell/BrandLink";
-import { isLocale, LOCALES, type Locale } from "@/i18n/config";
+import { appPath, isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
 import { InstallButton } from "@/components/pwa/InstallButton";
@@ -13,7 +13,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   if (!isLocale(locale)) notFound();
   const texte = getMessages(locale as Locale);
   const t = (key: MessageKey) => texte[key];
-  const appHref = `/${locale}/fahrplan`;
+  /* Auskunft in der Sprache dieses Abschnitts: /de/fahrplan, /it/orari, /en/timetable. */
+  const appHref = `/${appPath(locale)}`;
 
   const zahlen = [
     { wert: "landing.s1Value", text: "landing.s1Label" },

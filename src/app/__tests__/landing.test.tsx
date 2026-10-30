@@ -10,7 +10,7 @@ describe("Landing Page", () => {
     render(withI18n(await seite("it"), "it"));
     // Der Hauptknopf zeigt in die App, und zwar in denselben Sprachabschnitt.
     const haupt = screen.getByRole("link", { name: /Apri l'orario/i });
-    expect(haupt).toHaveAttribute("href", "/it/fahrplan");
+    expect(haupt).toHaveAttribute("href", "/it/orari");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bus e treni in Alto Adige");
   });
 
