@@ -1355,93 +1355,62 @@ function applyDim(map: ml.Map | null, dim: boolean): void {
 }
 
 /**
- * App-Layer ueber die Basemap legen, unter die Ortsnamen.
+ * App-Layer ueber die Basemap legen.
  *
- * Die Reihenfolge im Protomaps-Stil endet mit den Labels: `address_label`,
- * `water_label_*`, `roads_labels_*`, `pois`, `places_subplace`,
- * `places_locality`, `places_region`, `places_country`. `moveLayer(id,
- * beforeId)` setzt einen Layer VOR `beforeId` — wer den LETZTEN Layer als
- * Anker nimmt, schiebt alles vor `places_country` und damit hinter jede
- * Strasse und jede Flaeche. Genau das passierte: die Route lag unter der
- * Basemap und war auf der Standard-Karte unsichtbar (gemeldet 29.10.).
+ * Die Basemap — Flaechen, Strassen UND Ortsnamen — bleibt unveraendert unten.
+ * Haltestellen, Routen und Beschriftungen liegen darueber (Wunsch 30.10.).
  *
- * Der Anker ist deshalb der ERSTE Label-Layer: davor bleiben die Flaechen und
- * Strassen unten, dahinter stehen die Ortsnamen oben. Anker ueber eine
- * Praefix-Liste statt ueber den Index — die Stildefinition kann sich mit einer
- * neuen Protomaps-Version aendern, die Namen sind stabiler.
+ * Frueher war der erste Ortsnamen-Layer der Anker, damit die App-Layer
+ * darunter blieben; das war eine Sonderbehandlung der Basemap, die niemand
+ * wollte. `moveLayer(id)` ohne Ziel haengt einen Layer ans Ende des Stapels.
  */
-const BASEMAP_LABEL_PREFIXES = [
-  "address_label",
-  "water_label",
-  "roads_labels",
-  "pois",
-  "places_",
-  "water_waterway_label",
-];
-
 function settleAppLayers(map: ml.Map): void {
-  const style = map.getStyle() as { layers?: Array<{ id: string }> } | undefined;
-  const layers = style?.layers ?? [];
   /*
-    Erster Layer, der ein Basemap-Label ist — und nicht schon ein App-Layer
-    (nach `setStyle` bauen wir die App-Layer neu; ein zweiter Aufruf wuerde
-    sonst den eigenen Layer als Anker finden und nichts tun).
-  */
-  const anchor = layers.find((l) =>
-    !l.id.startsWith("stops-") &&
-    !l.id.startsWith("route-") &&
-    !l.id.startsWith("me") &&
-    !l.id.startsWith("platform-") &&
-    l.id !== "active-point" &&
-    l.id !== "trip-run" &&
-    BASEMAP_LABEL_PREFIXES.some((p) => l.id.startsWith(p)),
-  )?.id;
+    Stapelreihenfolge der App-Layer, von UNTEN nach OBEN:
 
-  /*
-    Stapelreihenfolge von UNTEN nach OBEN (Wunsch 30.10.):
-
-      Basemap
+      Basemap (inkl. Ortsnamen — unveraendert, wie der Stil sie mitbringt)
         Haltestellen (Cluster + Punkte)
         Linienverlaeufe der Verbindung
         Standard-Kartenpunkt (getippter Punkt, Start/Ziel, Fahrtspur)
         Haltestellen-Beschriftung
         Steige
 
-    Der eigene Standort ist ein HTML-Marker (`maplibregl.Marker`) und liegt in
-    einem eigenen DOM-Container ueber der Leinwand — der ist von dieser Liste
-    unabhaengig und immer oben.
+    Die Ortsnamen der Basemap werden NICHT mehr als Anker benutzt (Wunsch
+    30.10.). Vorher lagen die App-Layer absichtlich unter den Ortsnamen —
+    dadurch wurde die Basemap gesondert behandelt, obwohl sie einfach unten
+    bleiben soll. Jetzt liegen Haltestellen und Route ueber allem, was die
+    Basemap mitbringt.
 
-    `moveLayer(id, beforeId)` setzt einen Layer VOR `beforeId`, also UNTER ihn.
-    Deshalb steht diese Liste von OBEN nach UNTEN und wird in genau dieser
-    Reihenfolge verschoben: der erste Eintrag landet direkt unter dem Anker,
-    jeder weitere darunter. Andersherum (von unten durchgehen) landet die
-    Route wieder unter den Haltestellen.
+    Praktisch heisst das: `moveLayer(id)` OHNE Ziel setzt einen Layer an das
+    Ende des Stapels, also ganz nach oben. Die Liste steht deshalb von UNTEN
+    nach OBEN und wird in dieser Reihenfolge verschoben — jeder Aufruf schiebt
+    den Layer ueber alle bisherigen.
 
-    Anker ist der erste Basemap-Label-Layer: alles hier bleibt unter den
-    Ortsnamen, aber ueber allen Flaechen und Strassen.
+    Der eigene Standort ist ein HTML-Marker und liegt in einem eigenen
+    DOM-Container ueber der Leinwand; er ist von dieser Liste unabhaengig und
+    immer oben.
   */
-  const OBEN_NACH_UNTEN = [
-    "stops-label",
-    "platform-pin",
-    "platform-link",
-    "active-point",
-    "trip-run",
-    "route-run-stops",
-    "route-ours",
-    "route-stops",
-    "route-endpoints-ring",
-    "route-endpoints",
-    "route-line",
-    "route-outline",
-    "stops-point",
+  const UNTEN_NACH_OBEN = [
     "stops-cluster",
+    "stops-point",
+    "route-outline",
+    "route-line",
+    "route-endpoints",
+    "route-endpoints-ring",
+    "route-stops",
+    "route-ours",
+    "route-run-stops",
+    "trip-run",
+    "active-point",
+    "stops-label",
+    "platform-link",
+    "platform-pin",
   ];
 
-  let before = anchor;
-  for (const id of OBEN_NACH_UNTEN) {
+  for (const id of UNTEN_NACH_OBEN) {
     if (!map.getLayer(id)) continue;
-    if (before) map.moveLayer(id, before);
-    before = id;
+    // Ohne Ziel: an das Ende des Stapels, also nach oben.
+    map.moveLayer(id);
   }
 }
 
