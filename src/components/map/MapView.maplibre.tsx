@@ -1217,7 +1217,22 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
           11, ["case", ["==", ["get", "role"], "ours"], 3, 2],
           15, ["case", ["==", ["get", "role"], "ours"], 5, 3.5],
         ],
-        "circle-color": palette.pinSurface,
+        /*
+          Ziel gefuellt wie in der Perlenkette („hier ist es zu Ende"), Start
+          und eigener Halt bleiben heller Kern.
+
+          Warum das noetig war (gemeldet 30.10.): der Endpunkt lag in dieser
+          Ebene als heller Punkt mit grauem Ring da — auf der Karte praktisch
+          unsichtbar. Die Perlenkette im Detail zeigt denselben Halt gefuellt.
+          Die Farbe kommt aus `colors` (Verkehrsmittelpalette des Stils), damit
+          sie im Dunkelmodus mitkippt.
+        */
+        "circle-color": [
+          "case",
+          ["==", ["get", "role"], "end"],
+          colors.train,
+          palette.pinSurface,
+        ],
         "circle-stroke-color": palette.labelMuted,
         "circle-stroke-width": 1.4,
       },
