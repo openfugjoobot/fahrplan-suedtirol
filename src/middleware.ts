@@ -8,6 +8,10 @@ import { LOCALE_COOKIE, detectLocale, isLocale, localeFromPathname } from "@/i18
  * hat genau eine Adresse je Sprache (`/de`, `/it`, `/en`). Ein Rewrite wuerde
  * zwei Adressen mit demselben Inhalt erzeugen — schlecht fuer Teilen und
  * Suchmaschinen.
+ *
+ * Neu (30.10.): `/<locale>` allein zeigt die LANDING PAGE. Die Fahrplanauskunft
+ * liegt unter `/<locale>/fahrplan`. Wer einen Link auf die Auskunft hat, landet
+ * also direkt dort, ohne durch den Auftakt zu muessen.
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

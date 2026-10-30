@@ -35,7 +35,12 @@ export async function GET(
       short_name: kurz,
       description: messages["app.description"],
       lang: sprache,
-      start_url: `/${sprache}`,
+      /*
+        Die installierte App startet in der Fahrplanauskunft, nicht auf der
+        Landing Page (30.10.). Die Landing Page ist der Einstieg der Website;
+        wer die App installiert, will sie benutzen.
+      */
+      start_url: `/${sprache}/fahrplan`,
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

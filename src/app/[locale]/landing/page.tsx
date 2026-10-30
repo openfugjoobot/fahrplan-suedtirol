@@ -13,7 +13,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   if (!isLocale(locale)) notFound();
   const texte = getMessages(locale as Locale);
   const t = (key: MessageKey) => texte[key];
-  const appHref = `/${locale}`;
+  const appHref = `/${locale}/fahrplan`;
 
   const zahlen = [
     { wert: "landing.s1Value", text: "landing.s1Label" },
