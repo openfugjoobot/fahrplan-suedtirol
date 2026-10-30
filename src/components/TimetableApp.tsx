@@ -543,10 +543,23 @@ export function TimetableApp() {
     werden — sonst zieht die Karte beim Leeren wieder zur alten Strecke
     („springt auf meinen Standort zurueck").
   */
+  /*
+    Die Vorschau (erste Verbindung) gehoert zur LISTE, nicht zum Detail.
+
+    Soll (30.10.): beim ersten Oeffnen der Verbindungsliste wird die erste
+    Verbindung einmal eingepasst; danach zieht die Kamera nur noch nach, wenn
+    eine andere Verbindung gewaehlt oder dessen Detail geoeffnet wird. Vorher
+    hing die Vorschau nur an `showResult` — die Route blieb also auch dann
+    eingepasst, wenn die Liste danach auf `peek` ging, und die Kamera sprang
+    beim Schliessen des Details erneut auf die erste Verbindung zurueck.
+    Deshalb gilt sie nur, solange KEIN Detail offen ist (das zeigt `active`).
+  */
+  const vorschau =
+    !selected && !selectedDeparture && !active ? (connections[0] ?? null) : null;
   const route =
     departuresMode || !showResult || !form?.from || !form?.to
       ? null
-      : (active?.connection ?? connections[0] ?? null);
+      : (active?.connection ?? vorschau);
   /*
     Ausgegraut wird nur, was zu einer GEZEIGTEN Verbindung gehört. Ohne
     Verbindung gehören die Haltestellen der (noch) gefüllten Felder ins Bild —

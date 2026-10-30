@@ -997,7 +997,14 @@ export function MapView({
       top: topInsetRef.current,
       bottom: bottomInsetRef.current,
     };
-    const subject = `${focusedLegIndex ?? "all"}:${connection.legs?.length ?? 0}`;
+    /*
+      Der Schluessel enthaelt die Route selbst, nicht nur ihre Laenge: sonst
+      galt „schon eingepasst", sobald zwei Verbindungen gleich viele Etappen
+      hatten — und die Kamera blieb beim Wechsel auf der alten stehen
+      (gemessen 30.10.). Abfahrt und Ankunft unterscheiden zwei Verbindungen
+      zuverlaessig.
+    */
+    const subject = `${connection.depart ?? ""}-${connection.arrive ?? ""}:${focusedLegIndex ?? "all"}:${connection.legs?.length ?? 0}`;
     const vorher = lastFitInsetsRef.current;
     const schonEingepasst = lastFitSubjectRef.current === subject && vorher != null;
     if (schonEingepasst && !shouldRefitOnInsets(vorher, usedInsets)) return;
