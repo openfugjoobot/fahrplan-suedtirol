@@ -151,6 +151,59 @@ function applyProjectFilters(
   });
 }
 
+/**
+ * Ortsnamen groesser — eine Ebene hoeher als die Vorlage sie staffelt.
+ *
+ * Hintergrund (Wunsch 30.10.): „ich will eigentlich nur Staedte und Doerfer
+ * sehen". Genau die sind schon da; sie gehen aber unter, weil die Vorlage
+ * `text-size` nach `population_rank` spreizt: ab Rang 9 (Bozen, Meran, Brixen)
+ * 20–22 px, ab Rang 11 (die meisten Fraktionen) nur 11–12 px — kleiner als der
+ * Haltestellenname daneben.
+ *
+ * Deshalb: die `zoom`-Stufen der Vorlage eins nach hinten verschieben. Was die
+ * Vorlage bei z15 zeichnet, steht hier schon bei z13. Das ist der erlaubte Weg
+ * (`zoom` darf nur in `interpolate`/`step` stehen); ein `*` um den Ausdruck
+ * herum quittiert MapLibre mit „zoom expression may only be used as input to a
+ * top-level step or interpolate" (gemessen 30.10.).
+ *
+ * Kein eigener Layer und kein Filter auf `kind_detail`: beides hat am
+ * 29./30.10. nur neue Ausfaelle erzeugt — Kollisionen loest MapLibre nur
+ * INNERHALB eines Layers.
+ */
+export function applyPlaceLabels(
+  layers: StyleSpecification["layers"],
+): StyleSpecification["layers"] {
+  return layers.map((l) => {
+    if (l.type !== "symbol" || l.id !== "places_locality") return l;
+    const layout = ("layout" in l ? l.layout : undefined) as Record<string, unknown> | undefined;
+    const size = layout?.["text-size"] as unknown;
+    if (!Array.isArray(size) || size[0] !== "interpolate") return l;
+
+    /*
+      `["interpolate", ["linear"], ["zoom"], z0, v0, z1, v1, …]` — die
+      Stuetzstellen (Index 3, 5, 7, …) ruecken um eine Zoomstufe nach vorn.
+      Damit zeigt die Karte bei z13 die Groesse, die die Vorlage fuer z14
+      vorsieht.
+    */
+    const stufen = size.slice(3) as unknown[];
+    const verschoben = stufen.map((wert, i) => (i % 2 === 0 ? Math.max(0, Number(wert) - 1) : wert));
+    /* Erste Stufe nicht unter 0 rutschen lassen und Monotonie wahren. */
+    for (let i = 2; i < verschoben.length; i += 2) {
+      if (Number(verschoben[i]) <= Number(verschoben[i - 2])) {
+        verschoben[i] = Number(verschoben[i - 2]) + 0.5;
+      }
+    }
+
+    return {
+      ...l,
+      layout: {
+        ...layout,
+        "text-size": [size[0], size[1], size[2], ...verschoben],
+      },
+    } as StyleSpecification["layers"][number];
+  });
+}
+
 /** Ein Vektor-Style auf Basis der offiziellen Basemap-Layer. */
 export function vectorStyle({ name, lang = "de" }: BuildOptions): StyleSpecification {
   const sources: StyleSpecification["sources"] = { [SOURCE_ID]: vectorSource() };
@@ -165,7 +218,7 @@ export function vectorStyle({ name, lang = "de" }: BuildOptions): StyleSpecifica
     glyphs: GLYPHS_URL,
     sprite: SPRITE_URL,
     sources,
-    layers: applyProjectFilters(layers),
+    layers: applyPlaceLabels(applyProjectFilters(layers)),
   };}
 
 /**
@@ -196,11 +249,13 @@ export function satelliteStyle(lang: MapLang = "de"): StyleSpecification {
         source: "imagery",
         paint: { "raster-opacity": 1 },
       },
-      ...applyProjectFilters(
-        basemapLayers(SOURCE_ID, namedTheme("dark"), {
-          labelsOnly: true,
-          lang,
-        }) as StyleSpecification["layers"],
+      ...applyPlaceLabels(
+        applyProjectFilters(
+          basemapLayers(SOURCE_ID, namedTheme("dark"), {
+            labelsOnly: true,
+            lang,
+          }) as StyleSpecification["layers"],
+        ),
       ),
     ],
   };
