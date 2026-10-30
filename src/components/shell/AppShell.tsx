@@ -465,14 +465,15 @@ export function AppShell({
             aussen, nur der Knopf selbst klickbar.
           */}
           {/*
-            `bottom: 40` hebt den Knopf ueber die Attributionsleiste der Karte
-            („Protomaps © OpenStreetMap", 11 px Schrift plus Innenabstand).
-            Vorher sass er bei 12 px und deckte den Link zu Protomaps zu
-            (gemeldet 30.10.).
+            Ueber BEIDEN Karten-Bedienelementen: Attributionsleiste unten
+            („Protomaps © OpenStreetMap", 24 px hoch) und Massstab darueber
+            (22 px, gemessen 30.10.). Beide sitzen rechtsbuendig am unteren
+            Rand; bei 12 px deckte der Knopf den Protomaps-Link zu, bei 40 px
+            den Massstab. 72 px = Attribut + Massstab + Luft.
           */}
           <div
             className="pointer-events-none absolute z-0 flex justify-end"
-            style={{ right: 12, bottom: 40 }}
+            style={{ right: 12, bottom: 72 }}
           >
             <button
               type="button"
