@@ -300,15 +300,25 @@ function RideSegment({
               </>
             );
             /*
-              Die Kopfzeile ist der ganze „Leg": Tipp darauf zoomt die Karte
-              auf diesen Abschnitt. `data-sheet-row` ist Pflicht — sonst zieht
-              der Tipp das Detail-Sheet zusätzlich auf, und die Karte bliebe
-              verdeckt. Ohne `onFocus` bleibt es eine reine Anzeige (Tests).
+              Die Kopfzeile ist der ganze „Leg": Tipp darauf waehlt die Etappe.
+
+              Hier stand `data-sheet-row` — der Marker fuer „Zeile mit eigener
+              Aktion, zieht das Blatt NICHT auf". Ergebnis: im kleinen Blatt
+              (`peek`) war der Knopf gesperrt (`armed`), und der Tipp lief ins
+              Leere — genau auf der Linie passierte nichts, daneben klappte das
+              Blatt auf (gemeldet 30.10.). Jetzt zaehlt der Tipp als Interaktion
+              im Inhalt: das Blatt zieht erst auf, danach greift die Auswahl.
+
+              Ohne `onFocus` bleibt es eine reine Anzeige (Tests).
             */
             return onFocus ? (
               <button
                 type="button"
-                {...{ [SHEET_ROW]: "" }}
+                /*
+                  KEIN `data-sheet-row`: der Etappenkopf soll das Blatt aufziehen
+                  duerfen, wenn es klein steht. `armed` sperrt den Klick nur,
+                  solange niemand das Aufziehen uebernommen hat.
+                */
                 onClick={() => onFocus(legIndex)}
                 disabled={!armed}
                 aria-pressed={Boolean(focused)}
