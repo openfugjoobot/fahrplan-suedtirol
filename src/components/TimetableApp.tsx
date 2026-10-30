@@ -123,7 +123,6 @@ export function TimetableApp() {
     closeResults,
     openFares,
     backToMyLocation,
-    resetToStart,
     expandSearch,
     raiseList,
     raiseDetail,
@@ -585,8 +584,6 @@ export function TimetableApp() {
       onLayerChange={setLayer}
       bearing={bearing}
       onBearingReset={() => setBearing(0)}
-      // Logo/Titel: zurueck auf die leere Startseite (Felder, Route, Blaetter).
-      onBrandClick={resetToStart}
       alertCount={alertCount}
       alert={
         /*

@@ -89,12 +89,6 @@ interface AppShellProps {
    */
   bearing: number;
   onBearingReset: () => void;
-  /**
-   * Klick auf Logo/Titel. Der Aufrufer leert den Zustand der Ansicht —
-   * sonst waere der Link unsichtbar wirkungslos: die App stellt Suchformular
-   * und Blatter beim naechsten Render wieder her.
-   */
-  onBrandClick?: () => void;
   children: React.ReactNode;
 }
 
@@ -104,15 +98,13 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange, onBrandClick }: {
+export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange }: {
   messagesOpen: boolean;
   /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
   alertCount?: number;
   onMessagesToggle: () => void;
   layer: Layer;
   onLayerChange: (layer: Layer) => void;
-  /** Logo/Titel geklickt: Anzeige auf die leere Startseite zuruecksetzen. */
-  onBrandClick?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -171,18 +163,18 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
         hier wie ein Fehler aussieht.
       */}
       <Link
-        /* Der Marken-Link bleibt in der gewaehlten Sprache. */
-        href={`/${locale}`}
+        /*
+          Marke und Titel fuehren zur LANDING PAGE (Wunsch 30.10.), nicht zur
+          Fahrplanauskunft. Die Auskunft ist ueber den Aufruf-Knopf dort und
+          ueber die Domain selbst erreichbar.
+
+          Kein `preventDefault`: die Navigation ist ein echter Seitenwechsel,
+          damit der Auftakt von oben beginnt. Der Zustand der Auskunft bleibt
+          dabei im localStorage — wer zurueckkommt, findet seine Felder wieder.
+        */
+        href={`/${locale}/landing`}
         data-testid="brand"
         className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
-        /*
-          Zusaetzlich zum Link: die Anzeige auf die leere Startseite
-          zuruecksetzen. Ohne `onBrandClick` laedt der Link zwar neu, die App
-          stellt aber Formular und Blaetter aus dem gespeicherten Zustand
-          wieder her — der Klick haette dann keine sichtbare Wirkung.
-          Kein `preventDefault`: die URL bleibt der saubere Einstieg.
-        */
-        onClick={() => onBrandClick?.()}
       >
         {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
         {/* Im Dunkelmodus die helle Fassung des Zeichens — sonst steht dort eine
@@ -364,7 +356,6 @@ export function AppShell({
   map,
   bearing,
   onBearingReset,
-  onBrandClick,
   children,
 }: AppShellProps) {
   const t = useT();
@@ -430,7 +421,6 @@ export function AppShell({
         onMessagesToggle={onMessagesToggle}
         layer={layer}
         onLayerChange={onLayerChange}
-        onBrandClick={onBrandClick}
       />
 
       {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
