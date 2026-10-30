@@ -1252,10 +1252,9 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
         /*
-          Kugel in der Gattungsfarbe. Der Name des Steigs („C", „1") steht
-          nicht drin — MapLibre braucht dafuer einen Symbol-Layer mit
-          Kollisionspruefung, und die Kugeln stehen dicht. Der Name steht im
-          `title` der Haltestelle bzw. im Popup.
+          Kugel in der Gattungsfarbe. Das Kuerzel („C", „1") steht im eigenen
+          Symbol-Layer darueber (siehe `platform-label`), nicht in der Kugel —
+          MapLibre kann in einen Kreis keinen Text setzen.
         */
         "circle-radius": ["case", ["get", "named"], 9, 4],
         "circle-color": [
@@ -1269,6 +1268,46 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
         ],
         "circle-stroke-color": palette.pinStroke,
         "circle-stroke-width": 1.5,
+      },
+    });
+
+    /*
+      Steig-Kuerzel („C", „1") mittig in der Kugel.
+
+      Vorher fehlte der Text ganz — die Kugeln waren farbige Punkte ohne
+      Bedeutung, und beim Anfahren einer Haltestelle im Abfahrtsmodus konnte
+      man den Steig aus der Abfahrtsliste nicht zuordnen (gemeldet 30.10.).
+
+      `text-allow-overlap` ist ABSICHT: die Steige eines Bahnhofs stehen dicht,
+      und mit Kollisionspruefung wuerde die Haelfte der Kuerzel verschwinden —
+      genau die will man aber lesen. Die Kugel selbst ist klein genug, dass
+      sich die Kuerzel nicht ins Gehege kommen.
+
+      Die Schriftfarbe kommt aus der Gattungsfarbe der Kugel: `--surface`
+      (hell im hellen, dunkel im dunklen Satz) liest sich auf allen drei
+      Linienfarben.
+    */
+    map.addLayer({
+      id: "platform-label",
+      type: "symbol",
+      source: SOURCE_PLATFORMS,
+      minzoom: 16,
+      filter: [
+        "all",
+        ["==", ["geometry-type"], "Point"],
+        ["==", ["get", "named"], true],
+      ],
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 10,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "text-anchor": "center",
+      },
+      paint: {
+        "text-color": palette.pinStroke,
+        "text-halo-width": 0,
       },
     });
   }
@@ -1424,6 +1463,7 @@ function settleAppLayers(map: ml.Map): void {
     */
     "platform-link",
     "platform-pin",
+    "platform-label",
     "stops-cluster",
     "stops-point",
     "route-outline",
