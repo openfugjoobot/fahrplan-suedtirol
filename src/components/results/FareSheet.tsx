@@ -90,12 +90,21 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
       onSnapSettled={setSnap}
       onInteract={() => setSnap("full")}
       /*
+        UEBER dem Verbindungsdetail, auch mobil.
+
+        Alle Blaetter liegen auf derselben Ebene (`z-30`), und im DOM steht das
+        Detail hinter dem Tarif-Sheet — bei gleichem `z` gewinnt das spaetere,
+        also lag das Detail ueber den Preisen (gemeldet 30.10.). Auf dem
+        Desktop steht das Tarif-Sheet ohnehin in einer eigenen Spalte; `z-40`
+        wirkt dort nicht stoerend.
+      */
+      /*
         Bewusst schlicht: die Positionierung macht der Aufrufer. Vorher standen
         hier `md:absolute`/`md:fixed` — das Element liegt aber im linken
         Spaltenfluss, dort bezieht sich `absolute` auf diesen Container und das
         Blatt sass bei left 24 statt rechts neben dem Detail.
       */
-      className="md:!h-auto"
+      className="z-40 md:!h-auto"
     >
       <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden">
         <SheetHeader className="px-4 pt-3 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
