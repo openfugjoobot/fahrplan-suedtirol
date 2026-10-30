@@ -1391,26 +1391,57 @@ function settleAppLayers(map: ml.Map): void {
     !l.id.startsWith("stops-") &&
     !l.id.startsWith("route-") &&
     !l.id.startsWith("me") &&
+    !l.id.startsWith("platform-") &&
     l.id !== "active-point" &&
+    l.id !== "trip-run" &&
     BASEMAP_LABEL_PREFIXES.some((p) => l.id.startsWith(p)),
   )?.id;
 
-  for (const id of [
-    "route-outline",
-    "route-line",
-    "route-stops",
+  /*
+    Stapelreihenfolge von UNTEN nach OBEN (Wunsch 30.10.):
+
+      Basemap
+        Haltestellen (Cluster + Punkte)
+        Linienverlaeufe der Verbindung
+        Standard-Kartenpunkt (getippter Punkt, Start/Ziel, Fahrtspur)
+        Haltestellen-Beschriftung
+        Steige
+
+    Der eigene Standort ist ein HTML-Marker (`maplibregl.Marker`) und liegt in
+    einem eigenen DOM-Container ueber der Leinwand — der ist von dieser Liste
+    unabhaengig und immer oben.
+
+    `moveLayer(id, beforeId)` setzt einen Layer VOR `beforeId`, also UNTER ihn.
+    Deshalb steht diese Liste von OBEN nach UNTEN und wird in genau dieser
+    Reihenfolge verschoben: der erste Eintrag landet direkt unter dem Anker,
+    jeder weitere darunter. Andersherum (von unten durchgehen) landet die
+    Route wieder unter den Haltestellen.
+
+    Anker ist der erste Basemap-Label-Layer: alles hier bleibt unter den
+    Ortsnamen, aber ueber allen Flaechen und Strassen.
+  */
+  const OBEN_NACH_UNTEN = [
+    "stops-label",
+    "platform-pin",
+    "platform-link",
+    "active-point",
+    "trip-run",
     "route-run-stops",
     "route-ours",
+    "route-stops",
     "route-endpoints-ring",
     "route-endpoints",
-    "stops-cluster",
+    "route-line",
+    "route-outline",
     "stops-point",
-    "active-point",
-    "stops-label",
-  ]) {
+    "stops-cluster",
+  ];
+
+  let before = anchor;
+  for (const id of OBEN_NACH_UNTEN) {
     if (!map.getLayer(id)) continue;
-    // Ohne Anker bleibt der Layer, wo der Stil ihn anlegt (oberste Ebene).
-    if (anchor) map.moveLayer(id, anchor);
+    if (before) map.moveLayer(id, before);
+    before = id;
   }
 }
 
