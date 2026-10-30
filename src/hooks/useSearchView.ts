@@ -453,10 +453,25 @@ export function useSearchView() {
    * wieder auf — dann passt die Karte wieder die ganze Route ein.
    */
   const focusLeg = useCallback((legIndex: number) => {
-    setDetailSnap("peek");
-    setListSnap("peek");
-    applySheetInset("peek");
+    /*
+      Soll (30.10.): Etappe antippen -> Blatt klappt auf `full`, die Etappe
+      wird gewaehlt, dann klappt es wieder auf `peek` und die Kamera zoomt
+      heran. Vorher setzte der Tipp beide Stufen sofort auf `peek`; weil die
+      Etappen-Knoepfe bei `peek` gesperrt sind (`armed`), passierte im
+      aufgezogenen Blatt nur ein Zucken — man musste zweimal tippen.
+
+      Die Kamera folgt dem Wechsel `full -> peek` ueber das Karten-Inset
+      (`sheetInset`); `shouldRefitOnInsets` passt die Etappe danach mit dem
+      neuen Rand ein.
+    */
     setFocusedLegIndex((current) => (current === legIndex ? null : legIndex));
+    setListSnap("peek");
+    setDetailSnap("full");
+    applySheetInset("full");
+    window.setTimeout(() => {
+      setDetailSnap("peek");
+      applySheetInset("peek");
+    }, SHEET_MOTION_MS + 120);
   }, [applySheetInset]);
 
   const selectConnection = useCallback((connection: Connection, index: number) => {
