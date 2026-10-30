@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor } from "@/components/map/styles";
-import { LIGHT } from "@/components/map/styles/palette.generated";
+import { DARK, LIGHT } from "@/components/map/styles/palette.generated";
 import { legColors } from "@/components/map/styles/preview/route";
 import { motKind } from "@/components/ui/mot";
 import { useLocale } from "@/i18n/provider";
@@ -47,6 +47,46 @@ function haltestellenLayer(): ml.LayerSpecification {
       ],
       "circle-stroke-color": LIGHT.pinStroke,
       "circle-stroke-width": 1.5,
+    },
+  } as ml.LayerSpecification;
+}
+
+/**
+ * Beschriftung der Haltestellen — wie in der App: Name unter dem Punkt, Halo
+ * gegen den Untergrund, Kollisionen laesst MapLibre selbst aus.
+ *
+ * Ohne sie war die Vorschau eine Ansammlung blauer Punkte, in der niemand etwas
+ * erkennt (gemeldet 31.10.). Eigener Layer nach dem Kreis, damit der Text
+ * ueber den Punkten liegt.
+ */
+function haltestellenLabels(dunkel: boolean): ml.LayerSpecification {
+  const palette = dunkel ? DARK : LIGHT;
+  return {
+    id: "preview-stops-label",
+    type: "symbol",
+    source: "preview-stops",
+    minzoom: 12,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Regular"],
+      /* Etwas groesser als in der App (10-11 px): die Vorschau steht auf einer
+         grossen Flaeche und wird aus einigem Abstand gelesen. */
+      "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 12.5, 17, 14],
+      "text-offset": [0, 1.1],
+      "text-anchor": "top",
+      /*
+        Beschriftung nur fuer die groessten Halte. Im Stadtgebiet von Bozen
+        stehen die Halte so dicht, dass ALLE Namen die Vorschau in ein
+        Textfeld verwandeln (gemessen 31.10.) — auf der Landing Page soll man
+        die Karte erkennen, nicht jede Haltestelle lesen.
+      */
+      "text-optional": true,
+      "text-max-width": 9,
+    },
+    paint: {
+      "text-color": palette.label,
+      "text-halo-color": palette.labelHalo,
+      "text-halo-width": 1.4,
     },
   } as ml.LayerSpecification;
 }
@@ -144,6 +184,7 @@ export function MapPreview() {
         if (!map.getSource("preview-stops")) {
           map.addSource("preview-stops", { type: "geojson", data: daten });
           map.addLayer(haltestellenLayer());
+          map.addLayer(haltestellenLabels(dunkel));
         } else {
           (map.getSource("preview-stops") as { setData?: (d: unknown) => void }).setData?.(daten);
         }
@@ -177,6 +218,7 @@ export function MapPreview() {
       if (!daten || map.getSource("preview-stops")) return;
       map.addSource("preview-stops", { type: "geojson", data: daten });
       map.addLayer(haltestellenLayer());
+      map.addLayer(haltestellenLabels(dunkel));
     });
   }, [dunkel, locale]);
 
