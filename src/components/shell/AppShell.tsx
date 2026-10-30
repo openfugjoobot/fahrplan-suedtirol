@@ -82,6 +82,19 @@ interface AppShellProps {
   alertCount?: number;
   /** The map fills the stage; panels float above it. */
   map: React.ReactNode;
+  /**
+   * Aktuelle Kartendrehung in Grad. Gehoert hierher, nicht in die Suchspalte:
+   * der Nord-Knopf sitzt auf der Karte und muss in jeder Ansicht erreichbar
+   * sein (gemeldet 30.10.).
+   */
+  bearing: number;
+  onBearingReset: () => void;
+  /**
+   * Klick auf Logo/Titel. Der Aufrufer leert den Zustand der Ansicht —
+   * sonst waere der Link unsichtbar wirkungslos: die App stellt Suchformular
+   * und Blatter beim naechsten Render wieder her.
+   */
+  onBrandClick?: () => void;
   children: React.ReactNode;
 }
 
@@ -91,13 +104,15 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange }: {
+export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange, onBrandClick }: {
   messagesOpen: boolean;
   /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
   alertCount?: number;
   onMessagesToggle: () => void;
   layer: Layer;
   onLayerChange: (layer: Layer) => void;
+  /** Logo/Titel geklickt: Anzeige auf die leere Startseite zuruecksetzen. */
+  onBrandClick?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -160,6 +175,14 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
         href={`/${locale}`}
         data-testid="brand"
         className="flex items-center gap-2 pl-4 pr-4 no-underline hover:no-underline md:gap-2.5 md:pl-6"
+        /*
+          Zusaetzlich zum Link: die Anzeige auf die leere Startseite
+          zuruecksetzen. Ohne `onBrandClick` laedt der Link zwar neu, die App
+          stellt aber Formular und Blaetter aus dem gespeicherten Zustand
+          wieder her — der Klick haette dann keine sichtbare Wirkung.
+          Kein `preventDefault`: die URL bleibt der saubere Einstieg.
+        */
+        onClick={() => onBrandClick?.()}
       >
         {/* Das App-Icon ist die Marke — dieselbe Datei wie Favicon/Startbildschirm. */}
         {/* Im Dunkelmodus die helle Fassung des Zeichens — sonst steht dort eine
@@ -339,8 +362,12 @@ export function AppShell({
   alert,
   alertCount = 0,
   map,
+  bearing,
+  onBearingReset,
+  onBrandClick,
   children,
 }: AppShellProps) {
+  const t = useT();
   /*
     Scroll-Waechter fuer die horizontalen Leisten (Favoriten, Chips, Etappen):
     setzt je Leiste, ob links bzw. rechts noch etwas kommt. Nur dort wird
@@ -403,6 +430,7 @@ export function AppShell({
         onMessagesToggle={onMessagesToggle}
         layer={layer}
         onLayerChange={onLayerChange}
+        onBrandClick={onBrandClick}
       />
 
       {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
@@ -426,6 +454,43 @@ export function AppShell({
         <div className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto">
           {children}
         </div>
+          {/*
+            Nach Norden ausrichten: fest unten rechts auf der Karte, auf
+            Desktop und Mobil an derselben Stelle (gemeldet 30.10.).
+
+            Vorher hing der Knopf unter der Suchkarte (`mt-2` in der
+            Spalte) — mobil an die Maske gebunden, die sich ein- und
+            ausklappt, und auf dem Desktop ueber dem Blatt. Hier liegt er
+            in der Overlay-Ebene der Karte: absolut, `pointer-events-none`
+            aussen, nur der Knopf selbst klickbar.
+          */}
+          <div
+            className="pointer-events-none absolute z-20 flex justify-end"
+            style={{ right: 12, bottom: "calc(var(--sheet-mobile-chrome, 0px) + 12px)" }}
+          >
+            <button
+              type="button"
+              onClick={onBearingReset}
+              aria-label={t("map.north")}
+              title={t("map.north")}
+              className="pointer-events-auto flex size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+            >
+              {/*
+                Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
+                dreht mit, damit die Abweichung sichtbar ist.
+              */}
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+                style={{ transform: `rotate(${-bearing}deg)` }}
+              >
+                <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+
       </main>
     </div>
   );

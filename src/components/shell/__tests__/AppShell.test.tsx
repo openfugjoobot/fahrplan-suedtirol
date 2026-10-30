@@ -14,6 +14,8 @@ describe("AppShell", () => {
           layer="standard"
           onLayerChange={() => {}}
           map={<div data-testid="map" />}
+          bearing={0}
+          onBearingReset={() => {}}
         >
           Panel
         </AppShell>,
@@ -37,6 +39,8 @@ describe("AppShell", () => {
           layer="satellite"
           onLayerChange={() => {}}
           map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
         >
           Panel
         </AppShell>,

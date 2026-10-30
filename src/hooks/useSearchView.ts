@@ -502,6 +502,37 @@ export function useSearchView() {
   }, []);
 
   /**
+   * Zur leeren Startseite: Logo/Titel geklickt.
+   *
+   * Vorher war der Marken-Link ein reiner `<Link href="/de">` — bei
+   * gesetztem Formular tat der Klick nichts Sichtbares, weil die App ihre
+   * Eingaben im localStorage behaelt und beim Laden wiederherstellt. Jetzt
+   * wird der Zustand der Ansicht geleert, nicht die gespeicherten Favoriten:
+   *
+   * - `form` und damit beide Felder, Route und Abfahrten,
+   * - Kartenpunkt und Fokus (sonst zoege der alte Punkt die Kamera zurueck),
+   * - alle offenen Blätter, Maske eingeklappt,
+   * - die Start-Umkreisliste, damit keine „in der Nähe"-Liste aufblendet.
+   */
+  const resetToStart = useCallback(() => {
+    const now = localNow();
+    userActedRef.current = false;
+    setForm({ from: null, to: null, via: null, date: now.date, time: now.time, arrival: false, options: {} });
+    setMapPoint(null);
+    setFocusMyLocation(null);
+    setSelected(null);
+    setSelectedDeparture(null);
+    setFocusedLegIndex(null);
+    setActive(null);
+    setExtra([]);
+    search.reset();
+    setShowResult(false);
+    setStartupNearbyClosed(true);
+    setSearchCompact(true);
+    settlePeek();
+  }, [search, settlePeek]);
+
+  /**
    * X in Liste/Abfahrten: nur das Sheet schließen. Das Formular bleibt
    * stehen, damit man denselben Suchbegriff sofort wieder öffnen kann —
    * vorher leerte `clearSearch` alles, und man musste neu tippen.
@@ -915,6 +946,7 @@ export function useSearchView() {
     changeForm,
     collapseAll,
     closeResults,
+    resetToStart,
     expandSearch,
     raiseList,
     raiseDetail,

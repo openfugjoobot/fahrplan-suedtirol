@@ -80,16 +80,19 @@
   eine Regel zu pflegen — bei drei Kartenstilen mal zwei Themes waere alles
   andere fehleranfaellig.
 */
+/* Das `!important` gilt je Deklaration: MapLibre setzt die Schriftfarbe in
+   `.maplibregl-ctrl.maplibregl-ctrl-attrib` und schlug unsere Regel — im
+   Dunkelmodus stand deshalb schwarze Schrift auf dunkler Flaeche. */
 .maplibregl-ctrl-attrib {
   background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
-  color: var(--ink-muted);
+  color: var(--ink-muted) !important;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-panel);
   font-size: 11px;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: var(--ink-muted);
+  color: var(--ink-muted) !important;
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact {

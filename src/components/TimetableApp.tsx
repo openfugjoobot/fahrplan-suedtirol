@@ -121,6 +121,7 @@ export function TimetableApp() {
     changeForm,
     collapseAll,
     closeResults,
+    resetToStart,
     expandSearch,
     raiseList,
     raiseDetail,
@@ -570,6 +571,10 @@ export function TimetableApp() {
       }}
       layer={layer}
       onLayerChange={setLayer}
+      bearing={bearing}
+      onBearingReset={() => setBearing(0)}
+      // Logo/Titel: zurueck auf die leere Startseite (Felder, Route, Blaetter).
+      onBrandClick={resetToStart}
       alertCount={alertCount}
       alert={
         /*
@@ -791,37 +796,6 @@ export function TimetableApp() {
                       onExpandRequest={expandSearch}
                     />
                   </div>
-                  {/*
-                    Kartenwerkzeug unter der Suchkarte: nach Norden ausrichten.
-
-                    Der Knopf zeigt die aktuelle Drehung als Nadel mit: bei 0°
-                    steht sie senkrecht, sonst gedreht. Ein Tipp setzt zurueck.
-                  */}
-                  {(
-                    <div className="pointer-events-auto mt-2 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setBearing(0)}
-                        aria-label={t("map.north")}
-                        title={t("map.north")}
-                        className="flex size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-                      >
-                        {/*
-                          Nadel als SVG: zeigt nach oben = Norden. Der ganze
-                          Knopf dreht mit, damit die Abweichung sichtbar ist.
-                        */}
-                        <svg
-                          viewBox="0 0 24 24"
-                          width="16"
-                          height="16"
-                          aria-hidden="true"
-                          style={{ transform: `rotate(${-bearing}deg)` }}
-                        >
-                          <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
-                        </svg>
-                      </button>
-                    </div>
-                  )}
                 </div>
 
               {showResult && search.isError && (

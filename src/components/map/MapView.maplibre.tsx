@@ -32,6 +32,7 @@ import { parsePathToGeoJson } from "./styles/preview/route";
 import { runStopFeatures, stopCoordsFromRun } from "./runStops";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
+import { BoundsCache, boundsKey } from "./boundsCache";
 import { motKind } from "@/components/ui/mot";
 import { SHEET_MOTION_MS } from "@/lib/sheetGeometry";
 import type { Connection } from "@/domain/connection";
@@ -41,31 +42,16 @@ import type { Layer } from "./mapLayer";
 import type { MapLang } from "./styles";
 
 /**
- * MapLibre-Karte — Ersatz fuer die Leaflet-Variante, schrittweise.
+ * Karte der App — MapLibre ist die einzige Engine (siehe `MapView.tsx`).
  *
- * Warum parallel und nicht als Umbau: die bestehende `MapView` ist live und
- * traegt Popups, Steige, Pane-System und Fokus-Logik in 1600 Zeilen. Ein
- * harter Schnitt waere ein Ausfallrisiko. Diese Komponente deckt die
- * Kernfunktionen ab und wird ueber `NEXT_PUBLIC_MAP_ENGINE=maplibre`
- * eingeschaltet; ohne die Variable bleibt Leaflet aktiv.
+ * Stile (Protomaps, Palette aus tokens.css), Haltestellen als Cluster nach
+ * Gattung gefaerbt, Verbindung als Linie je Etappe, Halte Start/Ziel und
+ * Umstiege ab z11, eigener Standort, Haltestellen-Popup (`StopPopupCard`),
+ * Steiganzeige, Hervorhebung im Abfahrtsmodus, Fahrspur einer laufenden Fahrt
+ * und Einpassen mit Insets (`libreCamera`, `fitPadding`).
  *
- * Was hier schon laeuft:
- *   - alle vier Kartenstile (Protomaps, Palette aus tokens.css)
- *   - Haltestellen aus EFA-Antworten als Cluster, gefaerbt nach Gattung
- *   - Verbindung als Linie je Etappe (Farbe/Strich nach Verkehrsmittel)
- *   - Halte der Verbindung: Start/Ziel immer, Umstiege ab z11 (die
- *     Zwischenhalte je Etappe fuehren in den App-Daten keine Koordinaten)
- *   - Start/Ziel der Verbindung
- *   - eigener Standort
- *   - Klick auf die freie Karte (lat/lon an den Aufrufer)
- *
- * Was noch fehlt (bewusst, naechster Durchgang):
- *   - Popup-Karte einer Haltestelle (StopPopupCard)
- *   - Steiganzeige einer Haltestelle
- *   - Hervorhebung der Haltestelle im Abfahrtsmodus
- *   - Fokus-/Einpass-Logik mit Insets (fitPadding)
- *   - Fahrspur einer laufenden Fahrt (tripRun)
- * Diese Punkte sind in MIGRATION.md notiert.
+ * Die Zwischenhalte je Etappe fuehren in den App-Daten keine Koordinaten —
+ * deshalb stehen sie nur als Linie auf der Karte.
  */
 
 export interface MapViewProps {
@@ -299,6 +285,13 @@ export function MapView({
   /** Laufende Haltestellen-Anfrage: nur die letzte Antwort darf zeichnen. */
   const stopsRunRef = useRef(0);
   const stopsTimerRef = useRef<number | undefined>(undefined);
+  /*
+    Zuletzt geladene Ausschnitte. Ohne ihn war jedes Zurueckwischen ein neuer
+    EFA-Aufruf (2–4 s), und solange der lief, stand die Quelle leer — die
+    Haltestellen „verschwanden" beim Verschieben (gemeldet 30.10.).
+  */
+  const stopsCacheRef = useRef<BoundsCache | null>(null);
+  if (stopsCacheRef.current === null) stopsCacheRef.current = new BoundsCache();
   const activeIdsRef = useRef(activeIds);
   activeIdsRef.current = activeIds;
   /*
@@ -562,23 +555,43 @@ export function MapView({
           return;
         }
         const b = map.getBounds();
-        let next: Awaited<ReturnType<typeof loadStopsInBounds>> = [];
+        const bounds = {
+          minLat: b.getSouth(),
+          minLon: b.getWest(),
+          maxLat: b.getNorth(),
+          maxLon: b.getEast(),
+        };
+        const cache = stopsCacheRef.current;
+        const key = boundsKey(bounds, langRef.current as "de" | "it" | "en");
+
+        /*
+          Treffer im Client-Cache: sofort zeichnen, ohne EFA. Das ist der
+          Normalfall „hin und zurueck" — vorher lief dort dieselbe 2–4-s-Anfrage
+          wie fuer einen wirklich neuen Ausschnitt.
+        */
+        const cached = cache?.get(key) ?? null;
+        if (cached) {
+          applyStops(map, cached, activeIdsRef.current);
+          applyActivePoints(map, activeStopsRef.current);
+          return;
+        }
+
+        /*
+          Kein Treffer: waehrend der Anfrage bleiben die ALTEN Punkte stehen —
+          geleert wird erst, wenn ein neuer Satz da ist (`applyStops` unten).
+          Ein Fehlschlag leert bewusst NICHT: sonst waere die Karte nach einer
+          Zeitueberschreitung leer, bis man erneut verschiebt.
+        */
+        let next: Awaited<ReturnType<typeof loadStopsInBounds>> | null = null;
         try {
-          next = await loadStopsInBounds(
-            {
-              minLat: b.getSouth(),
-              minLon: b.getWest(),
-              maxLat: b.getNorth(),
-              maxLon: b.getEast(),
-            },
-            zoom,
-            langRef.current,
-          );
+          next = await loadStopsInBounds(bounds, zoom, langRef.current);
         } catch {
-          next = [];
+          next = null;
         }
         // Ein neuerer Lauf hat uebernommen — diese Antwort ist veraltet.
         if (run !== stopsRunRef.current) return;
+        if (!next) return;
+        cache?.set(key, next);
         applyStops(map, next, activeIdsRef.current);
         // Aktive Punkte nachsetzen: in einer eigenen Quelle, damit der Refresh
         // sie nicht mit den Umgebungs-Haltestellen ueberschreibt.
@@ -795,7 +808,15 @@ export function MapView({
 
     const width = map.getCanvas().clientWidth || map.getContainer().clientWidth;
     const left = Math.max(0, Math.min(leftInsetRef.current ?? 0, Math.round(width * 0.6)));
-    const zoom = typeof focusZoom === "number" ? focusZoom : map.getZoom();
+    /*
+      `focusZoom` ist optional — die Defaults oben (`focusZoom = null`) gelten
+      NUR fuer undefinierte Props, nicht fuer ein ausdrueckliches `null`. Ohne
+      diesen Vergleich stand hier `null` und `easeTo` sprang still auf MapLibres
+      Mindestzoom 0: die Haltestelle schrumpfte auf einen Pixel (gemeldet
+      30.10., „wird nicht auf die Haltestelle gezoomt").
+    */
+    const zoom =
+      typeof focusZoom === "number" && focusZoom > 0 ? focusZoom : map.getZoom();
     map.easeTo({
       center: [coords.lon, coords.lat],
       zoom,
