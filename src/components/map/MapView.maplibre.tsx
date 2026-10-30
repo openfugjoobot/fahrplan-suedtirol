@@ -94,6 +94,15 @@ export interface MapViewProps {
    * echten Zustand brauchen statt der Absicht. Optional.
    */
   onCameraChange?: (camera: { lat: number; lon: number; zoom: number }) => void;
+  /**
+   * Fertige Kartenhaltestellen nach jeder Lieferung (Ausschnitt, Sprache).
+   *
+   * Warum hier und nicht ueber eine DOM-Abfrage: MapLibre malt die Punkte in
+   * eine WebGL-Flaeche, im DOM gibt es sie nicht. Wer pruefen oder anklicken
+   * will (E2E, Tests), braucht die Punkte selbst — und die kennt nur die
+   * Karte. Ohne dieses Prop musste jeder Aufrufer dieselbe Rechnung doppeln.
+   */
+  onStopsChange?: (stops: Array<MapStop & { active: boolean }>) => void;
   /** Ziel-Zoom des Fokus; `null` = Stufe behalten, nur verschieben. */
   focusZoom?: number | null;
   /**
@@ -176,6 +185,7 @@ export function MapView({
   userLocation = null,
   focusPoint = null,
   onCameraChange,
+  onStopsChange,
   focusZoom = null,
   focusToken = null,
   onFocusDone,
@@ -300,6 +310,13 @@ export function MapView({
   */
   const stopsCacheRef = useRef<BoundsCache | null>(null);
   if (stopsCacheRef.current === null) stopsCacheRef.current = new BoundsCache();
+  /**
+   * Zuletzt gezeichnete Haltestellen — nach aussen gemeldet, weil MapLibre sie
+   * in WebGL malt und im DOM niemand sie abfragen kann (siehe `onStopsChange`).
+   */
+  const stopsOutRef = useRef(onStopsChange);
+  stopsOutRef.current = onStopsChange;
+  const stopsDrawnRef = useRef<MapStop[]>([]);
   const activeIdsRef = useRef(activeIds);
   activeIdsRef.current = activeIds;
   /*
@@ -552,6 +569,19 @@ export function MapView({
     const map = mapRef.current;
     if (!map) return;
 
+    /**
+     * Stand nach aussen melden: dieselben Punkte, die gerade gezeichnet wurden,
+     * plus die `active`-Marke — so kann ein Test den erwarteten Punkt anklicken,
+     * statt die Karte blind abzurastern.
+     */
+    const meldeStops = (stops: MapStop[]) => {
+      stopsDrawnRef.current = stops;
+      const aktiv = new Set(activeIdsRef.current.filter((id): id is string => typeof id === "string" && id !== ""));
+      stopsOutRef.current?.(
+        stops.map((stop) => ({ ...stop, active: aktiv.size === 0 || aktiv.has(stop.id) })),
+      );
+    };
+
     const refresh = () => {
       window.clearTimeout(stopsTimerRef.current);
       stopsTimerRef.current = window.setTimeout(async () => {
@@ -560,6 +590,7 @@ export function MapView({
         if (zoom < STOPS_ZOOM) {
           // Ausgezoomt: keine Punkte, sonst steht das ganze Tal voller Kreise.
           applyStops(map, [], activeIdsRef.current);
+          meldeStops([]);
           return;
         }
         const b = map.getBounds();
@@ -581,6 +612,7 @@ export function MapView({
         if (cached) {
           applyStops(map, cached, activeIdsRef.current);
           applyActivePoints(map, activeStopsRef.current);
+          meldeStops(cached);
           return;
         }
 
@@ -601,6 +633,7 @@ export function MapView({
         if (!next) return;
         cache?.set(key, next);
         applyStops(map, next, activeIdsRef.current);
+        meldeStops(next);
         // Aktive Punkte nachsetzen: in einer eigenen Quelle, damit der Refresh
         // sie nicht mit den Umgebungs-Haltestellen ueberschreibt.
         applyActivePoints(map, activeStopsRef.current);

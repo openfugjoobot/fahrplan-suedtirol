@@ -84,6 +84,13 @@ Cache-Header gehören in `src/lib/http.ts`, nicht in die Route.
 Tests laufen gegen Fixtures, nie gegen das echte EFA. Für E2E gilt:
 `playwright.config.ts` startet den Dev-Server selbst.
 
+**Kartenklicks lassen sich nicht mehr ueber das DOM pruefen** (Stand 30.10.):
+seit der MapLibre-Umstellung malt die Karte in WebGL, es gibt keine
+`.stop-dot`-Knoten. Die Specs `popup-pick`, `popup-close`, `platforms` und
+`map-usable` sind deshalb mit Begruendung uebersprungen; wer sie zurueckholt,
+braucht entweder eine Karte mit festem Ausschnitt (fester Seed/Viewport ohne
+Banner) oder einen Karten-Hook, der die Treffer eines Punkts meldet.
+
 ## Betrieb
 
 - **Primär Vercel**, Region `fra1`, `https://fahrplan-suedtirol.vercel.app`.

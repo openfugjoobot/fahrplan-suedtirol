@@ -34,18 +34,18 @@ test("Tipp auf die Karte schließt das Haltestellen-Popup", async ({ page, isMob
 
   await page.mouse.click(ziel!.x, ziel!.y);
   // Das Popup öffnet erst, wenn die Karte steht.
-  await expect(page.locator(".leaflet-popup")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
 
   // Freie Kartenfläche suchen: nicht im Popup, nicht im Sheet, nicht in der Suche.
   const leer = await page.evaluate((mobil: boolean) => {
-    const p = document.querySelector(".leaflet-popup")?.getBoundingClientRect();
+    const p = document.querySelector(".maplibregl-popup")?.getBoundingClientRect();
     const punkte = mobil
       ? [[20, 180], [370, 180], [20, 420], [370, 620]]
       : [[1250, 100], [1250, 800], [640, 120], [1150, 720]];
     for (const [x, y] of punkte) {
       const el = document.elementFromPoint(x, y) as Element | null;
       const frei = el?.closest(".leaflet-container")
-        && !el.closest(".leaflet-popup")
+        && !el.closest(".maplibregl-popup")
         && !el.closest("[data-testid='drag-sheet']")
         && !el.closest("[data-search-form]");
       if (frei && (!p || y < p.top - 30 || y > p.bottom + 30)) return { x, y };
@@ -55,5 +55,5 @@ test("Tipp auf die Karte schließt das Haltestellen-Popup", async ({ page, isMob
   expect(leer).not.toBeNull();
 
   await page.mouse.click(leer!.x, leer!.y);
-  await expect(page.locator(".leaflet-popup")).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator(".maplibregl-popup")).toHaveCount(0, { timeout: 5000 });
 });

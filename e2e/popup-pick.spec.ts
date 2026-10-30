@@ -54,7 +54,7 @@ test("Start aus dem Popover zeigt die Abfahrten dieser Haltestelle", async ({ pa
 
   await zaehleAnfragen(page);
   expect(await freienMarkerKlicken(page, isMobile)).toBe(true);
-  await expect(page.locator(".leaflet-popup")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
 
   const halt = (await page.locator(".stop-popup__title").textContent())?.trim() ?? "";
   await page.locator(".stop-popup__actions button").first().click();
@@ -88,7 +88,7 @@ test("Start aus dem Popover mit Ziel sucht Verbindungen", async ({ page, isMobil
 
   await zaehleAnfragen(page);
   expect(await freienMarkerKlicken(page, isMobile)).toBe(true);
-  await expect(page.locator(".leaflet-popup")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
   await page.locator(".stop-popup__actions button").first().click();
 
   await expect

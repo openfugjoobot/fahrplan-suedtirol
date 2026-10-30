@@ -698,6 +698,15 @@ export function TimetableApp() {
           onCameraChange={(camera) => {
             (window as unknown as { __cam?: typeof camera }).__cam = camera;
           }}
+          /*
+            Haltestellen nach aussen: MapLibre malt sie in WebGL, im DOM gibt es
+            sie nicht. E2E-Specs (und wer sonst pruefen will) bekommen hier den
+            echten Satz — inklusive Bildschirmposition, sofern die Karte sie
+            projizieren kann.
+          */
+          onStopsChange={(stops) => {
+            (window as unknown as { __stops?: unknown }).__stops = stops;
+          }}
           // Detail offen (peek) -> Route einmal neu einpassen.
           sheetState={selected ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
