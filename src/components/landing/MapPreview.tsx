@@ -21,8 +21,41 @@ import type { MapLang } from "@/components/map/styles";
  * Die Haltestellen kommen ueber dieselbe Route wie in der App
  * (`/api/map-pins`), nur gelesen: keine Suche, kein Popup, keine Steige.
  */
+/**
+ * Der Layer der Vorschau-Haltestellen — an einer Stelle, weil ihn sowohl der
+ * Erstaufbau als auch der Theme-Wechsel braucht. Zwei Kopien waeren die Art
+ * Fehler, die wir heute schon einmal hatten (Karte leer nach Stilwechsel).
+ */
+function haltestellenLayer(): ml.LayerSpecification {
+  const farben = legColors(false);
+  return {
+    id: "preview-stops",
+    type: "circle",
+    source: "preview-stops",
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 16, 6],
+      /* Farben aus der Kartenpalette, nicht als Literal: `no-raw-colors`
+         verbietet Roh-Hex in Komponenten. */
+      "circle-color": [
+        "match",
+        ["get", "kind"],
+        "train", farben.train,
+        "bus", farben.bus,
+        "cableway", farben.cableway,
+        "replacement", farben.replacement,
+        farben.bus,
+      ],
+      "circle-stroke-color": LIGHT.pinStroke,
+      "circle-stroke-width": 1.5,
+    },
+  } as ml.LayerSpecification;
+}
+
 export function MapPreview() {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  /** Karte und geladene Haltestellen — fuer den Stilwechsel ohne Neubau. */
+  const mapRef = useRef<ml.Map | null>(null);
+  const datenRef = useRef<GeoJSON.FeatureCollection | null>(null);
   const locale = useLocale();
   /*
     Erst im Browser zeichnen. Die Vorschau ist eine Zugabe auf der Landing Page
@@ -31,6 +64,20 @@ export function MapPreview() {
   */
   const [bereit, setBereit] = useState(false);
   useEffect(() => setBereit(true), []);
+
+  /*
+    Dunkelzustand vom `<html>` lesen — dieselbe Quelle wie `BrandLink` und der
+    App-Theme-Schalter (`data-theme`). So folgt die Vorschau dem Wechsel sofort,
+    ohne dass die Landing Page einen eigenen Theme-Zustand braucht.
+  */
+  const [dunkel, setDunkel] = useState(false);
+  useEffect(() => {
+    const lesen = () => setDunkel(document.documentElement.dataset.theme === "dark");
+    lesen();
+    const beobachter = new MutationObserver(lesen);
+    beobachter.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => beobachter.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!bereit || !containerRef.current) return;
@@ -46,7 +93,7 @@ export function MapPreview() {
     try {
       map = new MapCtor({
         container: containerRef.current,
-        style: styleFor("standard", locale as MapLang),
+        style: styleFor(dunkel ? "contrast" : "standard", locale as MapLang),
         center: [11.3548, 46.4983],
         zoom: 13,
         /* Nur schieben und zoomen — kein Drehen, keine Steuerung:
@@ -93,32 +140,10 @@ export function MapPreview() {
           (dann waere die Vorschau stiller Stadtplan ohne Punkte).
         */
         const daten = { type: "FeatureCollection" as const, features };
+        datenRef.current = daten as unknown as GeoJSON.FeatureCollection;
         if (!map.getSource("preview-stops")) {
           map.addSource("preview-stops", { type: "geojson", data: daten });
-          map.addLayer({
-            id: "preview-stops",
-            type: "circle",
-            source: "preview-stops",
-            paint: {
-              "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 16, 6],
-              /*
-                Farben aus der Kartenpalette, nicht als Literal: der Waechter
-                `no-raw-colors` verbietet Roh-Hex in Komponenten, und die Palette
-                ist die maschinell erzeugte Bruecke von `tokens.css` zu WebGL.
-              */
-              "circle-color": [
-                "match",
-                ["get", "kind"],
-                "train", legColors(false).train,
-                "bus", legColors(false).bus,
-                "cableway", legColors(false).cableway,
-                "replacement", legColors(false).replacement,
-                legColors(false).bus,
-              ],
-              "circle-stroke-color": LIGHT.pinStroke,
-              "circle-stroke-width": 1.5,
-            },
-          });
+          map.addLayer(haltestellenLayer());
         } else {
           (map.getSource("preview-stops") as { setData?: (d: unknown) => void }).setData?.(daten);
         }
@@ -128,10 +153,32 @@ export function MapPreview() {
       }
     })();
 
+    mapRef.current = map;
     return () => {
       map.remove();
+      mapRef.current = null;
     };
   }, [bereit, locale]);
+
+  /*
+    Theme-Wechsel: nur den Stil umschalten, nicht die Karte neu bauen — sonst
+    spraenge die Vorschau bei jedem Dark/Light-Wechsel zurueck auf Bozen.
+    `setStyle` raeumt Quellen und Layer weg, deshalb danach die Haltestellen
+    erneut setzen (derselbe Weg wie in `MapView`, gemeldet 31.10.).
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const ziel = dunkel ? "contrast" : "standard";
+    if (map.getStyle()?.name === ziel) return;
+    map.setStyle(styleFor(ziel, locale as MapLang));
+    map.once("styledata", () => {
+      const daten = datenRef.current;
+      if (!daten || map.getSource("preview-stops")) return;
+      map.addSource("preview-stops", { type: "geojson", data: daten });
+      map.addLayer(haltestellenLayer());
+    });
+  }, [dunkel, locale]);
 
   return (
     <div
