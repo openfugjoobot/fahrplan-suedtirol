@@ -491,6 +491,13 @@ export function TimetableApp() {
           `fareConnections` leer und der SheetStage-Guard schluege fehl.
         */
         setFareConnection(selected?.connection ?? null);
+        /*
+          Nur mobil nimmt das Tarif-Sheet den Platz des Details ein. Am Desktop
+          zieht `backToList` die Ergebnisliste auf `full` und schliesst das
+          Detail — dann standen Liste und Preise gleichzeitig da (gemeldet
+          30.10.). Desktop: das Detail bleibt offen, die Preise oeffnen sich
+          in der Spalte rechts daneben (`fareSheetDesktop`).
+        */
         if (isMobile) backToList();
         setFareIndex(0);
       }}
