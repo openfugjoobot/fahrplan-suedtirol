@@ -628,9 +628,21 @@ export function TimetableApp() {
               ? form?.from?.coords ?? null
               : (mapPoint ?? focusMyLocation)
           }
-          /* Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
-             darf die Kamera nicht mehr holen. */
-          focusToken={mapPoint ?? focusMyLocation}
+          /*
+            Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
+            darf die Kamera nicht mehr holen.
+
+            `form.from` gehoert mit hinein: waehlt man in der Suchmaske eine
+            Haltestelle als Start, ist `mapPoint` null und `focusMyLocation`
+            meist schon verbraucht — der Token bliebe gleich und der Fokus liefe
+            nie (gemeldet 30.10.). Mit der Haltestellen-ID im Token zoomt die
+            Karte bei jeder neuen Start-Haltestelle hin.
+          */
+          focusToken={
+            departuresMode && !route && !sucheLaeuft && !showResult
+              ? `stop:${form?.from?.id ?? ""}`
+              : (mapPoint ?? focusMyLocation)
+          }
           /*
             Beide Felder gefuellt heisst: Verbindungssuche laeuft. Der Fokus
             darf dann nicht mehr zentrieren, auch nicht mit laufendem Timer.
