@@ -1198,6 +1198,32 @@ input[type="search"]::-webkit-search-results-button {
   line-height: 1.5;
   color: var(--ink-muted);
 }
+/*
+  Kartenvorschau auf der Landing Page: ein Rahmen wie die Screens darunter,
+  darin die echte Karte. Feste Hoehe statt `aspect-ratio`: MapLibre braucht
+  einen gemessenen Kasten, sonst startet sie mit Hoehe 0.
+
+  `touch-action` bleibt bei der Karte: Ziehen und Zoomen sollen gehen, deshalb
+  keine Sperre. Die Klick-Sperre sitzt in der Komponente (MapLibre-Interaktion).
+*/
+.fp-landing__mapFrame {
+  margin-top: 26px;
+  height: clamp(320px, 46vw, 520px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+  box-shadow: var(--shadow-panel);
+}
+.fp-landing__map {
+  width: 100%;
+  height: 100%;
+}
+/* Die Attributionsleiste der Karte nicht in die Markenfarbe ziehen. */
+.fp-landing__mapFrame .maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
 .fp-landing__screens {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));

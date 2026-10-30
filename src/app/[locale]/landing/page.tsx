@@ -4,6 +4,7 @@ import { BrandLink } from "@/components/shell/BrandLink";
 import { appPath, isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
+import { MapPreview } from "@/components/landing/MapPreview";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { HeroIllustration } from "@/components/landing/HeroIllustration";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
@@ -158,6 +159,23 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </ScrollReveal>
             ))}
           </div>
+        </section>
+
+        {/*
+          Kartenvorschau: die echte Karte, nur ansehen und schieben. Klicks sind
+          aus — niemand soll hier versehentlich einen Kartenpunkt setzen oder in
+          den Anwendungszustand greifen (Wunsch 31.10.).
+        */}
+        <section className="fp-landing__section" id="karte">
+          <ScrollReveal>
+            <h2 className="fp-landing__h2">{t("landing.mapTitle")}</h2>
+            <p className="fp-landing__lead">{t("landing.mapNote")}</p>
+          </ScrollReveal>
+          <ScrollReveal>
+            <div className="fp-landing__mapFrame">
+              <MapPreview />
+            </div>
+          </ScrollReveal>
         </section>
 
         <section className="fp-landing__section">

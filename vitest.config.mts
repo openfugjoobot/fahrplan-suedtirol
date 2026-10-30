@@ -5,6 +5,14 @@ import { resolve } from "node:path";
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": resolve(__dirname, "src") } },
+  /*
+    CSS NICHT verarbeiten: Komponenten importieren `maplibre-gl.css`, und Vite
+    zoege dafuer PostCSS + Tailwind herein. In Tests ist CSS bedeutungslos, und
+    der PostCSS-Loader scheitert dort an der Plugin-Form von `postcss.config.mjs`
+    („Invalid PostCSS Plugin found at: plugins[0]", gemessen 31.10.). Leere
+    Stub statt Fehler.
+  */
+  css: false,
   test: {
     environment: "jsdom",
     globals: true,
