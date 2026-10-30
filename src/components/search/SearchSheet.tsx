@@ -62,6 +62,12 @@ interface SearchSheetProps {
   onTriggeredStill?: () => void;
   /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
   onLocate?: (kind: "start" | "target") => void;
+  /**
+   * Das Startfeld wurde per X geleert. Der Aufrufer holt die Karte dann zum
+   * eigenen Standort zurueck (Wunsch 30.10.) — ohne diesen Rueckruf blieb sie
+   * auf der alten Haltestelle stehen, obwohl keine mehr gewaehlt war.
+   */
+  onClearStart?: () => void;
   /** Welches Feld gerade ortet (Rückmeldung im Eingabefeld). */
   locating?: "start" | "target" | null;
 }
@@ -80,6 +86,7 @@ export function SearchSheet({
   onTriggered,
   onTriggeredStill,
   onLocate,
+  onClearStart,
   locating = null,
 }: SearchSheetProps) {
   const t = useT();
@@ -444,6 +451,7 @@ const TRIGGER_DELAY_MS = 650;
               value={from}
               onChange={waehle(setFrom)}
               onLocate={onLocate ? () => onLocate("start") : undefined}
+              onClearField={onClearStart}
               locating={locating === "start"}
             />
 

@@ -528,6 +528,51 @@ export function useSearchView() {
     applySheetInset("peek");
   }, [applySheetInset]);
 
+  /**
+   * Start-Feld geleert (X im Suchfeld): die Karte gehoert wieder dem eigenen
+   * Standort.
+   *
+   * Vorher tat das X nur das Feld leeren — die Karte blieb auf der alten
+   * Haltestelle stehen, obwohl keine mehr gewaehlt war (gemeldet 30.10.).
+   * Soll: Karte zurueck auf den eigenen Standort, Abfahrten drumherum.
+   *
+   * Ohne bekannten Standort bleibt es beim blossen Leeren: eine Ortung
+   * ungefragt auszuloesen waere ein Berechtigungsdialog mitten im Tippen.
+   */
+  const backToMyLocation = useCallback(() => {
+    setMapPoint(null);
+    setSelected(null);
+    setActive(null);
+    setFocusedLegIndex(null);
+    const now = localNow();
+    setForm((current) => ({
+      from: null,
+      to: null,
+      via: null,
+      date: current?.date ?? now.date,
+      time: current?.time ?? now.time,
+      arrival: current?.arrival ?? false,
+      options: current?.options ?? {},
+    }));
+    setShowResult(false);
+    search.reset();
+
+    const hier = myLocation;
+    if (!hier) {
+      /* Kein Standort bekannt: Kartenmitte zeigen, Listen zu. */
+      setFocusMyLocation(null);
+      setStartupNearbyClosed(true);
+      setListSnap("peek");
+      setDetailSnap("peek");
+      applySheetInset("peek");
+      return;
+    }
+    setFocusMyLocation(hier);
+    setStartupNearbyClosed(false);
+    setSearchCompact(true);
+    settlePeek();
+  }, [myLocation, search, settlePeek, applySheetInset]);
+
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
     setSearchCompact(true);
@@ -996,6 +1041,7 @@ export function useSearchView() {
     collapseAll,
     closeResults,
     openFares,
+    backToMyLocation,
     resetToStart,
     expandSearch,
     raiseList,

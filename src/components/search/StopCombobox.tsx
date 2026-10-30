@@ -35,6 +35,11 @@ interface StopComboboxProps {
   /** Aktuelle GPS-Position übernehmen; ohne Callback kein GPS-Knopf. */
   onLocate?: () => void;
   locating?: boolean;
+  /**
+   * Feld wurde geleert (X). Der Aufrufer entscheidet, was mit der Karte
+   * passiert — beim Start rueckt sie auf den eigenen Standort.
+   */
+  onClearField?: () => void;
 }
 
 /**
@@ -50,6 +55,7 @@ export function StopCombobox({
   onChange,
   onFocusField,
   onLocate,
+  onClearField,
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
 }: StopComboboxProps) {
@@ -201,12 +207,17 @@ export function StopCombobox({
           ) : null
         }
         onClear={() => {
-          // X leert das Feld und schließt die Liste; ein Klick ins Feld
-          // öffnet sie wieder.
+          /*
+            X leert das Feld und schließt die Liste; ein Klick ins Feld oeffnet
+            sie wieder. Meldet der Aufrufer zusaetzlich `onClear`, weiss er
+            davon — der Start ruekt dann auf den eigenen Standort zurueck
+            (Wunsch 30.10.).
+          */
           setQuery("");
           onChange(null);
           setOpen(false);
           setActive(-1);
+          onClearField?.();
         }}
         onChange={(event) => {
           setQuery(event.target.value);

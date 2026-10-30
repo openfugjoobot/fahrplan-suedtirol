@@ -122,6 +122,7 @@ export function TimetableApp() {
     collapseAll,
     closeResults,
     openFares,
+    backToMyLocation,
     resetToStart,
     expandSearch,
     raiseList,
@@ -827,6 +828,12 @@ export function TimetableApp() {
                       setFiltersOpen(true);
                     }}
                     onLocate={locate}
+                    /*
+                      X im Startfeld: Karte zurueck auf den eigenen Standort.
+                      Ohne diesen Weg blieb sie auf der alten Haltestelle stehen
+                      (gemeldet 30.10.).
+                    */
+                    onClearStart={backToMyLocation}
                     locating={locating}
                     compact={isMobile && searchCompact}
                     // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.
