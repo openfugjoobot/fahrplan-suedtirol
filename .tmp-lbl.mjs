@@ -1,0 +1,10 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ args: ["--no-sandbox"] });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "de-DE" });
+const page = await ctx.newPage();
+page.on("pageerror", (e) => console.log("PAGEERR", String(e).slice(0, 120)));
+await page.goto("http://127.0.0.1:3200/de", { waitUntil: "networkidle" });
+await page.waitForTimeout(9000);
+console.log("stops", await page.evaluate(() => window.__stops?.length ?? 0));
+await page.screenshot({ path: "/home/ubuntu/.openclaw/workspace/tmp/labels3.png" });
+await browser.close();

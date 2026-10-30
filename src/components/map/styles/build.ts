@@ -160,7 +160,7 @@ function applyProjectFilters(
  * 20–22 px, ab Rang 11 (die meisten Fraktionen) nur 11–12 px — kleiner als der
  * Haltestellenname daneben.
  *
- * Deshalb: die `zoom`-Stufen der Vorlage eins nach hinten verschieben. Was die
+ * Deshalb: die `zoom`-Stufen der Vorlage zwei Stufen nach vorne. Was die
  * Vorlage bei z15 zeichnet, steht hier schon bei z13. Das ist der erlaubte Weg
  * (`zoom` darf nur in `interpolate`/`step` stehen); ein `*` um den Ausdruck
  * herum quittiert MapLibre mit „zoom expression may only be used as input to a
@@ -180,13 +180,13 @@ export function applyPlaceLabels(
     if (!Array.isArray(size) || size[0] !== "interpolate") return l;
 
     /*
-      `["interpolate", ["linear"], ["zoom"], z0, v0, z1, v1, …]` — die
-      Stuetzstellen (Index 3, 5, 7, …) ruecken um eine Zoomstufe nach vorn.
-      Damit zeigt die Karte bei z13 die Groesse, die die Vorlage fuer z14
-      vorsieht.
+      `["interpolate", ["linear"], ["zoom"], z0, Fo0, z1, Fo1, …]` — die
+      Stuetzstellen (Index 3, 5, 7, …) ruecken um ZWEI Zoomstufen nach vorn.
+      Damit zeigt die Karte bei z13 die Groesse, die die Vorlage fuer z15
+      vorsieht (Wunsch 30.10.: „noch eine Stufe nach vorne").
     */
     const stufen = size.slice(3) as unknown[];
-    const verschoben = stufen.map((wert, i) => (i % 2 === 0 ? Math.max(0, Number(wert) - 1) : wert));
+    const verschoben = stufen.map((wert, i) => (i % 2 === 0 ? Math.max(0, Number(wert) - 2) : wert));
     /* Erste Stufe nicht unter 0 rutschen lassen und Monotonie wahren. */
     for (let i = 2; i < verschoben.length; i += 2) {
       if (Number(verschoben[i]) <= Number(verschoben[i - 2])) {

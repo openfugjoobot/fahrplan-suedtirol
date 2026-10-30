@@ -61,7 +61,7 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(style.layers.some((l) => l.id === "places_city_label")).toBe(false);
   });
 
-  it("zeichnet Ortsnamen eine Zoomstufe frueher (Staedte und Doerfer sichtbar)", () => {
+  it("zeichnet Ortsnamen zwei Zoomstufen frueher (Staedte und Doerfer sichtbar)", () => {
     /*
       Wunsch 30.10.: „nur Staedte und Doerfer sehen". Die Vorlage staffelt die
       Schriftgroesse nach `population_rank`; Fraktionen (Rang 11) bekommen bei
@@ -72,8 +72,8 @@ describe("vectorStyle — Ortsnamen", () => {
     */
     const size = find("places_locality")?.layout?.["text-size"] as unknown[] | undefined;
     expect(size?.[0]).toBe("interpolate");
-    /* Erste Stuetzstelle der Vorlage ist z2, hier z1. */
-    expect(size?.[3]).toBe(1);
+    /* Erste Stuetzstelle der Vorlage ist z2, hier z0 (zwei Stufen vor). */
+    expect(size?.[3]).toBe(0);
     expect(size?.[4]).toBeDefined();
   });
 
