@@ -944,9 +944,10 @@ export function MapView({
     if (!map || !map.getSource(SOURCE_PLATFORMS)) return;
 
     /*
-      Steige erst ab z16 zeichnen; darunter waeren es Kugeln ohne Bedeutung.
-      Der Layer hat `minzoom: 16`, die Daten werden trotzdem gesetzt — so ist
-      beim Hineinzoomen sofort alles da, ohne Nachladen.
+      Steige ab z15 zeichnen (dieselbe Stufe, auf die der Fokus die
+      Haltestelle zieht); darunter waeren es Kugeln ohne Bedeutung. Der Layer
+      hat `minzoom: 15`, die Daten werden trotzdem gesetzt — so ist beim
+      Hineinzoomen sofort alles da, ohne Nachladen.
     */
     const target = platformStop;
     if (!target) {
@@ -1382,8 +1383,9 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
 
   /*
     Steige einer Haltestelle: duenne punktierte Linie von der Haltestelle zum
-    Steig, dort eine Kugel in der Gattungsfarbe. Erst ab z16 — darunter liegen
-    die Kugeln nur uebereinander.
+    Steig, dort eine Kugel in der Gattungsfarbe. Ab z15 (vorher 16) — der
+    Fokus zieht die Haltestelle auf genau diese Stufe, und die Steige waren
+    dann einen Zoomschritt zu spaet da (gemeldet 30.10.).
 
     Die Linie kommt aus der Quelle (ein LineString je Steig), die Kugel als
     Punkt: so bleibt es bei zwei Layern statt einem Marker je Steig.
@@ -1393,7 +1395,7 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       id: "platform-link",
       type: "line",
       source: SOURCE_PLATFORMS,
-      minzoom: 16,
+      minzoom: 15,
       filter: ["==", ["geometry-type"], "LineString"],
       paint: {
         "line-color": palette.labelMuted,
@@ -1406,7 +1408,7 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       id: "platform-pin",
       type: "circle",
       source: SOURCE_PLATFORMS,
-      minzoom: 16,
+      minzoom: 15,
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
         /*
@@ -1449,7 +1451,7 @@ function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       id: "platform-label",
       type: "symbol",
       source: SOURCE_PLATFORMS,
-      minzoom: 16,
+      minzoom: 15,
       filter: [
         "all",
         ["==", ["geometry-type"], "Point"],
