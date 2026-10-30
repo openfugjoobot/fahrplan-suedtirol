@@ -6,7 +6,7 @@ import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "./styles";
-import { LIGHT } from "./styles/palette.generated";
+import { LIGHT, DARK } from "./styles/palette.generated";
 import {
   legColors,
   legsToFeatures,
@@ -517,14 +517,14 @@ export function MapView({
         data: { type: "FeatureCollection", features: [] },
       });
 
-      addLayers(map);
+      addLayers(map, paletteFor(layer));
       settleAppLayers(map);
       // Startwerte setzen, die vor `load` eingetroffen sind.
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
-      applyDim(map, Boolean(connection) || Boolean(tripRun));
+      applyDim(map, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
       applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
     });
 
@@ -611,14 +611,14 @@ export function MapView({
       nach einem Stilwechsel leer.
     */
     map.once("styledata", () => {
-      addLayers(map);
+      addLayers(map, paletteFor(layer));
       // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
       settleAppLayers(map);
       applyStops(map, activeStops, activeIds);
       applyActivePoints(map, activeStops);
       applyConnection(map, connection);
       // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
-      applyDim(map, Boolean(connection) || Boolean(tripRun));
+      applyDim(map, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
       applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
       // Haltestellen neu laden: die Quelle ist mit dem Stil neu und leer.
       map.fire("moveend");
@@ -730,8 +730,9 @@ export function MapView({
     dieselbe Wirkung, nur pro Layer statt pro Pane.
   */
   useEffect(() => {
-    applyDim(mapRef.current, Boolean(connection) || Boolean(tripRun));
-  }, [connection, tripRun]);
+    applyDim(mapRef.current, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
+    // `layer` gehoert dazu: die Palette haengt am Stil (hell/dunkel).
+  }, [connection, tripRun, layer]);
 
   /*
     Laufende Fahrt: die Halte der Sequenz in dieselbe Quelle wie die Halte der
@@ -950,7 +951,21 @@ export function MapView({
 // ---------------------------------------------------------------------------
 
 /** Layer einmal anlegen; idempotent, damit ein Stilwechsel sie neu bauen kann. */
-function addLayers(map: ml.Map) {
+
+/**
+ * Farbpalette zur aktuellen Karte.
+ *
+ * `legColors(false)`/`LIGHT.*` galten ueberall — damit trug die dunkle Karte
+ * die hellen Linien- und Punkt-Farben (gemeldet 30.10.). Die Palette folgt
+ * jetzt dem Stil: `contrast` ist der dunkle Satz, `standard` der helle,
+ * `satellit` der helle (das Luftbild ist hell, heller Text braucht den
+ * dunklen Halo aus LIGHT).
+ */
+function paletteFor(layer: Layer | undefined) {
+  return layer === "contrast" ? DARK : LIGHT;
+}
+
+function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
   /*
     Haltestellen: Cluster-Kreis, Einzelpunkt, Beschriftung ab z15.
 
@@ -978,7 +993,7 @@ function addLayers(map: ml.Map) {
       source: SOURCE_STOPS,
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": LIGHT.stop,
+        "circle-color": palette.stop,
         "circle-opacity": 0.92,
         "circle-radius": [
           "interpolate",
@@ -1005,7 +1020,7 @@ function addLayers(map: ml.Map) {
       (`--surface`) trennt den Punkt vom Untergrund, wie der box-shadow dort.
       Inaktive Haltestellen bleiben gedaempft.
     */
-    const stopsColors = legColors(false);
+    const stopsColors = legColors(palette === DARK);
     map.addLayer({
       id: "stops-point",
       type: "circle",
@@ -1022,7 +1037,7 @@ function addLayers(map: ml.Map) {
           "replacement", stopsColors.replacement,
           stopsColors.bus,
         ],
-        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-color": palette.pinStroke,
         "circle-stroke-width": 1.5,
         "circle-opacity": ["case", ["get", "active"], 1, 0.55],
       },
@@ -1048,12 +1063,12 @@ function addLayers(map: ml.Map) {
         "text-anchor": "top",
         "text-optional": true,
       },
-      paint: { "text-color": LIGHT.label, "text-halo-color": LIGHT.labelHalo, "text-halo-width": 1.4 },
+      paint: { "text-color": palette.label, "text-halo-color": palette.labelHalo, "text-halo-width": 1.4 },
     });
   }
 
   // Route: weisse Umrandung, dann die farbige Linie je Gattung.
-  const colors = legColors(false);
+  const colors = legColors(palette === DARK);
   if (!map.getLayer("route-outline")) {
     map.addLayer({
       id: "route-outline",
@@ -1120,8 +1135,8 @@ function addLayers(map: ml.Map) {
           11, ["case", ["==", ["get", "role"], "ours"], 3, 2],
           15, ["case", ["==", ["get", "role"], "ours"], 5, 3.5],
         ],
-        "circle-color": LIGHT.pinSurface,
-        "circle-stroke-color": LIGHT.labelMuted,
+        "circle-color": palette.pinSurface,
+        "circle-stroke-color": palette.labelMuted,
         "circle-stroke-width": 1.4,
       },
     });
@@ -1137,7 +1152,7 @@ function addLayers(map: ml.Map) {
       filter: ["==", ["get", "role"], "ours"],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 8],
-        "circle-color": LIGHT.pinSurface,
+        "circle-color": palette.pinSurface,
         "circle-stroke-color": colors.train,
         "circle-stroke-width": 3,
       },
@@ -1150,7 +1165,7 @@ function addLayers(map: ml.Map) {
       filter: ["==", ["get", "role"], "stop"],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 4],
-        "circle-color": LIGHT.pinSurface,
+        "circle-color": palette.pinSurface,
         "circle-stroke-color": colors.bus,
         "circle-stroke-width": 1.6,
       },
@@ -1181,10 +1196,10 @@ function addLayers(map: ml.Map) {
         "circle-color": [
           "case",
           ["==", ["get", "role"], "end"],
-          LIGHT.stop,
-          LIGHT.pinSurface,
+          palette.stop,
+          palette.pinSurface,
         ],
-        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-color": palette.pinStroke,
         "circle-stroke-width": 2.5,
       },
     });
@@ -1201,7 +1216,7 @@ function addLayers(map: ml.Map) {
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5.5, 14, 8.5, 17, 11],
         "circle-color": "rgba(0,0,0,0)",
-        "circle-stroke-color": LIGHT.stop,
+        "circle-stroke-color": palette.stop,
         "circle-stroke-width": 3,
       },
     });
@@ -1223,7 +1238,7 @@ function addLayers(map: ml.Map) {
       minzoom: 16,
       filter: ["==", ["geometry-type"], "LineString"],
       paint: {
-        "line-color": LIGHT.labelMuted,
+        "line-color": palette.labelMuted,
         "line-width": 1,
         "line-opacity": 0.45,
         "line-dasharray": ["literal", [1, 6]],
@@ -1250,9 +1265,9 @@ function addLayers(map: ml.Map) {
           "bus", colors.bus,
           "cableway", colors.cableway,
           "walk", colors.walk,
-          LIGHT.labelMuted,
+          palette.labelMuted,
         ],
-        "circle-stroke-color": LIGHT.pinStroke,
+        "circle-stroke-color": palette.pinStroke,
         "circle-stroke-width": 1.5,
       },
     });
@@ -1278,7 +1293,7 @@ function addLayers(map: ml.Map) {
         "line-color": [
           "case",
           ["==", ["get", "phase"], "past"],
-          LIGHT.labelMuted,
+          palette.labelMuted,
           colors.train,
         ],
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 15, 5],
@@ -1300,8 +1315,8 @@ function addLayers(map: ml.Map) {
       source: SOURCE_ACTIVE,
       paint: {
         "circle-radius": 6,
-        "circle-color": LIGHT.pinSurface,
-        "circle-stroke-color": LIGHT.stop,
+        "circle-color": palette.pinSurface,
+        "circle-stroke-color": palette.stop,
         "circle-stroke-width": 3,
       },
     });
@@ -1326,16 +1341,20 @@ function addLayers(map: ml.Map) {
  * den Originalwerten — ohne zweiten Aufruf war die Daempfung nach einem
  * Kartenwechsel wieder weg (gemeldet 29.10.).
  */
-function applyDim(map: ml.Map | null, dim: boolean): void {
+function applyDim(
+  map: ml.Map | null,
+  dim: boolean,
+  palette: ReturnType<typeof paletteFor>,
+): void {
   if (!map) return;
-  const stopsColors = legColors(false);
+  const stopsColors = legColors(palette === DARK);
 
   if (map.getLayer("stops-point")) {
     map.setPaintProperty(
       "stops-point",
       "circle-color",
       dim
-        ? LIGHT.stopMuted
+        ? palette.stopMuted
         : [
             "match",
             ["get", "kind"],
@@ -1353,7 +1372,7 @@ function applyDim(map: ml.Map | null, dim: boolean): void {
     );
   }
   if (map.getLayer("stops-cluster")) {
-    map.setPaintProperty("stops-cluster", "circle-color", dim ? LIGHT.stopMuted : LIGHT.stop);
+    map.setPaintProperty("stops-cluster", "circle-color", dim ? palette.stopMuted : palette.stop);
     map.setPaintProperty("stops-cluster", "circle-opacity", dim ? 0.35 : 0.92);
   }
   if (map.getLayer("stops-label")) {
