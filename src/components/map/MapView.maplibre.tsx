@@ -775,7 +775,20 @@ export function MapView({
     const map = mapRef.current;
     if (!map) return;
     const coords = parseCoords(focusPoint);
-    if (!coords || connection) return;
+    if (!coords) return;
+    /*
+      `connection` blockiert NICHT mehr — es verschiebt nur.
+
+      Vorher stand hier `if (!coords || connection) return`: solange eine
+      Verbindung als Vorschau gezeichnet war, lief der Fokus nie, und der Key
+      wurde auch nicht gesetzt. Erst wenn die Verbindung wegfiel (anderer
+      Modus, anderes Ziel), holte die Kamera den alten Punkt. Genau das sah
+      aus wie „es zoomt erst, wenn ich woanders hintippe" (gemeldet 30.10.).
+
+      Zwei Laeufe zur selben Zeit sind unschaedlich: `fitRoute` passt die
+      Route ein, der Fokus setzt den Punkt — der SPAETERE gewinnt, und das ist
+      immer der Fokus, weil er auf eine bewusste Auswahl folgt.
+    */
     const key = `${focusToken ?? focusPoint}:${focusZoom ?? ""}:${leftInsetRef.current}`;
     if (lastFocusRef.current === key) return;
     lastFocusRef.current = key;
@@ -795,7 +808,11 @@ export function MapView({
       gesetzt und holt die Karte beim naechsten Update zurueck.
     */
     focusDoneRef.current?.();
-  }, [focusPoint, focusToken, focusZoom, connection]);
+    /*
+      `connection` bleibt draussen: der Effekt soll beim Wechsel der
+      Verbindung NICHT erneut zentrieren. Die Route passt sich selbst ein.
+    */
+  }, [focusPoint, focusToken, focusZoom]);
 
   /*
     Steige laden. Ziel ist der angetippte Punkt, sonst die Haltestelle des
