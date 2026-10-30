@@ -486,6 +486,15 @@ const TRIGGER_DELAY_MS = 650;
                   Zaehler hoch, und nur der loest die Suche aus. Mit `setTo`
                   landete die Haltestelle im Feld, gesucht wurde aber nicht.
                 */
+                /*
+                  `auswahlRef` setzen: dieser Weg ist kein Tippen im Feld,
+                  sondern die Wahl einer Haltestelle — der Effekt soll wie bei
+                  der Trefferliste suchen und das Blatt oeffnen (`onTriggered`).
+                  Ohne das Flag galt es als „von aussen gesetzt" und stieg aus:
+                  die Karte zoomte, das Abfahrten-Blatt blieb unsichtbar
+                  (gemeldet 30.10.).
+                */
+                auswahlRef.current = true;
                 if (!from) waehle(setFrom)(stop);
                 else waehle(setTo)(stop);
               }}

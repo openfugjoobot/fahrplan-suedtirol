@@ -607,7 +607,12 @@ export function useSearchView() {
     search.reset();
     setShowResult(false);
     setStartupNearbyClosed(true);
-    setSearchCompact(true);
+    /*
+      Suchmaske AUF (Wunsch 30.10.): „zurueck auf die Startseite" heisst, dass
+      man sofort tippen kann. Vorher klappte `settlePeek` sie zu — die leere
+      Seite zeigte nur die Karte.
+    */
+    setSearchCompact(false);
     settlePeek();
   }, [search, settlePeek]);
 
