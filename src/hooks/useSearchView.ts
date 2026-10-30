@@ -623,6 +623,15 @@ export function useSearchView() {
       Liste wieder ganz auf.
     */
     setDetailSnap(withTarget ? snap : "peek");
+    /*
+      Ohne Ziel gehoert die Karte der gewaehlten Haltestelle — auch wenn sie aus
+      dem Suchfeld kommt und nicht aus einem Fokus-Prop. Ohne diese Zeile blieb
+      `showResult` in `TimetableApp` beim Fokus auf `false`, und die Bedingung
+      dort (`departuresMode && !route && !sucheLaeuft && !showResult`) schloss
+      den Fokus aus: „Bozen Bahnhof" als Start zoomte nirgends hin (gemeldet
+      30.10.).
+    */
+    if (!withTarget) setShowResult(false);
     applySheetInset("peek");
   }, [applySheetInset]);
 

@@ -87,6 +87,13 @@ export interface MapViewProps {
    * (Abfahrtsmodus: Start Haltestelle oder eigener Standort), "lon,lat".
    */
   focusPoint?: string | null;
+  /**
+   * Karte gemeldet: Mittelpunkt und Zoom nach jeder Bewegung.
+   *
+   * Fuer Pruefungen („zoomt es wirklich hin?") und fuer Aufrufer, die den
+   * echten Zustand brauchen statt der Absicht. Optional.
+   */
+  onCameraChange?: (camera: { lat: number; lon: number; zoom: number }) => void;
   /** Ziel-Zoom des Fokus; `null` = Stufe behalten, nur verschieben. */
   focusZoom?: number | null;
   /**
@@ -168,6 +175,7 @@ export function MapView({
   onSetStop,
   userLocation = null,
   focusPoint = null,
+  onCameraChange,
   focusZoom = null,
   focusToken = null,
   onFocusDone,
@@ -774,6 +782,35 @@ export function MapView({
     if (!map) return;
     applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
   }, [userLocation, t]);
+
+  /*
+    Die Karte meldet ihren echten Zustand nach draussen.
+
+    Warum der Umweg ueber den Aufrufer und nicht einfach im Effekt gemessen:
+    Kamera-Aenderungen laufen in MapLibre als Animation (`easeTo`, `fitRoute`).
+    Der Zustand steht erst nach dem `moveend` fest — und ohne diese Rueckmeldung
+    konnte niemand pruefen, ob ein Fokus wirklich angekommen ist (gemeldet
+    30.10., „wird nicht hingezoonmt").
+  */
+  const cameraRef = useRef(onCameraChange);
+  cameraRef.current = onCameraChange;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const melden = () => {
+      const center = map.getCenter();
+      cameraRef.current?.({
+        lat: center.lat,
+        lon: center.lng,
+        zoom: map.getZoom(),
+      });
+    };
+    map.on("moveend", melden);
+    map.once("load", melden);
+    return () => {
+      map.off("moveend", melden);
+    };
+  }, []);
 
   /*
     Fokus: nur wenn keine Verbindung gezeichnet wird (die hat Vorrang und

@@ -678,6 +678,15 @@ export function TimetableApp() {
           // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
           // Felder wieder auf den eigenen Standort.
           onFocusDone={consumeFocusMyLocation}
+          /*
+            Kartenzustand nach aussen sichtbar (Mittelpunkt, Zoom). Ohne ihn
+            laesst sich von aussen nicht pruefen, ob ein Fokus angekommen ist —
+            die Kamera laeuft in MapLibre als Animation, und der Zustand steht
+            erst am Ende fest.
+          */
+          onCameraChange={(camera) => {
+            (window as unknown as { __cam?: typeof camera }).__cam = camera;
+          }}
           // Detail offen (peek) -> Route einmal neu einpassen.
           sheetState={selected ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
