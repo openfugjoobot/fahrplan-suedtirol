@@ -640,8 +640,18 @@ export function TimetableApp() {
             Haltestelle gewaehlt wird. Sonst sprang die Karte beim Antippen
             einer Haltestelle zum zuletzt eingegebenen Kartenpunkt (28.10.).
           */
+          /*
+            Im Abfahrtsmodus gehoert die Kamera der gewaehlten Haltestelle.
+
+            Die frueher hier stehende Bedingung `!showResult` stammte aus der
+            Suche nach dem ausgebliebenen Zoom — sie schloss aber genau den
+            Fall aus, den sie reparieren sollte: `onTriggered` setzt
+            `showResult` fuer JEDEN Suchlauf, also lief der Fokus nie
+            (gemessen 30.10.: Kamera blieb bei z13, waehrend das Abfahrtsblatt
+            aufging). `route` und `sucheLaeuft` reichen als Ausschluss.
+          */
           focusPoint={
-            departuresMode && !route && !sucheLaeuft && !showResult
+            departuresMode && !route && !sucheLaeuft
               ? form?.from?.coords ?? null
               : (mapPoint ?? focusMyLocation)
           }
@@ -656,7 +666,7 @@ export function TimetableApp() {
             Karte bei jeder neuen Start-Haltestelle hin.
           */
           focusToken={
-            departuresMode && !route && !sucheLaeuft && !showResult
+            departuresMode && !route && !sucheLaeuft
               ? `stop:${form?.from?.id ?? ""}`
               : (mapPoint ?? focusMyLocation)
           }

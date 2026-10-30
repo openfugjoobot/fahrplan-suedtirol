@@ -708,14 +708,15 @@ export function useSearchView() {
     */
     setDetailSnap(withTarget ? snap : "peek");
     /*
-      Ohne Ziel gehoert die Karte der gewaehlten Haltestelle — auch wenn sie aus
-      dem Suchfeld kommt und nicht aus einem Fokus-Prop. Ohne diese Zeile blieb
-      `showResult` in `TimetableApp` beim Fokus auf `false`, und die Bedingung
-      dort (`departuresMode && !route && !sucheLaeuft && !showResult`) schloss
-      den Fokus aus: „Bozen Bahnhof" als Start zoomte nirgends hin (gemeldet
-      30.10.).
+      Start allein: das Abfahrtsblatt oeffnet sich unten, die Karte zoomt hin.
+
+      Hier stand bis 30.10. `if (!withTarget) setShowResult(false)`. Das war ein
+      Fehlgriff bei der Suche nach dem ausgebliebenen Zoom — es sollte den
+      Fokus-Effekt freischalten, schaltete aber die LISTE ab: Abfahrten waren
+      damit nach jeder Haltestellenwahl unsichtbar (gemeldet 22:54). Der
+      Fokus-Effekt prueft inzwischen `departuresShown` statt `showResult`, die
+      Zeile ist damit ueberfluessig und schaedlich.
     */
-    if (!withTarget) setShowResult(false);
     applySheetInset("peek");
   }, [applySheetInset]);
 
