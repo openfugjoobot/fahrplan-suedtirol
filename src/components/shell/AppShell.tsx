@@ -465,8 +465,8 @@ export function AppShell({
             aussen, nur der Knopf selbst klickbar.
           */}
           <div
-            className="pointer-events-none absolute z-20 flex justify-end"
-            style={{ right: 12, bottom: "calc(var(--sheet-mobile-chrome, 0px) + 12px)" }}
+            className="pointer-events-none absolute z-0 flex justify-end"
+            style={{ right: 12, bottom: 12 }}
           >
             <button
               type="button"
