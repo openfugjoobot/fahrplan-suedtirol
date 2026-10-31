@@ -17,7 +17,7 @@ const ICON_NAMES = [
   // Darstellung (Hell/Dunkel/System)
   "sun", "moon", "monitor", "contrast",
   "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "chevron-down", "chevron-up", "chevron-right",
-  "sliders-horizontal", "calendar", "settings-2",
+  "sliders-horizontal", "calendar", "settings-2", "settings",
   // Verkehrsmittel
   "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",
   // Verbindung & Detail

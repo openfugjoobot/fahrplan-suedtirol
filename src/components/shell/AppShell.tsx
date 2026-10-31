@@ -171,7 +171,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
             settings.open && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
-          <Icon name="settings-2" size={16} />
+          <Icon name="settings" size={16} />
           <span className="hidden md:inline">{t("shell.settings")}</span>
         </button>
       </div>
