@@ -18,7 +18,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
 const BASE = process.env.BASE ?? "http://127.0.0.1:3200";
-const OUT = "public/landing/mockups";
+const OUT = "public/landing/raw";
 const VIEWPORT = { width: 390, height: 844 };
 const SPRACHEN = ["de", "it", "en"];
 const SCHEMATA = ["light", "dark"];
@@ -104,7 +104,13 @@ async function lauf(browser, sprache, schema) {
   await page.waitForTimeout(400);
   await from.fill(w.start);
   await page.waitForTimeout(2500);
+  /* Vorschlagsliste schliessen, damit kein weisser Kasten im Screenshot bleibt (31.10.). */
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(600);
   await aufnehmen("suche", page, schema, sprache);
+  /* Feld erneut anklicken, damit die Vorschlaege fuer den naechsten Schritt wieder da sind. */
+  await from.click().catch(() => {});
+  await page.waitForTimeout(400);
   await waehleVorschlag(page);
 
   /* --- Abfahrten der gewaehlten Haltestelle --- */
