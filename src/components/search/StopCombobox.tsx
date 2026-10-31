@@ -36,12 +36,10 @@ interface StopComboboxProps {
   onLocate?: () => void;
   locating?: boolean;
   /**
-   * Bisherige Suchen, neueste zuerst. Ohne Wert zeigt das leere Feld keine
-   * Vorschlaege (Tests, Aufrufer ohne Verlauf).
+   * Zuletzt gesuchte Haltestellen, neueste zuerst. Ohne Wert zeigt das leere
+   * Feld nichts (Tests, Aufrufer ohne Verlauf).
    */
-  recentSearches?: Array<{ from: Stop; to: Stop }>;
-  /** Welche Seite dieser Verlauf im Feld anbietet. */
-  seite?: "from" | "to";
+  recentStops?: Stop[];
   /**
    * Feld wurde geleert (X). Der Aufrufer entscheidet, was mit der Karte
    * passiert — beim Start rueckt sie auf den eigenen Standort.
@@ -63,8 +61,7 @@ export function StopCombobox({
   onFocusField,
   onLocate,
   onClearField,
-  recentSearches,
-  seite = "from",
+  recentStops,
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
 }: StopComboboxProps) {
@@ -127,26 +124,14 @@ export function StopCombobox({
     [results],
   );
   /*
-    Letzte Suchen, wenn das Feld leer ist (Wunsch 31.10.): wer die Vorschlags-
-    liste ohne Suchbegriff oeffnet, will meistens eine Fahrt wiederholen, die er
-    schon gemacht hat. Drei bis fuenf Eintraege, neueste zuerst.
-
-    Angezeigt wird die gewaehlte Seite dieser Fahrt: im Startfeld der Start, im
-    Zielfeld das Ziel. Ein Tipp setzt sie wie eine normale Haltestelle.
+    Zuletzt gesuchte Haltestellen, wenn das Feld leer ist (Wunsch 31.10.): wer
+    die Vorschlagsliste ohne Suchbegriff oeffnet, will meist eine Haltestelle
+    wiederverwenden, die er eben gesucht hat. Hoechstens fuenf, neueste zuerst.
   */
   const zuletzt = useMemo(() => {
-    if (!recentSearches || query.trim().length > 0) return [];
-    const seen = new Set<string>();
-    const out: Stop[] = [];
-    for (const eintrag of recentSearches) {
-      const stop = seite === "to" ? eintrag.to : eintrag.from;
-      if (!stop || seen.has(stop.id)) continue;
-      seen.add(stop.id);
-      out.push(stop);
-      if (out.length >= 5) break;
-    }
-    return out;
-  }, [recentSearches, query, seite]);
+    if (!recentStops || query.trim().length > 0) return [];
+    return recentStops.slice(0, 5);
+  }, [recentStops, query]);
 
   const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 

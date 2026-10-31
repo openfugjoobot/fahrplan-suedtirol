@@ -232,10 +232,25 @@ export function SearchSheet({
     nicht auf, weil dort meist noch kein Ziel gesetzt ist.
   */
   const auswahlRef = useRef(false);
+  /*
+    Zuletzt gesuchte Haltestellen fuer das leere Vorschlagsfeld. Steht hier im
+    Zustand, weil jede Auswahl (Tipp in der Liste, Favorit, Verlauf, Karte) sie
+    fortschreibt — und das Feld beim naechsten Oeffnen den neuen Stand braucht.
+  */
+  const [recentStops, setRecentStops] = useState<Stop[]>([]);
+  /* Zaehler: erst wenn er steigt, sehen die Felder den neuen Stand. */
+  const [stopsTick, setStopsTick] = useState(0);
+  useEffect(() => setRecentStops(storage.recentStops()), []);
+
   const waehle =
     (setter: (next: Stop | null) => void) =>
     (next: Stop | null) => {
       auswahlRef.current = Boolean(next);
+      /* Jede gewaehlte Haltestelle ist eine „zuletzt gesuchte". */
+      if (next) {
+        setRecentStops(storage.pushRecentStop(next));
+        setStopsTick((n) => n + 1);
+      }
       /* Zaehler hochziehen: loest den Such-Effekt auch dann aus, wenn nur das
          Ziel gewaehlt wurde und sich sonst nichts aendert. */
       if (next) setAuswahlZaehler((n) => n + 1);
@@ -452,9 +467,9 @@ const TRIGGER_DELAY_MS = 650;
               onChange={waehle(setFrom)}
               onLocate={onLocate ? () => onLocate("start") : undefined}
               onClearField={onClearStart}
-              /* Leeres Feld: die letzten Suchen, jeweils mit deren Startseite. */
-              recentSearches={history}
-              seite="from"
+              /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
+              recentStops={recentStops}
+              key={`from-${stopsTick}`}
               locating={locating === "start"}
             />
 
@@ -467,9 +482,9 @@ const TRIGGER_DELAY_MS = 650;
                   value={to}
                   onChange={waehle(setTo)}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
-                  /* Leeres Feld: die letzten Suchen, jeweils mit deren Zielseite. */
-                  recentSearches={history}
-                  seite="to"
+                  /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
+                  recentStops={recentStops}
+                  key={`to-${stopsTick}`}
                   locating={locating === "target"}
                 />
               </div>

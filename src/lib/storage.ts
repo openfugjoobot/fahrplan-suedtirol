@@ -14,6 +14,12 @@ const HISTORY_KEY = "sta-mbk:history";
 const FILTERS_KEY = "sta-mbk:filters";
 /** Verkehrsmittel der Hauptmaske (Zug/Bus/Seilbahn). */
 const MODES_KEY = "sta-mbk:modes";
+/**
+ * Zuletzt gesuchte Haltestellen (eigener Schluessel, nicht der Verbindungs-
+ * verlauf). Reihenfolge: neueste zuerst, hoechstens `STOP_HISTORY_MAX`.
+ */
+const STOP_HISTORY_KEY = "sta-mbk:stops";
+const STOP_HISTORY_MAX = 8;
 
 export interface RecentSearch {
   from: Stop;
@@ -53,6 +59,27 @@ export const storage = {
     return next;
   },
   history: (): RecentSearch[] => read<RecentSearch[]>(HISTORY_KEY, []),
+  /** Zuletzt gesuchte Haltestellen, neueste zuerst. */
+  recentStops: (): Stop[] => read<Stop[]>(STOP_HISTORY_KEY, []),
+  /**
+   * Eine Haltestelle als „zuletzt gesucht" vormerken. Nur Haltestellen und der
+   * eigene Standort, keine Adressen: die Liste im leeren Feld soll Orte zeigen,
+   * keine Hausnummern.
+   */
+  pushRecentStop(stop: Stop): Stop[] {
+    const kind = stop.kind ?? "stop";
+    if (kind !== "stop" && kind !== "location") return read<Stop[]>(STOP_HISTORY_KEY, []);
+    const list = read<Stop[]>(STOP_HISTORY_KEY, []).filter((entry) => entry.id !== stop.id);
+    /*
+      Name OHNE Orts-Praefix speichern: die Zeile im Vorschlagsfeld zeigt
+      darunter bereits den Ort, mit Praefix staende er zweimal da
+      („Meran, Bahnhof Meran / Meran", gemessen 31.10.).
+    */
+    const gespeichert = { ...stop, name: stop.name, fullName: undefined };
+    const next = [gespeichert, ...list].slice(0, STOP_HISTORY_MAX);
+    write(STOP_HISTORY_KEY, next);
+    return next;
+  },
   removeHistory(fromId: string, toId: string): RecentSearch[] {
     const next = read<RecentSearch[]>(HISTORY_KEY, []).filter(
       (h) => !(h.from.id === fromId && h.to.id === toId),
