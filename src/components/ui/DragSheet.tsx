@@ -76,14 +76,14 @@ export function DragSheet({
         */
         noMask
           ? /*
-              Ohne Maske: bis knapp unter die Kopfzeile (und einen etwaigen
-              Warnbanner). Die Meldungen bekommen den ganzen Platz — so hatte
-              es 27.10. schon einmal funktioniert. Zwischenzeitlich rechnete
-              das Blatt gegen `--chrome-top` (Unterkante der Suchmaske) und
-              liess oben die Karte stehen, wo das Formular waere (gemeldet
-              31.10.: „geht nicht ganz nach oben").
+              Ohne Maske: Oberkante auf die der Suchmaske (8 px unter der
+              Kopfzeile). Das ist der Abstand, den auch die Suchkarte zur
+              Kopfzeile hat — das Blatt beginnt also dort, wo sonst das
+              Formular anfaengt, mit derselben Luft nach oben (Wunsch 31.10.:
+              „auf dieselbe Hoehe wie der obere Rand der Suchmaske, ohne
+              kleben").
             */
-            "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 8px)"
+            "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 16px)"
           : "calc(100dvh - var(--chrome-top, calc(var(--bar-height-mobile) + 56px)) - 8px)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
