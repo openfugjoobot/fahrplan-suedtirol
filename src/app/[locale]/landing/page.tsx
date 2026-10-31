@@ -189,6 +189,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <ScrollReveal>
               <ScreenCarousel
                 names={ansichten.map((e) => e.name)}
+                /* Screenshots in der Sprache dieses Abschnitts. */
+                locale={locale}
                 alt={t("landing.screensTitle")}
                 captions={ansichten.map((e) => e.alt)}
                 interval={4000}

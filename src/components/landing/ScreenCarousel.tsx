@@ -7,6 +7,11 @@ interface Props {
   alt: string;
   captions?: string[];
   interval?: number;
+  /**
+   * Sprache des Abschnitts. Die Screenshots gibt es je Sprache, damit auf
+   * `/it/landing` keine deutsche Oberflaeche zu sehen ist (Wunsch 31.10.).
+   */
+  locale: string;
 }
 
 /** Ab dieser Breite und nur mit Maus/Stift: drei Bilder nebeneinander. */
@@ -23,7 +28,7 @@ const BREITE_DREI = 900;
  * verschiebt sich dann um genau ein Bild. Alle Breiten kommen aus einem
  * Faktor (`100 / perView`), damit Bild und Kachel nie auseinanderlaufen.
  */
-export function ScreenCarousel({ names, alt, captions, interval = 4000 }: Props) {
+export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }: Props) {
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -89,10 +94,18 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000 }: Props)
         >
           {names.map((name, i) => (
             <div className="fp-slider__slide" key={name}>
+              {/*
+                Bild je Sprache UND je Farbschema: `/landing/mockups/
+                <ansicht>-<schema>-<sprache>.png`. Die Sprache kommt von aussen,
+                weil diese Komponente sie nicht kennt (sie liegt in `[locale]`).
+                Fehlt ein Bild, zeigt der Browser das leere Kachelfeld statt
+                eines fremdsprachigen Screenshots — deshalb werden alle sechs
+                Varianten mitgeliefert (scripts/capture-landing-v2.mjs).
+              */}
               <picture>
-                <source srcSet={`/landing/mockups/${name}-dark.png`} media="(prefers-color-scheme: dark)" />
+                <source srcSet={`/landing/mockups/${name}-dark-${locale}.png`} media="(prefers-color-scheme: dark)" />
                 <img
-                  src={`/landing/mockups/${name}-light.png`}
+                  src={`/landing/mockups/${name}-light-${locale}.png`}
                   alt={i >= idx && i < idx + perView ? (captions?.[i] ?? alt) : ""}
                   width={740}
                   height={1532}
