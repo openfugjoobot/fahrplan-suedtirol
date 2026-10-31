@@ -17,6 +17,7 @@ import {
 import { parseCoords } from "@/lib/coords";
 import { nearestPathIndex } from "./libreCamera";
 import {
+  boxOf,
   connectionPoints,
   fitRoute,
   legPoints,
@@ -26,6 +27,7 @@ import {
   LEG_MAX_ZOOM,
 } from "./libreCamera";
 import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
+import { fitPadding } from "./fitPadding";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
 import { parsePathToGeoJson } from "./styles/preview/route";
@@ -513,6 +515,40 @@ export function MapView({
         gemeldet.stop = { id: treffer.id, name: treffer.name, lat: treffer.lat, lon: treffer.lon };
         pointClickRef.current?.(gemeldet);
         stopClickRef.current?.();
+        /*
+          Erst zentrieren, dann das Popover oeffnen (Wunsch 31.10.): das Popup
+          haengt an der Haltestelle und kann am Bildrand halb aus dem Bild
+          ragen. Zentriert man zuerst, steht es immer lesbar.
+
+          Der Versatz beruecksichtigt die Suchspalte links und das Blatt unten —
+          dieselbe Rechnung wie beim Fokus (`focusX` in `fitPadding`), damit die
+          Haltestelle im SICHTBAREN Feld landet, nicht hinter dem Panel.
+        */
+        const box = boxOf(map);
+        const insets = {
+          left: leftInsetRef.current,
+          top: topInsetRef.current,
+          bottom: bottomInsetRef.current,
+        };
+        const pad = fitPadding(box, insets);
+        map.easeTo({
+          center: [treffer.lon, treffer.lat],
+          /* Zoom unangetastet: wer einen Punkt antippt, will ihn nicht
+             ploetzlich groesser sehen. Nur verschieben. */
+          zoom: map.getZoom(),
+          duration: 350,
+          /*
+            `padding` verschiebt das Ziel in das Feld rechts der Suchspalte
+            bzw. ueber das Blatt. `easeTo` rechnet es in den Zielpunkt ein,
+            ein zweites `panBy` waere ein Sprung.
+          */
+          padding: {
+            left: pad.topLeft[0] - 8,
+            right: pad.bottomRight[0] - 8,
+            top: pad.topLeft[1],
+            bottom: Math.max(0, box.height - pad.strip.bottom),
+          },
+        });
         openStopPopup(map, treffer);
         return;
       }
