@@ -259,7 +259,16 @@ export function StopCombobox({
             darunter — die Vorschläge verschwanden hinter dem Sheet.
             Leaflet endet bei 700, also liegt das Feld-Overlay sicher darüber.
           */
-          className="absolute inset-x-0 top-full z-[1200] mt-1 max-h-[var(--suggest-max)] overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
+          className={cn(
+            "absolute inset-x-0 top-full z-[1200] mt-1 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+            /*
+              Nur der Verlauf offen (leeres Feld): hoehere Grenze waere hier
+              falsch — fuenf Eintraege, mehr nicht. Vorher richtete sich die
+              Hoehe nach `--suggest-max` (20 rem) und deckte den halben
+              Bildschirm samt Suchmaske zu (gemeldet 31.10.).
+            */
+            groups.length === 0 && zuletzt.length > 0 ? "max-h-64" : "max-h-[var(--suggest-max)]",
+          )}
         >
           {zuletzt.length > 0 ? (
             <li>
