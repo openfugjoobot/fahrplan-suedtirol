@@ -67,6 +67,7 @@ export const de = {
  "search.currentPosition": "Aktuelle Position",
  "search.addFavorite": "Zu Favoriten hinzufügen",
  "search.removeFavorite": "Aus Favoriten entfernen",
+ "search.groupRecent": "Zuletzt gesucht",
  "search.groupStop": "Haltestellen",
  "search.groupAddress": "Adressen",
  "search.groupStreet": "Straßen",

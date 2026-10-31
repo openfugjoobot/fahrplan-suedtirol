@@ -452,6 +452,9 @@ const TRIGGER_DELAY_MS = 650;
               onChange={waehle(setFrom)}
               onLocate={onLocate ? () => onLocate("start") : undefined}
               onClearField={onClearStart}
+              /* Leeres Feld: die letzten Suchen, jeweils mit deren Startseite. */
+              recentSearches={history}
+              seite="from"
               locating={locating === "start"}
             />
 
@@ -464,6 +467,9 @@ const TRIGGER_DELAY_MS = 650;
                   value={to}
                   onChange={waehle(setTo)}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
+                  /* Leeres Feld: die letzten Suchen, jeweils mit deren Zielseite. */
+                  recentSearches={history}
+                  seite="to"
                   locating={locating === "target"}
                 />
               </div>

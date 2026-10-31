@@ -66,6 +66,7 @@ export const en: Messages = {
  "search.currentPosition": "Current position",
  "search.addFavorite": "Add to favourites",
  "search.removeFavorite": "Remove from favourites",
+ "search.groupRecent": "Recently searched",
  "search.groupStop": "Stops",
  "search.groupAddress": "Addresses",
  "search.groupStreet": "Streets",

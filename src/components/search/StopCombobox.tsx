@@ -36,6 +36,13 @@ interface StopComboboxProps {
   onLocate?: () => void;
   locating?: boolean;
   /**
+   * Bisherige Suchen, neueste zuerst. Ohne Wert zeigt das leere Feld keine
+   * Vorschlaege (Tests, Aufrufer ohne Verlauf).
+   */
+  recentSearches?: Array<{ from: Stop; to: Stop }>;
+  /** Welche Seite dieser Verlauf im Feld anbietet. */
+  seite?: "from" | "to";
+  /**
    * Feld wurde geleert (X). Der Aufrufer entscheidet, was mit der Karte
    * passiert — beim Start rueckt sie auf den eigenen Standort.
    */
@@ -56,6 +63,8 @@ export function StopCombobox({
   onFocusField,
   onLocate,
   onClearField,
+  recentSearches,
+  seite = "from",
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
 }: StopComboboxProps) {
@@ -117,6 +126,28 @@ export function StopCombobox({
     () => groupStops(results).map((group) => ({ ...group, items: group.items.slice(0, 8) })),
     [results],
   );
+  /*
+    Letzte Suchen, wenn das Feld leer ist (Wunsch 31.10.): wer die Vorschlags-
+    liste ohne Suchbegriff oeffnet, will meistens eine Fahrt wiederholen, die er
+    schon gemacht hat. Drei bis fuenf Eintraege, neueste zuerst.
+
+    Angezeigt wird die gewaehlte Seite dieser Fahrt: im Startfeld der Start, im
+    Zielfeld das Ziel. Ein Tipp setzt sie wie eine normale Haltestelle.
+  */
+  const zuletzt = useMemo(() => {
+    if (!recentSearches || query.trim().length > 0) return [];
+    const seen = new Set<string>();
+    const out: Stop[] = [];
+    for (const eintrag of recentSearches) {
+      const stop = seite === "to" ? eintrag.to : eintrag.from;
+      if (!stop || seen.has(stop.id)) continue;
+      seen.add(stop.id);
+      out.push(stop);
+      if (out.length >= 5) break;
+    }
+    return out;
+  }, [recentSearches, query, seite]);
+
   const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   const pick = (stop: Stop) => {
@@ -245,6 +276,36 @@ export function StopCombobox({
           */
           className="absolute inset-x-0 top-full z-[1200] mt-1 max-h-[var(--suggest-max)] overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
         >
+          {zuletzt.length > 0 ? (
+            <li>
+              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                {t("search.groupRecent")}
+              </p>
+              <ul role="presentation">
+                {zuletzt.map((stop) => (
+                  <li key={`recent-${stop.id}`}>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pick(stop)}
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+                    >
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--canvas)] text-[var(--ink-muted)]">
+                        <Icon name="history" size={14} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
+                        {stop.place ? (
+                          <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ) : null}
           {groups.map((group) => (
             <li key={group.kind}>
               <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t(group.label)}</p>
