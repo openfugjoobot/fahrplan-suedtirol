@@ -47,12 +47,14 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     icon: "info" | "route" | "locate-fixed" | "phone" | "map" | "arrow-down";
     testing?: boolean;
   }> = [
-    // Fahrpreise laufen: Preis in der Liste, Tarif-Sheet mit allen Optionen.
-    { titel: "landing.f9Title", text: "landing.f9Body", icon: "info", testing: true },
-    { titel: "landing.f10Title", text: "landing.f10Body", icon: "route" },
-    { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed" },
+    /*
+      Drei Punkte statt sechs (31.10.): die Preise sind gebaut und stehen jetzt
+      bei „Von A nach B", Kartenstile gibt es schon. Was hier steht, ist
+      wirklich noch nicht da.
+    */
+    { titel: "landing.f10Title", text: "landing.f10Body", icon: "map" },
+    { titel: "landing.f11Title", text: "landing.f11Body", icon: "route" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
-    { titel: "landing.f13Title", text: "landing.f13Body", icon: "map" },
     { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
   ];
 
