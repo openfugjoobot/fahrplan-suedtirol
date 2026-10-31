@@ -6,7 +6,7 @@ import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "./styles";
-import { LIGHT, DARK } from "./styles/palette.generated";
+import { DARK } from "./styles/palette.generated";
 import {
   legColors,
   legsToFeatures,
@@ -33,6 +33,7 @@ import { runStopFeatures, stopCoordsFromRun } from "./runStops";
 import { loadStopsInBounds } from "./useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "./mapLayer";
 import { BoundsCache, boundsKey } from "./boundsCache";
+import { addStopLayers, paletteFor, stopsSourceSpec } from "./stopsLayers";
 import type { MapHit } from "./mapHit";
 import { motKind } from "@/components/ui/mot";
 import { SHEET_MOTION_MS } from "@/lib/sheetGeometry";
@@ -520,24 +521,7 @@ export function MapView({
     });
 
     map.on("load", () => {
-      map.addSource(SOURCE_STOPS, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-        cluster: true,
-        clusterRadius: 44,
-        /*
-          Ab z16 loesen sich Cluster auf — bei Leaflet war das
-          `disableClusteringAtZoom: 17`, hier einen Schritt frueher, weil die
-          Punkte kleiner sind und einzelne Haltestellen sonst erst spaet
-          antippbar werden (gemeldet 29.10.: „kann nicht antippen“).
-        */
-        clusterMaxZoom: 15,
-        clusterProperties: {
-          trains: ["+", ["case", ["==", ["get", "kind"], "train"], 1, 0]],
-          buses: ["+", ["case", ["==", ["get", "kind"], "bus"], 1, 0]],
-          cables: ["+", ["case", ["==", ["get", "kind"], "cableway"], 1, 0]],
-        },
-      });
+      map.addSource(SOURCE_STOPS, stopsSourceSpec());
       map.addSource(SOURCE_ROUTE, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -1129,111 +1113,13 @@ export function MapView({
  * `satellit` der helle (das Luftbild ist hell, heller Text braucht den
  * dunklen Halo aus LIGHT).
  */
-function paletteFor(layer: Layer | undefined) {
-  return layer === "contrast" ? DARK : LIGHT;
-}
 
 function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
   /*
-    Haltestellen: Cluster-Kreis, Einzelpunkt, Beschriftung ab z15.
-
-    Optik wie in der Leaflet-Fassung: der Cluster ist ein SOLIDER Punkt in der
-    Markenfarbe, ohne Zahl. Die Zahl zog beim kleinsten Verschieben die
-    Aufmerksamkeit; die Flaeche waechst mit der Dichte, das reicht. Fuer
-    Screenreader steht der Zaehltext weiter in der Beschriftung des Punktes
-    (`point_count_abbreviated` bleibt am Feature, nur nicht sichtbar).
-
-    Groesse DYNAMISCH statt in Stufen: der Radius waechst mit der Wurzel der
-    Anzahl. Die Wurzel, weil sich Punkte in der Flaeche verteilen — doppelte
-    Anzahl braucht die doppelte Flaeche, also rund 1.41-fachen Durchmesser.
-    Damit gibt es keine Sprungstellen mehr, an denen ein Cluster beim
-    Hinzukommen eines einzigen Halts ploetzlich eine Stufe groesser wird.
-
-    `sqrt` kennt MapLibre nicht als Ausdruck; die Annaeherung ueber
-    `interpolate` mit dicht gesetzten Stuetzstellen ist stetig und billig
-    (lookup statt Rechnung je Frame). Die Werte folgen 2*sqrt(n) und bleiben
-    im Bereich 9–26 px Radius.
+    Haltestellen-Cluster, Punkte und Beschriftung kommen aus `stopsLayers` —
+    dieselben Layer, die auch die Kartenvorschau auf der Landing Page zeichnet.
   */
-  if (!map.getLayer("stops-cluster")) {
-    map.addLayer({
-      id: "stops-cluster",
-      type: "circle",
-      source: SOURCE_STOPS,
-      filter: ["has", "point_count"],
-      paint: {
-        "circle-color": palette.stop,
-        "circle-opacity": 0.92,
-        "circle-radius": [
-          "interpolate",
-          ["linear"],
-          ["get", "point_count"],
-          2, 9,
-          5, 11,
-          10, 13.5,
-          20, 16.5,
-          40, 19.5,
-          80, 22.5,
-          150, 25,
-          300, 26,
-        ],
-      },
-    });
-  }
-
-  if (!map.getLayer("stops-point")) {
-    /*
-      Farbe zeigt das Verkehrsmittel, nicht mehr ein einziges Blau: Bus, Bahn,
-      Ersatzbus und Seilbahn sind auf einen Blick unterscheidbar — genau wie
-      die Leaflet-Punkte (`dotIcon` mit `motColorValue`). Der helle Rand
-      (`--surface`) trennt den Punkt vom Untergrund, wie der box-shadow dort.
-      Inaktive Haltestellen bleiben gedaempft.
-    */
-    const stopsColors = legColors(palette === DARK);
-    map.addLayer({
-      id: "stops-point",
-      type: "circle",
-      source: SOURCE_STOPS,
-      filter: ["!", ["has", "point_count"]],
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4, 17, 7],
-        "circle-color": [
-          "match",
-          ["get", "kind"],
-          "train", stopsColors.train,
-          "bus", stopsColors.bus,
-          "cableway", stopsColors.cableway,
-          "replacement", stopsColors.replacement,
-          stopsColors.bus,
-        ],
-        "circle-stroke-color": palette.pinStroke,
-        "circle-stroke-width": 1.5,
-        "circle-opacity": ["case", ["get", "active"], 1, 0.55],
-      },
-    });
-    map.addLayer({
-      id: "stops-label",
-      type: "symbol",
-      source: SOURCE_STOPS,
-      filter: ["!", ["has", "point_count"]],
-      /*
-        Beschriftung frueh zeigen (Wunsch 30.10.): ab z12 statt z15. Die
-        Haltestellen selbst erscheinen ab z11 — ab z12 sind es genug, dass man
-        die Namen lesen will, und MapLibre blendet Kollisionen selbst aus
-        (`text-optional` + automatisches Placement). Die Schrift waechst mit
-        dem Zoom mit, sonst kleben die Namen bei z12 aneinander.
-      */
-      minzoom: 12,
-      layout: {
-        "text-field": ["get", "name"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 11, 17, 12],
-        "text-offset": [0, 1.1],
-        "text-anchor": "top",
-        "text-optional": true,
-      },
-      paint: { "text-color": palette.label, "text-halo-color": palette.labelHalo, "text-halo-width": 1.4 },
-    });
-  }
+  addStopLayers(map, palette);
 
   // Route: weisse Umrandung, dann die farbige Linie je Gattung.
   const colors = legColors(palette === DARK);

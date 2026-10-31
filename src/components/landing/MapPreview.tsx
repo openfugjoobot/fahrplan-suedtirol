@@ -4,112 +4,38 @@ import { useEffect, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor } from "@/components/map/styles";
-import { DARK, LIGHT } from "@/components/map/styles/palette.generated";
-import { legColors } from "@/components/map/styles/preview/route";
-import { motKind } from "@/components/ui/mot";
 import { useLocale } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
+import type { Layer } from "@/components/map/mapLayer";
+import { addStopLayers, paletteFor, stopsSourceSpec } from "@/components/map/stopsLayers";
+import { STOPS_ZOOM } from "@/components/map/mapLayer";
+import { toMapStops } from "@/components/map/toMapStops";
 
 /**
- * Kartenvorschau auf der Landing Page: Bozen, echte Haltestellen aus EFA.
+ * Kartenvorschau auf der Landing Page — dieselbe Karte wie in der
+ * Fahrplanauskunft, nur ohne Aktionen.
  *
- * Absichtlich NUR ansehen und schieben: Ziehen und Zoomen sind erlaubt —
- * das ist das Gefühl der Karte, das man zeigen will. Klicks, Doppelklicks,
- * Rollen und Drehen sind aus, damit niemand versehentlich einen Kartenpunkt
- * setzt oder in den Anwendungszustand greift (Wunsch 31.10.).
+ * Aufbau bewusst NICHT nachgebaut: Quelle (`stopsSourceSpec`), Layer
+ * (`addStopLayers`), Palette (`paletteFor`) und Stil (`styleFor`) kommen aus
+ * `MapView`. Zwei Bauweisen derselben Sache laufen immer auseinander — die
+ * Vorschau hatte am 31.10. als eigene Kopie schon keine Cluster und keine
+ * Beschriftung.
  *
- * Die Haltestellen kommen ueber dieselbe Route wie in der App
- * (`/api/map-pins`), nur gelesen: keine Suche, kein Popup, keine Steige.
+ * Bedienung: Ziehen und Zoomen an. Klicks, Doppelklick, Tastatur, Rollen und
+ * Drehen aus — niemand soll hier versehentlich einen Kartenpunkt setzen.
+ * Beim Verschieben und Zoomen werden die Haltestellen nachgeladen, wie in der
+ * App.
  */
-/**
- * Der Layer der Vorschau-Haltestellen — an einer Stelle, weil ihn sowohl der
- * Erstaufbau als auch der Theme-Wechsel braucht. Zwei Kopien waeren die Art
- * Fehler, die wir heute schon einmal hatten (Karte leer nach Stilwechsel).
- */
-function haltestellenLayer(): ml.LayerSpecification {
-  const farben = legColors(false);
-  return {
-    id: "preview-stops",
-    type: "circle",
-    source: "preview-stops",
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 16, 6],
-      /* Farben aus der Kartenpalette, nicht als Literal: `no-raw-colors`
-         verbietet Roh-Hex in Komponenten. */
-      "circle-color": [
-        "match",
-        ["get", "kind"],
-        "train", farben.train,
-        "bus", farben.bus,
-        "cableway", farben.cableway,
-        "replacement", farben.replacement,
-        farben.bus,
-      ],
-      "circle-stroke-color": LIGHT.pinStroke,
-      "circle-stroke-width": 1.5,
-    },
-  } as ml.LayerSpecification;
-}
-
-/**
- * Beschriftung der Haltestellen — wie in der App: Name unter dem Punkt, Halo
- * gegen den Untergrund, Kollisionen laesst MapLibre selbst aus.
- *
- * Ohne sie war die Vorschau eine Ansammlung blauer Punkte, in der niemand etwas
- * erkennt (gemeldet 31.10.). Eigener Layer nach dem Kreis, damit der Text
- * ueber den Punkten liegt.
- */
-function haltestellenLabels(dunkel: boolean): ml.LayerSpecification {
-  const palette = dunkel ? DARK : LIGHT;
-  return {
-    id: "preview-stops-label",
-    type: "symbol",
-    source: "preview-stops",
-    minzoom: 12,
-    layout: {
-      "text-field": ["get", "name"],
-      "text-font": ["Noto Sans Regular"],
-      /* Etwas groesser als in der App (10-11 px): die Vorschau steht auf einer
-         grossen Flaeche und wird aus einigem Abstand gelesen. */
-      "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 12.5, 17, 14],
-      "text-offset": [0, 1.1],
-      "text-anchor": "top",
-      /*
-        Beschriftung nur fuer die groessten Halte. Im Stadtgebiet von Bozen
-        stehen die Halte so dicht, dass ALLE Namen die Vorschau in ein
-        Textfeld verwandeln (gemessen 31.10.) — auf der Landing Page soll man
-        die Karte erkennen, nicht jede Haltestelle lesen.
-      */
-      "text-optional": true,
-      "text-max-width": 9,
-    },
-    paint: {
-      "text-color": palette.label,
-      "text-halo-color": palette.labelHalo,
-      "text-halo-width": 1.4,
-    },
-  } as ml.LayerSpecification;
-}
-
 export function MapPreview() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  /** Karte und geladene Haltestellen — fuer den Stilwechsel ohne Neubau. */
-  const mapRef = useRef<ml.Map | null>(null);
-  const datenRef = useRef<GeoJSON.FeatureCollection | null>(null);
   const locale = useLocale();
-  /*
-    Erst im Browser zeichnen. Die Vorschau ist eine Zugabe auf der Landing Page
-    — ohne WebGL (Tests, alte Geraete) bleibt schlicht der leere Rahmen, statt
-    dass die ganze Seite mit „WebGL2 is required" abbricht (gemessen 31.10.).
-  */
+
+  /* Erst im Browser zeichnen: ohne WebGL bleibt der Rahmen leer, statt die
+     ganze Landing Page mit „WebGL2 is required" abzubrechen. */
   const [bereit, setBereit] = useState(false);
   useEffect(() => setBereit(true), []);
 
-  /*
-    Dunkelzustand vom `<html>` lesen — dieselbe Quelle wie `BrandLink` und der
-    App-Theme-Schalter (`data-theme`). So folgt die Vorschau dem Wechsel sofort,
-    ohne dass die Landing Page einen eigenen Theme-Zustand braucht.
-  */
+  /* Dunkelzustand vom `<html>` — dieselbe Quelle wie Marke und App-Schalter. */
   const [dunkel, setDunkel] = useState(false);
   useEffect(() => {
     const lesen = () => setDunkel(document.documentElement.dataset.theme === "dark");
@@ -119,25 +45,25 @@ export function MapPreview() {
     return () => beobachter.disconnect();
   }, []);
 
+  const mapRef = useRef<ml.Map | null>(null);
+
   useEffect(() => {
     if (!bereit || !containerRef.current) return;
 
-    /* Derselbe Worker wie in `MapView`: der Next-Build kopiert ihn nicht ins
-       Bundle, deshalb liegt er als statische Datei unter `public/`. */
+    /* Derselbe Worker wie in `MapView`: der Next-Build kopiert ihn nicht. */
     if (typeof ml.setWorkerUrl === "function") {
       ml.setWorkerUrl("/maplibre-gl-worker.mjs");
     }
 
+    const stil: Layer = dunkel ? "contrast" : "standard";
     const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;
     let map: ml.Map;
     try {
       map = new MapCtor({
         container: containerRef.current,
-        style: styleFor(dunkel ? "contrast" : "standard", locale as MapLang),
+        style: styleFor(stil, locale as MapLang),
         center: [11.3548, 46.4983],
-        zoom: 13,
-        /* Nur schieben und zoomen — kein Drehen, keine Steuerung:
-           `dragPan` an, `scrollZoom` an, alles andere aus. */
+        zoom: 15,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -152,73 +78,79 @@ export function MapPreview() {
       return;
     }
 
-    /* Zoom-Knopf bleibt: er ist die einzige Bedienung neben der Geste und
-       steht in der Ecke, wo niemand beim Wischen hinlangt. */
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
 
-    (async () => {
+    /** Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen. */
+    const nachladen = async () => {
+      if (map.getZoom() < STOPS_ZOOM) return;
+      const b = map.getBounds();
+      const lat = (b.getSouth() + b.getNorth()) / 2;
+      const lon = (b.getWest() + b.getEast()) / 2;
+      /* Radius aus der Diagonale: deckt den Ausschnitt, ohne das halbe Land zu
+         laden — dieselbe Groessenordnung wie `radiusForBounds` in der App. */
+      const dLat = (b.getNorth() - b.getSouth()) * 111_320;
+      const dLon = (b.getEast() - b.getWest()) * 111_320 * Math.cos((lat * Math.PI) / 180);
+      const radius = Math.round(Math.min(25_000, Math.max(1_500, Math.hypot(dLat, dLon) / 2 * 1.25)));
       try {
-        const antwort = await fetch(`/api/map-pins?lat=46.49830&lon=11.35480&radius=4000&locale=${locale}`);
+        const antwort = await fetch(
+          `/api/map-pins?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${radius}&locale=${locale}`,
+        );
         if (!antwort.ok) return;
-        const body = (await antwort.json()) as {
-          pins?: Array<{ id: string; name: string; coords: string; mot?: string }>;
-        };
-        const features = (body.pins ?? []).flatMap((pin) => {
-          const [lon, lat] = pin.coords.split(",").map(Number);
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
-          return [
-            {
-              type: "Feature" as const,
-              geometry: { type: "Point" as const, coordinates: [lon, lat] },
-              properties: { name: pin.name, kind: motKind(pin.mot) },
-            },
-          ];
+        const body = (await antwort.json()) as { pins?: Parameters<typeof toMapStops>[0] };
+        const stops = toMapStops(body.pins ?? []);
+        const quelle = map.getSource("stops") as { setData?: (d: unknown) => void } | undefined;
+        quelle?.setData?.({
+          type: "FeatureCollection",
+          features: stops.map((s) => ({
+            type: "Feature" as const,
+            geometry: { type: "Point" as const, coordinates: [s.lon, s.lat] },
+            properties: { id: s.id, name: s.name, kind: s.mot, lat: s.lat, lon: s.lon, active: true },
+          })),
         });
-        /*
-          Quelle und Layer bei Bedarf anlegen: die Karte hat sie nicht von
-          selbst, und `getSource` auf einer fehlenden Quelle liefert undefined
-          (dann waere die Vorschau stiller Stadtplan ohne Punkte).
-        */
-        const daten = { type: "FeatureCollection" as const, features };
-        datenRef.current = daten as unknown as GeoJSON.FeatureCollection;
-        if (!map.getSource("preview-stops")) {
-          map.addSource("preview-stops", { type: "geojson", data: daten });
-          map.addLayer(haltestellenLayer());
-          map.addLayer(haltestellenLabels(dunkel));
-        } else {
-          (map.getSource("preview-stops") as { setData?: (d: unknown) => void }).setData?.(daten);
-        }
       } catch {
-        /* Ohne Haltestellen bleibt die Karte ein sauberer Stadtplan — kein
-           Grund, die Seite mit einer Fehlermeldung zu belasten. */
+        /* Ohne Haltestellen bleibt der Stadtplan — kein Grund fuer eine
+           Fehlermeldung auf der Landing Page. */
       }
-    })();
+    };
+
+    const aufbauen = () => {
+      if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
+      addStopLayers(map, paletteFor(stil));
+      void nachladen();
+    };
+
+    if (map.isStyleLoaded()) aufbauen();
+    else map.once("load", aufbauen);
+
+    /* Nachladen beim Verschieben und Zoomen — wie in der App, ohne Entprellung
+       reicht hier: die Karte ist eine Vorschau, kein Werkzeug. */
+    map.on("moveend", () => void nachladen());
 
     mapRef.current = map;
     return () => {
+      map.off("moveend", nachladen);
       map.remove();
       mapRef.current = null;
     };
+    // `dunkel` bewusst NICHT dabei: Stilwechsel macht der eigene Effekt unten.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bereit, locale]);
 
   /*
-    Theme-Wechsel: nur den Stil umschalten, nicht die Karte neu bauen — sonst
-    spraenge die Vorschau bei jedem Dark/Light-Wechsel zurueck auf Bozen.
-    `setStyle` raeumt Quellen und Layer weg, deshalb danach die Haltestellen
-    erneut setzen (derselbe Weg wie in `MapView`, gemeldet 31.10.).
+    Theme-Wechsel: nur den Stil tauschen, nicht die Karte neu bauen — sonst
+    spraenge die Vorschau zurueck auf Bozen. `setStyle` raeumt Quellen und Layer
+    weg, deshalb danach neu aufbauen und die Haltestellen sofort nachladen.
   */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const ziel = dunkel ? "contrast" : "standard";
-    if (map.getStyle()?.name === ziel) return;
-    map.setStyle(styleFor(ziel, locale as MapLang));
+    const stil: Layer = dunkel ? "contrast" : "standard";
+    if (map.getStyle()?.name === stil) return;
+    map.setStyle(styleFor(stil, locale as MapLang));
     map.once("styledata", () => {
-      const daten = datenRef.current;
-      if (!daten || map.getSource("preview-stops")) return;
-      map.addSource("preview-stops", { type: "geojson", data: daten });
-      map.addLayer(haltestellenLayer());
-      map.addLayer(haltestellenLabels(dunkel));
+      if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
+      addStopLayers(map, paletteFor(stil));
+      map.fire("moveend");
     });
   }, [dunkel, locale]);
 
@@ -226,8 +158,6 @@ export function MapPreview() {
     <div
       ref={containerRef}
       className="fp-landing__map"
-      /* Der Rahmen ist rein optisch; die Karte selbst fuellt ihn. */
-      aria-hidden="false"
       role="img"
       aria-label="Kartenvorschau des Fahrplans (Bozen)"
     />
