@@ -97,63 +97,17 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, onLayerChange }: {
+export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, settings }: {
   messagesOpen: boolean;
   /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
   alertCount?: number;
   onMessagesToggle: () => void;
-  layer: Layer;
-  onLayerChange: (layer: Layer) => void;
+  /** Einstellungsmenue: offen? welcher Bereich? und die Umschalter. */
+  settings: SettingsMenuState;
 }) {
   const t = useT();
   const locale = useLocale();
-  const [layersOpen, setLayersOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeChoice>("system");
-  /** Tatsaechlicher Zustand — der Knopf zeigt Sonne oder Mond, auch bei "System". */
-  const [darkNow, setDarkNow] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const menusRef = useRef<HTMLDivElement | null>(null);
 
-  // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
-  useEffect(() => {
-    const stored = (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ?? "system";
-    setTheme(stored);
-    setDarkNow(applyTheme(stored));
-    const media = themeMedia();
-    const onChange = () => {
-      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") setDarkNow(applyTheme("system"));
-    };
-    media?.addEventListener("change", onChange);
-    return () => media?.removeEventListener("change", onChange);
-  }, []);
-
-  /** Klick daneben oder Escape schliesst beide Menues. */
-  useEffect(() => {
-    if (!layersOpen && !themeOpen) return;
-    const onDown = (event: PointerEvent) => {
-      if (menusRef.current?.contains(event.target as Node)) return;
-      setLayersOpen(false);
-      setThemeOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setLayersOpen(false);
-      setThemeOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [layersOpen, themeOpen]);
-
-  const chooseTheme = (choice: ThemeChoice) => {
-    window.localStorage?.setItem(THEME_KEY, choice);
-    setTheme(choice);
-    setDarkNow(applyTheme(choice));
-    setThemeOpen(false);
-  };
   return (
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       {/*
@@ -164,69 +118,16 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
       */}
       <BrandLink href={`/${locale}/landing`} className="pl-4 pr-4 md:pl-6" />
 
-      <div ref={menusRef} className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
-        {/* Kartentyp: Auswahl oeffnet sich hier, der Karten-Overlay-Knopf ist weg. */}
-        <div className="relative order-2">
-          <button
-            type="button"
-            aria-expanded={layersOpen}
-            aria-haspopup="menu"
-            aria-label={t("shell.ariaMap")}
-            onClick={() => {
-              setThemeOpen(false);
-              setLayersOpen((open) => !open);
-            }}
-            className={cn(
-              "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
-              layersOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
-            )}
-          >
-            {/* Symbol zeigt den aktuellen Kartentyp — wie beim Dark-Mode-Schalter. */}
-            <Icon name={MAP_LAYERS.find((entry) => entry.id === layer)?.icon ?? "layers"} size={16} />
-            <span className="hidden md:inline">{t("shell.map")}</span>
-          </button>
-          {layersOpen && (
-            <div
-              role="menu"
-              aria-label={t("shell.ariaLayerType")}
-              className="absolute right-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
-            >
-              {MAP_LAYERS.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={layer === entry.id}
-                  onClick={() => {
-                    onLayerChange(entry.id);
-                    setLayersOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
-                    layer === entry.id && "font-semibold text-[var(--brand-strong)]",
-                  )}
-                >
-                  <Icon name={entry.icon} size={16} />
-                  {t(entry.label)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
         <button
           type="button"
           aria-expanded={messagesOpen}
           /*
             KEIN `aria-label` hier. WCAG 2.5.3 (`label-content-name-mismatch`)
             verlangt, dass der sichtbare Text im zugaenglichen Namen vorkommt.
-            Mit eigenem Namen und einem Zaehler daneben scheiterten beide
-            Varianten: Zaehler mit `aria-hidden` (Zahl fehlte im Namen) und
-            Zaehler mit eigenem Label (axe ordnete die Zahl dem Knopf nicht zu).
-            Ohne `aria-label` ist der Inhalt der Name — er besteht aus Zaehler
-            und „Meldungen", also genau dem, was dasteht. Der Zaehler selbst
-            traegt fuer Screenreader den Satz „N neue Meldungen".
+            Ohne eigenen Namen ist der Inhalt der Name — Zaehler plus
+            „Meldungen", also genau das, was dasteht.
           */
-          style={{ order: 1 }}
           onClick={onMessagesToggle}
           className={cn(
             "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
@@ -236,14 +137,11 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
           <Icon name="megaphone" size={16} />
           {/*
             Zaehler statt Punkt: die Zahl sagt, wie viel zu lesen ist. Bleibt
-            stehen, solange wichtige Meldungen aktiv sind — unabhaengig davon,
-            ob das Banner weggetippt wurde.
+            stehen, solange wichtige Meldungen aktiv sind.
           */}
           {alertCount > 0 ? (
             <span
               data-testid="messages-badge"
-              /* Hoerbarer Satz statt nackter Ziffer — und der Grund, warum der
-                 Knopf keinen eigenen Namen braucht (siehe oben). */
               aria-label={t("shell.badgeCount", { count: alertCount > 9 ? "9+" : String(alertCount) })}
               className="grid min-w-4 place-items-center rounded-full bg-[var(--delay)] px-1 text-[10px] font-bold leading-4 text-[var(--on-delay)] tabular"
             >
@@ -252,55 +150,161 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, layer, 
           ) : null}
           <span className="hidden md:inline">{t("shell.messages")}</span>
         </button>
-        {/* Ganz rechts: Hell / System / Dunkel. */}
-        <div className="relative" style={{ order: 3 }}>
-          <button
-            type="button"
-            aria-expanded={themeOpen}
-            aria-haspopup="menu"
-            // Sichtbarer Text ist "Dark Mode"; der Name nennt zusaetzlich den
-            // Zustand (WCAG 2.5.3: sichtbarer Text muss im Namen stecken).
-            aria-label={t("shell.themeAria", { state: t(THEME_LABEL[theme]) })}
-            onClick={() => {
-              setLayersOpen(false);
-              setThemeOpen((open) => !open);
-            }}
-            className={cn(
-              "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
-              themeOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
-            )}
-          >
-            {/* Sonne oder Mond — der Zustand, nicht die Einstellung. */}
-            <Icon name={darkNow ? "moon" : "sun"} size={16} />
-            <span className="hidden md:inline">{t("shell.theme")}</span>
-          </button>
-          {themeOpen && (
-            <div
-              role="menu"
-              aria-label={t("shell.ariaAppearance")}
-              className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
-            >
-              {THEME_ORDER.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={theme === choice}
-                  onClick={() => chooseTheme(choice)}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
-                    theme === choice && "font-semibold text-[var(--brand-strong)]",
-                  )}
-                >
-                  <Icon name={THEME_ICON[choice]} size={15} />
-                  {t(THEME_LABEL[choice])}
-                </button>
-              ))}
-            </div>
+
+        {/*
+          Ein Einstellungs-Knopf statt zweier Menüs (Wunsch 31.10.): Kartentyp
+          und Darstellung stehen jetzt zusammen, und zwar zweistufig. Stufe 1
+          ist die Uebersicht (zwei Eintraege), Stufe 2 die Auswahl. Damit passt
+          die Leiste auf dem Telefon ohne abgeschnittene Symbole.
+
+          Der Knopf zeigt das Symbol der aktuellen Wahl nicht mehr an: bei zwei
+          Bereichen waere eines davon immer falsch.
+        */}
+        <button
+          type="button"
+          aria-expanded={settings.open}
+          aria-haspopup="menu"
+          aria-label={t("shell.settings")}
+          onClick={settings.toggle}
+          className={cn(
+            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+            settings.open && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
-        </div>
+        >
+          <Icon name="settings-2" size={16} />
+          <span className="hidden md:inline">{t("shell.settings")}</span>
+        </button>
       </div>
     </header>
+  );
+}
+
+/** Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht). */
+type SettingsSection = "map" | "appearance" | null;
+
+interface SettingsMenuState {
+  open: boolean;
+  section: SettingsSection;
+  toggle: () => void;
+  /** Stufe wechseln; `null` zurueck in die Uebersicht. */
+  setSection: (section: SettingsSection) => void;
+  layer: Layer;
+  onLayerChange: (layer: Layer) => void;
+  theme: ThemeChoice;
+  onThemeChange: (choice: ThemeChoice) => void;
+}
+
+/**
+ * Einstellungen: Karte und Darstellung in einem Menue, zweistufig.
+ *
+ * Stufe 1 nennt die beiden Bereiche mit ihrer aktuellen Wahl ("Karte:
+ * Standard"), Stufe 2 die drei Moeglichkeiten mit Haken und einem Weg zurueck.
+ * Vorher lagen zwei Menues nebeneinander in der Leiste, jedes mit eigenem
+ * Symbol — auf dem Telefon wurde das eng (Wunsch 31.10.).
+ */
+function SettingsMenu({ state }: { state: SettingsMenuState }) {
+  const t = useT();
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  /* Klick daneben oder Escape: zu. Escape geht erst eine Stufe zurueck,
+     damit man nicht versehentlich das ganze Menue verliert. */
+  useEffect(() => {
+    if (!state.open) return;
+    const onDown = (event: PointerEvent) => {
+      if (ref.current?.contains(event.target as Node)) return;
+      state.toggle();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (state.section) state.setSection(null);
+      else state.toggle();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [state]);
+
+  if (!state.open) return null;
+
+  const aktuellKarte = t(MAP_LAYERS.find((e) => e.id === state.layer)?.label ?? "shell.layerStandard");
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={t("shell.settings")}
+      className="absolute right-3 top-full z-50 mt-1 w-56 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)] md:right-6"
+    >
+      {state.section === null ? (
+        <>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => state.setSection("map")}
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          >
+            <Icon name="map" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.map")}</span>
+            <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">{aktuellKarte}</span>
+            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => state.setSection("appearance")}
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          >
+            <Icon name="sun" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.theme")}</span>
+            <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">{t(THEME_LABEL[state.theme])}</span>
+            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => state.setSection(null)}
+            className="flex w-full items-center gap-1.5 border-b border-[var(--line)] px-2.5 py-2 text-left text-[13px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+          >
+            {/* `chevron-right` gespiegelt: ein eigenes Pfeil-Icon gibt es im Satz nicht. */}
+            <Icon name="chevron-right" size={15} className="rotate-180" />
+            {t("shell.back")}
+          </button>
+          {(state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
+            (eintrag) => {
+              const gewaehlt =
+                state.section === "map" ? state.layer === eintrag.id : state.theme === eintrag.id;
+              return (
+                <button
+                  key={eintrag.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={gewaehlt}
+                  onClick={() => {
+                    if (state.section === "map") state.onLayerChange(eintrag.id as Layer);
+                    else state.onThemeChange(eintrag.id as ThemeChoice);
+                    state.toggle();
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                    gewaehlt && "font-semibold text-[var(--brand-strong)]",
+                  )}
+                >
+                  <Icon name={eintrag.icon} size={15} />
+                  <span className="min-w-0 flex-1 truncate">{t(eintrag.label)}</span>
+                  {gewaehlt ? <Icon name="circle-check" size={15} /> : null}
+                </button>
+              );
+            },
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -318,6 +322,50 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const t = useT();
+
+  /*
+    Einstellungsmenue: offen? welcher Bereich? Theme und Kartentyp liegen hier,
+    weil das Menue in der Kopfzeile sitzt und beide Werte braucht.
+  */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [section, setSection] = useState<SettingsSection>(null);
+  const [theme, setTheme] = useState<ThemeChoice>("system");
+
+  // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
+  useEffect(() => {
+    const stored = (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ?? "system";
+    setTheme(stored);
+    applyTheme(stored);
+    const media = themeMedia();
+    const onChange = () => {
+      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") applyTheme("system");
+    };
+    media?.addEventListener("change", onChange);
+    return () => media?.removeEventListener("change", onChange);
+  }, []);
+
+  const chooseTheme = (choice: ThemeChoice) => {
+    window.localStorage?.setItem(THEME_KEY, choice);
+    setTheme(choice);
+    applyTheme(choice);
+  };
+
+  const settings: SettingsMenuState = {
+    open: settingsOpen,
+    section,
+    toggle: () => {
+      setSettingsOpen((offen) => {
+        if (offen) setSection(null); // naechstes Oeffnen beginnt in der Uebersicht
+        return !offen;
+      });
+    },
+    setSection,
+    layer,
+    onLayerChange,
+    theme,
+    onThemeChange: chooseTheme,
+  };
+
   /*
     Scroll-Waechter fuer die horizontalen Leisten (Favoriten, Chips, Etappen):
     setzt je Leiste, ob links bzw. rechts noch etwas kommt. Nur dort wird
@@ -374,13 +422,15 @@ export function AppShell({
     >
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
       <ServiceWorkerRegistrar />
-      <TopBar
-        messagesOpen={messagesOpen}
-        alertCount={alertCount}
-        onMessagesToggle={onMessagesToggle}
-        layer={layer}
-        onLayerChange={onLayerChange}
-      />
+      <div className="relative">
+        <TopBar
+          messagesOpen={messagesOpen}
+          alertCount={alertCount}
+          onMessagesToggle={onMessagesToggle}
+          settings={settings}
+        />
+        <SettingsMenu state={settings} />
+      </div>
 
       {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
       <InstallBar />
