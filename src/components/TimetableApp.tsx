@@ -789,15 +789,25 @@ export function TimetableApp() {
         Ein-/Austritt wie bei Liste und Detail. `SheetStage` haelt den letzten
         Inhalt kurz im Baum, damit `fp-sheet-out` laeuft.
       */}
-      <SheetStage offen={messagesOpen}>
-        {({ state }) =>
-          state && (
-            <div data-sheet-state={state}>
-              <MessageList onClose={() => setMessagesOpen(false)} />
-            </div>
-          )
-        }
-      </SheetStage>
+      {/*
+        Meldungen ueber der Karte (Wunsch 31.10.: „geht nicht ganz nach oben").
+
+        Stand hier im normalen Fluss, also in der Overlay-Ebene der Karte
+        (`z-10`) — die Zoomknoepfe der Karte (`z-30`) lagen darueber. Jetzt in
+        der festen Ebene `z-40`: ueber Kartenbedienung, unter Popover und
+        Menues (`z-50`).
+      */}
+      <div className="pointer-events-none fixed inset-0 z-40">
+        <SheetStage offen={messagesOpen}>
+          {({ state }) =>
+            state && (
+              <div data-sheet-state={state}>
+                <MessageList onClose={() => setMessagesOpen(false)} />
+              </div>
+            )
+          }
+        </SheetStage>
+      </div>
       {/*
         Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
         klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
