@@ -51,6 +51,40 @@ async function waehleVorschlag(page) {
   return false;
 }
 
+/**
+ * Erste echte Abfahrtszeile antippen und zurueckmelden, ob es geklappt hat.
+ *
+ * Kriterium ist die Uhrzeit im Text: die Zeilen der Abfahrtsliste beginnen mit
+ * „11:16", „2 min" oder „jetzt"; Kopfzeilen und Knoepfe tragen keine. Ein fester
+ * Selektor auf `li` traf zuletzt die Favoritenzeile und oeffnete nichts
+ * (gemessen 31.10.).
+ */
+async function klickAbfahrtszeile(page) {
+  const kandidaten = page.locator(".fp-sheet button").filter({ hasText: /(^|\s)(jetzt|\d+\s*min|\d{1,2}:\d{2})/ });
+  const n = await kandidaten.count();
+  for (let i = 0; i < Math.min(n, 6); i += 1) {
+    const k = kandidaten.nth(i);
+    if (!(await k.isVisible().catch(() => false))) continue;
+    await k.click().catch(() => {});
+    await page.waitForTimeout(2500);
+    /* Verlauf offen? Der Kopf nennt die Linie und „Haltestellenfolge" o. ae. */
+    const offen = await page.locator(".fp-sheet").filter({ hasText: /Steig|Halt|Richtung/i }).count().catch(() => 0);
+    if (offen > 1) return true;
+  }
+  return false;
+}
+
+/** Alle Blätter schliessen (Escape, dann Zurueck-Knopf, wenn vorhanden). */
+async function zurueck(page) {
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(600);
+  const zurueckKnopf = page.locator(".fp-sheet button").filter({ hasText: /Zurück|Indietro|Back/i }).first();
+  if (await zurueckKnopf.isVisible({ timeout: 800 }).catch(() => false)) {
+    await zurueckKnopf.click().catch(() => {});
+    await page.waitForTimeout(800);
+  }
+}
+
 async function lauf(browser, sprache, schema) {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, colorScheme: schema, locale: sprache === "de" ? "de-DE" : sprache === "it" ? "it-IT" : "en-GB" });
   const page = await ctx.newPage();
@@ -77,14 +111,12 @@ async function lauf(browser, sprache, schema) {
   await page.waitForTimeout(3000);
   await aufnehmen("abfahrten", page, schema, sprache);
 
-  /* --- Fahrzeugverlauf: erste Abfahrtszeile --- */
-  const zeile = page.locator("[role=option], li button").filter({ hasText: /^\d{1,2}:\d{2}/ }).first();
-  if (await zeile.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await zeile.click();
-    await page.waitForTimeout(3500);
+  /* --- Fahrzeugverlauf: eine Abfahrtszeile im Blatt antippen --- */
+  const verlauf = await klickAbfahrtszeile(page);
+  if (verlauf) {
+    await page.waitForTimeout(4000);
     await aufnehmen("verlauf", page, schema, sprache);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
+    await zurueck(page);
   }
 
   /* --- Meldungen --- */
@@ -113,19 +145,28 @@ async function lauf(browser, sprache, schema) {
   await page.waitForTimeout(4000);
   await aufnehmen("verbindungen", page, schema, sprache);
 
-  /* --- Verbindungsdetail --- */
-  const res = page.locator("li").filter({ hasText: /\d{1,2}:\d{2}/ }).first();
-  if (await res.isVisible({ timeout: 4000 }).catch(() => false)) {
-    await res.click();
-    await page.waitForTimeout(3500);
+  /* --- Verbindungsdetail: erste Trefferzeile --- */
+  const treffer = page.locator(".fp-sheet button").filter({ hasText: /\d{1,2}:\d{2}/ });
+  if ((await treffer.count()) > 0) {
+    await treffer.first().click();
+    await page.waitForTimeout(4000);
     await aufnehmen("details", page, schema, sprache);
   }
 
-  /* --- Filter --- */
-  const filter = page.locator("header button, form button").filter({ hasText: /Filter/i }).first();
-  if (await filter.isVisible({ timeout: 2000 }).catch(() => false)) {
+  /*
+    Filter: der Knopf steckt in der Maske und ist nur sichtbar, wenn sie offen
+    ist. Auf dem Telefon klappt sie nach der Suche zu — deshalb hier zuerst
+    aufweiten (Tipp auf die Suchkarte).
+  */
+  const aufweiten = page.locator("form[data-search-form]").first();
+  if (await aufweiten.isVisible({ timeout: 1500 }).catch(() => false)) {
+    await aufweiten.click({ position: { x: 40, y: 20 } }).catch(() => {});
+    await page.waitForTimeout(900);
+  }
+  const filter = page.locator('button[aria-label*="ilter" i], button[aria-label*="iltri" i]').first();
+  if (await filter.isVisible({ timeout: 2500 }).catch(() => false)) {
     await filter.click();
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(2500);
     await aufnehmen("filter", page, schema, sprache);
   }
 
