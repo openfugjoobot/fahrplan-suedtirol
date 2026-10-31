@@ -122,6 +122,7 @@ export function TimetableApp() {
     collapseAll,
     closeResults,
     openFares,
+    merkeFeld,
     backToMyLocation,
     expandSearch,
     raiseList,
@@ -849,6 +850,11 @@ export function TimetableApp() {
                       (gemeldet 30.10.).
                     */
                     onClearStart={backToMyLocation}
+                    /*
+                      Welches Feld zuletzt beruehrt wurde, entscheidet beim
+                      naechsten Kartenpunkt, wohin er geht (Wunsch 31.10.).
+                    */
+                    onFeldWechsel={(feld) => merkeFeld(feld)}
                     locating={locating}
                     compact={isMobile && searchCompact}
                     // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.

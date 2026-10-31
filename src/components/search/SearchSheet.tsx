@@ -63,6 +63,11 @@ interface SearchSheetProps {
   /** GPS-Position für Start bzw. Ziel übernehmen (Karte/Suchmaske lösen aus). */
   onLocate?: (kind: "start" | "target") => void;
   /**
+   * Feld beruehrt (Fokus oder Auswahl). Der Kartenpunkt landet dort, nicht
+   * immer bei „Start" (Wunsch 31.10.).
+   */
+  onFeldWechsel?: (feld: "start" | "target") => void;
+  /**
    * Das Startfeld wurde per X geleert. Der Aufrufer holt die Karte dann zum
    * eigenen Standort zurueck (Wunsch 30.10.) — ohne diesen Rueckruf blieb sie
    * auf der alten Haltestelle stehen, obwohl keine mehr gewaehlt war.
@@ -86,6 +91,7 @@ export function SearchSheet({
   onTriggered,
   onTriggeredStill,
   onLocate,
+  onFeldWechsel,
   onClearStart,
   locating = null,
 }: SearchSheetProps) {
@@ -464,7 +470,11 @@ const TRIGGER_DELAY_MS = 650;
               name="from-stop"
               placeholder={t("search.fromPlaceholder")}
               value={from}
-              onChange={waehle(setFrom)}
+              onChange={(stop) => {
+                onFeldWechsel?.("start");
+                waehle(setFrom)(stop);
+              }}
+              onFocusField={() => onFeldWechsel?.("start")}
               onLocate={onLocate ? () => onLocate("start") : undefined}
               onClearField={onClearStart}
               /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
@@ -480,7 +490,11 @@ const TRIGGER_DELAY_MS = 650;
                   name="to-stop"
                   placeholder={t("search.toPlaceholder")}
                   value={to}
-                  onChange={waehle(setTo)}
+                  onChange={(stop) => {
+                    onFeldWechsel?.("target");
+                    waehle(setTo)(stop);
+                  }}
+                  onFocusField={() => onFeldWechsel?.("target")}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
                   /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
                   recentStops={recentStops}

@@ -92,6 +92,15 @@ export function useSearchView() {
     die Start-Umkreissuche wieder, wenn keine Haltestelle gewaehlt ist.
   */
   const [searchCompact, setSearchCompact] = useState(true);
+  /*
+    Welches Feld zuletzt beruehrt wurde (Wunsch 31.10.): der Kartenpunkt landet
+    dort. Vorher ging er immer an „Start", auch wenn man gerade das Ziel
+    gesetzt hatte.
+
+    Startwert „from": beim ersten Kartenpunkt ist Start das sinnvolle Feld.
+  */
+  const [aktivesFeld, setAktivesFeld] = useState<"start" | "target">("start");
+  const merkeFeld = useCallback((feld: "start" | "target") => setAktivesFeld(feld), []);
   // Sheets starten immer klein (peek). Aufgezogen wird bewusst: Tipp oder
   // Griff — nicht automatisch, sonst verdeckt das Sheet die Karte.
   const [listSnap, setListSnap] = useState<SheetSnap>("peek");
@@ -800,7 +809,7 @@ export function useSearchView() {
    * (Sheet klein, Maske zu).
    */
   const searchNearbyAt = useCallback(
-    (point: { lat: number; lon: number }) => {
+    (point: { lat: number; lon: number }, feld: "start" | "target" = aktivesFeld) => {
       if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) return;
       const lon = point.lon.toFixed(6);
       const lat = point.lat.toFixed(6);
@@ -816,9 +825,9 @@ export function useSearchView() {
       const current = form;
       const now = localNow();
       const next: SearchFormValue = {
-        from: hier,
-        // Ziel bleibt: ein vorhandenes Ziel macht daraus eine Verbindungssuche.
-        to: current?.to ?? null,
+        /* Ziel gewaehlt: der Punkt setzt das Ziel, der Start bleibt. */
+        from: feld === "target" ? (current?.from ?? null) : hier,
+        to: feld === "target" ? hier : (current?.to ?? null),
         via: current?.via ?? null,
         date: current?.date ?? now.date,
         time: current?.time ?? now.time,
@@ -839,11 +848,11 @@ export function useSearchView() {
       setSearchCompact(true);
       settlePeek();
       if (next.from && next.to) {
-        // Ziel da: Verbindung ab dem Kartenpunkt — Liste bleibt klein.
+        // Beide Felder gefuellt: Verbindung suchen, Liste bleibt klein.
         runSearch(next, true);
       }
     },
-    [form, runSearch, settlePeek, t],
+    [aktivesFeld, form, runSearch, settlePeek, t],
   );
 
   /**
@@ -1021,6 +1030,7 @@ export function useSearchView() {
     collapseAll,
     closeResults,
     openFares,
+    merkeFeld,
     backToMyLocation,
     expandSearch,
     raiseList,
