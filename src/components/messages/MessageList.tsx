@@ -184,12 +184,16 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         */
         handle
         /*
-          KEIN `noMask` mehr: die Suchkarte bleibt beim Oeffnen der Meldungen
-          sichtbar und reicht unter die Kopfzeile. Mit `noMask` rechnete das
-          Blatt nur gegen die Topbar, sein Kopf landete damit UNTER der Karte —
-          auf dem Telefon liess es sich deshalb nicht schliessen, der X-Knopf
-          war verdeckt (gemessen 27.10.).
+          `noMask`: das Blatt rechnet gegen die Topbar statt gegen die
+          Suchmaske.
+
+          Der Grund von 27.10. (X-Knopf lag unter der Suchkarte) ist entfallen:
+          seit 31.10. wird die Suchmaske bei offenen Meldungen ausgeblendet.
+          Ohne `noMask` rechnete das Blatt weiter mit `--chrome-top` — dem
+          Abstand Topbar PLUS Maske — und endete damit einen halben Bildschirm
+          zu tief (gemeldet 31.10.: „so hoch wie die Suchmaske sonst wäre").
         */
+        noMask
         onInteract={() => setSnap("full")}
         // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.
       >
