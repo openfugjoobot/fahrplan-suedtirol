@@ -76,16 +76,14 @@ export function DragSheet({
         */
         noMask
           ? /*
-              Ohne Maske oben dieselbe Luft wie bei der Suchmaske: `--chrome-top`
-              ist deren Unterkante PLUS 8 px. Rechnete das Blatt nur gegen die
-              Topbar, endete es 8 px hoeher als die Suchmaske (gemeldet 31.10.:
-              „Meldungen gehen fast bis zum Rand").
-
-              `--chrome-top` wird nur gemessen, solange die Maske sichtbar ist.
-              Bei offenen Meldungen ist sie ausgeblendet — dann gilt der
-              zuletzt gesetzte Wert, und der bleibt beim Ausblenden stehen.
+              Ohne Maske: bis knapp unter die Kopfzeile (und einen etwaigen
+              Warnbanner). Die Meldungen bekommen den ganzen Platz — so hatte
+              es 27.10. schon einmal funktioniert. Zwischenzeitlich rechnete
+              das Blatt gegen `--chrome-top` (Unterkante der Suchmaske) und
+              liess oben die Karte stehen, wo das Formular waere (gemeldet
+              31.10.: „geht nicht ganz nach oben").
             */
-            "calc(100dvh - var(--chrome-top, calc(var(--bar-height-mobile) + 64px)) )"
+            "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 8px)"
           : "calc(100dvh - var(--chrome-top, calc(var(--bar-height-mobile) + 56px)) - 8px)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
