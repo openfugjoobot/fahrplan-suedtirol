@@ -818,6 +818,14 @@ export function TimetableApp() {
                 überdecken sich nicht.
               */}
               <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
+                {/*
+                  Bei offenen Meldungen ist die Suchmaske komplett aus (Wunsch
+                  31.10.): die Meldungen nehmen den ganzen Blattbereich ein,
+                  ein halb sichtbares Formular darueber waere nur im Weg. Das
+                  Ausblenden statt Deaktivieren ist auch die ehrlichere Loesung
+                  fuer Screenreader: nicht vorhanden statt „deaktiviert".
+                */}
+                {!messagesOpen ? (
                 <div ref={searchCardRef}>
                   <div {...{ [MAP_OVERLAY]: "" }} className="pointer-events-auto">
                     <SearchSheet
@@ -848,6 +856,7 @@ export function TimetableApp() {
                     />
                   </div>
                 </div>
+                ) : null}
 
               {showResult && search.isError && (
                 <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--cancel)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--cancel)]">
