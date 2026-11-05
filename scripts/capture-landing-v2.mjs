@@ -96,6 +96,18 @@ async function lauf(browser, sprache, schema) {
   /* --- Karte + Suche: Startansicht --- */
   await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
   await page.waitForTimeout(5000);
+  /* Karten-Controls ausblenden: Kompass (N), Massstab, Attribution,
+     Issue-Overlay — das sind Bedienelemente, die im Marketing-Screenshot
+     stoeren (31.10.). */
+  await page.addStyleTag({ content: `
+    .maplibregl-ctrl, .maplibregl-ctrl-attrib { display: none !important; }
+    /* Next.js Dev-Overlay (N 1 Issue etc.) — nur im Dev-Server sichtbar */
+    nextjs-portal, .nextjs-toast, [data-nextjs-dialog],
+    #__next-build-watcher, .nextjs-container-errors,
+    .nextjs-static-indicator-toast-icon,
+    [data-nextjs-router-announcer] + * { display: none !important; }
+  `});
+  await page.waitForTimeout(300);
   await aufnehmen("karte", page, schema, sprache);
   await aufnehmen("umkreis", page, schema, sprache); // dieselbe Ansicht, anderer Name (Kompatibilitaet)
 
