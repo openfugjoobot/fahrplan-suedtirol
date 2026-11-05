@@ -83,7 +83,7 @@ export function LineBadge({
         )}
         style={{ background: motColor(kind) }}
       >
-        {prefix ? <span className="font-semibold opacity-90">{prefix}</span> : null}
+        {prefix ? <span className="font-semibold">{prefix}</span> : null}
         {label || "–"}
       </span>
     </span>

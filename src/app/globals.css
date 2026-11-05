@@ -993,7 +993,7 @@ input[type="search"]::-webkit-search-results-button {
   font-size: 13px;
 }
 .fp-landing__langs a {
-  padding: 4px 8px;
+  padding: 6px 10px;
   border-radius: var(--radius-pill);
   color: var(--ink-muted);
   text-decoration: none;
@@ -1169,7 +1169,11 @@ input[type="search"]::-webkit-search-results-button {
 }
 .fp-landing__card--soon {
   border-style: dashed;
-  opacity: 0.72;
+  /*
+    Keine `opacity` mehr: bei 0.72 fiel der Fliesstext auf 3.1:1 (WCAG AA
+    verlangt 4.5:1, gemessen 05.11.). „Demnächst" zeigt jetzt der gestrichelte
+    Rahmen plus das Badge.
+  */
 }
 .fp-landing__cardHead {
   display: flex;
@@ -1182,9 +1186,10 @@ input[type="search"]::-webkit-search-results-button {
   border-radius: var(--radius-pill);
   background: var(--ink-muted);
   color: var(--surface);
-  font-size: 10px;
+  /* 11px statt 10px: funktionale Beschriftung, nicht Kleingedrucktes. */
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .fp-landing__cardTitle {

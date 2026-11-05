@@ -101,7 +101,7 @@
   --line-train: #14225C;   /* Zug: dunkles Marineblau, klar getrennt vom Bus */
   --line-bus: #0D7AAC;     /* Bus: Haus-Blauf */
   --line-cable: #C2410C;   /* Seilbahn: Orange */
-  --line-replacement: #F08C00; /* Ersatzbus (EFA-Code 17): helles Orange */
+  --line-replacement: #9A4A00; /* Ersatzbus (EFA-Code 17): dunkles Orange — weisse Schrift 6.26:1 (vorher #F08C00 = 2.48:1) */
   --line-walk: #5B6B73;    /* Fußweg: neutrales Grau */
   --line-tram: #1D7A4C;
   /* Schrift AUF einer Linienfarbe. Im Hellmodus sind die Linienfarben dunkel,

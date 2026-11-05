@@ -243,7 +243,7 @@ export function DepartureRow({
           className={cn(
             "whitespace-nowrap font-bold leading-none tabular text-[var(--ink)]",
             compact ? "text-[13px]" : "text-[16px]",
-            departure.cancelled && "line-through opacity-60",
+            departure.cancelled && "line-through",
           )}
         >
           {countdown ?? time.main}
