@@ -130,14 +130,21 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 <Icon name="arrow-right" size={17} />
               </a>
             </div>
-            <div className="fp-landing__stats">
+            {/*
+              Eine Zeile statt vier Karten (05.11.): im ersten Bildschirm standen
+              vier gleich grosse Kacheln neben dem Aufruf und sagten „Hell und
+              dunkel" — ein Entwicklerarg, kein Fahrgastarg. Die Langtexte
+              bleiben im Markup (sr-only), damit sie nicht verloren gehen, aber
+              ohne mit dem Aufruf um den Platz zu konkurrieren.
+            */}
+            <ul className="fp-landing__facts">
               {zahlen.map((eintrag) => (
-                <div className="fp-landing__stat" key={eintrag.wert}>
-                  <p className="fp-landing__statValue">{t(eintrag.wert)}</p>
-                  <p className="fp-landing__statLabel">{t(eintrag.text)}</p>
-                </div>
+                <li className="fp-landing__fact" key={eintrag.wert}>
+                  <span className="fp-landing__factValue">{t(eintrag.wert)}</span>
+                  <span className="sr-only">— {t(eintrag.text)}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
           <HeroIllustration />
 </header>

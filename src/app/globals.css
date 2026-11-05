@@ -1102,29 +1102,40 @@ input[type="search"]::-webkit-search-results-button {
   border: 1px solid var(--line);
   color: var(--ink);
 }
-.fp-landing__stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+/*
+  Die vier Merkmale standen bis 05.11. als gleich grosse Karten im Hero und
+  konkurrierten dort mit dem Aufruf. Jetzt eine ruhige Zeile: Wert in
+  Display-Schrift, dazwischen ein Punkt. Die Langtexte sind weiter im Markup
+  (sr-only), damit Screenreader und Suchmaschinen sie behalten.
+*/
+.fp-landing__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fp-landing__fact {
+  display: inline-flex;
+  align-items: baseline;
   gap: 14px;
-  margin: 40px 0 0;
-}
-.fp-landing__stat {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  padding: 16px;
-}
-.fp-landing__statValue {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-}
-.fp-landing__statLabel {
-  margin: 5px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
   color: var(--ink-muted);
+}
+.fp-landing__fact:not(:last-child)::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--line-strong, var(--line));
+}
+.fp-landing__factValue {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .fp-landing__section {
   padding-top: 56px;
@@ -1296,7 +1307,7 @@ input[type="search"]::-webkit-search-results-button {
     padding-inline: 22px;
   }
   .fp-landing__illo {
-    margin-top: 28px;
+    margin-top: 22px;
     margin-inline: 0;
     width: 100%;
     max-width: none;
@@ -1317,8 +1328,10 @@ input[type="search"]::-webkit-search-results-button {
 @media (min-width: 900px) {
   .fp-landing__hero {
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 44px;
+    /* 0.92fr statt 0.95fr: die Illustration traegt das Hero (05.11.), sie war
+       auf ein Drittel der Breite geschrumpft und wirkte wie Beigabe. */
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
     align-items: center;
     padding: 76px 0 20px;
   }
