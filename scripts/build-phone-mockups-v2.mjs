@@ -60,7 +60,11 @@ if (gefiltert.length === 0) {
   process.exit(1);
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
+  args: ["--no-sandbox", "--disable-setuid-sandbox"],
+});
 
 for (const { name, schema, locale } of gefiltert) {
   const quelle = `${RAW}/${name}-${schema}-${locale}.png`;

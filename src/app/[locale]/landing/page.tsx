@@ -17,11 +17,16 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   /* Auskunft in der Sprache dieses Abschnitts: /de/fahrplan, /it/orari, /en/timetable. */
   const appHref = `/${appPath(locale)}`;
 
+  /*
+    Drei Punkte statt vier (05.11.): "Drei Sprachen" und "Hell und dunkel"
+    beschreiben Bedienung, nicht Nutzen. Was bleibt, ist das Versprechen:
+    das ganze Land, echte Zeiten, kein Konto. Die Langtexte stehen als
+    sr-only daneben.
+  */
   const zahlen = [
     { wert: "landing.s1Value", text: "landing.s1Label" },
     { wert: "landing.s2Value", text: "landing.s2Label" },
     { wert: "landing.s3Value", text: "landing.s3Label" },
-    { wert: "landing.s4Value", text: "landing.s4Label" },
   ] as const;
 
   const funktionen = [

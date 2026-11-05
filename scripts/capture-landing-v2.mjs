@@ -27,10 +27,19 @@ const SCHEMATA = ["light", "dark"];
 const APP = { de: "/de/fahrplan", it: "/it/orari", en: "/en/timetable" };
 
 /* Woerter, mit denen die Skripte die Felder fuellen. */
+/*
+  `halt` ist nicht `start`: fuer die Abfahrten braucht es eine Haltestelle mit
+  echten Abfahrten, und "Bozen" ist als Eingabe zu mehrdeutig — der erste
+  Vorschlag trifft nicht zuverlaessig den Bahnhof (gemessen 05.11.: die
+  Aufnahme landete auf der Startansicht, weil der Bahnsteig nicht offen war).
+*/
 const WOERTER = {
-  de: { start: "Bozen", ziel: "Brixen", suche: "Meldungen" },
-  it: { start: "Bolzano", ziel: "Bressanone", suche: "Avvisi" },
-  en: { start: "Bolzano", ziel: "Brixen", suche: "Alerts" },
+  de: { start: "Bahnhof Bozen", halt: "Bahnhof Mals", ziel: "Bahnhof Brixen", suche: "Meldungen" },
+  /* Italienisch heisst die Haltestelle in EFA "Stazione di Malles" (nicht
+     "Stazione Malles") — die API liefert bei der kuerzeren Form keinen Treffer,
+     deshalb blieb abfahrten-it bisher leer. */
+  it: { start: "Stazione di Bolzano", halt: "Stazione di Malles", ziel: "Stazione di Bressanone", suche: "Avvisi" },
+  en: { start: "Bolzano station", halt: "Malles station", ziel: "Brixen station", suche: "Alerts" },
 };
 
 async function aufnehmen(name, page, schema, sprache) {
@@ -38,6 +47,40 @@ async function aufnehmen(name, page, schema, sprache) {
   const datei = `${OUT}/${name}-${schema}-${sprache}.png`;
   await page.screenshot({ path: datei });
   console.log(`  ${datei}`);
+}
+
+/**
+ * Prueft VOR dem Ausloesen, ob die Ansicht wirklich das zeigt, was der Name
+ * behauptet. Ohne diese Pruefung entstanden Bilder, die nur die Startansicht
+ * zeigten, weil ein Klick still fehlschlug (gemessen 05.11.: `abfahrten` war
+ * ein leeres Suchformular, `umkreis` byte-gleich mit `karte`).
+ *
+ * `muster` sind reguläre Ausdrücke, die im sichtbaren Text ALLE zutreffen
+ * müssen; `verboten` keine.
+ */
+async function zeigeNurWenn(page, name, muster, verboten = []) {
+  /*
+    Bewusst der Sheet-Bereich, nicht `body`: im Body stehen Kopfzeile,
+   Meldungs-Badge und Banner — deren Uhrzeiten bestehen ein Muster wie
+    `\d{1,2}:\d{2}` auch dann, wenn gar kein Blatt offen ist. Genau daran ist
+    die erste Fassung dieser Pruefung gescheitert (05.11.: `abfahrten` zeigte
+    weiter die Startansicht und galt als "ok").
+  */
+  const sheet = page.locator(".fp-sheet").first();
+  const hatSheet = await sheet.isVisible({ timeout: 1500 }).catch(() => false);
+  const text = hatSheet
+    ? await sheet.innerText().catch(() => "")
+    : await page.locator("body").innerText().catch(() => "");
+  const fehlt = muster.filter((r) => !r.test(text));
+  const da = verboten.filter((r) => r.test(text));
+  if (fehlt.length || da.length) {
+    console.warn(
+      `  ! ${name} uebersprungen — Ansicht zeigt nicht, was der Name sagt ` +
+        `(fehlt: ${fehlt.join(", ") || "nichts"}${da.length ? `, unerwartet: ${da.join(", ")}` : ""}).`,
+    );
+    return false;
+  }
+  return true;
 }
 
 /** Erstes Vorschlagselement waehlen (die Liste nutzt role=option). */
@@ -60,16 +103,38 @@ async function waehleVorschlag(page) {
  * (gemessen 31.10.).
  */
 async function klickAbfahrtszeile(page) {
+  /*
+    Auswahl seit 05.11. gezielt: die ersten Buttons im Blatt sind Kopfzeile,
+    Meldungs-Akkordeon und "Details ansehen" — die enthalten ebenfalls eine
+    Uhrzeit und bestehen das alte Muster. Zeilen erkennt man am Linien-Badge
+    und daran, dass zwei Uhrzeiten darin stehen (Abfahrt → Ankunft). Ab Index
+    2 suchen, das ist die erste Fahrtenzeile.
+  */
   const kandidaten = page.locator(".fp-sheet button").filter({ hasText: /(^|\s)(jetzt|\d+\s*min|\d{1,2}:\d{2})/ });
   const n = await kandidaten.count();
-  for (let i = 0; i < Math.min(n, 6); i += 1) {
+  for (let i = 2; i < Math.min(n, 8); i += 1) {
     const k = kandidaten.nth(i);
     if (!(await k.isVisible().catch(() => false))) continue;
+    await k.scrollIntoViewIfNeeded().catch(() => {});
     await k.click().catch(() => {});
-    await page.waitForTimeout(2500);
-    /* Verlauf offen? Der Kopf nennt die Linie und „Haltestellenfolge" o. ae. */
-    const offen = await page.locator(".fp-sheet").filter({ hasText: /Steig|Halt|Richtung/i }).count().catch(() => 0);
-    if (offen > 1) return true;
+    await page.waitForTimeout(4000);
+    /*
+      Verlauf offen? Das Blatt nennt die Haltestellen mit Zeiten, aber weder
+      "Steig" noch "Haltestellenfolge" — deshalb zaehlen wir stattdessen: ein
+      zweites sichtbares Blatt, in dem mindestens drei Uhrzeiten stehen und
+      mehr als drei Haltestellen mit Komma davor. Genau das unterscheidet es
+      von der Abfahrtsliste (dort eine Uhrzeit pro Zeile mit Linien-Badge).
+    */
+    const blaetter = page.locator(".fp-sheet");
+    const anzahl = await blaetter.count();
+    for (let j = anzahl - 1; j >= 0; j -= 1) {
+      const b = blaetter.nth(j);
+      if (!(await b.isVisible().catch(() => false))) continue;
+      const text = await b.innerText().catch(() => "");
+      const uhrzeiten = (text.match(/\d{1,2}:\d{2}/g) ?? []).length;
+      const orte = (text.match(/^[A-ZÄÖÜ][^\n]*, [^\n]+$/gm) ?? []).length;
+      if (uhrzeiten >= 3 && orte >= 3) return true;
+    }
   }
   return false;
 }
@@ -109,32 +174,58 @@ async function lauf(browser, sprache, schema) {
   `});
   await page.waitForTimeout(300);
   await aufnehmen("karte", page, schema, sprache);
-  await aufnehmen("umkreis", page, schema, sprache); // dieselbe Ansicht, anderer Name (Kompatibilitaet)
+  /*
+    `umkreis` war bis 05.11. eine zweite Aufnahme derselben Ansicht (byte-gleich
+    mit `karte`), trug aber die Beschriftung "Haltestelle mit Abfahrten".
+    Wird jetzt weiter unten mit den echten Abfahrten aufgenommen.
+  */
 
   const from = page.getByRole("combobox").first();
   await from.click();
   await page.waitForTimeout(400);
-  await from.fill(w.start);
+  await from.fill(w.halt);
   await page.waitForTimeout(2500);
-  /* Vorschlagsliste schliessen, damit kein weisser Kasten im Screenshot bleibt (31.10.). */
-  await page.keyboard.press("Escape").catch(() => {});
-  await page.waitForTimeout(600);
+  /*
+    Screenshot erst MIT Vorschlagsliste (so heisst die Ansicht "Suche mit
+    Vorschlaegen"), danach direkt den ersten Vorschlag waehlen.
+
+    Frueher stand hier Escape, um die Liste zu schliessen — seit dem
+    Suchblatt-Umbau schliesst Escape das ganze Blatt, danach war das Feld weg
+    und die Haltestelle wurde nie geoeffnet (gemessen 05.11.: `abfahrten` und
+    `verlauf` zeigten die Startansicht).
+  */
   await aufnehmen("suche", page, schema, sprache);
-  /* Feld erneut anklicken, damit die Vorschlaege fuer den naechsten Schritt wieder da sind. */
-  await from.click().catch(() => {});
-  await page.waitForTimeout(400);
-  await waehleVorschlag(page);
+  if (!(await waehleVorschlag(page))) {
+    console.warn("  ! kein Vorschlag waehlbar — Haltestelle nicht geoeffnet.");
+  }
 
   /* --- Abfahrten der gewaehlten Haltestelle --- */
   await page.waitForTimeout(3000);
-  await aufnehmen("abfahrten", page, schema, sprache);
+  /* Ohne diese Pruefung landete hier die Startansicht (05.11.). */
+  if (await zeigeNurWenn(page, "abfahrten", [/Abfahrten|Partenze|Departures/i, /\d{1,2}:\d{2}/])) {
+    await aufnehmen("abfahrten", page, schema, sprache);
+    /* Dieselbe Ansicht, eigenstaendiger Name: Haltestelle mit Abfahrten. */
+    await aufnehmen("umkreis", page, schema, sprache);
+  }
 
   /* --- Fahrzeugverlauf: eine Abfahrtszeile im Blatt antippen --- */
   const verlauf = await klickAbfahrtszeile(page);
   if (verlauf) {
     await page.waitForTimeout(4000);
-    await aufnehmen("verlauf", page, schema, sprache);
+    /*
+      Die Pruefung sitzt auf dem sichtbaren Blatt-TEXT; das Verlaufsblatt
+      traegt weder "Steig" noch "Haltestellenfolge", nur Haltestellen mit
+      Uhrzeiten. Deshalb dieselbe Zaehlung wie in `klickAbfahrtszeile`.
+    */
+    if (await zeigeNurWenn(page, "verlauf", [/\d{1,2}:\d{2}/, /, /])) {
+      await aufnehmen("verlauf", page, schema, sprache);
+    }
     await zurueck(page);
+    /* Nach dem Zurueckgehen ist das Abfahrtsblatt wieder offen — erst dort
+       aufnehmen, nicht auf der Karte. */
+    await page.waitForTimeout(2500);
+  } else {
+    console.warn("  ! verlauf nicht aufgenommen — keine Abfahrtszeile liess sich oeffnen.");
   }
 
   /* --- Meldungen --- */
@@ -193,7 +284,16 @@ async function lauf(browser, sprache, schema) {
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+  /*
+    Browser-Binary explizit, wenn gesetzt: `npx playwright install` will hier
+    ein anderes Build laden (Headless-Shell 1248 fehlt), das vorhandene 1252
+    liegt aber unter ~/.cache/ms-playwright und laeuft.
+  */
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
+  });
   for (const sprache of SPRACHEN) {
     for (const schema of SCHEMATA) {
       try {
