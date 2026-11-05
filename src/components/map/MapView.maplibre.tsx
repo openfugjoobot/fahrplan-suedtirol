@@ -553,6 +553,12 @@ export function MapView({
         return;
       }
       pointClickRef.current?.(gemeldet);
+      /* Popup offen? Erst schliessen, keinen neuen Punkt setzen (31.10.). */
+      if (popupRef.current) {
+        popupRef.current.close();
+        popupRef.current = null;
+        return;
+      }
       clickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
 

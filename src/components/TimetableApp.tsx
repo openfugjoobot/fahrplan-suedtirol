@@ -751,6 +751,13 @@ export function TimetableApp() {
             Karte immer sichtbar.
           */
           onMapClick={(point) => {
+            /* Detail- oder Abfahrts-Sheet offen? Erst schliessen, keinen
+               neuen Punkt setzen — der naechste Klick setzt dann einen Punkt
+               (31.10.). */
+            if (detailOpen) {
+              backToList();
+              return;
+            }
             if (!isMobile) {
               searchNearbyAt(point);
               return;
