@@ -30,7 +30,7 @@ export const LIGHT = {
     "train": "#14225C",
     "bus": "#0D7AAC",
     "cable": "#C2410C",
-    "replacement": "#F08C00",
+    "replacement": "#9A4A00",
     "walk": "#5B6B73"
   }
 } as const;
