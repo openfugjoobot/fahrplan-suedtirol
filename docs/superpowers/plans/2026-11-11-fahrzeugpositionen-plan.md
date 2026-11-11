@@ -21,6 +21,7 @@ Stand: 2026-11-11. Reihenfolge ist bindend — jede Stufe ist für sich grün.
    - `train` ist `true` genau bei `OperatorRef === "STA"`.
    - **Stop-Ref byte-gleich**: beide Schreibweisen kommen unverändert an,
      `"it:apb:ScheduledStopPoint:it:22021:2164:0:2760"` bleibt inklusive Prefix.
+     (Nur für den Halt-Namen — Abfahrten gibt es im Popup nicht, Ivan 20:21.)
    - `VehicleLocation` fehlt → Fahrzeug fällt heraus (nicht auf 0/0 setzen).
    - `id` = `DatedVehicleJourneyRef`; bei doppeltem `VehicleRef` zwei
      verschiedene IDs.
@@ -47,9 +48,16 @@ Stand: 2026-11-11. Reihenfolge ist bindend — jede Stufe ist für sich grün.
 2. `noStoreJson` in `src/lib/http.ts` (neben `cachedJson`, das unangetastet bleibt).
 3. `src/app/api/vehicles/route.ts`: Zod (nur `locale`, sonst nichts), Use-Case,
    `upstreamError` bei Fehlern.
-4. Eintrag in der API-Tabelle im README.
-5. Verifikation: Dev-Server starten, `curl -i localhost:3000/api/vehicles`
-   → 200, `Cache-Control: no-store`, > 200 Fahrzeuge im Body.
+4. Zweite, schmale Route `src/app/api/vehicle-stops/route.ts`: `ref` (min. 1
+   Zeichen, keine Formpflicht — der Ref geht unverändert an EFA), Use-Case
+   `getVehicleStop` mit `XML_STOPFINDER_REQUEST`/`type_sf=any`,
+   `cachedJson(…, TTL.stops)`. Antwort `{ name, place, gid }` oder 404.
+   Test: gemockter Abruf liefert Treffer, leerer Treffer → 404, Cache greift.
+5. Einträge in der API-Tabelle im README (beide Routen).
+6. Verifikation: Dev-Server starten,
+   `curl -i localhost:3000/api/vehicles` → 200, `Cache-Control: no-store`,
+   > 200 Fahrzeuge; `curl "localhost:3000/api/vehicle-stops?ref=it:22021:2164:0:2760"`
+   → `name: "Bozen, Eurac"`.
 
 ## Stufe 4 — Layer (ohne UI-Verdrahtung)
 
@@ -70,9 +78,11 @@ Stand: 2026-11-11. Reihenfolge ist bindend — jede Stufe ist für sich grün.
    `popup.once("close")`.
 3. Tests:
    - Popup zeigt Linie, Richtung, Betreiber, Fahrzeugnummer, Halt.
+   - **Keine Abfahrten**: kein `fetch` auf `/api/departures` (Spy), keine
+     Listenzeilen im DOM.
    - `update()` mit neuer Position ruft `setLngLat` und behält dasselbe Root
      (Spy auf `createRoot`-Aufrufzahl).
-   - Abfahrten leer → kein Fehler, nur Halt.
+   - Lookup scheitert → Popup rendert ohne Halt-Zeile, ohne Fehlertext.
 4. `npm run typecheck && npm run lint && npm test`.
 
 ## Stufe 6 — Karte verdrahten

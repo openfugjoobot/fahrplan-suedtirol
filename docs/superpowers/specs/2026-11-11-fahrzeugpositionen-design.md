@@ -3,7 +3,8 @@
 Stand 2026-11-11. Genehmigt von Ivan in der Unterhaltung („alle Fahrzeuge, keine
 Filter", „offenes Popup soll mitwandern", „die ID des Stop bitte nicht vom
 `it:22021…`-Code ableiten"). Nachgeliefert: keine zweite Haltestellenquelle,
-der Stop-Ref geht so weiter, wie er im Feed steht.
+der Stop-Ref geht so weiter, wie er im Feed steht; im Popup keine Abfahrten
+(„brauche keine Abfahrten bei Fahrzeugen", 20:21).
 
 ## Ziel
 
@@ -45,7 +46,7 @@ Je Fahrzeug relevant:
 | `MonitoredVehicleJourney.FramedVehicleJourneyRef.DatedVehicleJourneyRef` | `…:27` | **Schlüssel** der Fahrt (im Mitschnitt 291× eindeutig) |
 | `VehicleLocation.Longitude` / `.Latitude` | `"11.4442"` / `"46.9176"` | Position |
 | `Delay` | `"PT30S"` | Popup: Verspätung |
-| `MonitoredCall.StopPointRef` | `"it:22021:2164:0:2760"` | **Haltestelle für Abfahrten, unverändert** |
+| `MonitoredCall.StopPointRef` | `"it:22021:2164:0:2760"` | **nur für den Namen des Halts, unverändert** |
 | `MonitoredCall.VehicleAtStop` | `"false"` | Popup: „am Halt" |
 | `RecordedAtTime` | `…T18:10:42.647Z` | Popup: Stand der Meldung |
 
@@ -67,30 +68,30 @@ und `it:22021:2164:0:2760`. Der Mapper fasst den Wert nur als String ab:
 kein Prefix-Abschneiden, kein Zählen der Doppelpunkte, kein Blick auf das
 letzte Segment.
 
-**Gemessen am 2026-11-11 gegen den laufenden Dev-Server** mit denselben
-Parametern, die die App schickt (`/api/departures?stop=<ref>`): 264 der 266
-unterschiedlichen Refs im Feed liefern Abfahrten. Die zwei leeren:
+**Das Popup zeigt keine Abfahrten** (Ivan, 20:21). Damit gibt es im
+Fahrzeug-Popup keinen `/api/departures`-Aufruf, keinen `getDepartures`-Pfad
+mit einem Ref und keine Annahme darüber, welche Ref-Form EFA akzeptiert.
+`dmRequest.ts`, die Abfahrts-Route und der Haltestellenfluss bleiben
+unberührt.
 
-- `at:47:64657:0:1` — österreichischer Ref, die Haltestelle dazu liegt außerhalb
-  des Südtiroler EFA-Bestands.
-- `it:22021:2176:0:5338` — Halt ohne Fahrten im aktuellen Fenster.
+Nebenbefund aus der Prüfung, nur zur Doku: von den 266 unterschiedlichen Refs
+im Feed liefern 264 über die bestehende Abfahrts-API Ergebnisse; leer sind
+`at:47:64657:0:1` (österreichischer Halt) und `it:22021:2176:0:5338` (keine
+Fahrten im Fenster). Relevant wird das erst, falls Abfahrten später doch
+dazukommen.
 
-Leere Abfahrten sind deshalb ein normaler Zustand im Popup, kein Fehler: Das
-Fahrzeug zeigt dann nur seinen `MonitoredCall`-Halt, ohne Liste.
-
-`type_dm=stop` in `dmRequest.ts` ist bereits richtig; Server-Route und
-Haltestellenfluss bleiben unberührt. `VehicleRef` (Kurznummer am Fahrzeug)
-bleibt ein reines Anzeigefeld.
+`VehicleRef` (Kurznummer am Fahrzeug) bleibt ein reines Anzeigefeld.
 
 ### Name des Halts
 
-Für „nächster Halt: <Name>" im Popup nutzt der Client
+Für „nächster Halt: <Name>" im Popup genügt ein Lookup über
 `XML_STOPFINDER_REQUEST` mit `type_sf=any` und dem Ref als `name_sf` — derselbe
-Weg, den `findStops` schon geht. Die Antwort liefert `name`, `mainLoc` und
-`ref.gid`, also auch die für den Abfahrts-Aufruf brauchbare Form. Das Ergebnis
-liegt pro Ref in React Query unter `["vehicleStop", ref]` und läuft einmal je
-gesehenem Halt, nicht bei jedem Tick. Scheitert der Lookup, zeigt das Popup den
-Ref nicht an, sondern nur die Abfahrten — ein roher Ref ist keine Auskunft.
+Weg, den `findStops` schon geht. Ein neuer dünner Handler
+`/api/vehicle-stops?ref=…` liefert nur `{ name, place, gid }`, gecacht wie
+`/api/stops` (`TTL.stops`, 300 s). Das Ergebnis liegt pro Ref in React Query
+unter `["vehicleStop", ref]` und läuft einmal je gesehenem Halt, nicht bei
+jedem Tick. Scheitert der Lookup, zeigt das Popup statt des Namens nichts —
+ein roher Ref ist keine Auskunft.
 
 ## Bauweise
 
@@ -101,6 +102,7 @@ src/efa/mappers/vehicles.ts              Wire → Domain
 src/efa/__fixtures__/vehicles.ok.json    Mitschnitt, gekürzt auf ~15 Fahrzeuge
 src/server/usecases/vehicles.ts          Use-Case mit Cache (TTL 4 s)
 src/app/api/vehicles/route.ts            Zod → Use-Case → `noStoreJson`
+src/app/api/vehicle-stops/route.ts       Ref → Name/Ort (XML_STOPFINDER, TTL 300)
 src/lib/http.ts                          neuer Helfer `noStoreJson`
 src/hooks/useVehicles.ts                 React Query, refetchInterval 5000
 src/components/map/vehiclesLayers.ts     Quelle + Layer, ohne DOM/ohne Laufzeit
@@ -164,16 +166,18 @@ geprüft über `npm run preview:map`.
 - Zeile: Fahrzeug `VehicleRef`, Verspätung aus `Delay` (`PT30S` → „+0 min" bzw.
   „pünktlich" *nur* über `Punctuality`-Regeln der Domain, nicht über
   `Delay === 0`). Bei `VehicleAtStop` „am Halt".
-- „Nächster Halt": Name aus dem Ref-Lookup, darunter die nächsten Abfahrten
-  über `/api/departures?stop=<ref>` wie im Haltestellen-Popup, Zeilen mit
-  `DepartureRow compact`.
+- „Nächster Halt": Name aus dem Ref-Lookup. Keine Abfahrtsliste, kein
+  `/api/departures`-Aufruf (Ivan, 20:21).
 
 **Mitwandern:** Ein offenes Popup behält seinen React-Root. Jeder 5-s-Tick
 ruft `popup.setLngLat(newLatLng)` und `root.render(<VehiclePopupCard .../>)`
-mit den neuen Werten — kein `unmount`/`mount`, damit die Abfahrtsliste nicht
-bei jedem Tick neu lädt (der Abfahrts-Aufruf hängt an `stop.id` und dem
-`locale`, nicht an der Version). Verschwindet die Fahrt aus dem Feed, schließt
-das Popup: eine Position ohne Daten wäre eingefroren und falsch.
+mit den neuen Werten — kein `unmount`/`mount`. Der Halt-Name wird über
+`["vehicleStop", ref]` ohnehin nur einmal geholt, der Tick wechselt lediglich
+Fahrzeugdaten und Position. Verschwindet die Fahrt aus dem Feed, schließt das
+Popup: eine Position ohne Daten wäre eingefroren und falsch.
+
+Die Popup-Fläche ist bewusst schmaler als das Haltestellen-Popup: Kopf,
+drei Zeilen, fertig — keine Liste, kein Aktionspaar Start/Ziel.
 
 ### Schalter
 
@@ -214,9 +218,11 @@ Standard aus), wie ADR 0003 es für `sta-mbk:*` verlangt.
 |---|---|
 | Mapper SIRI-VM → Vehicle (fehlende `VehicleLocation`, `Delay`-Parsing, `train` aus Operator) | Unit, Fixture |
 | Stop-Ref bleibt byte-gleich (kein Trim/Abschneiden) | Unit, Fixture |
+| `/api/vehicle-stops` mappt Lookup auf `{name, place, gid}` | Unit, gemockter Abruf |
 | Schlüssel `DatedVehicleJourneyRef` bei doppeltem `VehicleRef` | Unit, Fixture |
 | Use-Case cached, reicht Fehler weiter | Unit, gemockter Abruf |
-| Popup zeigt Linie, Ziel, Halt, Abfahrten | Testing Library |
+| Popup zeigt Linie, Ziel, Betreiber, Fahrzeug, Halt — und **keine** Abfahrten | Testing Library |
+| Popup fragt `/api/departures` nicht an | Testing Library (fetch-Spy) |
 | Popup wird bei neuem Zustand nachgeführt, ohne zweiten Root | Testing Library |
 | Schalter wechselt und schreibt `sta-mbk:vehicles`; Texte aus dem Katalog | Testing Library (`AppShell`) |
 | `noStoreJson` setzt `no-store` | Unit (`lib/__tests__/http.test.ts`) |
