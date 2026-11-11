@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { getVehicleStop } from "@/server/usecases/vehicleStop";
@@ -24,7 +24,13 @@ export async function GET(request: NextRequest) {
   const locale: Locale = parsed.data.locale;
   try {
     const stop = await getVehicleStop(parsed.data.ref, locale);
-    if (!stop) return cachedJson({ stop: null }, TTL.stops);
+    /*
+      Kein Treffer: 404 und NICHT lange gecacht. Ein Halt ohne Namen ist eine
+      Eigenschaft des Halts (der Name ändert sich nicht), aber ein einmalig
+      leerer Lookup soll sich nicht eine Stunde im React-Query-Cache
+      festsetzen.
+    */
+    if (!stop) return NextResponse.json({ stop: null }, { status: 404 });
     return cachedJson({ stop }, TTL.stops);
   } catch (error) {
     return upstreamError(error, locale);

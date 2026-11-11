@@ -26,6 +26,8 @@ const vehicle: Vehicle = {
 const label = ((key: string, params?: Record<string, string | number>) =>
   params ? `${key}:${JSON.stringify(params)}` : key) as Parameters<typeof VehiclePopupCard>[0]["label"];
 
+const label2 = label;
+
 describe("VehiclePopupCard", () => {
   it("zeigt Linie und Ziel", () => {
     render(
@@ -86,8 +88,50 @@ describe("VehiclePopupCard", () => {
 
   it("zeigt Verspaetung in Minuten", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />);
-    // 30 s runden auf "+1" — gerundet wie in der Abfahrtsliste.
-    expect(screen.getByText(/\+1/)).toBeInTheDocument();
+    // 30 s runden auf 1 Minute; der Text kommt aus map.minutesLate.
+    expect(screen.getByText(/map\.minutesLate/)).toBeInTheDocument();
+  });
+
+  it("schreibt die Verspaetung mit Einheit und auf Deutsch", () => {
+    const de = ((key: string, params?: Record<string, string | number>) => {
+      const texte: Record<string, string> = {
+        "map.minutesLate": "+{min} min",
+        "map.minutesEarly": "{min} min",
+        "punctuality.punctual": "pünktlich",
+      };
+      const value = texte[key] ?? key;
+      return params ? value.replace(/\{(\w+)\}/g, (_, k) => String(params[k])) : value;
+    }) as Parameters<typeof VehiclePopupCard>[0]["label"];
+    const { rerender } = render(
+      <VehiclePopupCard vehicle={{ ...vehicle, delaySec: 900 }} label={de} stopName={null} />,
+    );
+    expect(screen.getByText("+15 min")).toBeInTheDocument();
+    rerender(
+      <VehiclePopupCard vehicle={{ ...vehicle, delaySec: -120 }} label={de} stopName={null} />,
+    );
+    expect(screen.getByText("-2 min")).toBeInTheDocument();
+    rerender(<VehiclePopupCard vehicle={{ ...vehicle, delaySec: 10 }} label={de} stopName={null} />);
+    expect(screen.getByText("pünktlich")).toBeInTheDocument();
+  });
+
+  it("zeigt die Uhrzeit als HH:MM, nicht in US-Format", () => {
+    render(<VehiclePopupCard vehicle={vehicle} label={label2} stopName={null} />);
+    // 18:10:42 UTC ist 19:10 in Europe/Rome — unabhängig von der Gerätezone.
+    expect(screen.getByText(/19:10/)).toBeInTheDocument();
+    expect(screen.queryByText(/AM|PM/)).not.toBeInTheDocument();
+  });
+
+  it("behauptet nichts ueber den Halt, wenn der Feed keine Angabe hat", () => {
+    render(
+      <VehiclePopupCard
+        vehicle={{ ...vehicle, atStop: null }}
+        label={label}
+        stopName="Ried"
+      />,
+    );
+    expect(screen.queryByText("map.atStopNow")).not.toBeInTheDocument();
+    expect(screen.queryByText("map.nextStop")).not.toBeInTheDocument();
+    expect(screen.getByText("Ried")).toBeInTheDocument();
   });
 
   it("zeigt keine Verspaetung, wenn der Feed keine nennt", () => {

@@ -188,6 +188,8 @@ export const de = {
  "map.atStopNow": "am Halt",
  "map.recordedAt": "Stand {time}",
  "map.noRealtime": "keine Echtzeit",
+ "map.minutesLate": "+{min} min",
+ "map.minutesEarly": "-{min} min",
  "map.operator": "Betreiber",
  "shell.vehicles": "Fahrzeuge",
  "shell.vehiclesOn": "An",

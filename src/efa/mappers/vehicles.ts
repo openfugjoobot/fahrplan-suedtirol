@@ -31,6 +31,13 @@ export function isoDurationToSeconds(value: string): number | null {
  * Was fehlt, fällt weg statt geraten zu werden: ohne Position (0/0 wäre der
  * Golf von Guinea) oder ohne Fahrt-Schlüssel kann die Karte nichts anfangen.
  */
+function atStopValue(value: unknown): boolean | null {
+  const text = str(value).trim();
+  if (text === "true") return true;
+  if (text === "false") return false;
+  return null;
+}
+
 export function mapVehicles(payload: unknown): Vehicle[] {
   const body = asWire(payload);
   const delivery = asWire(asWire(body.ServiceDelivery).VehicleMonitoringDelivery);
@@ -66,7 +73,8 @@ export function mapVehicles(payload: unknown): Vehicle[] {
       delaySec: delay,
       // Absichtlich unverändert: der Ref ist die EFA-Referenz, so wie sie ist.
       nextStopRef: str(call.StopPointRef),
-      atStop: str(call.VehicleAtStop).trim() === "true",
+      // Fehlt die Angabe, ist sie unbekannt — nicht "false".
+      atStop: atStopValue(call.VehicleAtStop),
       recordedAt: str(entry.RecordedAtTime).trim(),
       train: operator === TRAIN_OPERATOR,
     });

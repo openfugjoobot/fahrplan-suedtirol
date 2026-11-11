@@ -180,6 +180,8 @@ export const en: Messages = {
  "map.atStopNow": "at stop",
  "map.recordedAt": "Updated {time}",
  "map.noRealtime": "no realtime",
+ "map.minutesLate": "+{min} min",
+ "map.minutesEarly": "{min} min",
  "map.operator": "Operator",
  "shell.vehicles": "Vehicles",
  "shell.vehiclesOn": "On",

@@ -9,7 +9,7 @@ import {
   VEHICLES_HALO_LAYER,
   VEHICLES_LABEL_LAYER,
   VEHICLES_SOURCE,
-  addVehicleLayers,
+  ensureVehicleLayers,
   paletteFor,
   vehiclesToFeatures,
 } from "./vehiclesLayers";
@@ -47,25 +47,27 @@ export function VehicleOverlay({
   const palette = paletteFor(layer);
   const { data: vehicles = [], isError } = useVehicles(vehiclesOn);
 
-  const readyRef = useRef<ml.Map | null>(null);
   const popupRef = useRef<VehiclePopupHandle | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
   // --- Stil: Bilder und Layer -------------------------------------------------
   useEffect(() => {
     if (!map || !vehiclesOn) return;
+    /*
+      NICHT über ein "schon erledigt"-Flag abkürzen: `style.load` feuert nach
+      einem Stilwechsel erneut, und dann sind Quelle und Layer weg. `ensure*`
+      prüft selbst, ist also idempotent.
+    */
     const setup = () => {
-      if (readyRef.current === map) return;
+      ensureVehicleLayers(map, palette);
       // Layer zuerst: der Klick-Handler und `setData` brauchen die Quelle,
       // auch wenn die Bilder noch dekodieren.
-      addVehicleLayers(map, palette);
       void addVehicleImages(map, { bus: palette.lines.bus, train: palette.lines.train }).catch(
         () => {
           // Ohne Bild bleibt der Halo sichtbar — ein Fehler beim Symbol darf
           // die Karte nicht mitreißen.
         },
       );
-      readyRef.current = map;
     };
     if (map.isStyleLoaded()) setup();
     map.on("style.load", setup);
@@ -83,8 +85,6 @@ export function VehicleOverlay({
   }, [map, features, vehiclesOn]);
 
   // --- Klick ------------------------------------------------------------------
-  const vehiclesRef = useRef(vehicles);
-  vehiclesRef.current = vehicles;
   useEffect(() => {
     if (!map || !vehiclesOn) return;
     const handlers = [VEHICLES_DOT_LAYER, VEHICLES_HALO_LAYER, VEHICLES_LABEL_LAYER];
@@ -135,7 +135,8 @@ export function VehicleOverlay({
 
   // --- Popup: mitwandern ------------------------------------------------------
   const openVehicle = vehicles.find((v) => v.id === openId) ?? null;
-  const { data: stop } = useVehicleStop(openVehicle?.nextStopRef ?? null);
+  const openStopRef = openVehicle?.nextStopRef ?? null;
+  const { data: stop } = useVehicleStop(openStopRef);
 
   useEffect(() => {
     if (!map) return;
@@ -150,6 +151,12 @@ export function VehicleOverlay({
         stopName: stop?.name ?? null,
       });
     } else {
+      /*
+        `stopName` bei JEDEM Tick explizit uebergeben, nicht auf den Wert beim
+        Oeffnen verlassen: faehrt der Bus weiter, ist `openVehicle` ein neues
+        Objekt, `stop` aber noch das alte (React Query) oder schon das neue —
+        ohne den expliziten Wert blieb das Popup am alten Halt stehen.
+      */
       popupRef.current.update(openVehicle, stop?.name ?? null);
     }
   }, [map, openVehicle, stop, t]);

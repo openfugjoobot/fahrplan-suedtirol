@@ -79,15 +79,3 @@ export function openVehiclePopup(
 
   return handle;
 }
-
-/** Fahrzeug unter dem Klickpunkt (Symbol-Layer der Fahrzeugquelle). */
-export function vehicleIdAtPoint(features: Array<{ id?: unknown; properties?: unknown }>):
-  | string
-  | null {
-  for (const feature of features) {
-    if (typeof feature.id === "string" && feature.id) return feature.id;
-    const props = feature.properties as { id?: unknown } | undefined;
-    if (props && typeof props.id === "string" && props.id) return props.id;
-  }
-  return null;
-}

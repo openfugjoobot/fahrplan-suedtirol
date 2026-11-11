@@ -178,6 +178,8 @@ export const it: Messages = {
  "map.atStopNow": "alla fermata",
  "map.recordedAt": "Aggiornato {time}",
  "map.noRealtime": "nessun dato in tempo reale",
+ "map.minutesLate": "+{min} min",
+ "map.minutesEarly": "-{min} min",
  "map.operator": "Gestore",
  "shell.vehicles": "Mezzi",
  "shell.vehiclesOn": "Sì",

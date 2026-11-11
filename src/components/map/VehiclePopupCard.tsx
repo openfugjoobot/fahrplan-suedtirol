@@ -27,6 +27,11 @@ export function VehiclePopupCard({
   stopName: string | null;
   label: TFunction;
 }) {
+  /*
+    Verspätung wie in der Abfahrtsliste: positive Minuten als `+n min`,
+    zu früh als `-n min`, unter einer Minute „pünktlich". Die Einheit gehört
+    in den Katalog, nicht in den Code — das Popup spricht die Sprache der App.
+  */
   const delayMin = vehicle.delaySec == null ? null : Math.round(vehicle.delaySec / 60);
   const recorded = recordedTime(vehicle.recordedAt);
 
@@ -62,7 +67,7 @@ export function VehiclePopupCard({
                 : { color: "var(--ok)" }
             }
           >
-            {delayMin > 0 ? `+${delayMin} min` : delayMin < 0 ? `${delayMin} min` : label("punctuality.punctual")}
+            {delayLabel(delayMin, label)}
           </span>
         ) : (
           <span className="text-[var(--ink-muted)]">{label("map.noRealtime")}</span>
@@ -78,15 +83,28 @@ export function VehiclePopupCard({
         <div className="mt-2 flex items-start gap-1.5 text-[12px] leading-tight">
           <Icon name="map-pin" size={13} className="mt-0.5 shrink-0 text-[var(--ink-muted)]" />
           <span className="min-w-0">
-            <span className="block text-[11px] text-[var(--ink-muted)]">
-              {vehicle.atStop ? label("map.atStopNow") : label("map.nextStop")}
-            </span>
+            {/*
+              `atStop === null` heißt: der Feed sagt nichts. Dann steht nur der
+              Halt-Name da — „nächster Halt" wäre geraten.
+            */}
+            {vehicle.atStop === null ? null : (
+              <span className="block text-[11px] text-[var(--ink-muted)]">
+                {vehicle.atStop ? label("map.atStopNow") : label("map.nextStop")}
+              </span>
+            )}
             <span className="block truncate font-semibold text-[var(--ink)]">{stopName}</span>
           </span>
         </div>
       ) : null}
     </div>
   );
+}
+
+/** "+15 min", "-2 min" oder "pünktlich" — Texte aus dem Katalog. */
+function delayLabel(minutes: number, label: TFunction): string {
+  if (minutes > 0) return label("map.minutesLate", { min: minutes });
+  if (minutes < 0) return label("map.minutesEarly", { min: minutes });
+  return label("punctuality.punctual");
 }
 
 /** ISO-Zeitstempel → "HH:MM" in Europe/Rome (dieselbe Zone wie die Abfahrten). */
@@ -96,6 +114,8 @@ function recordedTime(value: string): string | null {
   if (Number.isNaN(date.getTime())) return null;
   try {
     return new Intl.DateTimeFormat("de-DE", {
+      // "de-DE" nur der Formatierung wegen (HH:MM, 24 h); die Sprache des
+      // Textes kommt aus dem Katalog.
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,

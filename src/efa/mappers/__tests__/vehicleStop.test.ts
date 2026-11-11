@@ -26,10 +26,21 @@ function finderPoint(overrides: Record<string, unknown> = {}) {
 }
 
 describe("mapVehicleStop", () => {
-  it("liest Name, Ort und gid", () => {
+  it("liest Name, Ort und gid ohne Ortsdopplung", () => {
+    // EFA liefert den Namen bereits mit Ort ("Bozen, Eurac"); `place` darf
+    // dann nicht noch einmal davor.
     expect(mapVehicleStop(finderPoint())).toEqual({
-      name: "Bozen, Eurac",
+      name: "Eurac",
       place: "Bozen",
+      gid: "it:22021:2164",
+    });
+  });
+
+  it("nimmt den Namen ohne Ortspräfix und den Ort aus mainLoc", () => {
+    const payload = finderPoint({ name: "Ried (Sterzing), Abzweigung Ried", mainLoc: "Sterzing" });
+    expect(mapVehicleStop(payload)).toEqual({
+      name: "Abzweigung Ried",
+      place: "Ried (Sterzing)",
       gid: "it:22021:2164",
     });
   });

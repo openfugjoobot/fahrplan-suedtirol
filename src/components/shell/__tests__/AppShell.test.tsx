@@ -82,4 +82,30 @@ describe("AppShell", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ })).toHaveAttribute("aria-checked", "true");
     expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
   });
+
+  test("Fahrzeuge-Zeile spricht Englisch", async () => {
+    window.localStorage.clear();
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+        "en",
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const zeile = screen.getByRole("menuitemcheckbox", { name: /Vehicles/ });
+    expect(zeile).toHaveTextContent("Off");
+    await userEvent.click(zeile);
+    expect(screen.getByRole("menuitemcheckbox", { name: /Vehicles/ })).toHaveTextContent("On");
+  });
 });

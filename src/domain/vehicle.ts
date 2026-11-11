@@ -27,9 +27,13 @@ export interface Vehicle {
    * zurechtgeschnitten.
    */
   nextStopRef: string;
-  /** Steht das Fahrzeug gerade an diesem Halt? */
-  atStop: boolean;
-  /** Stand der Meldung (ISO 8601, UTC). */
+  /**
+   * Steht das Fahrzeug gerade an diesem Halt? `null` = der Feed sagt nichts
+   * dazu (`VehicleAtStop` fehlt) — dann darf das Popup weder „am Halt" noch
+   * „nächster Halt" behaupten.
+   */
+  atStop: boolean | null;
+  /** Stand der Meldung (ISO 8601, UTC); leer, wenn der Feed nichts nennt. */
   recordedAt: string;
   /**
    * Zug statt Bus. Einzige belastbare Quelle ist der Betreiber: STA fährt die

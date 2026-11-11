@@ -90,7 +90,15 @@ export function vehiclesToFeatures(
  * und Label über einem Symbol sitzen: die Kartenfarbe als Rand hebt den
  * Fahrzeugpunkt auf jeder Basemap ab, ohne im Dunkelmodus zu blenden.
  */
-export function addVehicleLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>): void {
+/**
+ * Quelle und Layer sicherstellen — auch nach einem Stilwechsel.
+ *
+ * `setStyle` (Kartentyp in der Kopfzeile, Theme) wirft alle Quellen und Layer
+ * weg. Ohne diese Funktion blieben die Fahrzeuge danach unsichtbar, obwohl der
+ * Schalter auf „An" steht (im Review aufgefallen, 11.11.). Jeder Schritt prüft
+ * selbst, ob er schon da ist — mehrfach aufrufbar.
+ */
+export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>): void {
   if (!map.getSource(VEHICLES_SOURCE)) {
     map.addSource(VEHICLES_SOURCE, vehiclesSourceSpec());
   }
