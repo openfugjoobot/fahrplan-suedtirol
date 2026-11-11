@@ -182,6 +182,16 @@ export const de = {
  "map.platformBus": "Bussteig",
  "map.platformCable": "Seilbahnsteig",
  "map.platform": "Steig",
+ "map.vehicle": "Fahrzeug",
+ "map.vehicleNumber": "Fahrzeug {number}",
+ "map.nextStop": "Nächster Halt",
+ "map.atStopNow": "am Halt",
+ "map.recordedAt": "Stand {time}",
+ "map.noRealtime": "keine Echtzeit",
+ "map.operator": "Betreiber",
+ "shell.vehicles": "Fahrzeuge",
+ "shell.vehiclesOn": "An",
+ "shell.vehiclesOff": "Aus",
 
  // -------------------------------------------------------------- Meldungen
  "messages.title": "Meldungen",
