@@ -53,4 +53,33 @@ describe("AppShell", () => {
     await userEvent.click(button);
     expect(onMessagesToggle).toHaveBeenCalledOnce();
   });
+
+  test("Fahrzeuge schaltbar, Zustand im Speicher", async () => {
+    window.localStorage.clear();
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    const zeile = screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ });
+    // Standard: aus.
+    expect(zeile).toHaveAttribute("aria-checked", "false");
+
+    await userEvent.click(zeile);
+    // Menue bleibt offen, damit man die Karte sofort sieht.
+    expect(screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ })).toHaveAttribute("aria-checked", "true");
+    expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
+  });
 });

@@ -5,6 +5,7 @@ import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
 import type { Layer } from "@/components/map/mapLayer";
+import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FareSheet } from "@/components/results/FareSheet";
@@ -19,6 +20,8 @@ import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
 import { MapView } from "@/components/map/MapView";
+import { VehicleOverlay } from "@/components/map/VehicleOverlay";
+import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { SheetStage } from "@/components/ui/useSheetPresence";
@@ -77,6 +80,35 @@ export function TimetableApp() {
    * der Wert auch bei `rotate` nachgezogen (siehe MapView).
    */
   const [bearing, setBearing] = useState(0);
+
+  /*
+    Fahrzeugschicht: Zustand aus dem Einstellungsmenue (gleicher Key),
+    Kartenobjekt aus `onMapReady`. Beides lebt hier, damit `MapView` nichts
+    über Fahrten wissen muss.
+  */
+  /*
+    Der Schalter sitzt im Einstellungsmenue von `AppShell`. Statt den Zustand
+    durch drei Komponenten zu reichen, ist die EINE Quelle `localStorage`
+    (ADR 0003): `AppShell` schreibt, hier wird gelesen. `storage` feuert nur in
+    ANDEREN Tabs; im eigenen Tab meldet `AppShell` die Aenderung ueber das
+    `sta-mbk:vehicles`-Ereignis (`VEHICLES_CHANGE_EVENT`).
+  */
+  const [vehiclesOn, setVehiclesOn] = useState(false);
+  const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
+  useEffect(() => {
+    const lesen = () => setVehiclesOn(window.localStorage?.getItem(VEHICLES_KEY) === "1");
+    lesen();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === VEHICLES_KEY) lesen();
+    };
+    const onChange = () => lesen();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(VEHICLES_CHANGE_EVENT, onChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(VEHICLES_CHANGE_EVENT, onChange);
+    };
+  }, []);
 
   const [layer, setLayer] = useState<Layer>(() => {
     if (typeof document === "undefined") return "standard";
@@ -613,6 +645,10 @@ export function TimetableApp() {
             Provider (und beim Server-Render gar nicht kann).
           */
           lang={locale}
+          onMapReady={setMapInstance}
+          vehicleSlot={
+            <VehicleOverlay map={mapInstance} vehiclesOn={vehiclesOn} layer={layer} />
+          }
           activeStops={activeStops}
           activeIds={activeIds}
           connection={route}

@@ -14,6 +14,14 @@ import type { Layer } from "@/components/map/mapLayer";
  * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
  * `data-theme` am <html>, damit auch die Karte und alle Sheets mitgehen.
  */
+/** Schalter für die Fahrzeugpositionen auf der Karte (ADR 0003: `sta-mbk:*`). */
+export const VEHICLES_KEY = "sta-mbk:vehicles";
+/**
+ * Meldung an den Rest der App. `storage` feuert im selben Tab nicht, und den
+ * Zustand durch drei Komponenten zu reichen hieße drei Wahrheiten.
+ */
+export const VEHICLES_CHANGE_EVENT = "sta-mbk:vehicles-changed";
+
 const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
   system: "shell.themeSystem",
   light: "shell.themeLight",
@@ -192,6 +200,9 @@ interface SettingsMenuState {
   onLayerChange: (layer: Layer) => void;
   theme: ThemeChoice;
   onThemeChange: (choice: ThemeChoice) => void;
+  /** Fahrzeugpositionen an/aus. */
+  vehicles: boolean;
+  onVehiclesChange: (on: boolean) => void;
 }
 
 /**
@@ -262,6 +273,50 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">{t(THEME_LABEL[state.theme])}</span>
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
+          {/*
+            Direktschalter, keine Unterseite: eine Checkbox mit zwei
+            Zustaenden braucht keinen zweiten Klick. Das Menue bleibt offen,
+            damit man das Ergebnis auf der Karte sofort sieht.
+          */}
+          {/*
+            Ein Haken links, Label, Wert — wie die Eintraege darueber, nur
+            ohne Untermenue. Auf dem Telefon ist das Menue 224 px breit; ein
+            zweiter Haken rechts am Wert ("Fahrzeuge: An") hat den Titel
+            abgeschnitten (gemessen 11.11.).
+          */}
+          <button
+            type="button"
+            /*
+              `menuitemcheckbox` ist die richtige Rolle fuer einen Eintrag mit
+              Haken; `menuitem` + `aria-checked` ist laut jsx-a11y ungueltig.
+            */
+            role="menuitemcheckbox"
+            aria-checked={state.vehicles}
+            onClick={() => state.onVehiclesChange(!state.vehicles)}
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "grid size-4 shrink-0 place-items-center rounded-[3px] border",
+                state.vehicles
+                  ? "border-[var(--brand-strong)] bg-[var(--brand-strong)] text-[var(--on-line)]"
+                  : "border-[var(--border-strong)]",
+              )}
+            >
+              {state.vehicles ? <Icon name="circle-check" size={11} /> : null}
+            </span>
+            <Icon name="bus" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
+            <span
+              className={cn(
+                "shrink-0 text-[13px]",
+                state.vehicles ? "font-semibold text-[var(--brand-strong)]" : "text-[var(--ink-muted)]",
+              )}
+            >
+              {t(state.vehicles ? "shell.vehiclesOn" : "shell.vehiclesOff")}
+            </span>
+          </button>
         </>
       ) : (
         <>
@@ -330,6 +385,7 @@ export function AppShell({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [section, setSection] = useState<SettingsSection>(null);
   const [theme, setTheme] = useState<ThemeChoice>("system");
+  const [vehicles, setVehicles] = useState(false);
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
@@ -343,6 +399,17 @@ export function AppShell({
     media?.addEventListener("change", onChange);
     return () => media?.removeEventListener("change", onChange);
   }, []);
+
+  // Fahrzeuge: gespeicherte Wahl lesen und Änderungen sofort festhalten.
+  useEffect(() => {
+    setVehicles(window.localStorage?.getItem(VEHICLES_KEY) === "1");
+  }, []);
+
+  const chooseVehicles = (on: boolean) => {
+    window.localStorage?.setItem(VEHICLES_KEY, on ? "1" : "0");
+    setVehicles(on);
+    window.dispatchEvent(new Event(VEHICLES_CHANGE_EVENT));
+  };
 
   const chooseTheme = (choice: ThemeChoice) => {
     window.localStorage?.setItem(THEME_KEY, choice);
@@ -364,6 +431,8 @@ export function AppShell({
     onLayerChange,
     theme,
     onThemeChange: chooseTheme,
+    vehicles,
+    onVehiclesChange: chooseVehicles,
   };
 
   /*

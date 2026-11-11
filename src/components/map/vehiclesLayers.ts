@@ -32,6 +32,13 @@ export function vehiclesSourceSpec() {
   return {
     type: "geojson" as const,
     data: { type: "FeatureCollection" as const, features: [] },
+    /*
+      Kennung des Features aus der Property, nicht aus der Quelle: MapLibre
+      kürzt `feature.id` bei numerischen Teilen zu einer Zahl ab (`111126_…`
+      wurde zu `111126`, gemessen 11.11.) — damit wäre der Popup-Schlüssel
+      falsch. `promoteId` lässt die volle Zeichenkette durch.
+    */
+    promoteId: "id" as const,
   };
 }
 
@@ -40,6 +47,8 @@ export interface VehicleFeature {
   id: string;
   geometry: { type: "Point"; coordinates: [number, number] };
   properties: {
+    /** Fahrt-Kennung — MapLibre liefert sie über `promoteId` als Feature-ID. */
+    id: string;
     line: string;
     train: boolean;
     /** Füllfarbe des Punkts (Palette, nicht Literal). */
@@ -65,6 +74,7 @@ export function vehiclesToFeatures(
         coordinates: [vehicle.lon, vehicle.lat] as [number, number],
       },
       properties: {
+        id: vehicle.id,
         line: vehicle.line,
         train: vehicle.train,
         color: vehicle.train ? palette.lines.train : palette.lines.bus,
@@ -105,9 +115,17 @@ export function addVehicleLayers(map: ml.Map, palette: ReturnType<typeof palette
       source: VEHICLES_SOURCE,
       layout: {
         "icon-image": ["case", ["get", "train"], VEHICLE_ICON_TRAIN, VEHICLE_ICON_BUS],
-        "icon-size": 1,
+        /* Bild ist 32 px, angezeigt werden 16 px. */
+        "icon-size": 0.5,
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
+        /*
+          Die 16-px-Grafik steckt in einer 32-px-Textur; ohne diese Angabe
+          rechnet MapLibres Trefferprüfung mit der Texturgröße und verfehlt den
+          sichtbaren Punkt (gemessen 11.11.: Klick traf nur das Zentrum, der
+          Cursor zeigte keinen Zeiger).
+        */
+        "icon-padding": 0,
       },
       paint: {
         "icon-color": ["get", "color"],

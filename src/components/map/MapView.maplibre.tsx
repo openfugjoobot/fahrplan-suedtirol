@@ -137,6 +137,13 @@ export interface MapViewProps {
   platformStop?: MapStop | null;
   /** Haltestelle der gezeigten Abfahrten — wird als offener Ring markiert. */
   tripStopId?: string | null;
+  /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
+  onMapReady?: (map: ml.Map) => void;
+  /**
+   * Fahrzeugschicht — `TimetableApp` gibt hier `VehicleOverlay` herein; es
+   * bekommt die Karte über `onMapReady` und lebt darunter.
+   */
+  vehicleSlot?: React.ReactNode;
   /** Etappe, auf die die Kamera zoomen soll; `null` = ganze Route. */
   focusedLegIndex?: number | null;
   /** Kompletter Fahrzeugverlauf: echte Fahrspur plus Einpassen. */
@@ -206,6 +213,8 @@ export function MapView({
   bearing = 0,
   onBearingChange,
   tripStopId = null,
+  onMapReady,
+  vehicleSlot = null,
   focusedLegIndex = null,
   tripRun = null,
   bottomInset,
@@ -299,6 +308,8 @@ export function MapView({
   const localeRef = useRef(locale);
   localeRef.current = locale;
   /** Fokus-Handler und Inset in Refs: die Karte wird einmal gebaut. */
+  const onMapReadyRef = useRef(onMapReady);
+  onMapReadyRef.current = onMapReady;
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
   const leftInsetRef = useRef(leftInset ?? 0);
@@ -395,6 +406,10 @@ export function MapView({
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    // Debug-Handle wie `window.__cam`: im WebGL lässt sich sonst nicht prüfen,
+    // ob eine Quelle Daten hat oder ein Layer existiert.
+    (window as unknown as { __map?: ml.Map }).__map = map;
+    onMapReadyRef.current?.(map);
 
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
@@ -1138,7 +1153,16 @@ export function MapView({
     return () => window.clearTimeout(timer);
   }, [connection, focusedLegIndex, leftInset, topInset, bottomInset]);
 
-  return <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }} />;
+  return (
+    <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }}>
+      {/*
+        Fahrzeuge als eigene Schicht auf demselben Kartenobjekt: eigener
+        Datenzyklus (5 s), eigene Klick-Handler, eigener Popup-Root. Im
+        Aufbau-Effekt dieser Datei hätte jeder Tick den Kartenaufbau berührt.
+      */}
+      {vehicleSlot}
+    </div>
+  );
 }
 
 
