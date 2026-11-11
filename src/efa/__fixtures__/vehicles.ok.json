@@ -1,0 +1,398 @@
+{
+ "ServiceDelivery": {
+  "ResponseTimestamp": "2026-11-11T18:11:19.954279Z",
+  "ProducerRef": "DDIP-M",
+  "VehicleMonitoringDelivery": {
+   "@xmlns": "http://www.siri.org.uk/siri",
+   "ResponseTimestamp": "2026-11-11T18:11:00.466255Z",
+   "VehicleActivity": [
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:34Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "2"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "313",
+      "DirectionRef": "1",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_RAI_313_1550962119242155097_it:apb:ServiceJourney:85313-Rainer-33-2-68820:27"
+      },
+      "PublishedLineName": "313",
+      "DirectionName": "Pflersch Val di Fleres",
+      "OperatorRef": "RAI",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.4442",
+       "Latitude": "46.9176"
+      },
+      "Delay": "PT30S",
+      "VehicleRef": "5318",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1391:0:7939",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1391:0:7939",
+       "VehicleAtStop": "false"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:40Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "0"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "509",
+      "DirectionRef": "1",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_SASA_509_1550961585147872315_"
+      },
+      "PublishedLineName": "9",
+      "DirectionName": "Seilbahn Kohlern Funivia del Colle",
+      "OperatorRef": "SASA",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.3471",
+       "Latitude": "46.4947"
+      },
+      "Delay": "PT4M38S",
+      "VehicleRef": "501",
+      "MonitoredCall": {
+       "StopPointRef": "it:22021:2164:0:2760",
+       "StopPointName": "it:22021:2164:0:2760",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:40Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "27"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "181",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_KSM_181_1550961962643621013_it:apb:ServiceJourney:82181-KSM-54-2-68160:23"
+      },
+      "PublishedLineName": "181",
+      "DirectionName": "Bozen Bolzano",
+      "OperatorRef": "KSM",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.4265",
+       "Latitude": "46.4136"
+      },
+      "Delay": "PT6S",
+      "VehicleRef": "2122",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:2624:0:2162",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:2624:0:2162",
+       "VehicleAtStop": "false"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:22.347397Z",
+     "ValidUntilTime": "2026-11-12T18:10:20Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "0"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "170",
+      "DirectionRef": "1",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_SIMOB_170_1550961880309433374_"
+      },
+      "PublishedLineName": "170",
+      "DirectionName": "Bozen über Rentsch Bolzano via Rencio",
+      "OperatorRef": "SIMOB",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.652800",
+       "Latitude": "46.714800"
+      },
+      "Delay": "-PT1M40S",
+      "VehicleRef": "3820",
+      "MonitoredCall": {
+       "StopPointRef": "it:22021:999:0:7000",
+       "StopPointName": "it:22021:999:0:7000",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:40Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "35"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "342",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_PIZ_342_1550961798000411814_it:apb:ServiceJourney:86342-Pizzin-91-1-66420:12309"
+      },
+      "PublishedLineName": "342",
+      "DirectionName": "Brixen Bressanone",
+      "OperatorRef": "PIZ",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.5897",
+       "Latitude": "46.6651"
+      },
+      "Delay": "PT6M18S",
+      "VehicleRef": "6182",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1067:0:8273",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1067:0:8273",
+       "VehicleAtStop": "false"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:40Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "98"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "461",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_BGP_461_1550961993463366674_it:apb:ServiceJourney:88461-KronplM-25-4-68700:13100"
+      },
+      "PublishedLineName": "461",
+      "DirectionName": "Zwischenwasser Longega",
+      "OperatorRef": "BGP",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "11.922600",
+       "Latitude": "46.7146"
+      },
+      "Delay": "PT4M38S",
+      "VehicleRef": "9401",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1257:0:7423",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1257:0:7423",
+       "VehicleAtStop": "false"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.996742Z",
+     "ValidUntilTime": "2026-11-12T18:10:42Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "18"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "9280",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_STA_9280_1550962089361933325_it:apb:ServiceJourney:219280-GeMals-8-1-68280:13232"
+      },
+      "PublishedLineName": "280",
+      "DirectionName": "Mals Bahnhof Malles Stazione",
+      "OperatorRef": "STA",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "10.5666",
+       "Latitude": "46.7196"
+      },
+      "Delay": "PT5S",
+      "VehicleRef": "4020",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:3034:0:2893",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:3034:0:2893",
+       "VehicleAtStop": "false"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:38Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "0"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "4352",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_BGP_4352_1550961993471755285_it:apb:ServiceJourney:9043522-Holzer-28-4-69480:16257"
+      },
+      "PublishedLineName": "435.2",
+      "DirectionName": "Niederolang Valdaora di Sotto",
+      "OperatorRef": "BGP",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "12.0306",
+       "Latitude": "46.7673"
+      },
+      "Delay": "PT0S",
+      "VehicleRef": "8212",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:38Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "0"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "4351",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_BGP_4351_1550961993471755267_it:apb:ServiceJourney:9043511-Holzer-29-2-69480:14309"
+      },
+      "PublishedLineName": "435.1",
+      "DirectionName": "Bahnhof Olang Stazione di Valdaora",
+      "OperatorRef": "BGP",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "12.0305",
+       "Latitude": "46.7674"
+      },
+      "Delay": "PT0S",
+      "VehicleRef": "8211",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:38Z",
+     "VehicleMonitoringRef": "STA",
+     "MonitoredVehicleJourney": {
+      "LineRef": "4351",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_BGP_4351_1550961993471755266_it:apb:ServiceJourney:9043511-Holzer-28-2-67680:14309"
+      },
+      "PublishedLineName": "435.1",
+      "DirectionName": "Bahnhof Olang Stazione di Valdaora",
+      "OperatorRef": "BGP",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "12.0305",
+       "Latitude": "46.7674"
+      },
+      "Delay": "-PT37S",
+      "VehicleRef": "8211",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:22.347397Z",
+     "ValidUntilTime": "2026-11-12T18:10:06Z",
+     "VehicleMonitoringRef": "STA",
+     "MonitoredVehicleJourney": {
+      "LineRef": "4352",
+      "DirectionRef": "2",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "111126_BGP_4352_1550961993471755277_it:apb:ServiceJourney:9043522-Holzer-15-4-68700:16257"
+      },
+      "PublishedLineName": "435.2",
+      "DirectionName": "Bahnhof Olang Stazione di Valdaora",
+      "OperatorRef": "BGP",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "VehicleLocation": {
+       "Longitude": "12.0305",
+       "Latitude": "46.7674"
+      },
+      "Delay": "PT1S",
+      "VehicleRef": "8212",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1899:1:41078",
+       "VehicleAtStop": "true"
+      }
+     }
+    },
+    {
+     "RecordedAtTime": "2026-11-11T18:10:42.647029Z",
+     "ValidUntilTime": "2026-11-12T18:10:34Z",
+     "VehicleMonitoringRef": "STA",
+     "ProgressBetweenStops": {
+      "LinkDistance": "2"
+     },
+     "MonitoredVehicleJourney": {
+      "LineRef": "313",
+      "DirectionRef": "1",
+      "FramedVehicleJourneyRef": {
+       "DataFrameRef": "2026-11-11",
+       "DatedVehicleJourneyRef": "noloc-fixture"
+      },
+      "PublishedLineName": "313",
+      "DirectionName": "Pflersch Val di Fleres",
+      "OperatorRef": "RAI",
+      "ProductCategoryRef": "Unbekannt",
+      "Monitored": "true",
+      "InCongestion": "false",
+      "Delay": "PT30S",
+      "VehicleRef": "5318",
+      "MonitoredCall": {
+       "StopPointRef": "it:apb:ScheduledStopPoint:it:22021:1391:0:7939",
+       "StopPointName": "it:apb:ScheduledStopPoint:it:22021:1391:0:7939",
+       "VehicleAtStop": "false"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

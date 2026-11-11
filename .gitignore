@@ -52,3 +52,4 @@ shoot.mjs
 
 # Rohaufnahmen der Landing-Screenshots (Quelle, nicht live)
 public/landing/raw/
+.superpowers/
