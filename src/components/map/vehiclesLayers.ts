@@ -1,0 +1,140 @@
+import type * as ml from "maplibre-gl";
+
+import type { Vehicle } from "@/domain/vehicle";
+import { DARK, LIGHT } from "./styles/palette.generated";
+import type { Layer } from "./mapLayer";
+
+/**
+ * Die Fahrzeugpunkte der Karte — Quelle und Layer an EINER Stelle.
+ *
+ * Kein MapLibre-Laufzeitobjekt, nur Typen: die Datei lässt sich ohne Karte
+ * importieren (Tests, Server), wie `stopsLayers.ts`.
+ *
+ * Gezeichnet wird per GeoJSON-Quelle statt als DOM-Marker: bei ~290 Fahrzeugen
+ * und einem Takt von 5 s wäre jeder Marker ein eigener Layout-Vorgang, die
+ * Quelle tauscht nur `setData`.
+ */
+
+export const VEHICLES_SOURCE = "vehicles";
+export const VEHICLES_HALO_LAYER = "vehicles-halo";
+export const VEHICLES_DOT_LAYER = "vehicles-dot";
+export const VEHICLES_LABEL_LAYER = "vehicles-label";
+
+/** Zwei Bildnamen: Bus (Voreinstellung) und Zug (nur STA). */
+export const VEHICLE_ICON_BUS = "vehicle-bus";
+export const VEHICLE_ICON_TRAIN = "vehicle-train";
+
+export function paletteFor(layer: Layer | undefined) {
+  return layer === "contrast" ? DARK : LIGHT;
+}
+
+export function vehiclesSourceSpec() {
+  return {
+    type: "geojson" as const,
+    data: { type: "FeatureCollection" as const, features: [] },
+  };
+}
+
+export interface VehicleFeature {
+  type: "Feature";
+  id: string;
+  geometry: { type: "Point"; coordinates: [number, number] };
+  properties: {
+    line: string;
+    train: boolean;
+    /** Füllfarbe des Punkts (Palette, nicht Literal). */
+    color: string;
+  };
+}
+
+/**
+ * Fahrzeuge → GeoJSON. Die Farbe wird hier gesetzt, weil WebGL keine
+ * CSS-Variablen kennt — wie bei den Haltestellen (`stopsLayers`).
+ */
+export function vehiclesToFeatures(
+  vehicles: Vehicle[],
+  palette: ReturnType<typeof paletteFor> = LIGHT,
+): { type: "FeatureCollection"; features: VehicleFeature[] } {
+  return {
+    type: "FeatureCollection",
+    features: vehicles.map((vehicle) => ({
+      type: "Feature" as const,
+      id: vehicle.id,
+      geometry: {
+        type: "Point" as const,
+        coordinates: [vehicle.lon, vehicle.lat] as [number, number],
+      },
+      properties: {
+        line: vehicle.line,
+        train: vehicle.train,
+        color: vehicle.train ? palette.lines.train : palette.lines.bus,
+      },
+    })),
+  };
+}
+
+/**
+ * Halo, Punkt und Liniennummer.
+ *
+ * Der Halo ist ein eigener Kreis darunter (nicht `circle-stroke`), weil Punkt
+ * und Label über einem Symbol sitzen: die Kartenfarbe als Rand hebt den
+ * Fahrzeugpunkt auf jeder Basemap ab, ohne im Dunkelmodus zu blenden.
+ */
+export function addVehicleLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>): void {
+  if (!map.getSource(VEHICLES_SOURCE)) {
+    map.addSource(VEHICLES_SOURCE, vehiclesSourceSpec());
+  }
+
+  if (!map.getLayer(VEHICLES_HALO_LAYER)) {
+    map.addLayer({
+      id: VEHICLES_HALO_LAYER,
+      type: "circle",
+      source: VEHICLES_SOURCE,
+      paint: {
+        "circle-radius": 11,
+        "circle-color": palette.pinSurface,
+        "circle-opacity": 0.92,
+      },
+    });
+  }
+
+  if (!map.getLayer(VEHICLES_DOT_LAYER)) {
+    map.addLayer({
+      id: VEHICLES_DOT_LAYER,
+      type: "symbol",
+      source: VEHICLES_SOURCE,
+      layout: {
+        "icon-image": ["case", ["get", "train"], VEHICLE_ICON_TRAIN, VEHICLE_ICON_BUS],
+        "icon-size": 1,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+      paint: {
+        "icon-color": ["get", "color"],
+      },
+    });
+  }
+
+  if (!map.getLayer(VEHICLES_LABEL_LAYER)) {
+    map.addLayer({
+      id: VEHICLES_LABEL_LAYER,
+      type: "symbol",
+      source: VEHICLES_SOURCE,
+      layout: {
+        "text-field": ["get", "line"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        /* Neben dem Punkt, wie eine Linien-Badge in der Liste. */
+        "text-anchor": "left",
+        "text-offset": [0.7, 0],
+        "text-allow-overlap": false,
+        "text-padding": 2,
+      },
+      paint: {
+        "text-color": palette.label,
+        "text-halo-color": palette.labelHalo,
+        "text-halo-width": 2,
+      },
+    });
+  }
+}
