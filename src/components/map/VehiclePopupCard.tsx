@@ -1,12 +1,10 @@
 "use client";
 
 import type { TFunction } from "@/i18n/provider";
-import type { Locale } from "@/i18n/config";
 import type { Vehicle } from "@/domain/vehicle";
 import { Icon } from "@/components/ui/Icon";
 import { motColor } from "@/components/ui/mot";
 import { shortLine } from "@/components/ui/lineLabel";
-import { localNow } from "@/lib/zone";
 
 /**
  * Inhalt des Fahrzeug-Popups — dieselbe Hülle und Optik wie `StopPopupCard`
@@ -23,14 +21,11 @@ export function VehiclePopupCard({
   vehicle,
   stopName,
   label,
-  locale,
 }: {
   vehicle: Vehicle;
   /** Name des nächsten Halts (aus dem Ref-Lookup); `null` = unbekannt. */
   stopName: string | null;
   label: TFunction;
-  /** Bleibt in der Signatur: Datum/Uhrzeit hängen an Europe/Rome, nicht am Gerät. */
-  locale: Locale;
 }) {
   const delayMin = vehicle.delaySec == null ? null : Math.round(vehicle.delaySec / 60);
   const recorded = recordedTime(vehicle.recordedAt);

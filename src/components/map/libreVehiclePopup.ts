@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 
 import type { TFunction } from "@/i18n/provider";
-import type { Locale } from "@/i18n/config";
 import type { Vehicle } from "@/domain/vehicle";
 import { VehiclePopupCard } from "./VehiclePopupCard";
 
@@ -30,7 +29,6 @@ export function openVehiclePopup(
   vehicle: Vehicle,
   options: {
     label: TFunction;
-    locale: Locale;
     stopName: string | null;
   },
 ): VehiclePopupHandle {
@@ -54,18 +52,15 @@ export function openVehiclePopup(
         vehicle: next,
         stopName,
         label: options.label,
-        locale: options.locale,
       }),
     );
   };
   render(vehicle, options.stopName);
 
   let closed = false;
-  let current = vehicle;
   const handle: VehiclePopupHandle = {
     update: (next, stopName) => {
       if (closed) return;
-      current = next;
       popup.setLngLat([next.lon, next.lat]);
       render(next, stopName === undefined ? options.stopName : stopName);
     },

@@ -78,17 +78,17 @@ describe("openVehiclePopup", () => {
   });
 
   it("nutzt dieselbe Huelle wie das Haltestellen-Popup", () => {
-    openVehiclePopup(map, vehicle, { label, locale: "de", stopName: null });
+    openVehiclePopup(map, vehicle, { label, stopName: null });
     expect(popups[0].options).toMatchObject({ closeButton: false, offset: 14, className: "stop-popup" });
   });
 
   it("setzt die Position des Fahrzeugs", () => {
-    openVehiclePopup(map, vehicle, { label, locale: "de", stopName: null });
+    openVehiclePopup(map, vehicle, { label, stopName: null });
     expect(popups[0].setLngLat).toHaveBeenCalledWith([11.4, 46.9]);
   });
 
   it("fuehrt beim Update nach, ohne einen zweiten Root", () => {
-    const handle = openVehiclePopup(map, vehicle, { label, locale: "de", stopName: null });
+    const handle = openVehiclePopup(map, vehicle, { label, stopName: null });
     handle.update({ ...vehicle, lat: 46.91, lon: 11.41 });
     expect(roots).toHaveLength(1);
     expect(roots[0].render).toHaveBeenCalledTimes(2);
@@ -97,7 +97,7 @@ describe("openVehiclePopup", () => {
   });
 
   it("raeumt beim Schliessen Root und Popup ab, auch doppelt gerufen", () => {
-    const handle = openVehiclePopup(map, vehicle, { label, locale: "de", stopName: null });
+    const handle = openVehiclePopup(map, vehicle, { label, stopName: null });
     handle.close();
     handle.close();
     expect(roots[0].unmount).toHaveBeenCalledTimes(1);

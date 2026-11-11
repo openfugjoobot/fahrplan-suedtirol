@@ -32,7 +32,6 @@ describe("VehiclePopupCard", () => {
       <VehiclePopupCard
         vehicle={vehicle}
         label={label}
-        locale="de"
         stopName="Ried (Sterzing), Abzweigung Ried"
       />,
     );
@@ -42,7 +41,7 @@ describe("VehiclePopupCard", () => {
 
   it("zeigt die Fahrzeugnummer klein", () => {
     render(
-      <VehiclePopupCard vehicle={vehicle} label={label} locale="de" stopName={null} />,
+      <VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />,
     );
     const number = screen.getByText(/5318/);
     expect(number.className).toContain("text-[10px]");
@@ -53,7 +52,6 @@ describe("VehiclePopupCard", () => {
       <VehiclePopupCard
         vehicle={vehicle}
         label={label}
-        locale="de"
         stopName="Ried (Sterzing), Abzweigung Ried"
       />,
     );
@@ -68,7 +66,6 @@ describe("VehiclePopupCard", () => {
       <VehiclePopupCard
         vehicle={{ ...vehicle, atStop: true }}
         label={label}
-        locale="de"
         stopName="Bozen, Eurac"
       />,
     );
@@ -76,19 +73,19 @@ describe("VehiclePopupCard", () => {
   });
 
   it("laesst die Haltzeile weg, wenn der Name fehlt", () => {
-    render(<VehiclePopupCard vehicle={vehicle} label={label} locale="de" stopName={null} />);
+    render(<VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />);
     expect(screen.queryByText("map.atStopNow", { exact: false })).not.toBeInTheDocument();
   });
 
   it("fragt keine Abfahrten an", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    render(<VehiclePopupCard vehicle={vehicle} label={label} locale="de" stopName="X" />);
+    render(<VehiclePopupCard vehicle={vehicle} label={label} stopName="X" />);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
   it("zeigt Verspaetung in Minuten", () => {
-    render(<VehiclePopupCard vehicle={vehicle} label={label} locale="de" stopName={null} />);
+    render(<VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />);
     // 30 s runden auf "+1" — gerundet wie in der Abfahrtsliste.
     expect(screen.getByText(/\+1/)).toBeInTheDocument();
   });
@@ -98,7 +95,6 @@ describe("VehiclePopupCard", () => {
       <VehiclePopupCard
         vehicle={{ ...vehicle, delaySec: null }}
         label={label}
-        locale="de"
         stopName={null}
       />,
     );
