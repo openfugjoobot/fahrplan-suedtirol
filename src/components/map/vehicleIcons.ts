@@ -55,6 +55,9 @@ export function addVehicleImages(map: ml.Map, color: { bus: string; train: strin
     [VEHICLE_ICON_TRAIN, LUCIDE_ICONS["train-front"], color.train],
   ] as const) {
     if (map.hasImage(name)) continue;
-    map.addImage(name, drawIcon(markup, tint, color.halo), { pixelRatio: 1 });
+    // MapLibre nimmt Canvas zur Laufzeit an; die Typen nennen nur HTMLImageElement.
+    map.addImage(name, drawIcon(markup, tint, color.halo) as unknown as HTMLImageElement, {
+      pixelRatio: 1,
+    });
   }
 }

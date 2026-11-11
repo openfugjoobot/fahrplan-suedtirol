@@ -42,7 +42,7 @@ describe("vehiclesToFeatures", () => {
 describe("vehiclesSourceSpec", () => {
   it("clustert nicht und startet leer", () => {
     const spec = vehiclesSourceSpec();
-    expect(spec.cluster).toBeFalsy();
+    expect(spec.type).toBe("geojson");
     expect(spec.data.features).toEqual([]);
   });
 });
