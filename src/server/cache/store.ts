@@ -107,4 +107,6 @@ export const TTL = {
   messages: 120,
   pins: 300,
   platforms: 3600,
+  /** Fahrzeugpositionen: der Client fragt alle 5 s, der Cache hält 4 s. */
+  vehicles: 4,
 } as const;

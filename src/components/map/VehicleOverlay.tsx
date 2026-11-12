@@ -1,0 +1,326 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as ml from "maplibre-gl";
+
+import { addVehicleImages } from "./vehicleIcons";
+import {
+  VEHICLES_CLUSTER_LAYER,
+  VEHICLES_CLUSTER_SOURCE,
+  VEHICLES_DOT_LAYER,
+  VEHICLES_SOURCE,
+  ensureVehicleLayers,
+  paletteFor,
+  clustersToFeatures,
+  vehiclesToFeatures,
+} from "./vehiclesLayers";
+import { clusterVehicles } from "./vehicleClusters";
+import { openVehiclePopup, type VehiclePopupHandle } from "./libreVehiclePopup";
+import { pickVehicleId } from "./pickVehicle";
+import { useT } from "@/i18n/provider";
+import type { Vehicle } from "@/domain/vehicle";
+import { resolveOpenVehicle } from "./openVehicle";
+import { useVehicles, useVehicleStop } from "@/hooks/useVehicles";
+import type { Layer } from "./mapLayer";
+
+/**
+ * Fahrzeugpositionen als eigene Schicht über der Karte.
+ *
+ * Warum nicht als Prop durch `MapView.maplibre.tsx`: die Karte wird dort genau
+ * einmal gebaut (ein Effekt, ~700 Zeilen). Fahrzeuge ändern sich alle 5 s; ein
+ * eigenes Abonnement auf demselben `map`-Objekt hält beides auseinander und
+ * lässt den Kartenaufbau unangetastet.
+ *
+ * Kein DOM je Fahrzeug: `setData` auf einer GeoJSON-Quelle. Bei ~290 Fahrzeugen
+ * und 5 s wären eigene Marker hunderte Layout-Vorgänge pro Tick.
+ *
+ * Klick: eigene Handler auf den Fahrzeug-Layern, damit weder der Haltestellen-
+ * noch der Kartenklick sie schluckt. `map.off(...)` beim Abbau ist Pflicht —
+ * die Karte lebt länger als diese Komponente (Kartentyp-Wechsel).
+ */
+export function VehicleOverlay({
+  map,
+  vehiclesOn,
+  layer,
+}: {
+  map: ml.Map | null;
+  vehiclesOn: boolean;
+  layer: Layer;
+}) {
+  const t = useT();
+  const palette = paletteFor(layer);
+  const { data: vehicles = [], isError } = useVehicles(vehiclesOn);
+
+  const popupRef = useRef<VehiclePopupHandle | null>(null);
+  /** Schliessen ohne Zustandswechsel — fuer den Effekt, der "kein Popup will". */
+  const closeRef = useRef<(() => void) | null>(null);
+  /** Zuletzt offenes Fahrzeug — ueberlebt einen Aussetzer im Feed. */
+  const lastOpenRef = useRef<Vehicle | null>(null);
+  /** Wie viele Ticks in Folge das offene Fahrzeug im Feed fehlt. */
+  const missingTicksRef = useRef(0);
+  /** Popup wurde geschlossen (Karte angetippt) — Auswahl fallen lassen. */
+  const closedByUserRef = useRef(false);
+  const [openId, setOpenIdState] = useState<string | null>(null);
+  /*
+    Zoom der Karte als Zustand: der Cluster-Radius hängt daran. MapLibre malt
+    die Punkte in WebGL, die Cluster entstehen hier — also muss ein Zoomwechsel
+    neu rechnen. `zoomend` statt `moveend`, damit Schwenken nicht rechnet.
+  */
+  const [zoom, setZoom] = useState(13);
+  useEffect(() => {
+    if (!map) return;
+    setZoom(map.getZoom());
+    const onZoom = () => setZoom(map.getZoom());
+    map.on("zoomend", onZoom);
+    return () => {
+      map.off("zoomend", onZoom);
+    };
+  }, [map]);
+  // Immer der Stand des laufenden Renders — Effekte lesen keine Render-Variable,
+  // die in einem Callback von aussen gesetzt wurde.
+  const openIdRef = useRef(openId);
+  openIdRef.current = openId;
+
+  // --- Stil: Bilder und Layer -------------------------------------------------
+  useEffect(() => {
+    if (!map || !vehiclesOn) return;
+    /*
+      NICHT über ein "schon erledigt"-Flag abkürzen: `style.load` feuert nach
+      einem Stilwechsel erneut, und dann sind Quelle und Layer weg. `ensure*`
+      prüft selbst, ist also idempotent.
+    */
+    const setup = () => {
+      ensureVehicleLayers(map, palette);
+      // Layer zuerst: der Klick-Handler und `setData` brauchen die Quelle,
+      // auch wenn die Bilder noch dekodieren.
+      void addVehicleImages(map, { bus: palette.lines.bus, train: palette.lines.train }).catch(
+        () => {
+          // Ohne Bild bleibt der Halo sichtbar — ein Fehler beim Symbol darf
+          // die Karte nicht mitreißen.
+        },
+      );
+    };
+    if (map.isStyleLoaded()) setup();
+    map.on("style.load", setup);
+    return () => {
+      map.off("style.load", setup);
+    };
+  }, [map, vehiclesOn, palette]);
+
+  // --- Daten -----------------------------------------------------------------
+  /*
+    EINE Rechnung für Bild und Klick: `clusterVehicles` bestimmt, was als
+    Einzelpunkt mit Liniennummer steht und was als Sammelpunkt mit Anzahl.
+  */
+  const clusters = useMemo(() => clusterVehicles(vehicles, zoom), [vehicles, zoom]);
+  const features = useMemo(
+    () => vehiclesToFeatures(clusters.flatMap((cluster) => (cluster.vehicle ? [cluster.vehicle] : [])), palette),
+    [clusters, palette],
+  );
+  const clusterFeatures = useMemo(() => clustersToFeatures(clusters), [clusters]);
+  useEffect(() => {
+    if (!map) return;
+    const source = map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined;
+    source?.setData(features);
+    const clusterSource = map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined;
+    clusterSource?.setData(clusterFeatures);
+  }, [map, features, clusterFeatures, vehiclesOn]);
+
+  // --- Klick ------------------------------------------------------------------
+  /*
+    EIN Kartenklick entscheidet beides: Fahrzeug getroffen -> Popup auf dieses
+    Fahrzeug, sonst Popup zu.
+
+    Vorher liefen MapLibres Layer-Klick und ein eigener Kartenklick parallel,
+    und MapLibre schloss offene Popups bei jedem Kartenklick von sich aus. Beim
+    Wechsel auf ein anderes Fahrzeug raeumte es das Popup ab, bevor die Auswahl
+    nachkam — danach war die Auswahl gesetzt, aber kein Popup da, und derselbe
+    oder ein anderer Tipp oeffnete nie wieder eines (gemeldet 12.11.). Jetzt
+    schliesst nur noch dieser Handler (`closeOnClick: false` in der Huelle).
+  */
+  useEffect(() => {
+    if (!map || !vehiclesOn) return;
+
+    const layerForHit = [VEHICLES_CLUSTER_LAYER, VEHICLES_DOT_LAYER];
+    const onMove = (event: ml.MapMouseEvent) => {
+      if (!map.getLayer(VEHICLES_DOT_LAYER)) return;
+      const box: [ml.PointLike, ml.PointLike] = [
+        [event.point.x - 10, event.point.y - 10],
+        [event.point.x + 10, event.point.y + 10],
+      ];
+      const over = map.queryRenderedFeatures(box, {
+        layers: layerForHit.filter((id) => map.getLayer(id)),
+      });
+      map.getCanvas().style.cursor = over.length > 0 ? "pointer" : "";
+    };
+
+    const onClick = (event: ml.MapMouseEvent) => {
+      if (!map.getLayer(VEHICLES_DOT_LAYER)) return;
+      // Etwas großzügiger als der sichtbare Punkt: ein Finger trifft sonst
+      // keine 16 px.
+      /*
+        Nur der Punkt-Layer. Der Halo darunter ist 22 px breit und faengt damit
+        Klicks abseits des sichtbaren Symbols; ein Tipp neben einen Bus traf
+        dann "Halo von irgendeinem", und Treffer ohne Fahrzeug-Kennung kamen
+        als "leere Karte" an (gemessen 12.11.).
+      */
+      // Sammelpunkt zuerst: er liegt über den Einzelpunkten und ist größer.
+      const clusterHit = map.queryRenderedFeatures(
+        [[event.point.x - 16, event.point.y - 16], [event.point.x + 16, event.point.y + 16]],
+        { layers: [VEHICLES_CLUSTER_LAYER] },
+      );
+      if (clusterHit.length > 0) {
+        const props = clusterHit[0].properties as { count?: unknown } | undefined;
+        const count = Number(props?.count);
+        /*
+          Tipp auf einen Sammelpunkt zoomt hinein, bis die Fahrzeuge
+          auseinanderfallen — wie bei den Haltestellen-Clustern. Zielzoom nach
+          Anzahl gestaffelt, damit man mit einem Tipp beim Einzelpunkt landet.
+        */
+        const target = Number.isFinite(count)
+          ? count > 8 ? zoom + 1 : count > 3 ? zoom + 2 : zoom + 3
+          : zoom + 2;
+        map.easeTo({
+          center: event.lngLat,
+          zoom: Math.min(target, map.getMaxZoom()),
+          duration: 400,
+        });
+        lastOpenRef.current = null;
+        setOpenIdState(null);
+        return;
+      }
+      // Etwas großzügiger als der sichtbare Punkt: ein Finger trifft sonst
+      // keine 16 px.
+      const hit = map.queryRenderedFeatures([[event.point.x - 14, event.point.y - 14], [event.point.x + 14, event.point.y + 14]], {
+        layers: [VEHICLES_DOT_LAYER],
+      });
+      const id = pickVehicleId(hit as Array<{ id?: unknown; properties?: unknown }>);
+      lastOpenRef.current = null;
+      // Ein neues Fahrzeug: der alte Popup-Root wird im Effekt abgebaut, nicht
+      // hier — `popupRef` gehoert dem Effekt, und zwei Stellen, die ihn
+      // leeren, sind genau der Weg zum "offen, aber kein Popup"-Zustand.
+      setOpenIdState(id ?? null);
+    };
+
+    map.on("mousemove", onMove);
+    map.on("click", onClick);
+    return () => {
+      map.off("mousemove", onMove);
+      map.off("click", onClick);
+      map.getCanvas().style.cursor = "";
+    };
+  }, [map, vehiclesOn, zoom]);
+
+  // --- Popup: mitwandern ------------------------------------------------------
+  /*
+    Welches Fahrzeug traegt das Popup? Die Regel steht in `openVehicle.ts`
+    (getestet): ein einzelner Aussetzer im Feed laesst das Popup stehen, erst
+    drei Ticks ohne die Fahrt schliessen es. Vorher schloss schon ein
+    Aussetzer das Popup und leerte die Referenz — danach oeffnete kein Klick
+    mehr eines (gemeldet 12.11.).
+  */
+  const { vehicle: openVehicle, forget } = resolveOpenVehicle(
+    openId,
+    vehicles,
+    lastOpenRef.current,
+    missingTicksRef.current,
+  );
+  if (openVehicle) lastOpenRef.current = openVehicle;
+  const openStopRef = openVehicle?.nextStopRef ?? null;
+  const { data: stop } = useVehicleStop(openStopRef);
+
+  // Tick ohne diese Fahrt mitzaehlen (Grenze siehe `openVehicle.ts`).
+  useEffect(() => {
+    if (!openId || isError) return;
+    if (vehicles.some((v) => v.id === openId)) missingTicksRef.current = 0;
+    else missingTicksRef.current += 1;
+  }, [openId, vehicles, isError]);
+
+  useEffect(() => {
+    if (!map) return;
+    // Nur das Fahrzeug, das `openId` WIRKLICH benennt. Ein veralteter Wert
+    // (`openVehicle` haengt noch am vorigen Tipp) darf kein Popup bauen, das
+    // niemand will — und keines schliessen, das gerade aufgehen soll.
+    if (openIdRef.current !== openVehicle?.id) return;
+    /*
+      Kein Popup gewuenscht: das offene schliessen — ueber die Referenz, die
+      `onClose` NICHT zuruecksetzt (sonst liefe der Effekt wieder in den
+      Aufbau-Zweig und baut nach dem Schliessen ein neues: gemessen 12.11.).
+    */
+    if (!openIdRef.current) {
+      closeRef.current?.();
+      closeRef.current = null;
+      return;
+    }
+    if (!openVehicle) return;
+    if (!popupRef.current) {
+      const handle = openVehiclePopup(map, openVehicle, {
+        label: t,
+        stopName: stop?.name ?? null,
+      });
+      /*
+        Schliesst der Nutzer das Popup (Klick auf die freie Karte schliesst es
+        ueber MapLibre), MUSS die Auswahl mit weg. Sonst bleibt `openId`
+        stehen, `openVehicle` findet das Fahrzeug weiter — und der naechste
+        Tipp auf dasselbe Fahrzeug oeffnet nie wieder ein Popup, weil der
+        Effekt glaubt, es sei schon offenes (gemeldet 12.11.).
+      */
+      handle.onClose(() => {
+        if (popupRef.current !== handle) return;
+        popupRef.current = null;
+        closeRef.current = null;
+        lastOpenRef.current = null;
+        // Nicht `setOpenId(null)`: aendert nur den Zustand, nicht das lokale
+        // `openId` dieses Render-Durchlaufs — der Effekt liefe erneut und
+        // oeffnete ein Popup, das der Nutzer gerade geschlossen hat.
+        // `MapView`-Klicks kommen nur nach echten Gesten, darum genuegt es, die
+        // Wahl als "nicht mehr offen" zu verbuchen.
+        closedByUserRef.current = true;
+      });
+      popupRef.current = handle;
+      closeRef.current = handle.close;
+    } else {
+      /*
+        `stopName` bei JEDEM Tick explizit uebergeben, nicht auf den Wert beim
+        Oeffnen verlassen: faehrt der Bus weiter, ist `openVehicle` ein neues
+        Objekt, `stop` aber noch das alte (React Query) oder schon das neue —
+        ohne den expliziten Wert blieb das Popup am alten Halt stehen.
+      */
+      popupRef.current.update(openVehicle, stop?.name ?? null);
+    }
+  }, [map, openVehicle, stop, t, openId]);
+
+  // Fahrt dauerhaft weg (drei Ticks): Auswahl fallen lassen und Popup zu.
+  useEffect(() => {
+    if (!forget || !openId) return;
+    lastOpenRef.current = null;
+    setOpenIdState(null);
+  }, [forget, openId]);
+
+  /*
+    Nach dem Schliessen durch den Nutzer: Auswahl loeschen. Als Effect, nicht
+    im Popup-Rueckruf — dort wuerde `setOpenId` den laufenden Effekt nicht
+    aktualisieren und das Popup sofort wieder aufgehen.
+  */
+  /*
+    Nach dem Schliessen durch den Nutzer die Auswahl loeschen. `setOpenId(null)`
+    direkt im Popup-Rueckruf erreichte den laufenden Effekt nicht (er behielt
+    `openId` und oeffnete das Popup sofort wieder) — dieser Effekt laeuft im
+    naechsten Render und sieht dann die neue Render-Variable.
+  */
+  useEffect(() => {
+    if (!closedByUserRef.current) return;
+    closedByUserRef.current = false;
+    setOpenIdState(null);
+  }, [openId]);
+
+  useEffect(() => {
+    return () => {
+      lastOpenRef.current = null;
+      popupRef.current?.close();
+      popupRef.current = null;
+    };
+  }, []);
+
+  return null;
+}

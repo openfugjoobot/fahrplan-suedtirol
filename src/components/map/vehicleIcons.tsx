@@ -1,0 +1,161 @@
+import type * as ml from "maplibre-gl";
+
+import { LUCIDE_ICONS } from "@/components/ui/lucide";
+import { VEHICLE_ICON_BUS, VEHICLE_ICON_TRAIN } from "./vehiclesLayers";
+
+/**
+ * Symbole für die Fahrzeug-Layer — aus den Lucide-Pfaden gemalt.
+ *
+ * Dieselben Icons wie `Icon`, damit das Fahrzeug in Liste und Karte gleich
+ * aussieht und kein zweiter Icon-Satz ins Repo wandert.
+ *
+ * Warum Canvas → PNG → Bild statt Canvas direkt an `addImage`: MapLibre kopiert
+ * die Pixel beim Hochladen der Textur, und ein Canvas scheiterte dabei mit
+ * „RangeError: mismatched image size" (Headless-Test, 11.11.). Das dekodierte
+ * Bild geht durch. Die Kante ist eine Potenz zwei (32 px), das verlangt die
+ * Textur; angezeigt wird 16 px über `icon-size` in `vehiclesLayers`.
+ */
+
+/** Kantenlänge in Pixeln — Potenz zwei. */
+const SIZE = 32;
+/** Lucide zeichnet in einem 24er-Feld. */
+const VIEWBOX = 24;
+
+export type IconId = string;
+
+/** Welche Grundformen ein Icon enthält — für Tests und Doku. */
+export const LUCIDE_IDS: Record<"bus-front" | "train-front", IconId[]> = {
+  "bus-front": idsOf(LUCIDE_ICONS["bus-front"]),
+  "train-front": idsOf(LUCIDE_ICONS["train-front"]),
+};
+
+function idsOf(markup: string): IconId[] {
+  const ids: IconId[] = [];
+  // `[^>]*` statt `[^>]*?`: nicht-greedy bleibt am letzten Zeichen des
+  // Attributs stehen und trifft dann nicht mehr das `>`. Die Tag-Namen sind
+  // disjunkt, deshalb ist greedy hier eindeutig.
+  for (const match of markup.matchAll(/<(\w+)[^>]*>/g)) {
+    const [, tag] = match;
+    if (tag === "path" || tag === "rect" || tag === "circle" || tag === "line") ids.push(`${tag}:1`);
+  }
+  return ids;
+}
+
+function numberAttr(attrs: string, name: string): number {
+  const match = new RegExp(`${name}="([\\d.]+)"`).exec(attrs);
+  return match ? Number(match[1]) : 0;
+}
+
+/**
+ * Lucide-Markup → `Path2D`-Liste.
+ *
+ * `Path2D` versteht nur `d`-Pfade; Rechtecke (Karosserie von Bus und Zug),
+ * Räder und Linien werden hier nachgebaut. Ohne das fehlte beim Bus die
+ * Karosserie und übrig blieben lose Striche (im Review aufgefallen).
+ * Rein und DOM-frei, damit es in Tests läuft.
+ */
+export function iconPaths(markup: string): Path2D[] {
+  const paths: Path2D[] = [];
+
+  for (const match of markup.matchAll(/<path[^>]*d="([^"]+)"/g)) {
+    paths.push(new Path2D(match[1]));
+  }
+
+  for (const match of markup.matchAll(/<circle([^>]*)\/?>/g)) {
+    const attrs = match[1];
+    const path = new Path2D();
+    path.arc(numberAttr(attrs, "cx"), numberAttr(attrs, "cy"), numberAttr(attrs, "r"), 0, Math.PI * 2);
+    paths.push(path);
+  }
+
+  for (const match of markup.matchAll(/<rect([^>]*)\/?>/g)) {
+    const attrs = match[1];
+    const path = new Path2D();
+    const radius = numberAttr(attrs, "rx") || numberAttr(attrs, "ry");
+    if (typeof path.roundRect === "function") {
+      path.roundRect(
+        numberAttr(attrs, "x"),
+        numberAttr(attrs, "y"),
+        numberAttr(attrs, "width"),
+        numberAttr(attrs, "height"),
+        radius,
+      );
+    } else {
+      path.rect(
+        numberAttr(attrs, "x"),
+        numberAttr(attrs, "y"),
+        numberAttr(attrs, "width"),
+        numberAttr(attrs, "height"),
+      );
+    }
+    paths.push(path);
+  }
+
+  for (const match of markup.matchAll(/<line([^>]*)\/?>/g)) {
+    const attrs = match[1];
+    const path = new Path2D();
+    path.moveTo(numberAttr(attrs, "x1"), numberAttr(attrs, "y1"));
+    path.lineTo(numberAttr(attrs, "x2"), numberAttr(attrs, "y2"));
+    paths.push(path);
+  }
+
+  return paths;
+}
+
+function drawIcon(paths: Path2D[], color: string): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+
+  const context = canvas.getContext("2d");
+  if (!context) return "";
+
+  context.scale(SIZE / VIEWBOX, SIZE / VIEWBOX);
+  // Etwas Innenabstand, sonst klebt der Halo am Bildrand und wird beschnitten.
+  context.translate(VIEWBOX * 0.05, VIEWBOX * 0.05);
+  context.scale(0.9, 0.9);
+  context.lineWidth = 2.2;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = color;
+
+  // Halo in Weiß unter der Linie: hält das Symbol auf dunklen wie hellen
+  // Basemaps lesbar.
+  context.shadowColor = "rgba(255,255,255,0.95)";
+  context.shadowBlur = 2.5;
+  for (const path of paths) context.stroke(path);
+
+  context.shadowBlur = 0;
+  for (const path of paths) context.stroke(path);
+
+  return canvas.toDataURL("image/png");
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("vehicle icon"));
+    image.src = src;
+  });
+}
+
+export async function addVehicleImages(
+  map: ml.Map,
+  color: { bus: string; train: string },
+): Promise<void> {
+  await Promise.all(
+    (
+      [
+        [VEHICLE_ICON_BUS, LUCIDE_ICONS["bus-front"], color.bus],
+        [VEHICLE_ICON_TRAIN, LUCIDE_ICONS["train-front"], color.train],
+      ] as const
+    ).map(async ([name, markup, tint]) => {
+      if (map.hasImage(name)) return;
+      const image = await loadImage(drawIcon(iconPaths(markup), tint));
+      // Die Karte kann in der Zwischenzeit einen neuen Stil geladen haben.
+      if (map.hasImage(name)) return;
+      map.addImage(name, image, { pixelRatio: 1 });
+    }),
+  );
+}

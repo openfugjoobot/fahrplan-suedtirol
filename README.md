@@ -45,6 +45,13 @@ docker compose up -d --no-build
 
 Health: `GET /api/health` (prüft auch die EFA-Erreichbarkeit).
 
+Fahrzeuge: `GET /api/vehicles` liefert alle laufenden Fahrzeuge aus dem
+SIRI-VM-Feed der STA (`https://efa.sta.bz.it/siri-lite/vehicle-monitoring`,
+gzip ~31 kB je Abruf). Der Client fragt alle 5 s, solange die Anzeige im
+Einstellungsmenü eingeschaltet ist; im Hintergrund-Tab pausiert er. Der
+Stop-Ref aus dem Feed geht **unverändert** weiter — keine Ableitung aus
+`it:22021…`-Teilen.
+
 - `EFA_BASE_URL` — EFA-Basis (Default `https://efa.sta.bz.it/app`)
 - `CACHE_DB_PATH` — SQLite-Datei des TTL-Caches (Volume `cache-data`)
 
@@ -108,6 +115,8 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `GET /api/messages` | Verkehrsmeldungen |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
+| `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |
+| `GET /api/vehicle-stops?ref=` | Haltestelle (Name, Ort) zu einem Stop-Ref aus dem Fahrzeug-Feed |
 | `GET /api/health` | Health inkl. EFA-Erreichbarkeit |
 
 ## Deep-Links

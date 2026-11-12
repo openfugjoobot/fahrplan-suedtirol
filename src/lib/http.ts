@@ -26,6 +26,15 @@ export function cachedJson<T>(body: T, ttlSec: number): NextResponse<T> {
 }
 
 /**
+ * Antwort, die kein Cache halten darf: Fahrzeugpositionen sind nach 5 s
+ * veraltet, und die Route cacht schon selbst (4 s). Ein CDN-Treffer würde
+ * ältere Positionen liefern als der Server gerade hat.
+ */
+export function noStoreJson<T>(body: T): NextResponse<T> {
+  return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
+}
+
+/**
  * Fehlertexte aus dem Katalog — auch der Server spricht die Sprache des
  * Aufrufers. Eine Quelle fuer beide Seiten: `src/i18n/messages`.
  */
