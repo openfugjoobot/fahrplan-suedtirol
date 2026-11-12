@@ -111,6 +111,14 @@ bewusst ohne Query-Parameter — mit `?source=pwa` bietet Chrome nur noch
 „Verknuepfung erstellen" an. `AppEntryRedirect` auf der Landing Page ist nur
 noch fuer alte Installationen da.
 
+**Die Auskunftsseiten muessen STATISCH sein.** Ein `async`-Page-Modul oder
+`await searchParams` macht die Seite dynamisch; dann streamt Next, und der
+Manifest-Link landet im `<body>` — Chrome meldet `no-manifest` und bietet
+keine Installation an (Ursache des Fehlers vom 12.11. auf `/de/fahrplan`).
+Weiterleitungen (Altpfade, Sprachumleitung) gehoeren in `src/middleware.ts`.
+Pruefen: Chrome DevTools → Application → Manifest, oder CDP
+`Page.getInstallabilityErrors` — `no-manifest` darf nicht auftauchen.
+
 ## Betrieb
 
 - **Primär Vercel**, Region `fra1`, `https://fahrplan-suedtirol.vercel.app`.
