@@ -16,9 +16,13 @@ import type { Layer } from "./mapLayer";
  */
 
 export const VEHICLES_SOURCE = "vehicles";
+/** Sammelpunkte (mehrere Fahrzeuge an einem Ort) als eigene Quelle. */
+export const VEHICLES_CLUSTER_SOURCE = "vehicle-clusters";
 export const VEHICLES_HALO_LAYER = "vehicles-halo";
 export const VEHICLES_DOT_LAYER = "vehicles-dot";
 export const VEHICLES_LABEL_LAYER = "vehicles-label";
+export const VEHICLES_CLUSTER_LAYER = "vehicles-cluster";
+export const VEHICLES_CLUSTER_LABEL_LAYER = "vehicles-cluster-label";
 
 /** Zwei Bildnamen: Bus (Voreinstellung) und Zug (nur STA). */
 export const VEHICLE_ICON_BUS = "vehicle-bus";
@@ -26,6 +30,39 @@ export const VEHICLE_ICON_TRAIN = "vehicle-train";
 
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;
+}
+
+export function vehicleClustersSourceSpec() {
+  return {
+    type: "geojson" as const,
+    data: { type: "FeatureCollection" as const, features: [] },
+  };
+}
+
+/** Sammelpunkt: Punkt mit Anzahl im Kreis. */
+export function clustersToFeatures(
+  clusters: Array<{ key: string; lat: number; lon: number; count: number }>,
+): { type: "FeatureCollection"; features: VehicleFeature[] } {
+  return {
+    type: "FeatureCollection",
+    features: clusters
+      .filter((cluster) => cluster.count > 1)
+      .map((cluster) => ({
+        type: "Feature" as const,
+        id: cluster.key,
+        geometry: {
+          type: "Point" as const,
+          coordinates: [cluster.lon, cluster.lat] as [number, number],
+        },
+        properties: {
+          id: cluster.key,
+          count: cluster.count,
+          line: String(cluster.count),
+          train: false,
+          color: LIGHT.lines.bus,
+        },
+      })),
+  };
 }
 
 export function vehiclesSourceSpec() {
@@ -49,6 +86,8 @@ export interface VehicleFeature {
   properties: {
     /** Fahrt-Kennung — MapLibre liefert sie über `promoteId` als Feature-ID. */
     id: string;
+    /** Nur Sammelpunkte: Anzahl der Fahrzeuge. */
+    count?: number;
     line: string;
     train: boolean;
     /** Füllfarbe des Punkts (Palette, nicht Literal). */
@@ -137,6 +176,47 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       },
       paint: {
         "icon-color": ["get", "color"],
+      },
+    });
+  }
+
+  // Sammelpunkte: eigener Kreis mit der Anzahl, ohne Symbol daneben.
+  if (!map.getSource(VEHICLES_CLUSTER_SOURCE)) {
+    map.addSource(VEHICLES_CLUSTER_SOURCE, vehicleClustersSourceSpec());
+  }
+
+  if (!map.getLayer(VEHICLES_CLUSTER_LAYER)) {
+    map.addLayer({
+      id: VEHICLES_CLUSTER_LAYER,
+      type: "circle",
+      source: VEHICLES_CLUSTER_SOURCE,
+      paint: {
+        // Wächst mit der Wurzel der Anzahl, angenähert über Stützstellen.
+        "circle-radius": [
+          "interpolate", ["linear"], ["sqrt", ["get", "count"]],
+          1, 12, 3, 15, 6, 18, 10, 21,
+        ],
+        "circle-color": palette.lines.bus,
+        "circle-opacity": 0.92,
+        "circle-stroke-color": palette.pinSurface,
+        "circle-stroke-width": 2,
+      },
+    });
+  }
+
+  if (!map.getLayer(VEHICLES_CLUSTER_LABEL_LAYER)) {
+    map.addLayer({
+      id: VEHICLES_CLUSTER_LABEL_LAYER,
+      type: "symbol",
+      source: VEHICLES_CLUSTER_SOURCE,
+      layout: {
+        "text-field": ["get", "count"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": palette.pinSurface,
       },
     });
   }

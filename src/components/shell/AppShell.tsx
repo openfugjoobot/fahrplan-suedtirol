@@ -279,22 +279,28 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             damit man das Ergebnis auf der Karte sofort sieht.
           */}
           {/*
-            Ein Haken links, Label, Wert — wie die Eintraege darueber, nur
-            ohne Untermenue. Auf dem Telefon ist das Menue 224 px breit; ein
-            zweiter Haken rechts am Wert ("Fahrzeuge: An") hat den Titel
-            abgeschnitten (gemessen 11.11.).
+            Wie die Eintraege darueber: Symbol, Titel, aktuelle Wahl rechts —
+            und der Haken direkt bei der Wahl, weil dort „An"/„Aus" steht
+            (Wunsch 12.11.). Vorher hing der Haken links vom Symbol, und der
+            Blick sprang zwischen Titel und Haken hin und her.
           */}
           <button
             type="button"
-            /*
-              `menuitemcheckbox` ist die richtige Rolle fuer einen Eintrag mit
-              Haken; `menuitem` + `aria-checked` ist laut jsx-a11y ungueltig.
-            */
             role="menuitemcheckbox"
             aria-checked={state.vehicles}
             onClick={() => state.onVehiclesChange(!state.vehicles)}
             className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
+            <Icon name="bus" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
+            <span
+              className={cn(
+                "shrink-0 text-[13px]",
+                state.vehicles ? "font-semibold text-[var(--brand-strong)]" : "text-[var(--ink-muted)]",
+              )}
+            >
+              {t(state.vehicles ? "shell.vehiclesOn" : "shell.vehiclesOff")}
+            </span>
             <span
               aria-hidden="true"
               className={cn(
@@ -305,16 +311,6 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               )}
             >
               {state.vehicles ? <Icon name="circle-check" size={11} /> : null}
-            </span>
-            <Icon name="bus" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
-            <span
-              className={cn(
-                "shrink-0 text-[13px]",
-                state.vehicles ? "font-semibold text-[var(--brand-strong)]" : "text-[var(--ink-muted)]",
-              )}
-            >
-              {t(state.vehicles ? "shell.vehiclesOn" : "shell.vehiclesOff")}
             </span>
           </button>
         </>

@@ -60,6 +60,7 @@ describe("ensureVehicleLayers", () => {
     };
     ensureVehicleLayers(map, LIGHT);
     ensureVehicleLayers(map, LIGHT);
-    expect(added).toBe(3);
+    // 3 Layer fuer Einzelfahrzeuge + 2 fuer Sammelpunkte.
+    expect(added).toBe(5);
   });
 });

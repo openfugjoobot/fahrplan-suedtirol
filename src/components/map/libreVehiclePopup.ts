@@ -22,6 +22,12 @@ export interface VehiclePopupHandle {
   update: (vehicle: Vehicle, stopName?: string | null) => void;
   /** Schließt Popup und React-Root. Mehrfach aufrufbar. */
   close: () => void;
+  /**
+   * Popup wurde geschlossen — durch `close()` oder von MapLibre selbst
+   * (Klick auf die Karte, Stilwechsel). Der Aufrufer setzt dann seine Auswahl
+   * zurueck; ohne das blieb ein verwaister "offen"-Zustand zurueck.
+   */
+  onClose: (callback: () => void) => void;
 }
 
 export function openVehiclePopup(
@@ -37,6 +43,13 @@ export function openVehiclePopup(
 
   const popup = new ml.Popup({
     closeButton: false,
+    /*
+      Klick auf die Karte schliesst NICHT von selbst: MapLibre raeumte das
+      Popup ab, bevor unser Kartenklick die Auswahl zuruecksetzen konnte, und
+      hinterliess damit einen "offen"-Zustand ohne Popup. Geschlossen wird nur
+      ueber uns (`close()` aus dem Kartenklick).
+    */
+    closeOnClick: false,
     offset: 14,
     maxWidth: "280px",
     className: "stop-popup",
@@ -58,6 +71,7 @@ export function openVehiclePopup(
   render(vehicle, options.stopName);
 
   let closed = false;
+  const closeCallbacks: Array<() => void> = [];
   const handle: VehiclePopupHandle = {
     update: (next, stopName) => {
       if (closed) return;
@@ -69,6 +83,11 @@ export function openVehiclePopup(
       closed = true;
       popup.remove();
       root.unmount();
+      for (const callback of closeCallbacks.splice(0)) callback();
+    },
+    onClose: (callback) => {
+      if (closed) return;
+      closeCallbacks.push(callback);
     },
   };
 
