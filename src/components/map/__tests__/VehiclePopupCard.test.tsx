@@ -33,6 +33,16 @@ describe("VehiclePopupCard", () => {
     expect(screen.getByText("Pflersch Val di Fleres")).toBeInTheDocument();
   });
 
+  it("benutzt die Linien-Badge der Abfahrtsliste, keine eigene Kopie", () => {
+    // Die Wurzel der Badge traegt keine `vehicle-popup__*`-Klasse; das Badge
+    // selbst ist `LineBadge` mit Bus-/Zug-Symbol und Liniennummer.
+    render(<VehiclePopupCard vehicle={vehicle} label={label} />);
+    const badge = screen.getByText("313");
+    expect(badge.tagName).toBe("SPAN");
+    expect(badge.className).toContain("rounded-[var(--radius-badge)]");
+    expect(badge.className).toContain("font-extrabold");
+  });
+
   it("zeigt die Fahrzeugnummer klein — mit Token-Klasse, nicht Tailwind", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} />);
     const number = screen.getByText(/5318/);

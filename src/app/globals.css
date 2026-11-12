@@ -286,23 +286,6 @@ select:focus-visible {
   gap: var(--space-2);
 }
 
-.vehicle-popup__line {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  /* Maße aus `LineBadge` (nicht kompakt): h-6/min-w-[34px], 12 px Schrift. */
-  height: 24px;
-  min-width: 34px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-badge);
-  color: var(--on-line);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
 .vehicle-popup__title {
   margin: 0;
   min-width: 0;
@@ -327,12 +310,11 @@ select:focus-visible {
   Nummer, Verspaetung und Stand buendig unter dem Ziel (Wunsch 12.11.).
 
   Der Einzug ist genau die Strecke, die das Ziel vom Popup-Rand trennt:
-  Badge (34 px) + Abstand im Kopf (`--space-2`). Der Innenabstand des Popups
-  sitzt an `.vehicle-popup` und wirkt schon auf diese Zeile — ihn hier noch
-  einmal zu addieren schob die Zeilen 10 px zu weit nach rechts.
+  kompakte Badge (26 px) + Abstand im Kopf (`--space-2`). Der Innenabstand des
+  Popups sitzt an `.vehicle-popup` und wirkt schon auf diese Zeile.
 */
 .vehicle-popup__detail {
-  padding-left: calc(34px + var(--space-2));
+  padding-left: calc(26px + var(--space-2));
 }
 
 .vehicle-popup__number {

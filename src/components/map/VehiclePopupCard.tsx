@@ -2,22 +2,22 @@
 
 import type { TFunction } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
-import { motColor } from "@/components/ui/mot";
-import { shortLine } from "@/components/ui/lineLabel";
+import { LineBadge } from "@/components/ui/LineBadge";
 
 /**
- * Inhalt des Fahrzeug-Popups — dieselbe Hülle und dieselben Maße wie das
- * Haltestellen-Popup (`StopPopupCard`).
+ * Inhalt des Fahrzeug-Popups.
  *
- * Zeigt Linie, Ziel, Fahrzeugnummer, Verspätung und Stand der Meldung.
- * NUR der Halt ist raus (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war
- * oft falsch oder sprang, und ein falscher Halt ist schlimmer als keiner.
- * Verspätung und Stand kommen aus demselben Feed und sind belastbar.
+ * Die Linien-Badge ist das ECHTE `LineBadge` aus der Abfahrtsliste, nicht
+ * nachgebaut: eine zweite Kopie derselben Badge lief bei Größe, Abstand und
+ * Farbton auseinander (gemeldet 12.11. — „sieht nicht aus wie bei den
+ * Abfahrten"). Was hier steht, ist genau das, was dort steht.
  *
- * Alle Werte kommen aus den Design-Tokens (`--text-*`, `--space-*`,
- * `--radius-badge`, `--on-line`, `--font-ui`). Keine eigenen Pixel- und
- * Schriftgrößen, keine Tailwind-Utilities: der Inhalt lebt in einem eigenen
- * React-Root, für den Tailwind beim Server-Rendern nichts erzeugt hat.
+ * Zeigt Linie, Ziel, Fahrzeugnummer, Verspätung und Stand. NUR der Halt ist
+ * raus (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war zu oft falsch.
+ *
+ * Klassen aus `globals.css` statt Tailwind-Utilities: der Inhalt liegt in
+ * einem eigenen React-Root, für den Tailwind beim Server-Rendern nichts
+ * erzeugt hatte.
  */
 export function VehiclePopupCard({
   vehicle,
@@ -32,20 +32,15 @@ export function VehiclePopupCard({
   return (
     <div className="vehicle-popup">
       <div className="vehicle-popup__head">
-        <span
-          className="vehicle-popup__line"
-          style={{ background: motColor(vehicle.train ? "train" : "bus") }}
-        >
-          {shortLine(vehicle.line)}
-        </span>
+        <LineBadge
+          line={vehicle.line}
+          product=""
+          mot={vehicle.train ? "0" : "5"}
+          icon
+          compact
+        />
         <p className="vehicle-popup__title">{vehicle.direction || label("map.vehicle")}</p>
       </div>
-      {/*
-        Nummer, Verspaetung und Stand buendig unter dem Ziel, nicht unter der
-        Linien-Badge (Wunsch 12.11.). Der Einzug steht in `globals.css` und
-        zaehlt die Kante des Containers, die Badge-Breite und den Abstand im
-        Kopf zusammen — dieselbe Kette, die das Ziel dort platziert.
-      */}
       <div className="vehicle-popup__detail">
         <p className="vehicle-popup__number">
           {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
