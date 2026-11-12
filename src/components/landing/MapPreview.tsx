@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor } from "@/components/map/styles";
+import { legColors, LEG_OUTLINE_COLOR } from "@/components/map/styles/preview/route";
+import { demoRouteHolen, type DemoRoute } from "./demoRoute";
 import { useLocale } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
 import type { Layer } from "@/components/map/mapLayer";
@@ -46,6 +48,25 @@ export function MapPreview() {
   }, []);
 
   const mapRef = useRef<ml.Map | null>(null);
+  /*
+    Zuletzt geholte Beispielverbindung. Als Ref, weil der Kartenaufbau in einem
+    eigenen Effekt läuft: kommt die Antwort vor `load`, muss der Aufbau sie
+    nachziehen (dasselbe Muster wie `latestData` in der App).
+  */
+  const demoRouteRef = useRef<DemoRoute | null>(null);
+  /* Einmal je Sprache holen; bei jedem Seitenaufruf ist es ohnehin neu. */
+  useEffect(() => {
+    let abbruch = false;
+    void demoRouteHolen(locale).then((route) => {
+      if (abbruch) return;
+      demoRouteRef.current = route;
+      const map = mapRef.current;
+      if (map) demoRouteZeichnen(map, dunkel ? "contrast" : "standard", route);
+    });
+    return () => {
+      abbruch = true;
+    };
+  }, [locale, dunkel]);
 
   useEffect(() => {
     if (!bereit || !containerRef.current) return;
@@ -116,6 +137,9 @@ export function MapPreview() {
     const aufbauen = () => {
       if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
       addStopLayers(map, paletteFor(stil));
+      /* Die Beispielverbindung liegt UEBER den Haltestellen (wie in der App),
+         damit die Linie nicht hinter Punkten verschwindet. */
+      demoRouteZeichnen(map, stil, demoRouteRef.current);
       void nachladen();
     };
 
@@ -150,6 +174,7 @@ export function MapPreview() {
     map.once("styledata", () => {
       if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
       addStopLayers(map, paletteFor(stil));
+      demoRouteZeichnen(map, stil, demoRouteRef.current);
       map.fire("moveend");
     });
   }, [dunkel, locale]);
@@ -162,4 +187,136 @@ export function MapPreview() {
       aria-label="Kartenvorschau des Fahrplans (Bozen)"
     />
   );
+}
+
+/** Quelle und Layer-IDs der Beispielverbindung — eigenes Paar, nicht `route`
+    der App, damit sich beide Karten nicht in die Quere kommen. */
+const DEMO_SOURCE = "landing-demo-route";
+
+/**
+ * Zeichnet die Beispielverbindung (oder räumt sie weg).
+ *
+ * Farbe und Breite kommen aus derselben Quelle wie in der App
+ * (`legColors`, `LEG_OUTLINE_COLOR`): eine weiße Umrandung, darüber die
+ * farbige Linie. Zwei Bauweisen derselben Sache laufen immer auseinander —
+ * die Linie auf der Landing Page soll aussehen wie die in der Auskunft.
+ *
+ * Bedienung bleibt unberührt: hier wird nur gezeichnet. Klicks, Popups und
+ * Auswahl gibt es auf dieser Karte weiterhin nicht.
+ */
+function demoRouteZeichnen(map: ml.Map, stil: Layer, route: DemoRoute | null): void {
+  if (!map.getStyle()) return;
+  const colors = legColors(stil === "contrast");
+
+  if (!map.getSource(DEMO_SOURCE)) {
+    map.addSource(DEMO_SOURCE, { type: "geojson", data: EMPTY });
+  }
+
+  if (!map.getLayer("landing-demo-outline")) {
+    map.addLayer({
+      id: "landing-demo-outline",
+      type: "line",
+      source: DEMO_SOURCE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": LEG_OUTLINE_COLOR,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.5, 14, 8.6, 17, 12],
+        "line-opacity": 0.9,
+      },
+    });
+  }
+  if (!map.getLayer("landing-demo-line")) {
+    map.addLayer({
+      id: "landing-demo-line",
+      type: "line",
+      source: DEMO_SOURCE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": [
+          "match",
+          ["get", "kind"],
+          "train", colors.train,
+          "bus", colors.bus,
+          "cableway", colors.cableway,
+          "replacement", colors.replacement,
+          "walk", colors.walk,
+          colors.bus,
+        ],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.2, 14, 5.8, 17, 8.4],
+        "line-opacity": 0.9,
+      },
+    });
+  }
+
+  /* Punkte an Start und Ziel: ohne sie endet die Linie im Nichts. */
+  if (!map.getLayer("landing-demo-ends")) {
+    const [start, ziel] = routeEnden(route);
+    map.addSource("landing-demo-ends", {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: start && ziel
+          ? [
+              { type: "Feature", geometry: { type: "Point", coordinates: start }, properties: {} },
+              { type: "Feature", geometry: { type: "Point", coordinates: ziel }, properties: {} },
+            ]
+          : [],
+      },
+    });
+    map.addLayer({
+      id: "landing-demo-ends",
+      type: "circle",
+      source: "landing-demo-ends",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 14, 6, 17, 8],
+        "circle-color": LEG_OUTLINE_COLOR,
+        "circle-stroke-color": colors.bus,
+        "circle-stroke-width": 3,
+      },
+    });
+  }
+
+  const quelle = map.getSource(DEMO_SOURCE) as { setData?: (d: unknown) => void } | undefined;
+  quelle?.setData?.(route ?? EMPTY);
+
+  const enden = map.getSource("landing-demo-ends") as { setData?: (d: unknown) => void } | undefined;
+  const [start, ziel] = routeEnden(route);
+  enden?.setData?.({
+    type: "FeatureCollection",
+    features:
+      start && ziel
+        ? [
+            { type: "Feature", geometry: { type: "Point", coordinates: start }, properties: {} },
+            { type: "Feature", geometry: { type: "Point", coordinates: ziel }, properties: {} },
+          ]
+        : [],
+  });
+
+  /*
+    Ausschnitt auf die Linie legen — aber nur EINMAL. Sonst springt die Karte
+    bei jedem Theme-Wechsel und jeder neuen Antwort zurueck nach Bozen,
+    waehrend der Nutzer gerade woanders hinschaut. Die Markierung sitzt am
+    Map-Objekt, nicht am React-Ref: sie muss einen Stilwechsel ueberleben.
+  */
+  if (route && start && ziel && !(map as unknown as { _demoPadded?: boolean })._demoPadded) {
+    (map as unknown as { _demoPadded?: boolean })._demoPadded = true;
+    map.fitBounds(
+      [
+        [Math.min(start[0], ziel[0]), Math.min(start[1], ziel[1])],
+        [Math.max(start[0], ziel[0]), Math.max(start[1], ziel[1])],
+      ],
+      { padding: 48, duration: 0, maxZoom: 15.5 },
+    );
+  }
+}
+
+const EMPTY = { type: "FeatureCollection" as const, features: [] };
+
+/** Erster und letzter Punkt der Linie — `null`, solange keine da ist. */
+function routeEnden(
+  route: DemoRoute | null,
+): [[number, number] | null, [number, number] | null] {
+  const coords = route?.features[0]?.geometry.coordinates;
+  if (!coords || coords.length < 2) return [null, null];
+  return [coords[0], coords[coords.length - 1]];
 }
