@@ -19,7 +19,7 @@ import { VehiclePopupCard } from "./VehiclePopupCard";
 
 export interface VehiclePopupHandle {
   /** Neue Position und Daten, ohne das Popup neu zu bauen. */
-  update: (vehicle: Vehicle, stopName?: string | null) => void;
+  update: (vehicle: Vehicle) => void;
   /** Schließt Popup und React-Root. Mehrfach aufrufbar. */
   close: () => void;
   /**
@@ -35,7 +35,6 @@ export function openVehiclePopup(
   vehicle: Vehicle,
   options: {
     label: TFunction;
-    stopName: string | null;
   },
 ): VehiclePopupHandle {
   const el = document.createElement("div");
@@ -59,24 +58,18 @@ export function openVehiclePopup(
     .addTo(map);
 
   const root: Root = createRoot(el);
-  const render = (next: Vehicle, stopName: string | null) => {
-    root.render(
-      createElement(VehiclePopupCard, {
-        vehicle: next,
-        stopName,
-        label: options.label,
-      }),
-    );
+  const render = (next: Vehicle) => {
+    root.render(createElement(VehiclePopupCard, { vehicle: next, label: options.label }));
   };
-  render(vehicle, options.stopName);
+  render(vehicle);
 
   let closed = false;
   const closeCallbacks: Array<() => void> = [];
   const handle: VehiclePopupHandle = {
-    update: (next, stopName) => {
+    update: (next) => {
       if (closed) return;
       popup.setLngLat([next.lon, next.lat]);
-      render(next, stopName === undefined ? options.stopName : stopName);
+      render(next);
     },
     close: () => {
       if (closed) return;

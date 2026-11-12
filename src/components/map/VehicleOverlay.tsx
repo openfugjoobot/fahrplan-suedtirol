@@ -20,7 +20,7 @@ import { pickVehicleId } from "./pickVehicle";
 import { useT } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
 import { resolveOpenVehicle } from "./openVehicle";
-import { useVehicles, useVehicleStop } from "@/hooks/useVehicles";
+import { useVehicles } from "@/hooks/useVehicles";
 import type { Layer } from "./mapLayer";
 
 /**
@@ -131,6 +131,19 @@ export function VehicleOverlay({
     const clusterSource = map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined;
     clusterSource?.setData(clusterFeatures);
   }, [map, features, clusterFeatures, vehiclesOn]);
+
+  /*
+    Ausschalten heisst: keine Fahrzeugpunkte mehr. Vorher blieben sie stehen —
+    der Schalter leerte nur die Quelle beim naechsten Tick nicht mehr, und
+    MapLibre zeichnete den letzten Stand weiter (gemeldet 12.11.). Hier wird
+    die Quelle sofort geleert, unabhaengig vom naechsten Datenabruf.
+  */
+  useEffect(() => {
+    if (!map || vehiclesOn) return;
+    const empty = { type: "FeatureCollection" as const, features: [] };
+    (map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined)?.setData(empty);
+    (map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined)?.setData(empty);
+  }, [map, vehiclesOn]);
 
   // --- Klick ------------------------------------------------------------------
   /*
@@ -249,8 +262,7 @@ export function VehicleOverlay({
     missingTicksRef.current,
   );
   if (openVehicle) lastOpenRef.current = openVehicle;
-  const openStopRef = openVehicle?.nextStopRef ?? null;
-  const { data: stop } = useVehicleStop(openStopRef);
+
 
   // Tick ohne diese Fahrt mitzaehlen (Grenze siehe `openVehicle.ts`).
   useEffect(() => {
@@ -277,10 +289,7 @@ export function VehicleOverlay({
     }
     if (!openVehicle) return;
     if (!popupRef.current) {
-      const handle = openVehiclePopup(map, openVehicle, {
-        label: t,
-        stopName: stop?.name ?? null,
-      });
+      const handle = openVehiclePopup(map, openVehicle, { label: t });
       /*
         Schliesst der Nutzer das Popup (Klick auf die freie Karte schliesst es
         ueber MapLibre), MUSS die Auswahl mit weg. Sonst bleibt `openId`
@@ -303,15 +312,18 @@ export function VehicleOverlay({
       popupRef.current = handle;
       closeRef.current = handle.close;
     } else {
-      /*
-        `stopName` bei JEDEM Tick explizit uebergeben, nicht auf den Wert beim
-        Oeffnen verlassen: faehrt der Bus weiter, ist `openVehicle` ein neues
-        Objekt, `stop` aber noch das alte (React Query) oder schon das neue —
-        ohne den expliziten Wert blieb das Popup am alten Halt stehen.
-      */
-      popupRef.current.update(openVehicle, stop?.name ?? null);
+      popupRef.current.update(openVehicle);
     }
-  }, [map, openVehicle, stop, t, openId]);
+  }, [map, openVehicle, t, openId]);
+
+  // Schalter aus: auch das Fahrzeug-Popup darf nicht stehen bleiben.
+  useEffect(() => {
+    if (vehiclesOn) return;
+    lastOpenRef.current = null;
+    closeRef.current?.();
+    closeRef.current = null;
+    setOpenIdState(null);
+  }, [vehiclesOn]);
 
   /*
     Haltestelle angetippt: deren Popup gewinnt, das Fahrzeug-Popup geht zu.
