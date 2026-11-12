@@ -39,6 +39,12 @@ describe("PWA-Manifest", () => {
       expect(quelltext).toContain('display: "standalone"');
     });
 
+    it(`${datei}: setzt den Scope explizit`, () => {
+      // Ohne `scope` gilt der Ordner des Manifests — und eine `start_url` in
+      // einem Unterpfad sperrte dann die Installation.
+      expect(quelltext).toContain('scope: "/"');
+    });
+
     it(`${datei}: start_url ohne Query-Parameter`, () => {
       // Mit `?source=pwa` bot Chrome nur noch „Verknuepfung erstellen" an.
       const treffer = /start_url:\s*([^,\n]+)/.exec(quelltext);
