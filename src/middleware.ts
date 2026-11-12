@@ -1,5 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LOCALE_COOKIE, detectLocale, isLocale, localeFromPathname } from "@/i18n/config";
+import {
+  APP_PATH,
+  LOCALE_COOKIE,
+  detectLocale,
+  isLocale,
+  localeFromPathname,
+} from "@/i18n/config";
+
+/**
+ * Altpfade der Auskunft: `/it/fahrplan` und `/en/fahrplan` heissen seit 30.10.
+ * `/it/orari` bzw. `/en/timetable`.
+ *
+ * Die Weiterleitung steht hier und nicht mehr in der Seite: als die Seite sie
+ * selbst erledigte, brauchte sie `searchParams`, war damit dynamisch, und Next
+ * streamte den Kopf so, dass der Manifest-Link im `<body>` landete. Chrome
+ * findet dort kein Manifest und bietet die Installation nicht an (gemessen
+ * 12.11. auf `/de/fahrplan`). Die Middleware kennt den Pfad ohnehin.
+ */
+function altpfadZiel(pathname: string): string | null {
+  const treffer = /^\/(de|it|en)\/fahrplan(\/.*)?$/.exec(pathname);
+  if (!treffer) return null;
+  const [, locale, rest = ""] = treffer;
+  if (locale === "de") return null;
+  return `/${locale}/${APP_PATH[locale as "it" | "en"]}${rest}`;
+}
 
 /**
  * Sprache aus der Adresse, sonst aus dem Cookie, sonst aus der Browsersprache.
@@ -15,6 +39,18 @@ import { LOCALE_COOKIE, detectLocale, isLocale, localeFromPathname } from "@/i18
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  /*
+    Altpfad VOR allem anderen: `/it/fahrplan` darf nie die deutsche Auskunft
+    rendern. Suchparameter bleiben erhalten (Deep-Links der App).
+  */
+  const ziel = altpfadZiel(pathname);
+  if (ziel) {
+    const url = request.nextUrl.clone();
+    url.pathname = ziel;
+    return NextResponse.redirect(url);
+  }
+
   const ausPfad = localeFromPathname(pathname);
 
   if (ausPfad) {
@@ -51,6 +87,9 @@ export const config = {
   /*
     Nicht anfassen: die API (die App ruft sie selbst auf), Next-Interna und
     alles mit Dateiendung (Icons, Manifest, Schriften).
+
+    `/it/fahrplan` und `/en/fahrplan` muessen MIT durch — die Regel greift auf
+    alles ohne Dateiendung.
   */
   matcher: ["/((?!api|_next|.*\\..*).*)"],
 };
