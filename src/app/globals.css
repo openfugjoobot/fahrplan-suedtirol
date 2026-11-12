@@ -1506,6 +1506,22 @@ input[type="search"]::-webkit-search-results-button {
   border: 0;
   background: transparent;
   --fp-slider-gap: 16px;
+  /*
+    Der Slider war hoeher als der Bildschirm (gemessen 12.11.: 795 px bei
+    1440 px Breite, ein Bild 743 px). Die drei Ansichten nebeneinander waren
+    damit fast eine Bildschirmhoehe hoch und schluckten den Abschnitt
+    darunter. Ab 900 px deckelt `--fp-slider-max` die Breite der Kacheln: der
+    Slider bleibt auf voller Seitenbreite, die Bilder werden kleiner und
+    damit auch der Slider kuerzer. Die Hoehe folgt automatisch, weil das
+    Bildformat (740×1532) fest ist. Auf dem Telefon bleibt das Bild so breit
+    wie der Slider — dort ist es ohnehin nur eines.
+  */
+  --fp-slider-max: none;
+}
+.fp-slider__slide img {
+  /* Nie breiter als die Kachel, aber auch nie ueber `--fp-slider-max`. */
+  max-width: var(--fp-slider-max);
+  margin-inline: auto;
 }
 .fp-slider__track {
   display: flex;
@@ -1576,6 +1592,19 @@ input[type="search"]::-webkit-search-results-button {
   .fp-landing__screens--single {
     max-width: none;
     margin-top: 32px;
+  }
+  /*
+    Auf dem Desktop drei Bilder nebeneinander. Mit `--fp-slider-max: 250px`
+    bleibt die Kachel schmaler als ein Drittel der Seite, deshalb rueckt die
+    Spur zusammen statt auseinanderzulaufen: der Slider wird zentriert und
+    so breit wie drei Kacheln plus Luecken.
+  */
+  .fp-slider__viewport {
+    --fp-slider-max: 250px;
+  }
+  .fp-slider {
+    width: fit-content;
+    margin-inline: auto;
   }
 }
 .fp-slider__viewport { margin: 0; }
