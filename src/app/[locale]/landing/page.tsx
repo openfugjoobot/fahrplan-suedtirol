@@ -17,18 +17,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   /* Auskunft in der Sprache dieses Abschnitts: /de/fahrplan, /it/orari, /en/timetable. */
   const appHref = `/${appPath(locale)}`;
 
-  /*
-    Drei Punkte statt vier (05.11.): "Drei Sprachen" und "Hell und dunkel"
-    beschreiben Bedienung, nicht Nutzen. Was bleibt, ist das Versprechen:
-    das ganze Land, echte Zeiten, kein Konto. Die Langtexte stehen als
-    sr-only daneben.
-  */
-  const zahlen = [
-    { wert: "landing.s1Value", text: "landing.s1Label" },
-    { wert: "landing.s2Value", text: "landing.s2Label" },
-    { wert: "landing.s3Value", text: "landing.s3Label" },
-  ] as const;
-
   const funktionen = [
     { titel: "landing.f1Title", text: "landing.f1Body", icon: "route" },
     { titel: "landing.f2Title", text: "landing.f2Body", icon: "clock" },
@@ -148,21 +136,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 {t("landing.ctaSecondary")}
               </a>
             </div>
-            {/*
-              Eine Zeile statt vier Karten (05.11.): im ersten Bildschirm standen
-              vier gleich grosse Kacheln neben dem Aufruf und sagten „Hell und
-              dunkel" — ein Entwicklerarg, kein Fahrgastarg. Die Langtexte
-              bleiben im Markup (sr-only), damit sie nicht verloren gehen, aber
-              ohne mit dem Aufruf um den Platz zu konkurrieren.
-            */}
-            <ul className="fp-landing__facts">
-              {zahlen.map((eintrag) => (
-                <li className="fp-landing__fact" key={eintrag.wert}>
-                  <span className="fp-landing__factValue">{t(eintrag.wert)}</span>
-                  <span className="sr-only">— {t(eintrag.text)}</span>
-                </li>
-              ))}
-            </ul>
           </div>
           <HeroIllustration />
 </header>
