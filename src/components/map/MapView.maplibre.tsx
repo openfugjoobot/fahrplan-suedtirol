@@ -29,6 +29,7 @@ import {
 import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { fitPadding } from "./fitPadding";
 import { makeCenterOn, type CenterOn } from "./centerOn";
+import { movedTooFar, type LongPressState } from "./longPress";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
 import { parsePathToGeoJson } from "./styles/preview/route";
@@ -613,15 +614,97 @@ export function MapView({
         return;
       }
       pointClickRef.current?.(gemeldet);
-      /* Popup offen? Erst schliessen, keinen neuen Punkt setzen (31.10.).
+      /* Popup offen? Erst schliessen — ein kurzer Tipp raeumt nur ab.
          Das Fahrzeug-Popup schliesst die Fahrzeugschicht selbst. */
       if (popupRef.current) {
         popupRef.current.close();
         popupRef.current = null;
         return;
       }
-      clickRef.current?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      /*
+        Kein Punkt mehr beim blossen Tippen: der entsteht erst nach bewusstem
+        Halten (`pointerdown` unten), sonst landete man beim Wegtippen eines
+        Popups ungewollt in der Adresswahl (Wunsch 12.11.).
+      */
     });
+
+    /*
+      Long-Press: erst halten setzt einen Kartenpunkt. Auf der Leinwand, nicht
+      im MapLibre-`click` — der feuert schon beim kurzen Tipp, und dort liesse
+      sich „gehalten" nicht messen. Der Punkt wird erst gesetzt, wenn der
+      Finger 500 ms still liegt; Wischen bricht ab (Wunsch 12.11.).
+    */
+    const canvasElement = map.getCanvas();
+    let halte: LongPressState | null = null;
+    let timer: number | null = null;
+    let ausgeloest = false;
+
+    const stopTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      // Nur die primaere Taste und keine Mehrfinger-Geste (Zoomen).
+      if (event.button !== 0 || event.isPrimary === false) return;
+      const rect = canvasElement.getBoundingClientRect();
+      halte = {
+        startedAt: performance.now(),
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      };
+      ausgeloest = false;
+      stopTimer();
+      timer = window.setTimeout(() => {
+        if (!halte || ausgeloest) return;
+        /*
+          Auf einem Fahrzeug oder einer Haltestelle setzt ein langes Halten
+          keinen Punkt: dort will man das Popup, nicht die Adresswahl. Der
+          Klick-Handler der Karte behandelt den Treffer; hier nur abbrechen.
+        */
+        const t = 12;
+        const box: [ml.PointLike, ml.PointLike] = [
+          [halte.x - t, halte.y - t],
+          [halte.x + t, halte.y + t],
+        ];
+        const aufTreffer = map.queryRenderedFeatures(box, {
+          layers: ["stops-point", "vehicles-dot"].filter((id) => map.getLayer(id)),
+        });
+        if (aufTreffer.length > 0) return;
+        ausgeloest = true;
+        const punkt = map.unproject([halte.x, halte.y]);
+        clickRef.current?.({ lat: punkt.lat, lon: punkt.lng });
+      }, 500);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!halte) return;
+      const rect = canvasElement.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (movedTooFar(halte, x, y)) {
+        stopTimer();
+        halte = null;
+      }
+    };
+
+    const onPointerUp = () => {
+      stopTimer();
+      halte = null;
+    };
+
+    const onPointerLeave = () => {
+      stopTimer();
+      halte = null;
+    };
+
+    canvasElement.addEventListener("pointerdown", onPointerDown);
+    canvasElement.addEventListener("pointermove", onPointerMove);
+    canvasElement.addEventListener("pointerup", onPointerUp);
+    canvasElement.addEventListener("pointercancel", onPointerUp);
+    canvasElement.addEventListener("pointerleave", onPointerLeave);
 
     map.on("load", () => {
       map.addSource(SOURCE_STOPS, stopsSourceSpec());
@@ -662,6 +745,12 @@ export function MapView({
     });
 
     return () => {
+      stopTimer();
+      canvasElement.removeEventListener("pointerdown", onPointerDown);
+      canvasElement.removeEventListener("pointermove", onPointerMove);
+      canvasElement.removeEventListener("pointerup", onPointerUp);
+      canvasElement.removeEventListener("pointercancel", onPointerUp);
+      canvasElement.removeEventListener("pointerleave", onPointerLeave);
       popupRef.current?.close();
       popupRef.current = null;
       meMarkerRef.current?.remove();
