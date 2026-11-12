@@ -40,8 +40,14 @@ export async function GET(
         Landing Page (30.10.). Die Landing Page ist der Einstieg der Website;
         wer die App installiert, will sie benutzen.
       */
-      /* Sprachpfad der Auskunft: /de/fahrplan, /it/orari, /en/timetable. */
-      start_url: `/${appPath(sprache)}`,
+      /*
+        Sprachpfad der Auskunft: /de/fahrplan, /it/orari, /en/timetable.
+        `source=pwa` markiert den Start der installierten App — der
+        Auskunfts-Einstieg kann daran erkennen, dass er NICHT die Landing
+        Page zeigen soll. Ohne den Parameter wuerde Android bei einem
+        installierten Start teils "/" oeffnen (Landing Page), gemeldet 12.11.
+      */
+      start_url: `/${appPath(sprache)}?source=pwa`,
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

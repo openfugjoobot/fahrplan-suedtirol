@@ -152,13 +152,16 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       source: VEHICLES_SOURCE,
       paint: {
         /*
-          Helle Scheibe direkt unter dem Symbol — sie hebt das Icon von der
-          Basemap ab. 11 px wie zuvor: kleiner wirkte das Symbol auf hellen
-          Strassen verloren (Wunsch 12.11., die Umrandung passte).
+          Helle Scheibe mit farbigem Ring unter dem Symbol: hebt das Icon von
+          der Basemap ab und grenzt es gegen die eigenen Fahrzeugpunkte ab
+          (Wunsch 12.11.: „blaue Umrandung"). 12 px Radius, damit der Ring
+          das 16-px-Symbol umschliesst, ohne es zu beschneiden.
         */
-        "circle-radius": 11,
+        "circle-radius": 12,
         "circle-color": palette.pinSurface,
-        "circle-opacity": 0.95,
+        "circle-opacity": 1,
+        "circle-stroke-color": palette.lines.bus,
+        "circle-stroke-width": 1.5,
       },
     });
   }
@@ -255,11 +258,11 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         "icon-size": 0.5,
         "icon-anchor": "left",
         /*
-          Abstand zwischen Punkt und Badge. MapLibre teilt den Wert vorher
-          durch `icon-size`: 16 -> 8 px. Vorher 11 px, das liess die Badge
-          neben dem Halo schweben statt daran zu sitzen (gesehen 12.11.).
+          Abstand zwischen Mittelpunkt und linker Badge-Kante. MapLibre teilt
+          den Wert vorher durch `icon-size`: 26 -> 13 px. Der Halo reicht bis
+          12 px, so bleibt 1 px Luft — bei 8 px lag die Badge auf dem Ring.
         */
-        "icon-offset": [16, 0],
+        "icon-offset": [26, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
       },

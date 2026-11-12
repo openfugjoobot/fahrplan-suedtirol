@@ -37,7 +37,12 @@ export function middleware(request: NextRequest) {
       : detectLocale(request.headers.get("accept-language"));
 
   const url = request.nextUrl.clone();
-  // Suchparameter bleiben erhalten — die App liest daraus ihre Deep-Links.
+  /*
+    Suchparameter bleiben erhalten — die App liest daraus ihre Deep-Links.
+    Wichtig auch fuer `?source=pwa`: der Start der installierten App geht auf
+    "/", wird hier auf "/<locale>" umgeleitet, und die Seite entscheidet anhand
+    des Parameters, ob Auskunft oder Landing Page kommt (Wunsch 12.11.).
+  */
   url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);
 }
