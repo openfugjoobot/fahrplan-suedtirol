@@ -249,8 +249,11 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         /* 32-px-Bild auf 16 px — gleiche Groesse wie das Fahrzeug-Symbol. */
         "icon-size": 0.5,
         "icon-anchor": "left",
-        /* Der Punkt sitzt in der linken Rundung; das Feld beginnt am Punkt. */
-        "icon-offset": [6, 0],
+        /*
+          Abstand in PIXELN, die MapLibre vorher durch `icon-size` teilt: bei
+          0.5 heißt 12 -> 6 px Abstand zwischen Punkt und Feldrand.
+        */
+        "icon-offset": [12, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
       },
