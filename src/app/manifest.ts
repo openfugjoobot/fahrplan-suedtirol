@@ -70,8 +70,14 @@ export default function manifest(): MetadataRoute.Manifest {
       SVG zuerst: Chrome bevorzugt es, und es bleibt bei jeder Dichte scharf.
     */
     icons: [
-      { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      /*
+        192x192 ist ZWINGEND fuer „App installieren": Chrome nimmt es fuer den
+        Splashscreen. Ohne ein PNG in dieser Groesse bietet es nur noch
+        „Verknuepfung erstellen" an — ohne Fehlermeldung (gemeldet 12.11.).
+      */
+      { src: "/icon-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };

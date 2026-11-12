@@ -57,9 +57,18 @@ export async function GET(
         `src/app/manifest.ts`: aus dem `any`-Icon baut Android den Splashscreen,
         und nur dort darf die Kante mit `background_color` verschmelzen.
       */
+      /*
+        Chrome verlangt fuer „App installieren" mindestens ein PNG in 192x192
+        (Splashscreen) und eins in 512x512 (Startbildschirm). Die 192er fehlten
+        hier — die Dateien lagen im `public/`, standen aber nicht im Manifest.
+        Folge: Chrome bot nur „Verknuepfung erstellen" an, ohne einen Fehler zu
+        nennen (gemeldet 12.11.). Die SVG in `any` bleibt als zusaetzliche
+        Quelle; sie ersetzt PNG nicht.
+      */
       icons: [
-        { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+        { src: "/icon-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "/icon-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "/icon-any-512.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
         { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
