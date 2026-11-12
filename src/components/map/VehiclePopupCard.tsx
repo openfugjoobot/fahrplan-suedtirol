@@ -9,10 +9,10 @@ import { shortLine } from "@/components/ui/lineLabel";
  * Inhalt des Fahrzeug-Popups — dieselbe Hülle und dieselben Maße wie das
  * Haltestellen-Popup (`StopPopupCard`).
  *
- * Zeigt nur, was der Feed verlässlich liefert: Linie, Ziel, Fahrzeugnummer.
- * Nächster Halt und „am Halt" sind raus (Wunsch 12.11.): der Halt aus dem
- * Fahrzeug-Feed war oft falsch oder sprang, und ein falscher Halt ist
- * schlimmer als keiner.
+ * Zeigt Linie, Ziel, Fahrzeugnummer, Verspätung und Stand der Meldung.
+ * NUR der Halt ist raus (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war
+ * oft falsch oder sprang, und ein falscher Halt ist schlimmer als keiner.
+ * Verspätung und Stand kommen aus demselben Feed und sind belastbar.
  *
  * Alle Werte kommen aus den Design-Tokens (`--text-*`, `--space-*`,
  * `--radius-badge`, `--on-line`, `--font-ui`). Keine eigenen Pixel- und
@@ -26,6 +26,9 @@ export function VehiclePopupCard({
   vehicle: Vehicle;
   label: TFunction;
 }) {
+  const delayMin = vehicle.delaySec == null ? null : Math.round(vehicle.delaySec / 60);
+  const recorded = recordedTime(vehicle.recordedAt);
+
   return (
     <div className="vehicle-popup">
       <div className="stop-popup__head vehicle-popup__head">
@@ -41,6 +44,45 @@ export function VehiclePopupCard({
         {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
         {vehicle.operator ? ` · ${vehicle.operator}` : ""}
       </p>
+      <p className="vehicle-popup__meta">
+        {delayMin != null ? (
+          <span className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}>
+            {delayLabel(delayMin, label)}
+          </span>
+        ) : (
+          <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
+        )}
+        {recorded ? (
+          <span className="vehicle-popup__muted">
+            {label("map.recordedAt", { time: recorded })}
+          </span>
+        ) : null}
+      </p>
     </div>
   );
+}
+
+/** "+15 min", "-2 min" oder "pünktlich" — Texte aus dem Katalog. */
+function delayLabel(minutes: number, label: TFunction): string {
+  if (minutes > 0) return label("map.minutesLate", { min: minutes });
+  if (minutes < 0) return label("map.minutesEarly", { min: minutes });
+  return label("punctuality.punctual");
+}
+
+/** ISO-Zeitstempel → "HH:MM" in Europe/Rome (dieselbe Zone wie die Abfahrten). */
+function recordedTime(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("de-DE", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      // Feste Zone: die Fahrplandaten hängen an Europe/Rome, nicht am Gerät.
+      timeZone: "Europe/Rome",
+    }).format(date);
+  } catch {
+    return null;
+  }
 }

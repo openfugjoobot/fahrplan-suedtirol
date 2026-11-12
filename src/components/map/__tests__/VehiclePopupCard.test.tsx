@@ -4,9 +4,9 @@ import { VehiclePopupCard } from "../VehiclePopupCard";
 import type { Vehicle } from "@/domain/vehicle";
 
 /**
- * Inhalt des Fahrzeug-Popups. Zeigt nur, was der Feed verlässlich liefert:
- * Linie, Ziel, Fahrzeugnummer (Wunsch 12.11.). Halt, Verspätung und Stand
- * sind raus — der Halt aus dem Fahrzeug-Feed war zu oft falsch.
+ * Inhalt des Fahrzeug-Popups: Linie, Ziel, Fahrzeugnummer, Verspätung, Stand.
+ * NUR der Halt ist raus (Wunsch 12.11.) — der war zu oft falsch. Verspätung
+ * und Stand kommen aus demselben Feed und bleiben drin.
  */
 const vehicle: Vehicle = {
   id: "111126_RAI_313_x:27",
@@ -39,11 +39,21 @@ describe("VehiclePopupCard", () => {
     expect(number.className).toContain("vehicle-popup__number");
   });
 
-  it("zeigt keinen Halt, keine Verspaetung, keinen Stand", () => {
+  it("zeigt keinen Halt", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} />);
     expect(screen.queryByText(/nextStop|atStopNow/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/punctuality|minutesLate|noRealtime/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/recordedAt/)).not.toBeInTheDocument();
+  });
+
+  it("zeigt Verspaetung und Stand", () => {
+    render(<VehiclePopupCard vehicle={vehicle} label={label} />);
+    expect(screen.getByText(/map\.minutesLate/)).toBeInTheDocument();
+    // 18:10:42 UTC = 19:10 in Europe/Rome.
+    expect(screen.getByText(/19:10/)).toBeInTheDocument();
+  });
+
+  it("sagt 'keine Echtzeit', wenn der Feed keine Verspaetung nennt", () => {
+    render(<VehiclePopupCard vehicle={{ ...vehicle, delaySec: null }} label={label} />);
+    expect(screen.getByText("map.noRealtime")).toBeInTheDocument();
   });
 
   it("faellt auf das generische Label zurueck, wenn das Ziel fehlt", () => {

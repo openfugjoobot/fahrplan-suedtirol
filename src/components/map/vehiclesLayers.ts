@@ -186,20 +186,27 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
   }
 
   if (!map.getLayer(VEHICLES_CLUSTER_LAYER)) {
+    /*
+      Eigene Form, nicht der Haltestellen-Cluster: der ist ein gefuellter blauer
+      Kreis mit Anzahl. Ein Fahrzeug-Cluster waere damit nicht zu
+      unterscheiden — man haelt es fuer Haltestellen (gemeldet 12.11.).
+      Deshalb: heller Ring in Busfarbe, Anzahl innen dunkel, kleiner als ein
+      Haltestellen-Cluster.
+    */
     map.addLayer({
       id: VEHICLES_CLUSTER_LAYER,
       type: "circle",
       source: VEHICLES_CLUSTER_SOURCE,
       paint: {
-        // Wächst mit der Wurzel der Anzahl, angenähert über Stützstellen.
+        // Wächst mit der Wurzel der Anzahl; bleibt unter dem Haltestellen-Cluster.
         "circle-radius": [
           "interpolate", ["linear"], ["sqrt", ["get", "count"]],
-          1, 12, 3, 15, 6, 18, 10, 21,
+          1, 10, 3, 12, 6, 14, 10, 16,
         ],
-        "circle-color": palette.lines.bus,
-        "circle-opacity": 0.92,
-        "circle-stroke-color": palette.pinSurface,
-        "circle-stroke-width": 2,
+        "circle-color": palette.pinSurface,
+        "circle-opacity": 0.95,
+        "circle-stroke-color": palette.lines.bus,
+        "circle-stroke-width": 2.5,
       },
     });
   }
@@ -216,7 +223,8 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         "text-allow-overlap": true,
       },
       paint: {
-        "text-color": palette.pinSurface,
+        /* Dunkel im Ring: weisse Zahl auf weissem Ring waere unsichtbar. */
+        "text-color": palette.lines.bus,
       },
     });
   }
