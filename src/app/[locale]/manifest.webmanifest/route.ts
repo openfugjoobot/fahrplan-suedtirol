@@ -49,11 +49,6 @@ export async function GET(
         `start_url` muss fuer die Installation ohne Umweg aufloesen.
       */
       start_url: `/${appPath(sprache)}`,
-      /* Explizit: die Route liefert unter `/<locale>/manifest.webmanifest`
-         aus, der Standard-Scope waere `/<locale>`. Die App lebt aber im
-         ganzen Host (Karte, API, Meldungen) — ohne diesen Wert sperrt Chrome
-         die Installation (gemeldet 12.11.). */
-      scope: "/",
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

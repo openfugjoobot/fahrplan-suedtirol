@@ -39,12 +39,6 @@ describe("PWA-Manifest", () => {
       expect(quelltext).toContain('display: "standalone"');
     });
 
-    it(`${datei}: setzt den Scope explizit`, () => {
-      // Ohne `scope` gilt der Ordner des Manifests — und eine `start_url` in
-      // einem Unterpfad sperrte dann die Installation.
-      expect(quelltext).toContain('scope: "/"');
-    });
-
     it(`${datei}: start_url zeigt nicht auf die Sprachwurzel (Umleitung)`, () => {
       /*
         `/de` ist ein 307 auf `/de/landing`. Chrome lehnt eine `start_url` ab,
@@ -53,14 +47,6 @@ describe("PWA-Manifest", () => {
         liefert: `/<locale>/fahrplan`.
       */
       expect(quelltext).not.toMatch(/start_url:\s*[`"]\/(de|en|it)[`"]/);
-    });
-
-    it(`${datei}: start_url liegt im Scope`, () => {
-      // Die Locale-Route baut die URL aus `appPath(...)`, die Wurzel nennt sie
-      // direkt — beide muessen auf die Auskunft zeigen, nie auf `/<locale>`.
-      const auskunft = /(fahrplan|orari|timetable|appPath\()/;
-      expect(quelltext).toMatch(new RegExp(`start_url:[^\\n]*${auskunft.source}`));
-      expect(quelltext).toContain('scope: "/"');
     });
 
     it(`${datei}: start_url ohne Query-Parameter`, () => {

@@ -58,14 +58,6 @@ export default function manifest(): MetadataRoute.Manifest {
       `/de/fahrplan` loest ohne Umleitung auf (gemessen 12.11.).
     */
     start_url: "/de/fahrplan",
-    /*
-      `scope` explizit: ohne Angabe gilt das Verzeichnis des Manifests. Die
-      Datei wird von `/manifest.webmanifest` ausgeliefert, der Scope waere also
-      `/` — Chrome prueft die `start_url` dann gegen den ganzen Host, was an
-      sich passt, aber bei Unterpfaden (hier `/de/fahrplan`) in manchen
-      Versionen die Installation sperrt. Mit `scope: "/"` ist es eindeutig.
-    */
-    scope: "/",
     display: "standalone",
     /*
       Markenfarbe fuer beides, in hell und dunkel gleich: die installierte App
