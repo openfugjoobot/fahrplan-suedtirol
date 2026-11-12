@@ -3,7 +3,7 @@
  *
  * Die Landing Page zeigt die echte Karte der Fahrplanauskunft. Damit man
  * sieht, wie eine Verbindung darauf aussieht, wird bei jedem Aufruf EINE
- * Fahrt live berechnet (Bozen Bahnhof → Bozen Gericht) und nur gezeichnet.
+ * Fahrt live berechnet (Bozen Bahnhof → Eurac) und nur gezeichnet.
  * Nichts ist bedienbar: die Linie ist ein Beispiel, kein Ergebnis.
  *
  * Bewusst kein eigener Zeichenweg: die Umformung hier liefert dasselbe
@@ -145,7 +145,8 @@ export function ersterTreffer(
 }
 
 /**
- * Die Beispielstrecke (Wunsch 12.11.): Bozen Bahnhof → Bozen Gericht.
+ * Die Beispielstrecke (Wunsch 12.11., Ziel seit 12.11. Eurac):
+ * Bozen Bahnhof → Eurac.
  *
  * `von`/`nach` sind die Namen, die die EFA-Suche versteht — nicht die IDs.
  * IDs ändern sich bei Datenpflege, ein Name bleibt; scheitert die Suche,
@@ -153,7 +154,7 @@ export function ersterTreffer(
  */
 export const DEMO_ROUTE = {
   von: "Bahnhof Bozen",
-  nach: "Bolzano Gericht",
+  nach: "Eurac",
 } as const;
 
 /**

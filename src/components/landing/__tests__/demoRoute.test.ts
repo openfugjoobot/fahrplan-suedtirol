@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ersterTreffer, toDemoRoute } from "../demoRoute";
+import { DEMO_ROUTE, ersterTreffer, toDemoRoute } from "../demoRoute";
 
 /**
  * Die Beispielverbindung auf der Landing-Karte.
@@ -91,5 +91,16 @@ describe("ersterTreffer", () => {
   it("nimmt sonst den ersten Treffer", () => {
     expect(ersterTreffer([{ id: "66001234", name: "Irgendwas" }])).toBe("66001234");
     expect(ersterTreffer([])).toBeNull();
+  });
+});
+
+describe("DEMO_ROUTE", () => {
+  /*
+    Die Beispielstrecke ist Inhalt, nicht Technik: aendert jemand das Ziel,
+    soll das hier sichtbar auffallen und nicht still auf der Seite landen.
+  */
+  it("faehrt von Bozen Bahnhof zur HS Eurac", () => {
+    expect(DEMO_ROUTE.von).toBe("Bahnhof Bozen");
+    expect(DEMO_ROUTE.nach).toMatch(/^Eurac$/i);
   });
 });
