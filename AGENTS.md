@@ -97,6 +97,19 @@ sind. `map-stops` prueft darum nur die gezeichneten Daten; `popup-pick`,
 einen festen Ausschnitt: Banner vor dem Lauf wegklicken oder die Karte vor dem
 Test auf einen bekannten Punkt setzen (`easeTo` ueber einen Test-Hook).
 
+## Karte und Darstellung
+
+Der Umschalter setzt `data-theme` am `<html>`. Die Karte folgt über einen
+MutationObserver in `TimetableApp`: hell → `standard`, dunkel → `contrast`,
+Satellit bleibt Satellit. Der Kartenstil selbst wechselt in
+`MapView.maplibre.tsx`.
+
+**Dort nicht mit `if (!map.isStyleLoaded()) return;` aussteigen.** Genau das
+ließ den Wechsel verloren gehen, wenn in dem Fenster umgeschaltet wurde, in
+dem der Stil noch lud — die Karte blieb hell, bis die Seite neu geladen wurde
+(gemeldet 12.11.). Stattdessen den Wechsel an `load` hängen und den Listener
+beim Aufräumen lösen.
+
 ## PWA-Manifest
 
 Es gibt genau EIN Manifest: `src/app/[locale]/manifest.webmanifest/route.ts`,
