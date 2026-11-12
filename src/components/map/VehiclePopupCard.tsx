@@ -7,15 +7,19 @@ import { motColor } from "@/components/ui/mot";
 import { shortLine } from "@/components/ui/lineLabel";
 
 /**
- * Inhalt des Fahrzeug-Popups — dieselbe Hülle und Optik wie `StopPopupCard`
- * (`.stop-popup`, 280 px, kein Close-Button).
+ * Inhalt des Fahrzeug-Popups — Hülle und Optik wie `StopPopupCard`
+ * (`.stop-popup`, kein Close-Button).
  *
- * Hierarchie nach Wunsch (11.11.): Linie und Ziel tragen die Aussage,
- * Fahrzeugnummer steht ganz klein darunter. **Keine Abfahrtsliste** — das
- * Popup beschreibt die Fahrt, nicht den Halt.
+ * Hierarchie (Wunsch 11.11.): Linie und Ziel tragen die Aussage, die
+ * Fahrzeugnummer steht klein darunter. **Keine Abfahrtsliste.**
  *
- * `label` und `locale` kommen herein, weil der Inhalt in einem eigenen
- * `createRoot` außerhalb des Sprach-Baums liegt (wie beim Haltestellen-Popup).
+ * Warum Innenabstand und Maße hier als Klassen aus `globals.css` und nicht
+ * als Tailwind-Utilities (gemeldet 12.11.): Der Inhalt wird in einem EIGENEN
+ * React-Root gerendert, außerhalb der Kartenkomponente — und damit in einem
+ * Teil des DOM, für den Tailwind beim Server-Rendern keine Utilities
+ * erzeugt hat. Im Popup fielen deshalb Abstände und Schriftgrößen weg, Titel
+ * und Nummer liefen ineinander. Die `.stop-popup__*`-Klassen sind statisch im
+ * Stylesheet und funktionieren überall.
  */
 export function VehiclePopupCard({
   vehicle,
@@ -27,72 +31,56 @@ export function VehiclePopupCard({
   stopName: string | null;
   label: TFunction;
 }) {
-  /*
-    Verspätung wie in der Abfahrtsliste: positive Minuten als `+n min`,
-    zu früh als `-n min`, unter einer Minute „pünktlich". Die Einheit gehört
-    in den Katalog, nicht in den Code — das Popup spricht die Sprache der App.
-  */
   const delayMin = vehicle.delaySec == null ? null : Math.round(vehicle.delaySec / 60);
   const recorded = recordedTime(vehicle.recordedAt);
 
   return (
-    <div className="stop-popup__body">
+    <div className="stop-popup__body vehicle-popup">
       <div className="stop-popup__head">
         <span
-          className="inline-flex h-[22px] min-w-[34px] shrink-0 items-center justify-center rounded-[var(--radius-badge)] px-1.5 text-[13px] font-extrabold text-[var(--on-line)] tabular"
+          className="vehicle-popup__line"
           style={{ background: motColor(vehicle.train ? "train" : "bus") }}
         >
           {shortLine(vehicle.line)}
         </span>
         <div className="stop-popup__head-text">
-          <p className="stop-popup__title">{vehicle.direction || label("map.vehicle")}</p>
-          {/*
-            Fahrzeugnummer klein und gedämpft: sie ordnet das Fahrzeug ein,
-            hilft aber beim Lesen des Ziels nicht.
-          */}
-          <p className="mt-0.5 text-[10px] leading-tight text-[var(--ink-muted)] tabular">
+          <p className="stop-popup__title vehicle-popup__title">
+            {vehicle.direction || label("map.vehicle")}
+          </p>
+          <p className="stop-popup__place vehicle-popup__number">
             {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
             {vehicle.operator ? <span> · {vehicle.operator}</span> : null}
           </p>
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-tight">
+      <div className="vehicle-popup__meta">
         {delayMin != null ? (
           <span
-            className="inline-flex items-center gap-1 font-bold"
-            style={
-              delayMin > 0
-                ? { color: "var(--delay)", background: "var(--delay-soft)" }
-                : { color: "var(--ok)" }
-            }
+            className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}
           >
             {delayLabel(delayMin, label)}
           </span>
         ) : (
-          <span className="text-[var(--ink-muted)]">{label("map.noRealtime")}</span>
+          <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
         )}
         {recorded ? (
-          <span className="text-[var(--ink-muted)] tabular">
+          <span className="vehicle-popup__muted">
             {label("map.recordedAt", { time: recorded })}
           </span>
         ) : null}
       </div>
 
       {stopName ? (
-        <div className="mt-2 flex items-start gap-1.5 text-[12px] leading-tight">
-          <Icon name="map-pin" size={13} className="mt-0.5 shrink-0 text-[var(--ink-muted)]" />
-          <span className="min-w-0">
-            {/*
-              `atStop === null` heißt: der Feed sagt nichts. Dann steht nur der
-              Halt-Name da — „nächster Halt" wäre geraten.
-            */}
+        <div className="vehicle-popup__stop">
+          <Icon name="map-pin" size={13} className="vehicle-popup__pin" />
+          <span className="vehicle-popup__stop-text">
             {vehicle.atStop === null ? null : (
-              <span className="block text-[11px] text-[var(--ink-muted)]">
+              <span className="vehicle-popup__stop-kind">
                 {vehicle.atStop ? label("map.atStopNow") : label("map.nextStop")}
               </span>
             )}
-            <span className="block truncate font-semibold text-[var(--ink)]">{stopName}</span>
+            <span className="vehicle-popup__stop-name">{stopName}</span>
           </span>
         </div>
       ) : null}

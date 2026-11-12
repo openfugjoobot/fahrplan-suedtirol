@@ -42,11 +42,15 @@ describe("VehiclePopupCard", () => {
   });
 
   it("zeigt die Fahrzeugnummer klein", () => {
-    render(
-      <VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />,
-    );
+    render(<VehiclePopupCard vehicle={vehicle} label={label} stopName={null} />);
     const number = screen.getByText(/5318/);
-    expect(number.className).toContain("text-[10px]");
+    /*
+      Statische Klasse aus `globals.css` statt Tailwind-Utility: der Inhalt
+      liegt in einem eigenen Root, für den Tailwind beim Server-Rendern keine
+      Utilities erzeugt (gemeldet 12.11.: Abstände fehlten, Titel und Nummer
+      liefen ineinander).
+    */
+    expect(number.className).toContain("vehicle-popup__number");
   });
 
   it("zeigt den Halt, wenn einer bekannt ist", () => {

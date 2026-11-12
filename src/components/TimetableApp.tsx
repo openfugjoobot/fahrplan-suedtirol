@@ -95,6 +95,8 @@ export function TimetableApp() {
   */
   const [vehiclesOn, setVehiclesOn] = useState(false);
   const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
+  /** Steigt, wenn das Haltestellen-Popup aufgeht — dann geht das Fahrzeug-Popup zu. */
+  const [stopPopupSeq, setStopPopupSeq] = useState(0);
   useEffect(() => {
     const lesen = () => setVehiclesOn(window.localStorage?.getItem(VEHICLES_KEY) === "1");
     lesen();
@@ -646,8 +648,14 @@ export function TimetableApp() {
           */
           lang={locale}
           onMapReady={setMapInstance}
+          onStopPopupOpen={() => setStopPopupSeq((n) => n + 1)}
           vehicleSlot={
-            <VehicleOverlay map={mapInstance} vehiclesOn={vehiclesOn} layer={layer} />
+            <VehicleOverlay
+              map={mapInstance}
+              vehiclesOn={vehiclesOn}
+              layer={layer}
+              stopPopupOpenSeq={stopPopupSeq}
+            />
           }
           activeStops={activeStops}
           activeIds={activeIds}

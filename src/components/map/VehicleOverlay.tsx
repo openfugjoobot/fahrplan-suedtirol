@@ -42,10 +42,16 @@ export function VehicleOverlay({
   map,
   vehiclesOn,
   layer,
+  stopPopupOpenSeq = 0,
 }: {
   map: ml.Map | null;
   vehiclesOn: boolean;
   layer: Layer;
+  /**
+   * Zaehler: steigt, wenn das Haltestellen-Popup aufgeht. Zwei Popups
+   * gleichzeitig waren auf dem Telefon ein Stapel (gemeldet 12.11.).
+   */
+  stopPopupOpenSeq?: number;
 }) {
   const t = useT();
   const palette = paletteFor(layer);
@@ -196,10 +202,27 @@ export function VehicleOverlay({
       });
       const id = pickVehicleId(hit as Array<{ id?: unknown; properties?: unknown }>);
       lastOpenRef.current = null;
-      // Ein neues Fahrzeug: der alte Popup-Root wird im Effekt abgebaut, nicht
-      // hier — `popupRef` gehoert dem Effekt, und zwei Stellen, die ihn
-      // leeren, sind genau der Weg zum "offen, aber kein Popup"-Zustand.
-      setOpenIdState(id ?? null);
+      if (id) {
+        /*
+          Ein Fahrzeug: dessen Popup. Ein zweiter Tipp auf dasselbe Fahrzeug
+          laesst es, wie es ist — es ist schon auf dem richtigen Bus.
+        */
+        setOpenIdState(id);
+        return;
+      }
+      /*
+        Freie Karte: Schliessen, sonst nichts. Und zwar NUR, wenn ein
+        Fahrzeug-Popup offen ist — sonst schluckte dieser Klick den naechsten
+        Schritt der Karte (Karte verschieben, Suchpunkt setzen). Vorher blieb
+        das Popup hier stehen; es liess sich danach nicht mehr schliessen
+        (gemeldet 12.11.).
+      */
+      if (openIdRef.current) {
+        closeRef.current?.();
+        closeRef.current = null;
+        lastOpenRef.current = null;
+        setOpenIdState(null);
+      }
     };
 
     map.on("mousemove", onMove);
@@ -289,6 +312,19 @@ export function VehicleOverlay({
       popupRef.current.update(openVehicle, stop?.name ?? null);
     }
   }, [map, openVehicle, stop, t, openId]);
+
+  /*
+    Haltestelle angetippt: deren Popup gewinnt, das Fahrzeug-Popup geht zu.
+    Ueber den Zaehler, weil das Oeffnen in einer anderen Komponente passiert
+    und ein blosses `true` beim zweiten Tipp nicht mehr wechseln wuerde.
+  */
+  useEffect(() => {
+    if (!stopPopupOpenSeq) return;
+    lastOpenRef.current = null;
+    closeRef.current?.();
+    closeRef.current = null;
+    setOpenIdState(null);
+  }, [stopPopupOpenSeq]);
 
   // Fahrt dauerhaft weg (drei Ticks): Auswahl fallen lassen und Popup zu.
   useEffect(() => {

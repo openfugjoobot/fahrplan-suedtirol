@@ -137,6 +137,12 @@ export interface MapViewProps {
   platformStop?: MapStop | null;
   /** Haltestelle der gezeigten Abfahrten — wird als offener Ring markiert. */
   tripStopId?: string | null;
+  /**
+   * Meldet, dass das Haltestellen-Popup geoeffnet wurde — die Fahrzeugschicht
+   * schliesst daraufhin ihr Popup. Beide gleichzeitig waeren auf dem Telefon
+   * ein Stapel (gemeldet 12.11.).
+   */
+  onStopPopupOpen?: () => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
   onMapReady?: (map: ml.Map) => void;
   /**
@@ -213,6 +219,7 @@ export function MapView({
   bearing = 0,
   onBearingChange,
   tripStopId = null,
+  onStopPopupOpen,
   onMapReady,
   vehicleSlot = null,
   focusedLegIndex = null,
@@ -249,6 +256,7 @@ export function MapView({
 
     popupRef.current?.close();
     popupRef.current = null;
+    stopPopupOpenRef.current?.();
 
     const el = document.createElement("div");
     el.className = "stop-popup-body";
@@ -310,6 +318,8 @@ export function MapView({
   /** Fokus-Handler und Inset in Refs: die Karte wird einmal gebaut. */
   const onMapReadyRef = useRef(onMapReady);
   onMapReadyRef.current = onMapReady;
+  const stopPopupOpenRef = useRef(onStopPopupOpen);
+  stopPopupOpenRef.current = onStopPopupOpen;
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
   const leftInsetRef = useRef(leftInset ?? 0);
@@ -519,6 +529,18 @@ export function MapView({
         return;
       }
 
+      /*
+        Steht ein Fahrzeug direkt auf der Haltestelle (Bus am Steig), gewinnt
+        das Fahrzeug: der Nutzer hat den Bus angetippt, nicht den Halt. Sonst
+        kam immer das Haltestellen-Popup, und das Fahrzeug-Popup war gar nicht
+        erreichbar (gemeldet 12.11.).
+      */
+      const fahrzeug = map.queryRenderedFeatures(box, { layers: ["vehicles-dot"] });
+      if (fahrzeug.length > 0) {
+        pointClickRef.current?.(gemeldet);
+        return;
+      }
+
       const allStops = map.queryRenderedFeatures(box, {
         layers: ["stops-point"],
       }) as Array<{ properties?: unknown }>;
@@ -568,7 +590,8 @@ export function MapView({
         return;
       }
       pointClickRef.current?.(gemeldet);
-      /* Popup offen? Erst schliessen, keinen neuen Punkt setzen (31.10.). */
+      /* Popup offen? Erst schliessen, keinen neuen Punkt setzen (31.10.).
+         Das Fahrzeug-Popup schliesst die Fahrzeugschicht selbst. */
       if (popupRef.current) {
         popupRef.current.close();
         popupRef.current = null;
