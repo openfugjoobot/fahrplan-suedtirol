@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { LOCALES, isLocale, type Locale } from "@/i18n/config";
+import { LOCALES, appPath, isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { INSTALL_CAPTURE } from "@/components/pwa/capture";
 import { THEME_BOOT_SCRIPT } from "@/components/shell/theme";
@@ -45,13 +45,25 @@ export async function generateMetadata({
     // Jede Sprachfassung zeigt auf sich selbst und auf alle anderen —
     // sonst indexiert Google nur die zufaellig zuerst gefundene.
     alternates: {
-      canonical: `/${locale}`,
+      /*
+        Kanonisch ist die Auskunft, nicht die Landing Page: sie ist der
+        Inhalt, den Menschen suchen und teilen, und die `start_url` der App.
+      */
+      canonical: `/${appPath(isLocale(locale) ? locale : "en")}`,
       languages: Object.fromEntries(LOCALES.map((entry) => [entry, `/${entry}`])),
     },
     /*
       Manifest je Sprache: der Name, den die installierte App auf dem
       Startbildschirm traegt, kommt aus dem Katalog dieses Aufrufs. Eine
       gemeinsame Datei muesste sich fuer eine Sprache entscheiden.
+
+      Next nimmt das Manifest aus der Wurzel (`src/app/manifest.ts`) VOR
+      diesem Eintrag — file-based metadata gewinnt immer (12.11.). Die Wurzel
+      lieferte `/de/landing` und hat damit jede Sprachfassung ueberschrieben;
+      im ausgelieferten HTML von `/de/fahrplan` stand deshalb die Landing Page
+      als Manifest. Die Wurzeldatei ist entfernt, dieses Manifest ist das
+      einzige. Der Test `src/app/__tests__/manifest.test.ts` prueft, dass sie
+      nicht zurueckkommt.
     */
     manifest: `/${locale}/manifest.webmanifest`,
     icons: {

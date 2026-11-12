@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -14,12 +14,28 @@ import { join } from "node:path";
  * erst zur Laufzeit, und ein Rendern ueber die Route zoege den halben
  * Next-Stack in den Test.
  */
-const dateien = [
-  "src/app/[locale]/manifest.webmanifest/route.ts",
-  "src/app/manifest.ts",
-];
+const dateien = ["src/app/[locale]/manifest.webmanifest/route.ts"];
 
 describe("PWA-Manifest", () => {
+  /*
+    Es darf nur EIN Manifest geben. Next bevorzugt `src/app/manifest.ts`
+    gegenueber `metadata.manifest` im Layout — die Wurzeldatei hat deshalb
+    jede Sprachfassung ueberschrieben und `start_url: /de/landing`
+    durchgesetzt (gemessen 12.11.: im HTML von `/de/fahrplan` stand
+    `/manifest.webmanifest`). Wer sie wieder anlegt, bricht die Installation
+    in der Auskunft, ohne dass ein Test sonst etwas merkt.
+  */
+  it("hat keine Wurzel-Manifestdatei, die die Sprachfassung ueberschreibt", () => {
+    for (const datei of ["src/app/manifest.ts", "src/app/manifest.json"]) {
+      expect(existsSync(join(process.cwd(), datei)), datei).toBe(false);
+    }
+  });
+
+  it("verlinkt das Manifest im Layout je Sprache", () => {
+    const layout = readFileSync(join(process.cwd(), "src/app/[locale]/layout.tsx"), "utf8");
+    expect(layout).toContain("manifest: `/${locale}/manifest.webmanifest`");
+  });
+
   for (const datei of dateien) {
     const quelltext = readFileSync(join(process.cwd(), datei), "utf8");
 
@@ -39,12 +55,13 @@ describe("PWA-Manifest", () => {
       expect(quelltext).toContain('display: "standalone"');
     });
 
-    it(`${datei}: start_url zeigt nicht auf die Sprachwurzel (Umleitung)`, () => {
+    it(`${datei}: start_url zeigt auf die Auskunft dieser Sprache`, () => {
       /*
-        `/de` ist ein 307. Eine umleitende `start_url` lehnt Chrome ab
-        (gemessen 12.11.). Erlaubt ist nur ein Pfad, der direkt 200 liefert.
+        Die installierte App oeffnet die Fahrplanauskunft, nicht die Landing
+        Page. Das Segment kommt aus `appPath()` — deshalb wird der Aufruf
+        geprueft, nicht ein festes Wort.
       */
-      expect(quelltext).not.toMatch(/start_url:\s*[`"]\/(de|en|it)[`"]/);
+      expect(quelltext).toMatch(/start_url:\s*`\/\$\{appPath\(sprache\)\}`/);
     });
 
     it(`${datei}: start_url ohne Query-Parameter`, () => {
