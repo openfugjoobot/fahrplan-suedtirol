@@ -167,13 +167,18 @@ export async function addVehicleImages(
  */
 export function lineLabelImage(line: string, color: string, textColor: string): string {
   const canvas = document.createElement("canvas");
+  /*
+    32 px hoch gezeichnet, in der Karte auf 16 px gezeigt (`icon-size: 0.5`) —
+    dasselbe Verhaeltnis wie beim Fahrzeug-Symbol. Ohne die Haelfte war das
+    Feld doppelt so gross wie Punkt und Beschriftung daneben (gemeldet 12.11.).
+  */
   const height = 32;
-  const font = "800 20px Archivo, Helvetica Neue, Arial, sans-serif";
+  const font = "800 15px Archivo, Helvetica Neue, Arial, sans-serif";
   const probe = canvas.getContext("2d");
   // Erst die Schrift setzen, dann messen — sonst misst der Browser mit 10px.
   if (probe) probe.font = font;
   const measured = probe ? probe.measureText(line).width : line.length * 12;
-  const width = Math.ceil(measured + 26);
+  const width = Math.ceil(measured + 20);
 
   canvas.width = width;
   canvas.height = height;
