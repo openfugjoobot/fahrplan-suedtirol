@@ -172,25 +172,32 @@ export async function addVehicleImages(
  * scharf bleibt.
  */
 
-/** Maße, die `LineBadge` (kompakt) im DOM hat. */
-const BADGE_HEIGHT = 18;
-const BADGE_MIN_WIDTH = 26;
+/**
+ * Maße aus `LineBadge` (volle Groesse, wie in Abfahrten und Verbindungen):
+ * `h-6 min-w-[34px] text-[12px] font-extrabold px-1.5 rounded-[--radius-badge]`.
+ * `px-1.5` bei 16-px-Wurzel = 6 px je Seite.
+ */
+const BADGE_HEIGHT = 24;
+const BADGE_MIN_WIDTH = 34;
 const BADGE_PADDING_X = 6;
 const BADGE_RADIUS = 6;
 const BADGE_FONT_SIZE = 12;
+const BADGE_FONT_WEIGHT = 800;
 
 /** Skalierung Bild → Karte. */
 const LABEL_SCALE = 2;
 
-export function lineLabelImage(
-  line: string,
-  color: string,
-  textColor: string,
-): string {
+export function lineLabelImage(line: string, color: string, textColor: string): string {
   const canvas = document.createElement("canvas");
   const s = LABEL_SCALE;
 
-  const font = `800 ${BADGE_FONT_SIZE * s}px Archivo, Helvetica Neue, Arial, sans-serif`;
+  /*
+    Dieselbe Schrift wie `font-ui` im Rest der App (Archivo, ExtraBold) und
+    dieselbe Ziffernbreite (`tabular`). Faellt Archivo aus, nimmt der Browser
+    die Ersatzschrift — die Zahlenbreite haengt dann an dieser Messung, das
+    Bild wird entsprechend breiter.
+  */
+  const font = `${BADGE_FONT_WEIGHT} ${BADGE_FONT_SIZE * s}px Archivo, "Helvetica Neue", Arial, sans-serif`;
   const probe = canvas.getContext("2d");
   // Erst die Schrift setzen, dann messen — sonst misst der Browser mit 10px.
   if (probe) probe.font = font;
@@ -205,15 +212,12 @@ export function lineLabelImage(
   const context = canvas.getContext("2d");
   if (!context) return "";
 
-  // Badge: Radius `--radius-badge` (6 px), Höhe 18 px, Nummer zentriert.
-  const badgeX = 0;
-  const badgeY = (height - BADGE_HEIGHT * s) / 2;
   context.fillStyle = color;
   context.beginPath();
   if (typeof context.roundRect === "function") {
-    context.roundRect(badgeX, badgeY, badgeWidth, BADGE_HEIGHT * s, BADGE_RADIUS * s);
+    context.roundRect(0, 0, badgeWidth, height, BADGE_RADIUS * s);
   } else {
-    context.rect(badgeX, badgeY, badgeWidth, BADGE_HEIGHT * s);
+    context.rect(0, 0, badgeWidth, height);
   }
   context.fill();
 
@@ -221,7 +225,12 @@ export function lineLabelImage(
   context.fillStyle = textColor;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(line, badgeX + badgeWidth / 2, height / 2 + 1);
+  /*
+    `+0.5`: Browser setzen `text-baseline: middle` etwas zu hoch an. Ein halber
+    Zeichnungspunkt ist auf der Karte ein Viertel Pixel — genug, damit die
+    Ziffer mittig sitzt statt optisch zu tief.
+  */
+  context.fillText(line, badgeWidth / 2, height / 2 + 0.5 * s);
 
   return canvas.toDataURL("image/png");
 }

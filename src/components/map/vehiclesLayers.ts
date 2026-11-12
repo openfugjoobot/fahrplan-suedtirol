@@ -246,15 +246,15 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       source: VEHICLES_SOURCE,
       layout: {
         "icon-image": ["concat", LINE_LABEL_PREFIX, ["get", "line"]],
-        /* 32-px-Bild auf 16 px — gleiche Groesse wie das Fahrzeug-Symbol. */
+        /* 2-fach gezeichnet, auf halbe Groesse gezeigt (Retina-scharf). */
         "icon-size": 0.5,
         "icon-anchor": "left",
         /*
-          Abstand in PIXELN, die MapLibre vorher durch `icon-size` teilt: bei
-          0.5 heißt 12 -> 6 px zwischen Punkt und dem linken Rand des Feldes.
-          `vertical-align: middle` haelt Symbol und Badge auf der Punkt-Hoehe.
+          Abstand zwischen Punkt und Badge. MapLibre teilt den Wert vorher
+          durch `icon-size`: bei 0.5 heißt 22 -> 11 px Luft. Vorher standen
+          Punkt und Badge fast aneinander (12 -> 6 px).
         */
-        "icon-offset": [12, 0],
+        "icon-offset": [22, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
       },
