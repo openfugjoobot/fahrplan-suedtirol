@@ -145,16 +145,20 @@ export function ersterTreffer(
 }
 
 /**
- * Die Beispielstrecke (Wunsch 12.11., Ziel seit 12.11. Eurac):
- * Bozen Bahnhof → Eurac.
+ * Die Beispielstrecke (Wunsch 12.11.; Ziel zuletzt: Bozen Feuerwehr):
+ * Bozen Bahnhof → Feuerwehr Bozen.
  *
- * `von`/`nach` sind die Namen, die die EFA-Suche versteht — nicht die IDs.
- * IDs ändern sich bei Datenpflege, ein Name bleibt; scheitert die Suche,
- * fällt die Linie weg, statt an der falschen Stelle zu starten.
+ * `von`/`nach` sind Namen für den Fall, dass die ID nicht mehr greift.
+ * `vonId`/`nachId` sind gepinnt, weil die Suche nach einem so kurzen Namen
+ * wie „Feuerwehr" landesweit Dutzende Haltestellen kennt (Ahornach, Eppan,
+ * Kohlern …) und Platz 1 je nach Datenstand wechselt. Die ID gehört zur
+ * Haltestelle in BOZEN; der Name daneben macht sie im Code lesbar.
  */
 export const DEMO_ROUTE = {
   von: "Bahnhof Bozen",
-  nach: "Eurac",
+  vonId: "66000468",
+  nach: "Feuerwehr",
+  nachId: "66002202",
 } as const;
 
 /**
@@ -178,7 +182,13 @@ export async function demoRouteHolen(locale: string): Promise<DemoRoute | null> 
       return ersterTreffer(body.stops ?? [], q);
     };
 
-    const [vonId, nachId] = await Promise.all([suche(DEMO_ROUTE.von), suche(DEMO_ROUTE.nach)]);
+    /*
+      Gepinnte ID schlaegt Suche. Nur wenn sie nichts mehr liefert (Haltestelle
+      umgezogen oder umbenannt), wird der Name gesucht — dann lieber die
+      richtige Stadt per Namenssuche als gar keine Linie.
+    */
+    const vonId = DEMO_ROUTE.vonId || (await suche(DEMO_ROUTE.von));
+    const nachId = DEMO_ROUTE.nachId || (await suche(DEMO_ROUTE.nach));
     if (!vonId || !nachId) return null;
 
     /* Uhrzeit in Europe/Rome als YYYYMMDD / HHMM — die API will kein ISO. */

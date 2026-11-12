@@ -99,8 +99,14 @@ describe("DEMO_ROUTE", () => {
     Die Beispielstrecke ist Inhalt, nicht Technik: aendert jemand das Ziel,
     soll das hier sichtbar auffallen und nicht still auf der Seite landen.
   */
-  it("faehrt von Bozen Bahnhof zur HS Eurac", () => {
+  it("faehrt von Bozen Bahnhof zur Feuerwehr Bozen", () => {
     expect(DEMO_ROUTE.von).toBe("Bahnhof Bozen");
-    expect(DEMO_ROUTE.nach).toMatch(/^Eurac$/i);
+    expect(DEMO_ROUTE.nach).toBe("Feuerwehr");
+    /*
+      Gepinnt: „Feuerwehr" allein gibt es landesweit Dutzende Male. Ohne ID
+      nahm die Suche je nach Datenstand Ahornach oder Eppan statt Bozen.
+    */
+    expect(DEMO_ROUTE.nachId).toBe("66002202");
+    expect(DEMO_ROUTE.vonId).toBe("66000468");
   });
 });
