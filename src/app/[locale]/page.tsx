@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { appPath, isLocale } from "@/i18n/config";
 
 /**
@@ -29,20 +28,15 @@ export default async function LocaleIndex({
   const { locale } = await params;
   const { source } = await searchParams;
   const sprache = isLocale(locale) ? locale : "en";
-  if (source === "pwa" || (await istAppStart())) return redirect(`/${appPath(sprache)}`);
+  /*
+    Nur `?source=pwa` entscheidet. Der fruehere Kopfzeilen-Trick
+    (`Sec-Fetch-Site: none`) traf AUCH den normalen Aufruf aus der
+    Adressleiste — dann landete `fahrplan-suedtirol.vercel.app` in der
+    Auskunft statt auf der Landing Page, und Chrome verweigerte die
+    Installation, weil die Manifest-Seite nicht die Startseite war
+    (gemessen 12.11.).
+  */
+  if (source === "pwa") return redirect(`/${appPath(sprache)}`);
   return redirect(`/${sprache}/landing`);
 }
 
-/**
- * Startet hier die installierte App? Nur dann `true`.
- *
- * Der Parameter `source=pwa` bleibt als Merkmal drin: aeltere Manifeste und
- * geteilte Links koennen ihn tragen. Fuer den Start aus dem Icon gilt
- * `Sec-Fetch-Site: none` ohne Referer.
- */
-async function istAppStart(): Promise<boolean> {
-  const kopf = await headers();
-  const site = kopf.get("sec-fetch-site");
-  const referer = kopf.get("referer");
-  return site === "none" && !referer;
-}

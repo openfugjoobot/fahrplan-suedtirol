@@ -3,21 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 /**
  * Einstieg `/<locale>`: Website-Landing oder App-Auskunft?
  *
- * Die installierte App startet laut Manifest mit `?source=pwa`; dann geht es
- * direkt in die Fahrplanauskunft. Ohne den Parameter bleibt es die Landing
- * Page (Wunsch 12.11.: die PWA soll nicht die Landing Page öffnen).
+ * Der Einstieg `/` ist die Startseite der Website und muss auch fuer Chrome
+ * die Startseite bleiben: sonst verweigert es die Installation (gemessen
+ * 12.11.). Nur `?source=pwa` schickt in die Auskunft.
  */
 const redirect = vi.fn((ziel: string) => {
   throw Object.assign(new Error("redirect"), { ziel });
 });
 
 vi.mock("next/navigation", () => ({ redirect: (ziel: string) => redirect(ziel) }));
-
-// Kein echter Kopf im Test: Standard ist ein normaler Browseraufruf.
-const kopf: Record<string, string | null> = {};
-vi.mock("next/headers", () => ({
-  headers: async () => ({ get: (name: string) => kopf[name.toLowerCase()] ?? null }),
-}));
 
 const { default: LocaleIndex } = await import("@/app/[locale]/page");
 
@@ -56,29 +50,5 @@ describe("LocaleIndex", () => {
     await expect(zielFuer("xx", "pwa")).resolves.toBe("/en/timetable");
   });
 
-  /*
-    Der Start aus dem App-Icon: Chrome bietet mit `?source=pwa` in der
-    `start_url` nur noch „Verknuepfung erstellen" an. Deshalb erkennt der
-    Einstieg den App-Start an den Kopfzeilen — `Sec-Fetch-Site: none` ohne
-    Referer.
-  */
-  it("erkennt den Start der installierten App an den Kopfzeilen", async () => {
-    kopf["sec-fetch-site"] = "none";
-    await expect(zielFuer("de")).resolves.toBe("/de/fahrplan");
-    delete kopf["sec-fetch-site"];
-  });
 
-  it("bleibt Landing Page, wenn ein Referer mitkommt", async () => {
-    kopf["sec-fetch-site"] = "none";
-    kopf["referer"] = "https://example.com/";
-    await expect(zielFuer("de")).resolves.toBe("/de/landing");
-    delete kopf["sec-fetch-site"];
-    delete kopf["referer"];
-  });
-
-  it("bleibt Landing Page bei einem normalen Tab-Aufruf", async () => {
-    kopf["sec-fetch-site"] = "same-origin";
-    await expect(zielFuer("de")).resolves.toBe("/de/landing");
-    delete kopf["sec-fetch-site"];
-  });
 });
