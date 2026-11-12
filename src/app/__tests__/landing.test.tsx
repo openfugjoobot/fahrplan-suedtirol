@@ -1,8 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import LandingPage from "../[locale]/landing/page";
 import { withI18n } from "@/i18n/testing";
+
+/*
+  Der App-Einstieg nutzt `useRouter` und entscheidet danach, ob er zur Auskunft
+  springt. Im Test gibt es keinen Router — ein leerer Ersatz genügt, weil hier
+  kein Standalone-Fenster simuliert wird.
+*/
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }));
 
 const seite = (locale: string) => LandingPage({ params: Promise.resolve({ locale }) });
 

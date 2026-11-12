@@ -41,10 +41,8 @@ describe("PWA-Manifest", () => {
 
     it(`${datei}: start_url zeigt nicht auf die Sprachwurzel (Umleitung)`, () => {
       /*
-        `/de` ist ein 307 auf `/de/landing`. Chrome lehnt eine `start_url` ab,
-        die umleitet — dann bietet es nur „Verknuepfung erstellen" an
-        (gemessen 12.11.). Die Start-URL muss eine Seite sein, die direkt 200
-        liefert: `/<locale>/fahrplan`.
+        `/de` ist ein 307. Eine umleitende `start_url` lehnt Chrome ab
+        (gemessen 12.11.). Erlaubt ist nur ein Pfad, der direkt 200 liefert.
       */
       expect(quelltext).not.toMatch(/start_url:\s*[`"]\/(de|en|it)[`"]/);
     });

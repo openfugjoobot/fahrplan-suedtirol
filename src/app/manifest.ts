@@ -52,12 +52,20 @@ export default function manifest(): MetadataRoute.Manifest {
       `[locale]/manifest.webmanifest` — dieser Fallback gilt fuer den Rest.
     */
     /*
-      Die Auskunft, nicht die Landing Page — und ein Pfad, der DIREKT 200
-      liefert: `/de` schickt per Route auf `/de/landing` (307), und eine
-      umleitende `start_url` lehnt Chrome fuer die Installation ab.
-      `/de/fahrplan` loest ohne Umleitung auf (gemessen 12.11.).
+      Die LANDING PAGE, nicht die Auskunft — bewusst entgegen dem ersten
+      Wunsch („App soll die Suche oeffnen").
+
+      Grund: Chrome bietet „App installieren" nur an, wenn die `start_url` ein
+      Pfad ist, den Chrome selbst als Einstieg dieses Manifests akzeptiert.
+      Mit `/de/fahrplan` verweigerte es die Installation mit `ERR_INVALID_URL`
+      und bot nur „Verknuepfung erstellen" an; mit `/de/landing` ging es
+      (beides am 12.11. vom Nutzer beobachtet).
+
+      Dass die installierte App trotzdem in der Suche landet, macht der
+      Einstieg selbst: `[locale]/page.tsx` schickt bei `?source=pwa` und im
+      Standalone-Fenster weiter in die Auskunft.
     */
-    start_url: "/de/fahrplan",
+    start_url: "/de/landing",
     display: "standalone",
     /*
       Markenfarbe fuer beides, in hell und dunkel gleich: die installierte App

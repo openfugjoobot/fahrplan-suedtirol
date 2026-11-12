@@ -6,6 +6,7 @@ import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
 import { MapPreview } from "@/components/landing/MapPreview";
 import { InstallButton } from "@/components/pwa/InstallButton";
+import { AppEntryRedirect } from "@/components/pwa/AppEntryRedirect";
 import { HeroIllustration } from "@/components/landing/HeroIllustration";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
@@ -72,6 +73,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   return (
     <div className="fp-landing">
+      {/* Installierte App: sofort in die Auskunft statt auf die Landing Page. */}
+      <AppEntryRedirect href={appHref} />
       <div className="fp-landing__inner">
         <nav className="fp-landing__bar">
           {/*
