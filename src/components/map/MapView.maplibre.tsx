@@ -735,32 +735,12 @@ export function MapView({
     canvasElement.addEventListener("pointerleave", onPointerLeave);
 
     map.on("load", () => {
-      map.addSource(SOURCE_STOPS, stopsSourceSpec());
-      map.addSource(SOURCE_ROUTE, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource(SOURCE_ENDPOINTS, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource(SOURCE_TRIP_STOPS, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource(SOURCE_ACTIVE, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource(SOURCE_PLATFORMS, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource(SOURCE_TRIP_RUN, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
+      /*
+        Quellen und Layer an EINER Stelle (`addLayers`) — derselbe Weg laeuft
+        nach jedem Stilwechsel. Vorher standen die `addSource`-Aufrufe nur
+        hier, und nach `setStyle` fehlte die Quelle: keine Haltestellen
+        (gemeldet 12.11.).
+      */
       addLayers(map, paletteFor(layer));
       settleAppLayers(map);
       // Startwerte setzen, die vor `load` eingetroffen sind.
@@ -1374,6 +1354,29 @@ export function MapView({
  */
 
 function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
+  /*
+    Quellen MIT anlegen, nicht nur Layer.
+
+    Bis 12.11. lagen die `addSource`-Aufrufe allein im `load`-Handler. Nach
+    einem `setStyle` raeumt MapLibre saemtliche Quellen weg — und `load` feuert
+    danach nie wieder. Der Wiederaufbau scheiterte dann still an der fehlenden
+    Quelle: Karte gewechselt, Haltestellen weg (gemeldet 12.11.). Hier ist der
+    Aufbau idempotent, und beide Wege (erster Start, Stilwechsel) laufen durch
+    dieselbe Funktion.
+  */
+  const quellen: Array<[string, ml.SourceSpecification | ReturnType<typeof stopsSourceSpec>]> = [
+    [SOURCE_STOPS, stopsSourceSpec()],
+    [SOURCE_ROUTE, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_ENDPOINTS, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_TRIP_STOPS, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_ACTIVE, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_PLATFORMS, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_TRIP_RUN, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+  ];
+  for (const [id, spec] of quellen) {
+    if (!map.getSource(id)) map.addSource(id, spec);
+  }
+
   /*
     Haltestellen-Cluster, Punkte und Beschriftung kommen aus `stopsLayers` —
     dieselben Layer, die auch die Kartenvorschau auf der Landing Page zeichnet.
