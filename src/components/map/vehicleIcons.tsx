@@ -161,52 +161,73 @@ export async function addVehicleImages(
 }
 
 /**
- * Liniennummer-Feld am Marker: abgerundetes Rechteck mit der Nummer, links
- * bündig am Punkt. Bilder je Linie, weil MapLibre Text nicht flächig füllen
- * kann — die Breite hängt an der Nummer, also ein Bild pro vorkommender Linie.
+ * Liniennummer am Marker als Badge in der Optik der App (`LineBadge`):
+ * Radius `--radius-badge` (6 px), Höhe 18 px, 12 px fett, gleiche Farbe.
+ *
+ * Das Verkehrsmittel-Symbol steckt schon im Fahrzeugpunkt daneben — ein
+ * zweites im Label wäre doppelt (gesehen 12.11.).
+ *
+ * Warum als Bild je Linie: MapLibre kann Text nicht flächig füllen. Gezeichnet
+ * wird in doppelter Größe, angezeigt mit `icon-size: 0.5`, damit es auf Retina
+ * scharf bleibt.
  */
-export function lineLabelImage(line: string, color: string, textColor: string): string {
+
+/** Maße, die `LineBadge` (kompakt) im DOM hat. */
+const BADGE_HEIGHT = 18;
+const BADGE_MIN_WIDTH = 26;
+const BADGE_PADDING_X = 6;
+const BADGE_RADIUS = 6;
+const BADGE_FONT_SIZE = 12;
+
+/** Skalierung Bild → Karte. */
+const LABEL_SCALE = 2;
+
+export function lineLabelImage(
+  line: string,
+  color: string,
+  textColor: string,
+): string {
   const canvas = document.createElement("canvas");
-  /*
-    32 px hoch gezeichnet, in der Karte auf 16 px gezeigt (`icon-size: 0.5`) —
-    dasselbe Verhaeltnis wie beim Fahrzeug-Symbol. Ohne die Haelfte war das
-    Feld doppelt so gross wie Punkt und Beschriftung daneben (gemeldet 12.11.).
-  */
-  const height = 32;
-  const font = "800 15px Archivo, Helvetica Neue, Arial, sans-serif";
+  const s = LABEL_SCALE;
+
+  const font = `800 ${BADGE_FONT_SIZE * s}px Archivo, Helvetica Neue, Arial, sans-serif`;
   const probe = canvas.getContext("2d");
   // Erst die Schrift setzen, dann messen — sonst misst der Browser mit 10px.
   if (probe) probe.font = font;
-  const measured = probe ? probe.measureText(line).width : line.length * 12;
-  const width = Math.ceil(measured + 20);
+  const textWidth = probe ? probe.measureText(line).width : line.length * 7 * s;
+  const badgeWidth = Math.max(BADGE_MIN_WIDTH * s, Math.ceil(textWidth + 2 * BADGE_PADDING_X * s));
+
+  const width = badgeWidth;
+  const height = BADGE_HEIGHT * s;
 
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) return "";
 
-  // Der Punkt sitzt links: dort eine halbe Rundung, rechts volle Rundung.
+  // Badge: Radius `--radius-badge` (6 px), Höhe 18 px, Nummer zentriert.
+  const badgeX = 0;
+  const badgeY = (height - BADGE_HEIGHT * s) / 2;
   context.fillStyle = color;
-  const radius = height / 2;
   context.beginPath();
-  context.moveTo(radius, 0);
-  context.lineTo(width - radius, 0);
-  context.arc(width - radius, radius, radius, -Math.PI / 2, Math.PI / 2);
-  context.lineTo(radius, height);
-  context.arc(radius, radius, radius, Math.PI / 2, -Math.PI / 2);
-  context.closePath();
+  if (typeof context.roundRect === "function") {
+    context.roundRect(badgeX, badgeY, badgeWidth, BADGE_HEIGHT * s, BADGE_RADIUS * s);
+  } else {
+    context.rect(badgeX, badgeY, badgeWidth, BADGE_HEIGHT * s);
+  }
   context.fill();
 
   context.font = font;
-  // Schriftfarbe auf farbiger Flaeche: MapLibre malt kein CSS, der Wert
-  // kommt deshalb als Argument (aus der Palette: `pinSurface`).
   context.fillStyle = textColor;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(line, width / 2 + radius / 2, height / 2 + 1);
+  context.fillText(line, badgeX + badgeWidth / 2, height / 2 + 1);
 
   return canvas.toDataURL("image/png");
 }
+
+/** Auf der Karte gezeigte Bildbreite geteilt durch die Zeichnung. */
+export const LINE_LABEL_ICON_SIZE = 1 / LABEL_SCALE;
 
 /** Bilder für alle Linien, die gerade auf der Karte stehen. */
 export async function ensureLineLabels(

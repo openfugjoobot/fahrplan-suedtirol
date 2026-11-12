@@ -251,7 +251,8 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         "icon-anchor": "left",
         /*
           Abstand in PIXELN, die MapLibre vorher durch `icon-size` teilt: bei
-          0.5 heißt 12 -> 6 px Abstand zwischen Punkt und Feldrand.
+          0.5 heißt 12 -> 6 px zwischen Punkt und dem linken Rand des Feldes.
+          `vertical-align: middle` haelt Symbol und Badge auf der Punkt-Hoehe.
         */
         "icon-offset": [12, 0],
         "icon-allow-overlap": true,
