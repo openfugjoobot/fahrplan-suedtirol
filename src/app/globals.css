@@ -317,6 +317,19 @@ select:focus-visible {
   overflow: hidden;
 }
 
+/*
+  Nummer, Verspaetung und Stand buendig unter dem Ziel (Wunsch 12.11.).
+
+  Der Einzug setzt sich aus denselben Stuecken zusammen, die das Ziel im Kopf
+  platzieren: Innenabstand des Popups links (`--space-3`) + Badge (34 px) +
+  Abstand im Kopf (`--space-2`). Der Kopf selbst hat keinen eigenen
+  Innenabstand mehr, die Summe stimmt also ohne Zuschlag — gemessen im
+  Browser: Nummer und Verspaetung standen sonst 10 px zu weit links.
+*/
+.vehicle-popup__detail {
+  padding-left: calc(34px + var(--space-2) + var(--space-3));
+}
+
 .vehicle-popup__number {
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);

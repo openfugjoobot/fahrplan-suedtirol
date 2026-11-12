@@ -40,24 +40,32 @@ export function VehiclePopupCard({
         </span>
         <p className="vehicle-popup__title">{vehicle.direction || label("map.vehicle")}</p>
       </div>
-      <p className="vehicle-popup__number">
-        {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
-        {vehicle.operator ? ` · ${vehicle.operator}` : ""}
-      </p>
-      <p className="vehicle-popup__meta">
-        {delayMin != null ? (
-          <span className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}>
-            {delayLabel(delayMin, label)}
-          </span>
-        ) : (
-          <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
-        )}
-        {recorded ? (
-          <span className="vehicle-popup__muted">
-            {label("map.recordedAt", { time: recorded })}
-          </span>
-        ) : null}
-      </p>
+      {/*
+        Nummer, Verspaetung und Stand buendig unter dem Ziel, nicht unter der
+        Linien-Badge (Wunsch 12.11.). Der Einzug steht in `globals.css` und
+        zaehlt die Kante des Containers, die Badge-Breite und den Abstand im
+        Kopf zusammen — dieselbe Kette, die das Ziel dort platziert.
+      */}
+      <div className="vehicle-popup__detail">
+        <p className="vehicle-popup__number">
+          {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
+          {vehicle.operator ? ` · ${vehicle.operator}` : ""}
+        </p>
+        <p className="vehicle-popup__meta">
+          {delayMin != null ? (
+            <span className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}>
+              {delayLabel(delayMin, label)}
+            </span>
+          ) : (
+            <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
+          )}
+          {recorded ? (
+            <span className="vehicle-popup__muted">
+              {label("map.recordedAt", { time: recorded })}
+            </span>
+          ) : null}
+        </p>
+      </div>
     </div>
   );
 }
