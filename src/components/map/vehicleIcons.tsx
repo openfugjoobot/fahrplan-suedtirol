@@ -122,7 +122,7 @@ function drawIcon(paths: Path2D[], color: string): string {
   // Halo in Weiß unter der Linie: hält das Symbol auf dunklen wie hellen
   // Basemaps lesbar.
   context.shadowColor = "rgba(255,255,255,0.95)";
-  context.shadowBlur = 2.5;
+  context.shadowBlur = 1.5;
   for (const path of paths) context.stroke(path);
 
   context.shadowBlur = 0;

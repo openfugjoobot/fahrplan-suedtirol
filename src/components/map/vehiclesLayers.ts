@@ -151,9 +151,15 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       type: "circle",
       source: VEHICLES_SOURCE,
       paint: {
-        "circle-radius": 11,
+        /*
+          Kein weisser Teller mehr, sondern eine duenne helle Scheibe direkt
+          unter dem Symbol: 11 px Radius ergab einen Kreis, der groesser war
+          als das 16-px-Icon und mit `icon-offset` als zweiter Punkt neben der
+          Badge stand (gesehen 12.11.).
+        */
+        "circle-radius": 8,
         "circle-color": palette.pinSurface,
-        "circle-opacity": 0.92,
+        "circle-opacity": 0.95,
       },
     });
   }
