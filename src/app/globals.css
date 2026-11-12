@@ -350,6 +350,45 @@ select:focus-visible {
   white-space: nowrap;
 }
 
+/*
+  „Folgen"-Knopf: eine Aktion, keine Angabe — deshalb volle Breite unter der
+  Fakten-Tabelle, mit Rand wie ein Feld im Rest der App. Gedrueckt (Folgen
+  laeuft) traegt er Markenfarbe statt Umriss (Wunsch 12.11.).
+*/
+.vehicle-popup__follow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.vehicle-popup__follow:hover {
+  background: var(--brand-soft);
+}
+
+.vehicle-popup__follow:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.vehicle-popup__follow.is-on {
+  border-color: var(--brand-strong);
+  background: var(--brand-strong);
+  color: var(--on-line);
+}
+
 .vehicle-popup__delay {
   font-weight: 700;
   color: var(--delay);

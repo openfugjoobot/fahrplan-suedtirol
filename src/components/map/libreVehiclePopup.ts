@@ -20,6 +20,8 @@ import { VehiclePopupCard } from "./VehiclePopupCard";
 export interface VehiclePopupHandle {
   /** Neue Position und Daten, ohne das Popup neu zu bauen. */
   update: (vehicle: Vehicle) => void;
+  /** Zustand des Folgen-Knopfs nachziehen (an/aus). */
+  setFollowing: (following: boolean) => void;
   /** Schließt Popup und React-Root. Mehrfach aufrufbar. */
   close: () => void;
   /**
@@ -35,6 +37,10 @@ export function openVehiclePopup(
   vehicle: Vehicle,
   options: {
     label: TFunction;
+    /** Folgt die Karte gerade diesem Fahrzeug? */
+    following: boolean;
+    /** Knopf im Popup: Folgen an/aus. */
+    onToggleFollow: () => void;
   },
 ): VehiclePopupHandle {
   const el = document.createElement("div");
@@ -58,18 +64,33 @@ export function openVehiclePopup(
     .addTo(map);
 
   const root: Root = createRoot(el);
-  const render = (next: Vehicle) => {
-    root.render(createElement(VehiclePopupCard, { vehicle: next, label: options.label }));
+  const render = (next: Vehicle, following: boolean) => {
+    root.render(
+      createElement(VehiclePopupCard, {
+        vehicle: next,
+        label: options.label,
+        following,
+        onToggleFollow: options.onToggleFollow,
+      }),
+    );
   };
-  render(vehicle);
+  let following = options.following;
+  let lastVehicle = vehicle;
+  render(vehicle, following);
 
   let closed = false;
   const closeCallbacks: Array<() => void> = [];
   const handle: VehiclePopupHandle = {
     update: (next) => {
       if (closed) return;
+      lastVehicle = next;
       popup.setLngLat([next.lon, next.lat]);
-      render(next);
+      render(next, following);
+    },
+    setFollowing: (next) => {
+      if (closed || next === following) return;
+      following = next;
+      render(lastVehicle, following);
     },
     close: () => {
       if (closed) return;

@@ -189,6 +189,8 @@ export const de = {
  "map.recordedAt": "Stand {time}",
  "map.noRealtime": "keine Echtzeit",
  "map.punctuality": "Pünktlichkeit",
+ "map.followStart": "Folgen",
+ "map.followStop": "Folgen beenden",
  "map.updated": "Stand",
  "map.minutesLate": "+{min} min",
  "map.minutesEarly": "-{min} min",

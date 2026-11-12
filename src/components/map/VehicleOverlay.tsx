@@ -16,6 +16,7 @@ import {
 } from "./vehiclesLayers";
 import { clusterVehicles } from "./vehicleClusters";
 import { createLatestData } from "./latestData";
+import { FOLLOW_DEFAULTS, needsRecenter } from "./followVehicle";
 import { openVehiclePopup, type VehiclePopupHandle } from "./libreVehiclePopup";
 import { pickVehicleId } from "./pickVehicle";
 import { useT } from "@/i18n/provider";
@@ -72,6 +73,13 @@ export function VehicleOverlay({
     an, bevor Quelle und Layer stehen — dann geht nichts verloren, sondern
     wird beim Aufbau nachgezogen.
   */
+  /**
+   * Folgen: die Karte haelt dieses Fahrzeug in der Mitte (Wunsch 12.11.).
+   * Als Ref, weil die Zentrierung in Effekten laeuft; der Zustand fuer den
+   * Knopf liegt daneben in `following`.
+   */
+  const [following, setFollowing] = useState(false);
+  const followIdRef = useRef<string | null>(null);
   const singleDataRef = useRef(createLatestData<ReturnType<typeof vehiclesToFeatures>>());
   const clusterDataRef = useRef(createLatestData<ReturnType<typeof clustersToFeatures>>());
   const [openId, setOpenIdState] = useState<string | null>(null);
@@ -345,7 +353,15 @@ export function VehicleOverlay({
     }
     if (!openVehicle) return;
     if (!popupRef.current) {
-      const handle = openVehiclePopup(map, openVehicle, { label: t });
+      const handle = openVehiclePopup(map, openVehicle, {
+        label: t,
+        following: followIdRef.current === openVehicle.id,
+        onToggleFollow: () => {
+          const jetztFolgen = followIdRef.current !== openVehicle.id;
+          followIdRef.current = jetztFolgen ? openVehicle.id : null;
+          setFollowing(jetztFolgen);
+        },
+      });
       /*
         Schliesst der Nutzer das Popup (Klick auf die freie Karte schliesst es
         ueber MapLibre), MUSS die Auswahl mit weg. Sonst bleibt `openId`
@@ -358,6 +374,9 @@ export function VehicleOverlay({
         popupRef.current = null;
         closeRef.current = null;
         lastOpenRef.current = null;
+        // Kein Fahrzeug mehr im Blick: Folgen endet mit dem Popup.
+        followIdRef.current = null;
+        setFollowing(false);
         // Nicht `setOpenId(null)`: aendert nur den Zustand, nicht das lokale
         // `openId` dieses Render-Durchlaufs — der Effekt liefe erneut und
         // oeffnete ein Popup, das der Nutzer gerade geschlossen hat.
@@ -367,10 +386,51 @@ export function VehicleOverlay({
       });
       popupRef.current = handle;
       closeRef.current = handle.close;
+      handle.setFollowing(followIdRef.current === openVehicle.id);
     } else {
       popupRef.current.update(openVehicle);
     }
   }, [map, openVehicle, t, openId]);
+
+  /*
+    Folgen: das Fahrzeug in der Mitte halten — aber nicht bei jedem Tick neu
+    setzen, sonst springt das Bild im 5-s-Takt (Wunsch 12.11.: folgen heißt
+    „immer im Bildschirm zentriert"). Nachgezogen wird erst, wenn der Bus aus
+    einem Toleranzkreis laeuft.
+  */
+  useEffect(() => {
+    if (!map || !following) return;
+    const verfolgt = vehicles.find((v) => v.id === followIdRef.current);
+    if (!verfolgt) return;
+    const bild = map.project([verfolgt.lon, verfolgt.lat]);
+    const mitte = { x: map.getCanvas().clientWidth / 2, y: map.getCanvas().clientHeight / 2 };
+    if (!needsRecenter(bild.x - mitte.x, bild.y - mitte.y, FOLLOW_DEFAULTS.tolerancePx)) return;
+    map.easeTo({
+      center: [verfolgt.lon, verfolgt.lat],
+      duration: FOLLOW_DEFAULTS.durationMs,
+    });
+  }, [map, vehicles, following]);
+
+  /*
+    Wer die Karte schiebt, will woanders hinsehen: Folgen endet mit der Geste.
+    Nur bei Bewegung (`dragstart`), nicht beim Zoom — dabei bleibt das Ziel.
+  */
+  useEffect(() => {
+    if (!map || !following) return;
+    const stop = () => {
+      followIdRef.current = null;
+      setFollowing(false);
+    };
+    map.on("dragstart", stop);
+    return () => {
+      map.off("dragstart", stop);
+    };
+  }, [map, following]);
+
+  // Folgen an/aus auch im Knopf nachziehen, ohne das Popup neu zu bauen.
+  useEffect(() => {
+    popupRef.current?.setFollowing(following);
+  }, [following]);
 
   // Schalter aus: auch das Fahrzeug-Popup darf nicht stehen bleiben.
   useEffect(() => {

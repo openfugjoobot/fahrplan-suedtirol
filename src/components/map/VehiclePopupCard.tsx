@@ -3,6 +3,7 @@
 import type { TFunction } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { Icon } from "@/components/ui/Icon";
 
 /**
  * Inhalt des Fahrzeug-Popups.
@@ -19,9 +20,15 @@ import { LineBadge } from "@/components/ui/LineBadge";
 export function VehiclePopupCard({
   vehicle,
   label,
+  following = false,
+  onToggleFollow,
 }: {
   vehicle: Vehicle;
   label: TFunction;
+  /** Folgt die Karte gerade diesem Fahrzeug? */
+  following?: boolean;
+  /** Fehlt der Rückruf, gibt es keinen Knopf (z. B. in Tests ohne Karte). */
+  onToggleFollow?: () => void;
 }) {
   const delayMin = vehicle.delaySec == null ? null : Math.round(vehicle.delaySec / 60);
   const recorded = recordedTime(vehicle.recordedAt);
@@ -59,6 +66,23 @@ export function VehiclePopupCard({
           </div>
         ) : null}
       </dl>
+
+      {onToggleFollow ? (
+        /*
+          Eigener Knopf, nicht in der Fakten-Tabelle: „Folgen" ist eine Aktion,
+          keine Angabe. Der Zustand steht im Knopf — gedrückt heißt, die Karte
+          hält das Fahrzeug in der Mitte (Wunsch 12.11.).
+        */
+        <button
+          type="button"
+          onClick={onToggleFollow}
+          aria-pressed={following}
+          className={following ? "vehicle-popup__follow is-on" : "vehicle-popup__follow"}
+        >
+          <Icon name={following ? "x" : "locate-fixed"} size={14} />
+          {label(following ? "map.followStop" : "map.followStart")}
+        </button>
+      ) : null}
     </div>
   );
 }

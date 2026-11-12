@@ -181,6 +181,8 @@ export const en: Messages = {
  "map.recordedAt": "Updated {time}",
  "map.noRealtime": "no realtime",
  "map.punctuality": "Punctuality",
+ "map.followStart": "Follow",
+ "map.followStop": "Stop following",
  "map.updated": "Updated",
  "map.minutesLate": "+{min} min",
  "map.minutesEarly": "{min} min",

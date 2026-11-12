@@ -259,10 +259,10 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         "icon-anchor": "left",
         /*
           Abstand zwischen Mittelpunkt und linker Badge-Kante. MapLibre teilt
-          den Wert vorher durch `icon-size`: 26 -> 13 px. Der Halo reicht bis
-          12 px, so bleibt 1 px Luft — bei 8 px lag die Badge auf dem Ring.
+          den Wert vorher durch `icon-size`: 28 -> 14 px. Der Halo reicht bis
+          12 px, so bleiben 2 px Luft zum Ring.
         */
-        "icon-offset": [26, 0],
+        "icon-offset": [28, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
       },
