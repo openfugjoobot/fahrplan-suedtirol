@@ -279,10 +279,8 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             damit man das Ergebnis auf der Karte sofort sieht.
           */}
           {/*
-            Wie die Eintraege darueber: Symbol, Titel, aktuelle Wahl rechts —
-            und der Haken direkt bei der Wahl, weil dort „An"/„Aus" steht
-            (Wunsch 12.11.). Vorher hing der Haken links vom Symbol, und der
-            Blick sprang zwischen Titel und Haken hin und her.
+            Symbol, Titel, Kaestchen — den Zustand zeigt allein der Haken im
+            Kaestchen. „An"/„Aus" daneben war doppelt (Wunsch 12.11.).
           */}
           <button
             type="button"
@@ -293,14 +291,6 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           >
             <Icon name="bus" size={16} />
             <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
-            <span
-              className={cn(
-                "shrink-0 text-[13px]",
-                state.vehicles ? "font-semibold text-[var(--brand-strong)]" : "text-[var(--ink-muted)]",
-              )}
-            >
-              {t(state.vehicles ? "shell.vehiclesOn" : "shell.vehiclesOff")}
-            </span>
             <span
               aria-hidden="true"
               className={cn(

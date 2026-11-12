@@ -104,8 +104,17 @@ describe("AppShell", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     const zeile = screen.getByRole("menuitemcheckbox", { name: /Vehicles/ });
-    expect(zeile).toHaveTextContent("Off");
+    /*
+      Den Zustand zeigt nur das Kaestchen (`aria-checked`). Ein „An"/„Aus"
+      daneben war doppelt (Wunsch 12.11.) — deshalb steht „On"/„Off" nicht
+      mehr im Text.
+    */
+    expect(zeile).toHaveAttribute("aria-checked", "false");
+    expect(zeile).not.toHaveTextContent(/On|Off/);
     await userEvent.click(zeile);
-    expect(screen.getByRole("menuitemcheckbox", { name: /Vehicles/ })).toHaveTextContent("On");
+    expect(screen.getByRole("menuitemcheckbox", { name: /Vehicles/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 });

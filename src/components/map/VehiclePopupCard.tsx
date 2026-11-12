@@ -36,11 +36,9 @@ export function VehiclePopupCard({
       <dl className="vehicle-popup__facts">
         <div className="vehicle-popup__fact">
           <dt>{label("map.vehicle")}</dt>
-          {/* Nur der Wert: das Label der Zeile ist schon "Fahrzeug". */}
-          <dd>
-            {vehicle.vehicleRef}
-            {vehicle.operator ? ` · ${vehicle.operator}` : ""}
-          </dd>
+          {/* Nur die Nummer: das Label der Zeile ist schon "Fahrzeug", und
+              der Betreiber sagt Fahrgästen nichts (Wunsch 12.11.). */}
+          <dd>{vehicle.vehicleRef}</dd>
         </div>
         <div className="vehicle-popup__fact">
           <dt>{label("map.punctuality")}</dt>

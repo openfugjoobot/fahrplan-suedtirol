@@ -152,12 +152,11 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       source: VEHICLES_SOURCE,
       paint: {
         /*
-          Kein weisser Teller mehr, sondern eine duenne helle Scheibe direkt
-          unter dem Symbol: 11 px Radius ergab einen Kreis, der groesser war
-          als das 16-px-Icon und mit `icon-offset` als zweiter Punkt neben der
-          Badge stand (gesehen 12.11.).
+          Helle Scheibe direkt unter dem Symbol — sie hebt das Icon von der
+          Basemap ab. 11 px wie zuvor: kleiner wirkte das Symbol auf hellen
+          Strassen verloren (Wunsch 12.11., die Umrandung passte).
         */
-        "circle-radius": 8,
+        "circle-radius": 11,
         "circle-color": palette.pinSurface,
         "circle-opacity": 0.95,
       },
@@ -257,10 +256,10 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         "icon-anchor": "left",
         /*
           Abstand zwischen Punkt und Badge. MapLibre teilt den Wert vorher
-          durch `icon-size`: bei 0.5 heißt 22 -> 11 px Luft. Vorher standen
-          Punkt und Badge fast aneinander (12 -> 6 px).
+          durch `icon-size`: 16 -> 8 px. Vorher 11 px, das liess die Badge
+          neben dem Halo schweben statt daran zu sitzen (gesehen 12.11.).
         */
-        "icon-offset": [22, 0],
+        "icon-offset": [16, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
       },

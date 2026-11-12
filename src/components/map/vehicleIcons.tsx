@@ -24,8 +24,11 @@ const VIEWBOX = 24;
 export type IconId = string;
 
 /** Welche Grundformen ein Icon enthält — für Tests und Doku. */
-export const LUCIDE_IDS: Record<"bus-front" | "train-front", IconId[]> = {
-  "bus-front": idsOf(LUCIDE_ICONS["bus-front"]),
+export const LUCIDE_IDS: Record<"bus" | "train-front", IconId[]> = {
+  // `bus`, nicht `bus-front`: `motIcon` in `ui/mot.ts` zeichnet fuer Busse das
+  // `bus`-Icon. Das andere Symbol zeigte einen anderen Bus als Liste, Filter
+  // und Einstellungen (gemeldet 12.11.).
+  bus: idsOf(LUCIDE_ICONS.bus),
   "train-front": idsOf(LUCIDE_ICONS["train-front"]),
 };
 
@@ -147,7 +150,7 @@ export async function addVehicleImages(
   await Promise.all(
     (
       [
-        [VEHICLE_ICON_BUS, LUCIDE_ICONS["bus-front"], color.bus],
+        [VEHICLE_ICON_BUS, LUCIDE_ICONS.bus, color.bus],
         [VEHICLE_ICON_TRAIN, LUCIDE_ICONS["train-front"], color.train],
       ] as const
     ).map(async ([name, markup, tint]) => {
