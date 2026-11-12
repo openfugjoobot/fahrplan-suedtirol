@@ -28,7 +28,13 @@ import {
 } from "./libreCamera";
 import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { fitPadding } from "./fitPadding";
-import { makeCenterOn, type CenterOn } from "./centerOn";
+/** Ziel, das ins sichtbare Feld gerückt werden soll. */
+interface CenterOn {
+  lat: number;
+  lon: number;
+  /** Ohne Angabe bleibt der Zoom. */
+  zoom?: number;
+}
 import { movedTooFar, type LongPressState } from "./longPress";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
@@ -323,22 +329,6 @@ export function MapView({
   onMapReadyRef.current = onMapReady;
   const stopPopupOpenRef = useRef(onStopPopupOpen);
   stopPopupOpenRef.current = onStopPopupOpen;
-  /*
-    Zentrieren für Aufrufer ausserhalb (Fahrzeugschicht): dieselbe Rechnung
-    wie beim Antippen einer Haltestelle, mit Suchspalte links und Blatt unten.
-    Auf der Karte als Feld, weil `__map` ohnehin das Debug-Handle ist — so
-    braucht die Fahrzeugschicht keinen zweiten Kanal.
-  */
-  const centerOnRef = useRef<(target: CenterOn) => void>(() => {});
-  centerOnRef.current = makeCenterOn(() => mapRef.current, () => ({
-    insets: {
-      left: leftInsetRef.current,
-      top: topInsetRef.current,
-      bottom: bottomInsetRef.current ?? 0,
-    },
-    // Ohne Blatt ist die „Blattkante" die Unterkante der Karte.
-    stripBottom: mapRef.current?.getCanvas().clientHeight ?? 0,
-  }));
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
   const leftInsetRef = useRef(leftInset ?? 0);
@@ -347,6 +337,44 @@ export function MapView({
   topInsetRef.current = topInset ?? 0;
   const bottomInsetRef = useRef<number | undefined>(bottomInset);
   bottomInsetRef.current = bottomInset;
+
+  /*
+    Zentrieren für Aufrufer ausserhalb (Fahrzeugschicht): dieselbe Rechnung
+    wie beim Antippen einer Haltestelle, mit Suchspalte links und Blatt unten.
+    Auf der Karte als Feld, weil `__map` ohnehin das Debug-Handle ist — so
+    braucht die Fahrzeugschicht keinen zweiten Kanal.
+
+    Steht NACH den Inset-Refs: der Getter liest sie beim Aufruf, vorher waeren
+    sie in der „temporal dead zone" (Absturz beim Aufbau der Karte).
+  */
+  const centerOnRef = useRef<(target: CenterOn) => void>(() => {});
+  centerOnRef.current = ({ lat, lon, zoom }) => {
+    const map = mapRef.current;
+    if (!map) return;
+    /*
+      DIESELBE Rechnung wie beim Antippen einer Haltestelle weiter unten:
+      `boxOf` liefert die Karte mit den Rändern, `fitPadding` verschiebt das
+      Ziel ins Feld rechts der Suchspalte und über das Blatt. Eine eigene
+      Rechnung lief daneben (Fahrzeug halb hinter dem Sheet, gemeldet 12.11.).
+    */
+    const pad = fitPadding(boxOf(map), {
+      left: leftInsetRef.current,
+      top: topInsetRef.current,
+      bottom: bottomInsetRef.current,
+    });
+    const box = boxOf(map);
+    map.easeTo({
+      center: [lon, lat],
+      zoom: zoom ?? map.getZoom(),
+      duration: 350,
+      padding: {
+        left: pad.topLeft[0] - 8,
+        right: pad.bottomRight[0] - 8,
+        top: pad.topLeft[1],
+        bottom: Math.max(0, box.height - pad.strip.bottom),
+      },
+    });
+  };
   /** Insets, auf die zuletzt wirklich eingepasst wurde (Vergleichsbasis). */
   const lastFitInsetsRef = useRef<CameraInsets | null>(null);
   /** Welche Verbindung/Etappe zuletzt eingepasst wurde (siehe Routen-Effekt). */
