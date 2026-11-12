@@ -274,13 +274,15 @@ select:focus-visible {
 }
 
 /*
-  Der Kopf teilt sich die Regel mit dem Haltestellen-Popup (`.stop-popup__head`:
-  flex, gap, Innenabstand). Hier nur, was anders ist: das Ziel steht neben dem
-  Badge und ist erlaubt zweizeilig.
+  Eigener Kopf statt `.stop-popup__head`: der bringt einen Innenabstand mit,
+  und mit dem Innenabstand am Popup selbst summierte sich der Einzug doppelt.
+  Hier liegt der Innenabstand EINMAL am Popup (`.vehicle-popup`), der Kopf
+  richtet nur aus. Damit ist die Kante klar: Popup-Rand + `--space-3` ist der
+  Anfang, die Badge steht dort, das Ziel nach Badge + `--space-2`.
 */
 .vehicle-popup__head {
+  display: flex;
   align-items: flex-start;
-  padding: 0;
   gap: var(--space-2);
 }
 
@@ -304,9 +306,13 @@ select:focus-visible {
 .vehicle-popup__title {
   margin: 0;
   min-width: 0;
-  /* Titel-Typografie wie `.stop-popup__title` (14/600/1.25), nur zweizeilig. */
-  font-size: 14px;
-  font-weight: 600;
+  flex: 1 1 auto;
+  /*
+    Ziel in normaler Stärke (Wunsch 12.11.): im Fahrzeug-Popup ist es der
+    einzige Satz, und fett wirkte es dort lauter als die Haltestellennamen
+    daneben. Größe und Zeilenabstand bleiben wie im Haltestellen-Popup.
+  */
+  font-weight: 400;
   line-height: 1.25;
   color: var(--ink);
   /* Ein Zeilenversatz, damit der Text auf Höhe der Badge-Mitte beginnt. */
@@ -320,14 +326,13 @@ select:focus-visible {
 /*
   Nummer, Verspaetung und Stand buendig unter dem Ziel (Wunsch 12.11.).
 
-  Der Einzug setzt sich aus denselben Stuecken zusammen, die das Ziel im Kopf
-  platzieren: Innenabstand des Popups links (`--space-3`) + Badge (34 px) +
-  Abstand im Kopf (`--space-2`). Der Kopf selbst hat keinen eigenen
-  Innenabstand mehr, die Summe stimmt also ohne Zuschlag — gemessen im
-  Browser: Nummer und Verspaetung standen sonst 10 px zu weit links.
+  Der Einzug ist genau die Strecke, die das Ziel vom Popup-Rand trennt:
+  Badge (34 px) + Abstand im Kopf (`--space-2`). Der Innenabstand des Popups
+  sitzt an `.vehicle-popup` und wirkt schon auf diese Zeile — ihn hier noch
+  einmal zu addieren schob die Zeilen 10 px zu weit nach rechts.
 */
 .vehicle-popup__detail {
-  padding-left: calc(34px + var(--space-2) + var(--space-3));
+  padding-left: calc(34px + var(--space-2));
 }
 
 .vehicle-popup__number {

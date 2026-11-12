@@ -31,7 +31,7 @@ export function VehiclePopupCard({
 
   return (
     <div className="vehicle-popup">
-      <div className="stop-popup__head vehicle-popup__head">
+      <div className="vehicle-popup__head">
         <span
           className="vehicle-popup__line"
           style={{ background: motColor(vehicle.train ? "train" : "bus") }}

@@ -15,6 +15,7 @@ import {
   vehiclesToFeatures,
 } from "./vehiclesLayers";
 import { clusterVehicles } from "./vehicleClusters";
+import { createLatestData } from "./latestData";
 import { openVehiclePopup, type VehiclePopupHandle } from "./libreVehiclePopup";
 import { pickVehicleId } from "./pickVehicle";
 import { useT } from "@/i18n/provider";
@@ -66,6 +67,13 @@ export function VehicleOverlay({
   const missingTicksRef = useRef(0);
   /** Popup wurde geschlossen (Karte angetippt) — Auswahl fallen lassen. */
   const closedByUserRef = useRef(false);
+  /*
+    Zuletzt gezeichnete Daten je Quelle. Beim Start kommt der erste Abruf oft
+    an, bevor Quelle und Layer stehen — dann geht nichts verloren, sondern
+    wird beim Aufbau nachgezogen.
+  */
+  const singleDataRef = useRef(createLatestData<ReturnType<typeof vehiclesToFeatures>>());
+  const clusterDataRef = useRef(createLatestData<ReturnType<typeof clustersToFeatures>>());
   const [openId, setOpenIdState] = useState<string | null>(null);
   /*
     Zoom der Karte als Zustand: der Cluster-Radius hängt daran. MapLibre malt
@@ -96,7 +104,11 @@ export function VehicleOverlay({
       prüft selbst, ist also idempotent.
     */
     const setup = () => {
-      ensureVehicleLayers(map, palette);
+      try {
+        ensureVehicleLayers(map, palette);
+      } catch (e) {
+        return;
+      }
       // Layer zuerst: der Klick-Handler und `setData` brauchen die Quelle,
       // auch wenn die Bilder noch dekodieren.
       void addVehicleImages(map, { bus: palette.lines.bus, train: palette.lines.train }).catch(
@@ -105,10 +117,28 @@ export function VehicleOverlay({
           // die Karte nicht mitreißen.
         },
       );
+      /*
+        Daten, die vor der Quelle ankamen, jetzt nachziehen. Ohne das war die
+        Karte beim Start leer, obwohl der Schalter an war (gemeldet 12.11.).
+      */
+      singleDataRef.current.repeat(map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined);
+      clusterDataRef.current.repeat(
+        map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined,
+      );
     };
+    /*
+      Zwei Wege, weil der erste Aufbau zwei Zustände hat: Ist der Stil schon
+      geladen, jetzt anlegen. Sonst auf `load` warten — und zusaetzlich auf
+      `style.load`, das bei einem Kartentyp-Wechsel kommt.
+      `style.load` allein reichte nicht: beim Erstaufbau feuert es, bevor
+      diese Schicht es abonniert hat, und die Fahrzeuge blieben unsichtbar,
+      obwohl der Schalter beim Start an war (gemeldet 12.11.).
+    */
     if (map.isStyleLoaded()) setup();
+    map.once("load", setup);
     map.on("style.load", setup);
     return () => {
+      map.off("load", setup);
       map.off("style.load", setup);
     };
   }, [map, vehiclesOn, palette]);
@@ -126,10 +156,14 @@ export function VehicleOverlay({
   const clusterFeatures = useMemo(() => clustersToFeatures(clusters), [clusters]);
   useEffect(() => {
     if (!map) return;
-    const source = map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined;
-    source?.setData(features);
-    const clusterSource = map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined;
-    clusterSource?.setData(clusterFeatures);
+    singleDataRef.current.push(
+      map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined,
+      features,
+    );
+    clusterDataRef.current.push(
+      map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined,
+      clusterFeatures,
+    );
   }, [map, features, clusterFeatures, vehiclesOn]);
 
   /*
@@ -141,8 +175,13 @@ export function VehicleOverlay({
   useEffect(() => {
     if (!map || vehiclesOn) return;
     const empty = { type: "FeatureCollection" as const, features: [] };
-    (map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined)?.setData(empty);
-    (map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined)?.setData(empty);
+    // Ueber `apply`: sonst zoege der naechste Aufbau (Stilwechsel) den alten
+    // Stand wieder nach.
+    singleDataRef.current.push(map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined, empty);
+    clusterDataRef.current.push(
+      map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined,
+      empty,
+    );
   }, [map, vehiclesOn]);
 
   // --- Klick ------------------------------------------------------------------
