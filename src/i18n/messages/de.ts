@@ -216,7 +216,7 @@ export const de = {
   "landing.ctaSecondary": "Was die App kann",
   "landing.s1Value": "Ganz Südtirol",
   "landing.s1Label": "Bus, Bahn und Seilbahn, von der Dorfhaltestelle bis zum Hauptbahnhof.",
-  "landing.s2Value": "Echtzeit, klar gekennzeichnet",
+  "landing.s2Value": "Verspätungen, bevor sie dich treffen",
   "landing.s2Label": "Verspätungen aus den Live-Daten der STA — und die Planzeit, wenn es keine gibt.",
   "landing.s3Value": "Nichts zu tun",
   "landing.s3Label": "Keine Anmeldung, kein Tracking. Favoriten bleiben auf deinem Gerät.",

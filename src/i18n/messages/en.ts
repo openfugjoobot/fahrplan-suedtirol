@@ -206,7 +206,7 @@ export const en: Messages = {
   "landing.ctaSecondary": "What the app does",
   "landing.s1Value": "All of South Tyrol",
   "landing.s1Label": "Bus, train and cable car, from the village stop to the main station.",
-  "landing.s2Value": "Real time, clearly marked",
+  "landing.s2Value": "Delays before they hit you",
   "landing.s2Label": "Delays from STA live data — and the scheduled time when there is none.",
   "landing.s3Value": "Nothing to set up",
   "landing.s3Label": "No sign-up, no tracking. Favourites stay on your device.",

@@ -204,7 +204,7 @@ export const it: Messages = {
   "landing.ctaSecondary": "Cosa può fare l'app",
   "landing.s1Value": "Tutto l'Alto Adige",
   "landing.s1Label": "Bus, treno e funivia, dalla fermata del paese alla stazione principale.",
-  "landing.s2Value": "Tempo reale, segnalato",
+  "landing.s2Value": "Ritardi prima che ti colpiscano",
   "landing.s2Label": "Ritardi dai dati live della STA — e l'orario programmato quando non ci sono.",
   "landing.s3Value": "Niente da fare",
   "landing.s3Label": "Nessuna registrazione, nessun tracciamento. I preferiti restano sul tuo dispositivo.",
