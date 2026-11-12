@@ -887,42 +887,72 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (!map.isStyleLoaded()) return;
-    if (map.getStyle()?.name === layer) return;
-
-    map.setStyle(styleFor(layer));
     /*
-      setStyle raeumt ALLE Quellen und Layer weg. Deshalb danach alles neu
-      aufbauen und die aktuellen Daten erneut setzen — sonst ist die Karte
-      nach einem Stilwechsel leer.
+      Auf den geladenen Stil warten, statt abzubrechen.
+
+      Das stand hier als `if (!map.isStyleLoaded()) return;` — und genau das
+      war der Fehler (gemeldet 12.11.): Wird umgeschaltet, waehrend der Stil
+      noch laedt (erster Aufbau, langsames Netz, oder direkt nach dem Wechsel
+      der Darstellung), lief der Effekt ins Leere. Der Wechsel wurde danach
+      NIE nachgeholt, weil `layer` sich nicht mehr aenderte — die Karte blieb
+      im alten Satz, bis die Seite neu geladen wurde.
     */
-    map.once("styledata", () => {
-      addLayers(map, paletteFor(layer));
-      // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
-      settleAppLayers(map);
-      applyStops(map, activeStops, activeIds);
-      applyActivePoints(map, activeStops);
-      applyConnection(map, connection);
-      // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
-      applyDim(map, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
-      applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
+    const wechseln = () => {
       /*
-        Haltestellen neu setzen — und zwar MIT dem zuletzt geladenen Satz.
-
-        Vorher stand hier nur `map.fire("moveend")`: der Refresh laedt dann zwar
-        neu, aber (a) ueber eine API-Antwort bzw. den Zwischenspeicher statt
-        sofort, und (b) nur, wenn der Stil schon als geladen gilt. Beim Wechsel
-        der Theme-Einstellung (hell -> dunkel -> automatisch) war das Fenster
-        zwischen `styledata` und dem naechsten `moveend` sichtbar leer: keine
-        Haltestellen, keine Linie (gemeldet 31.10.).
-
-        `stopsDrawnRef` haelt den zuletzt gezeichneten Satz — damit steht die
-        Karte im selben Moment wieder vollstaendig da, in dem der neue Stil
-        greift.
+        Noch einmal pruefen: Zwischen `load` und diesem Lauf kann ein anderer
+        Stil gesetzt worden sein. `getStyle()?.name` ist die Wahrheit, nicht
+        der Zustand.
       */
-      applyStops(map, stopsDrawnRef.current, activeIdsRef.current);
-      map.fire("moveend");
-    });
+      if (map.getStyle()?.name === layer) return;
+
+      map.setStyle(styleFor(layer));
+      /*
+        setStyle raeumt ALLE Quellen und Layer weg. Deshalb danach alles neu
+        aufbauen und die aktuellen Daten erneut setzen — sonst ist die Karte
+        nach einem Stilwechsel leer.
+      */
+      map.once("styledata", () => {
+        addLayers(map, paletteFor(layer));
+        // Neu geordnet, weil setStyle die App-Layer wieder hinten anhaengt.
+        settleAppLayers(map);
+        applyStops(map, activeStops, activeIds);
+        applyActivePoints(map, activeStops);
+        applyConnection(map, connection);
+        // setStyle legt die Layer mit Originalwerten an — Daempfung nachziehen.
+        applyDim(map, Boolean(connection) || Boolean(tripRun), paletteFor(layer));
+        applyMe(map, meMarkerRef, userLocation, t("place.ownLocation"));
+        /*
+          Haltestellen neu setzen — und zwar MIT dem zuletzt geladenen Satz.
+
+          Vorher stand hier nur `map.fire("moveend")`: der Refresh laedt dann zwar
+          neu, aber (a) ueber eine API-Antwort bzw. den Zwischenspeicher statt
+          sofort, und (b) nur, wenn der Stil schon als geladen gilt. Beim Wechsel
+          der Theme-Einstellung (hell -> dunkel -> automatisch) war das Fenster
+          zwischen `styledata` und dem naechsten `moveend` sichtbar leer: keine
+          Haltestellen, keine Linie (gemeldet 31.10.).
+
+          `stopsDrawnRef` haelt den zuletzt gezeichneten Satz — damit steht die
+          Karte im selben Moment wieder vollstaendig da, in dem der neue Stil
+          greift.
+        */
+        applyStops(map, stopsDrawnRef.current, activeIdsRef.current);
+        map.fire("moveend");
+      });
+    };
+
+    /*
+      Karte noch nicht bereit: Wechsel an `load` haengen und in der Aufraeum-
+      funktion wieder loesen, damit ein zweiter schneller Klick keinen zweiten
+      Handler hinterlaesst.
+    */
+    if (!map.isStyleLoaded()) {
+      map.once("load", wechseln);
+      return () => {
+        map.off("load", wechseln);
+      };
+    }
+
+    wechseln();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer]);
 
