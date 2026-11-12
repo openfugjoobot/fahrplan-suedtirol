@@ -110,6 +110,12 @@ dem der Stil noch lud — die Karte blieb hell, bis die Seite neu geladen wurde
 (gemeldet 12.11.). Stattdessen den Wechsel an `load` hängen und den Listener
 beim Aufräumen lösen.
 
+**Quellen und Layer gehören in `addLayers()`** — nicht in den `load`-Handler.
+`setStyle` räumt alles weg, was der Stil mitbringt, und `load` feuert danach
+nie wieder. Als die `addSource`-Aufrufe nur im Handler standen, war die Karte
+nach jedem Kartenwechsel ohne Haltestellen (gemeldet 12.11.). `addLayers()` ist
+idempotent und läuft auf beiden Wegen: erster Start und Stilwechsel.
+
 ## PWA-Manifest
 
 Es gibt genau EIN Manifest: `src/app/[locale]/manifest.webmanifest/route.ts`,
