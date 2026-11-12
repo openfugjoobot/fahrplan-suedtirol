@@ -97,6 +97,20 @@ sind. `map-stops` prueft darum nur die gezeichneten Daten; `popup-pick`,
 einen festen Ausschnitt: Banner vor dem Lauf wegklicken oder die Karte vor dem
 Test auf einen bekannten Punkt setzen (`easeTo` ueber einen Test-Hook).
 
+## PWA-Manifest
+
+Es gibt genau EIN Manifest: `src/app/[locale]/manifest.webmanifest/route.ts`,
+verlinkt ueber `metadata.manifest` in `[locale]/layout.tsx`. **Keine
+`src/app/manifest.ts` anlegen** — Next nimmt file-based metadata VOR dem
+Layout-Export, und die Wurzeldatei hat damit alle Sprachen ueberschrieben
+(Ursache des Installationsfehlers vom 12.11.: im HTML von `/de/fahrplan` stand
+`start_url: /de/landing`). `src/app/__tests__/manifest.test.ts` haelt das fest.
+
+`start_url` ist die Auskunft (`/de/fahrplan`, `/it/orari`, `/en/timetable`),
+bewusst ohne Query-Parameter — mit `?source=pwa` bietet Chrome nur noch
+„Verknuepfung erstellen" an. `AppEntryRedirect` auf der Landing Page ist nur
+noch fuer alte Installationen da.
+
 ## Betrieb
 
 - **Primär Vercel**, Region `fra1`, `https://fahrplan-suedtirol.vercel.app`.
