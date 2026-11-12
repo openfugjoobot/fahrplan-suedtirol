@@ -101,6 +101,13 @@ export function VehicleOverlay({
   // Immer der Stand des laufenden Renders — Effekte lesen keine Render-Variable,
   // die in einem Callback von aussen gesetzt wurde.
   const openIdRef = useRef(openId);
+  /*
+    Aktueller Datenstand fuer den Klick-Handler. Der Handler wird einmal
+    gebaut (Karte), darf aber nicht auf den Stand von damals zugreifen —
+    sonst zentriert er auf die Position, die der Bus beim Seitenaufbau hatte.
+  */
+  const vehiclesRef = useRef<Vehicle[]>([]);
+  vehiclesRef.current = vehicles;
   openIdRef.current = openId;
 
   // --- Stil: Bilder und Layer -------------------------------------------------
@@ -281,9 +288,14 @@ export function VehicleOverlay({
       lastOpenRef.current = null;
       if (id) {
         /*
-          Ein Fahrzeug: dessen Popup. Ein zweiter Tipp auf dasselbe Fahrzeug
-          laesst es, wie es ist — es ist schon auf dem richtigen Bus.
+          Ein Fahrzeug: ins Bild ruecken und dessen Popup zeigen. Zentriert
+          wird wie beim Antippen einer Haltestelle — Suchspalte links, Blatt
+          unten (Wunsch 12.11.). `centerOn` haengt an der Karte (siehe
+          `MapView.maplibre`), damit die Rechnung nur an einer Stelle steht.
         */
+        const treffer = vehiclesRef.current.find((v: Vehicle) => v.id === id);
+        const zentrieren = (map as unknown as { centerOn?: (t: { lat: number; lon: number }) => void }).centerOn;
+        if (treffer && zentrieren) zentrieren({ lat: treffer.lat, lon: treffer.lon });
         setOpenIdState(id);
         return;
       }

@@ -309,11 +309,17 @@ select:focus-visible {
   (Wunsch 12.11.). Der Einzug beginnt dort, wo das Ziel im Kopf beginnt:
   Badge-Breite + Abstand im Kopf.
 */
+/*
+  Nummer, Punetklichkeit und Stand stehen ganz links, buendig mit dem
+  Verkehrsmittel-Symbol im Kopf (Wunsch 12.11.). Vorher rueckte der Einzug sie
+  unter das Ziel; dadurch wirkte der Block wie ein Anhang und die linke Spalte
+  war leer.
+*/
 .vehicle-popup__facts {
   display: grid;
   gap: var(--space-1);
   margin: var(--space-3) 0 0;
-  padding-left: calc(var(--vehicle-badge-width) + var(--space-2));
+  padding: 0;
 }
 
 .vehicle-popup__fact {

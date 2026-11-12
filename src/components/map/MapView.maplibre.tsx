@@ -28,6 +28,7 @@ import {
 } from "./libreCamera";
 import { mountPopup, stopAtPoint, type PopupHandle } from "./librePopup";
 import { fitPadding } from "./fitPadding";
+import { makeCenterOn, type CenterOn } from "./centerOn";
 import { platformsToGeoJson } from "./librePlatforms";
 import { loadPlatforms } from "./librePlatforms";
 import { parsePathToGeoJson } from "./styles/preview/route";
@@ -145,6 +146,7 @@ export interface MapViewProps {
   onStopPopupOpen?: () => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
   onMapReady?: (map: ml.Map) => void;
+
   /**
    * Fahrzeugschicht — `TimetableApp` gibt hier `VehicleOverlay` herein; es
    * bekommt die Karte über `onMapReady` und lebt darunter.
@@ -320,6 +322,22 @@ export function MapView({
   onMapReadyRef.current = onMapReady;
   const stopPopupOpenRef = useRef(onStopPopupOpen);
   stopPopupOpenRef.current = onStopPopupOpen;
+  /*
+    Zentrieren für Aufrufer ausserhalb (Fahrzeugschicht): dieselbe Rechnung
+    wie beim Antippen einer Haltestelle, mit Suchspalte links und Blatt unten.
+    Auf der Karte als Feld, weil `__map` ohnehin das Debug-Handle ist — so
+    braucht die Fahrzeugschicht keinen zweiten Kanal.
+  */
+  const centerOnRef = useRef<(target: CenterOn) => void>(() => {});
+  centerOnRef.current = makeCenterOn(() => mapRef.current, () => ({
+    insets: {
+      left: leftInsetRef.current,
+      top: topInsetRef.current,
+      bottom: bottomInsetRef.current ?? 0,
+    },
+    // Ohne Blatt ist die „Blattkante" die Unterkante der Karte.
+    stripBottom: mapRef.current?.getCanvas().clientHeight ?? 0,
+  }));
   const focusDoneRef = useRef(onFocusDone);
   focusDoneRef.current = onFocusDone;
   const leftInsetRef = useRef(leftInset ?? 0);
@@ -419,6 +437,11 @@ export function MapView({
     // Debug-Handle wie `window.__cam`: im WebGL lässt sich sonst nicht prüfen,
     // ob eine Quelle Daten hat oder ein Layer existiert.
     (window as unknown as { __map?: ml.Map }).__map = map;
+    // Zentrieren auch fuer die Fahrzeugschicht erreichbar machen.
+    Object.defineProperty(map, "centerOn", {
+      value: (target: CenterOn) => centerOnRef.current(target),
+      configurable: true,
+    });
     onMapReadyRef.current?.(map);
 
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
