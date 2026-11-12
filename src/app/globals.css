@@ -1224,40 +1224,10 @@ input[type="search"]::-webkit-search-results-button {
   color: var(--ink);
 }
 /*
-  Die vier Merkmale standen bis 05.11. als gleich grosse Karten im Hero und
-  konkurrierten dort mit dem Aufruf. Jetzt eine ruhige Zeile: Wert in
-  Display-Schrift, dazwischen ein Punkt. Die Langtexte sind weiter im Markup
-  (sr-only), damit Screenreader und Suchmaschinen sie behalten.
+  Der Hero endet nach dem Aufruf (12.11.): der Merkmals-Streifen sagte dreimal,
+  was der Abschnitt darunter zeigt. Kein Ersatz — wer mehr wissen will, folgt
+  dem zweiten Knopf.
 */
-.fp-landing__facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 14px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.fp-landing__fact {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 14px;
-  font-size: 14px;
-  color: var(--ink-muted);
-}
-.fp-landing__fact:not(:last-child)::after {
-  content: "";
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--line-strong, var(--line));
-}
-.fp-landing__factValue {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-}
 .fp-landing__section {
   padding-top: 56px;
 }
