@@ -42,12 +42,13 @@ export async function GET(
       */
       /*
         Sprachpfad der Auskunft: /de/fahrplan, /it/orari, /en/timetable.
-        `source=pwa` markiert den Start der installierten App — der
-        Auskunfts-Einstieg kann daran erkennen, dass er NICHT die Landing
-        Page zeigen soll. Ohne den Parameter wuerde Android bei einem
-        installierten Start teils "/" oeffnen (Landing Page), gemeldet 12.11.
+
+        BEWUSST ohne Query-Parameter: Chrome bot mit `?source=pwa` nur noch
+        „Verknuepfung erstellen" an statt „App installieren", obwohl die
+        Installability-Pruefung keine Fehler meldete (gemeldet 12.11.). Die
+        `start_url` muss fuer die Installation ohne Umweg aufloesen.
       */
-      start_url: `/${appPath(sprache)}?source=pwa`,
+      start_url: `/${appPath(sprache)}`,
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

@@ -51,7 +51,7 @@ export default function manifest(): MetadataRoute.Manifest {
       aber in der Fahrplanauskunft starten (30.10.). Die Sprachfassung setzt
       `[locale]/manifest.webmanifest` — dieser Fallback gilt fuer den Rest.
     */
-    start_url: "/de/fahrplan?source=pwa",
+    start_url: "/de/fahrplan",
     display: "standalone",
     /*
       Markenfarbe fuer beides, in hell und dunkel gleich: die installierte App
