@@ -9,9 +9,9 @@ describe("Landing Page", () => {
   test("führt in die Fahrplanauskunft und nennt die Sprache der Adresse", async () => {
     render(withI18n(await seite("it"), "it"));
     // Der Hauptknopf zeigt in die App, und zwar in denselben Sprachabschnitt.
-    const haupt = screen.getByRole("link", { name: /Apri l'orario/i });
+    const haupt = screen.getByRole("link", { name: /Cerca un collegamento/i });
     expect(haupt).toHaveAttribute("href", "/it/orari");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bus e treni in Alto Adige");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Il tuo autobus arriva tra 3 minuti.");
   });
 
   test("zeigt echte Aufnahmen aus der App", async () => {

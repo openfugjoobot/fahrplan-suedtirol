@@ -121,6 +121,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
         <header className="fp-landing__hero">
           <div>
+            {/*
+              Ein Satz vor der Headline (12.11.): sagt in fuenf Woertern, was
+              die Seite ist, bevor die Headline den Nutzen verspricht.
+            */}
+            <p className="fp-landing__badge">{t("landing.badge")}</p>
             <h1 className="fp-landing__title">{t("landing.title")}</h1>
             <p className="fp-landing__sub">{t("landing.subtitle")}</p>
             <div className="fp-landing__actions">
@@ -133,6 +138,14 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <a className="fp-landing__cta" href={appHref}>
                 {t("landing.cta")}
                 <Icon name="arrow-right" size={17} />
+              </a>
+              {/*
+                Zweiter Weg fuer alle, die noch nicht wissen, ob sie die
+                Auskunft brauchen: springt zu den Funktionen. Ghost-Stil, damit
+                der Hauptaufruf der einzige laute Knopf bleibt.
+              */}
+              <a className="fp-landing__cta fp-landing__cta--ghost" href="#funktionen">
+                {t("landing.ctaSecondary")}
               </a>
             </div>
             {/*
@@ -157,6 +170,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         <section className="fp-landing__section" id="funktionen">
           <ScrollReveal>
             <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
+            <p className="fp-landing__lead">{t("landing.featuresLead")}</p>
           </ScrollReveal>
           <div className="fp-landing__grid">
             {funktionen.map((eintrag) => (
@@ -214,6 +228,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         <section className="fp-landing__section">
           <ScrollReveal>
             <h2 className="fp-landing__h2">{t("landing.comingSoonTitle")}</h2>
+            <p className="fp-landing__lead">{t("landing.comingSoonLead")}</p>
           </ScrollReveal>
           <div className="fp-landing__grid fp-landing__grid--soon">
             {demnaechst.map((eintrag) => (

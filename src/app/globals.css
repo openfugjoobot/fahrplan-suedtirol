@@ -1120,6 +1120,14 @@ input[type="search"]::-webkit-search-results-button {
   font-size: 12px;
   font-weight: 600;
 }
+/*
+  Das Badge traegt seit 12.11. den ersten Satz der Seite. Es ist ein Absatz,
+  kein Klickziel — Abstand nach unten statt oben, damit es an der Headline
+  klebt.
+*/
+.fp-landing__badge {
+  margin: 0 0 14px;
+}
 .fp-landing__title {
   margin: 18px 0 0;
   font-family: var(--font-display);
@@ -1215,7 +1223,7 @@ input[type="search"]::-webkit-search-results-button {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px 14px;
-  margin: 30px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
