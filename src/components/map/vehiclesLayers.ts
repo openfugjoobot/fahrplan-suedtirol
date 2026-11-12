@@ -28,6 +28,9 @@ export const VEHICLES_CLUSTER_LABEL_LAYER = "vehicles-cluster-label";
 export const VEHICLE_ICON_BUS = "vehicle-bus";
 export const VEHICLE_ICON_TRAIN = "vehicle-train";
 
+/** Praefix je Bildname: `line-313`, `line-10A`. */
+export const LINE_LABEL_PREFIX = "line-label-";
+
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;
 }
@@ -230,24 +233,25 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
   }
 
   if (!map.getLayer(VEHICLES_LABEL_LAYER)) {
+    /*
+      Liniennummer als abgerundetes Feld, das an den Punkt anschliesst — wie
+      eine Badge am Marker, nicht wie freier Text daneben (Wunsch 12.11.).
+      Ein eigenes Bild statt Text: MapLibre kann Text nicht flaechig fuellen,
+      und `text-field` mit Hintergrund gibt es nicht. Die Breite haengt an der
+      Nummer, deshalb ein Bild je Linie (gecacht, siehe `ensureLineLabels`).
+    */
     map.addLayer({
       id: VEHICLES_LABEL_LAYER,
       type: "symbol",
       source: VEHICLES_SOURCE,
       layout: {
-        "text-field": ["get", "line"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": 11,
-        /* Neben dem Punkt, wie eine Linien-Badge in der Liste. */
-        "text-anchor": "left",
-        "text-offset": [0.7, 0],
-        "text-allow-overlap": false,
-        "text-padding": 2,
-      },
-      paint: {
-        "text-color": palette.label,
-        "text-halo-color": palette.labelHalo,
-        "text-halo-width": 2,
+        "icon-image": ["concat", LINE_LABEL_PREFIX, ["get", "line"]],
+        "icon-size": 1,
+        "icon-anchor": "left",
+        /* Der Punkt sitzt in der linken Rundung; das Feld beginnt am Punkt. */
+        "icon-offset": [8, 0],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
       },
     });
   }

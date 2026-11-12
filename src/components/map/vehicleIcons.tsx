@@ -1,7 +1,7 @@
 import type * as ml from "maplibre-gl";
 
 import { LUCIDE_ICONS } from "@/components/ui/lucide";
-import { VEHICLE_ICON_BUS, VEHICLE_ICON_TRAIN } from "./vehiclesLayers";
+import { LINE_LABEL_PREFIX, VEHICLE_ICON_BUS, VEHICLE_ICON_TRAIN } from "./vehiclesLayers";
 
 /**
  * Symbole für die Fahrzeug-Layer — aus den Lucide-Pfaden gemalt.
@@ -154,6 +154,68 @@ export async function addVehicleImages(
       if (map.hasImage(name)) return;
       const image = await loadImage(drawIcon(iconPaths(markup), tint));
       // Die Karte kann in der Zwischenzeit einen neuen Stil geladen haben.
+      if (map.hasImage(name)) return;
+      map.addImage(name, image, { pixelRatio: 1 });
+    }),
+  );
+}
+
+/**
+ * Liniennummer-Feld am Marker: abgerundetes Rechteck mit der Nummer, links
+ * bündig am Punkt. Bilder je Linie, weil MapLibre Text nicht flächig füllen
+ * kann — die Breite hängt an der Nummer, also ein Bild pro vorkommender Linie.
+ */
+export function lineLabelImage(line: string, color: string, textColor: string): string {
+  const canvas = document.createElement("canvas");
+  const height = 32;
+  const font = "800 20px Archivo, Helvetica Neue, Arial, sans-serif";
+  const probe = canvas.getContext("2d");
+  // Erst die Schrift setzen, dann messen — sonst misst der Browser mit 10px.
+  if (probe) probe.font = font;
+  const measured = probe ? probe.measureText(line).width : line.length * 12;
+  const width = Math.ceil(measured + 26);
+
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return "";
+
+  // Der Punkt sitzt links: dort eine halbe Rundung, rechts volle Rundung.
+  context.fillStyle = color;
+  const radius = height / 2;
+  context.beginPath();
+  context.moveTo(radius, 0);
+  context.lineTo(width - radius, 0);
+  context.arc(width - radius, radius, radius, -Math.PI / 2, Math.PI / 2);
+  context.lineTo(radius, height);
+  context.arc(radius, radius, radius, Math.PI / 2, -Math.PI / 2);
+  context.closePath();
+  context.fill();
+
+  context.font = font;
+  // Schriftfarbe auf farbiger Flaeche: MapLibre malt kein CSS, der Wert
+  // kommt deshalb als Argument (aus der Palette: `pinSurface`).
+  context.fillStyle = textColor;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(line, width / 2 + radius / 2, height / 2 + 1);
+
+  return canvas.toDataURL("image/png");
+}
+
+/** Bilder für alle Linien, die gerade auf der Karte stehen. */
+export async function ensureLineLabels(
+  map: ml.Map,
+  lines: string[],
+  color: string,
+  textColor: string,
+): Promise<void> {
+  const unique = [...new Set(lines.filter(Boolean))];
+  await Promise.all(
+    unique.map(async (line) => {
+      const name = `${LINE_LABEL_PREFIX}${line}`;
+      if (map.hasImage(name)) return;
+      const image = await loadImage(lineLabelImage(line, color, textColor));
       if (map.hasImage(name)) return;
       map.addImage(name, image, { pixelRatio: 1 });
     }),

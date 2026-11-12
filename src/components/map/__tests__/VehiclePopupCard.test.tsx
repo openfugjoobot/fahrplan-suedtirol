@@ -4,9 +4,9 @@ import { VehiclePopupCard } from "../VehiclePopupCard";
 import type { Vehicle } from "@/domain/vehicle";
 
 /**
- * Inhalt des Fahrzeug-Popups: Linie, Ziel, Fahrzeugnummer, Verspätung, Stand.
- * NUR der Halt ist raus (Wunsch 12.11.) — der war zu oft falsch. Verspätung
- * und Stand kommen aus demselben Feed und bleiben drin.
+ * Inhalt des Fahrzeug-Popups: Linie, Ziel, Verspätung, Stand — als kleine
+ * Fakten-Tabelle, nicht als eine Zeile Fließtext (Wunsch 12.11.).
+ * Kein Halt: der war zu oft falsch.
  */
 const vehicle: Vehicle = {
   id: "111126_RAI_313_x:27",
@@ -33,32 +33,27 @@ describe("VehiclePopupCard", () => {
     expect(screen.getByText("Pflersch Val di Fleres")).toBeInTheDocument();
   });
 
-  it("benutzt die Linien-Badge der Abfahrtsliste, keine eigene Kopie", () => {
-    // Die Wurzel der Badge traegt keine `vehicle-popup__*`-Klasse; das Badge
-    // selbst ist `LineBadge` mit Bus-/Zug-Symbol und Liniennummer.
+  it("nutzt die Linien-Badge der Liste in voller Groesse", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} />);
     const badge = screen.getByText("313");
-    expect(badge.tagName).toBe("SPAN");
-    expect(badge.className).toContain("rounded-[var(--radius-badge)]");
-    expect(badge.className).toContain("font-extrabold");
+    // `LineBadge` ohne `compact`: h-6 / min-w-[34px].
+    expect(badge.className).toContain("h-6");
+    expect(badge.className).toContain("min-w-[34px]");
   });
 
-  it("zeigt die Fahrzeugnummer klein — mit Token-Klasse, nicht Tailwind", () => {
+  it("stellt die Angaben als beschriftete Fakten dar", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} />);
-    const number = screen.getByText(/5318/);
-    expect(number.className).toContain("vehicle-popup__number");
+    expect(screen.getByText("map.vehicle")).toBeInTheDocument();
+    expect(screen.getByText("map.punctuality")).toBeInTheDocument();
+    expect(screen.getByText("map.updated")).toBeInTheDocument();
+    expect(screen.getByText(/5318/)).toBeInTheDocument();
+    // 18:10:42 UTC = 19:10 in Europe/Rome.
+    expect(screen.getByText("19:10")).toBeInTheDocument();
   });
 
-  it("zeigt keinen Halt", () => {
-    render(<VehiclePopupCard vehicle={vehicle} label={label} />);
-    expect(screen.queryByText(/nextStop|atStopNow/)).not.toBeInTheDocument();
-  });
-
-  it("zeigt Verspaetung und Stand", () => {
+  it("zeigt Verspaetung in Minuten", () => {
     render(<VehiclePopupCard vehicle={vehicle} label={label} />);
     expect(screen.getByText(/map\.minutesLate/)).toBeInTheDocument();
-    // 18:10:42 UTC = 19:10 in Europe/Rome.
-    expect(screen.getByText(/19:10/)).toBeInTheDocument();
   });
 
   it("sagt 'keine Echtzeit', wenn der Feed keine Verspaetung nennt", () => {
@@ -66,9 +61,14 @@ describe("VehiclePopupCard", () => {
     expect(screen.getByText("map.noRealtime")).toBeInTheDocument();
   });
 
+  it("zeigt keinen Halt", () => {
+    render(<VehiclePopupCard vehicle={vehicle} label={label} />);
+    expect(screen.queryByText(/nextStop|atStopNow/)).not.toBeInTheDocument();
+  });
+
   it("faellt auf das generische Label zurueck, wenn das Ziel fehlt", () => {
     render(<VehiclePopupCard vehicle={{ ...vehicle, direction: "" }} label={label} />);
-    expect(screen.getByText("map.vehicle")).toBeInTheDocument();
+    expect(screen.getAllByText("map.vehicle").length).toBeGreaterThan(0);
   });
 
   it("fragt keine Abfahrten an", () => {

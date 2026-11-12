@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
-import { addVehicleImages } from "./vehicleIcons";
+import { addVehicleImages, ensureLineLabels } from "./vehicleIcons";
 import {
   VEHICLES_CLUSTER_LAYER,
   VEHICLES_CLUSTER_SOURCE,
@@ -104,11 +104,7 @@ export function VehicleOverlay({
       prüft selbst, ist also idempotent.
     */
     const setup = () => {
-      try {
-        ensureVehicleLayers(map, palette);
-      } catch (e) {
-        return;
-      }
+      ensureVehicleLayers(map, palette);
       // Layer zuerst: der Klick-Handler und `setData` brauchen die Quelle,
       // auch wenn die Bilder noch dekodieren.
       void addVehicleImages(map, { bus: palette.lines.bus, train: palette.lines.train }).catch(
@@ -121,6 +117,16 @@ export function VehicleOverlay({
         Daten, die vor der Quelle ankamen, jetzt nachziehen. Ohne das war die
         Karte beim Start leer, obwohl der Schalter an war (gemeldet 12.11.).
       */
+      /*
+        Linienfelder fuer die Nummern dieses Standes. Bilder fehlen nur beim
+        ersten Zeichnen einer Linie; `ensureLineLabels` prueft das selbst.
+      */
+      void ensureLineLabels(
+        map,
+        singleDataRef.current.value()?.features.map((f) => f.properties.line) ?? [],
+        palette.lines.bus,
+        palette.pinSurface,
+      );
       singleDataRef.current.repeat(map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined);
       clusterDataRef.current.repeat(
         map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined,
@@ -164,7 +170,18 @@ export function VehicleOverlay({
       map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined,
       clusterFeatures,
     );
-  }, [map, features, clusterFeatures, vehiclesOn]);
+    /*
+      Neue Linien tauchen im Lauf des Tages auf (Busse wechseln die Fahrt).
+      Ohne Bild zeichnet MapLibre den Punkt ohne Nummer — deshalb hier jede
+      Runde die fehlenden Felder nachziehen, nicht nur beim Aufbau.
+    */
+    void ensureLineLabels(
+      map,
+      features.features.map((feature) => feature.properties.line),
+      palette.lines.bus,
+      palette.pinSurface,
+    );
+  }, [map, features, clusterFeatures, vehiclesOn, palette]);
 
   /*
     Ausschalten heisst: keine Fahrzeugpunkte mehr. Vorher blieben sie stehen —

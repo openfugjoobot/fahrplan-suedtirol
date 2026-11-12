@@ -7,17 +7,14 @@ import { LineBadge } from "@/components/ui/LineBadge";
 /**
  * Inhalt des Fahrzeug-Popups.
  *
- * Die Linien-Badge ist das ECHTE `LineBadge` aus der Abfahrtsliste, nicht
- * nachgebaut: eine zweite Kopie derselben Badge lief bei Größe, Abstand und
- * Farbton auseinander (gemeldet 12.11. — „sieht nicht aus wie bei den
- * Abfahrten"). Was hier steht, ist genau das, was dort steht.
+ * Aufbau wie eine Abfahrtszeile, nicht wie ein Fließtext (Wunsch 12.11.):
+ * oben Linie + Ziel in Zeilengröße, darunter eine ruhige Zeile mit
+ * Fahrzeugnummer, darunter Verspätung und Stand. Die Linien-Badge ist das
+ * echte `LineBadge` in voller Größe — dieselbe, die auch links in der
+ * Abfahrtsliste steht; eine kompakte Kopie wirkte dort zu klein daneben.
  *
- * Zeigt Linie, Ziel, Fahrzeugnummer, Verspätung und Stand. NUR der Halt ist
- * raus (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war zu oft falsch.
- *
- * Klassen aus `globals.css` statt Tailwind-Utilities: der Inhalt liegt in
- * einem eigenen React-Root, für den Tailwind beim Server-Rendern nichts
- * erzeugt hatte.
+ * Zeigt kein Halt (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war zu oft
+ * falsch.
  */
 export function VehiclePopupCard({
   vehicle,
@@ -32,35 +29,38 @@ export function VehiclePopupCard({
   return (
     <div className="vehicle-popup">
       <div className="vehicle-popup__head">
-        <LineBadge
-          line={vehicle.line}
-          product=""
-          mot={vehicle.train ? "0" : "5"}
-          icon
-          compact
-        />
+        <LineBadge line={vehicle.line} product="" mot={vehicle.train ? "0" : "5"} icon />
         <p className="vehicle-popup__title">{vehicle.direction || label("map.vehicle")}</p>
       </div>
-      <div className="vehicle-popup__detail">
-        <p className="vehicle-popup__number">
-          {label("map.vehicleNumber", { number: vehicle.vehicleRef })}
-          {vehicle.operator ? ` · ${vehicle.operator}` : ""}
-        </p>
-        <p className="vehicle-popup__meta">
-          {delayMin != null ? (
-            <span className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}>
-              {delayLabel(delayMin, label)}
-            </span>
-          ) : (
-            <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
-          )}
-          {recorded ? (
-            <span className="vehicle-popup__muted">
-              {label("map.recordedAt", { time: recorded })}
-            </span>
-          ) : null}
-        </p>
-      </div>
+
+      <dl className="vehicle-popup__facts">
+        <div className="vehicle-popup__fact">
+          <dt>{label("map.vehicle")}</dt>
+          {/* Nur der Wert: das Label der Zeile ist schon "Fahrzeug". */}
+          <dd>
+            {vehicle.vehicleRef}
+            {vehicle.operator ? ` · ${vehicle.operator}` : ""}
+          </dd>
+        </div>
+        <div className="vehicle-popup__fact">
+          <dt>{label("map.punctuality")}</dt>
+          <dd>
+            {delayMin != null ? (
+              <span className={delayMin > 0 ? "vehicle-popup__delay" : "vehicle-popup__ontime"}>
+                {delayLabel(delayMin, label)}
+              </span>
+            ) : (
+              <span className="vehicle-popup__muted">{label("map.noRealtime")}</span>
+            )}
+          </dd>
+        </div>
+        {recorded ? (
+          <div className="vehicle-popup__fact">
+            <dt>{label("map.updated")}</dt>
+            <dd className="vehicle-popup__muted">{recorded}</dd>
+          </div>
+        ) : null}
+      </dl>
     </div>
   );
 }
