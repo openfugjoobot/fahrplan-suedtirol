@@ -57,7 +57,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       bei „Von A nach B", Kartenstile gibt es schon. Was hier steht, ist
       wirklich noch nicht da.
     */
-    { titel: "landing.f10Title", text: "landing.f10Body", icon: "map" },
+    { titel: "landing.f10Title", text: "landing.f10Body", icon: "map", testing: true },
     { titel: "landing.f11Title", text: "landing.f11Body", icon: "route" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
     { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },

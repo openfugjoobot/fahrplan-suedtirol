@@ -210,7 +210,7 @@ export const de = {
 
  // ------------------------------------------------------------ Pünktlichkeit
   "landing.badge": "Kostenlos, ohne Konto, ohne Werbung",
-  "landing.title": "Dein Bus kommt in 3 Minuten.",
+  "landing.title": "Bus und Bahn in Südtirol, ohne Umwege.",
   "landing.subtitle": "Fahrplan und Echtzeit für ganz Südtirol, in einer Ansicht statt in drei Tabs. Ohne Anmeldung, ohne Werbung, ohne Rätselraten.",
   "landing.cta": "Verbindung suchen",
   "landing.ctaSecondary": "Was die App kann",

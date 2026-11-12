@@ -198,7 +198,7 @@ export const it: Messages = {
  "messages.closeAria": "Chiudi gli avvisi",
 
   "landing.badge": "Gratis, senza account, senza pubblicità",
-  "landing.title": "Il tuo autobus arriva tra 3 minuti.",
+  "landing.title": "Bus e treni in Alto Adige, senza deviazioni.",
   "landing.subtitle": "Orario e tempo reale per tutto l'Alto Adige, in una schermata invece di tre schede. Senza registrarti, senza pubblicità, senza indovinare.",
   "landing.cta": "Cerca un collegamento",
   "landing.ctaSecondary": "Cosa può fare l'app",

@@ -11,7 +11,7 @@ describe("Landing Page", () => {
     // Der Hauptknopf zeigt in die App, und zwar in denselben Sprachabschnitt.
     const haupt = screen.getByRole("link", { name: /Cerca un collegamento/i });
     expect(haupt).toHaveAttribute("href", "/it/orari");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Il tuo autobus arriva tra 3 minuti.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bus e treni in Alto Adige");
   });
 
   test("zeigt echte Aufnahmen aus der App", async () => {

@@ -200,7 +200,7 @@ export const en: Messages = {
  "messages.closeAria": "Close alerts",
 
   "landing.badge": "Free, no account, no ads",
-  "landing.title": "Your bus arrives in 3 minutes.",
+  "landing.title": "Buses and trains in South Tyrol, without the detours.",
   "landing.subtitle": "Timetable and real-time data for all of South Tyrol, in one view instead of three tabs. No sign-up, no ads, no guesswork.",
   "landing.cta": "Find a connection",
   "landing.ctaSecondary": "What the app does",
