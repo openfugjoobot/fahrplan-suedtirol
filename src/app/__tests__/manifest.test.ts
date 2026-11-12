@@ -45,6 +45,24 @@ describe("PWA-Manifest", () => {
       expect(quelltext).toContain('scope: "/"');
     });
 
+    it(`${datei}: start_url zeigt nicht auf die Sprachwurzel (Umleitung)`, () => {
+      /*
+        `/de` ist ein 307 auf `/de/landing`. Chrome lehnt eine `start_url` ab,
+        die umleitet — dann bietet es nur „Verknuepfung erstellen" an
+        (gemessen 12.11.). Die Start-URL muss eine Seite sein, die direkt 200
+        liefert: `/<locale>/fahrplan`.
+      */
+      expect(quelltext).not.toMatch(/start_url:\s*[`"]\/(de|en|it)[`"]/);
+    });
+
+    it(`${datei}: start_url liegt im Scope`, () => {
+      // Die Locale-Route baut die URL aus `appPath(...)`, die Wurzel nennt sie
+      // direkt — beide muessen auf die Auskunft zeigen, nie auf `/<locale>`.
+      const auskunft = /(fahrplan|orari|timetable|appPath\()/;
+      expect(quelltext).toMatch(new RegExp(`start_url:[^\\n]*${auskunft.source}`));
+      expect(quelltext).toContain('scope: "/"');
+    });
+
     it(`${datei}: start_url ohne Query-Parameter`, () => {
       // Mit `?source=pwa` bot Chrome nur noch „Verknuepfung erstellen" an.
       const treffer = /start_url:\s*([^,\n]+)/.exec(quelltext);

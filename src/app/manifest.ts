@@ -51,7 +51,13 @@ export default function manifest(): MetadataRoute.Manifest {
       aber in der Fahrplanauskunft starten (30.10.). Die Sprachfassung setzt
       `[locale]/manifest.webmanifest` — dieser Fallback gilt fuer den Rest.
     */
-    start_url: "/de",
+    /*
+      Die Auskunft, nicht die Landing Page — und ein Pfad, der DIREKT 200
+      liefert: `/de` schickt per Route auf `/de/landing` (307), und eine
+      umleitende `start_url` lehnt Chrome fuer die Installation ab.
+      `/de/fahrplan` loest ohne Umleitung auf (gemessen 12.11.).
+    */
+    start_url: "/de/fahrplan",
     /*
       `scope` explizit: ohne Angabe gilt das Verzeichnis des Manifests. Die
       Datei wird von `/manifest.webmanifest` ausgeliefert, der Scope waere also
