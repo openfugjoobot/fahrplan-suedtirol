@@ -20,7 +20,7 @@ import { mkdirSync } from "node:fs";
 const BASE = process.env.BASE ?? "http://127.0.0.1:3200";
 const OUT = "public/landing/raw";
 const VIEWPORT = { width: 390, height: 844 };
-const SPRACHEN = ["de", "it", "en"];
+const SPRACHEN = (process.env.SPRACHEN ?? "de,it,en").split(",");
 const SCHEMATA = ["light", "dark"];
 
 /* Pfad der Auskunft je Sprache — muss zu `APP_PATH` in `src/i18n/config.ts` passen. */
@@ -42,7 +42,44 @@ const WOERTER = {
   en: { start: "Bolzano station", halt: "Malles station", ziel: "Brixen station", suche: "Alerts" },
 };
 
+/**
+ * Blendet Karten-Bedienelemente und Dev-Overlays aus.
+ *
+ * Wird vor JEDEM Bild gesetzt, nicht nur einmal: nach `page.goto` ist ein
+ * frueher injiziertes `addStyleTag` weg, und dann standen Kompass, Massstab
+ * und Attribution wieder im Bild (gesehen an alten Mockups: N-Kreis unten
+ * links, „500 m" rechts). Ein Marketing-Screenshot zeigt die App, nicht ihre
+ * Debug-Werkzeuge.
+ */
+async function bedienungAusblenden(page) {
+  await page
+    .addStyleTag({
+      content: `
+      .maplibregl-ctrl, .maplibregl-ctrl-attrib { display: none !important; }
+
+      /*
+        Eigener „Nach Norden ausrichten"-Knopf der App (Kreis mit N unten
+        links). Er ist echte Bedienung, aber kein Inhalt: im Screenshot sieht
+        er aus wie ein Fleck ueber der Karte (gemeldet 19.11.). Ausgeblendet
+        ueber die Beschriftung, damit es in allen drei Sprachen greift — die
+        Klassen sind Utility-Klassen und damit nicht stabil genug.
+      */
+      button[aria-label="Nach Norden ausrichten"],
+      button[aria-label="Face north"],
+      button[aria-label="Orienta a nord"] { display: none !important; }
+
+      /* Next.js Dev-Overlay (N 1 Issue etc.) — nur im Dev-Server sichtbar */
+      nextjs-portal, .nextjs-toast, [data-nextjs-dialog],
+      #__next-build-watcher, .nextjs-container-errors,
+      .nextjs-static-indicator-toast-icon,
+      [data-nextjs-router-announcer] + * { display: none !important; }
+    `,
+    })
+    .catch(() => {});
+}
+
 async function aufnehmen(name, page, schema, sprache) {
+  await bedienungAusblenden(page);
   await page.waitForTimeout(1200);
   const datei = `${OUT}/${name}-${schema}-${sprache}.png`;
   await page.screenshot({ path: datei });
@@ -85,13 +122,26 @@ async function zeigeNurWenn(page, name, muster, verboten = []) {
 
 /** Erstes Vorschlagselement waehlen (die Liste nutzt role=option). */
 async function waehleVorschlag(page) {
-  const opt = page.locator('[role="option"]').first();
-  if (await opt.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await opt.click();
-    await page.waitForTimeout(2500);
-    return true;
+  /*
+    Nicht blind den ersten Treffer: „Malles station" (EN) liefert zuerst
+    „Rotatoria" — eine Strasse ohne Abfahrten, und dann blieb `abfahrten`
+    leer (gemessen 19.11.). Ein Treffer, der wie eine Haltestelle aussieht
+    („Stazione di …", „Bahnhof …"), gewinnt; sonst der erste.
+  */
+  const optionen = page.locator('[role="option"]');
+  if (!(await optionen.first().isVisible({ timeout: 5000 }).catch(() => false))) return false;
+  const anzahl = await optionen.count();
+  let ziel = 0;
+  for (let i = 0; i < Math.min(anzahl, 6); i += 1) {
+    const text = (await optionen.nth(i).innerText().catch(() => "")) || "";
+    if (/Stazione|Bahnhof|Station/i.test(text)) {
+      ziel = i;
+      break;
+    }
   }
-  return false;
+  await optionen.nth(ziel).click();
+  await page.waitForTimeout(2500);
+  return true;
 }
 
 /**
@@ -161,18 +211,6 @@ async function lauf(browser, sprache, schema) {
   /* --- Karte + Suche: Startansicht --- */
   await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
   await page.waitForTimeout(5000);
-  /* Karten-Controls ausblenden: Kompass (N), Massstab, Attribution,
-     Issue-Overlay — das sind Bedienelemente, die im Marketing-Screenshot
-     stoeren (31.10.). */
-  await page.addStyleTag({ content: `
-    .maplibregl-ctrl, .maplibregl-ctrl-attrib { display: none !important; }
-    /* Next.js Dev-Overlay (N 1 Issue etc.) — nur im Dev-Server sichtbar */
-    nextjs-portal, .nextjs-toast, [data-nextjs-dialog],
-    #__next-build-watcher, .nextjs-container-errors,
-    .nextjs-static-indicator-toast-icon,
-    [data-nextjs-router-announcer] + * { display: none !important; }
-  `});
-  await page.waitForTimeout(300);
   await aufnehmen("karte", page, schema, sprache);
   /*
     `umkreis` war bis 05.11. eine zweite Aufnahme derselben Ansicht (byte-gleich
@@ -236,6 +274,64 @@ async function lauf(browser, sprache, schema) {
     await aufnehmen("meldungen", page, schema, sprache);
     await meld.click();
     await page.waitForTimeout(800);
+  }
+
+  /*
+    --- Fahrzeuge auf der Karte (live) ---
+
+    Seit Nov 2026 stehen die Fahrzeugpositionen auf der Karte. Der Schalter
+    sitzt im Zahnrad-Menue (`menuitemcheckbox`), das Menue bleibt offen —
+    deshalb nach dem Haken Escape, sonst steht es im Bild.
+
+    Vorher frisch laden: an dieser Stelle ist noch das Verlaufs- bzw.
+    Abfahrtsblatt offen, und dann zeigt der „Fahrzeuge"-Screenshot das Blatt
+    statt der Karte (gesehen im ersten Lauf am 19.11.).
+  */
+  await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
+  await page.waitForTimeout(5000);
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(600);
+  const einstellungen = page
+    .getByRole("button", { name: /Einstellungen|Impostazioni|Settings/i })
+    .first();
+  if (await einstellungen.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await einstellungen.click().catch(() => {});
+    await page.waitForTimeout(1200);
+    const fahrzeuge = page
+      .getByRole("menuitemcheckbox", { name: /Fahrzeuge|Mezzi|Veicoli|Vehicles/i })
+      .first();
+    if (await fahrzeuge.isVisible({ timeout: 2500 }).catch(() => false)) {
+      const an = await fahrzeuge.getAttribute("aria-checked");
+      if (an !== "true") await fahrzeuge.click().catch(() => {});
+      await page.keyboard.press("Escape").catch(() => {});
+      await page.waitForTimeout(7000);
+      /* Pruefen statt hoffen: Fahrzeuge sind GeoJSON in der WebGL-Flaeche,
+         im DOM unsichtbar. `window.__map` ist der Debug-Griff der App. */
+      const anzahl = await page
+        .evaluate(() => {
+          const m = window.__map;
+          if (!m) return -1;
+          const ids = ["vehicles-dot", "vehicles-cluster", "vehicles"].filter((id) => m.getLayer(id));
+          return ids.reduce((sum, id) => sum + m.queryRenderedFeatures({ layers: [id] }).length, 0);
+        })
+        .catch(() => -1);
+      /* Und pruefen, dass WIRKLICH die Karte zu sehen ist, nicht ein Blatt. */
+      const blattOffen = await page
+        .locator(".fp-sheet")
+        .first()
+        .isVisible({ timeout: 800 })
+        .catch(() => false);
+      if (anzahl > 0 && !blattOffen) {
+        await aufnehmen("fahrzeuge", page, schema, sprache);
+      } else {
+        console.warn(
+          `  ! fahrzeuge uebersprungen — Fahrzeuge ${anzahl}, Blatt offen: ${blattOffen}.`,
+        );
+      }
+    } else {
+      await page.keyboard.press("Escape").catch(() => {});
+      console.warn("  ! fahrzeuge uebersprungen — Schalter nicht gefunden.");
+    }
   }
 
   /* --- Verbindungssuche --- */

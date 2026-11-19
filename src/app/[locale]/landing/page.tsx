@@ -62,6 +62,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { name: "meldungen", alt: t("landing.screen5") },
     { name: "filter", alt: t("landing.screen7") },
     { name: "umkreis", alt: t("landing.screen8") },
+    { name: "fahrzeuge", alt: t("landing.screen9") },
   ];
 
   const fragen = [

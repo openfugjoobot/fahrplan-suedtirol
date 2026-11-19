@@ -234,6 +234,7 @@ export const it: Messages = {
   "landing.screen5": "Avvisi attuali",
   "landing.screen8": "Fermata con partenze",
   "landing.screen7": "Filtri per la ricerca",
+  "landing.screen9": "Veicoli in tempo reale sulla mappa",
   "landing.comingSoonTitle": "A cosa si lavora adesso.",
   "landing.comingSoonLead": "Quello che sta qui non è finito — per questo è tratteggiato, non una promessa senza sostanza.",
   "landing.comingSoon": "in arrivo",

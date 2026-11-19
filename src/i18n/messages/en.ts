@@ -236,6 +236,7 @@ export const en: Messages = {
   "landing.screen5": "Current alerts",
   "landing.screen8": "Stop with departures",
   "landing.screen7": "Connection filters",
+  "landing.screen9": "Vehicles live on the map",
   "landing.comingSoonTitle": "What is being worked on next.",
   "landing.comingSoonLead": "What is listed here is not finished — that is why it is dashed, not a promise without substance.",
   "landing.comingSoon": "coming soon",

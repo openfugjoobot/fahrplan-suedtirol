@@ -246,6 +246,7 @@ export const de = {
   "landing.screen5": "Aktuelle Meldungen",
   "landing.screen8": "Haltestelle mit Abfahrten",
   "landing.screen7": "Filter für die Verbindungssuche",
+  "landing.screen9": "Fahrzeuge live auf der Karte",
   "landing.comingSoonTitle": "Woran als Nächstes gearbeitet wird.",
   "landing.comingSoonLead": "Was hier steht, ist noch nicht fertig — und steht deshalb gestrichelt da, nicht als Versprechen ohne Substanz.",
   "landing.comingSoon": "demnächst",
