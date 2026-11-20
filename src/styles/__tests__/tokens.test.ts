@@ -9,7 +9,7 @@ describe("design tokens", () => {
     ["--brand", "#0D7AAC"],
     ["--brand-strong", "#005980"],
     ["--ink", "#0F1C22"],
-    ["--ink-muted", "#5B6B73"],
+    ["--ink-muted", "#54616A"],
     ["--line", "#E3E8EA"],
     ["--surface", "#FFFFFF"],
     ["--delay", "#9A5B00"],

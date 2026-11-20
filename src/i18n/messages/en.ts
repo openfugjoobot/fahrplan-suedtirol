@@ -237,6 +237,8 @@ export const en: Messages = {
   "landing.mapTitle": "The map is the plan.",
   "landing.mapNote": "Stops, lines and your connection on one surface. Zoom in and you see platforms, changes and which way it continues — not a list of numbers.",
   "landing.mapLabel": "Map preview of the South Tyrol timetable",
+  "landing.mapPreview": "Map preview of the timetable (Bolzano)",
+  "landing.slide": "Slide {n}",
   "landing.screensTitle": "How it looks.",
   "landing.screensNote": "Shots from the running app, in your language. No mockups.",
   "landing.screen0": "Map with all stops",

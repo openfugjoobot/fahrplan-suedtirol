@@ -35,7 +35,7 @@ export function platformGeoKind(area: string | null | undefined): string {
 }
 
 export function platformsToGeoJson(stop: MapStop, platforms: Platform[]) {
-  const features: Array<Record<string, unknown>> = [];
+  const features: Array<GeoJSON.Feature> = [];
   const seen = new Set<string>();
 
   for (const platform of platforms) {

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useT } from "@/i18n/provider";
+
 interface Props {
   names: string[];
   alt: string;
@@ -29,6 +31,7 @@ const BREITE_DREI = 900;
  * Faktor (`100 / perView`), damit Bild und Kachel nie auseinanderlaufen.
  */
 export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }: Props) {
+  const t = useT();
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -125,7 +128,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
             <button
               key={i}
               type="button"
-              aria-label={`Bild ${i + 1}`}
+              aria-label={t("landing.slide", { n: i + 1 })}
               aria-current={i === idx ? "true" : undefined}
               className={i === idx ? "fp-slider__dot fp-slider__dot--on" : "fp-slider__dot"}
               onClick={() => go(i)}

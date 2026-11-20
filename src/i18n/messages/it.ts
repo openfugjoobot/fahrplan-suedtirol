@@ -235,6 +235,8 @@ export const it: Messages = {
   "landing.mapTitle": "La mappa è il piano.",
   "landing.mapNote": "Fermate, linee e il tuo collegamento su un'unica superficie. Ingrandisci e vedi binari, cambi e da che parte si prosegue — non un elenco di numeri.",
   "landing.mapLabel": "Anteprima della mappa dell'orario altoatesino",
+  "landing.mapPreview": "Anteprima mappa dell'orario (Bolzano)",
+  "landing.slide": "Immagine {n}",
   "landing.screensTitle": "Ecco come appare.",
   "landing.screensNote": "Schermate dall'app in funzione, nella tua lingua. Nessun mockup.",
   "landing.screen0": "Mappa con tutte le fermate",

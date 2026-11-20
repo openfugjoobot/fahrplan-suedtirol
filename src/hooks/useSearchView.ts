@@ -434,11 +434,6 @@ export function useSearchView() {
   }, [Boolean(form?.from) && !form?.to, showStartupNearby]);
 
   /**
-   * Zeile angetippt: Verbindung auf die Karte legen und ihre Details öffnen.
-   * Ein Tipp, ein Ergebnis — vorher hing das Detail an einem eigenen Pfeil,
-   * und man musste zweimal auf dieselbe Zeile zielen.
-   */
-  /**
    * Abfahrtszeile angetippt: Fahrzeugverlauf zeigen.
    *
    * Mobil auf `peek` — wie das Verbindungsdetail. Beide teilen sich dieselbe

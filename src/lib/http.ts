@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { EfaError, EfaRejected, EfaTimeout, EfaUnavailable } from "@/efa/errors";
 
 export interface ApiErrorBody {
@@ -80,3 +80,9 @@ export function validationError(error: ZodError, locale: Locale = DEFAULT_LOCALE
     first ? `${first.path.join(".")}: ${first.message}` : fehlerText("error.badRequest", locale),
   );
 }
+
+/** Zod-Preprocessing für Boolean-Query-Parameter ("1", "true", "0", "false"). */
+export const zBooleanQuery = z.preprocess(
+  (v) => v === "1" || v === "true",
+  z.boolean(),
+);

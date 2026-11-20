@@ -36,6 +36,7 @@ export class TtlCache {
     if (resolved !== ":memory:") mkdirSync(dirname(resolved), { recursive: true });
     this.db = new Database(resolved, { timeout: 5000 });
     this.db.pragma("journal_mode = WAL");
+    this.db.pragma("wal_autocheckpoint = 1000");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS cache_entries (
         key TEXT PRIMARY KEY,

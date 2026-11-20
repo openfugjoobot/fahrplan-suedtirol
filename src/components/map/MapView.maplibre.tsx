@@ -1184,7 +1184,7 @@ export function MapView({
     */
     const target = platformStop;
     if (!target) {
-      (map.getSource(SOURCE_PLATFORMS) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+      (map.getSource(SOURCE_PLATFORMS) as ml.GeoJSONSource | undefined)?.setData?.({
         type: "FeatureCollection",
         features: [],
       });
@@ -1195,7 +1195,7 @@ export function MapView({
     (async () => {
       const platforms = await loadPlatforms(target.id, langRef.current).catch(() => []);
       if (cancelled) return;
-      (map.getSource(SOURCE_PLATFORMS) as { setData?: (d: unknown) => void } | undefined)?.setData?.(
+      (map.getSource(SOURCE_PLATFORMS) as ml.GeoJSONSource | undefined)?.setData?.(
         platformsToGeoJson(target, platforms),
       );
     })();
@@ -1238,7 +1238,7 @@ export function MapView({
           ]
         : [{ teil: line, phase: "ahead" }];
 
-    (map.getSource(SOURCE_TRIP_RUN) as { setData?: (d: unknown) => void } | undefined)?.setData?.({
+    (map.getSource(SOURCE_TRIP_RUN) as ml.GeoJSONSource | undefined)?.setData?.({
       type: "FeatureCollection",
       features: teile
         .filter((t) => t.teil.length > 1)
@@ -1822,7 +1822,7 @@ function applyStops(
   stops: MapStop[],
   activeIds: Array<string | null | undefined>,
 ) {
-  const src = map.getSource(SOURCE_STOPS) as { setData?: (d: unknown) => void } | undefined;
+  const src = map.getSource(SOURCE_STOPS) as ml.GeoJSONSource | undefined;
   const active = new Set(activeIds.filter((id): id is string => typeof id === "string" && id !== ""));
   src?.setData?.({
     type: "FeatureCollection",
@@ -1854,7 +1854,7 @@ function applyStops(
  * unberuehrt.
  */
 function applyActivePoints(map: ml.Map, stops: MapStop[]) {
-  const src = map.getSource(SOURCE_ACTIVE) as { setData?: (d: unknown) => void } | undefined;
+  const src = map.getSource(SOURCE_ACTIVE) as ml.GeoJSONSource | undefined;
   src?.setData?.({
     type: "FeatureCollection",
     features: stops.map((s) => ({
@@ -1874,9 +1874,9 @@ function connectionDrawn(connection: Connection | null): boolean {
 }
 
 function applyConnection(map: ml.Map, connection: Connection | null) {
-  const lineSrc = map.getSource(SOURCE_ROUTE) as { setData?: (d: unknown) => void } | undefined;
-  const endSrc = map.getSource(SOURCE_ENDPOINTS) as { setData?: (d: unknown) => void } | undefined;
-  const stopsSrc = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
+  const lineSrc = map.getSource(SOURCE_ROUTE) as ml.GeoJSONSource | undefined;
+  const endSrc = map.getSource(SOURCE_ENDPOINTS) as ml.GeoJSONSource | undefined;
+  const stopsSrc = map.getSource(SOURCE_TRIP_STOPS) as ml.GeoJSONSource | undefined;
 
   if (!connection) {
     lineSrc?.setData?.({ type: "FeatureCollection", features: [] });
@@ -1920,7 +1920,7 @@ function applyRunStops(
   connection: Connection | null,
   written: { current: boolean },
 ) {
-  const src = map.getSource(SOURCE_TRIP_STOPS) as { setData?: (d: unknown) => void } | undefined;
+  const src = map.getSource(SOURCE_TRIP_STOPS) as ml.GeoJSONSource | undefined;
   if (!src) return;
 
   if (connectionDrawn(connection)) {

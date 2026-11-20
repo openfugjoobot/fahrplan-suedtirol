@@ -176,8 +176,9 @@ export async function fetchFares(
           kind: fareCategory(t._name ?? "", t._sku ?? ""),
         } satisfies FareTicket;
       })
-      .filter((t) => t.price !== null) // ohne Preis ist die Zeile wertlos
-      .sort((a, b) => (a.price!.value === b.price!.value ? 0 : a.price!.value - b.price!.value));
+      // ohne Preis ist die Zeile wertlos
+      .filter((t): t is FareTicket & { price: NonNullable<FareTicket["price"]> } => t.price !== null)
+      .sort((a, b) => a.price.value - b.price.value);
 
     return { tickets, originZone, destinationZone };
   } catch {

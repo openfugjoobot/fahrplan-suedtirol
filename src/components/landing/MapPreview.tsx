@@ -6,7 +6,7 @@ import * as ml from "maplibre-gl";
 import { styleFor } from "@/components/map/styles";
 import { legColors, LEG_OUTLINE_COLOR } from "@/components/map/styles/preview/route";
 import { demoRouteHolen, type DemoRoute } from "./demoRoute";
-import { useLocale } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
 import type { Layer } from "@/components/map/mapLayer";
 import { addStopLayers, paletteFor, stopsSourceSpec } from "@/components/map/stopsLayers";
@@ -29,6 +29,7 @@ import { toMapStops } from "@/components/map/toMapStops";
  * App.
  */
 export function MapPreview() {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const locale = useLocale();
 
@@ -184,7 +185,7 @@ export function MapPreview() {
       ref={containerRef}
       className="fp-landing__map"
       role="img"
-      aria-label="Kartenvorschau des Fahrplans (Bozen)"
+      aria-label={t("landing.mapPreview")}
     />
   );
 }

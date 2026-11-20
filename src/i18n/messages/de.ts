@@ -247,6 +247,8 @@ export const de = {
   "landing.mapTitle": "Die Karte ist der Plan.",
   "landing.mapNote": "Haltestellen, Linien und deine Verbindung auf einer Fläche. Zoom herein und du erkennst Steige, Umstiege und die Richtung, in die es weitergeht — keine Nummernliste.",
   "landing.mapLabel": "Kartenvorschau des Südtiroler Fahrplans",
+  "landing.mapPreview": "Kartenvorschau des Fahrplans (Bozen)",
+  "landing.slide": "Bild {n}",
   "landing.screensTitle": "So sieht es aus.",
   "landing.screensNote": "Aufnahmen aus der laufenden App, in deiner Sprache. Kein Mockup.",
   "landing.screen0": "Karte mit allen Haltestellen",
