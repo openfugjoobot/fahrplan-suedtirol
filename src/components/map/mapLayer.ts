@@ -1,8 +1,5 @@
-import type { MotKind } from "@/components/ui/mot";
-
 /** Kartenstil. */
 export type Layer = "standard" | "satellite" | "contrast";
-import { motColor, motKind } from "@/components/ui/mot";
 
 /** Kartenstile: Kachel-URL und Attribution je Ebene. */
 export const LAYERS: Record<Layer, { url: string; attribution: string }> = {
