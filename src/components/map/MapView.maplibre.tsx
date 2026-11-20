@@ -236,6 +236,27 @@ export function MapView({
   const instance = useMapInstance(layer, {
     onMapReady,
     onBearingChange,
+    /*
+      Layer beim ERSTEN Laden bauen. `useMapStyleSwitch` baut nur bei einem
+      Stilwechsel neu — ohne diesen Lauf existierten die Quellen/Layer bis
+      zum ersten Wechsel gar nicht, die Haltestellen blieben weg
+      (Regression vom Refactoring, gemeldet 20.11.).
+    */
+    onLoad: (theMap) => {
+      addLayers(theMap, paletteFor(layer));
+      settleAppLayers(theMap);
+      const { connection: conn, tripRun: runData, tripStopId: stopId } = stateRef.current;
+      const boxes = styleStateRef.current;
+      boxes.stops.applyStopData(
+        stateRef.current.activeStops,
+        stateRef.current.activeIds,
+        stateRef.current.activeStops,
+      );
+      boxes.route.apply(conn);
+      boxes.route.applyDimming(Boolean(conn) || Boolean(runData));
+      boxes.run.apply(runData, stopId, stopCoordsFromRun(runData?.stops, stopId), conn);
+      boxes.applyMe();
+    },
     centerOn: (target: CenterOn) => {
       const map = mapCurrentRef.current;
       if (map) centerOnTarget(map, target, insetsRef.current);
