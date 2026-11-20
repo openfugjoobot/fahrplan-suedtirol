@@ -475,6 +475,17 @@ export function AppShell({
       */
       className="fixed inset-0 flex flex-col bg-[var(--surface)]"
     >
+      {/*
+        Erster fokussierbarer Punkt: ein Sprung ueber Kopfzeile und Menues
+        direkt zum Inhalt (WCAG 2.4.1). Unsichtbar, bis er den Fokus hat.
+      */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[var(--radius-field)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-brand)] focus:shadow-[var(--shadow-panel)]"
+      >
+        {t("shell.skipToContent")}
+      </a>
+
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
       <ServiceWorkerRegistrar />
       <div className="relative">
@@ -497,7 +508,7 @@ export function AppShell({
       */}
       {alert}
 
-      <main className="relative flex-1 overflow-hidden">
+      <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-hidden outline-none">
         <div className="absolute inset-0 z-0">{map}</div>
         {/*
           Der Inhalt liegt über der Karte und ist standardmäßig klickdurchlässig.

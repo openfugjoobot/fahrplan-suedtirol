@@ -16,6 +16,7 @@ export const en: Messages = {
 
  "shell.map": "Map",
  "shell.messages": "Alerts",
+ "shell.skipToContent": "Skip to content",
  "shell.theme": "Dark mode",
   "shell.settings": "Settings",
   "shell.back": "Back",

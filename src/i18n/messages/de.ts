@@ -16,6 +16,7 @@ export const de = {
  // -------------------------------------------------------------- Kopfzeile
  "shell.map": "Karte",
  "shell.messages": "Meldungen",
+ "shell.skipToContent": "Zum Inhalt springen",
  "shell.theme": "Dark Mode",
   "shell.settings": "Einstellungen",
   "shell.back": "Zurück",

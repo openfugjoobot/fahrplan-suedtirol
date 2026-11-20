@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
@@ -19,8 +20,18 @@ import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
-import { MapView } from "@/components/map/MapView";
 import { VehicleOverlay } from "@/components/map/VehicleOverlay";
+
+// MapLibre ist der groesste Chunk (~500 KB gzipped). Lazy laden, damit die
+// Landing Page und die Auskunft ohne Karte schneller starten.
+const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.MapView), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-[var(--canvas)]">
+      <div className="size-8 animate-spin rounded-full border-2 border-[var(--line)] border-t-[var(--brand)]" />
+    </div>
+  ),
+});
 import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
@@ -464,7 +475,7 @@ export function TimetableApp() {
     fuer die Liste (vollstaendiger Verlauf) als auch fuer die Karte (echte
     Fahrspur) gebraucht — deshalb hier oben geholt und nach unten gereicht.
   */
-  const tripRun = useTripRun(selectedDeparture);
+  const { run: tripRun } = useTripRun(selectedDeparture);
 
   /*
     Meldungen fuer das Warnbanner. Dieselbe Query wie im Meldungs-Sheet —

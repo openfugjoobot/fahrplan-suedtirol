@@ -96,9 +96,14 @@ export function useFares({ connections, from, to, date, time, arrival, locale }:
     */
 
     (async () => {
-      const results: Record<number, FareTicket[]> = {};
-      for (let index = 0; index < connections.length; index += 1) {
-        try {
+      /*
+        Alle Preise gleichzeitig holen: sequenziell wartete jede Anfrage auf
+        die vorige, und bei mehreren Verbindungen summierte sich das. `allSettled`
+        statt `all`, damit ein fehlgeschlagener Preis die anderen nicht verwirft
+        — ein fehlender Preis ist kein Fehler, die Anzeige lässt ihn weg.
+      */
+      const settled = await Promise.allSettled(
+        connections.map(async (_, index) => {
           const query = new URLSearchParams({
             locale,
             from,
@@ -109,19 +114,18 @@ export function useFares({ connections, from, to, date, time, arrival, locale }:
             index: String(index),
           });
           const response = await fetch(`/api/fares?${query}`);
-          if (response.ok) {
-            const body = (await response.json()) as { tickets?: FareTicket[] };
-            results[index] = body.tickets ?? [];
-          }
-        } catch {
-          /* Ein fehlender Preis ist kein Fehler — die Anzeige laesst ihn weg. */
-        }
-        if (cancelled) return;
+          if (!response.ok) return { index, tickets: [] as FareTicket[] };
+          const body = (await response.json()) as { tickets?: FareTicket[] };
+          return { index, tickets: body.tickets ?? [] };
+        }),
+      );
+      if (cancelled) return;
+      const results: Record<number, FareTicket[]> = {};
+      for (const entry of settled) {
+        if (entry.status === "fulfilled") results[entry.value.index] = entry.value.tickets;
       }
-      if (!cancelled) {
-        setByIndex(results);
-        setLoading(false);
-      }
+      setByIndex(results);
+      setLoading(false);
     })();
 
     return () => {

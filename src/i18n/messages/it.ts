@@ -13,6 +13,7 @@ export const it: Messages = {
 
  "shell.map": "Mappa",
  "shell.messages": "Avvisi",
+ "shell.skipToContent": "Salta al contenuto",
  "shell.theme": "Dark Mode",
   "shell.settings": "Impostazioni",
   "shell.back": "Indietro",
