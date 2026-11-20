@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SearchOptions } from "@/efa/endpoints/tripRequest";
+import type { SearchOptions } from "@/domain/searchOptions";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
@@ -132,7 +132,7 @@ export function FilterSheet({
         <SheetHeader className="px-4 pt-3 pb-2.5">
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
             <Icon name="filter" size={18} className="text-[var(--brand)]" />
-            Filter
+            {t("filter.title")}
           </h2>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" onClick={onClose} aria-label={t("filter.close")} className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]">

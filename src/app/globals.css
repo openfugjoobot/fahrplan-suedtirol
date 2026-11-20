@@ -1387,12 +1387,6 @@ input[type="search"]::-webkit-search-results-button {
   position: relative;
 }
 /* Carousel — pure CSS animation, no JS timing */
-/* ---- Pure CSS Carousel ---- */
-/* ---- Carousel ---- */
-/* Carousel: track hält die Höhe, Bilder stapeln absolut */
-{
-  display: block;
-}
 .fp-carousel__slide img {
   display: block;
   width: 100%;
@@ -1483,7 +1477,6 @@ input[type="search"]::-webkit-search-results-button {
 }
 .fp-landing__illoSvg {
   width: 100%;
-  width: 100%;
   max-width: 100%;
   height: auto;
 }
@@ -1505,7 +1498,7 @@ input[type="search"]::-webkit-search-results-button {
 .fp-landing__illo--play .fp-illo__cable { opacity: 0; animation: fpIlloIn 0.4s 1.75s ease-out forwards; }
 .fp-landing__illo--play .fp-illo__train { opacity: 0; animation: fpIlloIn 0.4s 1.9s ease-out forwards; }
 
-@keyframes fpIlloMtn { from { transform: tramlateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fpIlloMtn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes fpIlloDash { to { stroke-dashoffset: 0; } }
 @keyframes fpIlloPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes fpIlloIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1647,6 +1640,13 @@ input[type="search"]::-webkit-search-results-button {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  /* Landing-Illustration: alle Animationen und Transitions abschalten. */
+  .fp-landing__illo--play *,
+  .fp-landing__illo--play,
+  .fp-slider__track {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

@@ -50,6 +50,7 @@ export function StopPopupCard({
 }) {
   const hasDepartures = /^\d{3,}$/.test(stop.id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
+  const [error, setError] = useState(false);
   /*
     Nur erkannte Gattungen zeigen. Ein Rückfall auf `motKind` würde bei
     fehlenden oder unbekannten Codes (z. B. 11 = Sonstige) ein Bus-Symbol
@@ -76,7 +77,7 @@ export function StopPopupCard({
         const next = nextDepartures(body.departures ?? [], localNow().time, 3);
         if (!cancelled) setDepartures(next);
       } catch {
-        if (!cancelled) setDepartures([]);
+        if (!cancelled) { setDepartures([]); setError(true); }
       }
     })();
     return () => {
@@ -115,7 +116,7 @@ export function StopPopupCard({
         departures === null ? (
           <p className="stop-popup__loading" role="status" aria-live="polite">{label("map.departuresHere")}</p>
         ) : departures.length === 0 ? (
-          <p className="stop-popup__empty">{label("departures.empty")}</p>
+          <p className="stop-popup__empty">{label(error ? "departures.error" : "departures.empty")}</p>
         ) : (
           <ul className="stop-popup__deps">
             {departures.map((departure, index) => (

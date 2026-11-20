@@ -1,4 +1,5 @@
 import { asWire, str } from "../wire";
+import { sanitizeEfaHtml } from "../sanitize";
 import type { Notice } from "@/domain/notice";
 
 /**
@@ -32,7 +33,7 @@ export function mapNotices(raw: unknown, type?: string): Notice[] | undefined {
         type: type?.trim() || undefined,
         title: str(eintrag.infoLinkText).trim() || str(text.subtitle).trim() || "Hinweis",
         subtitle: str(text.subtitle).trim() || undefined,
-        html: str(text.content).trim(),
+        html: sanitizeEfaHtml(str(text.content).trim()),
         url: str(eintrag.infoLinkURL).trim() || undefined,
       };
     })

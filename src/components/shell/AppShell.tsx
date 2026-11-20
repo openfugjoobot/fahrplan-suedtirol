@@ -538,7 +538,7 @@ export function AppShell({
               onClick={onBearingReset}
               aria-label={t("map.north")}
               title={t("map.north")}
-              className="pointer-events-auto flex size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
             >
               {/*
                 Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf

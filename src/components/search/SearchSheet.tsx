@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
-import type { SearchOptions } from "@/efa/endpoints/tripRequest";
+import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
@@ -549,8 +549,8 @@ const TRIGGER_DELAY_MS = 650;
                   title={mode.label}
                   className={
                     on
-                      ? "grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                      : "grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+                      ? "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                      : "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
                   }
                 >
                   <Icon name={mode.icon} size={17} />
@@ -580,7 +580,7 @@ const TRIGGER_DELAY_MS = 650;
               type="button"
               onClick={() => onOpenFilters?.()}
               aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}
-              className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+              className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
             >
               <Icon name="filter" size={16} />
               {filterCount ? (
@@ -635,7 +635,7 @@ const TRIGGER_DELAY_MS = 650;
                   }}
                   aria-label={t("search.resetNow")}
                   title={t("search.resetNow")}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
+                  className="grid h-11 w-11 md:h-9 md:w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
                 >
                   <Icon name="rotate-ccw" size={15} />
                 </button>
@@ -715,7 +715,7 @@ const TRIGGER_DELAY_MS = 650;
                           aria-label={t("search.historyShowAll", { count: history.length })}
                           aria-expanded={false}
                           onClick={() => setShowAllHistory(true)}
-                          className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                          className="inline-flex h-11 md:h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
                         >
                           …
                         </button>

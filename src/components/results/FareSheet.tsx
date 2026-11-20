@@ -7,7 +7,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
 import type { SheetSnap } from "@/lib/sheetGeometry";
-import type { FareKind, FareTicket } from "@/server/usecases/fares";
+import type { FareKind, FareTicket } from "@/domain/fare";
 import { formatPrice, type FareChoice } from "@/hooks/useFares";
 import { cn } from "@/lib/cn";
 

@@ -1,6 +1,7 @@
 import type { EfaLanguage } from "@/i18n/config";
 import { VISIBLE_PRIORITIES, type Priority, type TrafficMessage } from "@/domain/message";
 import { arr, asWire, str } from "../wire";
+import { sanitizeEfaHtml } from "../sanitize";
 
 /** EFA-Datum "itdDate{year,month,day}" -> "YYYY-MM-DD". */
 function isoDate(wire: unknown): string | undefined {
@@ -55,7 +56,7 @@ export function mapMessages(payload: unknown, language: EfaLanguage = "de"): Tra
         type: str(message.type).trim(),
         subject: str(wire.subject || wire.infoLinkText || "Meldung").trim(),
         title: str(wire.infoLinkText).trim(),
-        html: str(wire.content),
+        html: sanitizeEfaHtml(str(wire.content)),
         priority: (str(message.priority) || "normal") as Priority,
         provider: str(message.providerCode),
         lines,

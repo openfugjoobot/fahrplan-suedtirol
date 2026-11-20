@@ -28,6 +28,7 @@ export function Sheet({
     <section
       role={role}
       aria-label={ariaLabel}
+      aria-modal={role === "dialog" ? true : undefined}
       {...rest}
       className={cn(
         "flex max-h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",

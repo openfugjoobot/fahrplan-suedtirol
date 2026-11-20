@@ -24,7 +24,7 @@ export function useDepartures(
   const key = coord ?? stopId;
   const modesKey = (filters.modes ?? []).join(",");
   return useQuery({
-    queryKey: ["departures", locale, key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time],
+    queryKey: ["departures", locale, key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time, limit],
     enabled: Boolean(key),
     // Schalter aus: kein 30-s-Intervall mehr, die Liste bleibt stehen.
     refetchInterval: autoReload ? 30_000 : false,

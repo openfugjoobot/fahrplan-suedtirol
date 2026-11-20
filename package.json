@@ -27,6 +27,7 @@
     "protomaps-themes-base": "^4.5.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "sanitize-html": "^2.18.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -41,6 +42,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",
     "chrome-launcher": "^1.2.3",

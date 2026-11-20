@@ -3,20 +3,10 @@ import type { EfaLanguage } from "@/i18n/config";
 import { mapConnections } from "../mappers/trip";
 import { asWire, firstWire, str, type Wire } from "../wire";
 import type { ConnectionsResult, Session } from "@/domain/connection";
+import type { SearchOptions } from "@/domain/searchOptions";
 
-export interface SearchOptions {
-  routeType?: "leasttime" | "leastinterchange" | "leastwalking" | "direct";
-  maxChanges?: number | null;
-  walkingSpeed?: "normal" | "slow" | "fast";
-  noStairs?: boolean;
-  noEscalators?: boolean;
-  noElevators?: boolean;
-  lowPlatformOnly?: boolean;
-  wheelchair?: boolean;
-  bikeTakeAlong?: boolean;
-  longDistance?: boolean;
-  modes?: Array<"train" | "bus" | "cable">;
-}
+// Re-Export für bestehende Importe aus dem Endpoint.
+export type { SearchOptions } from "@/domain/searchOptions";
 
 export interface SearchInput {
   from: string;

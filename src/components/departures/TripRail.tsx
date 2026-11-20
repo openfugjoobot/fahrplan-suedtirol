@@ -218,7 +218,7 @@ export function TripRail({
             <Icon name="clock" size={12} />
             {time.main}
             {countdown ? <span className="font-semibold text-[var(--brand-strong)]">{countdown}</span> : null}
-            {departure.platform ? <span>· Steig {departure.platform}</span> : null}
+            {departure.platform ? <span>· {t("departures.platform", { platform: departure.platform })}</span> : null}
           </p>
         </div>
         <button

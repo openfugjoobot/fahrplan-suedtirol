@@ -88,6 +88,15 @@ export const it: Messages = {
 
  "results.connections": "Collegamenti",
  "results.searching": "Ricerca collegamenti",
+ "results.step1": "controllo collegamento …",
+ "results.step2": "ricerca alternative …",
+ "results.step3": "controllo ritardi …",
+ "results.step4": "valutazione cambi …",
+ "results.step5": "lettura avvisi …",
+ "results.stepDep1": "caricamento partenze …",
+ "results.stepDep2": "controllo ritardi …",
+ "results.stepDep3": "lettura binari …",
+ "results.stepDep4": "lettura avvisi …",
  "results.searchingArrivals": "Ricerca arrivi",
  "results.departures": "Partenze",
  "results.arrivals": "Arrivi",
@@ -133,6 +142,7 @@ export const it: Messages = {
  "detail.onOtherDay": "Il {date}",
 
  "departures.empty": "Nessuna partenza in programma.",
+ "departures.error": "Impossibile caricare le partenze.",
  "departures.loading": "Caricamento partenze",
  "departures.loadingShort": "caricamento…",
  "departures.stop": "Fermata",
@@ -199,6 +209,8 @@ export const it: Messages = {
  "messages.searchPlaceholder": "Linea o parola chiave…",
  "messages.searchAria": "Cerca negli avvisi",
  "messages.close": "Chiudi",
+ "messages.validFrom": "dal {date}",
+ "messages.validUntil": "fino al {date}",
  "messages.closeAria": "Chiudi gli avvisi",
 
   "landing.badge": "Gratis, senza account, senza pubblicità",

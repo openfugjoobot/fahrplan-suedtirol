@@ -236,7 +236,7 @@ export function DepartureRow({
       <div className="text-right">
         {isDifferentDate && departureDate && (
           <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
-            Am {departureDate.split("-").slice(1).reverse().join(".")}
+            {t("detail.onOtherDay", { date: departureDate.split("-").slice(1).reverse().join(".") })}
           </span>
         )}
         <p

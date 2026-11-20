@@ -152,8 +152,8 @@ export function ConnectionList({
               title={autoReload ? t("results.autoOn") : t("results.autoOff")}
               className={
                 autoReload
-                  ? "grid size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                  : "grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+                  ? "grid size-11 md:size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                  : "grid size-11 md:size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
               }
             >
               <Icon name="repeat" size={16} />
@@ -174,7 +174,7 @@ export function ConnectionList({
             onClick={onClose}
             aria-label={t("results.closeAria")}
             title={t("results.close")}
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            className="grid size-11 md:size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
           >
             <Icon name="x" size={18} />
           </button>
@@ -275,14 +275,14 @@ export function ConnectionList({
           type="button"
           disabled={paging}
           onClick={() => onPage("prev")}
-          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
         >
           <Icon name="arrow-left" size={15} />{t("results.earlier")}</button>
         <button
           type="button"
           disabled={paging}
           onClick={() => onPage("next")}
-          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
         >{t("results.later")}<Icon name="arrow-right" size={15} />
         </button>
         </div>

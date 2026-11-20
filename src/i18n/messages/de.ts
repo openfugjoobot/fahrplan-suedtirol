@@ -94,6 +94,15 @@ export const de = {
  // -------------------------------------------------------------- Ergebnisse
  "results.connections": "Verbindungen",
  "results.searching": "Verbindungen werden gesucht",
+ "results.step1": "prüft Verbindung …",
+ "results.step2": "sucht Anschlüsse …",
+ "results.step3": "prüft Verspätungen …",
+ "results.step4": "wägt Umstiege ab …",
+ "results.step5": "liest die Meldungen …",
+ "results.stepDep1": "lädt Abfahrten …",
+ "results.stepDep2": "prüft Verspätungen …",
+ "results.stepDep3": "liest Steige …",
+ "results.stepDep4": "liest die Meldungen …",
  "results.searchingArrivals": "Ankünfte werden gesucht",
  "results.departures": "Abfahrten",
  "results.arrivals": "Ankünfte",
@@ -141,6 +150,7 @@ export const de = {
 
  // ----------------------------------------------------------- Abfahrten
  "departures.empty": "Keine Abfahrten in der nächsten Zeit.",
+ "departures.error": "Abfahrten konnten nicht geladen werden.",
  "departures.loading": "Abfahrten werden geladen",
  "departures.loadingShort": "lädt…",
  "departures.stop": "Haltestelle",
@@ -210,6 +220,8 @@ export const de = {
  "messages.searchPlaceholder": "Linie oder Stichwort…",
  "messages.searchAria": "Meldungen durchsuchen",
  "messages.close": "Schließen",
+ "messages.validFrom": "ab {date}",
+ "messages.validUntil": "bis {date}",
  "messages.closeAria": "Meldungen schließen",
 
  // ------------------------------------------------------------ Pünktlichkeit

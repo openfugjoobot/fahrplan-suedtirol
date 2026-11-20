@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
-import { fetchConnections } from "@/efa/endpoints/tripRequest";
+import { searchConnections } from "@/server/usecases/connections";
 import { fetchFares } from "@/server/usecases/fares";
 import { cachedJson, localeFromRequest, validationError, upstreamError } from "@/lib/http";
 import { cache, TTL } from "@/server/cache";
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const language: Locale = locale;
 
   try {
-    const result = await fetchConnections({
+    const result = await searchConnections({
       from,
       to,
       date,

@@ -422,9 +422,12 @@ export function TimetableApp() {
     return { id: stop.id, name: stop.name, place: stop.place ?? "", lat: coords.lat, lon: coords.lon };
   };
 
-  const activeStops = [form?.from, form?.to, form?.via]
-    .map(toMapStop)
-    .filter((stop): stop is MapStop => Boolean(stop));
+  const activeStops = useMemo(
+    () => [form?.from, form?.to, form?.via]
+      .map(toMapStop)
+      .filter((stop): stop is MapStop => Boolean(stop)),
+    [form?.from, form?.to, form?.via],
+  );
   /*
     Karte zeigt die angetippte Verbindung; ohne Tipp die erste als Vorschau —
     aber nur im Verbindungsmodus. Ohne Ziel gehört keine Route mehr auf die
@@ -478,11 +481,6 @@ export function TimetableApp() {
     (m) => m.priority === "veryHigh" && m.type === "bannerInfo",
   ).length;
 
-  /*
-    Tarif-Sheet schliessen, sobald eine andere Verbindung gewaehlt wird: die
-    Preise gehoerten zur vorigen Verbindung. Ohne das blieb es auf dem Desktop
-    rechts stehen, waehrend das Detail schon eine andere Fahrt zeigte.
-  */
   /*
     Tarif-Sheet schliessen, sobald eine ANDERE Verbindung gewaehlt wird: die
     Preise gehoerten zur vorigen Verbindung. Ohne das blieb es auf dem Desktop

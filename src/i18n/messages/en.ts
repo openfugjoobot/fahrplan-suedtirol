@@ -91,6 +91,15 @@ export const en: Messages = {
 
  "results.connections": "Connections",
  "results.searching": "Searching connections",
+ "results.step1": "checking connection …",
+ "results.step2": "finding alternatives …",
+ "results.step3": "checking delays …",
+ "results.step4": "weighing transfers …",
+ "results.step5": "reading alerts …",
+ "results.stepDep1": "loading departures …",
+ "results.stepDep2": "checking delays …",
+ "results.stepDep3": "reading platforms …",
+ "results.stepDep4": "reading alerts …",
  "results.searchingArrivals": "Searching arrivals",
  "results.departures": "Departures",
  "results.arrivals": "Arrivals",
@@ -135,6 +144,7 @@ export const en: Messages = {
  "detail.onOtherDay": "On {date}",
 
  "departures.empty": "No departures coming up.",
+ "departures.error": "Departures could not be loaded.",
  "departures.loading": "Loading departures",
  "departures.loadingShort": "loading…",
  "departures.stop": "Stop",
@@ -201,6 +211,8 @@ export const en: Messages = {
  "messages.searchPlaceholder": "Line or keyword…",
  "messages.searchAria": "Search alerts",
  "messages.close": "Close",
+ "messages.validFrom": "from {date}",
+ "messages.validUntil": "until {date}",
  "messages.closeAria": "Close alerts",
 
   "landing.badge": "Free, no account, no ads",

@@ -10,7 +10,7 @@ export interface ShareLinkInput {
   arrival: boolean;
   connection?: Connection;
   /** Vollständige Such-Optionen (Filter, Verkehrsmittel), damit der Link exakt reproduzierbar ist. */
-  options?: import("@/efa/endpoints/tripRequest").SearchOptions;
+  options?: import("@/domain/searchOptions").SearchOptions;
 }
 
 /**

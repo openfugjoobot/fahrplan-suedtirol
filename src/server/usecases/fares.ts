@@ -16,34 +16,15 @@
  * fuer unsere Abfrage ist es unbrauchbar.
  */
 import type { Connection, Leg } from "@/domain/connection";
+import type { FareTicket, FareResult, FareKind } from "@/domain/fare";
+
+// Re-Export für bestehende Importe aus dem Use-Case.
+export type { FarePrice, FareTicket, FareKind, FareResult } from "@/domain/fare";
 
 const TICKETING_BASE = "https://ticketing.services.sta.mobi";
 
 /** Der Dienst erwartet genau diese Version im Kopf, sonst antwortet er 400. */
 const CLIENT_VERSION = "3.87.4";
-
-export interface FarePrice {
-  /** Betrag in Euro, z. B. 10.5. */
-  value: number;
-  currency: string;
-}
-
-export interface FareTicket {
-  /**
-   * Name des Dienstes, z. B. "Einzelfahrschein". NICHT zur Anzeige nutzen:
-   * der Dienst antwortet je nach internem Cache-Zustand in wechselnder
-   * Sprache. Die Anzeige kommt aus `kind` und den eigenen Sprachdateien.
-   */
-  name: string;
-  /** SKU des Produkts, z. B. "BERGBAHN.TICKET.STADTTARIF.1FAHRT.ERWACHSENE". */
-  sku: string;
-  price: FarePrice | null;
-  /** Einordnung fuer die Anzeige, siehe `fareCategory`. */
-  kind: FareKind;
-}
-
-/** Grobe Art des Fahrscheins — die Anzeige unterscheidet nur danach. */
-export type FareKind = "single" | "valuecard" | "pass" | "family" | "day" | "other";
 
 /**
  * Fussweg-Etappen. EFA nutzt beide Codes: 99 fuer einen reinen Fussweg,
@@ -84,10 +65,21 @@ export function fareCategory(name: string, sku = ""): FareKind {
   return "other";
 }
 
-/** EFA-Format der Zeit: ISO-8601 mit Z. */
+/**
+ * EFA-Format der Zeit: ISO-8601 mit Z.
+ *
+ * Nutzt die Fahrplan-Zeitzone (Europe/Rome), NICHT UTC.
+ * `new Date().toISOString()` wäre UTC — im Winter eine Stunde daneben,
+ * im Sommer zwei. Der Ticketing-Dienst erwartet lokale Zeiten.
+ */
+import { efaDate, efaTime as zoneEfaTime } from "@/lib/zone";
+
 function efaTime(date?: string | null, time?: string | null): string {
-  const d = date ?? new Date().toISOString().slice(0, 10);
-  const t = time ?? "00:00";
+  if (date && time) return `${date}T${time}:00.000Z`;
+  // Fallback: aktuelle Zeit in der Fahrplan-Zeitzone.
+  const now = new Date();
+  const d = date ?? `${efaDate(now).slice(0, 4)}-${efaDate(now).slice(4, 6)}-${efaDate(now).slice(6, 8)}`;
+  const t = time ?? `${zoneEfaTime(now).slice(0, 2)}:${zoneEfaTime(now).slice(2, 4)}`;
   return `${d}T${t}:00.000Z`;
 }
 
@@ -110,13 +102,6 @@ function buildTripDetails(connection: Connection): unknown {
     nur Wertkarte, Einzelfahrschein und Mobilcard.
   */
   return { trips: [{ legs, itdFare: connection.itdFare, attrs: [] }] };
-}
-
-export interface FareResult {
-  tickets: FareTicket[];
-  /** Zone am Start, falls vorhanden — fuer die Fehlersuche. */
-  originZone: string | null;
-  destinationZone: string | null;
 }
 
 /**

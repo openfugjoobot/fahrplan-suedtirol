@@ -42,7 +42,8 @@ export function useStops(query: string, enabled: boolean) {
     staleTime: 5 * 60_000,
     placeholderData: (previous, previousQuery) => {
       // Platzhalter nur, wenn derselbe Begriff erneut gefragt wird (Refetch).
-      const previousKey = previousQuery?.queryKey?.[1];
+      // queryKey: ["stops", locale, key] — Index 2 ist der Suchbegriff.
+      const previousKey = previousQuery?.queryKey?.[2];
       return previousKey === key ? previous : undefined;
     },
   });

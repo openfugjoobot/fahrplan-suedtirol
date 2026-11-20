@@ -72,12 +72,12 @@ function formatDay(iso?: string): string | null {
 }
 
 /** Gültigkeitszeitraum als Text: "ab 29.08.26", "bis 31.07.27" oder Spanne. */
-function validityLabel(message: TrafficMessage): string | null {
+function validityLabel(message: TrafficMessage, t: ReturnType<typeof useT>): string | null {
   const from = formatDay(message.validFrom);
   const to = formatDay(message.validTo);
   if (from && to) return `${from} – ${to}`;
-  if (from) return `ab ${from}`;
-  if (to) return `bis ${to}`;
+  if (from) return t("messages.validFrom", { date: from });
+  if (to) return t("messages.validUntil", { date: to });
   return null;
 }
 
@@ -269,7 +269,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
             {visible.map((message) => {
               const open = openId === message.id;
               const important = message.priority === "high" || message.priority === "veryHigh";
-              const validity = validityLabel(message);
+              const validity = validityLabel(message, t);
 
               return (
                 <article

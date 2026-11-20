@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Connection } from "@/domain/connection";
-import type { FareTicket } from "@/server/usecases/fares";
+import type { FareTicket } from "@/domain/fare";
 
 /**
  * Gewaehlter Fahrschein: Art und — beim Suedtirol-Pass — die Stufe.

@@ -188,7 +188,7 @@ export function ConnectionRow({
         */}
         {isDifferentDate && connectionDate && (
           <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
-            Am {connectionDate.split("-").slice(1).reverse().join(".")}
+            {t("detail.onOtherDay", { date: connectionDate.split("-").slice(1).reverse().join(".") })}
           </span>
         )}
         <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">

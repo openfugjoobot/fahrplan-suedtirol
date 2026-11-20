@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/i18n/provider";
 
 /**
  * Statusspruch während einer Suche — wechselt im Sekundentakt.
@@ -10,20 +11,20 @@ import { cn } from "@/lib/cn";
  * sondern eine Abfolge ehrlicher Tätigkeiten: man sieht, dass die Abfrage
  * arbeitet, und woran sie gerade ist.
  */
-const CONNECTION_STEPS = [
-  "prüft Verbindung …",
-  "sucht Anschlüsse …",
-  "prüft Verspätungen …",
-  "wägt Umstiege ab …",
-  "liest die Meldungen …",
-];
+const CONNECTION_STEP_KEYS = [
+  "results.step1",
+  "results.step2",
+  "results.step3",
+  "results.step4",
+  "results.step5",
+] as const;
 
-const DEPARTURE_STEPS = [
-  "lädt Abfahrten …",
-  "prüft Verspätungen …",
-  "liest Steige …",
-  "liest die Meldungen …",
-];
+const DEPARTURE_STEP_KEYS = [
+  "results.stepDep1",
+  "results.stepDep2",
+  "results.stepDep3",
+  "results.stepDep4",
+] as const;
 
 const STEP_MS = 1400;
 
@@ -67,7 +68,9 @@ export function ListLoading({
   /** Abfahrtszeilen haben ein anderes Format (Zeit links, Ziel rechts). */
   variant?: "connection" | "departure";
 }) {
-  const steps = variant === "departure" ? DEPARTURE_STEPS : CONNECTION_STEPS;
+  const t = useT();
+  const stepKeys = variant === "departure" ? DEPARTURE_STEP_KEYS : CONNECTION_STEP_KEYS;
+  const steps = stepKeys.map((key) => t(key));
   const status = useRotatingText(steps);
   const [seconds, setSeconds] = useState(0);
 

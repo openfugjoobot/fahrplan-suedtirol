@@ -1,6 +1,6 @@
 import type { Stop } from "@/domain/stop";
 import type { TransportMode } from "@/domain/transportModes";
-import type { SearchOptions } from "@/efa/endpoints/tripRequest";
+import type { SearchOptions } from "@/domain/searchOptions";
 import { withStoredName } from "./stopLabel";
 
 /**

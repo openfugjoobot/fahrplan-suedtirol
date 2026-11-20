@@ -159,7 +159,7 @@ export function AlertBanner({ messages, onOpen }: Props) {
               merken([meldung.id]);
               setWeggetippt((liste) => [...liste, meldung.id]);
             }}
-            className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface)]"
+            className="grid size-11 md:size-7 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface)]"
           >
             <Icon name="x" size={14} />
           </button>

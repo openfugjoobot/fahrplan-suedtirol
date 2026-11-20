@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/provider";
 import type { ConnectionsResult } from "@/domain/connection";
-import type { SearchOptions } from "@/efa/endpoints/tripRequest";
+import type { SearchOptions } from "@/domain/searchOptions";
 
 export interface SearchRequest {
   /** Sprache des Nutzers fuer EFA und Fehlertexte. */

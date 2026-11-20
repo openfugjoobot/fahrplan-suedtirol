@@ -72,6 +72,7 @@ function StopNode({
   index = 0,
   inBackground = null,
   outBackground = null,
+  t,
 }: {
   name: string;
   platform: string | null;
@@ -86,6 +87,7 @@ function StopNode({
   outBackground?: string | null;
   /** Position im Diagramm — taktet das Einblenden der Knoten. */
   index?: number;
+  t: ReturnType<typeof useT>;
 }) {
   /*
     Knoten wie auf der Karte (MapView, Route): Start ist der LEERE Ring mit
@@ -162,7 +164,7 @@ function StopNode({
       <div className="whitespace-nowrap text-right">
         {date ? (
           <p className="text-[11px] font-medium leading-none text-[var(--delay)]">
-            Am {date.split("-").slice(1).reverse().join(".")}
+            {t("detail.onOtherDay", { date: date.split("-").slice(1).reverse().join(".") })}
           </p>
         ) : null}
         {/*
@@ -627,6 +629,7 @@ export function DetailRail({
                 index={index}
                 inBackground={davor ? legLineBackground(davor.leg) : null}
                 outBackground={danach ? legLineBackground(danach.leg) : null}
+                t={t}
               />
             );
           }

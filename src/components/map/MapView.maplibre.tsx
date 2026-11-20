@@ -508,11 +508,6 @@ export function MapView({
         Reihenfolge: erst Cluster, dann Einzelpunkt. Beide mit derselben
         Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
         Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
-      */
-      /*
-        Reihenfolge: erst Cluster, dann Einzelpunkt. Beide mit derselben
-        Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
-        Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
 
         MapLibre liefert `getClusterExpansionZoom` als PROMISE, nicht als
         Callback wie Mapbox GL JS. Der frueher hier benutzte Callback-Aufruf

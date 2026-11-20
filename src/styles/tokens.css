@@ -24,12 +24,15 @@
 
   /* Text */
   --ink: #0F1C22;
-  --ink-muted: #5B6B73;
+  --ink-muted: #54616A;
 
   /* Flächen */
   --surface: #FFFFFF;
   --canvas: #F4F6F7;
   --line: #E3E8EA;
+  --border-strong: #C4CDD1;
+  /* Abgeschwaechte Markenfarbe fuer Illustrationen (zweite Bergkette). */
+  --brand-faded: #B8D4E3;
   /*
     Umrandung der Linien auf der Karte. Bewusst in BEIDEN Themes hell: der
     Kartenstil ist unabhaengig vom Theme, und die Umrandung soll die Linie vom
@@ -239,6 +242,8 @@
   --surface: #161B1E;
   --canvas: #0E1214;
   --line: #2B3338;
+  --border-strong: #4A555C;
+  --brand-faded: #1A3A4A;
 
   --delay: #E8A84C;
   --delay-soft: #33261A;
