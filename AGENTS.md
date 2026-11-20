@@ -22,6 +22,19 @@ npm run build          # next build
 Vor jedem Commit muss `npm run typecheck && npm run lint && npm test`
 grün sein. Ein roter Test ist ein Blocker, nicht ein Kommentar im Commit.
 
+## Sicherheit
+
+- **HTML aus EFA wird sanitisiert** (`src/efa/sanitize.ts`, `sanitize-html`).
+  Kein `dangerouslySetInnerHTML` ohne vorherige Bereinigung. Erlaubte Tags:
+  p, br, b, i, strong, em, u, s, ul, ol, li, a, span, div, h1–h6, blockquote,
+  pre, code, table, thead, tbody, tr, th, td, img. Links bekommen automatisch
+  `target="_blank" rel="noopener noreferrer"`.
+- **Security Headers** in `next.config.ts`: CSP, X-Frame-Options DENY,
+  X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy.
+  CSP erlaubt 'unsafe-inline' für Scripts (Theme-Boot, MapLibre-Worker) —
+  mittelfristig durch Nonces ersetzen.
+- **Health-Check** gibt 503 zurück, wenn EFA nicht erreichbar ist.
+
 ## Schichtung — nicht umgehen
 
 ```
