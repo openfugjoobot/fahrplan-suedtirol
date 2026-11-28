@@ -74,6 +74,7 @@ export const en: Messages = {
  "search.groupPlace": "Places",
  "search.groupLocation": "Location",
  "search.clearInput": "Clear input",
+ "search.expand": "Open search",
 
  "filter.title": "Filters",
  "filter.routeType": "Journey type",

@@ -42,6 +42,21 @@ describe("SearchSheet", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
+  test("zugeklappt: der Aufklapp-Pfeil ruft onExpandRequest", async () => {
+    const onExpandRequest = vi.fn();
+    render(wrap(<SearchSheet compact onChange={() => {}} onSubmit={() => {}} onExpandRequest={onExpandRequest} />));
+
+    const pfeil = screen.getByRole("button", { name: "Suchmaske öffnen" });
+    await userEvent.click(pfeil);
+
+    expect(onExpandRequest).toHaveBeenCalledTimes(1);
+  });
+
+  test("aufgeklappt: kein Aufklapp-Pfeil", () => {
+    render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
+    expect(screen.queryByRole("button", { name: "Suchmaske öffnen" })).not.toBeInTheDocument();
+  });
+
   test("Start und Ziel tauschen meldet getauschte Werte", async () => {
     const onChange = vi.fn();
     render(

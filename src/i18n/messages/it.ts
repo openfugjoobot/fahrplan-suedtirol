@@ -71,6 +71,7 @@ export const it: Messages = {
  "search.groupPlace": "Località",
  "search.groupLocation": "Posizione",
  "search.clearInput": "Cancella il testo",
+ "search.expand": "Apri ricerca",
 
  "filter.title": "Filtri",
  "filter.routeType": "Tipo di collegamento",

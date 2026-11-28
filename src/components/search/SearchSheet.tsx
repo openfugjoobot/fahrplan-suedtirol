@@ -513,6 +513,37 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           </div>
 
+          {/*
+            Mobil zugeklappt: ein kleiner Pfeil unten in der Mitte sagt, dass
+            hier mehr ist (Verkehrsmittel, Zeit, Filter). Er ist nur der
+            sichtbare Hinweis — die ganze Karte öffnet beim Antippen
+            (`onPointerDown` oben). Ein echtes Bedienelement bleibt er
+            trotzdem: mit Name und erreichbar per Tastatur.
+          */}
+          {compact && (
+            /*
+              `-mb-2`: der Abstand unter dem Pfeil faellt kleiner aus als das
+              `p-4` der Karte vorgaebe — sonst sitzt der Griff zu hoch ueber
+              der Unterkante.
+            */
+            <div className="-mb-2 mt-1 flex justify-center">
+              <button
+                type="button"
+                /*
+                  PointerDown nicht zum Formular durchreichen: das oeffnet die
+                  Maske sonst ein zweites Mal (`onPointerDown` oben). So bleibt
+                  genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
+                */
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => onExpandRequest?.()}
+                aria-label={t("search.expand")}
+                className="grid h-9 w-16 place-items-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+              >
+                <Icon name="chevron-down" size={18} />
+              </button>
+            </div>
+          )}
+
           {!compact && (
             <FavoriteChips
               onPick={(stop) => {
