@@ -559,10 +559,17 @@ export function useSearchView() {
     setActive(null);
     setFocusedLegIndex(null);
     const now = localNow();
+    /*
+      Ist ein Ziel gesetzt, geht es hier nur um einen neuen Start — das Ziel
+      bleibt stehen. Vorher leerte das X BEIDE Felder (gemeldet 28.11.): wer
+      Start und Ziel gewaehlt hatte und den Start korrigierte, verlor auch
+      das Ziel.
+    */
+    const zielGesetzt = Boolean(form?.to);
     setForm((current) => ({
       from: null,
-      to: null,
-      via: null,
+      to: current?.to ?? null,
+      via: current?.via ?? null,
       date: current?.date ?? now.date,
       time: current?.time ?? now.time,
       arrival: current?.arrival ?? false,
@@ -570,6 +577,16 @@ export function useSearchView() {
     }));
     setShowResult(false);
     search.reset();
+
+    /*
+      Ziel noch gesetzt: die Karte NICHT auf den Standort zwingen — der
+      Nutzer tippt gleich den naechsten Start. Nur das Blatt schliessen; der
+      Standort-Fokus war richtig, als das X noch beide Felder leerte.
+    */
+    if (zielGesetzt) {
+      settlePeek();
+      return;
+    }
 
     const hier = myLocation;
     if (!hier) {
@@ -585,7 +602,7 @@ export function useSearchView() {
     setStartupNearbyClosed(false);
     setSearchCompact(true);
     settlePeek();
-  }, [myLocation, search, settlePeek, applySheetInset]);
+  }, [form?.to, myLocation, search, settlePeek, applySheetInset]);
 
   /** Kartenklick: Suche zuklappen, beide Sheets klein. */
   const collapseAll = useCallback(() => {
