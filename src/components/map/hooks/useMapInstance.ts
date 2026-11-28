@@ -1,13 +1,15 @@
 import { useEffect, useRef, type RefObject } from "react";
 import * as ml from "maplibre-gl";
 
-import { styleFor } from "../styles";
+import { styleFor, type MapLang } from "../styles";
 import type { CenterOn } from "./useMapFocus";
 import type { Layer } from "../mapLayer";
 
 export interface MapInstanceOptions {
   /** Stil der Karte beim Aufbau. */
   layer: Layer;
+  /** Sprache der Kartenbeschriftung (de/it/en). */
+  lang?: MapLang;
   /**
    * Nach dem Aufbau — der Aufrufer bekommt das MapLibre-Objekt (Fahrzeug-
    * schicht haengt daran).
@@ -61,6 +63,8 @@ export function useMapInstance(
   /** Stil beim Aufbau — ein spaeterer Wechsel kommt ueber `setStyle`. */
   const layerRef = useRef<Layer>(layer);
   layerRef.current = layer;
+  const langRef = useRef<MapLang>(options.lang ?? "de");
+  langRef.current = options.lang ?? "de";
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -85,7 +89,7 @@ export function useMapInstance(
     const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;
     const map = new MapCtor({
       container: containerRef.current,
-      style: styleFor(layerRef.current),
+      style: styleFor(layerRef.current, langRef.current),
       center: [11.3548, 46.4983],
       zoom: 13,
       attributionControl: { compact: true },

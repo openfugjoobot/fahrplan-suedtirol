@@ -126,7 +126,7 @@ export interface MapViewProps {
    * schliesst daraufhin ihr Popup. Beide gleichzeitig waeren auf dem Telefon
    * ein Stapel (gemeldet 12.11.).
    */
-  onStopPopupOpen?: () => void;
+  onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
   onMapReady?: (map: ml.Map) => void;
 
@@ -234,6 +234,7 @@ export function MapView({
   stateRef.current = { connection, tripRun, tripStopId, activeStops, activeIds, layer };
 
   const instance = useMapInstance(layer, {
+    lang,
     onMapReady,
     onBearingChange,
     /*
@@ -328,7 +329,7 @@ export function MapView({
   */
   const styleStateRef = useRef({ stops, route, run, applyMe: me.apply });
   styleStateRef.current = { stops, route, run, applyMe: me.apply };
-  useMapStyleSwitch(map, layer, (theMap) => {
+  useMapStyleSwitch(map, layer, lang, (theMap) => {
     const { connection: conn, tripRun: runData, tripStopId: stopId } = stateRef.current;
     const boxes = styleStateRef.current;
     addLayers(theMap, paletteFor(layer));

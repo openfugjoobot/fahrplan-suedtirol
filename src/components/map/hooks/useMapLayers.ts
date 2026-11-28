@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
-import { styleFor } from "../styles";
+import { styleFor, type MapLang } from "../styles";
 import type { Layer } from "../mapLayer";
 import { addStopLayers, paletteFor, stopsSourceSpec } from "../stopsLayers";
 import { DARK } from "../styles/palette.generated";
@@ -438,74 +438,75 @@ export function settleAppLayers(map: ml.Map): void {
 }
 
 /**
- * Stilwechsel: neuen Stil setzen und — falls er noch laedt — auf `load`
- * warten, damit der Wechsel nicht ins Leere laeuft.
+ * Stil bei Aenderung von `layer` oder `lang` nachziehen (Aufbau siehe Karte).
  *
- * `apply` baut danach Quellen und Layer neu auf; siehe Aufrufer.
+ * `setStyle` raeumt ALLE Quellen und Layer weg. Deshalb danach alles neu
+ * aufbauen und die aktuellen Daten erneut setzen — sonst ist die Karte nach
+ * einem Stilwechsel leer. Aufgebaut wird erst, wenn der neue Stil steht:
+ * `style.load` liefert das direkt, `idle` faengt den Fall ab, dass der Stil
+ * schon vor dem Abonnieren fertig war.
  */
-export function switchStyle(map: ml.Map, layer: Layer): () => void {
-  const wechseln = () => {
-    /*
-      Noch einmal pruefen: Zwischen `load` und diesem Lauf kann ein anderer
-      Stil gesetzt worden sein. `getStyle()?.name` ist die Wahrheit, nicht
-      der Zustand.
-    */
-    if (map.getStyle()?.name === layer) return;
-    map.setStyle(styleFor(layer));
-  };
-
-  /*
-    Auf den geladenen Stil warten, statt abzubrechen.
-
-    Das stand hier als `if (!map.isStyleLoaded()) return;` — und genau das
-    war der Fehler (gemeldet 12.11.): Wird umgeschaltet, waehrend der Stil
-    noch laedt (erster Aufbau, langsames Netz, oder direkt nach dem Wechsel
-    der Darstellung), lief der Effekt ins Leere. Der Wechsel wurde danach
-    NIE nachgeholt, weil `layer` sich nicht mehr aenderte — die Karte blieb
-    im alten Satz, bis die Seite neu geladen wurde.
-  */
-  if (!map.isStyleLoaded()) {
-    map.once("load", wechseln);
-    return () => {
-      map.off("load", wechseln);
-    };
-  }
-
-  wechseln();
-  return () => {};
-}
-
-/** Hook-Form: Stil bei Aenderung von `layer` nachziehen (Aufbau siehe Karte). */
 export function useMapStyleSwitch(
   map: ml.Map | null,
   layer: Layer,
+  lang: MapLang,
   onStyled: (map: ml.Map) => void,
 ): void {
+  /**
+   * Zuletzt angewandter Stil. Der erste Lauf trifft die Karte so an, wie sie
+   * gebaut wurde — ein zweites `setStyle` wuerde nur einen unnoetigen
+   * Ladevorgang starten. Erst eine echte Aenderung schaltet um.
+   */
+  const applied = useRef<{ layer: Layer; lang: MapLang } | null>(null);
+
   useEffect(() => {
     if (!map) return;
-    /*
-      setStyle raeumt ALLE Quellen und Layer weg. Deshalb danach alles neu
-      aufbauen und die aktuellen Daten erneut setzen — sonst ist die Karte
-      nach einem Stilwechsel leer. `styledata` meldet JEDEN Zwischenstand:
-      erst bauen, wenn der Stil wirklich steht — sonst raeumt der naechste
-      `styledata` (das `setStyle` selbst ausloest) die frischen Layer wieder
-      weg, bevor `isStyleLoaded()` wahr wird.
-    */
+
     let rebuiltFor: unknown = null;
-    const rebuild = () => {
-      if (!map.isStyleLoaded()) return;
+    const rebuild = (loaded = false) => {
+      /*
+        `style.load` feuert, sobald der Stil steht — MapLibre 6 meldet dabei
+        allerdings noch `isStyleLoaded() === false`; erst `idle` ist true.
+        Deshalb darf der `style.load`-Weg die Pruefung ueberspringen, der
+        `idle`-Weg nicht (er feuert auch bei Kamerabewegungen).
+      */
+      if (!loaded && !map.isStyleLoaded()) return;
       const style = map.getStyle();
-      // Genau EIN Wiederaufbau je geladenem Stil — `styledata` feuert mehrfach.
+      // Genau EIN Wiederaufbau je geladenem Stil.
       if (!style || rebuiltFor === style) return;
       rebuiltFor = style;
       onStyled(map);
     };
-    map.on("styledata", rebuild);
-    const ab = switchStyle(map, layer);
+    /*
+      `style.load` baut sofort nach dem Wechsel wieder auf, `idle` faengt den
+      Fall ab, dass der Stil schon vor dem Abonnieren fertig war. Ohne beide
+      blieb die Karte nach einem Wechsel ohne Haltestellen/Linien stehen
+      (gemessen 28.11.).
+    */
+    const onStyleLoad = () => rebuild(true);
+    const onIdle = () => rebuild();
+    map.on("style.load", onStyleLoad);
+    map.on("idle", onIdle);
+
+    const previous = applied.current;
+    applied.current = { layer, lang };
+    /*
+      NICHT auf `isStyleLoaded()`/`load` warten. `load` feuert nur beim ersten
+      Aufbau; war der Stil beim Umschalten gerade im Laden, blieb der Wechsel
+      sonst liegen (Regression vom 28.11.: Theme und Satellit schalteten die
+      Karte nicht mehr). `setStyle` bricht einen laufenden Ladevorgang ab und
+      laedt den neuen Stil.
+    */
+    if (previous && (previous.layer !== layer || previous.lang !== lang)) {
+      map.setStyle(styleFor(layer, lang));
+    }
+
     return () => {
-      ab();
-      map.off("styledata", rebuild);
+      map.off("style.load", onStyleLoad);
+      map.off("idle", onIdle);
     };
+    // onStyled haengt an layer/lang; ein eigener Eintrag wuerde bei jedem
+    // Render neu setzen, ohne dass sich der Stil aendert.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, layer]);
+  }, [map, layer, lang]);
 }

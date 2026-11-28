@@ -1,5 +1,30 @@
 import type { NextConfig } from "next";
 
+/*
+  Dev braucht `unsafe-eval` (Next/Webpack evaluiert Module) und WebSockets
+  (HMR). Beides gehoert nicht in die Produktion — dort ist die CSP eng.
+*/
+const isDev = process.env.NODE_ENV !== "production";
+
+/*
+  Hosts, die MapLibre tatsaechlich abruft. Alle laufen ueber fetch/XHR und
+  fallen damit unter `connect-src`, nicht unter `img-src`:
+  - api.protomaps.com       Vektor-Kacheln
+  - fonts.openmaptiles.org  Glyphen fuer die Kartenbeschriftung
+  - protomaps.github.io     Sprite (POI-/Gipfel-Icons)
+  - server.arcgisonline.com Satellit-Luftbilder
+  - s3.amazonaws.com        Hoehendaten (Terrarium) fuer den Topo-Stil
+  Ohne diese Eintraege blockiert der Browser Sprites und Glyphen; die Karte
+  bleibt dann still ohne Icons/Beschriftung (gemessen 28.11.).
+*/
+const MAP_ASSET_HOSTS = [
+  "https://api.protomaps.com",
+  "https://fonts.openmaptiles.org",
+  "https://protomaps.github.io",
+  "https://server.arcgisonline.com",
+  "https://s3.amazonaws.com",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
@@ -21,11 +46,20 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               // 'unsafe-inline' nötig für Theme-Boot-Script und MapLibre-WebGL-Worker.
+              // 'unsafe-eval' nur im Dev: Next/Webpack evaluiert dort Module;
+              // ohne den Wert hydratisiert die App im Dev-Server nicht.
               // Mittelfristig durch Nonces ersetzen.
-              "script-src 'self' 'unsafe-inline'",
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https: blob:",
-              "connect-src 'self' https://efa.sta.bz.it https://ticketing.services.sta.mobi https://api.protomaps.com",
+              [
+                "connect-src 'self'",
+                "https://efa.sta.bz.it",
+                "https://ticketing.services.sta.mobi",
+                ...MAP_ASSET_HOSTS,
+                // HMR-WebSocket des Dev-Servers.
+                ...(isDev ? ["ws:"] : []),
+              ].join(" "),
               "font-src 'self'",
               "worker-src 'self' blob:",
               "frame-ancestors 'none'",
