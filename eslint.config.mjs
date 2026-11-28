@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Vendored MapLibre-Worker (Kopie aus node_modules, kein Projektcode).
+      "public/**",
     ],
   },
 ];

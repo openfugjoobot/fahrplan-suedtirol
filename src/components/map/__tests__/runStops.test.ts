@@ -35,7 +35,10 @@ describe("runStopFeatures", () => {
 
   test("findet unsere Haltestelle auch ohne ID ueber die Position", () => {
     // Die Abfahrtsliste liefert teils keine ID mit; dann bleibt die Position.
-    const ohneId = stops.map(({ id: _id, ...rest }) => rest);
+    const ohneId = stops.map(({ id, ...rest }) => {
+      void id; // absichtlich entfernen: der Fall „keine ID" wird geprüft
+      return rest;
+    });
     const features = runStopFeatures(ohneId, null, "11.36,46.5");
     expect(features[1].properties.role).toBe("ours");
   });
