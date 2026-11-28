@@ -156,7 +156,12 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
               {alertCount > 9 ? "9+" : alertCount}
             </span>
           ) : null}
-          <span className="hidden md:inline">{t("shell.messages")}</span>
+          {/*
+            Mobil ist nur das Megafon zu sehen; `sr-only` gibt dem Knopf
+            trotzdem einen Namen. Mit `hidden` fehlte er komplett — axe:
+            `button-name` (critical), gemessen 28.11.
+          */}
+          <span className="sr-only md:not-sr-only">{t("shell.messages")}</span>
         </button>
 
         {/*

@@ -347,7 +347,12 @@ function RideSegment({
               aria-expanded={showStops}
               /* Eigene Aktion: darf das Sheet nicht zusätzlich aufziehen. */
               {...{ [SHEET_ROW]: "" }}
-              className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand)]"
+              /*
+                Die Markenfarbe auf `--canvas` erreicht bei 12 px nur
+                ~4,0:1. `--brand-strong` liegt in beiden Themes ueber 4,5:1
+                (axe: color-contrast, gemessen 28.11.).
+              */
+              className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand-strong)]"
             >
               {(() => {
                 /*

@@ -23,7 +23,7 @@ export function useMapPlatforms(
   options: UseMapPlatformsOptions,
 ): void {
   useEffect(() => {
-    if (!map || !map.getSource(SOURCE_PLATFORMS)) return;
+    if (!map) return;
 
     /*
       Steige ab z15 zeichnen (dieselbe Stufe, auf die der Fokus die
@@ -31,22 +31,51 @@ export function useMapPlatforms(
       hat `minzoom: 15`, die Daten werden trotzdem gesetzt — so ist beim
       Hineinzoomen sofort alles da, ohne Nachladen.
     */
-    const target = platformStop;
-    if (!target) {
-      writePlatforms(map, { type: "FeatureCollection", features: [] });
-      return;
-    }
-
     let cancelled = false;
-    (async () => {
-      const platforms = await loadPlatforms(target.id, options.lang).catch(() => []);
+    /** Verhindert denselben Abruf bei mehreren `idle`-Ereignissen. */
+    let geladenFuer: string | null = null;
+
+    const apply = () => {
       if (cancelled) return;
-      writePlatforms(map, platformsToGeoJson(target, platforms));
-    })();
+      /*
+        Beim Erstaufbau und direkt nach `setStyle` gibt es die Quelle noch
+        nicht (sie kommt aus `addLayers`). Frueher brach der Effekt hier ab
+        und wurde nie wiederholt — ein Deep-Link auf eine Haltestelle lud
+        deshalb keine Steige (gemessen 28.11.).
+      */
+      if (!map.getSource(SOURCE_PLATFORMS)) return;
+
+      const target = platformStop;
+      if (!target) {
+        writePlatforms(map, { type: "FeatureCollection", features: [] });
+        return;
+      }
+      if (geladenFuer === target.id) return;
+      geladenFuer = target.id;
+
+      void (async () => {
+        const platforms = await loadPlatforms(target.id, options.lang).catch(() => []);
+        if (cancelled) return;
+        writePlatforms(map, platformsToGeoJson(target, platforms));
+      })();
+    };
+
+    const onStyle = () => {
+      // `setStyle` leert die Quelle: derselbe Halt muss neu geschrieben werden.
+      geladenFuer = null;
+      apply();
+    };
+
+    apply();
+    map.on("style.load", onStyle);
+    map.on("load", apply);
+    map.on("idle", apply);
 
     return () => {
       cancelled = true;
+      map.off("style.load", onStyle);
+      map.off("load", apply);
+      map.off("idle", apply);
     };
-     
   }, [map, platformStop, options.lang]);
 }

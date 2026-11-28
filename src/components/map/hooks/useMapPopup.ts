@@ -12,8 +12,11 @@ import type { CameraInsets } from "../libreCamera";
 export interface UseMapPopupOptions {
   /** Haltestelle als Start oder Ziel uebernehmen. */
   onSetStop?: (kind: "start" | "target", stop: MapStop) => void;
-  /** Meldet das Oeffnen (die Fahrzeugschicht schliesst daraufhin ihres). */
-  onStopPopupOpen?: () => void;
+  /**
+   * Meldet das Oeffnen samt Haltestelle: die Fahrzeugschicht schliesst
+   * daraufhin ihres, die Karte zeichnet die Steige dieser Haltestelle.
+   */
+  onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
   insets: CameraInsets;
 }
 
@@ -86,7 +89,7 @@ export function useMapPopup(
   ) => {
     popupRef.current?.close();
     popupRef.current = null;
-    stopPopupOpenRef.current?.();
+    stopPopupOpenRef.current?.(stop);
 
     const el = document.createElement("div");
     el.className = "stop-popup-body";

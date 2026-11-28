@@ -108,6 +108,8 @@ export function TimetableApp() {
   const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
   /** Steigt, wenn das Haltestellen-Popup aufgeht — dann geht das Fahrzeug-Popup zu. */
   const [stopPopupSeq, setStopPopupSeq] = useState(0);
+  /** Haltestelle, deren Steige die Karte zeigt (Klick auf den Halt). */
+  const [mapPlatformStop, setMapPlatformStop] = useState<MapStop | null>(null);
   useEffect(() => {
     const lesen = () => setVehiclesOn(window.localStorage?.getItem(VEHICLES_KEY) === "1");
     lesen();
@@ -657,7 +659,11 @@ export function TimetableApp() {
           */
           lang={locale}
           onMapReady={setMapInstance}
-          onStopPopupOpen={() => setStopPopupSeq((n) => n + 1)}
+          onStopPopupOpen={(stop) => {
+            setStopPopupSeq((n) => n + 1);
+            // AGENTS/README: ein Klick auf den Halt zeigt dessen Steige.
+            setMapPlatformStop(stop);
+          }}
           vehicleSlot={
             <VehicleOverlay
               map={mapInstance}
@@ -791,7 +797,12 @@ export function TimetableApp() {
             Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
             auch ohne Popover (es gibt hier keins).
           */
-          platformStop={departuresMode ? toMapStop(form?.from) : null}
+          /*
+            Steige: die gewählte Abfahrts-Haltestelle hat Vorrang, sonst die
+            zuletzt angetippte Haltestelle (Popover). Beides zeigt immer nur
+            EINE Haltestelle — die Karte bleibt ruhig.
+          */
+          platformStop={departuresMode ? toMapStop(form?.from) : mapPlatformStop}
           layer={layer}
           /*
             Klick auf die freie Karte: von dort die naechsten Haltestellen
@@ -857,7 +868,12 @@ export function TimetableApp() {
         der festen Ebene `z-40`: ueber Kartenbedienung, unter Popover und
         Menues (`z-50`).
       */}
-      <div className="pointer-events-none fixed inset-0 z-40">
+      {/*
+        Auf dem Desktop beginnt die Ebene unter der Kopfzeile. Vorher lag der
+        Schliessen-Knopf der Meldungen auf y=28 und wurde vom `z-30`-Header
+        ueberdeckt (gemessen 28.11.); die Liste war nicht schliessbar.
+      */}
+      <div className="pointer-events-none fixed inset-0 z-40 md:top-[var(--bar-height)]">
         <SheetStage offen={messagesOpen}>
           {({ state }) =>
             state && (
