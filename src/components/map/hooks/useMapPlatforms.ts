@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
 import { loadPlatforms, platformsToGeoJson } from "../librePlatforms";
@@ -16,66 +16,83 @@ export interface UseMapPlatformsOptions {
  * Abfahrtsmodus — dieselbe Rangfolge wie in der Leaflet-Variante
  * (`popupStop ?? platformStop`), hier ueber `tripStopId` fuer den Punkt und
  * `platformStop` fuer die Haltestelle.
+ *
+ * Wichtig: NICHT bei jedem `idle` neu schreiben. Das stand hier kurz drin und
+ * erzeugte eine Endlosschleife — `writePlatforms` loest ein Neuzeichnen aus,
+ * das wiederum `idle` feuert, und die Karte flackerte (gemessen 28.11.:
+ * 34× in 6 s). Geschrieben wird nur, wenn sich die Haltestelle aendert, plus
+ * einmal nach einem Stilwechsel (der die Quelle leert).
  */
 export function useMapPlatforms(
   map: ml.Map | null,
   platformStop: MapStop | null,
   options: UseMapPlatformsOptions,
 ): void {
+  /*
+    Der Stop in einer Ref: das Objekt ist bei jedem Render der App neu
+    (`toMapStop(...)`), ein Effekt-Dependency darauf liefe staendig. Gehandelt
+    wird nur bei wechselnder ID — und die ist genau das, was sich aendert.
+  */
+  const stopRef = useRef(platformStop);
+  stopRef.current = platformStop;
+  const langRef = useRef(options.lang);
+  langRef.current = options.lang;
+  const stopId = platformStop?.id ?? null;
+
   useEffect(() => {
     if (!map) return;
 
-    /*
-      Steige ab z15 zeichnen (dieselbe Stufe, auf die der Fokus die
-      Haltestelle zieht); darunter waeren es Kugeln ohne Bedeutung. Der Layer
-      hat `minzoom: 15`, die Daten werden trotzdem gesetzt — so ist beim
-      Hineinzoomen sofort alles da, ohne Nachladen.
-    */
     let cancelled = false;
-    /** Verhindert denselben Abruf bei mehreren `idle`-Ereignissen. */
-    let geladenFuer: string | null = null;
+    /** ID der zuletzt geschriebenen Haltestelle; "" = bewusst leer. */
+    let geschrieben: string | null = null;
 
     const apply = () => {
       if (cancelled) return;
       /*
         Beim Erstaufbau und direkt nach `setStyle` gibt es die Quelle noch
-        nicht (sie kommt aus `addLayers`). Frueher brach der Effekt hier ab
-        und wurde nie wiederholt — ein Deep-Link auf eine Haltestelle lud
-        deshalb keine Steige (gemessen 28.11.).
+        nicht (sie kommt aus `addLayers`). Ein Deep-Link auf eine Haltestelle
+        lud deshalb keine Steige — deshalb warten `load`/`style.load` unten
+        auf diesen Moment (gemessen 28.11.).
       */
       if (!map.getSource(SOURCE_PLATFORMS)) return;
 
-      const target = platformStop;
+      const target = stopRef.current;
+      const key = target?.id ?? "";
+      // Schon geschrieben: kein zweiter Schreibvorgang, kein Neuzeichnen.
+      if (geschrieben === key) return;
+      geschrieben = key;
+
       if (!target) {
         writePlatforms(map, { type: "FeatureCollection", features: [] });
         return;
       }
-      if (geladenFuer === target.id) return;
-      geladenFuer = target.id;
 
+      /*
+        Steige ab z15 zeichnen (dieselbe Stufe, auf die der Fokus die
+        Haltestelle zieht). Der Layer hat `minzoom: 15`; die Daten werden
+        trotzdem gesetzt — so ist beim Hineinzoomen sofort alles da.
+      */
       void (async () => {
-        const platforms = await loadPlatforms(target.id, options.lang).catch(() => []);
+        const platforms = await loadPlatforms(target.id, langRef.current).catch(() => []);
         if (cancelled) return;
         writePlatforms(map, platformsToGeoJson(target, platforms));
       })();
     };
 
+    /** Stilwechsel: die Quelle ist neu und leer, derselbe Halt muss rein. */
     const onStyle = () => {
-      // `setStyle` leert die Quelle: derselbe Halt muss neu geschrieben werden.
-      geladenFuer = null;
+      geschrieben = null;
       apply();
     };
 
     apply();
     map.on("style.load", onStyle);
-    map.on("load", apply);
-    map.on("idle", apply);
+    map.on("load", onStyle);
 
     return () => {
       cancelled = true;
       map.off("style.load", onStyle);
-      map.off("load", apply);
-      map.off("idle", apply);
+      map.off("load", onStyle);
     };
-  }, [map, platformStop, options.lang]);
+  }, [map, stopId, options.lang]);
 }
