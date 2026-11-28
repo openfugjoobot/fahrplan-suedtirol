@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
 
 test("Bozen nach Meran liefert Verbindungen und ein Detail", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(APP_PATH);
 
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
   await page.locator("[role=option]").first().click();

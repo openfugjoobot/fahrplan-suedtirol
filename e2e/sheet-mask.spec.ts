@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
 
 /**
  * Jedes Sheet klappt die Suchmaske zu, bevor es aufgeht. Vorher blieb sie bei
@@ -19,7 +20,7 @@ async function maskeZugeklappt(page: Page): Promise<boolean> {
 
 test("Meldungen klappen die Suchmaske zu", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobil ist die Maske der Knackpunkt");
-  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3500);
 
   // Maske zuerst aufklappen, dann Meldungen oeffnen.

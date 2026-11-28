@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
 
 /**
  * Beide Detail-Ansichten teilen sich dieselbe Flaeche und sollen gleich
@@ -11,7 +12,7 @@ import { test, expect, type Page } from "@playwright/test";
  */
 
 async function suche(page: Page) {
-  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3500);
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
   await page.waitForTimeout(1500);
@@ -34,7 +35,7 @@ test("Verbindungsdetail oeffnet auf peek", async ({ page, isMobile }) => {
 
 test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Stufen sind mobil relevant");
-  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3500);
   // Abfahrtsmodus: nur Start setzen.
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { APP_PATH } from "./helpers/app";
 
 /**
  * Barrierefreiheits-Audit über alle Zustände. Jeder Test prüft einen Zustand
@@ -33,13 +34,13 @@ async function audit(page: Page, state: string) {
 
 test.describe("Barrierefreiheit", () => {
   test("Start", async ({ page }) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
     await audit(page, "Start");
   });
 
   test("Ergebnisse und Detail", async ({ page }) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
 
     await page.getByRole("combobox", { name: "Start" }).fill("Bahnhof Bozen");
@@ -60,7 +61,7 @@ test.describe("Barrierefreiheit", () => {
   });
 
   test("Abfahrten", async ({ page }) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
     await page.waitForTimeout(800);
     // Nur Start gesetzt: die Liste zeigt die Abfahrten dieser Haltestelle.
@@ -73,7 +74,7 @@ test.describe("Barrierefreiheit", () => {
   });
 
   test("Meldungen", async ({ page }) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
     await openMessages(page);
     await page.waitForTimeout(3000);

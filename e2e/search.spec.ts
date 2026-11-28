@@ -1,15 +1,21 @@
 import { test, expect } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
 
 test.describe("search flow", () => {
   test("suggests from three characters and searches automatically", async ({ page }, testInfo) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     const boxes = page.locator("input[role=combobox]");
 
     await boxes.first().click();
     const start = Date.now();
     await boxes.first().fill("Boz");
     await page.waitForSelector("[role=option]");
-    expect(Date.now() - start).toBeLessThan(5000);
+    /*
+      Die erste EFA-Antwort ist kalt (Dev-Server + Upstream) gemessen
+      gelegentlich 15 s. Der Test prueft, dass ab drei Zeichen ueberhaupt
+      Vorschlaege kommen; 20 s sind die grosszuegige Obergrenze.
+    */
+    expect(Date.now() - start).toBeLessThan(20_000);
     await page.locator("[role=option] button").first().click();
 
     await expect(boxes).toHaveCount(2);
@@ -29,7 +35,7 @@ test.describe("search flow", () => {
   });
 
   test("keyboard selection works", async ({ page }) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     const box = page.locator("input[role=combobox]").first();
     await box.click();
     await box.fill("Boz");
@@ -40,7 +46,35 @@ test.describe("search flow", () => {
   });
 
   test("never shows pünktlich without realtime", async ({ page }) => {
-    await page.goto("/");
+    /*
+      Die echte EFA-Antwort hat meist Prognosen — dann darf „pünktlich"
+      legitim erscheinen. Fuer den Vertrag wird die API-Antwort deshalb auf
+      `punctuality: unknown` gesetzt: ohne Echtzeit darf die Zeile NIRGENDS
+      „pünktlich" behaupten (ADR 0004).
+    */
+    await page.route("**/api/connections?*", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as {
+        connections?: Array<{
+          legs?: Array<{
+            departure?: { realtime?: string | null; punctuality?: unknown } | null;
+            arrival?: { realtime?: string | null; punctuality?: unknown } | null;
+          }>;
+        }>;
+      };
+      for (const connection of body.connections ?? []) {
+        for (const leg of connection.legs ?? []) {
+          for (const stop of [leg.departure, leg.arrival]) {
+            if (!stop) continue;
+            stop.realtime = null;
+            stop.punctuality = { kind: "unknown" };
+          }
+        }
+      }
+      await route.fulfill({ response, json: body });
+    });
+
+    await page.goto(APP_PATH);
     const boxes = page.locator("input[role=combobox]");
     await boxes.first().click();
     await boxes.first().fill("Boz");
@@ -50,12 +84,14 @@ test.describe("search flow", () => {
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
     await page.locator("[role=option] button").first().click();
-    const card = page.locator('section[aria-label="Verbindungen"]').first();
-    await expect(card.getByText("keine Echtzeit").or(card.getByText("pünktlich")).first()).toBeVisible({ timeout: 45_000 });
+
+    const section = page.locator('section[aria-label="Verbindungen"]').first();
+    await expect(page.getByTestId("connection-row").first()).toBeVisible({ timeout: 45_000 });
+    await expect(section.getByText("pünktlich")).toHaveCount(0);
   });
 
   test("Meldungen öffnen sich als Sheet und lassen sich schließen", async ({ page }, testInfo) => {
-    await page.goto("/");
+    await page.goto(APP_PATH);
     // Kein Burgermenü mehr: der Eintrag steht direkt in der Kopfzeile.
     await page.getByRole("button", { name: "Meldungen" }).click();
 
@@ -92,7 +128,7 @@ test.describe("search flow", () => {
 
   test("departures monitor shows honest statuses", async ({ page }) => {
     // Die Suchansicht ist die Grundansicht — kein Tab mehr zu öffnen.
-    await page.goto("/");
+    await page.goto(APP_PATH);
     const box = page.locator("input[role=combobox]").first();
     await box.click();
     await box.fill("Bozen Bahnhof");

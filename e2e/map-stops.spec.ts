@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { haltestellenAnzahl, warteAufKarte } from "./helpers/map";
+import { APP_PATH } from "./helpers/app";
 
 /**
  * Karte zeigt Haltestellen in Bozen.
@@ -14,7 +15,7 @@ import { haltestellenAnzahl, warteAufKarte } from "./helpers/map";
  * Haltestellen mit Namen und Koordinaten bekommen.
  */
 test("Karte zeigt Haltestellen in Bozen", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(APP_PATH);
   await warteAufKarte(page);
 
   expect(await haltestellenAnzahl(page)).toBeGreaterThan(5);

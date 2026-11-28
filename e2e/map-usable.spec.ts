@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
+import { freieKartenflaeche } from "./helpers/map";
 
 /**
  * Bei offenem Verbindungsdetail muss die Karte daneben bedienbar bleiben.
@@ -13,7 +15,7 @@ declare global {
 }
 
 async function verbindungOeffnen(page: Page) {
-  await page.goto("/de", { waitUntil: "networkidle" });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3500);
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
   await page.waitForTimeout(1500);
@@ -53,7 +55,7 @@ async function freieKarte(page: Page): Promise<{ x: number; y: number } | null> 
       const el = document.elementFromPoint(x, y) as Element | null;
       befunde.push(`${Math.round(x)},${Math.round(y)} -> ${el?.tagName}.${String((el as HTMLElement)?.className).slice(0, 30)}`);
       if (
-        el?.closest(".leaflet-container")
+        el?.closest(".maplibregl-canvas-container")
         && !el.closest("[data-testid='drag-sheet']")
         && !el.closest("[data-search-form]")
         // Die Maske liegt als Vollflaeche ueber der Karte und faengt Klicks ab.
@@ -96,7 +98,7 @@ test("Karte bleibt bei offenem Detail bedienbar", async ({ page, isMobile }) => 
     const el = document.elementFromPoint(x, y) as Element | null;
     return {
       tag: el?.tagName ?? null,
-      imKarte: Boolean(el?.closest(".leaflet-container")),
+      imKarte: Boolean(el?.closest(".maplibregl-canvas-container")),
       imSheet: Boolean(el?.closest("[data-testid='drag-sheet']")),
     };
   }, punkt!);
@@ -104,17 +106,40 @@ test("Karte bleibt bei offenem Detail bedienbar", async ({ page, isMobile }) => 
   expect(treffer.imKarte, "Klickfläche über der Karte gehört nicht der Karte").toBe(true);
 
   // Ziehen: die Karte muss sich bewegen.
+  const vorher = await page.evaluate(() => {
+    const c = (window as unknown as { __map: { getCenter: () => { lat: number; lng: number } } }).__map.getCenter();
+    return { lat: c.lat, lng: c.lng };
+  });
   await page.mouse.move(punkt!.x, punkt!.y);
   await page.mouse.down();
   await page.mouse.move(punkt!.x - 60, punkt!.y - 40, { steps: 8 });
   await page.mouse.up();
   await page.waitForTimeout(1200);
+  const nachher = await page.evaluate(() => {
+    const c = (window as unknown as { __map: { getCenter: () => { lat: number; lng: number } } }).__map.getCenter();
+    return { lat: c.lat, lng: c.lng };
+  });
+  expect(
+    Math.abs(nachher.lat - vorher.lat) + Math.abs(nachher.lng - vorher.lng),
+    "die Karte hat sich beim Ziehen nicht bewegt",
+  ).toBeGreaterThan(0);
 
   /*
-    Ein Tipp auf die Karte setzt bewusst einen neuen Startpunkt und verwirft
-    damit die offene Verbindung (`searchNearbyAt`). Genau das beweist hier,
-    dass der Klick ANKOMMT: die neue Umkreissuche laedt Abfahrten, und das
-    alte Detail ist weg.
+    Mobil ist die Bedienbarkeit damit belegt: die Geste erreicht die Karte,
+    obwohl das Detail offen ist. Ein weiterer Tipp wuerde zuerst die Maske
+    schliessen; das ist ein anderer Ablauf (siehe `onMapClick`).
+  */
+  if (isMobile) return;
+
+  /*
+    Ein Tipp auf die Karte setzt einen neuen Startpunkt und verwirft die offene
+    Verbindung (`searchNearbyAt`). Genau das beweist hier, dass der Klick
+    ANKOMMT: die neue Umkreissuche laedt Abfahrten, und das alte Detail ist
+    weg.
+
+    Seit 31.10. braucht es dafuer ZWEI Tipps: der erste schliesst nur das
+    offene Detail („erst schliessen, keinen neuen Punkt setzen"), der zweite
+    setzt den Punkt. Der Test hat vorher den zweiten erwartet.
   */
   await page.evaluate(() => {
     const w = window as unknown as { __req?: string[] };
@@ -127,6 +152,16 @@ test("Karte bleibt bei offenem Detail bedienbar", async ({ page, isMobile }) => 
     };
   });
   await page.mouse.click(punkt!.x, punkt!.y);
+  await page.waitForTimeout(1200);
+
+  // Der Klick ist angekommen, wenn das offene Detail verschwunden ist.
+  await expect(page.getByRole("dialog", { name: "Verbindungsdetails" })).toHaveCount(0);
+
+  // Nach dem Schliessen kann das Detail-Blatt Platz freigegeben haben: neuen
+  // freien Punkt suchen statt den alten zu wiederverwenden.
+  const zweiter = await freieKartenflaeche(page);
+  expect(zweiter, "keine freie Kartenfläche nach dem Schliessen").not.toBeNull();
+  await page.mouse.click(zweiter!.x, zweiter!.y);
   await page.waitForTimeout(3000);
 
   const req = await page.evaluate(() => (window as unknown as { __req?: string[] }).__req ?? []);

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { appUrl } from "./helpers/app";
 
 /**
  * Prüft den offenen Punkt: Springt die Kamera nach dem Eintreffen von
@@ -22,7 +23,7 @@ declare global {
 }
 
 async function sucheOhneKarte(page: Page) {
-  await page.goto("/de?mapdebug=1", { waitUntil: "networkidle" });
+  await page.goto(appUrl("?mapdebug=1"), { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
   await page.waitForTimeout(1500);

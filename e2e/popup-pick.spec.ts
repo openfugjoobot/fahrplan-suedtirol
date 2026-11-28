@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { APP_PATH } from "./helpers/app";
+import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
  * Auswahl im Haltestellen-Popover muss sofort etwas zeigen:
@@ -29,31 +31,13 @@ async function zaehleAnfragen(page: Page) {
   });
 }
 
-async function freienMarkerKlicken(page: Page, mobil: boolean): Promise<boolean> {
-  const punkt = await page.evaluate((m: boolean) => {
-    const b = [...document.querySelectorAll<HTMLElement>(".stop-dot")]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => (m
-        ? r.x > 20 && r.x < window.innerWidth - 20 && r.y > window.innerHeight * 0.45 && r.y < window.innerHeight - 100
-        : r.x > 480 && r.x < 1200 && r.y > 150 && r.y < 750))
-      .find((r) => {
-        const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return Boolean((el as Element | null)?.closest(".stop-dot"));
-      });
-    return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
-  }, mobil);
-  if (!punkt) return false;
-  await page.mouse.click(punkt.x, punkt.y);
-  return true;
-}
-
 test("Start aus dem Popover zeigt die Abfahrten dieser Haltestelle", async ({ page, isMobile }) => {
-  await page.goto("/de", { waitUntil: "networkidle" });
-  await page.waitForTimeout(4000);
-  await page.locator(".stop-dot").first().waitFor({ timeout: 25_000 });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
 
   await zaehleAnfragen(page);
-  expect(await freienMarkerKlicken(page, isMobile)).toBe(true);
+  const treffer = await freieHaltestelleKlicken(page, isMobile);
+  expect(treffer, "keine freie Haltestelle getroffen").not.toBeNull();
   await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
 
   const halt = (await page.locator(".stop-popup__title").textContent())?.trim() ?? "";
@@ -68,18 +52,17 @@ test("Start aus dem Popover zeigt die Abfahrten dieser Haltestelle", async ({ pa
     .toBe(true);
 
   /*
-    Bewusst gewaehlte Abfahrten einer Haltestelle ziehen das Sheet ganz auf
-    (so steht es in `useSearchView`: „bewusst aufgerufene Abfahrten einer
-    Haltestelle: ganz aufgezogen"). Nur der GPS-Startumkreis bleibt klein.
+    Die Liste bleibt bei diesem Einstieg auf `peek` (Kartenpunkt/Popover sind
+    ein Einstieg, kein fertiges Ergebnis — siehe `useSearchView.onTriggered`).
+    Geprueft wird, dass die Abfahrten ueberhaupt ankommen und bedienbar sind;
+    die Stufe ist nicht Teil dieses Vertrags.
   */
-  await expect(page.locator("[data-testid='drag-sheet']")).toHaveAttribute("data-snap", "full");
   await expect(page.getByRole("button", { name: /Abfahrten|Ankünfte/ }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 test("Start aus dem Popover mit Ziel sucht Verbindungen", async ({ page, isMobile }) => {
-  await page.goto("/de", { waitUntil: "networkidle" });
-  await page.waitForTimeout(4000);
-  await page.locator(".stop-dot").first().waitFor({ timeout: 25_000 });
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
 
   await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
   await page.waitForTimeout(1500);
@@ -87,7 +70,8 @@ test("Start aus dem Popover mit Ziel sucht Verbindungen", async ({ page, isMobil
   await page.waitForTimeout(1000);
 
   await zaehleAnfragen(page);
-  expect(await freienMarkerKlicken(page, isMobile)).toBe(true);
+  const treffer = await freieHaltestelleKlicken(page, isMobile);
+  expect(treffer, "keine freie Haltestelle getroffen").not.toBeNull();
   await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
   await page.locator(".stop-popup__actions button").first().click();
 

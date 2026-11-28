@@ -2,7 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 60_000,
+  /*
+    EFA-Antworten im Dev/CI sind kalt teils >15 s. 60 s reichten fuer Suche,
+    axe-Audit und Klick zusammen nicht; 120 s lassen den Ablauf zu, ohne einen
+    echten Haenger zu verstecken.
+  */
+  timeout: 120_000,
   fullyParallel: false,
   reporter: [["list"]],
   use: {

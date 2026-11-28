@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { APP_PATH, appUrl } from "./helpers/app";
 
 /**
  * Barrierefreiheit im DUNKELMODUS. Der helle Zustand wird in `a11y.spec.ts`
@@ -11,9 +12,9 @@ import AxeBuilder from "@axe-core/playwright";
 test.use({ colorScheme: "dark" });
 
 const ZUSTAENDE: Array<{ name: string; url: string; meldungen?: boolean }> = [
-  { name: "Start", url: "/" },
-  { name: "Meldungen", url: "/", meldungen: true },
-  { name: "Abfahrten", url: "/?stop=66000468&name=Bahnhof%20Bozen&place=Bozen&coord=11.358386%2C46.496637" },
+  { name: "Start", url: APP_PATH },
+  { name: "Meldungen", url: APP_PATH, meldungen: true },
+  { name: "Abfahrten", url: appUrl("?stop=66000468&name=Bahnhof%20Bozen&place=Bozen&coord=11.358386%2C46.496637") },
 ];
 
 for (const zustand of ZUSTAENDE) {

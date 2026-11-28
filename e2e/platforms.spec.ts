@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
+import { APP_PATH, appUrl } from "./helpers/app";
 
 /**
  * Steige einer Haltestelle: ein Klick auf einen Haltestellenpunkt holt die
@@ -16,7 +17,7 @@ import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
  * Popover, nicht die Pixel.
  */
 test("Klick auf eine Haltestelle zeigt deren Steige", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto(APP_PATH);
   await warteAufKarte(page);
 
   const struktur = page.waitForResponse((r) => r.url().includes("/platforms"), {
@@ -40,7 +41,7 @@ test("Abfahrten einer Haltestelle zeigt deren Steige", async ({ page }) => {
   const struktur = page.waitForResponse((r) => r.url().includes("/platforms"), {
     timeout: 30_000,
   });
-  await page.goto("/?stop=66000468&name=Bahnhof%20Bozen&place=Bozen&coord=11.358386%2C46.496637");
+  await page.goto(appUrl("?stop=66000468&name=Bahnhof%20Bozen&place=Bozen&coord=11.358386%2C46.496637"));
 
   expect((await struktur).status()).toBe(200);
   await expect(page.locator(".stop-popup__title")).toHaveCount(0);
