@@ -97,18 +97,21 @@ Cache-Header gehören in `src/lib/http.ts`, nicht in die Route.
 Tests laufen gegen Fixtures, nie gegen das echte EFA. Für E2E gilt:
 `playwright.config.ts` startet den Dev-Server selbst.
 
-**Kartenklicks lassen sich nicht mehr ueber das DOM pruefen** (Stand 30.10.):
+**Kartenklicks lassen sich nicht ueber das DOM pruefen** (Stand 30.10.):
 seit der MapLibre-Umstellung malt die Karte in WebGL, es gibt keine
 `.stop-dot`-Knoten. Die Karte meldet deshalb selbst, was ein Klick getroffen
-hat (`onPointClick`, `window.__hit`, siehe `src/components/map/mapHit.ts`) —
-damit ist jedoch nur die AUSKUNFT eindeutig, nicht der Treffer: gemessen
-30.10. traf ein 16-px-Raster auf Desktop bei 336 Versuchen keinen einzigen
-Halt, weil die Karte je Lauf mit anderem Ausschnitt startet (Install- und
-Warnbanner verschieben das Bild um 40–90 px) und die Halte rund 7 px gross
-sind. `map-stops` prueft darum nur die gezeichneten Daten; `popup-pick`,
-`popup-close` und `map-usable` bleiben offen. Wer sie zurueckholt, braucht
-einen festen Ausschnitt: Banner vor dem Lauf wegklicken oder die Karte vor dem
-Test auf einen bekannten Punkt setzen (`easeTo` ueber einen Test-Hook).
+hat (`onPointClick`, `window.__hit`, siehe `src/components/map/mapHit.ts`).
+Ein Raster ueber den Bildschirm funktioniert nicht (gemessen 30.10.: 336
+Versuche, kein Treffer), weil die Karte je Lauf mit anderem Ausschnitt startet
+und die Halte rund 7 px gross sind.
+
+Die E2E-Helfer in `e2e/helpers/map.ts` projizieren deshalb die echten
+Haltestellen aus `window.__stops` per `map.project()`, ziehen die
+Canvas-Position (`getBoundingClientRect`) hinzu und pruefen den Treffer ueber
+`__hit`. Damit sind `map-stops`, `platforms`, `popup-pick`, `popup-close` und
+`map-usable` wieder gruen, ohne festen Ausschnitt und ohne Banner-Wegklicken.
+`warteAufKarte` wartet zusaetzlich, bis MapLibre die Haltestellen wirklich
+gerendert hat — `__stops` allein ist nur der App-Zustand.
 
 ## Karte und Darstellung
 

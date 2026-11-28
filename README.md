@@ -87,9 +87,11 @@ Inline-Skript im `<head>` setzt es vor dem ersten Zeichnen; nach clientseitiger
 Navigation setzt ein kleiner Wächter in `providers.tsx` die Wahl erneut, weil
 React dabei das `<html>`-Element neu rendert.
 
-**PWA:** installierbar (`public/manifest.json`, `public/sw.js`). Ein schmaler
-Streifen unter der Kopfzeile erklärt die Installation; er ist nach dem
-Wegtippen eine Woche still (`sta-mbk:pwa-dismissed`).
+**PWA:** installierbar. Das Manifest entsteht je Sprache in
+`src/app/[locale]/manifest.webmanifest/route.ts` (keine `public/manifest.json`),
+der Worker liegt in `public/sw.js`. Ein schmaler Streifen unter der Kopfzeile
+erklärt die Installation; er ist nach dem Wegtippen eine Woche still
+(`sta-mbk:pwa-dismissed`).
 
 ## Screenshots der Landing Page
 
@@ -117,6 +119,8 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
 | `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |
 | `GET /api/vehicle-stops?ref=` | Haltestelle (Name, Ort) zu einem Stop-Ref aus dem Fahrzeug-Feed |
+| `GET /api/trip-run?stop&tripKey&line` | Fahrzeugverlauf einer Fahrt |
+| `GET /api/fares?from&to&date&time&index` | Fahrpreise zu einer gefundenen Verbindung |
 | `GET /api/health` | Health inkl. EFA-Erreichbarkeit |
 
 ## Deep-Links
@@ -150,7 +154,7 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 - **Steig-Ebene (Karte):** Klick auf eine Haltestelle oder Abfahrten einer
   Haltestelle holt die Stop-Struktur und zeichnet deren Steige — dünn
   punktierte Linie (`1 6`) von der Haltestelle zum Steig, dort die Kugel in
-  der Gattungsfarbe (`src/components/map/platforms.ts`). Gezeigt wird immer nur
+  der Gattungsfarbe (`src/components/map/librePlatforms.ts`). Gezeigt wird immer nur
   die gewählte Haltestelle; die Ebene liegt über den Haltestellen (600) und
   unter dem Popover (700), die Steige selbst sind nicht interaktiv.
 - **Ortsnamen:** EFA mischt Sprachen (Haltestellen deutsch, Straßen/POIs teils
@@ -169,10 +173,13 @@ erzwungen, nicht per Konvention — siehe `docs/adr/0004`.
 
 ## Qualität
 
-- 251 Unit-/Komponententests (Vitest + Testing Library)
-- 22 E2E-Tests über Desktop und Mobile (Playwright), inkl. axe-Audit
-  (`e2e/a11y.spec.ts`, WCAG 2.1/2.2 AA, `target-size` begründet ausgenommen)
-- TypeScript strict, ESLint ohne Warnungen
+- 460 Unit-/Komponententests (Vitest + Testing Library)
+- 26 E2E-Szenarien je Projekt (Desktop + Mobile, Playwright), inkl. axe-Audit
+  (`e2e/a11y.spec.ts`, WCAG 2.1/2.2 AA, `target-size` begründet ausgenommen).
+  Die Auskunft wird über `e2e/helpers/app.ts` (`/de/fahrplan`) angesteuert;
+  Kartenklicks laufen über `e2e/helpers/map.ts` (`__stops` + `map.project`,
+  Treffer über `__hit`).
+- TypeScript strict, ESLint ohne Errors
 - CI-Workflow: typecheck → lint → test → build
 
 ## Dokumentation
