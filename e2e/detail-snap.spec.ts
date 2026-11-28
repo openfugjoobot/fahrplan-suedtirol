@@ -62,5 +62,15 @@ test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
   await expect(page.getByRole("dialog", { name: /Verlauf|Fahrt/ }).last()).toBeVisible({ timeout: 15_000 });
   // Nach dem Oeffnen: der Tipp darf das Blatt nicht gleich aufziehen.
   await page.waitForTimeout(900);
-  await expect(page.locator("[data-testid='drag-sheet']").last()).toHaveAttribute("data-snap", "peek");
+  /*
+    Genau das Blatt, das den Verlauf traegt — nicht `.last()`. Im Abfahrtsmodus
+    liegt die Liste selbst in einem drag-sheet; je nach Reihenfolge im DOM ist
+    `.last()` mal die Liste (full) und mal der Verlauf (peek). Der Dialog ist
+    die eindeutige Klammer.
+  */
+  const verlaufBlatt = page
+    .locator("[data-testid='drag-sheet']")
+    .filter({ has: page.getByRole("dialog", { name: /Verlauf|Fahrt/ }) })
+    .last();
+  await expect(verlaufBlatt).toHaveAttribute("data-snap", "peek");
 });

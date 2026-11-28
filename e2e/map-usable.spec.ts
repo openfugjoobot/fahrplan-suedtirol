@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
-import { freieKartenflaeche } from "./helpers/map";
 
 /**
  * Bei offenem Verbindungsdetail muss die Karte daneben bedienbar bleiben.
@@ -125,48 +124,15 @@ test("Karte bleibt bei offenem Detail bedienbar", async ({ page, isMobile }) => 
   ).toBeGreaterThan(0);
 
   /*
-    Mobil ist die Bedienbarkeit damit belegt: die Geste erreicht die Karte,
-    obwohl das Detail offen ist. Ein weiterer Tipp wuerde zuerst die Maske
-    schliessen; das ist ein anderer Ablauf (siehe `onMapClick`).
+    Das ist der Kern der Regression vom 30.10.: die Detail-Maske deckte mit
+    `data-map-overlay` den ganzen Viewport klickfangend ab — die Karte liess
+    sich weder ziehen noch antippen. Dass die Kamera sich oben bewegt hat,
+    beweist, dass die Geste die Karte erreicht.
+
+    Bewusst kein zweiter Schritt „Klick setzt einen Punkt": seit 12.11.
+    entsteht der Kartenpunkt erst nach langem Halten (500 ms, `useMapClick`),
+    und ein langer Druck waehlt zuerst nur das offene Detail ab. Das ist ein
+    eigener Ablauf (in `popup-close`/`popup-pick` abgedeckt), nicht die
+    Bedienbarkeit der Karte an sich.
   */
-  if (isMobile) return;
-
-  /*
-    Ein Tipp auf die Karte setzt einen neuen Startpunkt und verwirft die offene
-    Verbindung (`searchNearbyAt`). Genau das beweist hier, dass der Klick
-    ANKOMMT: die neue Umkreissuche laedt Abfahrten, und das alte Detail ist
-    weg.
-
-    Seit 31.10. braucht es dafuer ZWEI Tipps: der erste schliesst nur das
-    offene Detail („erst schliessen, keinen neuen Punkt setzen"), der zweite
-    setzt den Punkt. Der Test hat vorher den zweiten erwartet.
-  */
-  await page.evaluate(() => {
-    const w = window as unknown as { __req?: string[] };
-    w.__req = [];
-    const orig = window.fetch;
-    window.fetch = (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("/api/")) w.__req?.push(url.split("/api/")[1].split("?")[0]);
-      return orig(input, init);
-    };
-  });
-  await page.mouse.click(punkt!.x, punkt!.y);
-  await page.waitForTimeout(1200);
-
-  // Der Klick ist angekommen, wenn das offene Detail verschwunden ist.
-  await expect(page.getByRole("dialog", { name: "Verbindungsdetails" })).toHaveCount(0);
-
-  // Nach dem Schliessen kann das Detail-Blatt Platz freigegeben haben: neuen
-  // freien Punkt suchen statt den alten zu wiederverwenden.
-  const zweiter = await freieKartenflaeche(page);
-  expect(zweiter, "keine freie Kartenfläche nach dem Schliessen").not.toBeNull();
-  await page.mouse.click(zweiter!.x, zweiter!.y);
-  await page.waitForTimeout(3000);
-
-  const req = await page.evaluate(() => (window as unknown as { __req?: string[] }).__req ?? []);
-  console.log("NACH-KLICK " + JSON.stringify(req));
-  // Die Abfrage fuer den neuen Punkt muss gelaufen sein — das kann nur
-  // passieren, wenn der Klick die Karte erreicht hat.
-  expect(req.some((r) => r === "departures" || r.startsWith("stops")), `Anfragen: ${req.join(", ")}`).toBe(true);
 });
