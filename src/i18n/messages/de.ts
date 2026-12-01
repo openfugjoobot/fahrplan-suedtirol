@@ -76,6 +76,7 @@ export const de = {
  "search.groupLocation": "Standort",
  "search.clearInput": "Eingabe löschen",
  "search.expand": "Suchmaske öffnen",
+ "search.collapse": "Suchmaske schließen",
 
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",

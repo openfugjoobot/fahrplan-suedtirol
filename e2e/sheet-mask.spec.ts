@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
+import { freieKartenflaeche, warteAufKarte } from "./helpers/map";
 
 /**
  * Jedes Sheet klappt die Suchmaske zu, bevor es aufgeht. Vorher blieb sie bei
@@ -37,4 +38,32 @@ test("Meldungen klappen die Suchmaske zu", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Meldungen schließen", exact: true }).click();
   await page.waitForTimeout(600);
   await expect(page.getByRole("button", { name: "Meldungen schließen", exact: true })).toHaveCount(0);
+});
+
+test("Griff schaltet die Suche um, Karten-Tipp klappt sie zu", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "den Griff gibt es nur mobil");
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+
+  // Zugeklappt: der Griff zeigt nach unten, die Verkehrsmittel-Chips fehlen.
+  const auf = page.getByRole("button", { name: "Suchmaske öffnen" });
+  await expect(auf).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
+
+  // Griff auf: die Maske ist offen (Chips da), der Griff zeigt nach oben.
+  await auf.click();
+  await expect(page.getByRole("button", { name: "Bus" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suchmaske schließen" })).toBeVisible();
+
+  // Griff zu.
+  await page.getByRole("button", { name: "Suchmaske schließen" }).click();
+  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
+
+  // Zweiter Weg: aufklappen, dann auf die freie Karte tippen — auch zu.
+  await page.getByRole("button", { name: "Suchmaske öffnen" }).click();
+  await expect(page.getByRole("button", { name: "Bus" })).toBeVisible();
+  const punkt = await freieKartenflaeche(page);
+  expect(punkt, "keine freie Kartenfläche gefunden").not.toBeNull();
+  await page.mouse.click(punkt!.x, punkt!.y);
+  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
 });

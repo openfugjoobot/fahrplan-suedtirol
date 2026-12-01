@@ -42,19 +42,36 @@ describe("SearchSheet", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
-  test("zugeklappt: der Aufklapp-Pfeil ruft onExpandRequest", async () => {
+  test("zugeklappt: der Griff ruft onExpandRequest", async () => {
     const onExpandRequest = vi.fn();
-    render(wrap(<SearchSheet compact onChange={() => {}} onSubmit={() => {}} onExpandRequest={onExpandRequest} />));
+    render(
+      wrap(<SearchSheet mobile compact onChange={() => {}} onSubmit={() => {}} onExpandRequest={onExpandRequest} />),
+    );
 
     const pfeil = screen.getByRole("button", { name: "Suchmaske öffnen" });
+    expect(pfeil).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(pfeil);
 
     expect(onExpandRequest).toHaveBeenCalledTimes(1);
   });
 
-  test("aufgeklappt: kein Aufklapp-Pfeil", () => {
+  test("aufgeklappt: der Griff ruft onCollapseRequest", async () => {
+    const onCollapseRequest = vi.fn();
+    render(
+      wrap(<SearchSheet mobile onChange={() => {}} onSubmit={() => {}} onCollapseRequest={onCollapseRequest} />),
+    );
+
+    const pfeil = screen.getByRole("button", { name: "Suchmaske schließen" });
+    expect(pfeil).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(pfeil);
+
+    expect(onCollapseRequest).toHaveBeenCalledTimes(1);
+  });
+
+  test("ohne mobile: kein Griff", () => {
     render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
     expect(screen.queryByRole("button", { name: "Suchmaske öffnen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Suchmaske schließen" })).not.toBeInTheDocument();
   });
 
   test("Start und Ziel tauschen meldet getauschte Werte", async () => {

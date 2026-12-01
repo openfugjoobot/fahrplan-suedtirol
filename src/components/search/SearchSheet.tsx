@@ -75,6 +75,10 @@ interface SearchSheetProps {
   onClearStart?: () => void;
   /** Welches Feld gerade ortet (Rückmeldung im Eingabefeld). */
   locating?: "start" | "target" | null;
+  /** Mobil: der Griff unten klappt die Maske wieder zu. */
+  onCollapseRequest?: () => void;
+  /** Mobil? Nur dann gibt es den Auf-/Zuklapp-Griff unten. */
+  mobile?: boolean;
 }
 
 /**
@@ -94,6 +98,8 @@ export function SearchSheet({
   onFeldWechsel,
   onClearStart,
   locating = null,
+  onCollapseRequest,
+  mobile = false,
 }: SearchSheetProps) {
   const t = useT();
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
@@ -513,37 +519,6 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           </div>
 
-          {/*
-            Mobil zugeklappt: ein kleiner Pfeil unten in der Mitte sagt, dass
-            hier mehr ist (Verkehrsmittel, Zeit, Filter). Er ist nur der
-            sichtbare Hinweis — die ganze Karte öffnet beim Antippen
-            (`onPointerDown` oben). Ein echtes Bedienelement bleibt er
-            trotzdem: mit Name und erreichbar per Tastatur.
-          */}
-          {compact && (
-            /*
-              `-mb-2`: der Abstand unter dem Pfeil faellt kleiner aus als das
-              `p-4` der Karte vorgaebe — sonst sitzt der Griff zu hoch ueber
-              der Unterkante.
-            */
-            <div className="-mb-2 mt-1 flex justify-center">
-              <button
-                type="button"
-                /*
-                  PointerDown nicht zum Formular durchreichen: das oeffnet die
-                  Maske sonst ein zweites Mal (`onPointerDown` oben). So bleibt
-                  genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
-                */
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={() => onExpandRequest?.()}
-                aria-label={t("search.expand")}
-                className="grid h-9 w-16 place-items-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-              >
-                <Icon name="chevron-down" size={18} />
-              </button>
-            </div>
-          )}
-
           {!compact && (
             <FavoriteChips
               onPick={(stop) => {
@@ -755,6 +730,38 @@ const TRIGGER_DELAY_MS = 650;
                   </ul>
                 </div>
               )}
+            </div>
+          )}
+
+          {/*
+            Mobil: der Griff unten in der Mitte schaltet die Maske um. Zu
+            (`compact`) zeigt er nach unten und oeffnet (Verkehrsmittel, Zeit,
+            Filter); offen zeigt er nach oben und schliesst wieder. Ein echtes
+            Bedienelement mit Name und Tastatur — zusaetzlich schliesst auch
+            ein Tipp auf die Karte.
+          */}
+          {mobile && (
+            /*
+              `-mb-2`: der Abstand unter dem Pfeil faellt kleiner aus als das
+              `p-4` der Karte vorgaebe — sonst sitzt der Griff zu hoch ueber
+              der Unterkante.
+            */
+            <div className="-mb-2 mt-2 flex justify-center">
+              <button
+                type="button"
+                /*
+                  PointerDown nicht zum Formular durchreichen: das oeffnet die
+                  Maske sonst zusaetzlich (`onPointerDown` oben). So bleibt
+                  genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
+                */
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => (compact ? onExpandRequest?.() : onCollapseRequest?.())}
+                aria-label={compact ? t("search.expand") : t("search.collapse")}
+                aria-expanded={!compact}
+                className="grid h-9 w-16 place-items-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+              >
+                <Icon name={compact ? "chevron-down" : "chevron-up"} size={18} />
+              </button>
             </div>
           )}
         </form>

@@ -24,6 +24,12 @@ export interface UseMapClickOptions {
   onStopClick?: () => void;
   /** Ein Klick: was die Karte getroffen hat (Halt, Cluster oder nichts). */
   onPointClick?: (hit: MapHit) => void;
+  /**
+   * Schlichtes Tippen auf die freie Karte: nichts getroffen, kein offenes
+   * Popup. Die App schliesst darauf z. B. die mobil aufgeklappte Suchmaske
+   * (Wunsch 01.12.).
+   */
+  onMapTap?: () => void;
   popup: MapPopupControls;
   insets: CameraInsets;
 }
@@ -49,6 +55,8 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
   pointClickRef.current = options.onPointClick;
   const stopClickRef = useRef(options.onStopClick);
   stopClickRef.current = options.onStopClick;
+  const tapRef = useRef(options.onMapTap);
+  tapRef.current = options.onMapTap;
   const popupRef = useRef(options.popup);
   popupRef.current = options.popup;
   const insetsRef = useRef(options.insets);
@@ -189,6 +197,9 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
         Halten (`pointerdown` unten), sonst landete man beim Wegtippen eines
         Popups ungewollt in der Adresswahl (Wunsch 12.11.).
       */
+      /* Nichts getroffen, kein Popup: ein schlichter Tipp. Meldet die App
+         nach aussen (mobil schliesst das die Suchmaske). */
+      tapRef.current?.();
     };
 
     map.on("click", onClick);

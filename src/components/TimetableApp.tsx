@@ -834,6 +834,14 @@ export function TimetableApp() {
             searchNearbyAt(point);
           }}
           /*
+            Schlichtes Tippen auf die freie Karte (kein Halt, kein offenes
+            Popup): die mobil aufgeklappte Suchmaske schliesst. Zweiter Weg
+            neben dem Pfeil unten an der Maske (Wunsch 01.12.).
+          */
+          onMapTap={() => {
+            if (isMobile) collapseAll();
+          }}
+          /*
             Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt
             dadurch Platz fuer Popover und Steige (Ivan: „damit haben wir mehr
             Platz auf der Karte").
@@ -943,8 +951,12 @@ export function TimetableApp() {
                     onFeldWechsel={(feld) => merkeFeld(feld)}
                     locating={locating}
                     compact={isMobile && searchCompact}
-                    // Tipp auf die Maske klappt sie auf; Sheets gehen auf peek.
+                    // Mobil: der Griff unten schaltet die Maske um.
+                    mobile={isMobile}
+                    // Tipp auf die Maske/den Griff: aufklappen, Sheets auf peek.
                       onExpandRequest={expandSearch}
+                    // Griff oben: zuklappen (Sheets auf peek).
+                      onCollapseRequest={collapseAll}
                     />
                   </div>
                 </div>

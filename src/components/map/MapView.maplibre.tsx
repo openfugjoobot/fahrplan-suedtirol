@@ -53,6 +53,8 @@ export interface MapViewProps {
   layer?: Layer;
   /** Klick auf die freie Karte. */
   onMapClick?: (point: { lat: number; lon: number }) => void;
+  /** Schlichtes Tippen auf die freie Karte (nichts getroffen, kein Popup). */
+  onMapTap?: () => void;
   /** Haltestelle angetippt (mobil: Maske zu, wie bei einem Kartenklick). */
   onStopClick?: () => void;
   /**
@@ -160,6 +162,7 @@ export function MapView({
   connection = null,
   layer = "standard",
   onMapClick,
+  onMapTap,
   onStopClick,
   onSetStop,
   userLocation = null,
@@ -291,6 +294,7 @@ export function MapView({
 
   useMapClick(map, {
     onMapClick,
+    onMapTap,
     onStopClick,
     onPointClick,
     popup,
