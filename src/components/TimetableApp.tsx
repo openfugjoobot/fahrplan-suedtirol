@@ -156,6 +156,7 @@ export function TimetableApp() {
     autoReload,
     changeAutoReload,
     locating,
+    locationError,
     myLocation,
     mapPoint,
     focusMyLocation,
@@ -950,6 +951,7 @@ export function TimetableApp() {
                     */
                     onFeldWechsel={(feld) => merkeFeld(feld)}
                     locating={locating}
+                    locationError={locationError}
                     compact={isMobile && searchCompact}
                     // Mobil: der Griff unten schaltet die Maske um.
                     mobile={isMobile}

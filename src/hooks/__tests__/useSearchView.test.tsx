@@ -1,6 +1,6 @@
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useSearchView } from "../useSearchView";
 import { withI18n } from "@/i18n/testing";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
@@ -58,5 +58,100 @@ describe("useSearchView.backToMyLocation", () => {
 
     expect(result.current.form?.from).toBeNull();
     expect(result.current.form?.to).toBeNull();
+  });
+});
+
+describe("useSearchView.locate", () => {
+  /*
+    Der Ortungs-Knopf hat frueher ein vorhandenes `myLocation` wiederverwendet.
+    Seit dem einen Fix beim Start war das immer gesetzt — der Knopf lieferte
+    also die Position vom Seitenaufruf statt einer neuen (gemeldet 02.12.).
+  */
+  const getCurrentPosition = vi.fn();
+  /**
+   * Uhr fuer den Frische-Cache steuern (`LOCATION_FRESH_MS`, 10 s). `Date.now`
+   * wird ersetzt, `new Date()` im Rest des Hooks bleibt echt — sonst haengen
+   * die Timer von `waitFor`/`settlePeek`.
+   */
+  let clock = 1_000_000;
+  const fix = (longitude: number, latitude: number) =>
+    ({ coords: { longitude, latitude } }) as GeolocationPosition;
+  /** Browser antwortet erfolgreich. */
+  const answer = (longitude: number, latitude: number) => {
+    getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+      ok(fix(longitude, latitude)),
+    );
+  };
+  /** Browser antwortet mit Fehler (Timeout, Berechtigung entzogen). */
+  const fail = () => {
+    getCurrentPosition.mockImplementationOnce(
+      (_ok: PositionCallback, err?: PositionErrorCallback | null) =>
+        err?.({} as GeolocationPositionError),
+    );
+  };
+
+  beforeEach(() => {
+    clock = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    getCurrentPosition.mockReset();
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "geolocation");
+  });
+
+  test("holt nach Ablauf der Frische eine neue Position", async () => {
+    answer(11.1, 46.1); // Start-Fix beim Oeffnen
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+    await waitFor(() => expect(result.current.myLocation).toBe("11.100000,46.100000"));
+
+    clock += 60_000; // Fix ist aelter als LOCATION_FRESH_MS
+    answer(11.2, 46.2); // frischer Fix beim Knopf
+    await act(async () => {
+      await result.current.locate("start");
+    });
+
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    expect(result.current.form?.from?.coords).toBe("11.200000,46.200000");
+    expect(result.current.myLocation).toBe("11.200000,46.200000");
+    expect(result.current.locationError).toBe(false);
+  });
+
+  test("verwendet einen wenige Sekunden alten Fix ohne neues GPS", async () => {
+    answer(11.1, 46.1);
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+    await waitFor(() => expect(result.current.myLocation).toBe("11.100000,46.100000"));
+
+    clock += 5_000; // innerhalb von LOCATION_FRESH_MS
+    await act(async () => {
+      await result.current.locate("start");
+    });
+
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(result.current.form?.from?.coords).toBe("11.100000,46.100000");
+    expect(result.current.locationError).toBe(false);
+  });
+
+  test("faellt bei einem Fehlschlag auf den letzten Fix zurueck und meldet es", async () => {
+    answer(11.1, 46.1);
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+    await waitFor(() => expect(result.current.myLocation).toBe("11.100000,46.100000"));
+
+    clock += 60_000;
+    fail();
+    await act(async () => {
+      await result.current.locate("start");
+    });
+
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    // Kein neuer Fix: der bekannte Standort bleibt als Start stehen.
+    expect(result.current.form?.from?.coords).toBe("11.100000,46.100000");
+    // Und die Maske sagt, dass die Aktualisierung nicht ging.
+    expect(result.current.locationError).toBe(true);
   });
 });

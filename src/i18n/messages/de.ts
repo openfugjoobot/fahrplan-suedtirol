@@ -66,6 +66,7 @@ export const de = {
  "search.suggestions": "Vorschläge",
  "search.locating": "Standort wird ermittelt",
  "search.currentPosition": "Aktuelle Position",
+ "search.locationFailed": "Standort konnte nicht aktualisiert werden.",
  "search.addFavorite": "Zu Favoriten hinzufügen",
  "search.removeFavorite": "Aus Favoriten entfernen",
  "search.groupRecent": "Zuletzt gesucht",

@@ -27,6 +27,13 @@ export function tapOnlyRaisedSheet(raisedAt: number, now: number): boolean {
 }
 
 /**
+ * Ein Standort-Fix dieser Guete gilt als aktuell: der naechste Tipp auf den
+ * Ortungs-Knopf verwendet ihn direkt, statt GPS erneut zu starten. Laenger
+ * zurueckliegende Fixes werden immer neu ermittelt (gemeldet 02.12.).
+ */
+const LOCATION_FRESH_MS = 10_000;
+
+/**
  * Datum/Zeit für eine Abfrage festlegen. Leere Werte heißen „jetzt" — die
  * Suchmaske hält im Live-Betrieb bewusst nichts fest, damit der minütliche
  * Tick nicht jeden Query-Schlüssel ändert.
@@ -158,11 +165,35 @@ export function useSearchView() {
   const [extra, setExtra] = useState<Connection[]>([]);
   const [locating, setLocating] = useState<"start" | "target" | null>(null);
   /**
+   * Ein laufender Ortungsvorgang. Der `locating`-State taugt als Sperre
+   * nicht: beide Felder haben einen Knopf, und im async-Rumpf ist der State
+   * aus dem Closure veraltet. Beim Doppeltipp liefen sonst zwei Abfragen.
+   */
+  const locatingRef = useRef(false);
+  /**
+   * Noch laufende Positionsabfrage. Start-Effekt und Ortungs-Knopf teilen sie
+   * sich: zwei parallele `getCurrentPosition`-Aufrufe — etwa waehrend der
+   * Berechtigungsdialog noch offen ist — laufen auf manchen Geraeten in
+   * einen Timeout (Code 3).
+   */
+  const positionRef = useRef<Promise<GeolocationPosition | null> | null>(null);
+  /**
    * Letzter bekannter eigener Standort ("lon,lat"). Speist den pulsierenden
    * Punkt auf der Karte — gesetzt beim Start (wenn GPS schon freigegeben ist)
    * und beim Ortungs-Knopf der Suchmaske.
    */
   const [myLocation, setMyLocation] = useState<string | null>(null);
+  /**
+   * Wann `myLocation` ermittelt wurde. Ein frischer Fix (< 10 s) wird beim
+   * naechsten Tipp wiederverwendet — dann liefert der Browser ohnehin fast
+   * dieselbe Koordinate, und ein Doppeltipp startet kein zweites GPS.
+   */
+  const myLocationAtRef = useRef(0);
+  /**
+   * Frische Ortung fehlgeschlagen (Timeout, Berechtigung entzogen). Die Maske
+   * zeigt das als kurze Meldung — vorher tat der Knopf stumm nichts.
+   */
+  const [locationError, setLocationError] = useState(false);
   /**
    * Punkt, auf den die Karte schaut. Nur beim ERSTEN Fix und beim
    * Ortungs-Knopf gesetzt — die Karte soll nicht jedem GPS-Update folgen.
@@ -731,33 +762,72 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   /**
+   * Frische Position vom Browser. `maximumAge: 0` schliesst den Cache aus —
+   * sonst liefert der Browser beim zweiten Tipp dieselbe alte Koordinate.
+   * Eine laufende Abfrage wird geteilt (siehe `positionRef`).
+   */
+  const requestPosition = useCallback((): Promise<GeolocationPosition | null> => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      return Promise.resolve(null);
+    }
+    if (positionRef.current) return positionRef.current;
+    const request = new Promise<GeolocationPosition | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(pos),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+      );
+    });
+    positionRef.current = request;
+    void request.finally(() => {
+      if (positionRef.current === request) positionRef.current = null;
+    });
+    return request;
+  }, []);
+
+  /**
    * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
    * Abfrage sofort ausloesen — unten erscheinen die Abfahrten (bzw. beim Ziel
    * die Verbindungen ab dieser Position).
    */
   const locate = useCallback(
     async (kind: "start" | "target") => {
+      if (locatingRef.current) return;
       if (typeof navigator === "undefined" || !navigator.geolocation) return;
+      locatingRef.current = true;
       setLocating(kind);
       try {
+        setLocationError(false);
         /*
-          Läuft schon eine Beobachtung (`watchPosition`, beim Start wenn GPS
-          freigegeben ist), liefert sie laufend frische Positionen. Dann wird
-          KEINE zweite Einzelabfrage gestartet: parallel dazu lief sie im Test
-          in einen Timeout (Code 3), und der Ortungs-Knopf tat nichts.
+          Frisch orten, ausser der letzte Fix ist wenige Sekunden alt. Frueher
+          wurde ein vorhandenes `myLocation` immer wiederverwendet — seit dem
+          einen Fix beim Start war es damit dauerhaft gesetzt, und der Knopf
+          lieferte die Position vom Seitenaufruf (gemeldet 02.12.).
         */
-        let coords = myLocation;
+        const nowMs = Date.now();
+        const lastFixIsFresh =
+          Boolean(myLocation) && nowMs - myLocationAtRef.current < LOCATION_FRESH_MS;
+        const position = lastFixIsFresh ? null : await requestPosition();
+        const fresh = position
+          ? `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`
+          : null;
+        /*
+          Kein frischer Fix: der letzte bekannte Standort bleibt als Rueckfall
+          (Timeout, entzogene Berechtigung). Gibt es auch den nicht, bleibt das
+          Formular unveraendert — und die Maske sagt, dass es nicht ging.
+        */
+        const coords = fresh ?? myLocation;
         if (!coords) {
-          const position = await new Promise<GeolocationPosition | null>((resolve) => {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => resolve(pos),
-              () => resolve(null),
-              { enableHighAccuracy: true, timeout: 8000, maximumAge: 5_000 },
-            );
-          });
-          if (!position) return;
-          coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+          setLocationError(true);
+          return;
         }
+        if (!fresh && !lastFixIsFresh) setLocationError(true);
+        if (fresh) myLocationAtRef.current = nowMs;
+        /*
+          Manuell geortet: der spaete Startfix darf die Karte nicht mehr
+          zentrieren oder die Maske zuklappen (siehe Ortungs-Effekt unten).
+        */
+        userActedRef.current = true;
 
         const [lon, lat] = coords.split(",");
         setMyLocation(coords);
@@ -804,12 +874,13 @@ export function useSearchView() {
           settlePeek();
         }
       } finally {
+        locatingRef.current = false;
         setLocating(null);
       }
     },
     // `t` uebersetzt Fehlertexte im Rumpf; fehlt es hier, bliebe die Meldung
     // nach einem Sprachwechsel in der alten Sprache stehen.
-    [form, runSearch, settlePeek, myLocation, t],
+    [form, runSearch, settlePeek, myLocation, t, requestPosition],
   );
 
   /**
@@ -879,37 +950,33 @@ export function useSearchView() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
     let cancelled = false;
+    const onFix = (position: GeolocationPosition) => {
+      if (cancelled) return;
+      /*
+        Der Nutzer war schneller als das GPS (z. B. Haltestelle getippt oder
+        schon gesucht): Ortung beenden. Sonst zog der erste (späte) Fix die
+        Karte mitten in die Ergebnisse wieder auf den eigenen Standort.
+      */
+      if (userActedRef.current) return;
+      const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+      setMyLocation(coords);
+      myLocationAtRef.current = Date.now();
+      // Karte dorthin und Maske zuklappen, damit der eigene Standort sichtbar ist.
+      setFocusMyLocation(coords);
+      collapseAll();
+    };
     /*
       Genau EIN Fix beim Start, damit der Umkreis einmal aufgebaut wird — kein
-      `watchPosition`. Das frühere Dauerfolgen (roter Ring am Standort-Punkt)
-      ist entfernt: es hat nie zuverlaessig funktioniert, und mit ihm ging die
-      einzige Quelle dauernder Positions-Updates. Wer den Punkt verschieben
-      will, tippt erneut auf den Ortungs-Knopf.
+      `watchPosition`. Wer den Punkt verschieben will, tippt erneut auf den
+      Ortungs-Knopf; der holt jetzt immer eine frische Position.
     */
-    const onFix = (position: GeolocationPosition) => {
-        if (cancelled) return;
-        /*
-          Der Nutzer war schneller als das GPS (z. B. Haltestelle getippt oder
-          schon gesucht): Ortung beenden. Sonst zog der erste (späte) Fix die
-          Karte mitten in die Ergebnisse wieder auf den eigenen Standort.
-        */
-        if (userActedRef.current) return;
-        const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
-        setMyLocation(coords);
-        // Karte dorthin und Maske zuklappen, damit der eigene Standort sichtbar ist.
-        setFocusMyLocation(coords);
-        collapseAll();
-    };
-
-    navigator.geolocation.getCurrentPosition(onFix, () => {}, {
-      enableHighAccuracy: true,
-      timeout: 10_000,
-      maximumAge: 0,
+    void requestPosition().then((position) => {
+      if (position) onFix(position);
     });
     return () => {
       cancelled = true;
     };
-  }, [collapseAll]);
+  }, [collapseAll, requestPosition]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   /**
@@ -1029,6 +1096,7 @@ export function useSearchView() {
     autoReload,
     changeAutoReload,
     locating,
+    locationError,
     departuresMode,
     showStartupNearby,
     isStopPick,

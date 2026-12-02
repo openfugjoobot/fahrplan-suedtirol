@@ -75,6 +75,8 @@ interface SearchSheetProps {
   onClearStart?: () => void;
   /** Welches Feld gerade ortet (Rückmeldung im Eingabefeld). */
   locating?: "start" | "target" | null;
+  /** Letzte Ortung fehlgeschlagen (Timeout, Berechtigung entzogen). */
+  locationError?: boolean;
   /** Mobil: der Griff unten klappt die Maske wieder zu. */
   onCollapseRequest?: () => void;
   /** Mobil? Nur dann gibt es den Auf-/Zuklapp-Griff unten. */
@@ -98,6 +100,7 @@ export function SearchSheet({
   onFeldWechsel,
   onClearStart,
   locating = null,
+  locationError = false,
   onCollapseRequest,
   mobile = false,
 }: SearchSheetProps) {
@@ -518,6 +521,17 @@ const TRIGGER_DELAY_MS = 650;
               </button>
             </div>
           </div>
+
+          {locationError && (
+            /*
+              Die Ortung ist stumm gescheitert (Timeout, Berechtigung
+              entzogen) — vorher passierte sichtbar nichts. `role="status"`
+              meldet es auch Screenreadern.
+            */
+            <p role="status" aria-live="polite" className="mt-2 text-sm text-[var(--cancel)]">
+              {t("search.locationFailed")}
+            </p>
+          )}
 
           {!compact && (
             <FavoriteChips

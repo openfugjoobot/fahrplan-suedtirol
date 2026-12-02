@@ -96,4 +96,14 @@ describe("SearchSheet", () => {
     expect(last.from.name).toBe("Meran");
     expect(last.to.name).toBe("Bozen");
   });
+
+  test("fehlgeschlagene Ortung wird als Statusmeldung angezeigt", () => {
+    render(
+      wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} locationError />),
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Standort konnte nicht aktualisiert werden.",
+    );
+  });
 });
