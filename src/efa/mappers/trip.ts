@@ -1,6 +1,6 @@
 import type { Connection, Leg, StopPoint } from "@/domain/connection";
 import { derivePunctuality } from "@/domain/punctuality";
-import { isMonitoredStatus } from "./dm";
+import { isCancelledStatus, isMonitoredStatus } from "./dm";
 import { arr, asWire, num, str } from "../wire";
 import { mapNotices } from "./notices";
 import { parseSequence } from "./tripStop";
@@ -35,19 +35,26 @@ function parsePoint(
   const legFlag = isMonitoredStatus(legStatus) || str(legStatus).trim() === "1";
   const modeFlag = str(modeRealtime).trim() === "1";
   const monitored = legFlag || modeFlag ? "1" : "0";
+  const cancelled =
+    Boolean(p.cancelled) || isCancelledStatus(p.realtimeStatus) || isCancelledStatus(legStatus);
   const ref = asWire(p.ref);
   return {
     id: str(ref.id).trim() || undefined,
     name: str(p.name),
     platform: str(p.platformName).trim() || null,
     planned,
-    realtime,
+    // Ein Ausfall hat keine Prognose; die Planzeit darf nicht als Echtzeit gelten.
+    realtime: cancelled ? null : realtime,
     date,
     // Fußwege haben keine Echtzeit: EFA spiegelt dort nur die Planzeit, ein
-    // "pünktlich" wäre eine Aussage über etwas, das es nicht gibt.
-    punctuality: walking ? { kind: "unknown" } : derivePunctuality(planned, realtime, delayMin, monitored),
+    // "pünktlich" wäre eine Aussage über etwas, das es nicht gibt. Dasselbe
+    // gilt für ausgefallene Fahrten.
+    punctuality:
+      walking || cancelled
+        ? { kind: "unknown" }
+        : derivePunctuality(planned, realtime, delayMin, monitored),
     coords: str(ref.coords) || undefined,
-    cancelled: Boolean(p.cancelled),
+    cancelled,
     usage,
   };
 }

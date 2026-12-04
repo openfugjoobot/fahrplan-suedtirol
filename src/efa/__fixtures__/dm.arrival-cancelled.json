@@ -1,0 +1,33 @@
+{
+  "arrivalList": [
+    {
+      "stopID": "66000696",
+      "stopName": "Tramin an der Weinstraße, Bahnhof Neumarkt - Tramin",
+      "platformName": "1",
+      "countdown": "41",
+      "dateTime": {
+        "year": "2026",
+        "month": "12",
+        "day": "4",
+        "weekday": "6",
+        "hour": "17",
+        "minute": "0"
+      },
+      "realtimeStatus": "ARRIVAL_CANCELLED",
+      "servingLine": {
+        "key": "79",
+        "code": "6",
+        "number": "R 16697 Treno regionale",
+        "symbol": "REG",
+        "motType": "0",
+        "product": "",
+        "realtime": "1",
+        "direction": "Verona Porta Nuova",
+        "trainType": "R",
+        "trainName": "Treno regionale",
+        "trainNum": "16697",
+        "stateless": "apb:03100:T:H:26a"
+      }
+    }
+  ]
+}

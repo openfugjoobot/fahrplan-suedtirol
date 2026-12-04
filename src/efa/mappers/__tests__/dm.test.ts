@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import dmOk from "@/efa/__fixtures__/dm.ok.json";
-import { isMonitoredStatus, mapDepartures } from "../dm";
+import dmCancelled from "@/efa/__fixtures__/dm.cancelled.json";
+import dmArrivalCancelled from "@/efa/__fixtures__/dm.arrival-cancelled.json";
+import { isCancelledStatus, isMonitoredStatus, mapDepartures } from "../dm";
 
 describe("mapDepartures", () => {
   const departures = mapDepartures(dmOk);
@@ -42,5 +44,52 @@ describe("isMonitoredStatus", () => {
     expect(isMonitoredStatus("EXTRA_STOPS|MONITORED")).toBe(true);
     expect(isMonitoredStatus("NOTMONITORED")).toBe(false);
     expect(isMonitoredStatus("")).toBe(false);
+  });
+});
+
+describe("isCancelledStatus", () => {
+  it("erkennt die Ausfall-Status aller Listen", () => {
+    expect(isCancelledStatus("DEPARTURE_CANCELLED")).toBe(true);
+    expect(isCancelledStatus("ARRIVAL_CANCELLED")).toBe(true);
+    expect(isCancelledStatus("TRIP_CANCELLED")).toBe(true);
+    expect(isCancelledStatus("TRIP_CANCELLED|MONITORED")).toBe(true);
+  });
+
+  it("verwechselt Ausfall nicht mit Ueberwachung", () => {
+    expect(isCancelledStatus("MONITORED")).toBe(false);
+    expect(isCancelledStatus("EXTRA_STOPS|MONITORED")).toBe(false);
+    expect(isCancelledStatus("NOT_CANCELLED")).toBe(false);
+    expect(isCancelledStatus("")).toBe(false);
+  });
+});
+
+describe("mapDepartures – Ausfaelle", () => {
+  const departures = mapDepartures(dmCancelled);
+
+  it("markiert DEPARTURE_CANCELLED und TRIP_CANCELLED", () => {
+    expect(departures.filter((d) => d.cancelled).map((d) => d.line)).toEqual([
+      "R 16693",
+      "R 16697",
+    ]);
+  });
+
+  it("gibt fuer ausgefallene Fahrten keine Echtzeit und keine Puenktlichkeit aus", () => {
+    for (const departure of departures.filter((d) => d.cancelled)) {
+      expect(departure.realtime).toBeNull();
+      expect(departure.punctuality).toEqual({ kind: "unknown" });
+    }
+  });
+
+  it("laesst eine ueberwachte Fahrt weiterhin als puenktlich gelten", () => {
+    const normal = departures.find((d) => d.line === "R 16702");
+    expect(normal?.cancelled).toBe(false);
+    expect(normal?.punctuality).toEqual({ kind: "known", delayMin: 0 });
+  });
+
+  it("erkennt ARRIVAL_CANCELLED in der Ankunftsliste", () => {
+    const [arrival] = mapDepartures(dmArrivalCancelled);
+    expect(arrival.cancelled).toBe(true);
+    expect(arrival.planned).toBe("17:00");
+    expect(arrival.punctuality).toEqual({ kind: "unknown" });
   });
 });

@@ -50,6 +50,21 @@ export function isMonitoredStatus(raw: unknown): boolean {
 }
 
 /**
+ * EFA kennzeichnet einen Ausfall je nach Liste unterschiedlich:
+ * `DEPARTURE_CANCELLED` (Abfahrten), `ARRIVAL_CANCELLED` (Ankuenfte) und
+ * `TRIP_CANCELLED` (ganze Fahrt). In `realtimeTripStatus` steht er auch
+ * zusammengesetzt ("TRIP_CANCELLED|MONITORED"). Nur auf
+ * `DEPARTURE_CANCELLED` zu pruefen liess die anderen Faelle als planmaessig
+ * und damit als „puenktlich“ erscheinen (gemeldet 4.12., Neumarkt/Bozen).
+ */
+export function isCancelledStatus(raw: unknown): boolean {
+  return str(raw)
+    .split("|")
+    .map((token) => token.trim().toUpperCase())
+    .some((token) => token === "CANCELLED" || (token.endsWith("_CANCELLED") && !token.includes("NOT")));
+}
+
+/**
  * Meldungen einer Abfahrt. Sie stehen NICHT unter `infos` (das ist meist null),
  * sondern in eigenen Bloecken: `stopInfos.stopInfo` (Haltestelle wird z. B. nicht
  * bedient), `tripInfos.tripInfo` (die Fahrt) und `lineInfos.lineInfo` (die Linie).
@@ -126,6 +141,9 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       */
       const isMonitored = isMonitoredStatus(entry.realtimeTripStatus);
       const status = str(entry.realtimeTripStatus).trim().toUpperCase();
+      // Ausfall steht je nach Liste in `realtimeStatus` UND/ODER `realtimeTripStatus`.
+      const cancelled =
+        isCancelledStatus(entry.realtimeStatus) || isCancelledStatus(entry.realtimeTripStatus);
 
       // Planzeit aus der Fahrplanbasis, nicht aus der Anzeigezeit.
       /*
@@ -136,8 +154,10 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
       */
       const planned = clock(entry.itdDateTimeBaseTimetable) ?? clock(entry.dateTime);
       const rtNode = clock(entry.itdRTDateTime) ?? clock(entry.realDateTime) ?? clock(entry.dateTime);
-      const realtime = isMonitored ? rtNode : null;
-      const monitored = isMonitored ? "1" : status === "NOTMONITORED" ? "0" : null;
+      // Ein Ausfall hat keine Prognose: sonst wuerde die Planzeit als
+      // Echtzeit gelesen und die Fahrt gaelte als „puenktlich“.
+      const realtime = isMonitored && !cancelled ? rtNode : null;
+      const monitored = isMonitored && !cancelled ? "1" : status === "NOTMONITORED" ? "0" : null;
       const line = asWire(entry.servingLine);
       /*
         EFA liefert die Zugart getrennt: `trainType` ("AV", "EC", "R") und
@@ -176,7 +196,7 @@ export function mapDepartures(payload: unknown, onlyDay?: string): Departure[] {
         lineStateless: str(line.stateless).trim() || undefined,
         line: lineLabel,
         // EFA meldet den Ausfall nicht als eigenes Feld, sondern im Status.
-        cancelled: str(entry.realtimeStatus).trim() === "DEPARTURE_CANCELLED",
+        cancelled,
         // Meldungen an genau dieser Fahrt (z. B. "Haltestelle wird nicht bedient").
         notices: departureNotices(entry),
         product: str(line.product).trim(),
