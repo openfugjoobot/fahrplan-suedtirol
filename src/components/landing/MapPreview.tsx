@@ -181,10 +181,16 @@ export function MapPreview() {
   }, [dunkel, locale]);
 
   return (
+    /*
+      `role="region"` statt `role="img"`: MapLibre haengt Zoom- und
+      Quellenknoepfe IN diesen Kasten. Mit `role="img"` sassen fokussierbare
+      Elemente in einem Bild — axe meldet das als `nested-interactive`
+      (serious, gemessen 07.12.).
+    */
     <div
       ref={containerRef}
       className="fp-landing__map"
-      role="img"
+      role="region"
       aria-label={t("landing.mapPreview")}
     />
   );

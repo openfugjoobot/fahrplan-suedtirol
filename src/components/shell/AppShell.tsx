@@ -486,7 +486,7 @@ export function AppShell({
       */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[var(--radius-field)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-brand)] focus:shadow-[var(--shadow-panel)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-[60px] focus:z-[100] focus:rounded-[var(--radius-field)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-line)] focus:shadow-[var(--shadow-panel)]"
       >
         {t("shell.skipToContent")}
       </a>
@@ -514,7 +514,6 @@ export function AppShell({
       {alert}
 
       <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-hidden outline-none">
-        <div className="absolute inset-0 z-0">{map}</div>
         {/*
           Der Inhalt liegt über der Karte und ist standardmäßig klickdurchlässig.
           Nur echte Flächen (`[data-map-overlay]`) fangen Klicks ab — sonst
@@ -572,6 +571,15 @@ export function AppShell({
             </button>
           </div>
 
+        {/*
+          Die Karte steht im DOM NACH dem Inhalt, obwohl sie optisch dahinter
+          liegt (z-0 gegen z-10). Grund: die Tastatur lief erst durch die
+          Kartenfläche und vier Kartenknöpfe, bevor sie „Start" erreichte
+          (gemessen 07.12.). Wer nichts sieht, soll nicht erst an der Karte
+          vorbei. Optisch ändert die Reihenfolge nichts — beide Ebenen sind
+          absolut positioniert.
+        */}
+        <div className="absolute inset-0 z-0">{map}</div>
       </main>
     </div>
   );

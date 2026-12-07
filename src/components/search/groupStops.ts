@@ -30,6 +30,14 @@ export function groupStops(stops: Stop[]): StopGroup[] {
     label: LABELS[kind],
     items: stops
       .filter((stop) => (stop.kind ?? "stop") === kind)
+      /*
+        Doppelte Haltestellen ausblenden. EFA liefert denselben Halt
+        gelegentlich zweimal (gemessen 07.12.: `66000301` doppelt in einer
+        Gruppe); React warnte „Encountered two children with the same key",
+        und in der Liste konnte eine Zeile fehlen. Gleiche `id` = gleicher
+        Halt, auch wenn `name`/`place` minimal abweichen.
+      */
+      .filter((stop, index, alle) => alle.findIndex((anderer) => anderer.id === stop.id) === index)
       .map((stop, index) => ({ stop, index, quality: stop.quality ?? 0 }))
       .sort((a, b) => b.quality - a.quality || a.index - b.index)
       .map((entry) => entry.stop),

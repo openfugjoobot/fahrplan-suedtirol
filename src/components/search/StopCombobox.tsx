@@ -133,7 +133,15 @@ export function StopCombobox({
     return recentStops.slice(0, 5);
   }, [recentStops, query]);
 
-  const options = useMemo(() => groups.flatMap((group) => group.items), [groups]);
+  /*
+    Tastaturweg: Vorschläge UND zuletzt gesuchte Halte stehen in `options`.
+    Vorher zählten nur die Gruppen — der Verlauf war damit ausschliesslich mit
+    der Maus erreichbar (gemessen 07.12.).
+  */
+  const options = useMemo(
+    () => (groups.length > 0 ? groups.flatMap((group) => group.items) : zuletzt),
+    [groups, zuletzt],
+  );
 
   const pick = (stop: Stop) => {
     onChange(stop);
@@ -144,6 +152,13 @@ export function StopCombobox({
 
   const handleKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
+      /*
+        `preventDefault`: Bei `type="search"` leert Chromium das Feld selbst —
+        das feuerte `onChange("")`, und die Liste ging mit den zuletzt
+        gesuchten Halten sofort wieder auf. Escape brauchte deshalb zwei
+        Anläufe (gemessen 07.12.).
+      */
+      event.preventDefault();
       setOpen(false);
       setActive(-1);
       return;
@@ -276,14 +291,23 @@ export function StopCombobox({
                 {t("search.groupRecent")}
               </p>
               <ul role="presentation">
-                {zuletzt.map((stop) => (
-                  <li key={`recent-${stop.id}`}>
+                {zuletzt.map((stop, index) => (
+                  <li
+                    key={`recent-${stop.id}`}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === active}
+                    onMouseEnter={() => setActive(index)}
+                  >
                     <button
                       type="button"
                       tabIndex={-1}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => pick(stop)}
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+                      className={cn(
+                        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                        index === active && "bg-[var(--brand-soft)]",
+                      )}
                     >
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--canvas)] text-[var(--ink-muted)]">
                         <Icon name="history" size={14} />

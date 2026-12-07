@@ -48,4 +48,19 @@ describe("groupStops", () => {
     const groups = groupStops([stop("first", "stop", 100), stop("second", "stop", 100)]);
     expect(groups[0].items.map((item) => item.id)).toEqual(["first", "second"]);
   });
+
+  test("doppelte Halte aus EFA werden entfernt (React-Key-Warnung)", () => {
+    /*
+      Gemessen 07.12.: EFA lieferte `66000301` zweimal in derselben Gruppe.
+      React warnte „Encountered two children with the same key", und in der
+      Vorschlagsliste konnte eine Zeile fehlen. Gleiche id = gleicher Halt.
+    */
+    const groups = groupStops([
+      stop("66000301", "stop", 900, "Meran, Bahnhof Meran Untermais"),
+      stop("66000301", "stop", 900, "Bahnhof Meran Untermais"),
+      stop("66000210", "stop", 950, "Meran, Bahnhof Meran"),
+    ]);
+    expect(groups[0].items.map((item) => item.id)).toEqual(["66000210", "66000301"]);
+    expect(groups[0].items[1].name).toBe("Meran, Bahnhof Meran Untermais");
+  });
 });

@@ -25,8 +25,15 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",
         // Fokus: Rahmen zieht mit kurzer Bewegung nach, Fläche wird weiß.
         "transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-        "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_3px_var(--brand-soft)]",
-        invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_3px_var(--delay-soft)]",
+        /*
+          Zwei Pixel Markenfarbe als Fokusring (1 px Rahmen + 1 px Schatten):
+          ein 1-px-Rahmen allein ist fuer WCAG 2.4.11 zu duenn, und der frueher
+          hier stehende 3-px-Kranz in `--brand-soft` erreichte gegen Weiss keine
+          3:1 — er war sichtbar, aber kein belastbarer Indikator (gemessen
+          07.12.). `--brand` gegen `--surface` sind 4,78:1.
+        */
+        "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_1px_var(--brand)]",
+        invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_1px_var(--cancel)]",
         className,
       )}
     >

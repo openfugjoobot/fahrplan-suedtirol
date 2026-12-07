@@ -111,6 +111,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </div>
         </nav>
 
+        {/*
+          `<main>` um alles nach der Kopfzeile: Die Landing hatte keins, axe
+          meldete `landmark-one-main` und 34-mal `region` (gemessen 07.12.).
+        */}
+        <main>
         <header className="fp-landing__hero">
           <div>
             {/*
@@ -260,6 +265,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             ))}
           </div>
         </section>
+
+        </main>
 
         <footer className="fp-landing__footer">
           <p style={{ margin: 0 }}>{t("landing.disclaimer")}</p>
