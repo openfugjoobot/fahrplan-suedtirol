@@ -135,7 +135,13 @@ export function DragSheet({
           damit jedes DragSheet gleich stapelt.
         */
         "fp-sheet pointer-events-auto fixed inset-x-2 bottom-2 z-30 flex flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-        "md:static md:inset-x-auto md:bottom-auto md:h-auto md:rounded-none md:bg-transparent md:shadow-none",
+        /*
+          Desktop: statisch im Spaltenfluss. `md:w-full` + `md:min-w-0`:
+          die Breite kommt vom Container, und die Huelle darf schrumpfen —
+          sonst zwang ihre Min-Content-Breite die Karte breiter als die
+          Spalte (abgeschnittene Preise bei schmalen Fenstern, 07.12.).
+        */
+        "md:static md:inset-x-auto md:bottom-auto md:h-auto md:w-full md:min-w-0 md:rounded-none md:bg-transparent md:shadow-none",
         className,
       )}
       style={{ height }}
@@ -190,7 +196,7 @@ export function DragSheet({
         außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst
         selbst abfangen und das Sheet nichts merkt.
       */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
         {children}
       </div>
     </div>

@@ -857,10 +857,12 @@ export function TimetableApp() {
           /*
             Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Ist ein
             Detail offen, steht es direkt rechts daneben (siehe unten) — die
-            Karte beginnt dann erst hinter BEIDEN Spalten.
+            Karte beginnt dann erst hinter BEIDEN Spalten. Dasselbe gilt, wenn
+            die Preise diesen Platz uebernommen haben (auch auf schmalen
+            Fenstern, wo das Detail dafuer weicht).
             444 = Suchspalte; 888 = Suchspalte + Detail (420) + Abstand.
           */
-          leftInset={!isMobile ? (selected ? 888 : 444) : 0}
+          leftInset={!isMobile ? (selected || fareIndex !== null ? 888 : 444) : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -1174,19 +1176,29 @@ export function TimetableApp() {
                     die nichts miteinander zu tun haben.
                   */
                   className={cn(
-                    "absolute left-[456px] w-[420px]",
                     /*
+                      Zwei Spalten auf schmalen Desktop-Fenstern: 420 px breit,
+                      aber nie breiter als `100vw - 480px` (24 Rand links + 420
+                      Liste + 12 Abstand + 24 Rand rechts). Darunter schrumpft
+                      die Karte, statt rechts aus dem Fenster zu laufen.
+
                       Drei Spalten brauchen 1332 px: 24 Rand + 420 Liste + 12
                       Abstand + 420 Detail + 12 Abstand + 420 Preise + 24 Rand.
-
-                      Vorher stand hier 1308 (888 + 420) — ohne die beiden
-                      Aussenraender gerechnet. Bei genau 1308 px lagen Detail
-                      und Preise ohne jede Luecke nebeneinander, und darunter
-                      schrumpfte das Tarif-Sheet per `max-w` auf eine
-                      unbrauchbare Breite, statt das Detail zu verdraengen.
+                      Unterhalb davon stehen Detail und Preise im selben Slot
+                      (die Preise uebernehmen diese Spalte, siehe unten).
+                    */
+                    "absolute left-[456px] w-[420px] max-w-[calc(100vw-480px)] min-w-0",
+                    /*
+                      Der Filter nimmt den Platz der Liste ein — das Detail daneben
+                      muss mit verschwinden, sonst stehen zwei Flaechen nebeneinander,
+                      die nichts miteinander zu tun haben.
                     */
                     filtersOpen ? "md:hidden" : "z-30",
-                    fareIndex !== null && "max-[1332px]:hidden",
+                    /*
+                      `1331`: bei exakt 1332 px passen alle drei Spalten (siehe
+                      Rechnung oben), erst darunter muss das Detail weichen.
+                    */
+                    fareIndex !== null && "max-[1331px]:hidden",
                   )}
                   style={
                     listTop != null ? { top: listTop } : { top: "var(--sheet-gap-top)" }
@@ -1198,9 +1210,15 @@ export function TimetableApp() {
                     allein bekam er eine unbegrenzte Hoehe, wuchs mit dem Inhalt
                     und der innere `overflow-y-auto` des SheetBody griff nie —
                     Detail und Haltestellenfolge liessen sich nicht scrollen.
+
+                    Radius und Schatten zeichnet die Karte selbst (`Sheet`),
+                    nicht dieser Container. Vorher lag hier beides zusaetzlich:
+                    im Dunkelmodus ergab das einen doppelten, wuchtigen Schatten,
+                    und bei abgeschnittener Breite blieb ein leerer Rahmen mit
+                    Schatten stehen (gemeldet 07.12.).
                   */}
                   <div
-                    className="flex h-full flex-col overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]"
+                    className="flex h-full min-w-0 flex-col"
                     style={
                       listTop != null
                         ? { height: `calc(100dvh - ${listTop}px - var(--sheet-bottom-gap))` }
@@ -1216,7 +1234,15 @@ export function TimetableApp() {
                 Desktop: das Tarif-Sheet steht rechts NEBEN dem Detail, nicht im
                 linken Spaltenfluss. Dort bezieht sich `absolute` auf den
                 Container, und das Blatt landete ueber der Suchkarte.
-                Eigene Spalte bei 888 px: Liste 24–444, Detail 456–876.
+
+                Ab 1332 px: eigene Spalte bei 888 px (Liste 24–444,
+                Detail 456–876, Preise 888–1308).
+                Darunter: keine dritte Spalte mehr — das Tarif-Sheet uebernimmt
+                den Platz des Details bei 456 px und das Detail wird ausgeblendet
+                (siehe oben). Vorher stand es fest bei 888 und wurde per
+                `max-w-[calc(100vw-912px)]` auf 68 px zusammengedrueckt; der
+                Inhalt lief darueber hinaus und war rechts abgeschnitten
+                (gemeldet 07.12., gemessen bei 980 px).
               */}
               {fareIndex !== null && fareConnections[0] && !isMobile && (
                 <div
@@ -1226,20 +1252,13 @@ export function TimetableApp() {
                     waechst es mit dem Inhalt und laeuft unten heraus.
                   */
                   /*
-                    Breite und Position am Fenster ausrichten, nicht fest:
-                    `left-[888px]` lief bei schmaleren Fenstern rechts heraus
-                    (gemessen: 28 px Ueberstand bei 1280). Jetzt rechts buendig
-                    mit demselben Rand wie die Liste (24 px).
+                    Breite wie die Detailspalte: 420 px, hoechstens
+                    `100vw - 480px` (24 Rand + 420 Liste + 12 Abstand + 24 Rand),
+                    damit nichts aus dem Fenster laeuft. `min-w-0` in der Kette
+                    laesst die Karte schrumpfen und den Text kuerzen.
                   */
                   className={cn(
-                    /*
-                      Direkt RECHTS NEBEN dem Verbindungsdetail, nicht am
-                      Fensterrand: Detail steht bei 456–876, also beginnt das
-                      Tarif-Sheet bei 888 — dieselbe Kante wie zuvor mit
-                      `left-[888px]`, jetzt aber mit Breitenschutz fuer schmale
-                      Fenster (rechts buendig, 24 px Rand).
-                    */
-                    "absolute bottom-4 left-[888px] w-[420px] max-w-[calc(100vw-912px)] flex flex-col",
+                    "absolute bottom-4 left-[456px] min-[1332px]:left-[888px] w-[420px] max-w-[calc(100vw-480px)] min-w-0 flex flex-col",
                     filtersOpen || messagesOpen ? "md:hidden" : "z-30",
                   )}
                   /*
@@ -1258,7 +1277,12 @@ export function TimetableApp() {
                       : { top: "var(--sheet-gap-top)", height: "var(--sheet-max-desktop)" }
                   }
                 >
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-sheet)] shadow-[var(--shadow-sheet)]">
+                  {/*
+                    Nur Positions-/Groessen-Container. Radius und Schatten
+                    zeichnet die Karte (`Sheet`) — vorher lag beides doppelt
+                    hier und an der Karte (gemeldet 07.12.).
+                  */}
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}

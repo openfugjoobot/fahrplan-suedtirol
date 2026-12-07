@@ -31,11 +31,17 @@ export function Sheet({
       aria-modal={role === "dialog" ? true : undefined}
       {...rest}
       className={cn(
-        "flex max-h-full w-full min-h-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+        "flex max-h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
         // Mobil: innen randlos, der DragSheet-Rahmen liefert die runden Kanten
         "h-full rounded-none",
-        // Desktop: eigenständige Karte mit vollem Radius und fester Breite
-        "md:h-auto md:max-h-full md:w-[420px] md:rounded-[var(--radius-sheet)]",
+        /*
+          Desktop: eigenständige Karte mit vollem Radius. Die BREITE kommt vom
+          Spalten-Container (Suchliste/Detail/Preise), nicht mehr aus einer
+          festen 420: bei schmalen Fenstern lief eine 420-px-Karte aus der
+          Spalte heraus und wurde hart abgeschnitten (gemeldet 07.12.).
+          `min-w-0` erlaubt es der Karte, den Inhalt zu kürzen.
+        */
+        "md:h-auto md:max-h-full md:w-full md:rounded-[var(--radius-sheet)]",
         className,
       )}
     >

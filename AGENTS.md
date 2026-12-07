@@ -132,6 +132,14 @@ nie wieder. Als die `addSource`-Aufrufe nur im Handler standen, war die Karte
 nach jedem Kartenwechsel ohne Haltestellen (gemeldet 12.11.). `addLayers()` ist
 idempotent und läuft auf beiden Wegen: erster Start und Stilwechsel.
 
+**Desktopspalten:** Drei 420-px-Spalten (Liste, Detail, Preise) brauchen
+1332 px. Darunter übernehmen die Preise den Platz des Details bei 456 px;
+`max-w: calc(100vw - 480px)` hält beide Spalten im Fenster. Karten füllen ihre
+Spalte (`Sheet` hat `md:w-full`, nicht mehr fix 420 px) und dürfen schrumpfen
+(`min-w-0`), sonst laufen sie über und werden abgeschnitten. Genau EIN Element
+zeichnet Radius und Schatten — die Karte selbst, nicht zusätzlich der
+Positions-Wrapper (doppelter Schatten im Dunkelmodus, gemeldet 07.12.).
+
 ## PWA-Manifest
 
 Es gibt genau EIN Manifest: `src/app/[locale]/manifest.webmanifest/route.ts`,
