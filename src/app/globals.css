@@ -687,7 +687,7 @@ select:focus-visible {
    `height` ist animierbar, weil die Stufen aus Tokens kommen; auf Desktop
    ist das Sheet statisch und die Regel greift nicht.
    ------------------------------------------------------------------------- */
-@media (max-width: 719px) {
+@media (max-width: 767px) {
   .fp-sheet {
     transition: height var(--motion-slow) var(--ease-spring);
     will-change: height;

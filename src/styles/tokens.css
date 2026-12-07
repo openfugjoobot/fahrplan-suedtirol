@@ -180,7 +180,8 @@
   /* Rahmung der Oberfläche */
   --bar-height: 56px;
   --bar-height-mobile: 52px;
-  --breakpoint-mobile: 720px;
+  /* Breite, bis zu der das Blatt-Layout gilt (max-width; Tailwinds `md:` beginnt bei 768 px). */
+  --breakpoint-mobile: 767px;
 
   /* Sheet-Höhen — eine Quelle für Liste, Details und Unterseiten */
   --sheet-gap-top: 4rem;                       /* Desktop: Abstand Topbar → Suchkarte */

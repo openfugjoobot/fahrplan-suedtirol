@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-const QUERY = "(max-width: 720px)";
+/*
+ * Grenze wie Tailwinds `md:` (768 px): bis 767 px gilt das Blatt-Layout, ab
+ * 768 px das Desktop-Layout. Vorher stand hier 720 px, während `md:` erst ab
+ * 768 px greift — zwischen 721 und 767 px war die App weder mobil noch
+ * Desktop: die Suchkarte lag im normalen Fluss, die Karte fehlte (gemessen
+ * 07.12. bei 740 px). Eine Grenze für JS, CSS und die Karten-Insets.
+ */
+const QUERY = "(max-width: 767px)";
 
 /**
  * Dieselbe Grenze als Funktion für Nicht-Hook-Kontext (Klick-Handler).
