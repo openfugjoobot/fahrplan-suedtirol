@@ -85,7 +85,7 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 8899,
     strictPort: true,
-    // Der NPM-Container muss durchkommen (siehe UFW-Regel fuer 172.18.0.0/16).
+    // Der cloudflared-Container muss durchkommen (UFW-Regel fuer 172.18.0.0/16).
     allowedHosts: ["styles.fugjoo.com", "localhost", "127.0.0.1"],
     /*
       HMR ueber die oeffentliche Domain: der Browser laedt die Seite auf 443,
@@ -94,7 +94,7 @@ export default defineConfig({
 
       `protocol: "wss"` MUSS sein: die Seite laeuft ueber HTTPS, ein `ws://`
       wird vom Browser als Mixed Content blockiert (SecurityError, kein
-      Handshake). NPM terminiert TLS und reicht unverschluesselt weiter.
+      Handshake). Cloudflare terminiert TLS und reicht unverschluesselt weiter.
     */
     hmr: { clientPort: 443, protocol: "wss" },
   },
