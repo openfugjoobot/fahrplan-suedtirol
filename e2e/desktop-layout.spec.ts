@@ -8,9 +8,9 @@ import { APP_PATH } from "./helpers/app";
  * zusammengedrueckt. Der Inhalt lief darueber hinaus: rechts blieb ein
  * abgeschnittener Rahmen mit Schatten stehen, die Preise waren unlesbar.
  *
- * Jetzt: unter 1332 px uebernimmt das Tarif-Sheet den Platz des Details und
- * beide Spalten bleiben vollstaendig im Fenster. Ab 1332 px stehen wieder
- * Liste, Detail und Preise nebeneinander.
+ * Jetzt: unter 1332 px gibt es nur EINE Spalte rechts der Karte — Detail bzw.
+ * Tarife nehmen den Platz der Liste ein (24 px) und die Liste tritt zurueck.
+ * Ab 1332 px stehen wieder Liste, Detail und Preise nebeneinander.
  */
 
 async function preiseOeffnen(page: Page): Promise<void> {
@@ -82,7 +82,7 @@ async function preiskarte(page: Page) {
 }
 
 test.describe("Desktop-Spalten", () => {
-  test("980 px: Preise ersetzen das Detail und bleiben im Fenster", async ({ page, isMobile }) => {
+  test("980 px: Preise ersetzen die Liste und bleiben im Fenster", async ({ page, isMobile }) => {
     test.skip(isMobile, "nur Desktop-Layout");
     await page.setViewportSize({ width: 980, height: 900 });
     await preiseOeffnen(page);
@@ -91,15 +91,20 @@ test.describe("Desktop-Spalten", () => {
     expect(karte, "die Preiskarte muss gerendert sein").not.toBeNull();
     if (!karte) return;
 
-    expect(karte.links, "Karte beginnt neben der Liste (456 px)").toBe(456);
+    /*
+      24 px statt 456: unter 1332 px gibt es nur einen Platz neben der Karte.
+      Dort stand vorher die Liste, jetzt das Tarif-Blatt (und davor das Detail).
+    */
+    expect(karte.links, "Karte beginnt am linken Rand der Spalte (24 px)").toBe(24);
     expect(karte.breite, "Karte darf nicht auf einen Streifen schrumpfen").toBeGreaterThanOrEqual(360);
     expect(karte.rechts, "Karte endet vor dem Fensterrand").toBeLessThanOrEqual(980 - 8);
     expect(karte.preisRechts, "Betraege enden innerhalb der Karte").toBeLessThanOrEqual(karte.rechts);
     expect(karte.ueberlauf, "kein horizontaler Ueberlauf").toBe(0);
     expect(karte.schatten, "nur die Karte selbst wirft einen Schatten").toBe(1);
 
-    // Unter 1332 px ist nur EINE rechte Spalte da: das Detail weicht den Preisen.
+    // Unter 1332 px ist nur EINE rechte Spalte da: Detail und Liste treten zurueck.
     await expect(page.locator('section[aria-label="Verbindungsdetails"]')).toBeHidden();
+    await expect(page.getByTestId("connection-row").first()).toBeHidden();
 
     // Schliessen bringt das Detail zurueck (gleicher Slot, keine Luecke).
     await page.getByRole("dialog", { name: "Fahrpreise" }).getByRole("button", { name: "Schließen" }).click();
@@ -114,7 +119,7 @@ test.describe("Desktop-Spalten", () => {
     const karte = await preiskarte(page);
     expect(karte).not.toBeNull();
     if (!karte) return;
-    expect(karte.links).toBe(456);
+    expect(karte.links).toBe(24);
     expect(karte.breite).toBe(420);
     expect(karte.preisRechts).toBeLessThanOrEqual(karte.rechts);
     expect(karte.ueberlauf).toBe(0);

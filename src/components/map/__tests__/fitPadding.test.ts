@@ -41,8 +41,19 @@ describe("fitPadding", () => {
   });
 
   test("Desktop: Suchspalte schiebt den linken Rand", () => {
-    const pad = fitPadding(box, { left: 888, top: 0, bottom: 0 });
+    /* 1440 px ist die Breite, in der die drei Spalten (888) vorgesehen sind. */
+    const pad = fitPadding({ width: 1440, height: 900 }, { left: 888, top: 0, bottom: 0 });
     expect(pad.topLeft[0]).toBe(888 + 8);
+  });
+
+  test("Rand breiter als der Platz: linke Spalte wird ignoriert", () => {
+    /*
+      900 px Fenster, 888 px Rand — vorher blieben 12 px fuer die Route, und
+      die Kamera landete in einem anderen Land. Jetzt bleibt der Rand bei 0,
+      die Route wird in der ganzen Karte eingepasst.
+    */
+    const pad = fitPadding({ width: 900, height: 800 }, { left: 888, top: 0, bottom: 0 });
+    expect(pad.topLeft[0]).toBe(8);
   });
 
   test("ohne Insets bleibt ein Streifen mit Luft uebrig", () => {
@@ -59,8 +70,14 @@ describe("fitPadding", () => {
 
 describe("focusX", () => {
   test("Mitte der Flaeche rechts der Suchspalte", () => {
-    // links 888 + 12 = 900, rechts 988 -> Mitte 944.
-    expect(focusX(box, 888)).toBe(944);
+    /*
+      Drei Spalten gibt es ab 1332 px. Mit der alten Box (1000 px) war der
+      linke Rand 888 breiter als der Platz — genau der Fehler vom 07.12., bei
+      dem die Kamera nach Zuerich fuhr. Deshalb hier eine Box in der Breite,
+      in der die 888 ueberhaupt zulaessig sind:
+      links 888 + 12 = 900, rechts 1428 -> Mitte 1164.
+    */
+    expect(focusX({ width: 1440, height: 900 }, 888)).toBe(1164);
   });
 
   test("mobil ohne Suchspalte: Mitte der Karte", () => {
@@ -69,6 +86,17 @@ describe("focusX", () => {
 
   test("sehr schmale Flaeche behaelt 80 px", () => {
     expect(focusX({ width: 100, height: 100 }, 0)).toBe(12 + 40);
+  });
+
+  test("Spalte breiter als der Platz: Ziel bleibt in der Karte", () => {
+    /*
+      900 px Fenster, 888 px Rand — der Fall aus dem Review. Vorher lag das
+      Ziel bei x=940, also ausserhalb der Karte; die Kamera flog entsprechend
+      weit nach Westen.
+    */
+    const x = focusX({ width: 900, height: 800 }, 888);
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(900);
   });
 });
 

@@ -38,6 +38,7 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 import { useT, useLocale } from "@/i18n/provider";
@@ -46,10 +47,22 @@ import { parseCoords } from "@/lib/coords";
 import { parseModes } from "@/domain/transportModes";
 import { localNow } from "@/lib/zone";
 
+/**
+ * Ab hier passen drei Spalten nebeneinander (24 Rand + 420 Liste + 12 + 420
+ * Detail + 12 + 420 Preise + 24 Rand). Darunter gibt es nur EINE Spalte neben
+ * der Karte: Detail bzw. Tarife ersetzen die Liste an ihrem Platz.
+ *
+ * Dieselbe Zahl steht in CSS als `min-[1332px]:`/`max-[1331px]:`; fuer die
+ * Karten-Insets braucht JS sie ebenfalls, deshalb hier einmal benannt.
+ */
+const THREE_COLUMN_MIN = 1332;
+
 export function TimetableApp() {
   const t = useT();
   const locale = useLocale();
   const isMobile = useIsMobile();
+  /** Drei Spalten (Liste, Detail, Preise) statt einer — steuert die Karten-Insets. */
+  const dreiSpalten = useMediaQuery(`(min-width: ${THREE_COLUMN_MIN}px)`);
   /*
     Meldungen sind kein Tab mehr, sondern ein Sheet über der Suchansicht: der
     Eintrag in der Kopfzeile öffnet und schliesst es.
@@ -855,14 +868,19 @@ export function TimetableApp() {
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile ? chromeTop : 0}
           /*
-            Desktop: links liegt die Suchspalte (420 px + 24 px Rand). Ist ein
-            Detail offen, steht es direkt rechts daneben (siehe unten) — die
-            Karte beginnt dann erst hinter BEIDEN Spalten. Dasselbe gilt, wenn
-            die Preise diesen Platz uebernommen haben (auch auf schmalen
-            Fenstern, wo das Detail dafuer weicht).
-            444 = Suchspalte; 888 = Suchspalte + Detail (420) + Abstand.
+            Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
+
+            Drei Spalten (Detail rechts daneben, Preise daneben) gibt es erst ab
+            1332 px — dann beginnt die Karte hinter BEIDEN Spalten: 888 =
+            Suchspalte + Detail (420) + Abstand.
+
+            Darunter steht nur eine Spalte neben der Karte: Detail bzw. Tarife
+            nehmen den Platz der Liste ein (siehe unten). Der Rand bleibt
+            deshalb bei 444. Vorher stand hier unbedingt 888; bei 900 px
+            Fensterbreite blieben 12 px Karte, die Kamera rechnete mit einem
+            12-px-Ausschnitt und flog nach Zuerich (gemeldet 07.12.).
           */
-          leftInset={!isMobile ? (selected || fareIndex !== null ? 888 : 444) : 0}
+          leftInset={!isMobile ? (dreiSpalten && (selected || fareIndex !== null) ? 888 : 444) : 0}
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -1100,6 +1118,13 @@ export function TimetableApp() {
                     detailOpen && isMobile && "invisible",
                     // Desktop: die Filterflaeche steht an dieser Stelle.
                     filtersOpen && "md:hidden",
+                    /*
+                      Unter 1332 px ist nur EIN Platz neben der Karte. Dort
+                      tritt das Detail (oder das Tarif-Blatt) an die Stelle der
+                      Liste, statt sich daneben zu quetschen und die Karte auf
+                      12 px zu reduzieren (gemeldet 07.12.).
+                    */
+                    !isMobile && !dreiSpalten && (detailOpen || sheetPraesent || fareIndex !== null) && "hidden",
                   )}
                 >
                   {/*
@@ -1177,17 +1202,16 @@ export function TimetableApp() {
                   */
                   className={cn(
                     /*
-                      Zwei Spalten auf schmalen Desktop-Fenstern: 420 px breit,
-                      aber nie breiter als `100vw - 480px` (24 Rand links + 420
-                      Liste + 12 Abstand + 24 Rand rechts). Darunter schrumpft
-                      die Karte, statt rechts aus dem Fenster zu laufen.
+                      Unter 1332 px steht nur diese eine Spalte neben der Karte:
+                      Das Detail tritt an die Stelle der Liste (24 px), die
+                      Karte beginnt bei 444. Ab 1332 px steht es rechts daneben
+                      (456) und die Karte beginnt erst hinter beiden (888).
 
-                      Drei Spalten brauchen 1332 px: 24 Rand + 420 Liste + 12
-                      Abstand + 420 Detail + 12 Abstand + 420 Preise + 24 Rand.
-                      Unterhalb davon stehen Detail und Preise im selben Slot
-                      (die Preise uebernehmen diese Spalte, siehe unten).
+                      `left` kommt deshalb aus dem Style, nicht aus einer
+                      Tailwind-Klasse: dieselbe Zahl steuert den Karten-Inset,
+                      und zwei Quellen liefen hier schon einmal auseinander.
                     */
-                    "absolute left-[456px] w-[420px] max-w-[calc(100vw-480px)] min-w-0",
+                    "absolute w-[420px] max-w-[calc(100vw-480px)] min-w-0",
                     /*
                       Der Filter nimmt den Platz der Liste ein — das Detail daneben
                       muss mit verschwinden, sonst stehen zwei Flaechen nebeneinander,
@@ -1201,7 +1225,9 @@ export function TimetableApp() {
                     fareIndex !== null && "max-[1331px]:hidden",
                   )}
                   style={
-                    listTop != null ? { top: listTop } : { top: "var(--sheet-gap-top)" }
+                    listTop != null
+                      ? { left: dreiSpalten ? 456 : 24, top: listTop }
+                      : { left: dreiSpalten ? 456 : 24, top: "var(--sheet-gap-top)" }
                   }
                 >
                   {/*
@@ -1258,7 +1284,7 @@ export function TimetableApp() {
                     laesst die Karte schrumpfen und den Text kuerzen.
                   */
                   className={cn(
-                    "absolute bottom-4 left-[456px] min-[1332px]:left-[888px] w-[420px] max-w-[calc(100vw-480px)] min-w-0 flex flex-col",
+                    "absolute bottom-4 w-[420px] max-w-[calc(100vw-480px)] min-w-0 flex flex-col",
                     filtersOpen || messagesOpen ? "md:hidden" : "z-30",
                   )}
                   /*
@@ -1267,14 +1293,22 @@ export function TimetableApp() {
                     Detail beginnt aber erst bei `listTop` (gemessen, je nach
                     Suchkarte 100–140 px). Mit `top: 4rem` stand das Tarif-Sheet
                     sichtbar hoeher als das Detail daneben.
+
+                    `left` wie beim Detail: unter 1332 px nimmt das Blatt den
+                    Platz der Liste ein (24), ab 1332 px die dritte Spalte (888).
                   */
                   style={
                     listTop != null
                       ? {
+                          left: dreiSpalten ? 888 : 24,
                           top: listTop,
                           height: `calc(100dvh - ${listTop}px - var(--sheet-bottom-gap))`,
                         }
-                      : { top: "var(--sheet-gap-top)", height: "var(--sheet-max-desktop)" }
+                      : {
+                          left: dreiSpalten ? 888 : 24,
+                          top: "var(--sheet-gap-top)",
+                          height: "var(--sheet-max-desktop)",
+                        }
                   }
                 >
                   {/*

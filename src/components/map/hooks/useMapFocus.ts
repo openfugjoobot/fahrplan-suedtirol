@@ -2,8 +2,7 @@ import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
 import { parseCoords } from "@/lib/coords";
-import { boxOf, type CameraInsets } from "../libreCamera";
-import { fitPadding } from "../fitPadding";
+import { focusCamera, type CameraInsets } from "../libreCamera";
 
 /** Ziel, das ins sichtbare Feld gerückt werden soll. */
 export interface CenterOn {
@@ -34,24 +33,16 @@ export function centerOnTarget(
   insets: CameraInsets,
 ): void {
   /*
-    DIESELBE Rechnung wie beim Antippen einer Haltestelle: `boxOf` liefert die
-    Karte mit den Rändern, `fitPadding` verschiebt das Ziel ins Feld rechts der
-    Suchspalte und über das Blatt. Eine eigene Rechnung lief daneben (Fahrzeug
-    halb hinter dem Sheet, gemeldet 12.11.).
+    DIESELBE Rechnung wie beim Antippen einer Haltestelle: `focusCamera`
+    verschiebt das Ziel ins Feld rechts der Suchspalte und über das Blatt.
+    Eine eigene Rechnung lief daneben (Fahrzeug halb hinter dem Sheet,
+    gemeldet 12.11.).
+
+    Frueher lief das ueber MapLibres `padding`; das bleibt aber als Zustand an
+    der Karte haengen und verschob danach jede weitere Fahrt ein zweites Mal
+    (gemessen 07.12.). Jetzt ein Weg fuer alle: rechnen, dann fahren.
   */
-  const pad = fitPadding(boxOf(map), insets);
-  const box = boxOf(map);
-  map.easeTo({
-    center: [target.lon, target.lat],
-    zoom: target.zoom ?? map.getZoom(),
-    duration: 350,
-    padding: {
-      left: pad.topLeft[0] - 8,
-      right: pad.bottomRight[0] - 8,
-      top: pad.topLeft[1],
-      bottom: Math.max(0, box.height - pad.strip.bottom),
-    },
-  });
+  focusCamera(map, { lon: target.lon, lat: target.lat }, target.zoom ?? map.getZoom(), insets, 350);
 }
 
 /**

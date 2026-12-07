@@ -27,6 +27,33 @@ export const PAD_X = 8;
 /** Rand unter der Suchmaske (px). */
 export const PAD_TOP = 4;
 
+/**
+ * Kleinstes Kartenfeld, in das eine Route noch eingepasst wird (px).
+ *
+ * Unterhalb dieser Breite ist die Spalte breiter als der Platz, der ihr
+ * bleibt (gemessen 07.12.: bei 900 px Fensterbreite standen Liste und Detail
+ * bei 24 und 456 px, der linke Rand war 888 — es blieben 12 px). Die Zoomstufe
+ * wird dann aus 12 px gerechnet, und der Pixelversatz `offsetX` schiebt den
+ * Kartenmittelpunkt bei dieser kleinen Zoomstufe um Hunderte Kilometer nach
+ * Westen: Die Route lag bei Zürich/Mailand statt in Meran.
+ *
+ * Deshalb: passt der Streifen nicht, wird der linke Rand ignoriert und die
+ * Route in der ganzen Karte eingepasst. Ein kleiner, ehrlicher Ausschnitt ist
+ * besser als ein Ausschnitt in einem anderen Land.
+ */
+export const MIN_ROUTE_STRIP = 160;
+
+/**
+ * Linker Rand, der wirklich benutzt wird.
+ *
+ * Dieselbe Regel für Einpassen (`fitPadding`) und Fokusflüge (`focusX`),
+ * damit beide nicht auseinanderlaufen.
+ */
+export function effectiveLeft(box: Box, leftInset: number | undefined): number {
+  const left = Math.max(0, leftInset ?? 0);
+  return box.width - left - PAD_X < MIN_ROUTE_STRIP ? 0 : left;
+}
+
 export interface Box {
   width: number;
   height: number;
@@ -65,7 +92,7 @@ export function clampBottomInset(bottom: number | undefined, height: number): nu
  * Streifens liegt (Herleitung bei `bottomRight`).
  */
 export function fitPadding(box: Box, insets: Insets): FitPadding {
-  const left = Math.max(0, insets.left ?? 0);
+  const left = effectiveLeft(box, insets.left);
   const top = Math.max(0, insets.top ?? 0) + PAD_TOP;
   const bottom = clampBottomInset(insets.bottom, box.height);
   const stripTop = top;
@@ -105,6 +132,6 @@ export function fitPadding(box: Box, insets: Insets): FitPadding {
  * Rechnung wie `targetX` im Fokuspunkt-Effekt, nur einmal.
  */
 export function focusX(box: Box, leftInset: number): number {
-  const left = Math.max(0, leftInset) + 12;
+  const left = effectiveLeft(box, leftInset) + 12;
   return left + Math.max(80, box.width - left - 12) / 2;
 }

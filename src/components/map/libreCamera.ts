@@ -20,6 +20,21 @@ export function boxOf(map: MlMap): Box {
   return { width: canvas.clientWidth, height: canvas.clientHeight };
 }
 
+/**
+ * „Kein Rand" für `easeTo`.
+ *
+ * MapLibre merkt sich den `padding` einer Kamera-Fahrt (`_padding`) und
+ * benutzt ihn DANACH weiter: `project()` und jede weitere Fahrt rechnen mit
+ * dem Stand weiter. Wer den Versatz selbst rechnet (`fitRoute`, `flyToPoint`),
+ * muss ihn deshalb ausdrücklich auf null setzen — sonst wird derselbe Versatz
+ * zweimal angewendet.
+ *
+ * Gemessen (07.12.): Nach einem Haltestellen-Fokus blieb `padding.left = 444`
+ * stehen; `fitRoute` schob die Route noch einmal um 222 px nach rechts, der
+ * Endpunkt Bozen lag bei x=1108 in einem 900-px-Fenster — also ausserhalb.
+ */
+const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+
 /** Alle Punkte einer Verbindung als [lon, lat] (fuer `LngLatBounds`). */
 export function connectionPoints(connection: Connection | null): Array<[number, number]> {
   if (!connection) return [];
@@ -254,6 +269,8 @@ export function fitRoute(
   map.easeTo({
     center: [centerLng, centerLat],
     zoom,
+    /* Der Versatz steckt schon in `centerLng`/`centerLat` — kein zweiter. */
+    padding: NO_PADDING,
     duration: reducedMotion() ? 0 : 750,
     essential: true,
   });
@@ -262,8 +279,9 @@ export function fitRoute(
 /**
  * Fokusflug auf einen Punkt im sichtbaren Streifen.
  *
- * Wie in der Leaflet-Variante: `easeTo` mit `padding` statt `setView` plus
- * `panBy` — zwei Spruenge waeren sichtbar ruckelig.
+ * Der Punkt wird über `project`/`unproject` verschoben, nicht über MapLibres
+ * `padding` (siehe `NO_PADDING`): zwei Quellen für denselben Versatz ergaben
+ * am 07.12. eine doppelt verschobene Karte.
  */
 export function flyToPoint(
   map: MlMap,
@@ -271,16 +289,20 @@ export function flyToPoint(
   zoom: number | null,
   strip: { top: number; bottom: number },
   targetX: number,
+  duration = reducedMotion() ? 0 : 750,
 ): void {
   const box = boxOf(map);
   const targetY = strip.top + (strip.bottom - strip.top) / 2;
 
   /*
-    MapLibre kennt kein `project` auf Ziel-Zoom mit anschliessendem
-    `unproject` wie Leaflet in derselben Form. Der Weg ueber den aktuellen
-    Zoom und eine Korrektur des Versatzes ist hier ausreichend: der Punkt
-    liegt danach im Streifen, unabhaengig von der Zielstufe.
+    `project` rechnet mit dem zuletzt gesetzten `padding`. Steht dort noch
+    einer, ist der Ausgangspunkt um dessen halbe Breite verschoben und der
+    Versatz unten doppelt. Deshalb hier zuerst neutralisieren.
+
+    (`setPadding` verschiebt die Kamera nicht, es aendert nur die Rechnung —
+    der Sprung, den man dabei sehen koennte, entsteht erst durch `easeTo`.)
   */
+  map.setPadding?.(NO_PADDING);
   const current = map.project([coords.lon, coords.lat]);
   const dx = targetX - box.width / 2;
   const dy = targetY - box.height / 2;
@@ -289,7 +311,8 @@ export function flyToPoint(
   map.easeTo({
     center,
     ...(zoom == null ? {} : { zoom }),
-    duration: reducedMotion() ? 0 : 750,
+    padding: NO_PADDING,
+    duration,
     essential: true,
   });
 }
@@ -304,10 +327,11 @@ export function focusCamera(
   coords: { lat: number; lon: number },
   zoom: number | null,
   insets: CameraInsets,
+  duration?: number,
 ): void {
   const box = boxOf(map);
   const padding = fitPadding(box, insets);
-  flyToPoint(map, coords, zoom, padding.strip, focusX(box, insets.left ?? 0));
+  flyToPoint(map, coords, zoom, padding.strip, focusX(box, insets.left ?? 0), duration);
 }
 
 

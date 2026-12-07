@@ -4,8 +4,7 @@ import * as ml from "maplibre-gl";
 import { mountPopup, stopAtPoint, type PopupHandle } from "../librePopup";
 import type { TFunction } from "@/i18n/provider";
 import type { Locale } from "@/i18n/config";
-import { fitPadding } from "../fitPadding";
-import { boxOf } from "../libreCamera";
+import { focusCamera } from "../libreCamera";
 import type { MapStop } from "../toMapStops";
 import type { CameraInsets } from "../libreCamera";
 
@@ -161,26 +160,14 @@ export function centerStop(
   stop: MapStop & { lat: number; lon: number },
   insets: CameraInsets,
 ): void {
-  const box = boxOf(map);
-  const pad = fitPadding(box, insets);
-  map.easeTo({
-    center: [stop.lon, stop.lat],
-    /* Zoom unangetastet: wer einen Punkt antippt, will ihn nicht
-       ploetzlich groesser sehen. Nur verschieben. */
-    zoom: map.getZoom(),
-    duration: 350,
-    /*
-      `padding` verschiebt das Ziel in das Feld rechts der Suchspalte
-      bzw. ueber das Blatt. `easeTo` rechnet es in den Zielpunkt ein,
-      ein zweites `panBy` waere ein Sprung.
-    */
-    padding: {
-      left: pad.topLeft[0] - 8,
-      right: pad.bottomRight[0] - 8,
-      top: pad.topLeft[1],
-      bottom: Math.max(0, box.height - pad.strip.bottom),
-    },
-  });
+  /*
+    Zoom unangetastet: wer einen Punkt antippt, will ihn nicht ploetzlich
+    groesser sehen. Nur verschieben — ueber `focusCamera`, damit der Versatz
+    wie ueberall aus `fitPadding` kommt und nicht als MapLibre-`padding` an
+    der Karte haengen bleibt (das verschob danach jede weitere Fahrt ein
+    zweites Mal, gemessen 07.12.).
+  */
+  focusCamera(map, { lon: stop.lon, lat: stop.lat }, map.getZoom(), insets, 350);
 }
 
 /** Haltestelle unter dem Klick-Punkt (fuer Treiber/Tests nachvollziehbar). */
