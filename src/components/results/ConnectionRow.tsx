@@ -7,6 +7,7 @@ import { PunctualityNote } from "@/components/ui/PunctualityNote";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
+import { merkeFokusQuelle } from "@/components/ui/useDialog";
 import { useT } from "@/i18n/provider";
 import { formatDuration } from "@/lib/duration";
 import { timeDisplay } from "@/lib/timeLabel";
@@ -168,7 +169,11 @@ export function ConnectionRow({
     <button
       type="button"
       data-testid="connection-row"
-      onClick={() => onSelect(index)}
+      onClick={() => {
+        // Fokus-Rückweg merken, bevor die Liste (unter 1332 px) dem Detail weicht.
+        merkeFokusQuelle();
+        onSelect(index);
+      }}
       aria-pressed={selected}
       aria-haspopup="dialog"
       className={cn(

@@ -128,7 +128,7 @@ export function FilterSheet({
         onInteract={() => setSnap("full")}
         className="md:static md:!h-auto"
       >
-      <Sheet role="dialog" ariaLabel={t("filter.title")} className="max-h-full md:w-[420px]">
+      <Sheet role="dialog" ariaLabel={t("filter.title")} className="max-h-full md:w-[420px]" onClose={onClose}>
         <SheetHeader className="px-4 pt-3 pb-2.5">
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
             <Icon name="filter" size={18} className="text-[var(--brand)]" />

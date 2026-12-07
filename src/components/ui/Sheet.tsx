@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { SHEET_BODY } from "@/lib/sheetMarkers";
+import { useDialog } from "./useDialog";
 
 /**
  * Gemeinsame Fläche für Ergebnisliste und Verbindungsdetails.
@@ -17,18 +18,32 @@ export function Sheet({
   className,
   ariaLabel,
   role,
+  modal = true,
+  onClose,
   ...rest
 }: {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
   role?: "dialog";
+  /**
+   * Blockiert die Fläche die Seite? Nur dann wandert der Fokus hinein und
+   * bleibt darin. Das Detail auf dem Desktop steht neben der Liste und ist
+   * bewusst NICHT modal — man muss zwischen beiden wechseln können.
+   */
+  modal?: boolean;
+  /** Escape schließt. Wird der Dialog geschlossen, geht der Fokus zurück. */
+  onClose?: () => void;
 } & React.HTMLAttributes<HTMLElement>) {
+  const ref = useDialog({ aktiv: role === "dialog", modal: role === "dialog" && modal, onClose });
   return (
     <section
+      ref={ref}
       role={role}
       aria-label={ariaLabel}
-      aria-modal={role === "dialog" ? true : undefined}
+      aria-modal={role === "dialog" && modal ? true : undefined}
+      // Fokus-Auffangstelle, falls im Dialog nichts Fokussierbares liegt.
+      tabIndex={role === "dialog" ? -1 : undefined}
       {...rest}
       className={cn(
         "flex max-h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--shadow-sheet)]",

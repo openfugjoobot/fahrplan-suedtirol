@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import type { Departure } from "@/domain/departure";
 import type { Notice } from "@/domain/notice";
 import { LineBadge } from "@/components/ui/LineBadge";
+import { merkeFokusQuelle } from "@/components/ui/useDialog";
 import { NoticeList, NoticeRow } from "@/components/departures/NoticeRow";
 import { Icon } from "@/components/ui/Icon";
 import { timeDisplay } from "@/lib/timeLabel";
@@ -224,7 +225,14 @@ export function DepartureRow({
         (`selectDeparture`). Ein Zustandsvergleich hier reicht nicht — React
         hat das Aufziehen beim Klick bereits verarbeitet.
       */
-      onClick={onSelect ? () => onSelect(departure) : undefined}
+      onClick={
+        onSelect
+          ? () => {
+              merkeFokusQuelle();
+              onSelect(departure);
+            }
+          : undefined
+      }
       style={{ "--i": index } as React.CSSProperties}
       className={cn(
         "grid w-full items-center text-left leading-tight",

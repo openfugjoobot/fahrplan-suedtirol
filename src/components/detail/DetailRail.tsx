@@ -17,6 +17,7 @@ import { NoticeList } from "@/components/departures/NoticeRow";
 import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { localNow } from "@/lib/zone";
 
 function PlatformNote({ platform }: { platform: string | null }) {
@@ -486,6 +487,7 @@ export function DetailRail({
   onOpenFares?: () => void;
 }) {
   const t = useT();
+  const isMobile = useIsMobile();
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
 
@@ -510,6 +512,13 @@ export function DetailRail({
     <Sheet
       role="dialog"
       ariaLabel={t("detail.title")}
+      /*
+        Mobil deckt das Blatt die Karte — modal, mit Fokus im Dialog.
+        Auf dem Desktop steht es neben der Liste: kein Trap, sonst käme man
+        mit der Tastatur nicht mehr zur Liste zurück.
+      */
+      modal={isMobile}
+      onClose={onClose}
       className="pointer-events-auto relative rounded-none md:rounded-[var(--radius-sheet)]"
     >
       {/* `data-sheet-head`: Kopf bleibt vom Aufziehen ausgenommen — hier liegen

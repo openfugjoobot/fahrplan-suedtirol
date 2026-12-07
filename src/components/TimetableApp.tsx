@@ -39,6 +39,7 @@ import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { fokussierenWennSichtbar } from "@/components/ui/useDialog";
 import { cn } from "@/lib/cn";
 import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 import { useT, useLocale } from "@/i18n/provider";
@@ -552,7 +553,20 @@ export function TimetableApp() {
         setFareConnection(selected?.connection ?? null);
         setFareIndex(0);
       }}
-      onClose={backToList}
+      onClose={() => {
+        backToList();
+        /*
+          Unter 1332 px steht das Detail an der Stelle der Liste; beim
+          Schliessen kommt die Liste zurueck. Der Fokus lag beim Oeffnen auf
+          der Zeile und ist mit ihr verschwunden — ohne diesen Schritt landete
+          er auf `<body>` und die Tastatur begann wieder beim Skip-Link
+          (gemessen 07.12.). Mobil erledigt das `Sheet` selbst.
+        */
+        if (isMobile) return;
+        fokussierenWennSichtbar(() =>
+          document.querySelector<HTMLElement>('[data-testid="connection-row"]'),
+        );
+      }}
       onFocusLeg={focusLeg}
       focusedLeg={focusedLegIndex}
       shareContext={
