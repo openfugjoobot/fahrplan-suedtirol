@@ -192,8 +192,9 @@ Pruefen: Chrome DevTools → Application → Manifest, oder CDP
 - Remote ist `origin`: `github.com/openfugjoobot/fahrplan-suedtirol`, privat,
   Default-Branch `main`. Das Repo gehört dem Konto `openfugjoobot`, und `git`
   nimmt das AKTIVE gh-Konto: Ist `fugjoo` aktiv, antwortet GitHub „Repository
-  not found“ und der Push scheitert. Vor dem Push deshalb
-  `gh auth switch --user openfugjoobot`, danach zurück auf `fugjoo`. Kein
+  not found“ und der Push scheitert. Standard ist seit 08.12.
+  `openfugjoobot` als aktives Konto (`gh auth switch --user openfugjoobot`);
+  nach einem Wechsel auf `fugjoo` also vor dem Push zurückwechseln. Kein
   neues Remote raten und keines anlegen.
 - Wegwerfskripte (Mitschnitte, Screenshots, Debug) gehören nach `/tmp`,
   nicht ins Repo. `public/landing/raw/` ist bewusst nicht eingecheckt.
