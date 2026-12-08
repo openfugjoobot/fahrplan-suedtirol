@@ -189,11 +189,12 @@ Pruefen: Chrome DevTools → Application → Manifest, oder CDP
   Handarbeit (siehe „Betrieb").
 - Commit-Stil: `type(scope): summary`, Deutsch, keine Umlaute im Subject
   (bisherige Historie). Ein Commit = eine Sache.
-- Remote ist `origin` (`github.com/openfugjoobot/fahrplan-suedtirol`). Stand
-  08.12. löst die Adresse nicht auf — GitHub antwortet „Repository not
-  found“, ein `git push` scheitert also. Nicht einfach ein neues Remote
-  anlegen oder das Ziel raten: erst klären, ob das Repo umbenannt, gelöscht
-  oder noch nicht angelegt wurde.
+- Remote ist `origin`: `github.com/openfugjoobot/fahrplan-suedtirol`, privat,
+  Default-Branch `main`. Das Repo gehört dem Konto `openfugjoobot`, und `git`
+  nimmt das AKTIVE gh-Konto: Ist `fugjoo` aktiv, antwortet GitHub „Repository
+  not found“ und der Push scheitert. Vor dem Push deshalb
+  `gh auth switch --user openfugjoobot`, danach zurück auf `fugjoo`. Kein
+  neues Remote raten und keines anlegen.
 - Wegwerfskripte (Mitschnitte, Screenshots, Debug) gehören nach `/tmp`,
   nicht ins Repo. `public/landing/raw/` ist bewusst nicht eingecheckt.
 - `data/`, `.next/`, `test-results/` sind generiert — nicht anfassen,
