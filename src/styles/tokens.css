@@ -215,6 +215,13 @@
 [data-theme="dark"] {
   /* Auch die Systemflaechen des Browsers dunkel. */
   color-scheme: dark;
+  /*
+    Grundfarbe des <html> ebenfalls dunkel. Sie stand nur in der
+    `prefers-color-scheme`-Abfrage; bei hellem Betriebssystem und erzwungenem
+    Dunkel in der App blieb das Wurzelelement weiss (gemessen 07.12.) — beim
+    Ueberscrollen blitzte eine weisse Kante.
+  */
+  background: #0E1214;
   /* Kartenfarben dunkel — Gegenstueck zu den Tokens im Hellmodus. */
   --map-land: #161B1E;
   --map-vegetation: #1D2721;

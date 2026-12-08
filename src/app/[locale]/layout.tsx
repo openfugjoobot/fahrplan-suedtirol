@@ -114,7 +114,19 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) notFound();
   const messages = getMessages(locale as Locale);
   return (
-    <html lang={locale} className={`${fontArchivo.variable} ${fontBricolage.variable}`}>
+    /*
+      `suppressHydrationWarning`: Das Boot-Skript im <head> setzt
+      `data-theme`/`data-install` am <html> VOR dem Laden. Server und Client
+      stimmen darin nie ueberein — React hat darauf mit einer Hydration-Warnung
+      auf jeder Seite geantwortet und den Baum verworfen (gemessen 07.12.).
+      Die Abweichung ist Absicht: das Attribut steht schon richtig, bevor der
+      erste Frame gezeichnet wird.
+    */
+    <html
+      lang={locale}
+      className={`${fontArchivo.variable} ${fontBricolage.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/*
           Sagt dem Browser, welche Schemata die Seite kennt. Genau genommen

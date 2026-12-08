@@ -34,6 +34,14 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   const t = useT();
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
+  /*
+    Farbschema der Aufnahmen: die gespeicherte Wahl der App, nicht die des
+    Betriebssystems. Vorher entschied `<source media="(prefers-color-scheme:
+    dark)">` — auf einem hellen Rechner mit dunkler App zeigte die Landing
+    dunkle Screenshots einer hellen Oberflaeche (und umgekehrt).
+    `data-theme` setzt das Boot-Skript VOR dem Laden, hier wird nur gelesen.
+  */
+  const [dunkel, setDunkel] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   /*
@@ -55,6 +63,14 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
       breit.removeEventListener("change", pruefen);
       zeiger.removeEventListener("change", pruefen);
     };
+  }, []);
+
+  useEffect(() => {
+    const lesen = () => setDunkel(document.documentElement.dataset.theme === "dark");
+    lesen();
+    const beobachter = new MutationObserver(lesen);
+    beobachter.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => beobachter.disconnect();
   }, []);
 
   // Hoechster erreichbarer Startpunkt: bei drei Bildern bleibt der Track stehen,
@@ -105,16 +121,19 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
                 eines fremdsprachigen Screenshots — deshalb werden alle sechs
                 Varianten mitgeliefert (scripts/capture-landing-v2.mjs).
               */}
-              <picture>
-                <source srcSet={`/landing/mockups/${name}-dark-${locale}.png`} media="(prefers-color-scheme: dark)" />
-                <img
-                  src={`/landing/mockups/${name}-light-${locale}.png`}
-                  alt={i >= idx && i < idx + perView ? (captions?.[i] ?? alt) : ""}
-                  width={740}
-                  height={1532}
-                  loading={i === 0 ? "eager" : "lazy"}
-                />
-              </picture>
+              {/*
+                Kein `next/image`: Die Aufnahmen sind fertige Screenshots mit
+                fester Groesse (740x1532), und `src` wechselt mit dem Theme.
+                Ein Optimierer wuerde hier nur eine zweite Bildquelle bauen.
+              */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/landing/mockups/${name}-${dunkel ? "dark" : "light"}-${locale}.png`}
+                alt={i >= idx && i < idx + perView ? (captions?.[i] ?? alt) : ""}
+                width={740}
+                height={1532}
+                loading={i === 0 ? "eager" : "lazy"}
+              />
             </div>
           ))}
         </div>
