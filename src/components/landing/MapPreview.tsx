@@ -37,6 +37,12 @@ export function MapPreview() {
      ganze Landing Page mit „WebGL2 is required" abzubrechen. */
   const [bereit, setBereit] = useState(false);
   useEffect(() => setBereit(true), []);
+  /*
+    Meldet, wenn der Stil steht. Bis dahin zeigt der Rahmen einen Hinweis statt
+    einer leeren Flaeche — im Review (07.12.) stand die Karte nach 2,5 s noch
+    weiss da, ohne dass jemand wusste, ob noch etwas kommt.
+  */
+  const [geladen, setGeladen] = useState(false);
 
   /* Dunkelzustand vom `<html>` — dieselbe Quelle wie Marke und App-Schalter. */
   const [dunkel, setDunkel] = useState(false);
@@ -101,6 +107,10 @@ export function MapPreview() {
     }
 
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+
+    const meldeGeladen = () => setGeladen(true);
+    if (map.isStyleLoaded()) meldeGeladen();
+    else map.once("load", meldeGeladen);
 
     /** Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen. */
     const nachladen = async () => {
@@ -181,18 +191,30 @@ export function MapPreview() {
   }, [dunkel, locale]);
 
   return (
-    /*
-      `role="region"` statt `role="img"`: MapLibre haengt Zoom- und
-      Quellenknoepfe IN diesen Kasten. Mit `role="img"` sassen fokussierbare
-      Elemente in einem Bild — axe meldet das als `nested-interactive`
-      (serious, gemessen 07.12.).
-    */
+    <>
+      {/*
+        Ladezustand in der Sprache der App: die Routenlinie aus dem Hero als
+        Platzhalter, darunter ein Status. Verschwindet, sobald der Stil steht —
+        die Karte selbst bleibt darunter unveraendert.
+      */}
+      {!geladen ? (
+        <div className="fp-landing__mapLoading" role="status" aria-live="polite">
+          <span className="fp-mapMotif" aria-hidden="true">
+            <span className="fp-mapMotif__line" />
+            <span className="fp-mapMotif__dot" style={{ left: "0%" }} />
+            <span className="fp-mapMotif__dot" style={{ left: "50%" }} />
+            <span className="fp-mapMotif__dot" style={{ left: "100%" }} />
+          </span>
+          <span className="fp-landing__mapLoadingText">{t("map.loading")}</span>
+        </div>
+      ) : null}
     <div
       ref={containerRef}
       className="fp-landing__map"
       role="region"
       aria-label={t("landing.mapPreview")}
     />
+    </>
   );
 }
 

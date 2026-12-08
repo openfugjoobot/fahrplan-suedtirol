@@ -46,7 +46,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       bei „Von A nach B", Kartenstile gibt es schon. Was hier steht, ist
       wirklich noch nicht da.
     */
-    { titel: "landing.f10Title", text: "landing.f10Body", icon: "map", testing: true },
     { titel: "landing.f11Title", text: "landing.f11Body", icon: "route" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
     { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
@@ -154,17 +153,21 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
             <p className="fp-landing__lead">{t("landing.featuresLead")}</p>
           </ScrollReveal>
-          <div className="fp-landing__grid">
+          {/*
+            Sechs gleiche Karten mit Symbol, Titel und Absatz sind das
+            Standardraster jeder Produktseite — und sie sagen hier nichts
+            Ueber das Produkt. Statt Kisten eine Liste mit Haarlinien: ruhiger,
+            dichter, und die Symbole muessen sich nicht in Kaesten behaupten.
+          */}
+          <div className="fp-landing__features">
             {funktionen.map((eintrag) => (
               <ScrollReveal key={eintrag.titel}>
-                <article className="fp-landing__card">
-                  <div className="fp-landing__cardHead">
-                    <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
+                <article className="fp-landing__feature">
+                  <Icon name={eintrag.icon} size={18} className="fp-landing__featureIcon" />
+                  <div className="min-w-0">
+                    <h3 className="fp-landing__featureTitle">{t(eintrag.titel)}</h3>
+                    <p className="fp-landing__featureBody">{t(eintrag.text)}</p>
                   </div>
-                  <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
-                    {t(eintrag.titel)}
-                  </h3>
-                  <p className="fp-landing__cardBody">{t(eintrag.text)}</p>
                 </article>
               </ScrollReveal>
             ))}
@@ -258,7 +261,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             {fragen.map((eintrag) => (
               <ScrollReveal key={eintrag.frage}>
                 <details>
-                  <summary>{t(eintrag.frage)}</summary>
+                  <summary>
+                    <span>{t(eintrag.frage)}</span>
+                    <Icon name="chevron-down" size={16} className="fp-faq-chevron" />
+                  </summary>
                   <p>{t(eintrag.antwort)}</p>
                 </details>
               </ScrollReveal>
