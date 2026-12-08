@@ -184,11 +184,16 @@ Pruefen: Chrome DevTools → Application → Manifest, oder CDP
 
 ## Arbeitsweise im Repo
 
-- Branch ist `master`. Der CI-Workflow (`.github/workflows/ci.yml`) hört
-  auf `main` — vor dem Verlass darauf den Trigger prüfen oder anpassen.
+- Branch ist `main`, und der CI-Workflow (`.github/workflows/ci.yml`) hört
+  auf `main` (Stand 08.12.). Die CI testet, sie deployt nicht — Deploy ist
+  Handarbeit (siehe „Betrieb").
 - Commit-Stil: `type(scope): summary`, Deutsch, keine Umlaute im Subject
   (bisherige Historie). Ein Commit = eine Sache.
-- Kein Remote konfiguriert: nicht pushen, keines hinzufügen.
+- Remote ist `origin` (`github.com/openfugjoobot/fahrplan-suedtirol`). Stand
+  08.12. löst die Adresse nicht auf — GitHub antwortet „Repository not
+  found“, ein `git push` scheitert also. Nicht einfach ein neues Remote
+  anlegen oder das Ziel raten: erst klären, ob das Repo umbenannt, gelöscht
+  oder noch nicht angelegt wurde.
 - Wegwerfskripte (Mitschnitte, Screenshots, Debug) gehören nach `/tmp`,
   nicht ins Repo. `public/landing/raw/` ist bewusst nicht eingecheckt.
 - `data/`, `.next/`, `test-results/` sind generiert — nicht anfassen,
