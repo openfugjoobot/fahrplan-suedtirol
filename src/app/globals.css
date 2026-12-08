@@ -233,19 +233,11 @@ select:focus-visible {
 
 
 /*
-  Im Dunkelmodus auch der Hintergrund: unsere Regel setzt nur Rahmen, Schatten
-  und Innenabstand, den Hintergrund brachte Leaflet mit (weiss). Der Selektor
-  ist bewusst scharf, damit er Leaflets Stil-Datei sicher ueberstimmt.
+  Innenabstand des Haltestellen-Popups (MapLibre-Variante, Inhalte aus
+  `StopPopupCard`). Der Hintergrund kommt aus `maplibre-popup.css`; hier stand
+  frueher ein verwaister `[data-theme="dark"]`-Selektor aus Leaflet-Zeiten, der
+  diese Regel unbemerkt an den Dunkelmodus band (hell: 0 px, dunkel: 9 px).
 */
-[data-theme="dark"] 
-
-/*
-  Leaflet setzt `content p { margin: 17px 0 }` — das hat höhere Spezifität als
-  die einzelnen .stop-popup__*-Regeln und blähte Kopf (83 px) und jede
-  Abfahrtszeile (47 px) auf. Hier mit passender Spezifität aufheben.
-*/
-
-
 .stop-popup__body {
   padding: 9px 11px 10px;
 }

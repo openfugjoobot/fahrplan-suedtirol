@@ -158,7 +158,15 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
         kam immer das Haltestellen-Popup, und das Fahrzeug-Popup war gar nicht
         erreichbar (gemeldet 12.11.).
       */
-      const fahrzeug = map.queryRenderedFeatures(box, { layers: ["vehicles-dot"] });
+      /*
+        Nur fragen, wenn der Layer existiert: Solange die Fahrzeugschicht aus
+        ist, gibt es `vehicles-dot` nicht, und MapLibre warf bei JEDEM Klick
+        „The layer 'vehicles-dot' does not exist … cannot be queried“ in die
+        Konsole (gemessen 07.12.). Der Klick funktionierte, die Meldung blieb.
+      */
+      const fahrzeug = map.getLayer("vehicles-dot")
+        ? map.queryRenderedFeatures(box, { layers: ["vehicles-dot"] })
+        : [];
       if (fahrzeug.length > 0) {
         pointClickRef.current?.(gemeldet);
         return;

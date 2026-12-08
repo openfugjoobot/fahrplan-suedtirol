@@ -139,7 +139,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
           */
           onClick={onMessagesToggle}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+            "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
             messagesOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
@@ -181,7 +181,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
           aria-label={t("shell.settings")}
           onClick={settings.toggle}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+            "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
             settings.open && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >

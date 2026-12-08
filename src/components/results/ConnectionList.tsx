@@ -275,14 +275,14 @@ export function ConnectionList({
           type="button"
           disabled={paging}
           onClick={() => onPage("prev")}
-          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:cursor-not-allowed disabled:text-[var(--ink-muted)]"
         >
           <Icon name="arrow-left" size={15} />{t("results.earlier")}</button>
         <button
           type="button"
           disabled={paging}
           onClick={() => onPage("next")}
-          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:cursor-not-allowed disabled:text-[var(--ink-muted)]"
         >{t("results.later")}<Icon name="arrow-right" size={15} />
         </button>
         </div>
