@@ -95,15 +95,19 @@ erklärt die Installation; er ist nach dem Wegtippen eine Woche still
 
 ## Screenshots der Landing Page
 
-Die Bilder werden nicht von Hand gepflegt, sondern erzeugt:
+Die Bilder werden nicht von Hand gepflegt, sondern erzeugt. Es gibt sie je
+Sprache (`de`, `it`, `en`) und je Farbschema (`light`, `dark`) — der Slider
+zeigt die Sprache des Abschnitts und folgt dem gespeicherten Theme.
 
 ```bash
-node scripts/capture-landing-screenshots.mjs   # Rohaufnahmen -> public/landing/raw/
-node scripts/build-phone-mockups.mjs           # Mockups      -> public/landing/mockups/
+npm run dev                                                        # Dev-Server auf Port 3000
+BASE=http://127.0.0.1:3000 node scripts/capture-landing-v2.mjs     # Rohaufnahmen -> public/landing/raw/
+node scripts/build-phone-mockups-v2.mjs                            # Mockups      -> public/landing/mockups/
 ```
 
-`raw/` ist nicht eingecheckt und geht nicht live; `mockups/` enthält die
-fertigen Bilder mit Gehäuse und transparenten Ecken, jeweils hell und dunkel.
+`SPRACHEN=de` beschränkt die Aufnahme auf eine Sprache. `raw/` ist nicht
+eingecheckt und geht nicht live; `mockups/` enthält die fertigen Bilder mit
+Gehäuse und transparenten Ecken, 10 Ansichten × 2 Schemata × 3 Sprachen.
 Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 
 ## API

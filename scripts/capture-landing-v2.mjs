@@ -34,12 +34,34 @@ const APP = { de: "/de/fahrplan", it: "/it/orari", en: "/en/timetable" };
   Aufnahme landete auf der Startansicht, weil der Bahnsteig nicht offen war).
 */
 const WOERTER = {
-  de: { start: "Bahnhof Bozen", halt: "Bahnhof Mals", ziel: "Bahnhof Brixen", suche: "Meldungen" },
+  de: {
+    start: { q: "Bahnhof Bozen", name: "Bahnhof Bozen" },
+    halt: { q: "Bahnhof Mals", name: "Bahnhof Mals" },
+    ziel: { q: "Bahnhof Brixen", name: "Bahnhof Brixen" },
+    suche: "Meldungen",
+  },
   /* Italienisch heisst die Haltestelle in EFA "Stazione di Malles" (nicht
      "Stazione Malles") — die API liefert bei der kuerzeren Form keinen Treffer,
      deshalb blieb abfahrten-it bisher leer. */
-  it: { start: "Stazione di Bolzano", halt: "Stazione di Malles", ziel: "Stazione di Bressanone", suche: "Avvisi" },
-  en: { start: "Bolzano station", halt: "Malles station", ziel: "Brixen station", suche: "Alerts" },
+  it: {
+    start: { q: "Stazione di Bolzano", name: "Stazione di Bolzano" },
+    halt: { q: "Stazione di Malles", name: "Stazione di Malles" },
+    ziel: { q: "Stazione di Bressanone", name: "Stazione di Bressanone" },
+    suche: "Avvisi",
+  },
+  /*
+    EN sucht englisch, die Haltestellen heissen in EFA aber italienisch.
+    `q` und `name` sind deshalb getrennt: "Bressanone station" trifft die
+    Haltestelle "Stazione di Bressanone" erst an dritter Stelle (vorher stand
+    hier "Brixen station", das gar keinen Bahnhof liefert — siehe
+    `waehleVorschlag`).
+  */
+  en: {
+    start: { q: "Bolzano station", name: "Stazione di Bolzano" },
+    halt: { q: "Malles station", name: "Stazione di Malles" },
+    ziel: { q: "Bressanone station", name: "Stazione di Bressanone" },
+    suche: "Alerts",
+  },
 };
 
 /**
@@ -68,6 +90,10 @@ async function bedienungAusblenden(page) {
       button[aria-label="Face north"],
       button[aria-label="Orienta a nord"] { display: none !important; }
 
+      /* Installations-Hinweis („Als App installieren"), falls er trotz
+         nobanner-Parameter einmal erscheint. */
+      [data-testid="install-bar"] { display: none !important; }
+
       /* Next.js Dev-Overlay (N 1 Issue etc.) — nur im Dev-Server sichtbar */
       nextjs-portal, .nextjs-toast, [data-nextjs-dialog],
       #__next-build-watcher, .nextjs-container-errors,
@@ -76,6 +102,22 @@ async function bedienungAusblenden(page) {
     `,
     })
     .catch(() => {});
+}
+
+/**
+ * Auskunft laden und warten, bis sie steht.
+ *
+ * Bewusst nicht `networkidle`: Die App haelt im Hintergrund Anfragen offen
+ * (Abfahrten laden alle 30 s nach, Fahrzeuge im Takt). Dann gilt die Seite nie
+ * als "idle", und `goto` lief reproduzierbar in den 45-s-Timeout — beim zweiten
+ * Aufruf einer Sitzung fast immer (gemessen 08.12.: vier von sechs Laeufen
+ * brachen ab, drei Ansichten je Lauf fehlten). `load` feuert, sobald das
+ * Dokument steht; die Daten holt die App danach selbst, und die Aufnahme
+ * wartet unten noch einmal 1,2 s.
+ */
+async function oeffne(page, url, ms = 4500) {
+  await page.goto(url, { waitUntil: "load", timeout: 45_000 });
+  await page.waitForTimeout(ms);
 }
 
 async function aufnehmen(name, page, schema, sprache) {
@@ -120,20 +162,37 @@ async function zeigeNurWenn(page, name, muster, verboten = []) {
   return true;
 }
 
-/** Erstes Vorschlagselement waehlen (die Liste nutzt role=option). */
-async function waehleVorschlag(page) {
-  /*
-    Nicht blind den ersten Treffer: „Malles station" (EN) liefert zuerst
-    „Rotatoria" — eine Strasse ohne Abfahrten, und dann blieb `abfahrten`
-    leer (gemessen 19.11.). Ein Treffer, der wie eine Haltestelle aussieht
-    („Stazione di …", „Bahnhof …"), gewinnt; sonst der erste.
-  */
+/**
+ * Vorschlag mit dem erwarteten Namen waehlen (die Liste nutzt role=option).
+ *
+ * `erwartet` ist der Haltestellenname, den EFA liefern soll (erste Zeile der
+ * Option). Der gewinnt vor jeder Heuristik: „Bressanone station" (EN) hat
+ * „Via Stazione" vor „Stazione di Bressanone" in der Liste, und „Brixen
+ * station" lieferte sogar „Stazione di Brindisi Centrale" (Brindisi, 800 km
+ * entfernt) — damit stand in `verbindungen`/`details` nur „No connection
+ * found", und `details` fehlte ganz (gemessen 08.12.).
+ *
+ * Ohne exakten Treffer gilt weiter die alte Regel: ein Treffer, der wie eine
+ * Haltestelle aussieht („Stazione di …", „Bahnhof …"), sonst der erste.
+ */
+async function waehleVorschlag(page, erwartet) {
   const optionen = page.locator('[role="option"]');
   if (!(await optionen.first().isVisible({ timeout: 5000 }).catch(() => false))) return false;
-  const anzahl = await optionen.count();
+  const texte = await optionen.allInnerTexts().catch(() => []);
+  const ersteZeile = (t) => (t.split("\n")[0] ?? "").trim();
+
+  const exakt = texte.findIndex((t) => ersteZeile(t) === erwartet);
+  if (exakt >= 0) {
+    await optionen.nth(exakt).click();
+    await page.waitForTimeout(2500);
+    return true;
+  }
+
+  console.warn(`  ! exakter Vorschlag "${erwartet}" fehlt — nehme die erste Haltestelle.`);
+  const anzahl = texte.length;
   let ziel = 0;
   for (let i = 0; i < Math.min(anzahl, 6); i += 1) {
-    const text = (await optionen.nth(i).innerText().catch(() => "")) || "";
+    const text = texte[i] ?? "";
     if (/Stazione|Bahnhof|Station/i.test(text)) {
       ziel = i;
       break;
@@ -203,14 +262,20 @@ async function zurueck(page) {
 async function lauf(browser, sprache, schema) {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, colorScheme: schema, locale: sprache === "de" ? "de-DE" : sprache === "it" ? "it-IT" : "en-GB" });
   const page = await ctx.newPage();
-  const app = `${BASE}${APP[sprache]}`;
+  /*
+    `?nobanner`: Der Installations-Hinweis („Als App installieren") erscheint
+    nach 60 s von selbst und schob in den spaeteren Ansichten eines Laufs die
+    Kopfzeile nach unten (gesehen 08.12. in `filter`). Die App kennt den
+    Schalter ausdruecklich (`InstallPrompt`), deshalb braucht das Skript ihn
+    nicht wegzuklicken — und die Aufnahme zeigt ihn gar nicht erst.
+  */
+  const app = `${BASE}${APP[sprache]}?nobanner=1`;
   const w = WOERTER[sprache];
 
   console.log(`\n=== ${sprache} / ${schema} ===`);
 
   /* --- Karte + Suche: Startansicht --- */
-  await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
-  await page.waitForTimeout(5000);
+  await oeffne(page, app, 5000);
   await aufnehmen("karte", page, schema, sprache);
   /*
     `umkreis` war bis 05.11. eine zweite Aufnahme derselben Ansicht (byte-gleich
@@ -221,7 +286,7 @@ async function lauf(browser, sprache, schema) {
   const from = page.getByRole("combobox").first();
   await from.click();
   await page.waitForTimeout(400);
-  await from.fill(w.halt);
+  await from.fill(w.halt.q);
   await page.waitForTimeout(2500);
   /*
     Screenshot erst MIT Vorschlagsliste (so heisst die Ansicht "Suche mit
@@ -233,12 +298,24 @@ async function lauf(browser, sprache, schema) {
     `verlauf` zeigten die Startansicht).
   */
   await aufnehmen("suche", page, schema, sprache);
-  if (!(await waehleVorschlag(page))) {
+  if (!(await waehleVorschlag(page, w.halt.name))) {
     console.warn("  ! kein Vorschlag waehlbar — Haltestelle nicht geoeffnet.");
   }
 
   /* --- Abfahrten der gewaehlten Haltestelle --- */
-  await page.waitForTimeout(3000);
+  /*
+    Auf die geladene Liste warten statt blind 3 s: bei IT und EN war das Blatt
+    danach noch am Laden, und die Aufnahme wurde als „zeigt nicht, was der
+    Name sagt" verworfen (gemessen 08.12.).
+  */
+  await page
+    .locator(".fp-sheet")
+    .first()
+    .getByText(/\d{1,2}:\d{2}/)
+    .first()
+    .waitFor({ timeout: 12_000 })
+    .catch(() => {});
+  await page.waitForTimeout(800);
   /* Ohne diese Pruefung landete hier die Startansicht (05.11.). */
   if (await zeigeNurWenn(page, "abfahrten", [/Abfahrten|Partenze|Departures/i, /\d{1,2}:\d{2}/])) {
     await aufnehmen("abfahrten", page, schema, sprache);
@@ -287,8 +364,7 @@ async function lauf(browser, sprache, schema) {
     Abfahrtsblatt offen, und dann zeigt der „Fahrzeuge"-Screenshot das Blatt
     statt der Karte (gesehen im ersten Lauf am 19.11.).
   */
-  await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
-  await page.waitForTimeout(5000);
+  await oeffne(page, app, 5000);
   await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(600);
   const einstellungen = page
@@ -335,18 +411,17 @@ async function lauf(browser, sprache, schema) {
   }
 
   /* --- Verbindungssuche --- */
-  await page.goto(app, { waitUntil: "networkidle", timeout: 45_000 });
-  await page.waitForTimeout(4000);
+  await oeffne(page, app, 4000);
   const f2 = page.getByRole("combobox").first();
   await f2.click();
-  await f2.fill(w.start);
+  await f2.fill(w.start.q);
   await page.waitForTimeout(2500);
-  await waehleVorschlag(page);
+  await waehleVorschlag(page, w.start.name);
   const t2 = page.getByRole("combobox").nth(1);
   await t2.click();
-  await t2.fill(w.ziel);
+  await t2.fill(w.ziel.q);
   await page.waitForTimeout(2500);
-  await waehleVorschlag(page);
+  await waehleVorschlag(page, w.ziel.name);
   await page.waitForTimeout(4000);
   await aufnehmen("verbindungen", page, schema, sprache);
 
@@ -356,6 +431,10 @@ async function lauf(browser, sprache, schema) {
     await treffer.first().click();
     await page.waitForTimeout(4000);
     await aufnehmen("details", page, schema, sprache);
+  } else {
+    /* Frueher schwieg das Skript hier — `details` fehlte, ohne dass es auffiel
+       (EN am 08.12.). */
+    console.warn("  ! details uebersprungen — keine Verbindung in der Liste.");
   }
 
   /*
