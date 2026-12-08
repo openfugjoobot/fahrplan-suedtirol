@@ -98,6 +98,9 @@
      Schrift waere hier im Dunkelmodus auf dem hellen Orange zu schwach. */
   --on-delay: #FFFFFF;
   --cancel: #B3261E;
+  /* Schrift AUF der Ausfallflaeche (Chip). Im Hellmodus weiss, im Dunkelmodus
+     dunkel — dieselbe Regel wie bei `--on-line`. */
+  --on-cancel: #FFFFFF;
   --ok: #1D7A4C;
 
   /* Linienfarben nach Verkehrsmittel — überall gleich (Badge, Karte, Detail) */
@@ -250,6 +253,7 @@
   --delay-soft: #33261A;
   --on-delay: #33261A;
   --cancel: #F0908A;
+  --on-cancel: #0E1214;
   --ok: #5FC58F;
 
   /* Zug bewusst ins Violette: das hellere Blau war im Dunkelmodus kaum vom

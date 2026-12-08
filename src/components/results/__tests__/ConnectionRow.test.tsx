@@ -59,6 +59,43 @@ describe("ConnectionRow", () => {
     expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
   });
 
+  test("„pünktlich“ steht nur einmal in der Zeile", () => {
+    /*
+      Vorher trugen Abfahrt UND Ankunft das Wort — bei fünf Zeilen zehnmal
+      Grün, und ein echtes „+4" musste sich dagegen behaupten (gemessen
+      07.12.).
+    */
+    const puenktlich = connection({
+      legs: [
+        {
+          ...connection().legs[0],
+          departure: { name: "Bozen", platform: "A", planned: "19:20", realtime: "19:20", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
+          arrival: { name: "Meran", platform: null, planned: "20:02", realtime: "20:02", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
+        },
+      ],
+    });
+
+    render(<ConnectionRow connection={puenktlich} index={0} selected={false} onSelect={() => {}} />);
+    expect(screen.getAllByText("pünktlich")).toHaveLength(1);
+  });
+
+  test("Ankunft mit Verspätung bleibt sichtbar, auch wenn die Abfahrt pünktlich war", () => {
+    const nurAnkunft = connection({
+      legs: [
+        {
+          ...connection().legs[0],
+          departure: { name: "Bozen", platform: "A", planned: "19:20", realtime: "19:20", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
+          arrival: { name: "Meran", platform: null, planned: "20:02", realtime: "20:09", punctuality: { kind: "known", delayMin: 7 }, cancelled: false },
+        },
+      ],
+    });
+
+    render(<ConnectionRow connection={nurAnkunft} index={0} selected={false} onSelect={() => {}} />);
+    // Abfahrt pünktlich (einmal), Ankunft +7 — die Ankunft ist die Neuigkeit.
+    expect(screen.getAllByText("pünktlich")).toHaveLength(1);
+    expect(screen.getAllByText("+7")).toHaveLength(1);
+  });
+
   test("die Zeile öffnet die Details mit einem einzigen Tipp", async () => {
     const onSelect = vi.fn();
     render(<ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} />);

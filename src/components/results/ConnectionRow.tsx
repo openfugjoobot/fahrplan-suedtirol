@@ -93,7 +93,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
               event.stopPropagation();
               setExpanded(true);
             }}
-            className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            className="inline-flex h-6 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
             style={{ marginRight: 2 }}
           >
             …
@@ -192,11 +192,11 @@ export function ConnectionRow({
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
         {isDifferentDate && connectionDate && (
-          <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
+          <span className="text-xs font-medium text-[var(--delay)] mb-0.5">
             {t("detail.onOtherDay", { date: connectionDate.split("-").slice(1).reverse().join(".") })}
           </span>
         )}
-        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+        <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {departureTime.main}
         </span>
         <PunctualityNote
@@ -210,7 +210,7 @@ export function ConnectionRow({
 
       <span className="min-w-0">
         <LegBadges legs={connection.legs} expandableChain={expandableChain} />
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--ink-muted)]">
             {/*
               Hinweis-Zeichen in derselben Zeile wie Dauer und Umstiege: nur
               das Zeichen, kein Text — fuer Vorleser benannt.
@@ -245,15 +245,22 @@ export function ConnectionRow({
       </span>
 
       <span className="flex flex-col items-end">
-        <span className="text-[20px] font-bold leading-none text-[var(--ink)] tabular">
+        <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {arrivalTime.main}
         </span>
-        {arrivalTime.sub === "punctual" ? (
-          <span className="mt-1 text-[12px] font-semibold leading-none text-[var(--ok)]">
+        {/*
+          „pünktlich" nur EINMAL pro Zeile: standen Abfahrt und Ankunft beide
+          pünktlich, wiederholte die Zeile das Wort (fünf Zeilen, zehnmal grün).
+          Ein Hinweis an der Ankunft ist nur dann Information, wenn er sich von
+          der Abfahrt unterscheidet — eine Verspätung bei der Ankunft also
+          immer, „pünktlich" nur, wenn die Abfahrt es nicht schon sagt.
+        */}
+        {arrivalTime.sub === "punctual" && departureTime.sub !== "punctual" ? (
+          <span className="mt-1 text-xs font-semibold leading-none text-[var(--ok)]">
             {t("punctuality.punctual")}
           </span>
         ) : arrivalTime.sub === "delay" ? (
-          <span className="mt-1 flex items-baseline justify-end gap-1 text-[12px] leading-none text-[var(--ink-muted)] tabular">
+          <span className="mt-1 flex items-baseline justify-end gap-1 text-xs leading-none text-[var(--ink-muted)] tabular">
             {arrival?.planned ?? ""}
             <span className="font-bold" style={{ color: "var(--delay)" }}>
               {arrivalTime.delayMin > 0 ? `+${arrivalTime.delayMin}` : arrivalTime.delayMin}

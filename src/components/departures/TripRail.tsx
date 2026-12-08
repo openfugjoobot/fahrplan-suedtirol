@@ -10,7 +10,7 @@ import { SEL, SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DeltaText } from "@/components/ui/PunctualityNote";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
-import { timeDisplay } from "@/lib/timeLabel";
+import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 
@@ -78,7 +78,7 @@ function StopRow({
       <div className="min-w-0 pb-1">
         <p
           className={cn(
-            "break-words text-[15px]",
+            "break-words text-base",
             state === "current" || ziel
               ? "font-bold text-[var(--ink)]"
               : blass
@@ -89,7 +89,7 @@ function StopRow({
           {stop.name}
         </p>
       </div>
-      <div className="whitespace-nowrap py-0.5 text-right text-[13px] tabular text-[var(--ink-muted)]">
+      <div className="whitespace-nowrap py-0.5 text-right text-sm tabular text-[var(--ink-muted)]">
         {stop.time ?? ""}
         {stop.delayMin != null && stop.delayMin !== 0 ? (
           <span className="ml-1">
@@ -187,11 +187,16 @@ export function TripRail({
   */
   const letzterIstZiel = next.length > 0 && (ganzeListe || !zielFehlt);
   const time = timeDisplay(departure.realtime, departure.planned, departure.punctuality);
+  /*
+    Gegen die erwartete Zeit zählen (nicht gegen `countdownMin` aus EFA, das
+    zur Planzeit zählt): sonst stand „11 min" über einer Fahrt mit +50.
+  */
+  const bisAbfahrt = minutesUntil(departure.realtime ?? departure.planned);
   const countdown =
-    departure.punctuality.kind === "known" && typeof departure.countdownMin === "number"
-      ? departure.countdownMin <= 0
-        ? "jetzt"
-        : t("departures.inMinutes", { min: departure.countdownMin })
+    departure.punctuality.kind === "known" && typeof bisAbfahrt === "number"
+      ? bisAbfahrt <= 0
+        ? t("departures.now")
+        : t("departures.inMinutes", { min: bisAbfahrt })
       : null;
 
   return (
@@ -210,11 +215,11 @@ export function TripRail({
     >
       <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
+          <p className="flex items-center gap-1.5 truncate text-base font-semibold leading-tight text-[var(--ink)]">
             <LineBadge line={departure.line} product={departure.product} mot={departure.mot} icon compact />
             <span className="truncate">{departure.destination}</span>
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-tight text-[var(--ink-muted)]">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} />
             {time.main}
             {countdown ? <span className="font-semibold text-[var(--brand-strong)]">{countdown}</span> : null}
@@ -287,7 +292,7 @@ export function TripRail({
             ) : null}
           </ol>
         ) : (
-          <p className="py-6 text-[13px] text-[var(--ink-muted)]">
+          <p className="py-6 text-sm text-[var(--ink-muted)]">
             {t("departures.runEmpty")}
           </p>
         )}

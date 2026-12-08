@@ -8,7 +8,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { merkeFokusQuelle } from "@/components/ui/useDialog";
 import { NoticeList, NoticeRow } from "@/components/departures/NoticeRow";
 import { Icon } from "@/components/ui/Icon";
-import { timeDisplay } from "@/lib/timeLabel";
+import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { cn } from "@/lib/cn";
 import { localNow } from "@/lib/zone";
@@ -172,7 +172,11 @@ const COUNTDOWN_LIMIT_MIN = 15;
 function countdownLabel(departure: Departure, t: (k: "departures.now" | "results.minutes", p?: Record<string, string | number>) => string): string | null {
   if (departure.cancelled) return null;
   if (departure.punctuality.kind !== "known") return null;
-  const minutes = departure.countdownMin;
+  /*
+    Gegen die ERWARTETE Zeit zählen, nicht gegen die Planzeit: EFA schickt
+    `countdown` zur Planzeit, dadurch stand „3 min" neben „20:36 +50".
+  */
+  const minutes = minutesUntil(departure.realtime ?? departure.planned);
   if (typeof minutes !== "number" || !Number.isFinite(minutes)) return null;
   if (minutes > COUNTDOWN_LIMIT_MIN) return null;
   return minutes <= 0 ? t("departures.now") : t("results.minutes", { min: minutes });
@@ -243,32 +247,41 @@ export function DepartureRow({
     >
       <div className="text-right">
         {isDifferentDate && departureDate && (
-          <span className="text-[11px] font-medium text-[var(--delay)] mb-0.5">
+          <span className="text-xs font-medium text-[var(--delay)] mb-0.5">
             {t("detail.onOtherDay", { date: departureDate.split("-").slice(1).reverse().join(".") })}
           </span>
         )}
         <p
           className={cn(
             "whitespace-nowrap font-bold leading-none tabular text-[var(--ink)]",
-            compact ? "text-[13px]" : "text-[16px]",
+            compact ? "text-sm" : "text-base",
             departure.cancelled && "line-through",
           )}
         >
           {countdown ?? time.main}
         </p>
         {departure.cancelled ? (
-          <p className="mt-0.5 text-[10px] font-bold uppercase leading-none text-[var(--cancel)]">
+          /*
+            Ausfall als Chip, nicht als 10-px-Zeile: Es ist die wichtigste
+            Information der Liste und hatte die kleinste Schrift (gemessen
+            07.12.). Fläche + Schriftfarbe kommen aus Tokens, damit beide
+            Themes stimmen.
+          */
+          <p
+            className="mt-1 inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-xs font-bold uppercase leading-none tracking-wide"
+            style={{ background: "var(--cancel)", color: "var(--on-cancel)" }}
+          >
             {t("departures.cancelled")}
           </p>
         ) : null}
         {!compact &&
           (time.sub === "delay" && !departure.cancelled ? (
-            <p className="mt-0.5 flex items-baseline justify-end gap-1 text-[11px] leading-none tabular text-[var(--ink-muted)]">
+            <p className="mt-0.5 flex items-baseline justify-end gap-1 text-xs leading-none tabular text-[var(--ink-muted)]">
               {departure.planned}
               <LateDelta minutes={time.delayMin} />
             </p>
           ) : time.sub === "punctual" && !departure.cancelled ? (
-            <p className="mt-0.5 text-[11px] font-semibold leading-none text-[var(--ok)]">{t("punctuality.punctual")}</p>
+            <p className="mt-0.5 text-xs font-semibold leading-none text-[var(--ok)]">{t("punctuality.punctual")}</p>
           ) : null)}
       </div>
       <div className="flex min-w-0 items-center gap-2">
@@ -279,12 +292,12 @@ export function DepartureRow({
           icon
           compact={compact}
         />
-        <span className={cn("min-w-0 truncate text-[var(--ink)]", compact ? "text-[12px] leading-tight" : "text-[14px]")}>
+        <span className={cn("min-w-0 truncate text-[var(--ink)]", compact ? "text-xs leading-tight" : "text-sm")}>
           {departure.destination}
         </span>
       </div>
       {platform ? (
-        <span className="whitespace-nowrap text-right text-[11px] leading-tight text-[var(--ink-muted)]">
+        <span className="whitespace-nowrap text-right text-xs leading-tight text-[var(--ink-muted)]">
           {t("departures.platform", { platform })}
         </span>
       ) : null}
@@ -400,13 +413,13 @@ export function NearbyDepartures({
 
   if (groups.length === 0) {
     return (
-      <p className="px-4 py-6 text-[13px] text-[var(--ink-muted)]">{t("departures.empty")}</p>
+      <p className="px-4 py-6 text-sm text-[var(--ink-muted)]">{t("departures.empty")}</p>
     );
   }
 
   return (
     <div className="divide-y divide-[var(--line)]">
-      <p className="flex items-center justify-end px-4 py-1.5 text-[11px] text-[var(--ink-muted)]">
+      <p className="flex items-center justify-end px-4 py-1.5 text-xs text-[var(--ink-muted)]">
         <Freshness updatedAt={updatedAt} isFetching={isFetching} live={autoReload} />
       </p>
       {/*
@@ -424,7 +437,7 @@ export function NearbyDepartures({
             <button
               type="button"
               onClick={() => pickStopAsStart(group)}
-              className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-[12px] font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+              className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
             >
               {group.stopName}
               {(() => {
