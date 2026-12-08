@@ -583,8 +583,8 @@ const TRIGGER_DELAY_MS = 650;
               aria-expanded={showWhen}
               className={
                 timeReady && time
-                  ? "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-[13px] font-medium text-[var(--brand-strong)]"
-                  : "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-[13px] text-[var(--ink-muted)]"
+                  ? "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-sm font-medium text-[var(--brand-strong)]"
+                  : "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-sm text-[var(--ink-muted)]"
               }
             >
               <Icon name="clock" size={16} />
@@ -604,7 +604,7 @@ const TRIGGER_DELAY_MS = 650;
             >
               <Icon name="filter" size={16} />
               {filterCount ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold leading-4 text-[var(--on-line)] tabular">
+                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-xs font-bold leading-4 text-[var(--on-line)] tabular">
                   {filterCount}
                 </span>
               ) : null}
@@ -668,8 +668,8 @@ const TRIGGER_DELAY_MS = 650;
                   aria-pressed={!arrival}
                   className={
                     !arrival
-                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
+                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-sm font-semibold text-[var(--brand-strong)]"
+                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-sm text-[var(--ink-muted)]"
                   }
                 >{t("search.departure")}</button>
                 <button
@@ -678,8 +678,8 @@ const TRIGGER_DELAY_MS = 650;
                   aria-pressed={arrival}
                   className={
                     arrival
-                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-[13px] font-semibold text-[var(--brand-strong)]"
-                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[13px] text-[var(--ink-muted)]"
+                      ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-sm font-semibold text-[var(--brand-strong)]"
+                      : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-sm text-[var(--ink-muted)]"
                   }
                 >{t("search.arrival")}</button>
               </div>
@@ -693,7 +693,7 @@ const TRIGGER_DELAY_MS = 650;
               Glied; ein Klick klappt alle umbrechend auf.
             */
             <div className="mt-3">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
               {showAllHistory ? (
                 <div className="flex flex-wrap items-start gap-1.5">
                   {history.map((entry) => {
@@ -735,7 +735,7 @@ const TRIGGER_DELAY_MS = 650;
                           aria-label={t("search.historyShowAll", { count: history.length })}
                           aria-expanded={false}
                           onClick={() => setShowAllHistory(true)}
-                          className="inline-flex h-11 md:h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                          className="inline-flex h-11 md:h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
                         >
                           …
                         </button>

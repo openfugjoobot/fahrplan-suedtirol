@@ -177,7 +177,7 @@ export async function addVehicleImages(
 
 /**
  * Maße aus `LineBadge` (volle Groesse, wie in Abfahrten und Verbindungen):
- * `h-6 min-w-[34px] text-[12px] font-extrabold px-1.5 rounded-[--radius-badge]`.
+ * `h-6 min-w-[34px] text-xs font-extrabold px-1.5 rounded-[--radius-badge]`.
  * `px-1.5` bei 16-px-Wurzel = 6 px je Seite.
  */
 const BADGE_HEIGHT = 24;

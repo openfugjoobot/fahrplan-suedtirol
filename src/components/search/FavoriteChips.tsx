@@ -50,7 +50,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   if (!expanded) {
     return (
       <div className="mt-3">
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
         <div className="flex items-center gap-1.5">
           <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
             {favorites.map((stop) => (
@@ -65,7 +65,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
                   aria-label={t("search.favoritesShowAll", { count: favorites.length })}
                   aria-expanded={false}
                   onClick={() => setExpanded(true)}
-                  className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-[12px] leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                  className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
                 >
                   …
                 </button>
@@ -80,7 +80,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   // Aufgeklappt: alles wie Fließtext hintereinander, umbrechend in mehrere Zeilen.
   return (
     <div className="mt-3">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
+      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
       <div className="flex flex-wrap items-start gap-1.5">
         {favorites.map((stop) => (
           <div key={stop.id} className="min-w-0 max-w-full">

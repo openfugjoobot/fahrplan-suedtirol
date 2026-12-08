@@ -149,8 +149,8 @@ export function MessageList({ onClose }: { onClose: () => void }) {
     return (
       <div className="p-2 md:p-4">
         <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
-          <p className="text-[14px] font-semibold text-[var(--cancel)]">{t("messages.unavailable")}</p>
-          <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{(error as Error).message}</p>
+          <p className="text-sm font-semibold text-[var(--cancel)]">{t("messages.unavailable")}</p>
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">{(error as Error).message}</p>
         </div>
       </div>
     );
@@ -201,7 +201,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         <Sheet role="dialog" ariaLabel={t("messages.title")} className="max-h-full md:w-full" onClose={onClose}>
           <SheetHeader {...{ [SHEET_HEAD]: "" }} className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">
-              <h1 className="font-[family-name:var(--font-display)] text-[17px] font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
+              <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
             </div>
             <button
               type="button"
@@ -221,7 +221,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("messages.searchPlaceholder")}
               aria-label={t("messages.searchAria")}
-              className="h-10 w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--brand)]"
+              className="h-10 w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none focus:border-[var(--brand)]"
             />
           </div>
 
@@ -231,7 +231,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               onClick={() => setPriority("all")}
               aria-pressed={priority === "all"}
               className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
                 priority === "all"
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
@@ -242,7 +242,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               onClick={() => setPriority("important")}
               aria-pressed={priority === "important"}
               className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
                 priority === "important"
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
@@ -253,7 +253,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
               onClick={() => setOnlyToday((current) => !current)}
               aria-pressed={onlyToday}
               className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-[13px]",
+                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
                 onlyToday
                   ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
                   : "border-[var(--line)] text-[var(--ink-muted)]",
@@ -263,7 +263,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
 
           <SheetBody className="px-2 pb-3">
             {visible.length === 0 && (
-              <p className="px-3 py-6 text-[13px] text-[var(--ink-muted)]">{t("messages.empty")}</p>
+              <p className="px-3 py-6 text-sm text-[var(--ink-muted)]">{t("messages.empty")}</p>
             )}
 
             {visible.map((message) => {
@@ -289,7 +289,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   >
                     <Icon name={messageIcon(message.type)} size={16} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold text-[var(--ink)]">{message.subject}</span>
+                      <span className="block text-sm font-semibold text-[var(--ink)]">{message.subject}</span>
                       {important && (
                         <span className="sr-only">
                           {t("messages.priority", { level: t(PRIORITY_KEY[message.priority]) })}
@@ -298,7 +298,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                       {/* Linien und Gültigkeit in zwei Zeilen: zusammen umgebrochen
                           war nicht mehr erkennbar, was zur Meldung gehört. */}
                       {message.lines.length > 0 && (
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-muted)]">
                           {message.lines.slice(0, 4).map((line) => (
                             <span
                               key={line}
@@ -311,7 +311,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                       )}
                       {/* Gültigkeit sofort sichtbar, nicht erst beim Aufklappen. */}
                       {validity && (
-                        <span className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+                        <span className="mt-1 flex items-center gap-1 text-xs text-[var(--ink-muted)]">
                           <Icon name="calendar" size={11} />
                           {validity}
                         </span>
@@ -326,7 +326,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   <div className="fp-disclosure" data-open={open ? "true" : "false"}>
                     <div>
                       <div
-                        className="px-2 pb-4 pt-1 text-[13px] leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
+                        className="px-2 pb-4 pt-1 text-sm leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
                         // provider-authored HTML from EFA (same source the original renders)
                         dangerouslySetInnerHTML={{ __html: message.html }}
                       />

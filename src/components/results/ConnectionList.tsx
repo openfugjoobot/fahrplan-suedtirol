@@ -108,13 +108,13 @@ export function ConnectionList({
       <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
           {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
-          <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">
+          <p className="flex items-center gap-1.5 truncate text-base font-semibold leading-tight text-[var(--ink)]">
             {originIsLocation ? (
               <Icon name="locate-fixed" size={15} className="shrink-0 text-[var(--brand)]" />
             ) : null}
             {origin ?? "–"}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] leading-tight text-[var(--ink-muted)]">
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs leading-tight text-[var(--ink-muted)]">
             {departuresMode ? (
               departuresSingleStop ? (
                 departuresLabel
@@ -275,14 +275,14 @@ export function ConnectionList({
           type="button"
           disabled={paging}
           onClick={() => onPage("prev")}
-          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:opacity-50"
         >
           <Icon name="arrow-left" size={15} />{t("results.earlier")}</button>
         <button
           type="button"
           disabled={paging}
           onClick={() => onPage("next")}
-          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-[13px] text-[var(--ink)] disabled:opacity-50"
+          className="flex h-11 md:h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-[var(--line)] text-sm text-[var(--ink)] disabled:opacity-50"
         >{t("results.later")}<Icon name="arrow-right" size={15} />
         </button>
         </div>

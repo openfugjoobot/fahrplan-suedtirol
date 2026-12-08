@@ -25,7 +25,7 @@ export function Chip({
         type="button"
         onClick={onPick}
         title={title}
-        className="inline-flex h-full min-w-0 max-w-full items-center gap-1.5 rounded-l-[var(--radius-pill)] pl-2.5 pr-1 text-[12px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+        className="inline-flex h-full min-w-0 max-w-full items-center gap-1.5 rounded-l-[var(--radius-pill)] pl-2.5 pr-1 text-xs text-[var(--ink)] hover:bg-[var(--brand-soft)]"
       >
         {icon}
         <span className="whitespace-nowrap">{label}</span>

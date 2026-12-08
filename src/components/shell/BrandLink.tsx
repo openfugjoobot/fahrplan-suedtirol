@@ -55,7 +55,7 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         priority
         className="size-7 shrink-0 rounded-[var(--radius-badge)]"
       />
-      <span className="font-[family-name:var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+      <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>

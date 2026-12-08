@@ -36,7 +36,7 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         type="button"
         aria-expanded={offen}
         onClick={() => setOffen((wert) => !wert)}
-        className="flex w-full items-center gap-1.5 text-left text-[12px] text-[var(--delay)] hover:underline"
+        className="flex w-full items-center gap-1.5 text-left text-xs text-[var(--delay)] hover:underline"
       >
         {/* Die Zeile heißt „Meldung“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
         <Icon name="triangle-alert" size={13} />
@@ -50,11 +50,11 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
             {notices.map((notice) => (
               <div key={`${notice.title}-${notice.html.slice(0, 24)}`}>
                 {mehrere || notice.subtitle ? (
-                  <p className="text-[12px] font-semibold text-[var(--ink)]">{notice.title}</p>
+                  <p className="text-xs font-semibold text-[var(--ink)]">{notice.title}</p>
                 ) : null}
                 {/* Fremd-HTML von EFA — gleiche Behandlung wie in der Meldungsliste. */}
                 <div
-                  className="text-[12px] leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
+                  className="text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
                   dangerouslySetInnerHTML={{ __html: notice.html }}
                 />
               </div>

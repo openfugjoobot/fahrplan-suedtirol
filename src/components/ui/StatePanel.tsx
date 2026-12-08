@@ -30,23 +30,23 @@ export function StatePanel({
         className="size-10 rounded-full"
         style={{ background: kind === "error" ? "var(--delay-soft)" : "var(--brand-soft)" }}
       />
-      <p className="text-[15px] font-semibold" style={{ color: tone }}>
+      <p className="text-base font-semibold" style={{ color: tone }}>
         {title}
       </p>
-      <p className="max-w-[34ch] text-[13px] text-[var(--ink-muted)]">{description}</p>
+      <p className="max-w-[34ch] text-sm text-[var(--ink-muted)]">{description}</p>
 
       {action && (
         <button
           type="button"
           onClick={action.onClick}
-          className="mt-2 h-10 rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--on-line)]"
+          className="mt-2 h-10 rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-line)]"
         >
           {action.label}
         </button>
       )}
 
       {details && (
-        <details className="mt-2 w-full max-w-[38ch] text-left text-[12px] text-[var(--ink-muted)]">
+        <details className="mt-2 w-full max-w-[38ch] text-left text-xs text-[var(--ink-muted)]">
           <summary className="cursor-pointer">{t("state.technical")}</summary>
           <code className="mt-1 block break-words">{details}</code>
         </details>

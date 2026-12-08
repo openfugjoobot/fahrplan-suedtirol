@@ -138,13 +138,13 @@ export function ListLoading({
 
       {/* Statuszeile im Fluss, nicht über den Zeilen: sie drückt nichts weg. */}
       <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-2">
-        <span className="inline-flex min-w-0 items-center gap-2 text-[12px] font-medium text-[var(--ink-muted)]">
+        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--ink-muted)]">
           <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] fp-bar" aria-hidden />
           <span key={status} className="truncate fp-status-swap">
             {status}
           </span>
         </span>
-        <span className="shrink-0 text-[11px] font-semibold tabular text-[var(--brand)]">{seconds}s</span>
+        <span className="shrink-0 text-xs font-semibold tabular text-[var(--brand)]">{seconds}s</span>
       </div>
     </div>
   );

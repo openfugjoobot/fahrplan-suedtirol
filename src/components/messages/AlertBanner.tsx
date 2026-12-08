@@ -123,7 +123,7 @@ export function AlertBanner({ messages, onOpen }: Props) {
       ref={ref}
       data-testid="alert-banner"
       {...{ [MAP_OVERLAY]: "" }}
-      className="pointer-events-auto border-b border-[var(--delay)]/30 bg-[var(--delay)]/10 text-[13px] text-[var(--ink)]"
+      className="pointer-events-auto border-b border-[var(--delay)]/30 bg-[var(--delay)]/10 text-sm text-[var(--ink)]"
     >
       {sichtbar.map((meldung, i) => (
         <div
@@ -147,7 +147,7 @@ export function AlertBanner({ messages, onOpen }: Props) {
             className="min-w-0 flex-1 text-left"
           >
             <span className="block font-semibold leading-snug">{kurz(meldung.subject)}</span>
-            <span className="mt-0.5 block text-[12px] text-[var(--ink-muted)]">
+            <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
               {t("alert.more")}
             </span>
           </button>

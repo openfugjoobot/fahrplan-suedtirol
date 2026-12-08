@@ -138,7 +138,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
           */
           onClick={onMessagesToggle}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
             messagesOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
@@ -151,7 +151,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
             <span
               data-testid="messages-badge"
               aria-label={t("shell.badgeCount", { count: alertCount > 9 ? "9+" : String(alertCount) })}
-              className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--delay)] px-1 text-[11px] font-bold leading-5 text-[var(--on-delay)] tabular"
+              className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--delay)] px-1 text-xs font-bold leading-5 text-[var(--on-delay)] tabular"
             >
               {alertCount > 9 ? "9+" : alertCount}
             </span>
@@ -180,7 +180,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
           aria-label={t("shell.settings")}
           onClick={settings.toggle}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[14px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+            "flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
             settings.open && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
@@ -260,22 +260,22 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             type="button"
             role="menuitem"
             onClick={() => state.setSection("map")}
-            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
             <Icon name="map" size={16} />
             <span className="min-w-0 flex-1 truncate">{t("shell.map")}</span>
-            <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">{aktuellKarte}</span>
+            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{aktuellKarte}</span>
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
           <button
             type="button"
             role="menuitem"
             onClick={() => state.setSection("appearance")}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
             <Icon name="sun" size={16} />
             <span className="min-w-0 flex-1 truncate">{t("shell.theme")}</span>
-            <span className="shrink-0 text-[13px] text-[var(--ink-muted)]">{t(THEME_LABEL[state.theme])}</span>
+            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{t(THEME_LABEL[state.theme])}</span>
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
           {/*
@@ -292,7 +292,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             role="menuitemcheckbox"
             aria-checked={state.vehicles}
             onClick={() => state.onVehiclesChange(!state.vehicles)}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
             <Icon name="bus" size={16} />
             <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
@@ -315,7 +315,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             type="button"
             role="menuitem"
             onClick={() => state.setSection(null)}
-            className="flex w-full items-center gap-1.5 border-b border-[var(--line)] px-2.5 py-2 text-left text-[13px] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            className="flex w-full items-center gap-1.5 border-b border-[var(--line)] px-2.5 py-2 text-left text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
           >
             {/* `chevron-right` gespiegelt: ein eigenes Pfeil-Icon gibt es im Satz nicht. */}
             <Icon name="chevron-right" size={15} className="rotate-180" />
@@ -337,7 +337,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                     state.toggle();
                   }}
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                    "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
                     gewaehlt && "font-semibold text-[var(--brand-strong)]",
                   )}
                 >

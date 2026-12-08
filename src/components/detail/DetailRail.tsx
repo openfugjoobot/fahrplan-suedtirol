@@ -24,7 +24,7 @@ function PlatformNote({ platform }: { platform: string | null }) {
   const t = useT();
   if (!platform) return null;
   return (
-    <span className="text-[12px] text-[var(--ink-muted)]">
+    <span className="text-xs text-[var(--ink-muted)]">
       {t("detail.platform", { platform })}
     </span>
   );
@@ -157,14 +157,14 @@ function StopNode({
         />
       </div>
       <div className="min-w-0 pb-1">
-        <p className="break-words text-[15px] font-semibold text-[var(--ink)]">{name}</p>
+        <p className="break-words text-base font-semibold text-[var(--ink)]">{name}</p>
         <div className="flex flex-wrap items-center gap-x-2">
           <PlatformNote platform={platform} />
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
         {date ? (
-          <p className="text-[11px] font-medium leading-none text-[var(--delay)]">
+          <p className="text-xs font-medium leading-none text-[var(--delay)]">
             {t("detail.onOtherDay", { date: date.split("-").slice(1).reverse().join(".") })}
           </p>
         ) : null}
@@ -191,7 +191,7 @@ function StopNode({
               : "none";
           return (
             <>
-              <p className="text-[15px] font-bold tabular text-[var(--ink)]">
+              <p className="text-base font-bold tabular text-[var(--ink)]">
                 {hasForecast ? (clock ?? planned ?? "–") : (planned ?? clock ?? "–")}
               </p>
               <PunctualityNote sub={sub} planned={planned} delayMin={delta} alignEnd />
@@ -278,7 +278,7 @@ function RideSegment({
                   durationMin={leg.durationMin}
                   icon
                 />
-                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">{t("map.walk")}</span>
+                <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">{t("map.walk")}</span>
               </>
             ) : (
               <>
@@ -291,12 +291,12 @@ function RideSegment({
                   code={leg.code}
                   icon
                 />
-                <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
+                <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">
                   {t("detail.direction", { name: leg.destination || "–" })}
                 </span>
               </>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--ink-muted)]">
+            <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-xs text-[var(--ink-muted)]">
               <Icon name="clock" size={12} />
               {leg.durationMin} min
             </span>
@@ -353,7 +353,7 @@ function RideSegment({
                 ~4,0:1. `--brand-strong` liegt in beiden Themes ueber 4,5:1
                 (axe: color-contrast, gemessen 28.11.).
               */
-              className="mt-1.5 min-h-8 text-left text-[12px] font-semibold text-[var(--brand-strong)]"
+              className="mt-1.5 min-h-8 text-left text-xs font-semibold text-[var(--brand-strong)]"
             >
               {(() => {
                 /*
@@ -382,13 +382,13 @@ function RideSegment({
                   style={{ zIndex: 1, "--i": index } as React.CSSProperties}
                 />
               </div>
-              <span className="min-w-0 break-words py-1 text-[13px] text-[var(--ink-muted)]">{stop.name}</span>
+              <span className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">{stop.name}</span>
               {/*
                 Fahrzeit UND Verspaetung je Zwischenhalt: `delayMin === null`
                 heisst „keine Prognose" (nichts hinschreiben), `0` heisst
                 puenktlich — dann steht nur die Zeit.
               */}
-              <span className="whitespace-nowrap py-1 text-right text-[13px] tabular text-[var(--ink-muted)]">
+              <span className="whitespace-nowrap py-1 text-right text-sm tabular text-[var(--ink-muted)]">
                 {stop.time ?? ""}
                 {stop.delayMin != null && stop.delayMin !== 0 ? (
                   <span className="ml-1">
@@ -429,7 +429,7 @@ function TransferGap({ waitMinutes }: { waitMinutes: number }) {
         <span aria-hidden className="h-6 w-[3px] rounded-full bg-[var(--line)]/60" />
       </div>
       <div className="py-2">
-        <p className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
+        <p className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
           <Icon name="repeat" size={12} />
           {waitMinutes > 0 ? t("detail.transferWait", { min: waitMinutes }) : t("detail.transfer")}
         </p>
@@ -526,7 +526,7 @@ export function DetailRail({
       <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
           {/* Referenz-Kopfzeile: 15px Titel, 12px Unterzeile, 12px Abstand oben. */}
-          <p className="truncate text-[15px] font-semibold leading-tight tabular text-[var(--ink)]">
+          <p className="truncate text-base font-semibold leading-tight tabular text-[var(--ink)]">
             {connection.depart} – {connection.arrive}
           </p>
           {/*
@@ -534,7 +534,7 @@ export function DetailRail({
             eng geworden — „32 min" brach zwischen Zahl und Einheit um. Die
             Zeile bleibt jetzt einzeilig; was nicht passt, wird abgeschnitten.
           */}
-          <p className="mt-0.5 flex flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-[12px] leading-tight text-[var(--ink-muted)]">
+          <p className="mt-0.5 flex flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} className="shrink-0" />
             <span className="shrink-0">{formatDuration(connectionMinutes(connection.legs))}</span>
             <Icon name="repeat" size={12} className="ml-0.5 shrink-0" />
@@ -561,7 +561,7 @@ export function DetailRail({
                   {formatPrice(fare.value)}
                 </button>
                 {fareKindLabel ? (
-                  <span className="min-w-0 truncate text-[11px]">{fareKindLabel}</span>
+                  <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
                 ) : null}
               </>
             ) : null}
@@ -581,7 +581,7 @@ export function DetailRail({
             )}
           >
             {backLabel ? (
-              <span className="inline-flex items-center gap-1 text-[13px] font-medium">
+              <span className="inline-flex items-center gap-1 text-sm font-medium">
                 <Icon name="arrow-left" size={17} />
                 {backLabel}
               </span>

@@ -305,7 +305,7 @@ export function StopCombobox({
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => pick(stop)}
                       className={cn(
-                        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-base text-[var(--ink)] hover:bg-[var(--brand-soft)]",
                         index === active && "bg-[var(--brand-soft)]",
                       )}
                     >
@@ -313,9 +313,9 @@ export function StopCombobox({
                         <Icon name="history" size={14} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
+                        <span className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
                         {stop.place ? (
-                          <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span>
+                          <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span>
                         ) : null}
                       </span>
                     </button>
@@ -341,7 +341,7 @@ export function StopCombobox({
                       <div
                         onMouseEnter={() => setActive(index)}
                         className={cn(
-                          "flex w-full items-center gap-1 pr-2 text-[15px] text-[var(--ink)]",
+                          "flex w-full items-center gap-1 pr-2 text-base text-[var(--ink)]",
                           index === active && "bg-[var(--brand-soft)]",
                         )}
                       >
@@ -350,7 +350,7 @@ export function StopCombobox({
                           tabIndex={-1}
                           onMouseDown={(event) => event.preventDefault()}
                           onClick={() => pick(stop)}
-                          className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 pr-2 text-left text-[15px] text-[var(--ink)]"
+                          className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 pr-2 text-left text-base text-[var(--ink)]"
                         >
                           <span
                             className={cn(
@@ -366,8 +366,8 @@ export function StopCombobox({
                             />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[15px] font-medium text-[var(--ink)]">{stop.name}</span>
-                            {stop.place ? <span className="block truncate text-[12px] text-[var(--ink-muted)]">{stop.place}</span> : null}
+                            <span className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
+                            {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
                           </span>
                         </button>
                         {stop.kind === "stop" || !stop.kind ? (

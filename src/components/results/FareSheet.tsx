@@ -115,8 +115,8 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
       <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden" onClose={onClose}>
         <SheetHeader className="px-4 pt-3 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] font-bold text-[var(--ink)]">{t("fare.title")}</h2>
-            <p className="mt-0.5 truncate text-[12px] text-[var(--ink-muted)]">
+            <h2 className="text-lg font-bold text-[var(--ink)]">{t("fare.title")}</h2>
+            <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
               {title ?? t("fare.subtitle")}
             </p>
           </div>
@@ -132,16 +132,16 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
 
         <SheetBody className="px-4 pb-5">
           {gesamt === 0 ? (
-            <p className="py-6 text-center text-[13px] text-[var(--ink-muted)]">{t("fare.empty")}</p>
+            <p className="py-6 text-center text-sm text-[var(--ink-muted)]">{t("fare.empty")}</p>
           ) : (
             <>
-              <p className="mb-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+              <p className="mb-3 text-xs leading-relaxed text-[var(--ink-muted)]">
                 {t("fare.chooseHint")}
               </p>
 
               {gruppen.map((gruppe) => (
                 <section key={gruppe.id} className="mb-4 last:mb-0">
-                  <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                     {t(gruppe.titel)}
                   </h3>
                   <ul role="radiogroup" aria-label={t(gruppe.titel)} className="overflow-hidden rounded-[var(--radius-field)] border border-[var(--line)]">
@@ -183,7 +183,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
                             </span>
                             <span
                               className={cn(
-                                "min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]",
+                                "min-w-0 flex-1 truncate text-sm text-[var(--ink)]",
                                 istWahl && "font-semibold",
                               )}
                             >
@@ -191,7 +191,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
                             </span>
                             <span
                               className={cn(
-                                "shrink-0 text-[14px] font-bold text-[var(--ink)] tabular",
+                                "shrink-0 text-sm font-bold text-[var(--ink)] tabular",
                                 istWahl && "text-[var(--brand)]",
                               )}
                             >
@@ -205,7 +205,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
                 </section>
               ))}
 
-              <p className="mt-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+              <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
                 {t("fare.note")}
               </p>
             </>

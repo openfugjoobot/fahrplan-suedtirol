@@ -130,7 +130,7 @@ export function FilterSheet({
       >
       <Sheet role="dialog" ariaLabel={t("filter.title")} className="max-h-full md:w-[420px]" onClose={onClose}>
         <SheetHeader className="px-4 pt-3 pb-2.5">
-          <h2 className="flex items-center gap-2 text-[17px] font-bold text-[var(--ink)]">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--ink)]">
             <Icon name="filter" size={18} className="text-[var(--brand)]" />
             {t("filter.title")}
           </h2>
@@ -188,13 +188,13 @@ export function FilterSheet({
         </SheetBody>
 
         <SheetFooter className="flex justify-between gap-2 px-4 py-3">
-          <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-4 py-2 text-[13px] font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
+          <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-[var(--brand)]" onClick={() => setDraft(DEFAULT_FILTERS)}>
             <Icon name="arrow-up-down" size={15} />
             {t("filter.reset")}
           </button>
           <button
             type="button"
-            className="rounded-full bg-[var(--brand)] px-5 py-2 text-[13px] font-semibold text-[var(--on-line)]"
+            className="rounded-full bg-[var(--brand)] px-5 py-2 text-sm font-semibold text-[var(--on-line)]"
             onClick={() => {
               // Verkehrsmittel setzt die Hauptmaske — hier nicht anfassen.
               onApply(draft);

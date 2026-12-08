@@ -112,7 +112,7 @@ export function InstallBar() {
   return (
     <div
       data-testid="install-bar"
-      className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] text-[var(--brand-strong)]"
+      className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--brand-soft)] px-3 py-1.5 text-xs text-[var(--brand-strong)]"
     >
       <Icon name="arrow-down" size={14} className="shrink-0" />
       <button
