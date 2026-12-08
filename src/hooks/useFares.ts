@@ -163,9 +163,17 @@ export function priceFor(tickets: FareTicket[], choice: FareChoice): FareTicket 
   );
 }
 
-/** Betrag in Euro, immer mit zwei Nachkommastellen. */
-export function formatPrice(value: number): string {
-  return new Intl.NumberFormat("de-DE", {
+/**
+ * Betrag in Euro, im Format der aktuellen Sprache.
+ *
+ * Vorher fest `de-DE`: Auf `/en/timetable` stand „7,00" mit Komma und ohne
+ * Waehrung (gemessen 07.12.). `Intl` setzt Trennzeichen, Waehrungssymbol und
+ * dessen Position selbst — „7,00 €" auf Deutsch, „€7.00" auf Englisch.
+ */
+export function formatPrice(value: number, locale: string = "de-DE"): string {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);

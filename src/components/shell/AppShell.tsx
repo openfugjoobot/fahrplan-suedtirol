@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
+import { LOCALES, appPath, type Locale } from "@/i18n/config";
 import { InstallBar, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
 import { THEME_KEY, type ThemeChoice } from "@/components/shell/theme";
 import type { MessageKey } from "@/i18n/messages";
@@ -193,7 +194,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
 }
 
 /** Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht). */
-type SettingsSection = "map" | "appearance" | null;
+type SettingsSection = "map" | "appearance" | "language" | null;
 
 interface SettingsMenuState {
   open: boolean;
@@ -208,7 +209,12 @@ interface SettingsMenuState {
   /** Fahrzeugpositionen an/aus. */
   vehicles: boolean;
   onVehiclesChange: (on: boolean) => void;
+  /** Aktuelle Sprache — markiert den Eintrag im Sprachmenue. */
+  locale: Locale;
 }
+
+/** Eigenname je Sprache: „Deutsch" findet man auch, wenn die App italienisch ist. */
+const SPRACHNAMEN: Record<Locale, string> = { de: "Deutsch", it: "Italiano", en: "English" };
 
 /**
  * Einstellungen: Karte und Darstellung in einem Menue, zweistufig.
@@ -279,6 +285,24 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
           {/*
+            Sprache gehoert hierher und nicht auf die Landing Page: Wer die
+            Auskunft auf Italienisch braucht, will sie dort umstellen, nicht
+            erst zurueck zur Website (gemessen 07.12.: es gab in der App
+            ueberhaupt keinen Umschalter). Ein Sprachwechsel ist ein voller
+            Seitenaufruf — der Zustand der Suche geht dabei ohnehin verloren.
+          */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => state.setSection("language")}
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          >
+            <Icon name="globe" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.language")}</span>
+            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{state.locale.toUpperCase()}</span>
+            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+          </button>
+          {/*
             Direktschalter, keine Unterseite: eine Checkbox mit zwei
             Zustaenden braucht keinen zweiten Klick. Das Menue bleibt offen,
             damit man das Ergebnis auf der Karte sofort sieht.
@@ -321,7 +345,25 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <Icon name="chevron-right" size={15} className="rotate-180" />
             {t("shell.back")}
           </button>
-          {(state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
+          {state.section === "language" ? (
+            LOCALES.map((code) => (
+              <a
+                key={code}
+                role="menuitem"
+                href={`/${appPath(code)}`}
+                hrefLang={code}
+                lang={code}
+                className={cn(
+                  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                  code === state.locale && "font-semibold text-[var(--brand-strong)]",
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">{SPRACHNAMEN[code]}</span>
+                {code === state.locale ? <Icon name="circle-check" size={15} /> : null}
+              </a>
+            ))
+          ) : (
+          (state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
             (eintrag) => {
               const gewaehlt =
                 state.section === "map" ? state.layer === eintrag.id : state.theme === eintrag.id;
@@ -347,7 +389,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 </button>
               );
             },
-          )}
+          ))}
         </>
       )}
     </div>
@@ -368,6 +410,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const t = useT();
+  const locale = useLocale();
 
   /*
     Einstellungsmenue: offen? welcher Bereich? Theme und Kartentyp liegen hier,
@@ -424,6 +467,7 @@ export function AppShell({
     onThemeChange: chooseTheme,
     vehicles,
     onVehiclesChange: chooseVehicles,
+    locale: locale as Locale,
   };
 
   /*

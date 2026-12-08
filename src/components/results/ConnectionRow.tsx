@@ -238,7 +238,9 @@ export function ConnectionRow({
           </span>
           {delayed ? (
             <span className="sr-only">
-              Verspätung {departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0} Minuten
+              {t("results.delayAria", {
+                min: departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0,
+              })}
             </span>
           ) : null}
         </span>

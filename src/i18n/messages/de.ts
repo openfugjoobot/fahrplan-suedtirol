@@ -17,11 +17,11 @@ export const de = {
  "shell.map": "Karte",
  "shell.messages": "Meldungen",
  "shell.skipToContent": "Zum Inhalt springen",
- "shell.theme": "Dark Mode",
+ "shell.theme": "Darstellung",
   "shell.settings": "Einstellungen",
   "shell.back": "Zurück",
   "shell.mapCurrent": "Karte: {value}",
- "shell.themeAria": "Dark Mode: {state}",
+ "shell.themeAria": "Darstellung: {state}",
  "shell.themeSystem": "System",
  "shell.themeLight": "Hell",
  "shell.themeDark": "Dunkel",
@@ -78,6 +78,9 @@ export const de = {
  "search.clearInput": "Eingabe löschen",
  "search.expand": "Suchmaske öffnen",
  "search.collapse": "Suchmaske schließen",
+ "search.modeBus": "Bus",
+ "search.modeTrain": "Zug",
+ "search.modeCable": "Seilbahn",
 
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",
@@ -135,6 +138,7 @@ export const de = {
  "results.interchangeOne": "1× umsteigen",
  "results.interchangeMany": "{count}× umsteigen",
  "results.direct": "direkt",
+ "results.delayAria": "Verspätung {min} Minuten",
 
  // ------------------------------------------------------------ Details
  "detail.title": "Verbindungsdetails",
@@ -212,6 +216,7 @@ export const de = {
  "shell.vehicles": "Fahrzeuge",
  "shell.vehiclesOn": "An",
  "shell.vehiclesOff": "Aus",
+ "shell.language": "Sprache",
 
  // -------------------------------------------------------------- Meldungen
  "messages.title": "Meldungen",
@@ -219,7 +224,7 @@ export const de = {
  "messages.unavailable": "Meldungen gerade nicht erreichbar",
  "messages.all": "Alle",
  "messages.important": "Wichtig",
- "messages.today": "heute",
+ "messages.today": "Heute",
  "messages.empty": "Keine Meldungen in dieser Auswahl.",
  "messages.searchPlaceholder": "Linie oder Stichwort…",
  "messages.searchAria": "Meldungen durchsuchen",
@@ -352,6 +357,7 @@ export const de = {
   "landing.installTitle": "Immer dabei.",
   "landing.installSub": "Einmal auf den Startbildschirm legen, fertig. Danach öffnet sie sich ohne Adresszeile — kein Store, kein Konto, keine Update-Rückfragen.",
   "detail.platform": "Gleis {platform}",
+  "detail.platformBus": "Steig {platform}",
   "detail.direction": "Richtung {name}",
   "detail.intermediate": "{count} Zwischenhalte anzeigen",
   "messages.priority": "Priorität {level}",

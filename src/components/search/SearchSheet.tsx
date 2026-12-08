@@ -23,11 +23,20 @@ export interface SearchFormValue {
   options: SearchOptions;
 }
 
+/*
+  Beschriftung als Katalogschluessel, nicht als deutscher Text: Die Knoepfe
+  tragen nur ein Symbol, ihr Name kommt aus `aria-label`/`title`. Fest
+  „Zug"/„Seilbahn" hiess: Screenreader hoerten auf `/it/orari` Deutsch.
+*/
 const MODES = [
-  { id: "bus", label: "Bus", icon: "bus" },
-  { id: "train", label: "Zug", icon: "train-front" },
-  { id: "cable", label: "Seilbahn", icon: "cable-car" },
-] as const satisfies ReadonlyArray<{ id: "train" | "bus" | "cable"; label: string; icon: IconName }>;
+  { id: "bus", label: "search.modeBus", icon: "bus" },
+  { id: "train", label: "search.modeTrain", icon: "train-front" },
+  { id: "cable", label: "search.modeCable", icon: "cable-car" },
+] as const satisfies ReadonlyArray<{
+  id: "train" | "bus" | "cable";
+  label: "search.modeBus" | "search.modeTrain" | "search.modeCable";
+  icon: IconName;
+}>;
 
 function nowParts() {
   const now = new Date();
@@ -565,8 +574,8 @@ const TRIGGER_DELAY_MS = 650;
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleMode(mode.id)}
-                  aria-label={mode.label}
-                  title={mode.label}
+                  aria-label={t(mode.label)}
+                  title={t(mode.label)}
                   className={
                     on
                       ? "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"

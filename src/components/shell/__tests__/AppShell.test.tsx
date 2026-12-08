@@ -83,6 +83,41 @@ describe("AppShell", () => {
     expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
   });
 
+  test("Sprachmenue fuehrt auf die Auskunft der jeweiligen Sprache", async () => {
+    /*
+      Vorher gab es in der App ueberhaupt keinen Sprachumschalter — wer auf
+      /it/orari landete, musste zurueck auf die Landing Page (gemessen 07.12.).
+    */
+    const { container } = render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
+
+    const links = [...container.querySelectorAll('a[hrefLang]')].map((a) => ({
+      lang: a.getAttribute("hrefLang"),
+      href: a.getAttribute("href"),
+    }));
+    expect(links).toEqual([
+      { lang: "de", href: "/de/fahrplan" },
+      { lang: "it", href: "/it/orari" },
+      { lang: "en", href: "/en/timetable" },
+    ]);
+  });
+
   test("Fahrzeuge-Zeile spricht Englisch", async () => {
     window.localStorage.clear();
     render(

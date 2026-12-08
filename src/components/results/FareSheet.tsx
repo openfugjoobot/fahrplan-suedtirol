@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
@@ -58,6 +58,7 @@ interface Props {
  */
 export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) {
   const t = useT();
+  const locale = useLocale();
   const [snap, setSnap] = useState<SheetSnap>("full");
 
   /*
@@ -195,7 +196,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
                                 istWahl && "text-[var(--brand)]",
                               )}
                             >
-                              {ticket.price ? `${formatPrice(ticket.price.value)} €` : "–"}
+                              {ticket.price ? formatPrice(ticket.price.value, locale) : "–"}
                             </span>
                           </button>
                         </li>

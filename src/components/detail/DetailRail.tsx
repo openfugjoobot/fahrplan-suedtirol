@@ -16,16 +16,22 @@ import { SHEET_HEAD, SHEET_ROW } from "@/lib/sheetMarkers";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { DeltaText, PunctualityNote, type PunctualitySub } from "@/components/ui/PunctualityNote";
 import { cn } from "@/lib/cn";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { localNow } from "@/lib/zone";
 
-function PlatformNote({ platform }: { platform: string | null }) {
+function PlatformNote({ platform, bus = false }: { platform: string | null; bus?: boolean }) {
   const t = useT();
   if (!platform) return null;
+  /*
+    „Gleis" ist Bahnsprache. Ein Bussteig heisst „Steig" — in den Abfahrten
+    stand das schon richtig, im Detail hiess derselbe Steig C ploetzlich
+    „Gleis C" (gemessen 07.12.). Welche Gattung gilt, entscheidet die Etappe
+    an diesem Halt (Zug -> Gleis, sonst Steig).
+  */
   return (
     <span className="text-xs text-[var(--ink-muted)]">
-      {t("detail.platform", { platform })}
+      {t(bus ? "detail.platformBus" : "detail.platform", { platform })}
     </span>
   );
 }
@@ -65,6 +71,7 @@ function legLineBackground(leg: Leg): string {
 function StopNode({
   name,
   platform,
+  platformBus = false,
   clock,
   planned,
   date,
@@ -77,6 +84,8 @@ function StopNode({
 }: {
   name: string;
   platform: string | null;
+  /** Bussteig statt Bahnsteig: „Steig C" statt „Gleis C". */
+  platformBus?: boolean;
   clock: string | null;
   planned: string | null;
   date?: string | null;
@@ -159,7 +168,7 @@ function StopNode({
       <div className="min-w-0 pb-1">
         <p className="break-words text-base font-semibold text-[var(--ink)]">{name}</p>
         <div className="flex flex-wrap items-center gap-x-2">
-          <PlatformNote platform={platform} />
+          <PlatformNote platform={platform} bus={platformBus} />
         </div>
       </div>
       <div className="whitespace-nowrap text-right">
@@ -487,6 +496,7 @@ export function DetailRail({
   onOpenFares?: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const isMobile = useIsMobile();
   const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
   const timeline = buildTimeline(connection);
@@ -554,11 +564,11 @@ export function DetailRail({
                   type="button"
                   data-testid="detail-fare"
                   onClick={() => onOpenFares?.()}
-                  aria-label={t("fare.openSheet", { price: formatPrice(fare.value) })}
+                  aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
                   aria-haspopup="dialog"
                   className="font-semibold text-[var(--brand)] tabular"
                 >
-                  {formatPrice(fare.value)}
+                  {formatPrice(fare.value, locale)}
                 </button>
                 {fareKindLabel ? (
                   <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
@@ -630,11 +640,23 @@ export function DetailRail({
             */
             const davor = [...timeline.slice(0, index)].reverse().find((s) => s.kind === "ride");
             const danach = timeline.slice(index + 1).find((s) => s.kind === "ride");
+            /*
+              Am Start zaehlt die abfahrende Etappe, am Ziel die ankommende.
+              Ein Umstieg hat beide — dort bleibt es beim Bahnsteig, wenn eine
+              der beiden eine Bahn ist.
+            */
+            const anliegende = step.role === "end" ? davor?.leg : danach?.leg;
+            const umstieg = step.role === "interchange";
+            const gattungen = [davor?.leg, danach?.leg].filter(Boolean).map((leg) => motKindForLeg(leg!));
+            const platformBus = umstieg
+              ? gattungen.length > 0 && gattungen.every((kind) => kind !== "train")
+              : Boolean(anliegende) && motKindForLeg(anliegende!) !== "train";
             return (
               <StopNode
                 key={`stop-${index}`}
                 name={step.name}
                 platform={step.stop?.platform ?? null}
+                platformBus={platformBus}
                 clock={step.time}
                 planned={step.planned}
                 date={step.date !== localNow().date ? step.date : null}

@@ -20,6 +20,8 @@ const connection: Connection = {
     {
       line: "R 17149",
       product: "Regionalzug",
+      /* EFA liefert die Gattung als `mode.type`; 0 = Zug. */
+      modeType: "0",
       destination: "Meran",
       durationMin: 40,
       departure: { name: "Bozen, Bahnhof", platform: "4", planned: "11:35", realtime: "11:35", punctuality: { kind: "known", delayMin: 0 }, cancelled: false },
@@ -34,6 +36,41 @@ describe("DetailRail", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
     expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
     expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
+  });
+
+  it("Bussteig heisst „Steig“, Bahnsteig „Gleis“", () => {
+    /*
+      Vorher stand fuer JEDE Gattung „Gleis {platform}" (Detail) — in den
+      Abfahrten hiess derselbe Bussteig C aber „Steig C" (gemessen 07.12.).
+      Bus 201 (mode.type 3) -> Steig, Zug -> Gleis.
+    */
+    const bus: Connection = {
+      ...connection,
+      legs: [
+        {
+          ...connection.legs[0],
+          line: "201",
+          product: "Regionalbus",
+          modeType: "3",
+          departure: {
+            name: "Bozen, Bahnhof",
+            platform: "C",
+            planned: "11:35",
+            realtime: "11:35",
+            punctuality: { kind: "known", delayMin: 0 },
+            cancelled: false,
+          },
+        },
+      ],
+    };
+
+    const { unmount } = render(<DetailRail connection={bus} onClose={vi.fn()} />);
+    expect(screen.getByText("Steig C")).toBeInTheDocument();
+    expect(screen.queryByText("Gleis C")).toBeNull();
+    unmount();
+
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    expect(screen.getByText("Gleis 4")).toBeInTheDocument();
   });
 
   it("expands the intermediate stops", async () => {
