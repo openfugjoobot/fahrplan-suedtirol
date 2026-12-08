@@ -41,8 +41,9 @@ test("Meldungen treten ein und aus", async ({ page }) => {
     [...document.querySelectorAll("[data-sheet-state]")].map((el) => el.getAttribute("data-sheet-state")));
   expect(waehrendExit, "waehrend des Austritts muss `exit` gesetzt sein").toContain("exit");
 
-  // ... und ist danach weg.
-  await page.waitForTimeout(600);
+  // ... und ist danach weg. 900 statt 600 ms: im vollen Lauf (beide Projekte,
+  // laufender Dev-Server) war 600 ms zu knapp, der Test kippte gelegentlich.
+  await page.waitForTimeout(900);
   const danach = await page.evaluate(() => document.querySelectorAll("[data-sheet-state]").length);
   expect(danach).toBe(0);
 });

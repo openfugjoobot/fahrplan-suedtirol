@@ -51,7 +51,7 @@ export function DragSheet({
 
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const drag = useRef<{ startY: number; startHeight: number; target: HTMLElement } | null>(null);
+  const drag = useRef<{ startY: number; startHeight: number; target: HTMLElement; bewegt: boolean } | null>(null);
 
   useEffect(() => {
     onSnapChange?.(snap);
@@ -97,11 +97,14 @@ export function DragSheet({
       startY: event.clientY,
       startHeight: target.closest<HTMLElement>(SEL.dragSheet)?.getBoundingClientRect().height ?? 0,
       target,
+      bewegt: false,
     };
   }
 
   function onHandlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
+    // Erst ab ein paar Pixeln ist es eine Zieh-Geste, nicht ein Tipp.
+    if (Math.abs(event.clientY - drag.current.startY) > 4) drag.current.bewegt = true;
     const max = sheetDragLimit();
     const delta = drag.current.startY - event.clientY;
     const next = Math.min(max, Math.max(80, drag.current.startHeight + delta));
@@ -110,8 +113,23 @@ export function DragSheet({
 
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
-    drag.current.target.releasePointerCapture?.(event.pointerId);
+    const { target, bewegt } = drag.current;
+    target.releasePointerCapture?.(event.pointerId);
     drag.current = null;
+
+    /*
+      Ein TIPP auf den Griff (keine Bewegung) schaltet zwischen den Stufen.
+      Vorher tat er nichts: Der Griff sah bedienbar aus, war es aber nur beim
+      Ziehen. Gemessen 07.12. — das Verbindungsdetail oeffnet jetzt ganz, und
+      ohne Tipp kommt man mobil nur mit einer Zieh-Geste wieder auf `peek`.
+    */
+    if (!bewegt) {
+      setDragHeight(null);
+      const ziel = snap === "full" ? "peek" : "full";
+      onSnapSettled?.(ziel);
+      return;
+    }
+
     const settled = dragHeight == null ? snap : nearestSnap(dragHeight);
     setDragHeight(null);
     if (settled !== snap) onSnapSettled?.(settled);

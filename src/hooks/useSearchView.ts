@@ -19,7 +19,14 @@ import { useConnectionSearch } from "@/hooks/useConnections";
  * Beim Klick ist der Zustand also schon „offen" — ein Blick auf den Zustand
  * kann den urspruenglichen Tipp nicht mehr von einem zweiten unterscheiden.
  */
-export const TAP_RAISE_GRACE_MS = 350;
+/*
+  700 statt 350 ms: Unter Last (voller E2E-Lauf, langsamer Dev-Server) kam der
+  Pointerdown des Oeffnungs-Tipps erst nach ueber 350 ms beim frisch
+  eingehaengten Blatt an — dann zog es sich selbst auf `full`, und der Test
+  „Verlauf oeffnet auf peek" kippte. Ein bewusster zweiter Tipp liegt deutlich
+  spaeter; die Grenze ist nur gegen den EINEN Tipp gedacht.
+*/
+export const TAP_RAISE_GRACE_MS = 700;
 
 /** Wahr, wenn der Tipp nur das Sheet aufgezogen hat (dann: Zeile ignorieren). */
 export function tapOnlyRaisedSheet(raisedAt: number, now: number): boolean {
@@ -529,13 +536,16 @@ export function useSearchView() {
     setActive({ connection, index });
     setSelected({ connection, index });
     /*
-      Mobil öffnet das Detail klein (peek): die Karte bleibt der Hauptteil des
-      Bildschirms. Aufgezogen wird am Griff. Desktop zeigt das Detail ohnehin
-      in voller Spaltenhöhe, dort ist die Stufe ohne Wirkung.
+      Mobil öffnet das Detail GANZ: bei `peek` (35 %, gemessen 237 px auf
+      390x844) blieben 104 px Lesefläche für 397 px Inhalt — Abfahrt,
+      Umstieg und Ziel lagen unter dem Falz, die letzte Zeile war mitten im
+      Text abgeschnitten. Wer eine Zeile antippt, will die Verbindung sehen,
+      nicht einen Streifen davon. Zuklappen geht am Griff oder über „X".
+      Desktop zeigt das Detail ohnehin in voller Spaltenhöhe.
     */
-    setDetailSnap("peek");
+    setDetailSnap("full");
     setListSnap("peek");
-    applySheetInset("peek");
+    applySheetInset("full");
   }, [applySheetInset]);
 
   /**

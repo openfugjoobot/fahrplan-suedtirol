@@ -2,13 +2,17 @@ import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
 
 /**
- * Beide Detail-Ansichten teilen sich dieselbe Flaeche und sollen gleich
- * oeffnen: auf `peek`.
+ * Die beiden Detail-Ansichten oeffnen unterschiedlich hoch:
  *
- * Vorher oeffnete der Fahrzeugverlauf ganz — nicht nur wegen `detailSnap`,
- * sondern weil derselbe Tipp, der ihn oeffnete, im frisch eingehaengten
- * Detail ankam und `raiseDetail` ausloeste. Der Test wartet deshalb kurz und
- * prueft dann die Stufe.
+ * - Verbindungsdetail: `full`. Bei `peek` (35 %, gemessen 237 px auf 390x844)
+ *   blieben 104 px Leseflaeche fuer 397 px Inhalt — Abfahrt, Umstieg und Ziel
+ *   lagen unter dem Falz (gemessen 07.12.).
+ * - Fahrzeugverlauf: `peek`, damit die Karte mit dem Fahrzeug sichtbar bleibt.
+ *
+ * Der Verlauf oeffnete frueher ganz — nicht nur wegen `detailSnap`, sondern
+ * weil derselbe Tipp, der ihn oeffnete, im frisch eingehaengten Detail ankam
+ * und `raiseDetail` ausloeste. Der Test wartet deshalb kurz und prueft dann
+ * die Stufe.
  */
 
 async function suche(page: Page) {
@@ -24,13 +28,23 @@ async function suche(page: Page) {
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 30_000 });
 }
 
-test("Verbindungsdetail oeffnet auf peek", async ({ page, isMobile }) => {
+test("Verbindungsdetail oeffnet ganz — Ziel ist ohne Ziehen sichtbar", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Stufen sind mobil relevant");
   await suche(page);
   await page.locator("[data-sheet-row]").first().click();
-  await expect(page.getByRole("dialog", { name: "Verbindungsdetails" }).last()).toBeVisible({ timeout: 15_000 });
+  const dialog = page.getByRole("dialog", { name: "Verbindungsdetails" }).last();
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(900);
-  await expect(page.locator("[data-testid='drag-sheet']").last()).toHaveAttribute("data-snap", "peek");
+  await expect(
+    page.locator("[data-testid='drag-sheet']").filter({ has: dialog }).last(),
+  ).toHaveAttribute("data-snap", "full");
+
+  /*
+    Der eigentliche Punkt: Die Ankunft steht im Bild, nicht hinter einer
+    Ziehgeste. Vorher war die letzte sichtbare Zeile mitten im Text
+    abgeschnitten.
+  */
+  await expect(dialog.getByText(/Bahnhof Meran/).last()).toBeInViewport();
 });
 
 test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
