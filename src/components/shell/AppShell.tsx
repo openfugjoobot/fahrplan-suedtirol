@@ -176,6 +176,13 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
         */}
         <button
           type="button"
+          /*
+            Marke fuer den Klick-daneben-Handler des Menues: Ohne sie schloss
+            der Pointerdown das Menue und der Klick desselben Tipps oeffnete es
+            sofort wieder — der Knopf liess sich nicht zuklappen (gemeldet
+            08.12.).
+          */
+          data-settings-trigger
           aria-expanded={settings.open}
           aria-haspopup="menu"
           aria-label={t("shell.settings")}
@@ -233,7 +240,15 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
   useEffect(() => {
     if (!state.open) return;
     const onDown = (event: PointerEvent) => {
-      if (ref.current?.contains(event.target as Node)) return;
+      const ziel = event.target as HTMLElement | null;
+      if (ref.current?.contains(ziel)) return;
+      /*
+        Der Einstellungen-Knopf schaltet selbst. Wuerde der Handler ihn
+        zusaetzlich schliessen, liefe der Klick danach ins Leere und oeffnete
+        das Menue wieder — genau das passierte beim zweiten Tipp (gemeldet
+        08.12.).
+      */
+      if (ziel?.closest("[data-settings-trigger]")) return;
       state.toggle();
     };
     const onKey = (event: KeyboardEvent) => {

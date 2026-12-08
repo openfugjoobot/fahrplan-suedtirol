@@ -83,6 +83,66 @@ describe("AppShell", () => {
     expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
   });
 
+  test("der Einstellungen-Knopf schliesst das Menue beim zweiten Tipp", async () => {
+    /*
+      Gemeldet 08.12.: Der Pointerdown daneben schloss das Menue, der Klick
+      desselben Tipps oeffnete es sofort wieder — der Knopf liess sich nicht
+      zuklappen.
+    */
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    const knopf = screen.getByRole("button", { name: "Einstellungen" });
+    await userEvent.click(knopf);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    await userEvent.click(knopf);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    // Und ein dritter Tipp oeffnet wieder.
+    await userEvent.click(knopf);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  test("auch aus einer Unterebene schliesst der Knopf ganz", async () => {
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    const knopf = screen.getByRole("button", { name: "Einstellungen" });
+    await userEvent.click(knopf);
+    await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
+    expect(screen.getByRole("menuitem", { name: "Deutsch" })).toBeInTheDocument();
+
+    await userEvent.click(knopf);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
   test("Sprachmenue fuehrt auf die Auskunft der jeweiligen Sprache", async () => {
     /*
       Vorher gab es in der App ueberhaupt keinen Sprachumschalter — wer auf
