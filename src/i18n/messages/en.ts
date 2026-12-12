@@ -39,7 +39,7 @@ export const en: Messages = {
  "search.title": "Journey search",
  "search.from": "From",
  "search.to": "To",
- "search.fromPlaceholder": "Nearby",
+ "search.fromPlaceholder": "Where are you?",
  "search.toPlaceholder": "Where to?",
  "search.swap": "Swap origin and destination",
  "search.date": "Date",

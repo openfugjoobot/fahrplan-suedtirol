@@ -40,7 +40,7 @@ export const de = {
  "search.title": "Verbindungssuche",
  "search.from": "Start",
  "search.to": "Ziel",
- "search.fromPlaceholder": "In der Nähe",
+ "search.fromPlaceholder": "Wo bist du?",
  "search.toPlaceholder": "Wohin?",
  "search.swap": "Start und Ziel tauschen",
  "search.date": "Datum",

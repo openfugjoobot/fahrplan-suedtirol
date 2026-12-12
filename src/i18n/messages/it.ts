@@ -36,7 +36,7 @@ export const it: Messages = {
  "search.title": "Ricerca collegamenti",
  "search.from": "Partenza",
  "search.to": "Destinazione",
- "search.fromPlaceholder": "Nelle vicinanze",
+ "search.fromPlaceholder": "Da dove parti?",
  "search.toPlaceholder": "Dove vai?",
  "search.swap": "Inverti partenza e destinazione",
  "search.date": "Data",
