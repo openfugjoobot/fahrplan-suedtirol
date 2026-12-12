@@ -12,14 +12,16 @@ const stop = (id: string, kind: Stop["kind"], quality: number, name = `Halt ${id
 });
 
 describe("groupStops", () => {
-  test("Haltestellen zuerst, danach Adressen, Straßen, POIs", () => {
+  test("Haltestellen zuerst, danach Adressen, POIs", () => {
     const groups = groupStops([
       stop("s1", "street", 900),
       stop("a1", "address", 901),
       stop("h1", "stop", 500),
       stop("p1", "poi", 950),
     ]);
-    expect(groups.map((group) => group.kind)).toEqual(["stop", "address", "street", "poi"]);
+    // Straßen gehören zu den Adressen — keine eigene „Straßen"-Gruppe mehr.
+    expect(groups.map((group) => group.kind)).toEqual(["stop", "address", "poi"]);
+    expect(groups[1].items.map((item) => item.id)).toEqual(["a1", "s1"]);
   });
 
   test("innerhalb einer Gruppe nach quality absteigend", () => {

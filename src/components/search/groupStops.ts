@@ -4,6 +4,16 @@ import type { MessageKey } from "@/i18n/messages";
 /** Reihenfolge der Vorschlagsgruppen: Haltestellen zuerst. */
 export const STOP_KIND_ORDER = ["location", "stop", "address", "street", "poi"] as const;
 
+/**
+ * EFA trennt `street` und `address`. In der Vorschlagsliste standen Hausnummern
+ * dadurch unter „Straßen" (gesehen 12.12.). Für die Suche ist beides dasselbe:
+ * eine Adresse. Beide Arten landen deshalb in EINER Gruppe „Adressen" — sonst
+ * gäbe es zwei gleich beschriftete Blöcke.
+ */
+function groupOf(kind: StopKind): StopKind {
+  return kind === "street" ? "address" : kind;
+}
+
 const LABELS: Record<StopKind, MessageKey> = {
   location: "search.groupLocation",
   stop: "search.groupStop",
@@ -29,7 +39,7 @@ export function groupStops(stops: Stop[]): StopGroup[] {
     kind,
     label: LABELS[kind],
     items: stops
-      .filter((stop) => (stop.kind ?? "stop") === kind)
+      .filter((stop) => groupOf(stop.kind ?? "stop") === kind)
       /*
         Doppelte Haltestellen ausblenden. EFA liefert denselben Halt
         gelegentlich zweimal (gemessen 07.12.: `66000301` doppelt in einer
