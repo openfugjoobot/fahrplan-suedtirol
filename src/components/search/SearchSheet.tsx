@@ -90,11 +90,6 @@ interface SearchSheetProps {
   onCollapseRequest?: () => void;
   /** Mobil? Nur dann gibt es den Auf-/Zuklapp-Griff unten. */
   mobile?: boolean;
-  /**
-   * Eine andere Fläche (z. B. der Filter) liegt darüber: Die Maske tritt weg,
-   * statt hinter dem Blatt stehen zu bleiben.
-   */
-  verdeckt?: boolean;
 }
 
 /**
@@ -117,7 +112,6 @@ export function SearchSheet({
   locationError = false,
   onCollapseRequest,
   mobile = false,
-  verdeckt = false,
 }: SearchSheetProps) {
   const t = useT();
   /*
@@ -474,14 +468,7 @@ const TRIGGER_DELAY_MS = 650;
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      <div
-        className={cn(
-          "absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0",
-          "transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-          verdeckt && "pointer-events-none opacity-0",
-        )}
-        inert={verdeckt || undefined}
-      >
+      <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
         <form
           aria-label={t("search.title")}
           /* Sprachunabhaengig: die Karte und die App suchen das Formular

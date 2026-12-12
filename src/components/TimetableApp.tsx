@@ -989,8 +989,6 @@ export function TimetableApp() {
                     compact={isMobile && searchCompact}
                     // Mobil: der Griff unten schaltet die Maske um.
                     mobile={isMobile}
-                    // Filter offen: die Maske tritt weg, statt darüber stehen zu bleiben.
-                    verdeckt={isMobile && filtersOpen}
                     // Tipp auf die Maske/den Griff: aufklappen, Sheets auf peek.
                       onExpandRequest={expandSearch}
                     // Griff oben: zuklappen (Sheets auf peek).
