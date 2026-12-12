@@ -45,6 +45,10 @@ interface StopComboboxProps {
    * passiert — beim Start rueckt sie auf den eigenen Standort.
    */
   onClearField?: () => void;
+  /**
+   * Randlos (Suchmaske): Die Herkunft zeigt die Schiene, nicht der Pin im Feld.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -64,6 +68,7 @@ export function StopCombobox({
   recentStops,
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
+  bare = false,
 }: StopComboboxProps) {
   const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
@@ -206,7 +211,8 @@ export function StopCombobox({
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
-        leading={<Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
+        bare={bare}
+        leading={bare ? undefined : <Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         trailing={
           onLocate ? (
             <button
@@ -275,7 +281,9 @@ export function StopCombobox({
             Leaflet endet bei 700, also liegt das Feld-Overlay sicher darüber.
           */
           className={cn(
-            "absolute inset-x-0 top-full z-[1200] mt-1 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+            "absolute top-full z-[1200] mt-1 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+            // Randlos: die Vorschläge folgen der Feldfläche, nicht dem Text.
+            bare ? "-inset-x-2" : "inset-x-0",
             /*
               Nur der Verlauf offen (leeres Feld): hoehere Grenze waere hier
               falsch — fuenf Eintraege, mehr nicht. Vorher richtete sich die

@@ -477,37 +477,87 @@ const TRIGGER_DELAY_MS = 650;
             if (from) trigger(value);
           }}
           // Tipp auf die weiße Fläche (auch zwischen den Feldern) öffnet die Maske.
-          onPointerDown={() => {
-            if (compact) onExpandRequest?.();
+          onPointerDown={(event) => {
+            if (!compact) return;
+            /*
+              Ein Tipp in der Vorschlagsliste gehört der Option. Vorher klappte
+              die Maske dabei zusätzlich auf — bei den Beschriftungszeilen über
+              den Feldern verschob das die offene Liste unter dem Finger, und
+              der Klick traf die Zeile darunter (gemessen 12.12.).
+            */
+            if ((event.target as HTMLElement).closest('[role="listbox"]')) return;
+            onExpandRequest?.();
           }}
           className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         >
-          <div className="flex flex-col gap-2">
-            <StopCombobox
-              label={t("search.from")}
-              name="from-stop"
-              placeholder={t("search.fromPlaceholder")}
-              value={from}
-              onChange={(stop) => {
-                onFeldWechsel?.("start");
-                waehle(setFrom)(stop);
-              }}
-              onFocusField={() => onFeldWechsel?.("start")}
-              onLocate={onLocate ? () => onLocate("start") : undefined}
-              onClearField={onClearStart}
-              /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
-              recentStops={recentStops}
-              key={`from-${stopsTick}`}
-              locating={locating === "start"}
-            />
+          <div className="grid grid-cols-[14px_minmax(0,1fr)_40px] items-stretch gap-x-2">
+            {/*
+              Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
+              Strecke. Rein dekorativ — die Bedeutung steht im Feldnamen.
+              Die Punkte sitzen auf der Mitte der 44-px-Felder; `mt`/`mb`
+              rechnen die Beschriftungszeile (h-4) mit ein.
+            */}
+            <div aria-hidden className="flex flex-col items-center">
+              <span
+                className={cn(
+                  "size-2.5 shrink-0 rounded-full border-2 border-[var(--brand)] bg-[var(--surface)]",
+                  compact ? "mt-[17px]" : "mt-[33px]",
+                )}
+              />
+              <span
+                className="my-1 w-0.5 flex-1 rounded-full"
+                style={{
+                  backgroundImage: "repeating-linear-gradient(to bottom, var(--line) 0 3px, transparent 3px 6px)",
+                }}
+              />
+              <span className="mb-[17px] size-2.5 shrink-0 rounded-[3px] bg-[var(--brand)]" />
+            </div>
 
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="min-w-0">
+                {!compact && (
+                  <span
+                    aria-hidden
+                    className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
+                  >
+                    {t("search.from")}
+                  </span>
+                )}
+                <StopCombobox
+                  label={t("search.from")}
+                  name="from-stop"
+                  placeholder={t("search.fromPlaceholder")}
+                  value={from}
+                  bare
+                  onChange={(stop) => {
+                    onFeldWechsel?.("start");
+                    waehle(setFrom)(stop);
+                  }}
+                  onFocusField={() => onFeldWechsel?.("start")}
+                  onLocate={onLocate ? () => onLocate("start") : undefined}
+                  onClearField={onClearStart}
+                  /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
+                  recentStops={recentStops}
+                  key={`from-${stopsTick}`}
+                  locating={locating === "start"}
+                />
+              </div>
+
+              <div className="min-w-0">
+                {!compact && (
+                  <span
+                    aria-hidden
+                    className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
+                  >
+                    {t("search.to")}
+                  </span>
+                )}
                 <StopCombobox
                   label={t("search.to")}
                   name="to-stop"
                   placeholder={t("search.toPlaceholder")}
                   value={to}
+                  bare
                   onChange={(stop) => {
                     onFeldWechsel?.("target");
                     waehle(setTo)(stop);
@@ -520,11 +570,18 @@ const TRIGGER_DELAY_MS = 650;
                   locating={locating === "target"}
                 />
               </div>
+            </div>
+
+            {/*
+              Richtungstausch rechts, zwischen den beiden Feldern: eine eigene
+              Spalte, damit er weder die Felder noch die Ortungs-Knöpfe überdeckt.
+            */}
+            <div className="flex items-center justify-center">
               <button
                 type="button"
                 onClick={swap}
                 aria-label={t("search.swap")}
-                className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
               >
                 <Icon name="arrow-up-down" size={18} />
               </button>

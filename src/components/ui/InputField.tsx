@@ -11,29 +11,45 @@ interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "s
   trailing?: ReactNode;
   onClear?: () => void;
   invalid?: boolean;
+  /**
+   * Randlos für die Suchmaske: Der Rahmen kommt dort von der Schiene, das Feld
+   * ist reiner Text. Fokus zeigt sich als Fläche plus 2-px-Unterstrich, damit
+   * der Indikator ohne Rahmen sichtbar bleibt.
+   */
+  bare?: boolean;
 }
 
 /** Pill input matching the shipped `.InputField`: 44 px hoch, Pill-Radius, Fläche aus Tokens. */
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputField(
-  { leading, trailing, onClear, invalid, className, value, ...rest },
+  { leading, trailing, onClear, invalid, bare = false, className, value, ...rest },
   ref,
 ) {
   const t = useT();
   return (
     <div
       className={cn(
-        "flex h-11 items-center gap-2 rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",
-        // Fokus: Rahmen zieht mit kurzer Bewegung nach, Fläche wird weiß.
-        "transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-        /*
-          Zwei Pixel Markenfarbe als Fokusring (1 px Rahmen + 1 px Schatten):
-          ein 1-px-Rahmen allein ist fuer WCAG 2.4.11 zu duenn, und der frueher
-          hier stehende 3-px-Kranz in `--brand-soft` erreichte gegen Weiss keine
-          3:1 — er war sichtbar, aber kein belastbarer Indikator (gemessen
-          07.12.). `--brand` gegen `--surface` sind 4,78:1.
-        */
-        "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_1px_var(--brand)]",
-        invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_1px_var(--cancel)]",
+        "flex h-11 items-center gap-2",
+        bare
+          ? cn(
+              "-mx-2 rounded-[10px] border-0 bg-transparent px-2",
+              "transition-[background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+              "focus-within:bg-[var(--canvas)] focus-within:shadow-[inset_0_-2px_0_0_var(--brand)]",
+              invalid && "shadow-[inset_0_-2px_0_0_var(--cancel)]",
+            )
+          : cn(
+              "rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",
+              // Fokus: Rahmen zieht mit kurzer Bewegung nach, Fläche wird weiß.
+              "transition-[border-color,background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+              /*
+                Zwei Pixel Markenfarbe als Fokusring (1 px Rahmen + 1 px Schatten):
+                ein 1-px-Rahmen allein ist fuer WCAG 2.4.11 zu duenn, und der frueher
+                hier stehende 3-px-Kranz in `--brand-soft` erreichte gegen Weiss keine
+                3:1 — er war sichtbar, aber kein belastbarer Indikator (gemessen
+                07.12.). `--brand` gegen `--surface` sind 4,78:1.
+              */
+              "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_1px_var(--brand)]",
+              invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_1px_var(--cancel)]",
+            ),
         className,
       )}
     >
@@ -42,7 +58,10 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         ref={ref}
         value={value}
         aria-invalid={invalid || undefined}
-        className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-base text-[var(--ink)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--ink-muted)]"
+        className={cn(
+          "h-full min-w-0 flex-1 appearance-none border-0 bg-transparent text-base text-[var(--ink)] outline-none ring-0 focus:outline-none focus:ring-0 placeholder:text-[var(--ink-muted)]",
+          bare && "font-semibold",
+        )}
         {...rest}
       />
       {trailing}
