@@ -191,8 +191,13 @@ export function ConnectionRow({
           Echtzeit da + pünktlich -> „pünktlich"; Echtzeit da + Verspätung ->
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
+        {/*
+          Das Datum ist eine Einordnung, keine Warnung: `--delay` traegt in
+          derselben Zeile das „+N" und das Meldungs-Dreieck. Stand das Datum
+          auch in Bernstein, hiess eine Farbe zwei Dinge (gemessen 11.12.).
+        */}
         {isDifferentDate && connectionDate && (
-          <span className="text-xs font-medium text-[var(--delay)] mb-0.5">
+          <span className="text-xs font-medium text-[var(--ink-muted)] mb-0.5">
             {t("detail.onOtherDay", { date: connectionDate.split("-").slice(1).reverse().join(".") })}
           </span>
         )}

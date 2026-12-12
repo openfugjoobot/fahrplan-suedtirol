@@ -42,6 +42,25 @@ describe("ConnectionRow", () => {
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
   });
 
+  test("das Datums-Kennzeichen trägt nicht die Verspätungsfarbe", () => {
+    /*
+      Bernstein heisst in der Zeile „Verspätung" (das +N und das
+      Meldungs-Dreieck). Das Datum stand ebenfalls darin, und damit hiess eine
+      Farbe zwei Dinge (gemessen 11.12.).
+    */
+    const basis = connection().legs[0];
+    if (!basis.departure) throw new Error("Fixture ohne Abfahrt");
+    const anderesDatum = connection({
+      legs: [{ ...basis, departure: { ...basis.departure, date: "2026-01-02" } }],
+    });
+
+    render(<ConnectionRow connection={anderesDatum} index={0} selected={false} onSelect={() => {}} />);
+
+    const datum = screen.getByText(/^Am 02\.01$/);
+    expect(datum.className).toContain("text-[var(--ink-muted)]");
+    expect(datum.className).not.toContain("text-[var(--delay)]");
+  });
+
   test("ohne Echtzeitdaten bleibt die Verspätung leer", () => {
     const withoutRealtime = connection({
       legs: [

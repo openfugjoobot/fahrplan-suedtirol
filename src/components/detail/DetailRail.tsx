@@ -300,7 +300,13 @@ function RideSegment({
                   code={leg.code}
                   icon
                 />
-                <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">
+                <span className="min-w-0 text-sm font-medium text-[var(--ink)]">
+                  {/*
+                    Kein `truncate`: bei 320 px blieben 96 px fuer 129 px Text,
+                    und die Fahrtrichtung stand nur noch als „Richtung La…" da —
+                    genau die Angabe, fuer die man das Detail oeffnet (gemessen
+                    11.12.). Umbrechen ist hier billiger als kuerzen.
+                  */}
                   {t("detail.direction", { name: leg.destination || "–" })}
                 </span>
               </>
