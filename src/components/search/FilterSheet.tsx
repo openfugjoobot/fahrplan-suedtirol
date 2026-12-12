@@ -126,6 +126,12 @@ export function FilterSheet({
         snap={snap}
         onSnapSettled={setSnap}
         onInteract={() => setSnap("full")}
+        /*
+          Ohne Suchmaske: Die Maske tritt beim Filtern weg, also darf das Blatt
+          bis unter die Kopfzeile reichen. Mit `--chrome-top` bliebe oben ein
+          leerer Kartenstreifen von der Höhe der ausgeblendeten Maske.
+        */
+        noMask
         className="md:static md:!h-auto"
       >
       <Sheet role="dialog" ariaLabel={t("filter.title")} className="max-h-full md:w-[420px]" onClose={onClose}>

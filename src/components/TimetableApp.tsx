@@ -989,6 +989,8 @@ export function TimetableApp() {
                     compact={isMobile && searchCompact}
                     // Mobil: der Griff unten schaltet die Maske um.
                     mobile={isMobile}
+                    // Filter offen: die Maske tritt weg, statt darüber stehen zu bleiben.
+                    verdeckt={isMobile && filtersOpen}
                     // Tipp auf die Maske/den Griff: aufklappen, Sheets auf peek.
                       onExpandRequest={expandSearch}
                     // Griff oben: zuklappen (Sheets auf peek).
@@ -1130,6 +1132,8 @@ export function TimetableApp() {
                       Desktop bekommt an ihrer Stelle das Detail.
                     */
                     detailOpen && isMobile && "invisible",
+                    // Filter offen: auch die Liste tritt weg (nur das Filterblatt bleibt).
+                    filtersOpen && isMobile && "invisible",
                     // Desktop: die Filterflaeche steht an dieser Stelle.
                     filtersOpen && "md:hidden",
                     /*
@@ -1351,7 +1355,7 @@ export function TimetableApp() {
                 darueber. Ohne diese Bedingung stand das Detail sichtbar
                 daneben/darunter (gemeldet 30.10.).
               */}
-              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && fareIndex === null && (
+              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && !filtersOpen && fareIndex === null && (
                 /*
                   Wrapper nur fuer den Uebergang. Das Blatt ist `fixed`, ein
                   `transform` hier wuerde es auf den Wrapper beziehen und
