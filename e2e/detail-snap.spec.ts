@@ -4,10 +4,10 @@ import { APP_PATH } from "./helpers/app";
 /**
  * Die beiden Detail-Ansichten oeffnen unterschiedlich hoch:
  *
- * - Verbindungsdetail: `full`. Bei `peek` (35 %, gemessen 237 px auf 390x844)
- *   blieben 104 px Leseflaeche fuer 397 px Inhalt — Abfahrt, Umstieg und Ziel
- *   lagen unter dem Falz (gemessen 07.12.).
- * - Fahrzeugverlauf: `peek`, damit die Karte mit dem Fahrzeug sichtbar bleibt.
+ * - Verbindungsdetail: `peek`, damit Karte und Linienverlauf sichtbar bleiben
+ *   (Wunsch 12.12.); wer mehr lesen will, zieht am Griff.
+ * - Fahrzeugverlauf: ebenfalls `peek`, damit die Karte mit dem Fahrzeug
+ *   sichtbar bleibt.
  *
  * Der Verlauf oeffnete frueher ganz — nicht nur wegen `detailSnap`, sondern
  * weil derselbe Tipp, der ihn oeffnete, im frisch eingehaengten Detail ankam
@@ -28,23 +28,27 @@ async function suche(page: Page) {
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 30_000 });
 }
 
-test("Verbindungsdetail oeffnet ganz — Ziel ist ohne Ziehen sichtbar", async ({ page, isMobile }) => {
+test("Verbindungsdetail oeffnet klein, Karte bleibt sichtbar", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Stufen sind mobil relevant");
   await suche(page);
   await page.locator("[data-sheet-row]").first().click();
   const dialog = page.getByRole("dialog", { name: "Verbindungsdetails" }).last();
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(900);
-  await expect(
-    page.locator("[data-testid='drag-sheet']").filter({ has: dialog }).last(),
-  ).toHaveAttribute("data-snap", "full");
+  const blatt = page.locator("[data-testid='drag-sheet']").filter({ has: dialog }).last();
+  await expect(blatt).toHaveAttribute("data-snap", "peek");
 
   /*
-    Der eigentliche Punkt: Die Ankunft steht im Bild, nicht hinter einer
-    Ziehgeste. Vorher war die letzte sichtbare Zeile mitten im Text
-    abgeschnitten.
+    Der eigentliche Punkt: Das Blatt liegt unten, die Karte darüber ist frei.
+    Seine Oberkante muss in der unteren Bildhälfte liegen — alles darüber
+    gehört der Karte und dem Linienverlauf.
   */
-  await expect(dialog.getByText(/Bahnhof Meran/).last()).toBeInViewport();
+  const box = await blatt.boundingBox();
+  expect(box).not.toBeNull();
+  const viewport = page.viewportSize();
+  if (box && viewport) {
+    expect(box.y).toBeGreaterThan(viewport.height * 0.4);
+  }
 });
 
 test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {

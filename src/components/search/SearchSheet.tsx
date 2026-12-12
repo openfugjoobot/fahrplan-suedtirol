@@ -114,6 +114,14 @@ export function SearchSheet({
   mobile = false,
 }: SearchSheetProps) {
   const t = useT();
+  /*
+    Erst nach dem ersten Mount animieren. Beim Start rendert der Server die
+    Maske in der Desktop-Form; auf dem Telefon klappt sie mit dem ersten
+    Client-Render zu. Mit Transition war das ein sichtbares Auf-und-Zu —
+    ohne Transition ist es ein einzelner Frame.
+  */
+  const [animiert, setAnimiert] = useState(false);
+  useEffect(() => setAnimiert(true), []);
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
   // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
   // zweiter State dazwischenfunkt.
@@ -460,7 +468,7 @@ const TRIGGER_DELAY_MS = 650;
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      <div className="absolute inset-x-0 top-0 z-20 flex justify-start p-2 md:static md:w-full md:p-0">
+      <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
         <form
           aria-label={t("search.title")}
           /* Sprachunabhaengig: die Karte und die App suchen das Formular
@@ -480,12 +488,12 @@ const TRIGGER_DELAY_MS = 650;
           onPointerDown={(event) => {
             if (!compact) return;
             /*
-              Ein Tipp in der Vorschlagsliste gehört der Option. Vorher klappte
-              die Maske dabei zusätzlich auf — bei den Beschriftungszeilen über
-              den Feldern verschob das die offene Liste unter dem Finger, und
-              der Klick traf die Zeile darunter (gemessen 12.12.).
+              Ein Tipp auf ein Bedienelement gehört dem Element: Ortung, Tausch
+              und X wirken auch bei zugeklappter Maske, ohne sie vorher
+              aufzuklappen (sonst brauchte es zwei Tipps). Vorschlagsliste
+              ebenso — dort verschiebt das Aufklappen die Liste unter dem Finger.
             */
-            if ((event.target as HTMLElement).closest('[role="listbox"]')) return;
+            if ((event.target as HTMLElement).closest("button, [role='listbox']")) return;
             onExpandRequest?.();
           }}
           className={cn(
@@ -526,7 +534,7 @@ const TRIGGER_DELAY_MS = 650;
 
             <div className={cn("flex min-w-0 flex-col", compact ? "gap-1.5" : "gap-2")}>
               <div className="min-w-0">
-                <div className="fp-caption" data-open={!compact}>
+                <div className="fp-caption" data-open={!compact} data-ready={animiert || undefined}>
                   <div className="min-h-0 overflow-hidden">
                     <span
                       aria-hidden
@@ -557,7 +565,7 @@ const TRIGGER_DELAY_MS = 650;
               </div>
 
               <div className="min-w-0">
-                <div className="fp-caption" data-open={!compact}>
+                <div className="fp-caption" data-open={!compact} data-ready={animiert || undefined}>
                   <div className="min-h-0 overflow-hidden">
                     <span
                       aria-hidden
@@ -622,7 +630,7 @@ const TRIGGER_DELAY_MS = 650;
             Zugeklappt bleibt der Inhalt im Baum (beim Öffnen springt nichts),
             ist aber `inert`: nicht fokussierbar, nicht vorgelesen.
           */}
-          <div className="fp-mask-extra" data-open={!compact} inert={compact || undefined}>
+          <div className="fp-mask-extra" data-open={!compact} data-ready={animiert || undefined} inert={compact || undefined}>
             <div className="min-h-0 overflow-hidden">
             <FavoriteChips
               onPick={(stop) => {
@@ -645,7 +653,7 @@ const TRIGGER_DELAY_MS = 650;
               }}
             />
 
-          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
+          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5 pr-1", compact && "hidden")}>
             {MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (

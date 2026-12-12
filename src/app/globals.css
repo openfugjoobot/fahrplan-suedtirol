@@ -879,6 +879,8 @@ textarea {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+}
+.fp-caption[data-ready] {
   transition:
     grid-template-rows var(--motion-base) var(--ease-out),
     opacity var(--motion-fast) var(--ease-out);
@@ -897,6 +899,8 @@ textarea {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+}
+.fp-mask-extra[data-ready] {
   transition:
     grid-template-rows var(--motion-base) var(--ease-out),
     opacity var(--motion-fast) var(--ease-out);
@@ -904,6 +908,20 @@ textarea {
 .fp-mask-extra[data-open="true"] {
   grid-template-rows: 1fr;
   opacity: 1;
+}
+
+/*
+  Vor der Hydration rendert der Server die Desktop-Form (Maske offen). Auf
+  dem Telefon war sie damit einen Moment sichtbar, bevor sie zuklappte
+  (gesehen 12.12.). Diese Regel hält den Zusatzinhalt dort schon im ersten
+  Paint zu — `data-ready` kommt mit dem ersten Client-Render.
+*/
+@media (max-width: 767px) {
+  .fp-caption[data-open="true"]:not([data-ready]),
+  .fp-mask-extra[data-open="true"]:not([data-ready]) {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }
 
 .fp-axis-draw {

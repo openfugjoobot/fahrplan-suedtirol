@@ -555,16 +555,14 @@ export function useSearchView() {
     setActive({ connection, index });
     setSelected({ connection, index });
     /*
-      Mobil öffnet das Detail GANZ: bei `peek` (35 %, gemessen 237 px auf
-      390x844) blieben 104 px Lesefläche für 397 px Inhalt — Abfahrt,
-      Umstieg und Ziel lagen unter dem Falz, die letzte Zeile war mitten im
-      Text abgeschnitten. Wer eine Zeile antippt, will die Verbindung sehen,
-      nicht einen Streifen davon. Zuklappen geht am Griff oder über „X".
-      Desktop zeigt das Detail ohnehin in voller Spaltenhöhe.
+      Mobil öffnet das Detail KLEIN (`peek`): Die Route und der Linienverlauf
+      auf der Karte sind der Grund, warum man eine Verbindung antippt — bei
+      `full` lagen sie komplett hinter dem Blatt. Wer mehr lesen will, zieht
+      am Griff oder tippt hinein; beides ist eingerichtet.
     */
-    setDetailSnap("full");
+    setDetailSnap("peek");
     setListSnap("peek");
-    applySheetInset("full");
+    applySheetInset("peek");
   }, [applySheetInset]);
 
   /**
