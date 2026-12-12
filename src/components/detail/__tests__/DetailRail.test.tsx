@@ -73,11 +73,60 @@ describe("DetailRail", () => {
     expect(screen.getByText("Gleis 4")).toBeInTheDocument();
   });
 
-  it("expands the intermediate stops", async () => {
+  it("klappt die Zwischenhalte der ersten ÖV-Etappe sofort auf", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    // Ohne Klick sichtbar: der Verlauf der ersten ÖV-Etappe ist der Grund,
+    // warum man das Detail öffnet.
+    expect(screen.getByText("Leifers")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Zwischenhalte verbergen/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("lässt sich die Zwischenhalte wieder zuklappen", async () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: /Zwischenhalte verbergen/ }));
     expect(screen.queryByText("Leifers")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /3 Zwischenhalte anzeigen/ }));
     expect(screen.getByText("Leifers")).toBeInTheDocument();
+  });
+
+  it("überspringt einen führenden Fußweg und öffnet die erste ÖV-Etappe", () => {
+    const mitFussweg: Connection = {
+      ...connection,
+      legs: [
+        {
+          ...connection.legs[0],
+          line: "",
+          product: "Fußweg",
+          modeType: "99",
+          durationMin: 5,
+          intermediateStops: [],
+        },
+        connection.legs[0],
+      ],
+    };
+    render(<DetailRail connection={mitFussweg} onClose={vi.fn()} />);
+    expect(screen.getByText("Leifers")).toBeInTheDocument();
+  });
+
+  it("öffnet nur die erste ÖV-Etappe, nicht spätere", () => {
+    const zweiteEtappe: Connection["legs"][number] = {
+      ...connection.legs[0],
+      line: "201",
+      product: "Regionalbus",
+      modeType: "3",
+      intermediateStops: zwischen("Meran, Zentrum", "Meran, Therme"),
+    };
+    const mitUmstieg: Connection = {
+      ...connection,
+      interchange: 1,
+      legs: [connection.legs[0], zweiteEtappe],
+    };
+    render(<DetailRail connection={mitUmstieg} onClose={vi.fn()} />);
+    expect(screen.getByText("Leifers")).toBeInTheDocument();
+    expect(screen.queryByText("Meran, Therme")).toBeNull();
   });
 
   it("gibt den Etappen-Index beim Tipp auf einen Leg weiter", async () => {

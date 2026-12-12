@@ -419,6 +419,20 @@ function RideSegment({
   );
 }
 
+/**
+ * Startzustand der Zwischenhalte: die erste ÖV-Etappe steht offen.
+ *
+ * „Erste ÖV-Etappe" heißt: der erste Leg, der kein Fußweg ist — bei einer
+ * Verbindung „Fußweg → Zug → Bus" also der Zug, nicht der Fußweg. Hat diese
+ * Etappe keine Zwischenhalte, bleibt alles zu (der Knopf fehlt dann ohnehin);
+ * die nächste Etappe wird bewusst NICHT ersatzweise aufgeklappt.
+ */
+function initialOpenLegs(connection: Connection): Record<number, boolean> {
+  const index = connection.legs.findIndex((leg) => !isWalking(leg));
+  if (index < 0) return {};
+  return connection.legs[index].intermediateStops.length > 0 ? { [index]: true } : {};
+}
+
 /** Umstieg: ruhige Lücke mit Wartezeit statt Linie. */
 function TransferGap({ waitMinutes }: { waitMinutes: number }) {
   const t = useT();
@@ -504,7 +518,19 @@ export function DetailRail({
   const t = useT();
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const [openLegs, setOpenLegs] = useState<Record<number, boolean>>({});
+  const [openLegs, setOpenLegs] = useState<Record<number, boolean>>(() => initialOpenLegs(connection));
+  /*
+    Der Rail bleibt beim Wechsel der Verbindung montiert — nur `connection`
+    tauscht. Ohne diesen Abgleich zeigte die neue Verbindung die aufgeklappten
+    Etappen-Indizes der alten. Das Anpassen im Render (statt im Effekt) kommt
+    vor dem ersten Bild, es flackert also nichts.
+  */
+  const [openLegsFor, setOpenLegsFor] = useState(connection);
+  if (openLegsFor !== connection) {
+    setOpenLegsFor(connection);
+    setOpenLegs(initialOpenLegs(connection));
+  }
+
   const timeline = buildTimeline(connection);
 
   /*
