@@ -312,10 +312,30 @@ export function flyToPoint(
     der Sprung, den man dabei sehen koennte, entsteht erst durch `easeTo`.)
   */
   map.setPadding?.(NO_PADDING);
+
+  const currentZoom = map.getZoom();
+  const targetZoom = zoom ?? currentZoom;
   const current = map.project([coords.lon, coords.lat]);
-  const dx = targetX - box.width / 2;
-  const dy = targetY - box.height / 2;
-  const center = map.unproject([current.x + dx, current.y + dy]);
+
+  /*
+    Zwei Korrekturen, die zusammen gehoeren — ohne sie landete der Punkt nicht
+    dort, wo `targetX`/`targetY` ihn haben wollen (gemessen 12.12. in der
+    gebauten App: die Start-Haltestelle sass nach einem Fokus aus dem
+    Routen-Zoom bei `x = -3359` weit links vom Bild, „es zoomt irgendwohin").
+
+    1. Vorzeichen: der Versatz ist die Verschiebung des PUNKTS gegenüber der
+       Kartenmitte. Der Mittelpunkt muss deshalb auf die GEGENSEITE — sonst
+       landet der Punkt gespiegelt (Ziel rechts -> Punkt links).
+    2. Zoomstufe: `project`/`unproject` rechnen mit der JETZIGEN Stufe, der
+       Versatz gilt aber nach dem Flug (`targetZoom`). Ein Pixel bei
+       `currentZoom` ist `2^(currentZoom - targetZoom)` Pixel bei
+       `targetZoom`; ohne diese Umrechnung wächst der Fehler mit jeder
+       Zoomstufe (z10.8 -> z15: Faktor 18).
+  */
+  const scale = Math.pow(2, currentZoom - targetZoom);
+  const dx = (targetX - box.width / 2) * scale;
+  const dy = (targetY - box.height / 2) * scale;
+  const center = map.unproject([current.x - dx, current.y - dy]);
 
   map.easeTo({
     center,

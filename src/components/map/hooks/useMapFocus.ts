@@ -70,7 +70,21 @@ export function useMapFocus(
   useEffect(() => {
     if (!map) return;
     const coords = parseCoords(focusPoint);
-    if (!coords) return;
+    if (!coords) {
+      /*
+        Fokus aufgehoben (Route gezeichnet, Felder geleert): den Merker
+        loeschen, damit DIESELBE Haltestelle spaeter wieder angefahren wird.
+
+        Sonst blieb der Schluessel von der letzten Wahl stehen. Wer die
+        Haltestelle waehlte (Abfahrtsmodus, Kamera faehrt hin), dann ein Ziel
+        suchte (Route verdrängt den Fokus) und das Ziel wieder entfernte, kam
+        zurueck auf denselben Schluessel — der Effekt stieg aus, und die Karte
+        blieb auf der Route stehen (gemessen 12.12.: Kamera unveraendert bei
+        z10.8 statt z15 auf der Start-Haltestelle).
+      */
+      lastFocusRef.current = null;
+      return;
+    }
     /*
       `connection` blockiert NICHT mehr — es verschiebt nur.
 

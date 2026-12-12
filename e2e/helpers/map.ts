@@ -189,9 +189,25 @@ export async function freieHaltestelleKlicken(
 /**
  * Sucht eine freie Kartenflaeche (ohne Suchmaske, Sheet, Popup oder Scrim).
  * Fuer „Tipp auf die Karte schliesst das Popup" und den Bedienbarkeits-Test.
+ *
+ * Haltestellen zaehlen ebenfalls als belegt: ein Tipp darauf ist kein Tipp auf
+ * „die Karte" — er oeffnet das naechste Popup (oder zoomt in einen Cluster).
+ * Genau daran scheiterte der Test, als die Karte nach dem Oeffnen eines Popups
+ * richtig fokussierte und unter dem Kandidaten ein Halt lag (gemessen 12.12.).
  */
 export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null> {
   return page.evaluate(() => {
+    const map = (window as unknown as {
+      __map?: {
+        project: (lngLat: [number, number]) => { x: number; y: number };
+        getCanvas: () => HTMLCanvasElement;
+        queryRenderedFeatures: (
+          box: [[number, number], [number, number]],
+          options: { layers: string[] },
+        ) => unknown[];
+      };
+    }).__map;
+
     const frei = (x: number, y: number): boolean => {
       const el = document.elementFromPoint(x, y);
       if (!el) return false;
@@ -207,7 +223,21 @@ export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null>
       ]
         .filter((node): node is Element => Boolean(node))
         .map((node) => node.getBoundingClientRect());
-      return !boxen.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+      if (boxen.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) return false;
+      if (!map) return true;
+
+      /* `queryRenderedFeatures` rechnet in Leinwand-Koordinaten, nicht im Viewport. */
+      const rect = map.getCanvas().getBoundingClientRect();
+      const lx = x - rect.left;
+      const ly = y - rect.top;
+      const treffer = map.queryRenderedFeatures(
+        [
+          [lx - 24, ly - 24],
+          [lx + 24, ly + 24],
+        ],
+        { layers: ["stops-point", "stops-cluster"] },
+      );
+      return treffer.length === 0;
     };
 
     const breite = window.innerWidth;
