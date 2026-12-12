@@ -97,7 +97,12 @@ export function FilterSheet({
     mittig als Karte. Vorher lag ein eigenes Overlay IN der Suchkarte —
     dadurch klebte es am Desktop an der falschen Stelle.
   */
-  const [snap, setSnap] = useState<SheetSnap>("full");
+  /*
+    Mobil zuerst KLEIN (`peek`): Die Karte und die Suchmaske bleiben sichtbar,
+    der Filter ist nur der Streifen unten. Ein Tipp in die Fläche zieht ihn auf
+    `full` (`onInteract`). Vorher öffnete er ganz und legte den Bildschirm zu.
+  */
+  const [snap, setSnap] = useState<SheetSnap>("peek");
   /*
     Desktop: die Karte steht im Spaltenfluss direkt unter der Suchmaske und
     verdraengt dort die Ergebnisliste — kein schwebendes Modal. Mobil: eigenes
