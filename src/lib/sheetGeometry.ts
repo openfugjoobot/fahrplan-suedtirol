@@ -11,11 +11,12 @@ export const SHEET_SNAP = { peek: 0.35, full: 1 } as const;
 export type SheetSnap = keyof typeof SHEET_SNAP;
 
 /**
- * Dauer der Hoehenanimation des Sheets — muss zu `--motion-slow` in
- * `src/styles/tokens.css` passen (320 ms). Wer das Token aendert, aendert hier
- * mit; sonst misst `applySheetInset` wieder ein Zwischenbild statt des Endes.
+ * Dauer der Hoehenanimation des Sheets — muss zum Sheet-Token
+ * (`--motion-base`, 200 ms) in `src/styles/tokens.css` passen. Wer das Token
+ * aendert, aendert hier mit; sonst misst `applySheetInset` wieder ein
+ * Zwischenbild statt des Endes.
  */
-export const SHEET_MOTION_MS = 320;
+export const SHEET_MOTION_MS = 200;
 
 /** Höhe einer Stufe als Anteil (0–1). */
 export function snapRatio(snap: SheetSnap): number {

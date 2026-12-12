@@ -157,7 +157,9 @@
      Kurz und mit Nachdruck: Dinge rutschen, sie schweben nicht. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
-  --motion-slow: 320ms;
+  /* Listen und Achse: unter dem 300-ms-Budget, damit die letzte Zeile nicht
+     nach 600 ms noch unterwegs ist. Sheets nutzen `--motion-base`. */
+  --motion-slow: 240ms;
   --ease-out: cubic-bezier(0.2, 0.9, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Leichter Überschwung — nur für Sheets und Knoten, nie für Text. */

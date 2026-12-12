@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useT } from "@/i18n/provider";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 interface Props {
   names: string[];
@@ -34,6 +35,9 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   const t = useT();
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
+  /** Hält das Weiterlaufen an, solange jemand hinsieht oder bedient. */
+  const [pausiert, setPausiert] = useState(false);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   /*
     Farbschema der Aufnahmen: die gespeicherte Wahl der App, nicht die des
     Betriebssystems. Vorher entschied `<source media="(prefers-color-scheme:
@@ -87,9 +91,15 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
 
   useEffect(() => {
     if (names.length <= perView) return;
+    /*
+      „Bewegung reduzieren" und „ich sehe gerade hin" halten den Slider an.
+      Ohne das springt er bei reduce weiterhin alle 4 s hart um, und
+      automatisch laufender Inhalt braucht eine Pause (WCAG 2.2.2).
+    */
+    if (reduceMotion || pausiert) return;
     timer.current = setInterval(weiter, interval);
     return () => clearInterval(timer.current);
-  }, [weiter, names.length, perView, interval]);
+  }, [weiter, names.length, perView, interval, reduceMotion, pausiert]);
 
   const go = (i: number) => {
     setIdx(Math.min(i, maxIdx));
@@ -100,7 +110,14 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   const schritt = `calc((100% + var(--fp-slider-gap)) / ${perView})`;
 
   return (
-    <div className="fp-slider" data-per-view={perView}>
+    <div
+      className="fp-slider"
+      data-per-view={perView}
+      onMouseEnter={() => setPausiert(true)}
+      onMouseLeave={() => setPausiert(false)}
+      onFocusCapture={() => setPausiert(true)}
+      onBlurCapture={() => setPausiert(false)}
+    >
       <figure className="fp-slider__viewport">
         <div
           className="fp-slider__track"

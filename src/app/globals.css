@@ -102,7 +102,15 @@ select:focus-visible {
   *,
   *::before,
   *::after {
+    /*
+      `animation-delay` und die Wiederholung gehoeren mit hierher: ohne die
+      Verzögerung blieb die Landing-Illustration fast zwei Sekunden leer
+      (Delays bis 1,9 s), und Endlos-Pulses liefen weiter, obwohl die Dauer
+      genullt war.
+    */
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -550,6 +558,21 @@ select:focus-visible {
 }
 
 /*
+  Druckrückmeldung: Der Knopf gibt unter dem Finger nach, statt nur die Farbe
+  zu wechseln. 0,97 ist die Standard-Rückmeldung für Pressables — sichtbar,
+  aber kein Sprung.
+*/
+.stop-popup__btn {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.stop-popup__btn:active {
+  transform: scale(0.97);
+}
+
+/*
   Zwei Klassen mit Absicht (siehe Kommentar oben): Leaflet setzt `display` auf
   `.leaflet-marker-icon` und wird nach dieser Datei geladen.
 */
@@ -632,7 +655,8 @@ select:focus-visible {
 @keyframes fp-pop {
   0% {
     opacity: 0;
-    transform: scale(0.6);
+    /* 0.95 statt 0.6: nichts erscheint aus dem Nichts. */
+    transform: scale(0.95);
   }
   100% {
     opacity: 1;
@@ -653,11 +677,13 @@ select:focus-visible {
   }
 }
 
-/* Neue Zeile in einer laufend aktualisierten Liste. */
+/* Neue Zeile in einer laufend aktualisierten Liste: von unten, entlang der
+   Listenachse. Ein Weg von links war räumlich falsch — Zeilen wachsen nach
+   unten, nicht zur Seite. */
 @keyframes fp-row-in {
   from {
     opacity: 0;
-    transform: translateX(-8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -680,7 +706,7 @@ select:focus-visible {
    Nach dem achten Eintrag gleichzeitig — sonst wartet man auf die Liste.
    ------------------------------------------------------------------------- */
 .fp-stagger > * {
-  animation: fp-fade-up var(--motion-slow) var(--ease-out) both;
+  animation: fp-fade-up var(--motion-slow) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 7) * 40ms);
 }
 
@@ -692,7 +718,12 @@ select:focus-visible {
 */
 .fp-stagger-in,
 [data-animate-row] {
-  animation: fp-fade-up var(--motion-slow) var(--ease-out) both;
+  /*
+    `backwards` statt `both`: Nach dem Lauf soll die Animation den `transform`
+    nicht mehr festhalten, sonst kann `active:scale` auf derselben Zeile nie
+    greifen (Animationswerte schlagen normale Deklarationen).
+  */
+  animation: fp-fade-up var(--motion-slow) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 7) * 40ms);
 }
 
@@ -708,8 +739,17 @@ select:focus-visible {
    ------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .fp-sheet {
-    transition: height var(--motion-slow) var(--ease-spring);
-    will-change: height;
+    /*
+      Höhe bleibt hier Layout, und das ist bewusst: Footer und Scrollbereich
+      hängen an der Sheet-Höhe. Ein `transform`-Rewrite würde bei `peek` den
+      Footer unter den Bildschirmrand schieben. Also: kurze Dauer (200 ms,
+      unter dem 300-ms-Budget) und eine Kurve ohne Überschwung — auf einer
+      Höhe wirkt ein Bounce wie ein Fehler, nicht wie Leben.
+
+      `will-change` ist entfallen: es hielt dauerhaft eine Layout-Schicht für
+      eine Bewegung, die nur beim Stufenwechsel läuft.
+    */
+    transition: height var(--motion-base) var(--ease-out);
     /*
       Ueber die Android-Navigationsleiste heben. Chromes Leitfaden nennt genau
       dieses Muster (`bottom: env(safe-area-inset-bottom)`) fuer Elemente am
@@ -835,9 +875,12 @@ textarea {
   }
 }
 
+/* Knoten der Timeline: 35 ms Abstand, Deckel bei sechs. Vorher kamen 45 ms pro
+   Knoten plus 80 ms Vorlauf zusammen — der letzte von zehn Knoten war erst
+   ~730 ms nach dem Öffnen da, während man schon las. */
 .fp-node-in {
   animation: fp-pop var(--motion-base) var(--ease-spring) both;
-  animation-delay: calc(min(var(--i, 0), 10) * 45ms + 80ms);
+  animation-delay: calc(min(var(--i, 0), 6) * 35ms);
 }
 
 /* -------------------------------------------------------------------------
@@ -983,6 +1026,21 @@ textarea {
   }
   .fp-status-swap {
     animation: none !important;
+  }
+  /*
+    Farbe und Rahmen dürfen bleiben: sie erklären einen Zustandswechsel, keine
+    Bewegung. Die globale Regel oben setzt alle Dauern auf 0,01 ms — hier
+    bekommen die Bedienelemente ihre kurzen Zustandswechsel zurück.
+  */
+  a,
+  button,
+  summary,
+  [role="button"],
+  label,
+  input,
+  select,
+  textarea {
+    transition-duration: var(--motion-fast) !important;
   }
 }
 

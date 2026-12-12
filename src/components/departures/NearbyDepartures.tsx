@@ -12,6 +12,7 @@ import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { cn } from "@/lib/cn";
 import { localNow } from "@/lib/zone";
+import { departureKey } from "@/lib/departureKey";
 
 /**
  * „aktualisiert vor X s" — ehrlicher als ein Spinner: die Zahl zählt sichtbar,
@@ -240,6 +241,8 @@ export function DepartureRow({
       style={{ "--i": index } as React.CSSProperties}
       className={cn(
         "grid w-full items-center text-left leading-tight",
+        // Druckrückmeldung wie in der Verbindungsliste (siehe ConnectionRow).
+        "transition-transform duration-[160ms] ease-[var(--ease-out)] active:scale-[0.98]",
         compact
           ? "grid-cols-[48px_1fr_auto] gap-x-1.5 px-2.5 py-0.5"
           : "grid-cols-[64px_1fr_auto] gap-x-3 px-4 py-2",
@@ -456,7 +459,7 @@ export function NearbyDepartures({
           )}
           <ul>
             {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
-              <Fragment key={`${departure.line}-${departure.planned}-${index}`}>
+              <Fragment key={departureKey(departure)}>
                 <DepartureRow departure={departure} index={index} onSelect={onSelect} />
                 {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
                 {(() => {

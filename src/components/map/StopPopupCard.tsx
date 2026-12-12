@@ -11,6 +11,7 @@ import { nextDepartures } from "./nextDepartures";
 import { DepartureRow } from "@/components/departures/NearbyDepartures";
 import type { MessageKey } from "@/i18n/messages";
 import { localNow } from "@/lib/zone";
+import { departureKey } from "@/lib/departureKey";
 
 /**
  * Inhalt des Haltestellen-Popovers: Kopf (Name, Ort) und darunter die nächsten
@@ -121,7 +122,7 @@ export function StopPopupCard({
           <ul className="stop-popup__deps">
             {departures.map((departure, index) => (
               <DepartureRow
-                key={`${departure.line}-${departure.planned}-${index}`}
+                key={departureKey(departure)}
                 departure={departure}
                 index={index}
                 compact

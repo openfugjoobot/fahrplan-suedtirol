@@ -6,6 +6,15 @@ import { useT } from "@/i18n/provider";
 import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
 import { DRAG_HANDLE_TESTID, DRAG_SHEET_TESTID, MAP_OVERLAY, SEL } from "@/lib/sheetMarkers";
 
+/** Kleinste Höhe beim Ziehen — darunter ist das Blatt nicht mehr bedienbar. */
+const MIN_SHEET_HEIGHT = 80;
+
+/**
+ * Ab dieser Geschwindigkeit rastet ein Wisch in Ziehrichtung ein, egal wie
+ * weit er gekommen ist (px/ms). Gleiche Schwelle wie Sonner/Vaul.
+ */
+const VELOCITY_SNAP = 0.11;
+
 /**
  * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
  * Höhe) oder ganz (`full`, 100 %).
@@ -51,7 +60,20 @@ export function DragSheet({
 
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const drag = useRef<{ startY: number; startHeight: number; target: HTMLElement; bewegt: boolean } | null>(null);
+  const drag = useRef<{
+    startY: number;
+    startHeight: number;
+    target: HTMLElement;
+    bewegt: boolean;
+    /** Zuletzt berechnete Höhe — ohne den rAF-Umweg, damit das Einrasten stimmt. */
+    current: number;
+    lastY: number;
+    lastTime: number;
+    /** px/ms, positiv = nach oben gezogen (Blatt wächst). */
+    velocity: number;
+    pending: number | null;
+    frame: number | null;
+  } | null>(null);
 
   useEffect(() => {
     onSnapChange?.(snap);
@@ -91,31 +113,78 @@ export function DragSheet({
   // denen Pointer Events auf Leaflet-Overlays zickig sind. `setPointerCapture`
   // hält die Geste, wenn der Finger den Griff verlässt.
   function onHandlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    // Zweiter Finger während einer laufenden Geste: ignorieren. Sonst
+    // überschreibt er den Startpunkt und das Blatt macht einen Satz.
+    if (drag.current) return;
     const target = event.currentTarget;
     target.setPointerCapture?.(event.pointerId);
+    const startHeight = target.closest<HTMLElement>(SEL.dragSheet)?.getBoundingClientRect().height ?? 0;
     drag.current = {
       startY: event.clientY,
-      startHeight: target.closest<HTMLElement>(SEL.dragSheet)?.getBoundingClientRect().height ?? 0,
+      startHeight,
       target,
       bewegt: false,
+      current: startHeight,
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      velocity: 0,
+      pending: null,
+      frame: null,
     };
   }
 
   function onHandlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
+    const d = drag.current;
+    if (!d) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastTime);
+    d.velocity = (d.lastY - event.clientY) / dt;
+    d.lastY = event.clientY;
+    d.lastTime = now;
+
     // Erst ab ein paar Pixeln ist es eine Zieh-Geste, nicht ein Tipp.
-    if (Math.abs(event.clientY - drag.current.startY) > 4) drag.current.bewegt = true;
+    if (Math.abs(event.clientY - d.startY) > 4) d.bewegt = true;
+
+    /*
+      Über die Grenzen hinaus mit Widerstand statt harter Klemme: der Finger
+      läuft weiter, das Blatt folgt gedämpft und höchstens 28 px mit. Beim
+      Loslassen rastet es zurück — eine unsichtbare Wand fühlt sich kaputt an.
+    */
     const max = sheetDragLimit();
-    const delta = drag.current.startY - event.clientY;
-    const next = Math.min(max, Math.max(80, drag.current.startHeight + delta));
-    setDragHeight(next);
+    const raw = d.startHeight + (d.startY - event.clientY);
+    const next =
+      raw > max
+        ? max + Math.min(28, (raw - max) * 0.25)
+        : raw < MIN_SHEET_HEIGHT
+          ? MIN_SHEET_HEIGHT - Math.min(28, (MIN_SHEET_HEIGHT - raw) * 0.25)
+          : raw;
+
+    d.current = next;
+    d.pending = next;
+
+    /*
+      Ein React-Render pro `pointermove` ist bei 120–240 Hz Layout-Arbeit pro
+      Event. rAF sammelt alles ein, was in einem Frame ankommt, und schreibt
+      die Höhe einmal.
+    */
+    if (d.frame === null) {
+      d.frame = requestAnimationFrame(() => {
+        const aktiv = drag.current;
+        if (!aktiv) return;
+        aktiv.frame = null;
+        if (aktiv.pending != null) setDragHeight(aktiv.pending);
+      });
+    }
   }
 
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    const { target, bewegt } = drag.current;
-    target.releasePointerCapture?.(event.pointerId);
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
+    if (d.frame !== null) cancelAnimationFrame(d.frame);
+    d.target.releasePointerCapture?.(event.pointerId);
+    setDragHeight(null);
 
     /*
       Ein TIPP auf den Griff (keine Bewegung) schaltet zwischen den Stufen.
@@ -123,16 +192,27 @@ export function DragSheet({
       Ziehen. Gemessen 07.12. — das Verbindungsdetail oeffnet jetzt ganz, und
       ohne Tipp kommt man mobil nur mit einer Zieh-Geste wieder auf `peek`.
     */
-    if (!bewegt) {
-      setDragHeight(null);
-      const ziel = snap === "full" ? "peek" : "full";
-      onSnapSettled?.(ziel);
+    if (!d.bewegt) {
+      onSnapSettled?.(snap === "full" ? "peek" : "full");
       return;
     }
 
-    const settled = dragHeight == null ? snap : nearestSnap(dragHeight);
-    setDragHeight(null);
-    if (settled !== snap) onSnapSettled?.(settled);
+    /*
+      Ein Wisch zählt über die Geschwindigkeit, nicht über die Strecke: ein
+      kurzer, schneller Flick muss einrasten. 0,11 px/ms ist die Schwelle, die
+      Sonner und Vaul für Momentum-Dismiss nutzen. Wer den Finger vor dem
+      Loslassen stehen lässt, hat keinen Schwung mehr — dann entscheidet die
+      Strecke.
+    */
+    const steht = performance.now() - d.lastTime > 80;
+    const schnell = !steht && Math.abs(d.velocity) >= VELOCITY_SNAP;
+    const ziel: SheetSnap = schnell
+      ? d.velocity > 0
+        ? "full"
+        : "peek"
+      : nearestSnap(d.current);
+
+    if (ziel !== snap) onSnapSettled?.(ziel);
   }
 
   return (

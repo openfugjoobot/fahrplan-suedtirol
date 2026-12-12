@@ -182,6 +182,9 @@ export function ConnectionRow({
           abgetrennter Pfeil mehr, der 32 px schmal war.
         */
         "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
+        // Druckrückmeldung: Auf Touch ist eine Farbänderung zu leise — die
+        // Zeile gibt unter dem Finger kurz nach.
+        "transition-transform duration-[160ms] ease-[var(--ease-out)] active:scale-[0.98]",
         "active:bg-[var(--brand-soft)]/60",
       )}
     >
