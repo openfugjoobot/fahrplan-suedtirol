@@ -498,18 +498,13 @@ const TRIGGER_DELAY_MS = 650;
           }}
           className={cn(
             "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
-            // Zugeklappt so wenig Fläche wie möglich: 12 px Rand.
-            compact ? "p-3" : "p-4",
+            // Rand, Felder und Abstände sind in BEIDEN Zuständen gleich; nur
+            // der Zusatzinhalt kommt dazu. Sonst springen Felder und Tausch
+            // beim Auf- und Zuklappen.
+            "p-3",
           )}
         >
-          <div
-            className={cn(
-              "grid items-stretch",
-              compact
-                ? "grid-cols-[14px_minmax(0,1fr)_32px] gap-x-1.5"
-                : "grid-cols-[14px_minmax(0,1fr)_40px] gap-x-2",
-            )}
-          >
+          <div className="grid grid-cols-[14px_minmax(0,1fr)_32px] items-stretch gap-x-1.5">
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
               Strecke. Rein dekorativ — die Bedeutung steht im aria-label der
@@ -526,7 +521,7 @@ const TRIGGER_DELAY_MS = 650;
               <span className="mb-[17px] size-2.5 shrink-0 rounded-[3px] bg-[var(--brand)]" />
             </div>
 
-            <div className={cn("flex min-w-0 flex-col", compact ? "gap-1.5" : "gap-2")}>
+            <div className="flex min-w-0 flex-col gap-1.5">
               <div className="min-w-0">
                 <StopCombobox
                   label={t("search.from")}
@@ -578,12 +573,9 @@ const TRIGGER_DELAY_MS = 650;
                 type="button"
                 onClick={swap}
                 aria-label={t("search.swap")}
-                className={cn(
-                  "grid shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]",
-                  compact ? "size-8" : "size-10",
-                )}
+                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
               >
-                <Icon name="arrow-up-down" size={compact ? 16 : 18} />
+                <Icon name="arrow-up-down" size={16} />
               </button>
             </div>
           </div>
