@@ -106,12 +106,14 @@ export function useMapFocus(
       typeof options.focusZoom === "number" && options.focusZoom > 0
         ? options.focusZoom
         : map.getZoom();
-    map.easeTo({
-      center: [coords.lon, coords.lat],
-      zoom,
-      duration: 600,
-      padding: { left, right: 0, top: 0, bottom: 0 },
-    });
+    /*
+      Derselbe Weg wie beim Fahrzeug-Fokus (`centerOnTarget`): `focusCamera`
+      rechnet den sichtbaren Streifen (Maske oben, Sheet unten) und fliegt den
+      Punkt in dessen Mitte. Das frühere `easeTo` mit `padding: {left}` kannte
+      nur die Desktop-Spalte — auf dem Telefon landete der Punkt hinter dem
+      Sheet (gemessen 12.12.).
+    */
+    focusCamera(map, { lon: coords.lon, lat: coords.lat }, zoom, { ...insetsRef.current, left }, 600);
     /*
       Wie in der Leaflet-Variante: der Aufrufer soll den Punkt danach
       vergessen. Ohne den Rueckruf bleibt ein Standort-Fokus fuer immer

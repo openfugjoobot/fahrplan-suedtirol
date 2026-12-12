@@ -488,9 +488,20 @@ const TRIGGER_DELAY_MS = 650;
             if ((event.target as HTMLElement).closest('[role="listbox"]')) return;
             onExpandRequest?.();
           }}
-          className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+          className={cn(
+            "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
+            // Zugeklappt so wenig Fläche wie möglich: 12 px Rand.
+            compact ? "p-3" : "p-4",
+          )}
         >
-          <div className="grid grid-cols-[14px_minmax(0,1fr)_40px] items-stretch gap-x-2">
+          <div
+            className={cn(
+              "grid items-stretch",
+              compact
+                ? "grid-cols-[14px_minmax(0,1fr)_32px] gap-x-1.5"
+                : "grid-cols-[14px_minmax(0,1fr)_40px] gap-x-2",
+            )}
+          >
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
               Strecke. Rein dekorativ — die Bedeutung steht im Feldnamen.
@@ -513,16 +524,18 @@ const TRIGGER_DELAY_MS = 650;
               <span className="mb-[17px] size-2.5 shrink-0 rounded-[3px] bg-[var(--brand)]" />
             </div>
 
-            <div className="flex min-w-0 flex-col gap-2">
+            <div className={cn("flex min-w-0 flex-col", compact ? "gap-1.5" : "gap-2")}>
               <div className="min-w-0">
-                {!compact && (
-                  <span
-                    aria-hidden
-                    className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
-                  >
-                    {t("search.from")}
-                  </span>
-                )}
+                <div className="fp-caption" data-open={!compact}>
+                  <div className="min-h-0 overflow-hidden">
+                    <span
+                      aria-hidden
+                      className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
+                    >
+                      {t("search.from")}
+                    </span>
+                  </div>
+                </div>
                 <StopCombobox
                   label={t("search.from")}
                   name="from-stop"
@@ -544,14 +557,16 @@ const TRIGGER_DELAY_MS = 650;
               </div>
 
               <div className="min-w-0">
-                {!compact && (
-                  <span
-                    aria-hidden
-                    className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
-                  >
-                    {t("search.to")}
-                  </span>
-                )}
+                <div className="fp-caption" data-open={!compact}>
+                  <div className="min-h-0 overflow-hidden">
+                    <span
+                      aria-hidden
+                      className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
+                    >
+                      {t("search.to")}
+                    </span>
+                  </div>
+                </div>
                 <StopCombobox
                   label={t("search.to")}
                   name="to-stop"
@@ -581,9 +596,12 @@ const TRIGGER_DELAY_MS = 650;
                 type="button"
                 onClick={swap}
                 aria-label={t("search.swap")}
-                className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
+                className={cn(
+                  "grid shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]",
+                  compact ? "size-8" : "size-10",
+                )}
               >
-                <Icon name="arrow-up-down" size={18} />
+                <Icon name="arrow-up-down" size={compact ? 16 : 18} />
               </button>
             </div>
           </div>
@@ -599,7 +617,13 @@ const TRIGGER_DELAY_MS = 650;
             </p>
           )}
 
-          {!compact && (
+          {/*
+            Auf-/Zuklappen als Akkordeon: `grid-template-rows` 0fr -> 1fr.
+            Zugeklappt bleibt der Inhalt im Baum (beim Öffnen springt nichts),
+            ist aber `inert`: nicht fokussierbar, nicht vorgelesen.
+          */}
+          <div className="fp-mask-extra" data-open={!compact} inert={compact || undefined}>
+            <div className="min-h-0 overflow-hidden">
             <FavoriteChips
               onPick={(stop) => {
                 /*
@@ -620,7 +644,6 @@ const TRIGGER_DELAY_MS = 650;
                 else waehle(setTo)(stop);
               }}
             />
-          )}
 
           <div className={cn("mt-3 flex flex-wrap items-center gap-1.5", compact && "hidden")}>
             {MODES.map((mode) => {
@@ -633,11 +656,12 @@ const TRIGGER_DELAY_MS = 650;
                   onClick={() => toggleMode(mode.id)}
                   aria-label={t(mode.label)}
                   title={t(mode.label)}
-                  className={
+                  className={cn(
+                    "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]",
                     on
-                      ? "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                      : "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
-                  }
+                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                      : "border-[var(--line)] text-[var(--ink-muted)]",
+                  )}
                 >
                   <Icon name={mode.icon} size={17} />
                 </button>
@@ -647,11 +671,12 @@ const TRIGGER_DELAY_MS = 650;
               type="button"
               onClick={() => setShowWhen((previous) => !previous)}
               aria-expanded={showWhen}
-              className={
+              className={cn(
+                "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97]",
                 timeReady && time
-                  ? "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand-soft)] px-3 text-sm font-medium text-[var(--brand-strong)]"
-                  : "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-sm text-[var(--ink-muted)]"
-              }
+                  ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
+                  : "border border-[var(--line)] text-[var(--ink-muted)]",
+              )}
             >
               <Icon name="clock" size={16} />
               {/*
@@ -666,7 +691,7 @@ const TRIGGER_DELAY_MS = 650;
               type="button"
               onClick={() => onOpenFilters?.()}
               aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}
-              className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+              className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
             >
               <Icon name="filter" size={16} />
               {filterCount ? (
@@ -677,7 +702,7 @@ const TRIGGER_DELAY_MS = 650;
             </button>
           </div>
 
-          {showWhen && !compact && (
+          {showWhen && (
             <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
               {/* Zeile 1: Datum · Uhrzeit · Reset auf jetzt */}
               <div className="flex gap-2">
@@ -752,7 +777,7 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          {!compact && history.length > 0 && (
+          {history.length > 0 && (
             /*
               Zuletzt gesucht wie die Favoriten: zugeklappt eine horizontal
               scrollbare Kette mit vollem Text, der „…"-Button ist das letzte
@@ -812,37 +837,31 @@ const TRIGGER_DELAY_MS = 650;
               )}
             </div>
           )}
+            </div>
+          </div>
 
           {/*
-            Mobil: der Griff unten in der Mitte schaltet die Maske um. Zu
-            (`compact`) zeigt er nach unten und oeffnet (Verkehrsmittel, Zeit,
-            Filter); offen zeigt er nach oben und schliesst wieder. Ein echtes
-            Bedienelement mit Name und Tastatur — zusaetzlich schliesst auch
-            ein Tipp auf die Karte.
+            Mobil: der Griff schaltet die Maske um. Er liegt als kleine Lasche
+            UNTER der Karte statt in einer eigenen Zeile — das spart ~36 px
+            Höhe im zugeklappten Zustand. Ein echtes Bedienelement mit Name
+            und Tastatur; zusätzlich schließt auch ein Tipp auf die Karte.
           */}
           {mobile && (
-            /*
-              `-mb-2`: der Abstand unter dem Pfeil faellt kleiner aus als das
-              `p-4` der Karte vorgaebe — sonst sitzt der Griff zu hoch ueber
-              der Unterkante.
-            */
-            <div className="-mb-2 mt-2 flex justify-center">
-              <button
-                type="button"
-                /*
-                  PointerDown nicht zum Formular durchreichen: das oeffnet die
-                  Maske sonst zusaetzlich (`onPointerDown` oben). So bleibt
-                  genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
-                */
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={() => (compact ? onExpandRequest?.() : onCollapseRequest?.())}
-                aria-label={compact ? t("search.expand") : t("search.collapse")}
-                aria-expanded={!compact}
-                className="grid h-9 w-16 place-items-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-              >
-                <Icon name={compact ? "chevron-down" : "chevron-up"} size={18} />
-              </button>
-            </div>
+            <button
+              type="button"
+              /*
+                PointerDown nicht zum Formular durchreichen: das oeffnet die
+                Maske sonst zusaetzlich (`onPointerDown` oben). So bleibt
+                genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
+              */
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => (compact ? onExpandRequest?.() : onCollapseRequest?.())}
+              aria-label={compact ? t("search.expand") : t("search.collapse")}
+              aria-expanded={!compact}
+              className="absolute -bottom-3 left-1/2 grid h-6 w-10 -translate-x-1/2 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[0_1px_2px_rgba(15,28,34,0.10)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+            >
+              <Icon name={compact ? "chevron-down" : "chevron-up"} size={14} />
+            </button>
           )}
         </form>
       </div>

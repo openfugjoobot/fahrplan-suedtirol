@@ -749,7 +749,18 @@ select:focus-visible {
       `will-change` ist entfallen: es hielt dauerhaft eine Layout-Schicht für
       eine Bewegung, die nur beim Stufenwechsel läuft.
     */
-    transition: height var(--motion-base) var(--ease-out);
+    transition:
+      height var(--motion-base) var(--ease-out),
+      transform var(--motion-base) var(--ease-out),
+      opacity var(--motion-base) var(--ease-out);
+    /*
+      Eintritt: 12 px von unten. `@starting-style` braucht kein JS und keinen
+      zusätzlichen Frame; die Blende macht bereits der Wrapper
+      (`[data-sheet-state="open"]`), deshalb hier nur die Bewegung.
+    */
+    @starting-style {
+      transform: translateY(12px);
+    }
     /*
       Ueber die Android-Navigationsleiste heben. Chromes Leitfaden nennt genau
       dieses Muster (`bottom: env(safe-area-inset-bottom)`) fuer Elemente am
@@ -857,6 +868,42 @@ textarea {
 }
 .fp-chevron[data-open="true"] {
   transform: rotate(180deg);
+}
+
+/*
+  Beschriftung der Suchfelder („Start"/„Ziel"): zugeklappt 0 px hoch, offen
+  16 px. Ohne das sprang die Karte beim Aufklappen um 32 px, bevor das
+  Akkordeon darunter überhaupt begann.
+*/
+.fp-caption {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-base) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+.fp-caption[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/*
+  Suchmaske: Zusatzinhalt (Favoriten, Verkehrsmittel, Zeit, Verlauf) klappt
+  als Akkordeon auf und zu. `grid-template-rows` animiert die Höhe ohne
+  Messen; der Inhalt bleibt im Baum, damit beim Öffnen nichts springt.
+*/
+.fp-mask-extra {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-base) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+.fp-mask-extra[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
 }
 
 .fp-axis-draw {

@@ -25,7 +25,7 @@ export const MAX_BOTTOM_SHARE = 0.55;
 /** Seitlicher Rand (px). */
 export const PAD_X = 8;
 /** Rand unter der Suchmaske (px). */
-export const PAD_TOP = 4;
+export const PAD_TOP = 14;
 
 /**
  * Kleinstes Kartenfeld, in das eine Route noch eingepasst wird (px).

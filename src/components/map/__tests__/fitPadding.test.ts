@@ -18,25 +18,25 @@ describe("clampBottomInset", () => {
 describe("fitPadding", () => {
   test("Route zwischen Maske und Sheet zentrieren, nicht in der Kartenmitte", () => {
     const pad = fitPadding(box, { left: 0, top: 200, bottom: 300 });
-    // Streifen: 204 ... 700, Mitte 452.
-    expect(pad.strip).toEqual({ top: 204, bottom: 700 });
-    expect(pad.centerY).toBe(452);
+    // Streifen: 214 ... 700, Mitte 457.
+    expect(pad.strip).toEqual({ top: 214, bottom: 700 });
+    expect(pad.centerY).toBe(457);
     /*
       Unterer Rand so, dass das Fit-Rechteck (MapLibre spiegelt den oberen
       Rand bei ungleichen Raendern) in der Streifenmitte landet:
-      bottom = height + top - 2 * centerY = 1000 + 204 - 904 = 300.
+      bottom = height + top - 2 * centerY = 1000 + 214 - 914 = 300.
       Die fruehere Erwartung `1000 - 452` setzte `top == 0` voraus und liess
       die Route 63 px unter der Streifenmitte landen (gemessen 29.10.).
     */
-    expect(pad.bottomRight).toEqual([8, 1000 + 204 - 2 * 452]);
+    expect(pad.bottomRight).toEqual([8, 1000 + 214 - 2 * 457]);
   });
 
   test("unterer Rand deckelt sich selbst bei ganz offenem Sheet", () => {
     const pad = fitPadding(box, { left: 0, top: 0, bottom: 900 });
-    // Deckelung greift (900 -> 550), Streifen 4 ... 450.
+    // Deckelung greift (900 -> 550), Streifen 14 ... 450.
     expect(pad.strip.bottom).toBe(450);
-    // Mitte 227, aber nie unter die Kartenmitte gedrueckt.
-    expect(pad.centerY).toBe(227);
+    // Mitte 232, aber nie unter die Kartenmitte gedrueckt.
+    expect(pad.centerY).toBe(232);
     expect(pad.bottomRight[1]).toBe(550);
   });
 
@@ -58,7 +58,7 @@ describe("fitPadding", () => {
 
   test("ohne Insets bleibt ein Streifen mit Luft uebrig", () => {
     const pad = fitPadding(box, { left: 0, top: 0, bottom: 0 });
-    expect(pad.strip.top).toBe(4);
+    expect(pad.strip.top).toBe(14);
     expect(pad.strip.bottom).toBe(1000);
   });
 

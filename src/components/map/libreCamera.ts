@@ -272,6 +272,7 @@ export function fitRoute(
     /* Der Versatz steckt schon in `centerLng`/`centerLat` — kein zweiter. */
     padding: NO_PADDING,
     duration: reducedMotion() ? 0 : 750,
+    easing: cameraEasing,
     essential: true,
   });
 }
@@ -283,13 +284,21 @@ export function fitRoute(
  * `padding` (siehe `NO_PADDING`): zwei Quellen für denselben Versatz ergaben
  * am 07.12. eine doppelt verschobene Karte.
  */
+/**
+ * Kräftige ease-in-out-Kurve für Kamerafahrten (≈ cubic-bezier(.77, 0, .175, 1)).
+ * MapLibres eingebaute Kurve ist quadratisch und wirkt bei langen Flügen
+ * weicher, als sie soll — Start und Landung sollen entschieden sein.
+ */
+export const cameraEasing = (t: number): number =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
 export function flyToPoint(
   map: MlMap,
   coords: { lat: number; lon: number },
   zoom: number | null,
   strip: { top: number; bottom: number },
   targetX: number,
-  duration = reducedMotion() ? 0 : 750,
+  duration = 750,
 ): void {
   const box = boxOf(map);
   const targetY = strip.top + (strip.bottom - strip.top) / 2;
@@ -312,7 +321,8 @@ export function flyToPoint(
     center,
     ...(zoom == null ? {} : { zoom }),
     padding: NO_PADDING,
-    duration,
+    duration: reducedMotion() ? 0 : duration,
+    easing: cameraEasing,
     essential: true,
   });
 }

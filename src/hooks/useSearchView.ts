@@ -139,12 +139,31 @@ export function useSearchView() {
    * Animation, und die Karte rechnete ein Zwischenbild als Endstand.
    */
   const applySheetInset = useCallback((snap: SheetSnap) => {
-    setSheetInset(sheetInsetFor(snap));
     window.clearTimeout(insetTimer.current);
-    insetTimer.current = window.setTimeout(
-      () => setSheetInset(sheetInsetFor(snap)),
-      SHEET_MOTION_MS + 40,
-    );
+    /*
+      Nicht EINE Messung nach fester Zeit: die Höhe animiert 200 ms, und eine
+      Messung bei 240 ms traf gelegentlich noch ein Zwischenbild. Dann passte
+      die Kamera die Route auf einen Rand ein, den es nicht mehr gab — die
+      Route hing sichtbar zu hoch und wurde nie nachgezogen (gemessen 12.12.).
+      Deshalb messen, bis zwei Werte in Folge gleich bleiben.
+    */
+    let letzte = -1;
+    let vorher: number | null = null;
+    let stabil = 0;
+    let versuche = 0;
+    const messen = () => {
+      const wert = sheetInsetFor(snap);
+      if (wert !== letzte) {
+        letzte = wert;
+        setSheetInset(wert);
+      }
+      stabil = vorher != null && Math.abs(wert - vorher) <= 1 ? stabil + 1 : 0;
+      vorher = wert;
+      if (stabil >= 2 || versuche >= 14) return;
+      versuche += 1;
+      insetTimer.current = window.setTimeout(messen, 60);
+    };
+    messen();
   }, []);
 
   /**
@@ -722,9 +741,18 @@ export function useSearchView() {
     [onSnapChange],
   );
 
-  const settleDetail = useCallback((snap: SheetSnap) => {
-    setDetailSnap(snap);
-  }, []);
+  const settleDetail = useCallback(
+    (snap: SheetSnap) => {
+      setDetailSnap(snap);
+      /*
+        Der Karten-Inset muss der Stufe folgen: vorher blieb er beim Ziehen des
+        Details unverändert, die Kamera passte die Route auf den alten Rand ein
+        (Route hing zu hoch, gemessen 12.12.).
+      */
+      applySheetInset(snap);
+    },
+    [applySheetInset],
+  );
 
   /**
    * Abfrage ausgelöst (automatisch nach Eingabe, Enter oder GPS): Maske zu.

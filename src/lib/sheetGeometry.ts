@@ -71,10 +71,23 @@ export function nearestSnap(px: number): SheetSnap {
  * das Sheet (noch) nicht gerendert ist, wird gerechnet.
  */
 export function sheetInsetFor(snap: SheetSnap): number {
+  /*
+    Das SICHTBARE Blatt messen, nicht das erste im DOM.
+
+    Mobil liegen zwei Blätter im Baum: die Liste (bei offenem Detail nur
+    `invisible`, behält aber ihre Geometrie) und das Detail. `querySelector`
+    nahm immer die Liste — der Karten-Inset blieb damit auf „full", obwohl das
+    Detail auf `peek` stand, und die Kamera passte die Route nie neu ein
+    (gemessen 12.12.: Route blieb 24 px zu hoch, Refit blieb aus).
+  */
   const element =
     typeof document === "undefined"
       ? null
-      : document.querySelector<HTMLElement>(SEL.dragSheet);
+      : ([...document.querySelectorAll<HTMLElement>(SEL.dragSheet)].find((el) => {
+          if (el.getClientRects().length === 0) return false;
+          const style = getComputedStyle(el);
+          return style.visibility !== "hidden" && style.display !== "none";
+        }) ?? null);
   if (element) {
     const rect = element.getBoundingClientRect();
     const covered = Math.round(window.innerHeight - rect.top);
