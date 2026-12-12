@@ -182,6 +182,7 @@ export function TimetableApp() {
     goPage,
     changeForm,
     collapseAll,
+    collapseSheets,
     closeResults,
     openFares,
     merkeFeld,
@@ -968,8 +969,9 @@ export function TimetableApp() {
                     onOpenFilters={() => {
                       // Umgekehrt genauso: der Filter schliesst die Meldungen.
                       setMessagesOpen(false);
-                      // Jedes Sheet klappt die Maske zu, bevor es aufgeht.
-                      collapseAll();
+                      // Nur die Sheets klein stellen: Die Maske bleibt
+                      // aufgeklappt, damit die Felder beim Filtern sichtbar sind.
+                      collapseSheets();
                       setFiltersOpen(true);
                     }}
                     onLocate={locate}

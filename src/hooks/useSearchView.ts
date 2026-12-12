@@ -670,6 +670,15 @@ export function useSearchView() {
   }, []);
 
   /**
+   * Nur die Sheets klein stellen, die Maske bleibt offen. Der Filter braucht
+   * die aufgeklappte Maske (er liegt darunter, die Felder bleiben sichtbar).
+   */
+  const collapseSheets = useCallback(() => {
+    setListSnap("peek");
+    setDetailSnap("peek");
+  }, []);
+
+  /**
    * X in Liste/Abfahrten: nur das Sheet schließen. Das Formular bleibt
    * stehen, damit man denselben Suchbegriff sofort wieder öffnen kann —
    * vorher leerte `clearSearch` alles, und man musste neu tippen.
@@ -1144,6 +1153,7 @@ export function useSearchView() {
     goPage,
     changeForm,
     collapseAll,
+    collapseSheets,
     closeResults,
     openFares,
     merkeFeld,
