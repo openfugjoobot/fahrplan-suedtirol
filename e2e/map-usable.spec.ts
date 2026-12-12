@@ -74,11 +74,19 @@ test("Karte bleibt bei offenem Detail bedienbar", async ({ page, isMobile }) => 
   /*
     Mobil deckt das Detail bei `full` die ganze Flaeche — dort gibt es (richtig)
     keine freie Karte. Der interessante Zustand ist `peek`, in dem man die
-    Karte sieht und bedienen will. Auf `peek` ziehen.
+    Karte sieht und bedienen will.
+
+    Auf `peek` sicherstellen, nicht blind klicken: das Detail OEFFNET mobil
+    schon klein (`selectConnection` setzt `peek`), ein Klick auf den Griff
+    toggelt es damit auf `full` und deckt die Karte — genau daran scheiterte
+    der Test (gemessen 12.12.).
   */
   if (isMobile) {
-    await page.locator("[data-testid='drag-handle']").last().click();
-    await page.waitForTimeout(1200);
+    const detail = page.locator("[data-testid='drag-sheet']").last();
+    if ((await detail.getAttribute("data-snap")) === "full") {
+      await page.locator("[data-testid='drag-handle']").last().click();
+      await page.waitForTimeout(1200);
+    }
     console.log("NACH-PEEK " + JSON.stringify(await page.evaluate(() => {
       const sheets = [...document.querySelectorAll("[data-testid='drag-sheet']")];
       return sheets.map((el) => ({
