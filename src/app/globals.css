@@ -870,31 +870,6 @@ textarea {
   transform: rotate(180deg);
 }
 
-/*
-  Beschriftung der Suchfelder („Start"/„Ziel"): zugeklappt 0 px hoch, offen
-  16 px. Ohne das sprang die Karte beim Aufklappen um 32 px, bevor das
-  Akkordeon darunter überhaupt begann.
-*/
-.fp-caption {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-.fp-caption[data-ready] {
-  transition:
-    grid-template-rows var(--motion-base) var(--ease-out),
-    opacity var(--motion-fast) var(--ease-out);
-}
-.fp-caption[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-/*
-  Suchmaske: Zusatzinhalt (Favoriten, Verkehrsmittel, Zeit, Verlauf) klappt
-  als Akkordeon auf und zu. `grid-template-rows` animiert die Höhe ohne
-  Messen; der Inhalt bleibt im Baum, damit beim Öffnen nichts springt.
-*/
 .fp-mask-extra {
   display: grid;
   grid-template-rows: 0fr;
@@ -917,7 +892,6 @@ textarea {
   Paint zu — `data-ready` kommt mit dem ersten Client-Render.
 */
 @media (max-width: 767px) {
-  .fp-caption[data-open="true"]:not([data-ready]),
   .fp-mask-extra[data-open="true"]:not([data-ready]) {
     grid-template-rows: 0fr;
     opacity: 0;

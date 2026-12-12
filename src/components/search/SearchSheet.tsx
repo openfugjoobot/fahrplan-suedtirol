@@ -512,17 +512,11 @@ const TRIGGER_DELAY_MS = 650;
           >
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
-              Strecke. Rein dekorativ — die Bedeutung steht im Feldnamen.
-              Die Punkte sitzen auf der Mitte der 44-px-Felder; `mt`/`mb`
-              rechnen die Beschriftungszeile (h-4) mit ein.
+              Strecke. Rein dekorativ — die Bedeutung steht im aria-label der
+              Felder. Die Punkte sitzen auf der Mitte der 44-px-Felder.
             */}
             <div aria-hidden className="flex flex-col items-center">
-              <span
-                className={cn(
-                  "size-2.5 shrink-0 rounded-full border-2 border-[var(--brand)] bg-[var(--surface)]",
-                  compact ? "mt-[17px]" : "mt-[33px]",
-                )}
-              />
+              <span className="mt-[17px] size-2.5 shrink-0 rounded-full border-2 border-[var(--brand)] bg-[var(--surface)]" />
               <span
                 className="my-1 w-0.5 flex-1 rounded-full"
                 style={{
@@ -534,16 +528,6 @@ const TRIGGER_DELAY_MS = 650;
 
             <div className={cn("flex min-w-0 flex-col", compact ? "gap-1.5" : "gap-2")}>
               <div className="min-w-0">
-                <div className="fp-caption" data-open={!compact} data-ready={animiert || undefined}>
-                  <div className="min-h-0 overflow-hidden">
-                    <span
-                      aria-hidden
-                      className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
-                    >
-                      {t("search.from")}
-                    </span>
-                  </div>
-                </div>
                 <StopCombobox
                   label={t("search.from")}
                   name="from-stop"
@@ -565,16 +549,6 @@ const TRIGGER_DELAY_MS = 650;
               </div>
 
               <div className="min-w-0">
-                <div className="fp-caption" data-open={!compact} data-ready={animiert || undefined}>
-                  <div className="min-h-0 overflow-hidden">
-                    <span
-                      aria-hidden
-                      className="block h-4 truncate text-[10.5px] font-bold uppercase leading-4 tracking-[0.09em] text-[var(--ink-muted)]"
-                    >
-                      {t("search.to")}
-                    </span>
-                  </div>
-                </div>
                 <StopCombobox
                   label={t("search.to")}
                   name="to-stop"
