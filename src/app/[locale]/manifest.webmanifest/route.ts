@@ -49,6 +49,20 @@ export async function GET(
         `start_url` muss fuer die Installation ohne Umweg aufloesen.
       */
       start_url: `/${appPath(sprache)}`,
+      /*
+        Navigationsbereich der installierten App: die GANZE Adresse, nicht nur
+        die Sprache des Manifests.
+
+        Ohne `scope` gilt der Ordner der `start_url` (`/de/`, `/it/`, `/en/`).
+        Wechselte man in der installierten App die Sprache oder öffnete die
+        Landing Page einer anderen Sprache, lag das Ziel AUSSERHALB dieses
+        Bereichs — Android öffnete dafür einen Browser-Tab (Custom Tab) mit
+        Web-Leiste, statt in der App zu bleiben (gemeldet 13.12.: „auf
+        Italienisch und Englisch erscheint oben die Webleiste"). Mit `/` deckt
+        die App alle Sprachen ab; `start_url` bleibt die Auskunft der
+        Installationssprache.
+      */
+      scope: "/",
       display: "standalone",
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",

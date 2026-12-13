@@ -157,6 +157,13 @@ bewusst ohne Query-Parameter — mit `?source=pwa` bietet Chrome nur noch
 „Verknuepfung erstellen" an. `AppEntryRedirect` auf der Landing Page ist nur
 noch fuer alte Installationen da.
 
+**`scope: "/"` muss im Manifest stehen.** Ohne `scope` gilt der Ordner der
+`start_url` (`/de/`, `/it/`, `/en/`); der Sprachwechsel in der installierten App
+fuehrte dann aus dem Navigationsbereich heraus, und Android oeffnete einen
+Browser-Tab (Custom Tab) mit Web-Leiste statt in der App zu bleiben (gemeldet
+13.12.: „auf Italienisch und Englisch erscheint oben die Webleiste"). `scope`
+deckt alle Sprachen ab, `start_url` bleibt die Auskunft der Installationssprache.
+
 **Die Auskunftsseiten muessen STATISCH sein.** Ein `async`-Page-Modul oder
 `await searchParams` macht die Seite dynamisch; dann streamt Next, und der
 Manifest-Link landet im `<body>` — Chrome meldet `no-manifest` und bietet

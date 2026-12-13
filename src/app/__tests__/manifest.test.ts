@@ -70,6 +70,15 @@ describe("PWA-Manifest", () => {
       expect(treffer).not.toBeNull();
       expect(treffer![1]).not.toContain("?");
     });
+
+    it(`${datei}: scope deckt alle Sprachen ab`, () => {
+      /*
+        Ohne `scope` gilt der Ordner der start_url (`/de/`, `/it/`, `/en/`).
+        Der Sprachwechsel in der installierten App lag dann ausserhalb und
+        oeffnete einen Browser-Tab mit Web-Leiste (gemeldet 13.12.).
+      */
+      expect(quelltext).toMatch(/scope:\s*"\/"/);
+    });
   }
 
   it("verweist auf vorhandene Icon-Dateien", () => {
