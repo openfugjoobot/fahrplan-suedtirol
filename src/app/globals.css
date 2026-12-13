@@ -30,6 +30,14 @@ body {
     dort durch. `--canvas` wechselt mit dem Theme.
   */
   background: var(--canvas);
+  /*
+    Kein Pull-to-Refresh und kein Ueberscroll-Bounce der ganzen Seite. Die App
+    ist eine feste, bildschirmfuellende Flaeche (Karte + Blaetter); die
+    Geste lud mitten im Bedienen die Seite neu und verwarf Suchlauf und offene
+    Blaetter. Innen scrollende Flaechen bleiben unberuehrt — die Blaetter tragen
+    selbst `overscroll-contain`, ihr eigener Bounce bleibt.
+  */
+  overscroll-behavior: none;
 }
 
 body {
