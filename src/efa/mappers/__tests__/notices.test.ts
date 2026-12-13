@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import tripInfos from "@/efa/__fixtures__/trip.infos.json";
 import { mapNotices } from "../notices";
 
 /**
@@ -33,5 +34,29 @@ describe("mapNotices", () => {
     expect(mapNotices(null)).toBeUndefined();
     expect(mapNotices([])).toBeUndefined();
     expect(mapNotices([{ infoLinkText: "leer" }])).toBeUndefined();
+  });
+
+  /*
+    Fahrt-Meldungen (Mals -> Bozen, 2026-12-13): `infoLinkText` ist leer, der
+    Titel steht in `infoText.subject`. Wurde nur `infoLinkText` gelesen, hiess
+    jede Meldung "Hinweis" (gemeldet 13.12.).
+  */
+  it("nimmt den Betreff als Titel, wenn infoLinkText leer ist", () => {
+    const notices = mapNotices(tripInfos)!;
+    expect(notices.map((n) => n.title)).toContain(
+      "Bozen: Strecken wegen Fußballspiel geändert / Haltestellen nicht bedient",
+    );
+    expect(notices.every((n) => n.title !== "Hinweis")).toBe(true);
+    expect(notices[0].html).toContain("Fußballspiele");
+  });
+
+  it("liest denselben Betreff auch aus der geschachtelten info-Form", () => {
+    const [notice] = mapNotices({
+      info: {
+        infoLinkText: "",
+        infoText: { content: "<p>Sperre</p>", subject: "Bozen: Umleitung" },
+      },
+    })!;
+    expect(notice.title).toBe("Bozen: Umleitung");
   });
 });

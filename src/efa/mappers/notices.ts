@@ -5,10 +5,14 @@ import type { Notice } from "@/domain/notice";
 /**
  * Meldungen, die EFA an eine Fahrt oder Verbindung haengt ("infos").
  *
- * Aufbau je Eintrag (aus einer echten Antwort, 2026-10-24):
- *   infoLinkText: Titelzeile, z. B. "Linee 442 e 443"
+ * Aufbau je Eintrag (aus echten Antworten, 2026-10-24 und 2026-12-13):
+ *   infoLinkText: Zeile mit den betroffenen Linien, oft leer
  *   infoLinkURL:  Adresse der vollen Information (nur ein Link, kein Bild)
- *   infoText:     { content: HTML, subtitle: Zeile darunter }
+ *   infoText:     { content: HTML, subject: Betreff/Titel, subtitle: Zeile darunter }
+ *
+ * Der Titel steht in `infoText.subject` (z. B. "Bozen: Strecken wegen
+ * Fußballspiel geändert"). `infoLinkText` ist bei Fahrt-Meldungen meist leer —
+ * wurde nur dieser gelesen, zeigte jede Meldung den Ersatztext "Hinweis".
  *
  * Der Text kommt als HTML aus EFA — er wird angezeigt wie die Meldungen aus der
  * Meldungsliste (gleiche Behandlung, nichts wird selbst gebaut).
@@ -31,7 +35,9 @@ export function mapNotices(raw: unknown, type?: string): Notice[] | undefined {
       return {
         // Einordnung kommt aus dem EFA-Block (stopInfos/lineInfos/tripInfos).
         type: type?.trim() || undefined,
-        title: str(eintrag.infoLinkText).trim() || str(text.subtitle).trim() || "Hinweis",
+        // Betreff zuerst: er ist der eigentliche Titel. `infoLinkText` (Linien)
+        // und `subtitle` sind nur der Rückfall, wenn EFA keinen Betreff liefert.
+        title: str(text.subject).trim() || str(eintrag.infoLinkText).trim() || str(text.subtitle).trim() || "Hinweis",
         subtitle: str(text.subtitle).trim() || undefined,
         html: sanitizeEfaHtml(str(text.content).trim()),
         url: str(eintrag.infoLinkURL).trim() || undefined,
