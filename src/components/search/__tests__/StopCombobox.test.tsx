@@ -57,6 +57,29 @@ describe("StopCombobox", () => {
     expect(input).toHaveValue("Busbahnhof Bozen");
   });
 
+  test("Löschen-X steht vor dem GPS-Knopf", () => {
+    /*
+      Beide Aktionen sitzen am rechten Feldrand. Reihenfolge (13.12.): erst das
+      X, dann die Ortung — vorher stand die Ortung links vom X.
+    */
+    const stop = { id: "1", name: "Bahnhof Bozen", place: "Bozen" };
+    render(
+      wrap(
+        <StopCombobox
+          label="Start"
+          placeholder="Wo bist du?"
+          value={stop}
+          onChange={() => {}}
+          onLocate={() => {}}
+        />,
+      ),
+    );
+    const clear = screen.getByRole("button", { name: /löschen/i });
+    const locate = screen.getByRole("button", { name: /aktuelle position/i });
+    // DOCUMENT_POSITION_FOLLOWING: locate kommt im DOM nach clear.
+    expect(clear.compareDocumentPosition(locate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   test("Escape schließt die Liste, ohne eine Auswahl zu treffen", async () => {
     const onSelect = vi.fn();
     render(wrap(<StopCombobox label="Ziel" placeholder="Wohin?" value={null} onChange={onSelect} />));

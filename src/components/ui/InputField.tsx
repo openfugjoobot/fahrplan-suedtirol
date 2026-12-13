@@ -7,7 +7,11 @@ import { Icon } from "./Icon";
 
 interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   leading?: ReactNode;
-  /** Zusatzaktion rechts vor dem X (z. B. GPS-Position übernehmen). */
+  /**
+   * Zusatzaktion am rechten Rand, hinter dem Löschen-X (z. B. GPS-Position
+   * übernehmen). Reihenfolge: erst das X, dann diese Aktion — die Suchmaske
+   * hat X und Ortung am 13.12. getauscht.
+   */
   trailing?: ReactNode;
   onClear?: () => void;
   invalid?: boolean;
@@ -64,7 +68,6 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         )}
         {...rest}
       />
-      {trailing}
       {value ? (
         <button
           type="button"
@@ -75,6 +78,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           <Icon name="x" size={15} />
         </button>
       ) : null}
+      {trailing}
     </div>
   );
 });
