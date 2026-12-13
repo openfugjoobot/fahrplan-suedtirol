@@ -122,10 +122,14 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
       {/*
         Marke und Titel: gemeinsame Komponente mit der Landing Page, damit
         Schriftgroesse, Abstand und Dunkelmodus nicht wieder auseinanderlaufen
-        (gemeldet 30.10.). Der Link fuehrt zur Landing Page; die Auskunft ist
-        ueber deren Aufruf-Knopf erreichbar.
+        (gemeldet 30.10.).
+
+        Der Link fuehrt auf die AUSKUNFT derselben Sprache, nicht zurueck auf die
+        Landing Page (Wunsch 13.12.). In der App soll der Titel immer nur zum
+        Fahrplan fuehren — vorher verliess der Tipp die App und zeigte die
+        Uebersichtsseite.
       */}
-      <BrandLink href={`/${locale}/landing`} className="pl-4 pr-4 md:pl-6" />
+      <BrandLink href={`/${appPath(locale)}`} className="pl-4 pr-4 md:pl-6" />
 
       <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
         <button

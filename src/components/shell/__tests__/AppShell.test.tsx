@@ -29,6 +29,30 @@ describe("AppShell", () => {
     expect(screen.getByTestId("map")).toBeInTheDocument();
   });
 
+  test("der Titel fuehrt auf die Auskunft, nicht zur Landing Page", () => {
+    /*
+      In der App soll der Titel immer nur zum Fahrplan fuehren. Vorher zeigte er
+      auf `/<locale>/landing` — der Tipp verliess damit die App (Wunsch 13.12.).
+    */
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    expect(screen.getByTestId("brand")).toHaveAttribute("href", "/de/fahrplan");
+  });
+
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
     const onMessagesToggle = vi.fn();
     render(
