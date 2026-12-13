@@ -662,12 +662,22 @@ export function useSearchView() {
     settlePeek();
   }, [form?.to, myLocation, search, settlePeek, applySheetInset]);
 
-  /** Kartenklick: Suche zuklappen, beide Sheets klein. */
+  /**
+   * Kartenklick: Suche zuklappen, beide Sheets klein.
+   *
+   * `applySheetInset("peek")` gehoert dazu: das Blatt wechselt auf `peek`, der
+   * Karten-Inset muss mit. Fehlte er, rechnete die Kamera weiter mit der alten
+   * (meist hoeheren) Blatthoehe. Beim ersten Standort-Fix sass der Punkt
+   * dadurch unten am Blatt statt in der Mitte des sichtbaren Streifens
+   * (gemeldet 13.12.): `collapseAll` setzte die Stufe, aber kein Inset, und der
+   * Fokus-Effekt der Karte laeuft VOR dem nachmessenden Effekt.
+   */
   const collapseAll = useCallback(() => {
     setSearchCompact(true);
     setListSnap("peek");
     setDetailSnap("peek");
-  }, []);
+    applySheetInset("peek");
+  }, [applySheetInset]);
 
   /**
    * Nur die Sheets klein stellen, die Maske bleibt offen. Der Filter braucht
