@@ -210,6 +210,10 @@ export const en: Messages = {
  "shell.vehiclesOn": "On",
  "shell.vehiclesOff": "Off",
  "shell.language": "Language",
+ "shell.textSize": "Text size",
+ "shell.textSizeSmall": "Small",
+ "shell.textSizeNormal": "Normal",
+ "shell.textSizeLarge": "Large",
 
  "messages.title": "Alerts",
  "messages.loading": "Loading alerts",

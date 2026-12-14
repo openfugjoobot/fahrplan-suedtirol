@@ -202,6 +202,33 @@ describe("AppShell", () => {
     ]);
   });
 
+  test("Schriftgroesse waehlbar und gespeichert", async () => {
+    window.localStorage.clear();
+    delete document.documentElement.dataset.textSize;
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+
+    expect(window.localStorage.getItem("sta-mbk:text-size")).toBe("large");
+    expect(document.documentElement.dataset.textSize).toBe("large");
+  });
+
   test("Fahrzeuge-Zeile spricht Englisch", async () => {
     window.localStorage.clear();
     render(

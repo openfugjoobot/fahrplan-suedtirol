@@ -208,6 +208,10 @@ export const it: Messages = {
  "shell.vehiclesOn": "Sì",
  "shell.vehiclesOff": "No",
  "shell.language": "Lingua",
+ "shell.textSize": "Dimensione testo",
+ "shell.textSizeSmall": "Piccolo",
+ "shell.textSizeNormal": "Normale",
+ "shell.textSizeLarge": "Grande",
 
  "messages.title": "Avvisi",
  "messages.loading": "Caricamento avvisi",

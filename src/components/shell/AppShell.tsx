@@ -8,6 +8,13 @@ import { useLocale, useT } from "@/i18n/provider";
 import { LOCALES, appPath, type Locale } from "@/i18n/config";
 import { InstallBar, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
 import { THEME_KEY, type ThemeChoice } from "@/components/shell/theme";
+import {
+  TEXT_SIZE_KEY,
+  TEXT_SIZE_ORDER,
+  applyTextSize,
+  isTextSize,
+  type TextSize,
+} from "@/components/shell/textSize";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 
@@ -32,6 +39,13 @@ const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
 const THEME_ORDER: ThemeChoice[] = ["system", "dark", "light"];
 /** Symbol je Zustand: Bildschirm, Mond, Sonne. */
 const THEME_ICON: Record<ThemeChoice, IconName> = { system: "monitor", dark: "moon", light: "sun" };
+
+/** Katalogschluessel je Schriftgroesse — die Anzeige laeuft ueber `t()`. */
+const TEXT_SIZE_LABEL: Record<TextSize, MessageKey> = {
+  small: "shell.textSizeSmall",
+  normal: "shell.textSizeNormal",
+  large: "shell.textSizeLarge",
+};
 
 /** Medienabfrage gibt es nicht ueberall (Tests laufen in jsdom ohne sie). */
 function themeMedia(): MediaQueryList | null {
@@ -205,7 +219,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
 }
 
 /** Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht). */
-type SettingsSection = "map" | "appearance" | "language" | null;
+type SettingsSection = "map" | "appearance" | "textSize" | "language" | null;
 
 interface SettingsMenuState {
   open: boolean;
@@ -217,6 +231,9 @@ interface SettingsMenuState {
   onLayerChange: (layer: Layer) => void;
   theme: ThemeChoice;
   onThemeChange: (choice: ThemeChoice) => void;
+  /** Schriftgroesse der ganzen Oberflaeche. */
+  textSize: TextSize;
+  onTextSizeChange: (size: TextSize) => void;
   /** Fahrzeugpositionen an/aus. */
   vehicles: boolean;
   onVehiclesChange: (on: boolean) => void;
@@ -304,6 +321,21 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
           {/*
+            Schriftgroesse direkt neben der Darstellung: beides sind
+            Anzeigeeinstellungen, die man zusammen sucht.
+          */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => state.setSection("textSize")}
+            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+          >
+            <Icon name="accessibility" size={16} />
+            <span className="min-w-0 flex-1 truncate">{t("shell.textSize")}</span>
+            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{t(TEXT_SIZE_LABEL[state.textSize])}</span>
+            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+          </button>
+          {/*
             Sprache gehoert hierher und nicht auf die Landing Page: Wer die
             Auskunft auf Italienisch braucht, will sie dort umstellen, nicht
             erst zurueck zur Website (gemessen 07.12.: es gab in der App
@@ -381,6 +413,27 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 {code === state.locale ? <Icon name="circle-check" size={15} /> : null}
               </a>
             ))
+          ) : state.section === "textSize" ? (
+            TEXT_SIZE_ORDER.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={state.textSize === id}
+                onClick={() => {
+                  state.onTextSizeChange(id);
+                  state.toggle();
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                  state.textSize === id && "font-semibold text-[var(--brand-strong)]",
+                )}
+              >
+                <Icon name="accessibility" size={15} />
+                <span className="min-w-0 flex-1 truncate">{t(TEXT_SIZE_LABEL[id])}</span>
+                {state.textSize === id ? <Icon name="circle-check" size={15} /> : null}
+              </button>
+            ))
           ) : (
           (state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
             (eintrag) => {
@@ -438,6 +491,7 @@ export function AppShell({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [section, setSection] = useState<SettingsSection>(null);
   const [theme, setTheme] = useState<ThemeChoice>("system");
+  const [textSize, setTextSize] = useState<TextSize>("normal");
   const [vehicles, setVehicles] = useState(false);
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
@@ -451,6 +505,14 @@ export function AppShell({
     };
     media?.addEventListener("change", onChange);
     return () => media?.removeEventListener("change", onChange);
+  }, []);
+
+  // Schriftgroesse: gespeicherte Stufe lesen und anwenden.
+  useEffect(() => {
+    const stored = window.localStorage?.getItem(TEXT_SIZE_KEY);
+    const wahl = isTextSize(stored) ? stored : "normal";
+    setTextSize(wahl);
+    applyTextSize(wahl);
   }, []);
 
   // Fahrzeuge: gespeicherte Wahl lesen und Änderungen sofort festhalten.
@@ -470,6 +532,12 @@ export function AppShell({
     applyTheme(choice);
   };
 
+  const chooseTextSize = (size: TextSize) => {
+    window.localStorage?.setItem(TEXT_SIZE_KEY, size);
+    setTextSize(size);
+    applyTextSize(size);
+  };
+
   const settings: SettingsMenuState = {
     open: settingsOpen,
     section,
@@ -484,6 +552,8 @@ export function AppShell({
     onLayerChange,
     theme,
     onThemeChange: chooseTheme,
+    textSize,
+    onTextSizeChange: chooseTextSize,
     vehicles,
     onVehiclesChange: chooseVehicles,
     locale: locale as Locale,

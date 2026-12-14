@@ -218,6 +218,10 @@ export const de = {
  "shell.vehiclesOn": "An",
  "shell.vehiclesOff": "Aus",
  "shell.language": "Sprache",
+ "shell.textSize": "Schriftgröße",
+ "shell.textSizeSmall": "Klein",
+ "shell.textSizeNormal": "Normal",
+ "shell.textSizeLarge": "Groß",
 
  // -------------------------------------------------------------- Meldungen
  "messages.title": "Meldungen",
