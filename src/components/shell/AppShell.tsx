@@ -507,10 +507,16 @@ export function AppShell({
     return () => media?.removeEventListener("change", onChange);
   }, []);
 
-  // Schriftgroesse: gespeicherte Stufe lesen und anwenden.
+  // Schriftgroesse: gespeicherte Stufe lesen und anwenden. `localStorage` kann
+  // im privaten Modus werfen — dann bleibt es bei `normal`.
   useEffect(() => {
-    const stored = window.localStorage?.getItem(TEXT_SIZE_KEY);
-    const wahl = isTextSize(stored) ? stored : "normal";
+    let wahl: TextSize = "normal";
+    try {
+      const stored = window.localStorage?.getItem(TEXT_SIZE_KEY);
+      if (isTextSize(stored)) wahl = stored;
+    } catch {
+      /* Speicher gesperrt: Standard. */
+    }
     setTextSize(wahl);
     applyTextSize(wahl);
   }, []);
@@ -533,9 +539,17 @@ export function AppShell({
   };
 
   const chooseTextSize = (size: TextSize) => {
-    window.localStorage?.setItem(TEXT_SIZE_KEY, size);
+    /*
+      Erst anwenden, dann merken: wirft `localStorage` (privater Modus), gilt
+      die Wahl wenigstens fuer diese Sitzung — vorher passierte sichtbar nichts.
+    */
     setTextSize(size);
     applyTextSize(size);
+    try {
+      window.localStorage?.setItem(TEXT_SIZE_KEY, size);
+    } catch {
+      /* Speicher gesperrt: nicht dauerhaft gemerkt. */
+    }
   };
 
   const settings: SettingsMenuState = {

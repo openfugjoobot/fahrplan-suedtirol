@@ -229,6 +229,47 @@ describe("AppShell", () => {
     expect(document.documentElement.dataset.textSize).toBe("large");
   });
 
+  test("Schriftgroesse faellt bei gesperrtem Speicher nicht aus", async () => {
+    /*
+      Privater Modus: localStorage wirft (SecurityError). Die Einstellung darf
+      dann nicht abstuerzen und muss in dieser Sitzung trotzdem wirken
+      (Review 14.12.).
+    */
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation((key: string) => {
+      if (key === "sta-mbk:text-size") throw new Error("blocked");
+      return null;
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      delete document.documentElement.dataset.textSize;
+      render(
+        withI18n(
+          <AppShell
+            messagesOpen={false}
+            onMessagesToggle={() => {}}
+            layer="standard"
+            onLayerChange={() => {}}
+            map={<div />}
+            bearing={0}
+            onBearingReset={() => {}}
+          >
+            Panel
+          </AppShell>,
+        ),
+      );
+      expect(document.documentElement.dataset.textSize).toBe("normal");
+
+      await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
+      await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+      expect(document.documentElement.dataset.textSize).toBe("large");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   test("Fahrzeuge-Zeile spricht Englisch", async () => {
     window.localStorage.clear();
     render(
