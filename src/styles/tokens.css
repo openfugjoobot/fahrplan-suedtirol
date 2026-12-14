@@ -176,16 +176,18 @@
   /* Typografie */
   --font-ui: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-bricolage), var(--font-archivo), sans-serif;
-  --text-xs: 12px;
-  --text-sm: 13px;
   /*
-    In rem, nicht px: die Grundschrift des <body> muss mit der eingestellten
-    Schriftgroesse skalieren (`data-text-size` am <html>). 0.9375rem sind bei
-    der Standardgroesse (16 px) unveraendert 15 px.
+    Alle Textgroessen in rem, nicht px: die eingestellte Schriftgroesse
+    (`data-text-size` am <html>) skaliert so die ganze Oberflaeche. Diese Werte
+    ueberschreiben die Vorgaben von Tailwind — mit px bliebe jeder Text auf
+    seiner Groesse stehen. Bei der Standardgroesse (16 px) sind das
+    12/13/15/20/22 px.
   */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
   --text-md: 0.9375rem;
-  --text-lg: 20px;
-  --text-xl: 22px;
+  --text-lg: 1.25rem;
+  --text-xl: 1.375rem;
 
   /* Rahmung der Oberfläche */
   --bar-height: 56px;
