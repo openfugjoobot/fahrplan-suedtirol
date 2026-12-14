@@ -229,6 +229,36 @@ describe("AppShell", () => {
     expect(document.documentElement.dataset.textSize).toBe("large");
   });
 
+  test("Schriftgroesse bleibt nach erneutem Oeffnen markiert", async () => {
+    window.localStorage.clear();
+    delete document.documentElement.dataset.textSize;
+    render(
+      withI18n(
+        <AppShell
+          messagesOpen={false}
+          onMessagesToggle={() => {}}
+          layer="standard"
+          onLayerChange={() => {}}
+          map={<div />}
+          bearing={0}
+          onBearingReset={() => {}}
+        >
+          Panel
+        </AppShell>,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+
+    // Erneut oeffnen: die Uebersicht zeigt den neuen Wert, das Radio ist gesetzt.
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(screen.getByRole("menuitem", { name: /Schriftgröße/ })).toHaveTextContent("Groß");
+    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
+    expect(screen.getByRole("menuitemradio", { name: /Groß/ })).toHaveAttribute("aria-checked", "true");
+  });
+
   test("Schriftgroesse faellt bei gesperrtem Speicher nicht aus", async () => {
     /*
       Privater Modus: localStorage wirft (SecurityError). Die Einstellung darf

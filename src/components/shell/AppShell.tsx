@@ -301,6 +301,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <button
             type="button"
             role="menuitem"
+            aria-haspopup="menu"
             onClick={() => state.setSection("map")}
             className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
@@ -312,6 +313,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <button
             type="button"
             role="menuitem"
+            aria-haspopup="menu"
             onClick={() => state.setSection("appearance")}
             className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
@@ -327,6 +329,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <button
             type="button"
             role="menuitem"
+            aria-haspopup="menu"
             onClick={() => state.setSection("textSize")}
             className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
@@ -345,6 +348,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <button
             type="button"
             role="menuitem"
+            aria-haspopup="menu"
             onClick={() => state.setSection("language")}
             className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
@@ -414,7 +418,8 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               </a>
             ))
           ) : state.section === "textSize" ? (
-            TEXT_SIZE_ORDER.map((id) => (
+            <div role="group" aria-label={t("shell.textSize")}>
+            {TEXT_SIZE_ORDER.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -433,7 +438,8 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 <span className="min-w-0 flex-1 truncate">{t(TEXT_SIZE_LABEL[id])}</span>
                 {state.textSize === id ? <Icon name="circle-check" size={15} /> : null}
               </button>
-            ))
+            ))}
+            </div>
           ) : (
           (state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
             (eintrag) => {

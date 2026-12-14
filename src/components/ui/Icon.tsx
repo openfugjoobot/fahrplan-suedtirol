@@ -30,7 +30,12 @@ export function Icon({ name, size = 20, className, style, decorative = true }: I
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={{ display: "inline-block", width: size, height: size, flex: "0 0 auto", ...style }}
+      /*
+        Groesse in rem statt px: die eingestellte Schriftgroesse
+        (`data-text-size`) skaliert so auch die Symbole. Die Attribute bleiben
+        als px-Fallback; das Inline-Style gewinnt.
+      */
+      style={{ display: "inline-block", width: `${size / 16}rem`, height: `${size / 16}rem`, flex: "0 0 auto", ...style }}
       dangerouslySetInnerHTML={{ __html: LUCIDE_ICONS[name] }}
     />
   );

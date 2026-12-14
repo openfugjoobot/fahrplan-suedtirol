@@ -10,7 +10,16 @@
  * benutzen — wie bei der Darstellung (`theme.ts`).
  */
 
+import { APP_PATH } from "@/i18n/config";
+
 export type TextSize = "small" | "normal" | "large";
+
+/**
+ * Nur die Auskunft skaliert — die Landing Page bleibt aussen vor (Spec: „ganze
+ * Auskunft"). Sonst erbte sie das Attribut und ihre rem-Breiten aenderten sich,
+ * waehrend ihr Text in px bleibt.
+ */
+export const APP_PATH_PATTERN = new RegExp(`/(${Object.values(APP_PATH).join("|")})(/|$)`);
 
 /** Neue Einstellung, deshalb unter `sta-mbk:*` (AGENTS.md). */
 export const TEXT_SIZE_KEY = "sta-mbk:text-size";
@@ -53,6 +62,8 @@ export function applyStoredTextSize(): void {
 export const TEXT_SIZE_BOOT_SCRIPT = `
 (function () {
   try {
+    /* Nur die Auskunft skaliert; die Landing Page bleibt aussen vor. */
+    if (!new RegExp(${JSON.stringify(APP_PATH_PATTERN.source)}).test(window.location.pathname)) return;
     var wahl = window.localStorage.getItem("${TEXT_SIZE_KEY}");
     if (wahl !== "small" && wahl !== "normal" && wahl !== "large") wahl = "normal";
     document.documentElement.dataset.textSize = wahl;

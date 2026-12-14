@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { TEXT_SIZE_KEY, applyStoredTextSize, applyTextSize } from "../textSize";
+import { APP_PATH_PATTERN, TEXT_SIZE_KEY, applyStoredTextSize, applyTextSize } from "../textSize";
 
 describe("textSize", () => {
   beforeEach(() => {
@@ -22,5 +22,14 @@ describe("textSize", () => {
     window.localStorage.setItem(TEXT_SIZE_KEY, "riesig");
     applyStoredTextSize();
     expect(document.documentElement.dataset.textSize).toBe("normal");
+  });
+
+  it("skaliert nur die Auskunft, nicht die Landing Page", () => {
+    for (const pfad of ["/de/fahrplan", "/it/orari", "/en/timetable"]) {
+      expect(APP_PATH_PATTERN.test(pfad), pfad).toBe(true);
+    }
+    for (const pfad of ["/de", "/de/landing", "/it/landing", "/en"]) {
+      expect(APP_PATH_PATTERN.test(pfad), pfad).toBe(false);
+    }
   });
 });
