@@ -4,6 +4,7 @@ import { LOCALES, appPath, isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { INSTALL_CAPTURE } from "@/components/pwa/capture";
 import { THEME_BOOT_SCRIPT } from "@/components/shell/theme";
+import { TEXT_SIZE_BOOT_SCRIPT } from "@/components/shell/textSize";
 import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import { Providers } from "./providers";
@@ -142,6 +143,11 @@ export default async function LocaleLayout({
           erst nach dem Laden um: in der installierten App ein heller Blitz.
         */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/*
+          Schriftgroesse VOR dem ersten Bild setzen — sonst startet die App bei
+          Normal und springt erst nach dem Laden auf die gewaehlte Groesse.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT_SCRIPT }} />
         {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
       </head>

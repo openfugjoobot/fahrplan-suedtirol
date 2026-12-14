@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { applyStoredTheme } from "@/components/shell/theme";
+import { applyStoredTextSize } from "@/components/shell/textSize";
 import { useLocale, useT } from "@/i18n/provider";
 import { appPath } from "@/i18n/config";
 
@@ -25,9 +26,11 @@ export default function NotFound() {
   const t = useT();
   const locale = useLocale();
 
-  // Vor dem ersten Zeichnen, damit kein heller Blitz entsteht.
+  // Vor dem ersten Zeichnen, damit kein heller Blitz entsteht und die Schrift
+  // gleich in der gewaehlten Groesse steht (das Kopf-Skript laeuft hier nicht).
   useLayoutEffect(() => {
     applyStoredTheme();
+    applyStoredTextSize();
   }, []);
 
   return (

@@ -40,6 +40,19 @@ body {
   overscroll-behavior: none;
 }
 
+/*
+  Schriftgroesse der ganzen Oberflaeche. Alle Text- und Abstandsmasse sind
+  rem-basiert; ein anderer Wurzelwert skaliert sie mit (sanfter Zoom). Normal
+  ist der Browser-Standard (16 px) — dafuer braucht es keine Regel. Die Stufe
+  setzt `data-text-size` am <html> (Boot-Skript, Einstellungsmenue).
+*/
+html[data-text-size="small"] {
+  font-size: 87.5%;
+}
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
 body {
   margin: 0;
   font-family: var(--font-ui);

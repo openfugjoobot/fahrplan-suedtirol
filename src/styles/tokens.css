@@ -178,7 +178,12 @@
   --font-display: var(--font-bricolage), var(--font-archivo), sans-serif;
   --text-xs: 12px;
   --text-sm: 13px;
-  --text-md: 15px;
+  /*
+    In rem, nicht px: die Grundschrift des <body> muss mit der eingestellten
+    Schriftgroesse skalieren (`data-text-size` am <html>). 0.9375rem sind bei
+    der Standardgroesse (16 px) unveraendert 15 px.
+  */
+  --text-md: 0.9375rem;
   --text-lg: 20px;
   --text-xl: 22px;
 
