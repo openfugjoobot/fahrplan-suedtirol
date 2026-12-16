@@ -393,12 +393,12 @@ export function RingSearch({
       ? ((ROW_INSET + ROW_CIRCLE / 2 + slot * rowStep) / stageSize) * 100
       : ((slot + 1) / (rowCount + 1)) * 100;
   /*
-    Wenige Kreise (ein bis drei Plaetze): Der Ring waere nur eine senkrechte
-    Reihe (oben, Mitte, unten). Dann lieber nebeneinander — mittig, mit
-    begrenztem Abstand, damit zwei Kreise nicht an die Raender rutschen
-    (Wunsch 17.12.).
+    Nur ein Halt (plus Plus): Der Ring waere eine senkrechte Reihe (oben,
+    Mitte, unten). Dann lieber nebeneinander. Ab zwei Halten steht die Mitte
+    in der Mitte und die uebrigen Kreise liegen als Dreieck darum (Wunsch
+    17.12.).
   */
-  const horizontal = ringCount <= 3;
+  const horizontal = ringCount <= 2;
   /**
    * Zeile fuer wenige Kreise: mittig, hoechstens 110 px Abstand. Links und
    * rechts bleibt Platz fuer den Namen (halbe Labelbreite), sonst schneidet
