@@ -11,7 +11,7 @@ export function buildRingNodes(
   favorites: Stop[],
   recent: Stop[],
   excludeId: string | null,
-  max = 6,
+  max = 5,
 ): Stop[] {
   const seen = new Set<string>();
   if (excludeId) seen.add(excludeId);

@@ -20,8 +20,8 @@ const FAVORITES: Stop[] = [
   { id: "2", name: "Therme Meran", place: "Meran" },
 ];
 
-/** Der Ring wartet ~260 ms auf die Linien-Animation, bevor er sucht. */
-const animation = () => new Promise((resolve) => setTimeout(resolve, 320));
+/** Der Ring zeigt das Einrasten (~520 ms), bevor er sucht. */
+const animation = () => new Promise((resolve) => setTimeout(resolve, 750));
 
 describe("RingSearch", () => {
   beforeEach(() => {
@@ -40,6 +40,7 @@ describe("RingSearch", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
     await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+    expect(screen.getByRole("dialog", { name: "Schnellwahl" })).toHaveAttribute("data-locked", "1");
     await animation();
 
     expect(onSearch).toHaveBeenCalledTimes(1);
@@ -58,7 +59,7 @@ describe("RingSearch", () => {
     };
     render(<RingSearch open here={here} onClose={() => {}} onSearch={onSearch} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Hier" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mein Standort" }));
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
     await animation();
 

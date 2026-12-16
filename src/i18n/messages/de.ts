@@ -82,10 +82,10 @@ export const de = {
 
  // -------------------------------------------------------------- Schnellwahl
  "ring.title": "Schnellwahl",
- "ring.here": "Hier",
+ "ring.here": "Mein Standort",
  "ring.open": "Schnellwahl öffnen",
  "ring.close": "Schnellwahl schließen",
- "ring.hint": "Von einem Punkt zum anderen ziehen — oder zwei antippen.",
+ "ring.hint": "Ziehen oder zwei Punkte antippen.",
  "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
  "ring.inMinutes": "in {count} Min.",
  "ring.now": "jetzt",

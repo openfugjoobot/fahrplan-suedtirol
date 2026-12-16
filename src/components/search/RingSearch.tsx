@@ -11,15 +11,34 @@ import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
 
-/** Kennung der Mitte „Hier" — kein Halt, sondern der eigene Standort. */
+/** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
 /** Mittelpunkt und Radius des Rings in Prozent der (quadratischen) Buehne. */
-const RING_CENTER = { x: 50, y: 46 };
-const RING_RADIUS = 31;
+const RING_CENTER = { x: 50, y: 45 };
+const RING_RADIUS = 35;
+
+/** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
+const SNAP_MS = 520;
+
+/**
+ * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
+ * `requestAnimationFrame` — ohne Fallback startete der Faden gar nicht.
+ */
+function scheduleFrame(cb: (now: number) => void): number {
+  const r = typeof window !== "undefined" ? window.requestAnimationFrame : undefined;
+  return typeof r === "function"
+    ? r.call(window, cb)
+    : (setTimeout(() => cb(performance.now()), 16) as unknown as number);
+}
+function cancelFrame(id: number): void {
+  const c = typeof window !== "undefined" ? window.cancelAnimationFrame : undefined;
+  if (typeof c === "function") c.call(window, id);
+  else clearTimeout(id);
+}
 
 export interface RingSearchProps {
   open: boolean;
-  /** Eigener Standort als Ort; ohne ihn gibt es keine „Hier"-Mitte. */
+  /** Eigener Standort als Ort; ohne ihn gibt es keine Mitte. */
   here: Stop | null;
   onClose: () => void;
   onSearch: (from: Stop, to: Stop) => void;
@@ -32,7 +51,27 @@ interface DragState {
   targetId: string | null;
 }
 
-/** Mittelpunkt eines Knotens in Prozent der Buehne (Mitte = „Hier"). */
+/** Zustand des Fadens: Endpunkt als Feder, Biegung als gedaempfte Schwingung. */
+interface ThreadState {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  vx: number;
+  vy: number;
+  tx: number;
+  ty: number;
+  bend: number;
+  bendVel: number;
+  locked: boolean;
+  /** Seit dem Einrasten vergangene Frame-Zeit (s) — uhrunabhaengig. */
+  elapsed: number;
+  last: number;
+  raf: number;
+  onDone?: () => void;
+}
+
+/** Mittelpunkt eines Knotens in Prozent der Buehne (Mitte = eigener Standort). */
 function centerOf(id: string, nodes: Stop[]): { x: number; y: number } | null {
   if (id === HERE_ID) return { ...RING_CENTER };
   const index = nodes.findIndex((node) => node.id === id);
@@ -54,7 +93,8 @@ function RingNode({
   index,
   count,
   active,
-  dragging,
+  targeting,
+  snapped,
   onDown,
   onTap,
 }: {
@@ -62,8 +102,10 @@ function RingNode({
   index: number;
   count: number;
   active: boolean;
-  /** Aus diesem Kreis wird gerade gezogen — er waechst dann. */
-  dragging: boolean;
+  /** Ueber diesem Kreis steht der Finger beim Ziehen (nur Ring, keine Groesse). */
+  targeting: boolean;
+  /** Der Faden rastet hier ein (nur Ring, keine Groesse). */
+  snapped: boolean;
   onDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
   onTap: (id: string) => void;
 }) {
@@ -74,7 +116,6 @@ function RingNode({
   const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
   const x = RING_CENTER.x + RING_RADIUS * Math.cos(angle);
   const y = RING_CENTER.y + RING_RADIUS * Math.sin(angle);
-  // Vollständiger Name (mit Ort) als Vorlese-/Tooltip-Text.
   const label = `${stop.name}${stop.place ? `, ${stop.place}` : ""}`;
 
   return (
@@ -86,15 +127,21 @@ function RingNode({
         onPointerDown={(event) => onDown(event, stop.id)}
         onClick={() => onTap(stop.id)}
         className={cn(
-          "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
-          active ? "border-[var(--brand)] ring-2 ring-[var(--brand)]" : "border-[var(--line)]",
-          dragging && "z-10 scale-[1.6]",
+          "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+          active || targeting ? "border-[var(--brand)] ring-2 ring-[var(--brand)]" : "border-[var(--line)]",
+          snapped && "border-[var(--brand)] ring-4 ring-[var(--brand-soft)]",
         )}
       >
         <Icon name={motIcon(motKind(stop.modes))} size={20} className="text-[var(--brand)]" />
       </button>
+      {/*
+        Wie in der Vorschlagsliste: Name oben, Ort darunter. Bewusst NICHT
+        gekuerzt (mit „…" erkennt man den Halt nicht mehr) — lange Namen
+        brechen um, statt zu verschwinden.
+      */}
       <div className="absolute left-0 top-6 w-24 -translate-x-1/2 text-center">
-        <p className="truncate text-xs font-semibold text-[var(--ink)]">{stop.name}</p>
+        <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{stop.name}</p>
+        {stop.place ? <p className="text-[11px] leading-tight text-[var(--ink-muted)]">{stop.place}</p> : null}
         {naechste != null ? (
           <p className="mt-0.5 inline-block rounded-full bg-[var(--brand-soft)] px-1.5 text-[11px] font-medium text-[var(--brand-strong)]">
             {naechste <= 0 ? t("ring.now") : t("ring.inMinutes", { count: String(naechste) })}
@@ -108,13 +155,11 @@ function RingNode({
 /**
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) waehlen.
  *
- * Additiv zur Suchmaske — ersetzt sie nicht. Mitte ist der eigene Standort;
- * aussen stehen bis zu sechs Favoriten/zuletzt gesuchte Halte. Ziehen von
- * „Hier" oder von einem Halt auf einen anderen setzt Start/Ziel; ein kurzer
- * Tipp waehlt nacheinander Start und Ziel (Tastatur/Screenreader).
- *
- * Die Linie folgt waehrend des Ziehens dem Finger und „rastet" beim Loslassen
- * animiert ein. Danach oeffnet sich die normale Verbindungssuche.
+ * Additiv zur Suchmaske. Mitte ist der eigene Standort, aussen bis zu fuenf
+ * Favoriten/zuletzt gesuchte Halte. Die Verbindungslinie ist ein Faden: der
+ * Endpunkt folgt als Feder mit Nachlauf, die Linie biegt sich (Pluck) und
+ * rastet mit Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich
+ * die normale Verbindungssuche.
  */
 export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
   const t = useT();
@@ -123,12 +168,14 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const [locked, setLocked] = useState<{ fromId: string; toId: string } | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const pathRef = useRef<SVGPathElement | null>(null);
+  const haloRef = useRef<SVGPathElement | null>(null);
+  const threadRef = useRef<ThreadState | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const fromRef = useRef<string | null>(null);
   const movedRef = useRef(false);
   /** Ein Pointer-Tipp hat schon gewaehlt — der nachfolgende `click` faellt weg. */
   const tapHandledRef = useRef(false);
-  const timerRef = useRef<number | undefined>(undefined);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const onSearchRef = useRef(onSearch);
@@ -143,8 +190,21 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
     setLocked(null);
   }, [open, here?.id]);
 
+  // Beim Schliessen den Faden anhalten (kein rAF im Hintergrund).
+  useEffect(() => {
+    if (open) return;
+    const running = threadRef.current;
+    if (running) cancelFrame(running.raf);
+    threadRef.current = null;
+    pathRef.current?.setAttribute("d", "");
+    haloRef.current?.setAttribute("d", "");
+  }, [open]);
+
+  // Unmount: rAF sauber beenden.
   useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    const running = threadRef.current;
+    if (running) cancelFrame(running.raf);
+    threadRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -157,18 +217,150 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
   }, [open]);
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
-
   const resolve = (id: string): Stop | null => (id === HERE_ID ? here : byId.get(id) ?? null);
+
+  // --------------------------------------------------------------- Faden
+  const paint = (d: string) => {
+    pathRef.current?.setAttribute("d", d);
+    haloRef.current?.setAttribute("d", d);
+  };
+
+  const drawThread = (s: ThreadState) => {
+    const dx = s.bx - s.ax;
+    const dy = s.by - s.ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const mx = (s.ax + s.bx) / 2 + nx * s.bend;
+    const my = (s.ay + s.by) / 2 + ny * s.bend;
+    paint(`M ${s.ax} ${s.ay} Q ${mx} ${my} ${s.bx} ${s.by}`);
+  };
+
+  function stopThread() {
+    const s = threadRef.current;
+    if (s) cancelFrame(s.raf);
+    threadRef.current = null;
+    paint("");
+  }
+
+  function tick(now: number) {
+    const s = threadRef.current;
+    if (!s) return;
+    const dt = Math.min(0.032, Math.max(0.001, (now - s.last) / 1000));
+    s.last = now;
+    s.elapsed += dt;
+
+    /*
+      Endpunkt als gedaempfte Feder (semi-implizites Euler): K steuert die
+      Steifigkeit, C die Daempfung. C < 2*sqrt(K) → leichtes Ueberschwingen,
+      das ist das „Einrasten". Einheiten: Prozent der Buehne pro Sekunde.
+    */
+    const K = 200;
+    const C = 15;
+    s.vx += (K * (s.tx - s.bx) - C * s.vx) * dt;
+    s.vy += (K * (s.ty - s.by) - C * s.vy) * dt;
+    s.bx += s.vx * dt;
+    s.by += s.vy * dt;
+
+    /*
+      Biegung wie ein Faden: das seitliche Nachhinken des Endpunkts zieht die
+      Mitte zur Seite; beim Einrasten ist das Ziel 0, die einmal angestossene
+      Schwingung klingt gedaempft ab („Pluck").
+    */
+    const dx = s.bx - s.ax;
+    const dy = s.by - s.ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const lagPerp = (s.tx - s.bx) * nx + (s.ty - s.by) * ny;
+    const bendTarget = s.locked ? 0 : Math.max(-16, Math.min(16, -lagPerp * 0.9));
+    const KB = 120;
+    const CB = 8;
+    s.bendVel += (KB * (bendTarget - s.bend) - CB * s.bendVel) * dt;
+    s.bend += s.bendVel * dt;
+
+    drawThread(s);
+
+    if (s.locked && s.elapsed > SNAP_MS / 1000) {
+      const done = s.onDone;
+      threadRef.current = null;
+      cancelFrame(s.raf);
+      paint("");
+      done?.();
+      return;
+    }
+    s.raf = scheduleFrame(tick);
+  }
+
+  function startThread(ax: number, ay: number, tx: number, ty: number) {
+    const running = threadRef.current;
+    if (running) cancelFrame(running.raf);
+    threadRef.current = {
+      ax,
+      ay,
+      bx: ax,
+      by: ay,
+      vx: 0,
+      vy: 0,
+      tx,
+      ty,
+      bend: 0,
+      bendVel: 0,
+      locked: false,
+      elapsed: 0,
+      last: performance.now(),
+      raf: 0,
+    };
+    threadRef.current.raf = scheduleFrame(tick);
+  }
+
+  function aimThread(tx: number, ty: number) {
+    const s = threadRef.current;
+    if (s && !s.locked) {
+      s.tx = tx;
+      s.ty = ty;
+    }
+  }
+
+  function lockThread(tx: number, ty: number, onDone: () => void) {
+    const s = threadRef.current;
+    if (!s) return;
+    s.tx = tx;
+    s.ty = ty;
+    s.locked = true;
+    s.elapsed = 0;
+    s.onDone = onDone;
+    // Querimpuls proportional zur Reststrecke: nah = sanft, weit = kraeftig.
+    const dist = Math.hypot(tx - s.bx, ty - s.by);
+    s.bendVel += 16 + Math.min(34, dist);
+  }
 
   const finalize = (fromId: string, toId: string) => {
     const from = resolve(fromId);
     const to = resolve(toId);
-    if (!from || !to || from.id === to.id) return;
-    setLocked({ fromId, toId });
+    const a = centerOf(fromId, nodes);
+    const b = centerOf(toId, nodes);
+    if (!from || !to || from.id === to.id || !a || !b) return;
     setPickedFrom(null);
     setDrag(null);
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => onSearchRef.current(from, to), 260);
+    setLocked({ fromId, toId });
+    const onDone = () => onSearchRef.current(from, to);
+    // „Bewegung reduzieren": kein Federspiel, sofort suchen.
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    if (reduced) {
+      stopThread();
+      onDone();
+      return;
+    }
+    if (threadRef.current) {
+      lockThread(b.x, b.y, onDone);
+    } else {
+      // Tipp → Tipp: den Faden von A nach B „werfen".
+      startThread(a.x, a.y, b.x, b.y);
+      lockThread(b.x, b.y, onDone);
+    }
   };
 
   const tap = (id: string) => {
@@ -204,19 +396,15 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
     tapHandledRef.current = false;
     fromRef.current = id;
     startRef.current = { x: event.clientX, y: event.clientY };
-    /*
-      Pointer erst beim echten Ziehen greifen (in `onMove`). Sofortiges
-      `setPointerCapture` schickt auch den `click` an die Buehne statt an den
-      Knopf — ein normaler Tipp loeste dann nichts aus.
-    */
     const point = toPct(event.clientX, event.clientY);
-    // Die Tap-Auswahl NICHT loeschen: der zweite Tipp soll den Start behalten.
     setLocked(null);
     setDrag({ fromId: id, x: point.x, y: point.y, targetId: null });
+    const a = centerOf(id, nodes);
+    if (a) startThread(a.x, a.y, point.x, point.y);
   };
 
   const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drag || !startRef.current) return;
+    if (!fromRef.current || !startRef.current) return;
     const dx = event.clientX - startRef.current.x;
     const dy = event.clientY - startRef.current.y;
     if (!movedRef.current && Math.hypot(dx, dy) > 6) {
@@ -225,31 +413,35 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
     const point = toPct(event.clientX, event.clientY);
-    setDrag({ ...drag, x: point.x, y: point.y, targetId: hitTest(event.clientX, event.clientY) });
+    const targetId = hitTest(event.clientX, event.clientY);
+    setDrag((current) => (current ? { ...current, x: point.x, y: point.y, targetId } : current));
+    const targetCenter = targetId ? centerOf(targetId, nodes) : null;
+    aimThread(targetCenter?.x ?? point.x, targetCenter?.y ?? point.y);
   };
 
   const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drag || !fromRef.current) return;
     const source = fromRef.current;
+    if (!source) return;
     const moved = movedRef.current;
     if (moved) stageRef.current?.releasePointerCapture?.(event.pointerId);
-    setDrag(null);
     fromRef.current = null;
     startRef.current = null;
+
     if (!moved) {
-      /*
-        Tipp direkt hier abwickeln, nicht ueber `click`: waehrend der
-        Pointer-Geste aendert sich die Groesse des Knopfs, und der Browser
-        verwirft den `click` dann. `tapHandledRef` haelt den zusaetzlichen
-        Browser-Klick fern; Tastatur/Screenreader laufen weiterhin ueber
-        `onClick`.
-      */
+      setDrag(null);
+      stopThread();
       tapHandledRef.current = true;
       tap(source);
       return;
     }
-    const target = hitTest(event.clientX, event.clientY);
-    if (target && target !== source) finalize(source, target);
+
+    const targetId = hitTest(event.clientX, event.clientY);
+    if (!targetId || targetId === source) {
+      setDrag(null);
+      stopThread();
+      return;
+    }
+    finalize(source, targetId);
   };
 
   /** Klick ohne vorangegangene Pointer-Geste (Tastatur, Screenreader). */
@@ -263,32 +455,23 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
 
   if (!open) return null;
 
-  let line: { from: { x: number; y: number }; to: { x: number; y: number }; locked: boolean } | null = null;
-  if (locked) {
-    const from = centerOf(locked.fromId, nodes);
-    const to = centerOf(locked.toId, nodes);
-    if (from && to) line = { from, to, locked: true };
-  } else if (drag) {
-    const from = centerOf(drag.fromId, nodes);
-    const snapped = drag.targetId && drag.targetId !== drag.fromId ? centerOf(drag.targetId, nodes) : null;
-    if (from) line = { from, to: snapped ?? { x: drag.x, y: drag.y }, locked: false };
-  }
-
   const hereActive = pickedFrom === HERE_ID;
+  const hereTargeting = drag?.targetId === HERE_ID;
+  const hereSnapped = locked?.toId === HERE_ID;
 
   // Portal an <body>: sonst liegt das Overlay in einem `z-10`-Container unter
   // der Suchmaske (z-40) und Klicks auf die Knoten werden abgefangen.
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--scrim)] p-2"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--scrim)] p-1"
       role="dialog"
       aria-modal="true"
       aria-label={t("ring.title")}
       data-picked={pickedFrom ?? ""}
       data-locked={locked ? "1" : ""}
     >
-      <div className="w-full max-w-[440px] rounded-[var(--radius-sheet)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sheet)]">
+      <div className="w-full max-w-[460px] rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)]">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[var(--ink)]">{t("ring.title")}</h2>
           <button
@@ -303,27 +486,11 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
 
         <div
           ref={stageRef}
-          className="relative mx-auto mt-1 aspect-square w-full max-w-[360px] touch-none select-none"
+          className="relative mx-auto mt-1 aspect-square w-full max-w-[380px] touch-none select-none"
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
         >
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {line ? (
-              <path
-                d={`M ${line.from.x} ${line.from.y} L ${line.to.x} ${line.to.y}`}
-                pathLength={1}
-                vectorEffect="non-scaling-stroke"
-                className={cn("ring-line", line.locked && "ring-line--lock")}
-              />
-            ) : null}
-          </svg>
-
           {/* Mitte: eigener Standort. Ohne Ort bleibt sie aus. */}
           <div data-ring-id={HERE_ID} className="absolute" style={{ left: `${RING_CENTER.x}%`, top: `${RING_CENTER.y}%` }}>
             <button
@@ -333,14 +500,15 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
               onPointerDown={(event) => onDown(event, HERE_ID)}
               onClick={() => onTapClick(HERE_ID)}
               className={cn(
-                "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
+                "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)] disabled:opacity-40",
                 hereActive && "ring-4 ring-[var(--brand-soft)]",
-                drag?.fromId === HERE_ID && "z-10 scale-[1.6]",
+                hereTargeting && "ring-2 ring-[var(--brand)]",
+                hereSnapped && "ring-4 ring-[var(--brand-soft)]",
               )}
             >
               <Icon name="locate-fixed" size={20} />
             </button>
-            <span className="absolute left-0 top-6 w-24 -translate-x-1/2 text-center text-xs font-semibold text-[var(--ink)]">
+            <span className="absolute left-0 top-6 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]">
               {t("ring.here")}
             </span>
           </div>
@@ -352,11 +520,23 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
               index={index}
               count={nodes.length}
               active={pickedFrom === stop.id}
-              dragging={drag?.fromId === stop.id}
+              targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
+              snapped={locked?.toId === stop.id}
               onDown={onDown}
               onTap={onTapClick}
             />
           ))}
+
+          {/* Faden ueber allem (auch ueber den Schriften), nicht klickbar. */}
+          <svg
+            className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path ref={haloRef} className="ring-halo" />
+            <path ref={pathRef} className="ring-line" />
+          </svg>
         </div>
 
         <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">

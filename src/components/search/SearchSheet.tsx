@@ -565,7 +565,12 @@ const TRIGGER_DELAY_MS = 650;
               Richtungstausch rechts, zwischen den beiden Feldern: eine eigene
               Spalte, damit er weder die Felder noch die Ortungs-Knöpfe überdeckt.
             */}
-            <div className="flex items-center justify-center">
+            {/*
+              Rechte Spalte, immer sichtbar (auch bei zugeklappter Maske):
+              Tausch und Schnellwahl untereinander. Der Ring soll ohne
+              Aufklappen erreichbar sein (Wunsch 16.12.).
+            */}
+            <div className="flex flex-col items-center justify-center gap-1">
               <button
                 type="button"
                 onClick={swap}
@@ -574,6 +579,17 @@ const TRIGGER_DELAY_MS = 650;
               >
                 <Icon name="arrow-up-down" size={16} />
               </button>
+              {onOpenRing ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenRing()}
+                  aria-label={t("ring.open")}
+                  title={t("ring.open")}
+                  className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
+                >
+                  <Icon name="circle-dot" size={16} />
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -671,17 +687,6 @@ const TRIGGER_DELAY_MS = 650;
                 </span>
               ) : null}
             </button>
-            {onOpenRing ? (
-              <button
-                type="button"
-                onClick={() => onOpenRing()}
-                aria-label={t("ring.open")}
-                title={t("ring.open")}
-                className="grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
-              >
-                <Icon name="circle-dot" size={17} />
-              </button>
-            ) : null}
           </div>
 
           {showWhen && (

@@ -1956,36 +1956,22 @@ button {
 }
 
 /* -------------------------------------------------------------------------
-   Schnellwahl-Ring: die Linie zwischen Start und Ziel.
-   Waehrend des Ziehens gestrichelt, beim Loslassen zieht sie sich einmal auf
-   (`pathLength=1` normalisiert den Strich auf die volle Laenge).
+   Schnellwahl-Ring: der Faden zwischen Start und Ziel.
+   Bewegung und Biegung rechnet `RingSearch` in rAF (Feder + gedaempfte
+   Schwingung); hier nur Strich und ein weicher Schein. Masse in
+   viewBox-Einheiten (0..100), damit sie mit der Buehne skalieren.
    ------------------------------------------------------------------------- */
 .ring-line {
   fill: none;
   stroke: var(--brand);
-  stroke-width: 3px;
+  stroke-width: 0.7;
   stroke-linecap: round;
 }
-.ring-line:not(.ring-line--lock) {
-  stroke-dasharray: 4 4;
-  opacity: 0.9;
-}
-.ring-line--lock {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: ring-draw 0.26s var(--ease-out) both;
-}
-@keyframes ring-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring-line--lock {
-    animation: none;
-  }
+.ring-halo {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.16;
 }
 
