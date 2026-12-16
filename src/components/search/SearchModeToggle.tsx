@@ -29,7 +29,7 @@ export function SearchModeToggle({
     );
 
   return (
-    <div className="absolute -top-6 right-3 z-50 flex items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5 shadow-[var(--shadow-panel)]">
+    <div className="absolute -top-2 right-1 z-50 flex items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5 shadow-[var(--shadow-panel)]">
       <button
         type="button"
         onClick={onMask}
