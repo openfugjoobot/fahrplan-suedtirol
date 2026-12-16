@@ -23,6 +23,8 @@ const FAVORITES: Stop[] = [
 /** Der Ring zeigt das Einrasten (~520 ms), bevor er sucht. */
 const animation = () => new Promise((resolve) => setTimeout(resolve, 750));
 
+const base = { onShowMask: () => {}, onSearch: () => {}, compact: false, onExpand: () => {} };
+
 describe("RingSearch", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -36,7 +38,7 @@ describe("RingSearch", () => {
 
   test("zwei Halte antippen startet die Suche", async () => {
     const onSearch = vi.fn();
-    render(<RingSearch here={null} onShowMask={() => {}} onSearch={onSearch} />);
+    render(<RingSearch {...base} here={null} onSearch={onSearch} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
     await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
@@ -57,7 +59,7 @@ describe("RingSearch", () => {
       coords: "11.35,46.49",
       kind: "location",
     };
-    render(<RingSearch here={here} onShowMask={() => {}} onSearch={onSearch} />);
+    render(<RingSearch {...base} here={here} onSearch={onSearch} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Mein Standort" }));
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
@@ -68,9 +70,18 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("1");
   });
 
+  test("zugeklappt: die schmale Leiste klappt den Ring auf", async () => {
+    const onExpand = vi.fn();
+    render(<RingSearch {...base} here={null} compact onExpand={onExpand} />);
+
+    expect(screen.queryByTestId("ring-search")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Schnellwahl öffnen" }));
+    expect(onExpand).toHaveBeenCalled();
+  });
+
   test("Escape zeigt wieder die Suchmaske", async () => {
     const onShowMask = vi.fn();
-    render(<RingSearch here={null} onShowMask={onShowMask} onSearch={() => {}} />);
+    render(<RingSearch {...base} here={null} onShowMask={onShowMask} />);
     await userEvent.keyboard("{Escape}");
     expect(onShowMask).toHaveBeenCalled();
   });

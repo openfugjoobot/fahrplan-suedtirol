@@ -41,6 +41,10 @@ export interface RingSearchProps {
   /** Zurueck zur normalen Suchmaske (gleicher Platz, anderes Werkzeug). */
   onShowMask: () => void;
   onSearch: (from: Stop, to: Stop) => void;
+  /** Zugeklappt (wenn eine Suche angezeigt wird): nur eine schmale Leiste. */
+  compact: boolean;
+  /** Leiste antippen: Ring wieder aufklappen. */
+  onExpand: () => void;
 }
 
 interface DragState {
@@ -165,7 +169,7 @@ function RingNode({
  * Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich die normale
  * Verbindungssuche.
  */
-export function RingSearch({ here, onShowMask, onSearch }: RingSearchProps) {
+export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: RingSearchProps) {
   const t = useT();
   const [nodes, setNodes] = useState<Stop[]>([]);
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
@@ -205,6 +209,16 @@ export function RingSearch({ here, onShowMask, onSearch }: RingSearchProps) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  // Zuklappen: einen laufenden Faden anhalten (kein rAF im Hintergrund).
+  useEffect(() => {
+    if (!compact) return;
+    const s = threadRef.current;
+    if (s) cancelFrame(s.raf);
+    threadRef.current = null;
+    pathRef.current?.setAttribute("d", "");
+    haloRef.current?.setAttribute("d", "");
+  }, [compact]);
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   const resolve = (id: string): Stop | null => (id === HERE_ID ? here : byId.get(id) ?? null);
@@ -443,6 +457,45 @@ export function RingSearch({ here, onShowMask, onSearch }: RingSearchProps) {
     tap(id);
   };
 
+  /*
+    Zugeklappt (waehrend eine Suche angezeigt wird): schmale Leiste statt des
+    vollen Rings. Antippen klappt ihn wieder auf. So bleibt die Ergebnisliste
+    sichtbar — wie bei der normalen Maske.
+  */
+  if (compact) {
+    return (
+      <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
+        <div
+          className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)]"
+          data-search-card=""
+          data-testid="ring-compact"
+        >
+          {/* Lupe an derselben Stelle/Hoehe wie im aufgeklappten Ring. */}
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={onShowMask}
+              aria-label={t("ring.toMask")}
+              title={t("ring.toMask")}
+              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+            >
+              <Icon name="search" size={18} />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label={t("ring.open")}
+            aria-expanded={false}
+            className="mt-1 flex w-full items-center justify-center rounded-[var(--radius-field)] py-1.5 text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="chevron-down" size={16} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const hereActive = pickedFrom === HERE_ID;
   const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
@@ -459,17 +512,16 @@ export function RingSearch({ here, onShowMask, onSearch }: RingSearchProps) {
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[var(--ink)]">{t("ring.title")}</h2>
+        {/* Nur die Lupe (zurueck zur Suchmaske) — kein Titel, kein Text. */}
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={onShowMask}
             aria-label={t("ring.toMask")}
             title={t("ring.toMask")}
-            className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-sm text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
           >
-            <Icon name="search" size={16} />
-            <span>{t("ring.toMask")}</span>
+            <Icon name="search" size={18} />
           </button>
         </div>
 

@@ -208,8 +208,11 @@ export function TimetableApp() {
   const [searchMode, setSearchMode] = useState<SearchMode>("mask");
   /** Gespeicherten Modus VOR dem ersten Bild uebernehmen (kein Flackern). */
   useIsoLayoutEffect(() => {
-    setSearchMode(readSearchMode());
-  }, []);
+    const mode = readSearchMode();
+    setSearchMode(mode);
+    // Ring beim Start aufgeklappt zeigen (nicht die schmale Leiste).
+    if (mode === "ring") expandSearch();
+  }, [expandSearch]);
   const chooseSearchMode = (mode: SearchMode) => {
     setSearchMode(mode);
     writeSearchMode(mode);
@@ -218,6 +221,11 @@ export function TimetableApp() {
   const ringHere: Stop | null = myLocation
     ? { id: myLocation, name: t("place.ownLocation"), place: "", coords: myLocation, kind: "location" }
     : null;
+  /*
+    Start-Umkreis („In der Naehe") nur in der normalen Maske: der Ring dient
+    dem Verbinden, nicht dem Abfahrten-Stoebern (Wunsch 16.12.).
+  */
+  const startupNearby = showStartupNearby && searchMode === "mask";
 
   /**
    * Eine Fläche zur Zeit.
@@ -496,7 +504,7 @@ export function TimetableApp() {
     X — sonst laufen die zwei Ansichten auseinander.
   */
   /** Abfahrtsliste sichtbar: gewählter Start ODER Umkreis beim Start. */
-  const departuresShown = departuresMode || showStartupNearby;
+  const departuresShown = departuresMode || startupNearby;
   /*
     Sobald eine Suche gestartet ist (beide Felder), gehoert die Kamera den
     Ergebnissen. `showResult` allein reicht nicht: es steht auch im
@@ -983,6 +991,10 @@ export function TimetableApp() {
                     {searchMode === "ring" ? (
                       <RingSearch
                         here={ringHere}
+                        /* Zuklappen NUR wenn eine Suche angezeigt wird — nicht beim
+                           Start-Ortungs-Collapse (der den Ring sonst sofort zuklappt). */
+                        compact={isMobile && searchCompact && showResult}
+                        onExpand={expandSearch}
                         onShowMask={() => chooseSearchMode("mask")}
                         onSearch={(from, to) => {
                           const value = {
@@ -1018,6 +1030,8 @@ export function TimetableApp() {
                       setMessagesOpen(false);
                       setFiltersOpen(false);
                       chooseSearchMode("ring");
+                      // Ring gleich aufgeklappt zeigen (nicht die schmale Leiste).
+                      expandSearch();
                     }}
                     onLocate={locate}
                     /*
@@ -1125,7 +1139,7 @@ export function TimetableApp() {
                   }
                 </SheetStage>
 
-              {!messagesOpen && (showResult || showStartupNearby) && (search.data || departuresShown || search.isPending) && (
+              {!messagesOpen && (showResult || startupNearby) && (search.data || departuresShown || search.isPending) && (
                 <DragSheet
                   {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
@@ -1194,7 +1208,7 @@ export function TimetableApp() {
                   */}
                   <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
-                      origin={form?.from?.name ?? search.data?.origin ?? (showStartupNearby ? t("results.nearby") : null)}
+                      origin={form?.from?.name ?? search.data?.origin ?? (startupNearby ? t("results.nearby") : null)}
                       destination={form?.to?.name ?? search.data?.destination ?? null}
                       connections={connections}
                       departures={departuresShown ? nearbyDepartures : null}
