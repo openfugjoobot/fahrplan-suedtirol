@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
+import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
 import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
@@ -120,7 +121,15 @@ function RingNode({
   const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
   const x = RING_CENTER.x + RING_RADIUS * Math.cos(angle);
   const y = RING_CENTER.y + RING_RADIUS * Math.sin(angle);
-  const label = `${stop.name}${stop.place ? `, ${stop.place}` : ""}`;
+  /*
+    Favoriten liegen MIT Orts-Praefix im Speicher („Bozen, Busbahnhof") —
+    angezeigt wird wie in der Vorschlagsliste der kurze Name, der Ort steht
+    klein darunter. Fehlt `place` (aeltere Eintraege), wird er aus dem Praefix
+    gelesen.
+  */
+  const place = stop.place ?? placePrefix(stop.name) ?? "";
+  const name = stripPlacePrefix(stop.name, place);
+  const label = withPlacePrefix(place, name);
 
   return (
     <div data-ring-id={stop.id} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
@@ -145,8 +154,8 @@ function RingNode({
         brechen um, statt zu verschwinden.
       */}
       <div className="absolute left-0 top-6 w-24 -translate-x-1/2 text-center">
-        <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{stop.name}</p>
-        {stop.place ? <p className="text-[11px] leading-tight text-[var(--ink-muted)]">{stop.place}</p> : null}
+        <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
+        {place ? <p className="text-[11px] leading-tight text-[var(--ink-muted)]">{place}</p> : null}
       </div>
     </div>
   );
@@ -168,6 +177,19 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [locked, setLocked] = useState<{ fromId: string; toId: string } | null>(null);
+  /*
+    Zuklappen: Der Ring bleibt kurz im Baum, damit die Kreise sichtbar nach
+    oben in die Leiste wandern; danach wird er entfernt (Wunsch 16.12.).
+  */
+  const [collapsed, setCollapsed] = useState(compact);
+  useEffect(() => {
+    if (!compact) {
+      setCollapsed(false);
+      return;
+    }
+    const timer = setTimeout(() => setCollapsed(true), 260);
+    return () => clearTimeout(timer);
+  }, [compact]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const haloRef = useRef<SVGPathElement | null>(null);
@@ -175,6 +197,8 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const fromRef = useRef<string | null>(null);
   const movedRef = useRef(false);
+  /** Bis hierhin folgt der Faden dem Finger 1:1 (kein Nachlauf beim Losziehen). */
+  const seedUntilRef = useRef(0);
   /** Ein Pointer-Tipp hat schon gewaehlt — der nachfolgende `click` faellt weg. */
   const tapHandledRef = useRef(false);
   const onShowMaskRef = useRef(onShowMask);
@@ -319,6 +343,22 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     }
   }
 
+  /**
+   * Erste Bewegung: den Endpunkt direkt an den Finger setzen statt ihn erst
+   * zur Feder auflaufen zu lassen. Sonst haengt der Faden beim Losziehen
+   * sichtbar hinterher und wirkt „erst spaeter da" (Wunsch 16.12.).
+   */
+  function snapThread(tx: number, ty: number) {
+    const s = threadRef.current;
+    if (!s || s.locked) return;
+    s.tx = tx;
+    s.ty = ty;
+    s.bx = tx;
+    s.by = ty;
+    s.vx = 0;
+    s.vy = 0;
+  }
+
   function lockThread(tx: number, ty: number, onDone: () => void) {
     const s = threadRef.current;
     if (!s) return;
@@ -390,6 +430,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   const onDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0) return;
     movedRef.current = false;
+    seedUntilRef.current = performance.now() + 120;
     tapHandledRef.current = false;
     fromRef.current = id;
     startRef.current = { x: event.clientX, y: event.clientY };
@@ -410,10 +451,24 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
     const point = toPct(event.clientX, event.clientY);
-    const targetId = hitTest(event.clientX, event.clientY);
+    /*
+      Den eigenen Kreis nicht als Ziel zaehlen: sonst haengt der Faden an
+      dessen Mitte, solange der Finger auf dem Label des Startkreises liegt —
+      er erschien dadurch erst spaeter (gemeldet 16.12.).
+    */
+    const hit = hitTest(event.clientX, event.clientY);
+    const targetId = hit === fromRef.current ? null : hit;
     setDrag((current) => (current ? { ...current, x: point.x, y: point.y, targetId } : current));
     const targetCenter = targetId ? centerOf(targetId, nodes) : null;
-    aimThread(targetCenter?.x ?? point.x, targetCenter?.y ?? point.y);
+    const tx = targetCenter?.x ?? point.x;
+    const ty = targetCenter?.y ?? point.y;
+    /*
+      Die ersten ~120 ms folgt der Faden dem Finger direkt. Sonst laeuft er
+      beim Losziehen hinter der Kugel her und ist erst nach ein paar
+      Zentimetern zu sehen (gemeldet 16.12.).
+    */
+    if (performance.now() < seedUntilRef.current) snapThread(tx, ty);
+    else aimThread(tx, ty);
   };
 
   const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -451,33 +506,12 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   };
 
   /*
-    Zugeklappt (waehrend eine Suche angezeigt wird): schmale Leiste statt des
-    vollen Rings. Antippen klappt ihn wieder auf. So bleibt die Ergebnisliste
-    sichtbar — wie bei der normalen Maske.
+    Zuklappen (waehrend eine Suche angezeigt wird): Der Ring schrumpft nach
+    oben in die schmale Leiste, die dann an seiner Stelle steht (Wunsch
+    16.12.). Der Ring bleibt dafuer einen Moment im Baum — danach wird er
+    entfernt, damit die Ergebnisliste nicht von unsichtbaren Knoepfen
+    ueberlagert wird.
   */
-  if (compact) {
-    return (
-      <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
-        <div
-          className="relative h-11 w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
-          data-search-card=""
-          data-testid="ring-compact"
-        >
-          {/* Leiste antippen klappt den Ring wieder auf. */}
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label={t("ring.open")}
-            aria-expanded={false}
-            className="grid h-full w-full place-items-center rounded-[var(--radius-sheet)] text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="chevron-down" size={18} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const hereActive = pickedFrom === HERE_ID;
   const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
@@ -485,15 +519,19 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
 
   return (
     <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
-      <div
-        data-search-card=""
-        data-testid="ring-search"
-        role="region"
-        aria-label={t("ring.title")}
-        className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
-        data-picked={pickedFrom ?? ""}
-        data-locked={locked ? "1" : ""}
-      >
+      {collapsed && compact ? null : (
+        <div
+          data-search-card={compact ? undefined : ""}
+          data-testid="ring-search"
+          role="region"
+          aria-label={t("ring.title")}
+          aria-hidden={compact || undefined}
+          inert={compact || undefined}
+          className="ring-collapse relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+          data-compact={compact ? "1" : ""}
+          data-picked={pickedFrom ?? ""}
+          data-locked={locked ? "1" : ""}
+        >
         <div
           ref={stageRef}
           className="relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
@@ -553,6 +591,31 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
           {nodes.length ? t("ring.hint") : t("ring.empty")}
         </p>
       </div>
+      )}
+
+      {compact ? (
+        /*
+          Zugeklappte Leiste: erscheint erst, wenn die Kreise oben angekommen
+          sind (`ring-compact-in` hat die Verzoegerung). Antippen klappt den
+          Ring wieder auf — so bleibt die Ergebnisliste sichtbar, wie bei der
+          normalen Maske.
+        */
+        <div
+          className="ring-compact-in absolute inset-x-0 top-0 h-11 rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
+          data-search-card=""
+          data-testid="ring-compact"
+        >
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label={t("ring.open")}
+            aria-expanded={false}
+            className="grid h-full w-full place-items-center rounded-[var(--radius-sheet)] text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="chevron-down" size={18} />
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -36,6 +36,24 @@ describe("RingSearch", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  test("Favorit mit langem Namen: kurzer Name oben, Ort klein darunter", () => {
+    /*
+      Favoriten liegen mit Orts-Praefix im Speicher („Bozen, Busbahnhof").
+      Auf dem Ring steht wie in der Vorschlagsliste nur der Name, der Ort
+      darunter (Wunsch 16.12.) — sonst stuende „Bozen" zweimal da.
+    */
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([{ id: "9", name: "Bozen, Busbahnhof", place: "Bozen" }]),
+    );
+    render(<RingSearch {...base} here={null} />);
+
+    expect(screen.getByRole("button", { name: "Bozen, Busbahnhof" })).toBeInTheDocument();
+    expect(screen.getByText("Busbahnhof")).toBeInTheDocument();
+    expect(screen.getByText("Bozen")).toBeInTheDocument();
+    expect(screen.queryByText("Bozen, Busbahnhof")).not.toBeInTheDocument();
+  });
+
   test("zwei Halte antippen startet die Suche", async () => {
     const onSearch = vi.fn();
     render(<RingSearch {...base} here={null} onSearch={onSearch} />);
