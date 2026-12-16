@@ -561,22 +561,19 @@ const TRIGGER_DELAY_MS = 650;
             </div>
 
             {/*
-              Richtungstausch rechts, auf Hoehe des Zielfelds: eine eigene
-              Spalte, damit er weder die Felder noch die Ortungs-Knoepfe
-              ueberdeckt. `justify-end` haelt ihn an der unteren Zeile — der
-              Modus-Umschalter sitzt seit 16.12. in den Einstellungen.
+              Richtungstausch rechts, mittig zwischen Start- und Zielfeld: eine
+              eigene Spalte, damit er weder die Felder noch die Ortungs-Knoepfe
+              ueberdeckt (Wunsch 16.12.).
             */}
-            <div className="flex flex-col justify-end">
-              <div className="flex h-11 items-center justify-center">
-                <button
-                  type="button"
-                  onClick={swap}
-                  aria-label={t("search.swap")}
-                  className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
-                >
-                  <Icon name="arrow-up-down" size={16} />
-                </button>
-              </div>
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                onClick={swap}
+                aria-label={t("search.swap")}
+                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
+              >
+                <Icon name="arrow-up-down" size={16} />
+              </button>
             </div>
           </div>
 

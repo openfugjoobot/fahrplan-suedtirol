@@ -10,18 +10,20 @@ const FAVS = [
   { id: "66000210", name: "Bahnhof Meran", place: "Meran", modes: "0,6,7" },
 ];
 
-async function umschalten(page: Page) {
+async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
   await page.getByRole("button", { name: "Einstellungen" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Schnellwahl" }).click();
+  // Wert und Wahl liegen jetzt wie bei den anderen Punkten: Eintrag -> Unterseite.
+  await page.getByRole("menuitem", { name: "Suche" }).click();
+  await page.getByRole("menuitemradio", { name: ziel }).click();
 }
 
 async function zuRing(page: Page) {
-  await umschalten(page);
+  await umschalten(page, "Schnellwahl");
   await expect(page.getByTestId("ring-search")).toBeVisible();
 }
 
 async function zuMaske(page: Page) {
-  await umschalten(page);
+  await umschalten(page, "Suchmaske");
   await expect(page.locator("form[data-search-form]")).toBeVisible();
 }
 

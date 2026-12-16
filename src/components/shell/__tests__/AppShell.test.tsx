@@ -66,19 +66,23 @@ describe("AppShell", () => {
     expect(onMessagesToggle).toHaveBeenCalledOnce();
   });
 
-  test("Fahrzeuge schaltbar, Zustand im Speicher", async () => {
+  test("Fahrzeuge waehlbar, Zustand im Speicher", async () => {
     window.localStorage.clear();
     renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    const zeile = screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ });
-    // Standard: aus.
-    expect(zeile).toHaveAttribute("aria-checked", "false");
+    // Wert steht wie bei den anderen Punkten rechts, die Wahl liegt eine Ebene tiefer.
+    await userEvent.click(screen.getByRole("menuitem", { name: /Fahrzeuge/ }));
+    const anzeigen = screen.getByRole("menuitemradio", { name: "Anzeigen" });
+    expect(anzeigen).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("menuitemradio", { name: "Nicht anzeigen" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
 
-    await userEvent.click(zeile);
-    // Menue bleibt offen, damit man die Karte sofort sieht.
-    expect(screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(anzeigen);
     expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   test("der Einstellungen-Knopf schliesst das Menue beim zweiten Tipp", async () => {
@@ -195,19 +199,18 @@ describe("AppShell", () => {
     renderShell({}, "en");
 
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const zeile = screen.getByRole("menuitemcheckbox", { name: /Vehicles/ });
+    await userEvent.click(screen.getByRole("menuitem", { name: /Vehicles/ }));
     /*
-      Den Zustand zeigt nur das Kaestchen (`aria-checked`). Ein „An"/„Aus"
-      daneben war doppelt (Wunsch 12.11.) — deshalb steht „On"/„Off" nicht
-      mehr im Text.
+      Den Zustand zeigt nur der Haken (`aria-checked`). Ein „On"/„Off" als
+      Kaestchen war doppelt (Wunsch 12.11.); seit 16.12. steht der Wert wie bei
+      den anderen Punkten als Text rechts.
     */
-    expect(zeile).toHaveAttribute("aria-checked", "false");
-    expect(zeile).not.toHaveTextContent(/On|Off/);
-    await userEvent.click(zeile);
-    expect(screen.getByRole("menuitemcheckbox", { name: /Vehicles/ })).toHaveAttribute(
+    expect(screen.getByRole("menuitemradio", { name: "Hide" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Show" }));
+    expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
   });
 
   test("Schnellwahl in den Einstellungen umschaltbar", async () => {
@@ -215,10 +218,16 @@ describe("AppShell", () => {
     renderShell({ onSearchModeChange });
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    const toggle = screen.getByRole("menuitemcheckbox", { name: "Schnellwahl" });
-    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(screen.getByRole("menuitem", { name: /Suche/ }));
 
-    await userEvent.click(toggle);
+    const schnellwahl = screen.getByRole("menuitemradio", { name: "Schnellwahl" });
+    expect(schnellwahl).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("menuitemradio", { name: "Suchmaske" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await userEvent.click(schnellwahl);
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
   });
 });

@@ -222,8 +222,15 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
   );
 }
 
-/** Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht). */
-type SettingsSection = "map" | "appearance" | "textSize" | "language" | null;
+/**
+ * Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht).
+ *
+ * Die Reihenfolge der Uebersicht: erst was die Karte zeigt (Karte, Fahrzeuge),
+ * dann wie sie aussieht (Darstellung, Schriftgroesse), dann die Suche, zuletzt
+ * die Sprache — der Wechsel laedt die Seite neu und gehoert ans Ende
+ * (geordnet 16.12.).
+ */
+type SettingsSection = "map" | "vehicles" | "appearance" | "textSize" | "searchMode" | "language" | null;
 
 interface SettingsMenuState {
   open: boolean;
@@ -252,12 +259,45 @@ interface SettingsMenuState {
 const SPRACHNAMEN: Record<Locale, string> = { de: "Deutsch", it: "Italiano", en: "English" };
 
 /**
- * Zeile mit Kaestchen (`menuitemcheckbox`) fuer Direktschalter: Symbol,
- * Titel, Haken. Den Zustand zeigt allein das Kaestchen — „An"/„Aus" daneben
- * war doppelt (Wunsch 12.11.). Schnellwahl und Fahrzeuge teilen sich das
- * Aussehen (Aufraeumen 16.12.).
+ * Erste Stufe: Eintrag mit aktuellem Wert rechts und Pfeil in die Unterseite.
+ * Alle Eintraege sehen gleich aus — auch die beiden Schalter (Fahrzeuge,
+ * Schnellwahl) statt Kaestchen (Wunsch 16.12.).
  */
-function SettingsCheckRow({
+function SettingsRow({
+  icon,
+  label,
+  value,
+  onOpen,
+  first = false,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  onOpen: () => void;
+  /** Erste Zeile: keine Trennlinie oben. */
+  first?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      aria-haspopup="menu"
+      onClick={onOpen}
+      className={cn(
+        "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+        !first && "border-t border-[var(--line)]",
+      )}
+    >
+      <Icon name={icon} size={16} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="shrink-0 text-sm text-[var(--ink-muted)]">{value}</span>
+      <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+    </button>
+  );
+}
+
+/** Zweite Stufe: ein Wert zur Auswahl, Haken am gewaehlten. */
+function SettingsChoiceRow({
   icon,
   label,
   checked,
@@ -271,24 +311,17 @@ function SettingsCheckRow({
   return (
     <button
       type="button"
-      role="menuitemcheckbox"
+      role="menuitemradio"
       aria-checked={checked}
       onClick={onSelect}
-      className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+      className={cn(
+        "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+        checked && "font-semibold text-[var(--brand-strong)]",
+      )}
     >
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={15} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-4 shrink-0 place-items-center rounded-[3px] border",
-          checked
-            ? "border-[var(--brand-strong)] bg-[var(--brand-strong)] text-[var(--on-line)]"
-            : "border-[var(--border-strong)]",
-        )}
-      >
-        {checked ? <Icon name="circle-check" size={11} /> : null}
-      </span>
+      {checked ? <Icon name="circle-check" size={15} /> : null}
     </button>
   );
 }
@@ -343,93 +376,61 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
       ref={ref}
       role="menu"
       aria-label={t("shell.settings")}
-      className="absolute right-3 top-full z-50 mt-1 w-56 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)] md:right-6"
+      className="absolute right-3 top-full z-50 mt-1 w-64 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)] md:right-6"
     >
       {state.section === null ? (
         <>
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="menu"
-            onClick={() => state.setSection("map")}
-            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="map" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.map")}</span>
-            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{aktuellKarte}</span>
-            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="menu"
-            onClick={() => state.setSection("appearance")}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="sun" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.theme")}</span>
-            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{t(THEME_LABEL[state.theme])}</span>
-            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
-          </button>
           {/*
-            Schriftgroesse direkt neben der Darstellung: beides sind
-            Anzeigeeinstellungen, die man zusammen sucht.
+            Reihenfolge (16.12.): erst was die Karte zeigt, dann wie sie
+            aussieht, dann die Suche, zuletzt die Sprache (Seitenwechsel).
           */}
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="menu"
-            onClick={() => state.setSection("textSize")}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="a-large-small" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.textSize")}</span>
-            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{t(TEXT_SIZE_LABEL[state.textSize])}</span>
-            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
-          </button>
-          {/*
-            Schnellwahl statt Maske: der Umschalter liegt jetzt hier in den
-            Einstellungen und stoert die Suchkarte nicht mehr (Wunsch 16.12.).
-            Das Menue schliesst sich, damit man das Ergebnis sofort sieht.
-          */}
-          <SettingsCheckRow
-            icon="circle-dot"
-            label={t("ring.title")}
-            checked={state.searchMode === "ring"}
-            onSelect={() => {
-              state.onSearchModeChange(state.searchMode === "ring" ? "mask" : "ring");
-              state.toggle();
-            }}
+          <SettingsRow
+            first
+            icon="map"
+            label={t("shell.map")}
+            value={aktuellKarte}
+            onOpen={() => state.setSection("map")}
           />
-          {/*
-            Sprache gehoert hierher und nicht auf die Landing Page: Wer die
-            Auskunft auf Italienisch braucht, will sie dort umstellen, nicht
-            erst zurueck zur Website (gemessen 07.12.: es gab in der App
-            ueberhaupt keinen Umschalter). Ein Sprachwechsel ist ein voller
-            Seitenaufruf — der Zustand der Suche geht dabei ohnehin verloren.
-          */}
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="menu"
-            onClick={() => state.setSection("language")}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="globe" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.language")}</span>
-            <span className="shrink-0 text-sm text-[var(--ink-muted)]">{state.locale.toUpperCase()}</span>
-            <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
-          </button>
-          {/*
-            Direktschalter, keine Unterseite: eine Checkbox mit zwei
-            Zustaenden braucht keinen zweiten Klick. Das Menue bleibt offen,
-            damit man das Ergebnis auf der Karte sofort sieht.
-          */}
-          <SettingsCheckRow
+          <SettingsRow
             icon="bus"
             label={t("shell.vehicles")}
-            checked={state.vehicles}
-            onSelect={() => state.onVehiclesChange(!state.vehicles)}
+            value={t(state.vehicles ? "shell.vehiclesShow" : "shell.vehiclesHide")}
+            onOpen={() => state.setSection("vehicles")}
+          />
+          <SettingsRow
+            icon="sun"
+            label={t("shell.theme")}
+            value={t(THEME_LABEL[state.theme])}
+            onOpen={() => state.setSection("appearance")}
+          />
+          <SettingsRow
+            icon="a-large-small"
+            label={t("shell.textSize")}
+            value={t(TEXT_SIZE_LABEL[state.textSize])}
+            onOpen={() => state.setSection("textSize")}
+          />
+          {/*
+            Schnellwahl statt Maske: der Umschalter liegt hier statt auf der
+            Suchkarte (Wunsch 16.12.). Als normaler Menuepunkt mit Wert und
+            Unterseite, damit er wie die anderen aussieht.
+          */}
+          <SettingsRow
+            icon="circle-dot"
+            label={t("shell.search")}
+            value={t(state.searchMode === "ring" ? "ring.title" : "shell.searchMask")}
+            onOpen={() => state.setSection("searchMode")}
+          />
+          {/*
+            Sprache zuletzt: Wer die Auskunft auf Italienisch braucht, will sie
+            hier umstellen, nicht erst zurueck zur Website (gemessen 07.12.).
+            Ein Sprachwechsel ist ein voller Seitenaufruf — der Zustand der
+            Suche geht dabei ohnehin verloren.
+          */}
+          <SettingsRow
+            icon="globe"
+            label={t("shell.language")}
+            value={state.locale.toUpperCase()}
+            onOpen={() => state.setSection("language")}
           />
         </>
       ) : (
@@ -463,26 +464,60 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             ))
           ) : state.section === "textSize" ? (
             <div role="group" aria-label={t("shell.textSize")}>
-            {TEXT_SIZE_ORDER.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={state.textSize === id}
-                onClick={() => {
-                  state.onTextSizeChange(id);
+              {TEXT_SIZE_ORDER.map((id) => (
+                <SettingsChoiceRow
+                  key={id}
+                  icon="a-large-small"
+                  label={t(TEXT_SIZE_LABEL[id])}
+                  checked={state.textSize === id}
+                  onSelect={() => {
+                    state.onTextSizeChange(id);
+                    state.toggle();
+                  }}
+                />
+              ))}
+            </div>
+          ) : state.section === "vehicles" ? (
+            <div role="group" aria-label={t("shell.vehicles")}>
+              <SettingsChoiceRow
+                icon="bus"
+                label={t("shell.vehiclesShow")}
+                checked={state.vehicles}
+                onSelect={() => {
+                  state.onVehiclesChange(true);
                   state.toggle();
                 }}
-                className={cn(
-                  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
-                  state.textSize === id && "font-semibold text-[var(--brand-strong)]",
-                )}
-              >
-                <Icon name="a-large-small" size={15} />
-                <span className="min-w-0 flex-1 truncate">{t(TEXT_SIZE_LABEL[id])}</span>
-                {state.textSize === id ? <Icon name="circle-check" size={15} /> : null}
-              </button>
-            ))}
+              />
+              <SettingsChoiceRow
+                icon="ban"
+                label={t("shell.vehiclesHide")}
+                checked={!state.vehicles}
+                onSelect={() => {
+                  state.onVehiclesChange(false);
+                  state.toggle();
+                }}
+              />
+            </div>
+          ) : state.section === "searchMode" ? (
+            <div role="group" aria-label={t("shell.search")}>
+              <SettingsChoiceRow
+                icon="search"
+                label={t("shell.searchMask")}
+                checked={state.searchMode === "mask"}
+                onSelect={() => {
+                  state.onSearchModeChange("mask");
+                  state.toggle();
+                }}
+              />
+              <SettingsChoiceRow
+                icon="circle-dot"
+                label={t("ring.title")}
+                checked={state.searchMode === "ring"}
+                onSelect={() => {
+                  state.onSearchModeChange("ring");
+                  state.toggle();
+                }}
+              />
             </div>
           ) : (
           (state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
@@ -490,25 +525,17 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               const gewaehlt =
                 state.section === "map" ? state.layer === eintrag.id : state.theme === eintrag.id;
               return (
-                <button
+                <SettingsChoiceRow
                   key={eintrag.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={gewaehlt}
-                  onClick={() => {
+                  icon={eintrag.icon}
+                  label={t(eintrag.label)}
+                  checked={gewaehlt}
+                  onSelect={() => {
                     if (state.section === "map") state.onLayerChange(eintrag.id as Layer);
                     else state.onThemeChange(eintrag.id as ThemeChoice);
                     state.toggle();
                   }}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
-                    gewaehlt && "font-semibold text-[var(--brand-strong)]",
-                  )}
-                >
-                  <Icon name={eintrag.icon} size={15} />
-                  <span className="min-w-0 flex-1 truncate">{t(eintrag.label)}</span>
-                  {gewaehlt ? <Icon name="circle-check" size={15} /> : null}
-                </button>
+                />
               );
             },
           ))}

@@ -86,8 +86,6 @@ export const de = {
  "ring.open": "Schnellwahl öffnen",
  "ring.hint": "Ziehen oder zwei Punkte antippen.",
  "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
- "ring.inMinutes": "in {count} Min.",
- "ring.now": "jetzt",
 
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",
@@ -222,8 +220,10 @@ export const de = {
  "map.operator": "Betreiber",
  "map.loading": "Karte lädt …",
  "shell.vehicles": "Fahrzeuge",
- "shell.vehiclesOn": "An",
- "shell.vehiclesOff": "Aus",
+ "shell.vehiclesShow": "Anzeigen",
+ "shell.vehiclesHide": "Nicht anzeigen",
+ "shell.search": "Suche",
+ "shell.searchMask": "Suchmaske",
  "shell.language": "Sprache",
  "shell.textSize": "Schriftgröße",
  "shell.textSizeSmall": "Klein",

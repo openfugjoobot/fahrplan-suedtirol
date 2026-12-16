@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
-import { useDepartures } from "@/hooks/useDepartures";
 import { Icon } from "@/components/ui/Icon";
 import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
@@ -90,9 +89,9 @@ function centerOf(id: string, nodes: Stop[]): { x: number; y: number } | null {
 }
 
 /**
- * Ein Halt am Ring. Die naechste Abfahrt wird mitgeladen und alle 30 s
- * aktualisiert (`useDepartures` → react-query-Intervall) — dieselben Keys wie
- * die normale Abfahrtsliste, also kein Doppelabruf.
+ * Ein Halt am Ring: Kreis mit Verkehrsmittel-Symbol, Name und Ort darunter.
+ * Bewusst ohne Abfahrtszeit — die Minuten dort brachten keinen Zusatzwert
+ * und kosteten je Kreis einen eigenen EFA-Abruf (Wunsch 16.12.).
  */
 function RingNode({
   stop,
@@ -118,10 +117,6 @@ function RingNode({
   onDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
   onTap: (id: string) => void;
 }) {
-  const t = useT();
-  // `limit: 2`, nicht 1: EFA liefert bei `limit=1` eine leere Liste.
-  const { data } = useDepartures(stop.id, null, 500, 2, false, {}, true);
-  const naechste = data?.departures?.[0]?.countdownMin ?? null;
   const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
   const x = RING_CENTER.x + RING_RADIUS * Math.cos(angle);
   const y = RING_CENTER.y + RING_RADIUS * Math.sin(angle);
@@ -152,11 +147,6 @@ function RingNode({
       <div className="absolute left-0 top-6 w-24 -translate-x-1/2 text-center">
         <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{stop.name}</p>
         {stop.place ? <p className="text-[11px] leading-tight text-[var(--ink-muted)]">{stop.place}</p> : null}
-        {naechste != null ? (
-          <p className="mt-0.5 inline-block rounded-full bg-[var(--brand-soft)] px-1.5 text-[11px] font-medium text-[var(--brand-strong)]">
-            {naechste <= 0 ? t("ring.now") : t("ring.inMinutes", { count: String(naechste) })}
-          </p>
-        ) : null}
       </div>
     </div>
   );
