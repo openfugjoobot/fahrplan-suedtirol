@@ -33,6 +33,8 @@ const ROW_ARROW = 44;
 const ROW_CIRCLE = 40;
 /** Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px). */
 const RING_PAD_TOP = 6;
+/** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
+const RING_RADIUS_PX = 24;
 
 /**
  * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
@@ -290,7 +292,9 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     (ringSquare(null).y / 100) * stageSize,
     ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
   ];
-  const ringShift = stageSize > 0 ? Math.max(0, Math.min(...ringYs) - RING_PAD_TOP) : 0;
+  /* Der oberste Kreis braucht seinen Radius plus Luft — sonst steht er oben ueber. */
+  const ringShift =
+    stageSize > 0 ? Math.max(0, Math.min(...ringYs) - RING_RADIUS_PX - RING_PAD_TOP) : 0;
   const ringHeight =
     stageSize > 0
       ? Math.max(160, Math.round(Math.max(...ringYs) + LABEL_ROOM - ringShift))
