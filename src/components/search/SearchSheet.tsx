@@ -501,7 +501,7 @@ const TRIGGER_DELAY_MS = 650;
             "p-3",
           )}
         >
-          <div className="grid grid-cols-[14px_minmax(0,1fr)_32px] items-stretch gap-x-1.5">
+          <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
               Strecke. Rein dekorativ — die Bedeutung steht im aria-label der
@@ -575,26 +575,32 @@ const TRIGGER_DELAY_MS = 650;
               darunter. `justify-start`: der Umschalter sitzt am oberen Rand,
               nicht mittig zwischen den Feldern (Wunsch 16.12.).
             */}
-            <div className="flex flex-col items-center justify-start gap-1">
-              {onOpenRing ? (
+            {/* Zwei Zeilen wie die Felder: Umschalter auf Hoehe von „Wo bist du?",
+                Tausch auf Hoehe von „Wohin?". */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex h-11 items-center justify-center">
+                {onOpenRing ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenRing()}
+                    aria-label={t("ring.open")}
+                    title={t("ring.open")}
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)] active:scale-[0.96]"
+                  >
+                    <Icon name="circle-dot" size={18} />
+                  </button>
+                ) : null}
+              </div>
+              <div className="flex h-11 items-center justify-center">
                 <button
                   type="button"
-                  onClick={() => onOpenRing()}
-                  aria-label={t("ring.open")}
-                  title={t("ring.open")}
+                  onClick={swap}
+                  aria-label={t("search.swap")}
                   className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
                 >
-                  <Icon name="circle-dot" size={16} />
+                  <Icon name="arrow-up-down" size={16} />
                 </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={swap}
-                aria-label={t("search.swap")}
-                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
-              >
-                <Icon name="arrow-up-down" size={16} />
-              </button>
+              </div>
             </div>
           </div>
 
