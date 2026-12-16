@@ -2004,9 +2004,16 @@ button {
   umbrochen statt abgeschnitten. Der Ort faellt weg, sonst ueberlagern sich
   die Zeilen (im Ring bleibt beides stehen).
 */
-[data-compact="1"] .ring-label {
+[data-compact="1"] .ring-label,
+[data-compact="1"] .ring-label p {
   font-size: 9px;
   line-height: 1.15;
+}
+
+/* Der Kreis ist in der Zeile 40 px gross — der Name rueckt entsprechend hoch,
+   mit etwas Luft dazwischen (4 px). */
+[data-compact="1"] .ring-label {
+  top: 1.5rem;
 }
 
 [data-compact="1"] .ring-label p {

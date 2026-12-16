@@ -81,10 +81,19 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
   await expect(kreise).toHaveCount(3);
   // Der Name des Halts bleibt auch in der Zeile lesbar.
   await expect(ring.getByText("Bahnhof Bozen", { exact: true })).toBeVisible();
-  const reihen = await kreise.evaluateAll((nodes) =>
-    nodes.map((node) => Math.round(node.getBoundingClientRect().y)),
-  );
-  expect(new Set(reihen).size).toBe(1);
+  /*
+    Der Uebergang dauert einen Moment: erst wenn er durch ist, sitzen alle
+    Kreise auf einer Hoehe. Deshalb warten statt einmal messen.
+  */
+  await expect
+    .poll(async () =>
+      new Set(
+        await kreise.evaluateAll((nodes) =>
+          nodes.map((node) => Math.round(node.getBoundingClientRect().y)),
+        ),
+      ).size,
+    )
+    .toBe(1);
 
   await ring.getByRole("button", { name: "Schnellwahl öffnen" }).click();
   await expect(ring).toHaveAttribute("data-compact", "");

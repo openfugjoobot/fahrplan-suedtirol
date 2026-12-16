@@ -19,12 +19,20 @@ const RING_RADIUS = 35;
 /** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
 const SNAP_MS = 520;
 /**
- * Zugeklappte Zeile: Hoehe der Buehne in px — Kreis (48) plus zwei Zeilen
- * Name darunter („Bahnhof / Bozen"). Der Ort steht dort nicht.
+ * Zugeklappte Zeile: Hoehe der Buehne in px — Kreis (48) plus Name darunter
+ * (eine Zeile bei den eigenen Halten, Platz fuer zwei bei langen Namen). Der
+ * Ort steht dort nicht.
  */
-const ROW_HEIGHT = 96;
+const ROW_HEIGHT = 88;
 /** Zugeklappt sitzen alle Kreise auf einer Hoehe (Mitte der Zeile). */
 const ROW_Y = 50;
+/** Rand links bzw. Platz fuer den Aufklapp-Pfeil rechts (px). */
+const ROW_INSET = 6;
+const ROW_ARROW = 44;
+/** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
+const ROW_CIRCLE = 40;
+/** Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px). */
+const RING_PAD_TOP = 6;
 
 /**
  * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
@@ -94,6 +102,7 @@ function RingNode({
   x,
   y,
   labelWidth,
+  small,
   active,
   source,
   targeting,
@@ -107,6 +116,8 @@ function RingNode({
   y: number;
   /** Zugeklappt: Breite eines Platzes in der Zeile, damit die Namen passen. */
   labelWidth?: number;
+  /** Zugeklappt: etwas kleinerer Kreis, damit alle in die Zeile passen. */
+  small?: boolean;
   active: boolean;
   /** Aus diesem Kreis wird gerade gezogen (Ring wie Start/Ziel). */
   source: boolean;
@@ -140,13 +151,18 @@ function RingNode({
         onPointerDown={(event) => onDown(event, stop.id)}
         onClick={() => onTap(stop.id)}
         className={cn(
-          "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+          "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+          small ? "size-10" : "size-12",
           active || source || targeting || snapped
             ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
             : "border-[var(--line)]",
         )}
       >
-        <Icon name={motIcon(motKind(stop.modes))} size={20} className="text-[var(--brand)]" />
+        <Icon
+          name={motIcon(motKind(stop.modes))}
+          size={small ? 16 : 20}
+          className="text-[var(--brand)]"
+        />
       </button>
       {/*
         Wie in der Vorschlagsliste: Name oben, Ort darunter. Bewusst NICHT
@@ -154,7 +170,7 @@ function RingNode({
         brechen um, statt zu verschwinden.
       */}
       <div
-        className="ring-label absolute left-0 top-6 w-24 -translate-x-1/2 text-center"
+        className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center"
         style={labelWidth ? { width: labelWidth } : undefined}
       >
         <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
@@ -170,7 +186,7 @@ function RingNode({
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) waehlen.
  *
  * Nimmt den Platz der normalen Suchmaske ein (umschaltbar, Zustand gemerkt).
- * Mitte ist der eigene Standort, aussen bis zu drei Favoriten/zuletzt
+ * Mitte ist der eigene Standort, aussen bis zu fuenf Favoriten/zuletzt
  * gesuchte Halte. Die Verbindungslinie ist ein Faden: der Endpunkt folgt als
  * Feder mit Nachlauf, die Linie biegt sich (Pluck) und rastet mit
  * Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich die normale
@@ -254,20 +270,62 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
     deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
   */
-  const rowCount = nodes.length + 1;
-  const rowX = (slot: number) => ((slot + 1) / (rowCount + 1)) * 100;
-  const nodePoint = (index: number) => {
-    if (compact) return { x: rowX(index + 1), y: ROW_Y };
+  /** Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte). */
+  const ringSquare = (index: number | null) => {
+    if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
     const angle = -Math.PI / 2 + (index * 2 * Math.PI) / nodes.length;
     return {
       x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
       y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
     };
   };
+  /*
+    Die Buehne wird oben und unten auf den Ring zugeschnitten: sonst bleibt je
+    nach Anzahl der Halte eine weisse Flaeche uebrig (bei drei Kreisen lag der
+    tiefste bei 62 %, darunter war nichts). Gerechnet wird in Pixeln, weil der
+    Platz fuer den Namen darunter fest ist (Wunsch 17.12.).
+  */
+  const LABEL_ROOM = 64; // Kreisradius (24) + Name darunter (zwei Zeilen) + Luft
+  const ringYs = [
+    (ringSquare(null).y / 100) * stageSize,
+    ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
+  ];
+  const ringShift = stageSize > 0 ? Math.max(0, Math.min(...ringYs) - RING_PAD_TOP) : 0;
+  const ringHeight =
+    stageSize > 0
+      ? Math.max(160, Math.round(Math.max(...ringYs) + LABEL_ROOM - ringShift))
+      : 0;
+  /** Ringkoordinaten (Prozent des Quadrats) auf die zugeschnittene Buehne legen. */
+  const toStage = (point: { x: number; y: number }) => {
+    if (stageSize === 0 || ringHeight === 0) return point;
+    return {
+      x: point.x,
+      y: (((point.y / 100) * stageSize - ringShift) / ringHeight) * 100,
+    };
+  };
+
+  const rowCount = nodes.length + 1;
+  /*
+    Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
+    seinen Platz rechts. Vorher blieb links ein grosser Rand stehen (gemeldet
+    17.12.). Gerechnet wird in Pixeln, weil die Kreise eine feste Groesse
+    haben; ohne Messung (erster Frame) bleibt es bei gleichen Abstaenden.
+  */
+  const rowStep =
+    rowCount > 1
+      ? Math.max(0, (stageSize - ROW_INSET - ROW_ARROW - ROW_CIRCLE) / (rowCount - 1))
+      : 0;
+  const rowX = (slot: number) =>
+    stageSize > 0
+      ? ((ROW_INSET + ROW_CIRCLE / 2 + slot * rowStep) / stageSize) * 100
+      : ((slot + 1) / (rowCount + 1)) * 100;
+  const nodePoint = (index: number) =>
+    compact ? { x: rowX(index + 1), y: ROW_Y } : toStage(ringSquare(index));
   /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
-  const laneWidth = stageSize > 0 ? Math.floor(stageSize / (rowCount + 1)) : undefined;
+  const laneWidth =
+    stageSize > 0 ? Math.min(120, Math.max(ROW_CIRCLE, Math.floor(rowStep))) : undefined;
   const positionOf = (id: string): { x: number; y: number } | null => {
-    if (id === HERE_ID) return compact ? { x: rowX(0), y: ROW_Y } : { ...RING_CENTER };
+    if (id === HERE_ID) return compact ? { x: rowX(0), y: ROW_Y } : toStage(ringSquare(null));
     const index = nodes.findIndex((node) => node.id === id);
     return index < 0 ? null : nodePoint(index);
   };
@@ -580,7 +638,9 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
         <div
           ref={stageRef}
           className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
-          style={stageSize > 0 ? { height: compact ? ROW_HEIGHT : stageSize } : undefined}
+          style={
+            stageSize > 0 ? { height: compact ? ROW_HEIGHT : ringHeight } : undefined
+          }
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
@@ -611,15 +671,16 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
               onPointerDown={(event) => onDown(event, HERE_ID)}
               onClick={() => onTapClick(HERE_ID)}
               className={cn(
-                "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)] disabled:opacity-40",
+                "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[width,height,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
+                compact ? "size-10" : "size-12",
                 (hereActive || hereSource || hereTargeting || hereSnapped) &&
                   "ring-4 ring-[var(--brand-soft)]",
               )}
             >
-              <Icon name="locate-fixed" size={20} />
+              <Icon name="locate-fixed" size={compact ? 16 : 20} />
             </button>
             <span
-              className="ring-label absolute left-0 top-6 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
+              className="ring-label absolute left-0 top-7 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
               style={compact ? { width: laneWidth } : undefined}
             >
               {t("ring.here")}
@@ -633,6 +694,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
               x={nodePoint(index).x}
               y={nodePoint(index).y}
               labelWidth={compact ? laneWidth : undefined}
+              small={compact}
               active={pickedFrom === stop.id}
               source={drag?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
