@@ -41,15 +41,22 @@ export function FilterControls({
     Eine Zeile, immer: die Optionen teilen sich die Breite (`flex-1`), lange
     Texte werden abgeschnitten statt umzubrechen. Gewaehlt = Markenflaeche.
   */
+  /*
+    Beschriftung so gross wie die uebrigen Filterzeilen (`text-sm`). Damit es
+    in EINER Zeile bleibt, richten sich die Segmente nach ihrem Text und
+    teilen sich den Rest — nicht umgekehrt (gleiche Breite haette „wenig
+    Umstiege" abgeschnitten).
+  */
   const segment = (on: boolean) =>
     cn(
-      "min-w-0 flex-1 truncate rounded-[var(--radius-pill)] px-1 py-1.5 text-center text-[11px] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+      "min-w-0 whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-1.5 text-center text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
       on
         ? "bg-[var(--brand)] font-semibold text-[var(--on-line)]"
         : "text-[var(--ink)] hover:bg-[var(--surface)]",
     );
 
-  const segmentRow = "flex w-full gap-0.5 rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] p-0.5";
+  const segmentRow =
+    "flex w-full items-center justify-between gap-1 rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] p-0.5";
 
   const changesLabel = (value: (typeof CHANGES)[number]) => {
     if (value === null) return t("filter.any");

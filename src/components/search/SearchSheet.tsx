@@ -657,7 +657,14 @@ const TRIGGER_DELAY_MS = 650;
             })}
             <button
               type="button"
-              onClick={() => setShowWhen((previous) => !previous)}
+              onClick={() =>
+                setShowWhen((previous) => {
+                  const next = !previous;
+                  // Immer nur eine Einstellung offen: Filter inline schliessen.
+                  if (next) setShowFilters(false);
+                  return next;
+                })
+              }
               aria-expanded={showWhen}
               className={cn(
                 "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97]",
@@ -680,8 +687,12 @@ const TRIGGER_DELAY_MS = 650;
               onClick={() => {
                 const next = !showFilters;
                 setShowFilters(next);
-                // Genug Platz: andere Flaechen schliessen (Wunsch 17.12.).
-                if (next) onFiltersOpen?.();
+                if (next) {
+                  // Nur eine Einstellung zur Zeit: die Uhrzeit klappt zu.
+                  setShowWhen(false);
+                  // Genug Platz: andere Flaechen schliessen (Wunsch 17.12.).
+                  onFiltersOpen?.();
+                }
               }}
               aria-expanded={showFilters}
               aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}

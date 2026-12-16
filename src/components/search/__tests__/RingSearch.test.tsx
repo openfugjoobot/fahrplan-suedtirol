@@ -241,12 +241,12 @@ describe("RingSearch", () => {
     expect(onDepartures).not.toHaveBeenCalled();
   });
 
-  test("zugeklappt gibt es kein Plus", () => {
-    // Zugeklappt ist in der Zeile kein Platz dafuer; dort wird nur verbunden.
+  test("zugeklappt gibt es das Plus auch (gleiche Kreise wie offen)", () => {
     render(<RingSearch {...base} here={null} compact />);
 
-    expect(screen.queryByRole("button", { name: "Favorit hinzufügen" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Favorit hinzufügen" })).toBeInTheDocument();
   });
+
 
   test("Escape zeigt wieder die Suchmaske", async () => {
     const onShowMask = vi.fn();

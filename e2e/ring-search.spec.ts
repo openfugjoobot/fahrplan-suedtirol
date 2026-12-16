@@ -163,6 +163,47 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
 });
 
+test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => {
+  /*
+    Start auf einem Kreis, loslassen auf dem Plus: die Haltestellensuche geht
+    in der Karte auf, das Feld hat den Fokus, und die gewaehlte Haltestelle
+    wird Favorit und gleich Ziel der Verbindungssuche (Wunsch 17.12.).
+  */
+  await page.addInitScript((favorites) => {
+    try {
+      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+    } catch {
+      /* privater Modus */
+    }
+  }, FAVS);
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  const start = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
+  const plus = await ring.getByRole("button", { name: "Favorit hinzufügen" }).boundingBox();
+  if (!start || !plus) throw new Error("Kreise nicht gefunden");
+
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2 - 40, { steps: 4 });
+  await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2, { steps: 6 });
+  await page.mouse.up();
+
+  const feld = ring.getByPlaceholder("Haltestelle suchen");
+  await expect(feld).toBeVisible();
+  // Fokus liegt im Feld (Tastatur geht auf).
+  await expect(feld).toBeFocused();
+
+  await feld.fill("Waltherplatz");
+  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+
+  // Neuer Favorit und Verbindungssuche von Bahnhof Bozen dorthin.
+  await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
+});
+
 test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2000);

@@ -13,6 +13,8 @@ import { StopCombobox } from "./StopCombobox";
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
+/** Kennung des Plus-Platzes: dort beginnt die Suche nach einem neuen Halt. */
+const ADD_ID = "__add__";
 /** Mittelpunkt und Radius des Rings in Prozent der (quadratischen) Buehne. */
 const RING_CENTER = { x: 50, y: 45 };
 const RING_RADIUS = 35;
@@ -323,10 +325,14 @@ export function RingSearch({
   }, [here?.id]);
   const nodes = useMemo(() => buildRingNodes(favorites, here?.id ?? null), [favorites, here?.id]);
   /**
-   * Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring. Nur in der
-   * grossen Ansicht — zugeklappt waere in der Zeile kein Platz dafuer.
+   * Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring — in der
+   * grossen Ansicht wie in der Zeile, damit beide gleich aussehen (Wunsch
+   * 17.12.).
    */
-  const canAdd = !compact && nodes.length < RING_MAX;
+  const canAdd = nodes.length < RING_MAX;
+  /** Ziehen auf das Plus: von diesem Halt aus nach einem Ziel suchen. */
+  const [addSourceId, setAddSourceId] = useState<string | null>(null);
+  const addPanelRef = useRef<HTMLDivElement | null>(null);
 
 
   // Unmount: rAF und Longpress-Timer sauber beenden.
@@ -345,6 +351,18 @@ export function RingSearch({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  /*
+    Suchfeld fokussieren, sobald die Auswahl aufgeht: auf dem Telefon oeffnet
+    das die Tastatur (Wunsch 17.12.).
+  */
+  useEffect(() => {
+    if (!addingOpen) return;
+    const timer = window.setTimeout(() => {
+      addPanelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [addingOpen]);
 
   // Zuklappen: einen laufenden Faden anhalten (kein rAF im Hintergrund).
   useEffect(() => {
@@ -728,6 +746,8 @@ export function RingSearch({
 
   const hitTest = (clientX: number, clientY: number): string | null => {
     const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+    // Das Plus ist ein eigenes Ziel: dort beginnt die Suche nach einem neuen Halt.
+    if (el?.closest("[data-add]")) return ADD_ID;
     return el?.closest("[data-ring-id]")?.getAttribute("data-ring-id") ?? null;
   };
 
@@ -810,6 +830,14 @@ export function RingSearch({
     }
 
     const targetId = hitTest(event.clientX, event.clientY);
+    if (targetId === ADD_ID) {
+      // Auf dem Plus losgelassen: neuen Halt suchen, Start bleibt gemerkt.
+      setDrag(null);
+      stopThread();
+      setAddSourceId(source);
+      setAddingOpen(true);
+      return;
+    }
     if (!targetId || targetId === source) {
       setDrag(null);
       stopThread();
@@ -818,10 +846,24 @@ export function RingSearch({
     finalize(source, targetId);
   };
 
-  /** Favorit aus dem Dropdown uebernehmen (anlegen) und Dropdown schliessen. */
+  /**
+   * Halt aus dem Dropdown uebernehmen: als Favorit merken und die Auswahl
+   * schliessen. Kam der Aufruf vom Ziehen auf das Plus, wird der Halt gleich
+   * als Ziel gesucht (Wunsch 17.12.).
+   */
   const addFavorite = (stop: Stop) => {
-    setFavorites(storage.toggleFavorite(stop));
+    const schonFavorit = favorites.some((entry) => entry.id === stop.id);
+    if (!schonFavorit) setFavorites(storage.toggleFavorite(stop));
     setAddingOpen(false);
+    const source = addSourceId ? resolve(addSourceId) : null;
+    setAddSourceId(null);
+    if (source && source.id !== stop.id) onSearchRef.current(source, stop);
+  };
+
+  /** Dropdown schliessen (Tipp daneben oder erneut auf das Plus). */
+  const closeAdd = () => {
+    setAddingOpen(false);
+    setAddSourceId(null);
   };
 
   /** Favorit entfernen (Minus am markierten Kreis). */
@@ -975,7 +1017,7 @@ export function RingSearch({
               className="ring-label absolute left-0 top-7 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
               style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
             >
-              {t("ring.here")}
+              {t("ring.hereLabel")}
             </span>
           </div>
 
@@ -996,13 +1038,18 @@ export function RingSearch({
                 title={t("ring.add")}
                 aria-expanded={addingOpen}
                 onClick={() => {
-                  setAddingOpen((open) => !open);
+                  if (addingOpen) closeAdd();
+                  else {
+                    setAddSourceId(null);
+                    setAddingOpen(true);
+                  }
                   setRemovingId(null);
                 }}
                 className={cn(
                   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
                   rowSmall ? "size-10" : "size-12",
-                  addingOpen && "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
+                  (addingOpen || drag?.targetId === ADD_ID) &&
+                    "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
                 )}
               >
                 <Icon name="plus" size={compact ? 16 : 20} />
@@ -1067,32 +1114,30 @@ export function RingSearch({
           Maske. Auswahl legt den Favoriten an und schliesst die Auswahl.
         */}
         {addingOpen ? (
-          <>
-            <button
-              type="button"
-              aria-label={t("ring.addClose")}
-              tabIndex={-1}
-              onClick={() => setAddingOpen(false)}
-              className="absolute inset-0 z-30 cursor-default bg-transparent"
+          /*
+            Suchfeld IN der Karte, unter den Kreisen (kein schwebendes Menue):
+            es schiebt die Karte auf, die Kreise bleiben sichtbar. Nur
+            Haltestellen, keine Adressen (Wunsch 17.12.).
+          */
+          <div
+            ref={addPanelRef}
+            data-testid="ring-add-menu"
+            className="mt-2 border-t border-[var(--line)] pt-2"
+          >
+            <StopCombobox
+              label={t("ring.addSearch")}
+              name="ring-add"
+              placeholder={t("ring.addSearch")}
+              value={null}
+              onChange={(stop) => {
+                if (stop) addFavorite(stop);
+              }}
+              recentStops={[]}
+              showFavoriteToggle={false}
+              onlyStops
+              bare
             />
-            <div
-              data-testid="ring-add-menu"
-              className="absolute inset-x-2 top-2 z-40 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[var(--shadow-panel)]"
-            >
-              <StopCombobox
-                label={t("ring.addSearch")}
-                name="ring-add"
-                placeholder={t("ring.addSearch")}
-                value={null}
-                onChange={(stop) => {
-                  if (stop) addFavorite(stop);
-                }}
-                recentStops={[]}
-                showFavoriteToggle={false}
-                bare
-              />
-            </div>
-          </>
+          </div>
         ) : null}
 
       </div>

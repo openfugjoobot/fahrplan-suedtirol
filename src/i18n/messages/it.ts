@@ -77,6 +77,7 @@ export const it: Messages = {
  "search.modeCable": "Funivia",
  "ring.title": "Scelta rapida",
  "ring.here": "La mia posizione",
+ "ring.hereLabel": "La tua posizione",
  "ring.open": "Apri scelta rapida",
  "ring.hint": "Trascina o tocca due punti.",
  "ring.add": "Aggiungi preferito",

@@ -80,6 +80,7 @@ export const en: Messages = {
  "search.modeCable": "Cable car",
  "ring.title": "Quick pick",
  "ring.here": "My location",
+ "ring.hereLabel": "Your location",
  "ring.open": "Open quick pick",
  "ring.hint": "Drag or tap two points.",
  "ring.add": "Add favorite",

@@ -54,6 +54,11 @@ interface StopComboboxProps {
    * Schnellwahl nicht: dort legt bereits die Auswahl den Favoriten an.
    */
   showFavoriteToggle?: boolean;
+  /**
+   * Nur Haltestellen anbieten — keine Adressen, Strassen oder Hausnummern.
+   * Fuer die Schnellwahl: dort landen nur Halte als Favoriten (Wunsch 17.12.).
+   */
+  onlyStops?: boolean;
 }
 
 /**
@@ -75,6 +80,7 @@ export function StopCombobox({
   locating = false,
   bare = false,
   showFavoriteToggle = true,
+  onlyStops = false,
 }: StopComboboxProps) {
   const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
@@ -83,7 +89,12 @@ export function StopCombobox({
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
-  const { data: results = [], isFetching } = useStops(query, open && !value);
+  const { data: rawResults = [], isFetching } = useStops(query, open && !value);
+  /* Nur Halte: Adressen, Strassen und POIs fallen hier raus. */
+  const results = useMemo(
+    () => (onlyStops ? rawResults.filter((stop) => !stop.kind || stop.kind === "stop") : rawResults),
+    [rawResults, onlyStops],
+  );
   // Favoriten nur zur Anzeige des Stern-Zustands (Stern gefüllt = gespeichert).
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
