@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { useDepartures } from "@/hooks/useDepartures";
@@ -37,10 +36,10 @@ function cancelFrame(id: number): void {
 }
 
 export interface RingSearchProps {
-  open: boolean;
   /** Eigener Standort als Ort; ohne ihn gibt es keine Mitte. */
   here: Stop | null;
-  onClose: () => void;
+  /** Zurueck zur normalen Suchmaske (gleicher Platz, anderes Werkzeug). */
+  onShowMask: () => void;
   onSearch: (from: Stop, to: Stop) => void;
 }
 
@@ -159,13 +158,14 @@ function RingNode({
 /**
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) waehlen.
  *
- * Additiv zur Suchmaske. Mitte ist der eigene Standort, aussen bis zu fuenf
- * Favoriten/zuletzt gesuchte Halte. Die Verbindungslinie ist ein Faden: der
- * Endpunkt folgt als Feder mit Nachlauf, die Linie biegt sich (Pluck) und
- * rastet mit Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich
- * die normale Verbindungssuche.
+ * Nimmt den Platz der normalen Suchmaske ein (umschaltbar, Zustand gemerkt).
+ * Mitte ist der eigene Standort, aussen bis zu fuenf Favoriten/zuletzt
+ * gesuchte Halte. Die Verbindungslinie ist ein Faden: der Endpunkt folgt als
+ * Feder mit Nachlauf, die Linie biegt sich (Pluck) und rastet mit
+ * Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich die normale
+ * Verbindungssuche.
  */
-export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
+export function RingSearch({ here, onShowMask, onSearch }: RingSearchProps) {
   const t = useT();
   const [nodes, setNodes] = useState<Stop[]>([]);
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
@@ -180,29 +180,15 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
   const movedRef = useRef(false);
   /** Ein Pointer-Tipp hat schon gewaehlt — der nachfolgende `click` faellt weg. */
   const tapHandledRef = useRef(false);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const onShowMaskRef = useRef(onShowMask);
+  onShowMaskRef.current = onShowMask;
   const onSearchRef = useRef(onSearch);
   onSearchRef.current = onSearch;
 
-  // Beim Oeffnen die Halte frisch aus dem Speicher lesen (Favoriten zuerst).
+  // Halte frisch aus dem Speicher lesen (Favoriten zuerst).
   useEffect(() => {
-    if (!open) return;
     setNodes(buildRingNodes(storage.favorites(), storage.recentStops(), here?.id ?? null));
-    setPickedFrom(null);
-    setDrag(null);
-    setLocked(null);
-  }, [open, here?.id]);
-
-  // Beim Schliessen den Faden anhalten (kein rAF im Hintergrund).
-  useEffect(() => {
-    if (open) return;
-    const running = threadRef.current;
-    if (running) cancelFrame(running.raf);
-    threadRef.current = null;
-    pathRef.current?.setAttribute("d", "");
-    haloRef.current?.setAttribute("d", "");
-  }, [open]);
+  }, [here?.id]);
 
   // Unmount: rAF sauber beenden.
   useEffect(() => () => {
@@ -211,14 +197,14 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
     threadRef.current = null;
   }, []);
 
+  // Escape geht zurueck zur Maske.
   useEffect(() => {
-    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Escape") onShowMaskRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, []);
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   const resolve = (id: string): Stop | null => (id === HERE_ID ? here : byId.get(id) ?? null);
@@ -457,35 +443,33 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
     tap(id);
   };
 
-  if (!open) return null;
-
   const hereActive = pickedFrom === HERE_ID;
   const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
   const hereSnapped = locked?.toId === HERE_ID;
 
-  // Portal an <body>: sonst liegt das Overlay in einem `z-10`-Container unter
-  // der Suchmaske (z-40) und Klicks auf die Knoten werden abgefangen.
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--scrim)] p-1"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("ring.title")}
-      data-picked={pickedFrom ?? ""}
-      data-locked={locked ? "1" : ""}
-    >
-      <div className="w-full max-w-[460px] rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)]">
+  return (
+    <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
+      <div
+        data-search-card=""
+        data-testid="ring-search"
+        role="region"
+        aria-label={t("ring.title")}
+        className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+        data-picked={pickedFrom ?? ""}
+        data-locked={locked ? "1" : ""}
+      >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[var(--ink)]">{t("ring.title")}</h2>
           <button
             type="button"
-            onClick={onClose}
-            aria-label={t("ring.close")}
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            onClick={onShowMask}
+            aria-label={t("ring.toMask")}
+            title={t("ring.toMask")}
+            className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3 text-sm text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
           >
-            <Icon name="x" size={18} />
+            <Icon name="search" size={16} />
+            <span>{t("ring.toMask")}</span>
           </button>
         </div>
 
@@ -532,7 +516,7 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
             />
           ))}
 
-          {/* Faden ueber allem (auch ueber den Schriften), nicht klickbar. */}
+          {/* Faden: unter den Kreisen (z-10), ueber den Schriften. */}
           <svg
             className="pointer-events-none absolute inset-0 z-10 h-full w-full"
             viewBox="0 0 100 100"
@@ -548,7 +532,6 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
           {nodes.length ? t("ring.hint") : t("ring.empty")}
         </p>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }

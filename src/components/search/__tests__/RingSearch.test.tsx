@@ -36,11 +36,11 @@ describe("RingSearch", () => {
 
   test("zwei Halte antippen startet die Suche", async () => {
     const onSearch = vi.fn();
-    render(<RingSearch open here={null} onClose={() => {}} onSearch={onSearch} />);
+    render(<RingSearch here={null} onShowMask={() => {}} onSearch={onSearch} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
     await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
-    expect(screen.getByRole("dialog", { name: "Schnellwahl" })).toHaveAttribute("data-locked", "1");
+    expect(screen.getByTestId("ring-search")).toHaveAttribute("data-locked", "1");
     await animation();
 
     expect(onSearch).toHaveBeenCalledTimes(1);
@@ -48,7 +48,7 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("2");
   });
 
-  test("Hier nach Halt: der eigene Standort ist der Start", async () => {
+  test("Mein Standort nach Halt: der eigene Standort ist der Start", async () => {
     const onSearch = vi.fn();
     const here: Stop = {
       id: "here",
@@ -57,7 +57,7 @@ describe("RingSearch", () => {
       coords: "11.35,46.49",
       kind: "location",
     };
-    render(<RingSearch open here={here} onClose={() => {}} onSearch={onSearch} />);
+    render(<RingSearch here={here} onShowMask={() => {}} onSearch={onSearch} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Mein Standort" }));
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
@@ -68,10 +68,10 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("1");
   });
 
-  test("Escape schliesst den Ring", async () => {
-    const onClose = vi.fn();
-    render(<RingSearch open here={null} onClose={onClose} onSearch={() => {}} />);
+  test("Escape zeigt wieder die Suchmaske", async () => {
+    const onShowMask = vi.fn();
+    render(<RingSearch here={null} onShowMask={onShowMask} onSearch={() => {}} />);
     await userEvent.keyboard("{Escape}");
-    expect(onClose).toHaveBeenCalled();
+    expect(onShowMask).toHaveBeenCalled();
   });
 });

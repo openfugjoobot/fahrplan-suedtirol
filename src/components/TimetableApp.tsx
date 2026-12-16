@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
@@ -9,6 +9,10 @@ import type { Layer } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
+import { readSearchMode, writeSearchMode, type SearchMode } from "@/components/search/searchMode";
+
+/** `useLayoutEffect` im Browser, `useEffect` beim Server-Rendern (kein Warnhinweis). */
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FareSheet } from "@/components/results/FareSheet";
 import { useFares, priceFor, readFareTicket, writeFareTicket, type FareChoice } from "@/hooks/useFares";
@@ -200,8 +204,16 @@ export function TimetableApp() {
     setStop,
   } = useSearchView();
 
-  /** Schnellwahl-Ring offen? (additiv zur Suchmaske) */
-  const [ringOpen, setRingOpen] = useState(false);
+  /** Eingabe der Suchkarte: normale Maske oder Schnellwahl-Ring. */
+  const [searchMode, setSearchMode] = useState<SearchMode>("mask");
+  /** Gespeicherten Modus VOR dem ersten Bild uebernehmen (kein Flackern). */
+  useIsoLayoutEffect(() => {
+    setSearchMode(readSearchMode());
+  }, []);
+  const chooseSearchMode = (mode: SearchMode) => {
+    setSearchMode(mode);
+    writeSearchMode(mode);
+  };
   /** Eigener Standort als Ort fuer die Mitte des Rings. */
   const ringHere: Stop | null = myLocation
     ? { id: myLocation, name: t("place.ownLocation"), place: "", coords: myLocation, kind: "location" }
@@ -272,9 +284,10 @@ export function TimetableApp() {
       Geometrie noch nicht geschrieben.
     */
     const measure = () => {
-      const form = document.querySelector<HTMLFormElement>("form[data-search-form]");
-      if (!form) return;
-      const bottom = Math.max(0, Math.round(form.getBoundingClientRect().bottom + 8));
+      // Die sichtbare Suchkarte: Formular ODER Schnellwahl-Ring.
+      const card = document.querySelector<HTMLElement>("form[data-search-form], [data-search-card]");
+      if (!card) return;
+      const bottom = Math.max(0, Math.round(card.getBoundingClientRect().bottom + 8));
       setChromeTop(bottom);
       // Dieselbe Zahl als CSS-Variable: Sheets enden beim Aufziehen unter der
       // Maske (--sheet-max-mobile-full).
@@ -284,8 +297,8 @@ export function TimetableApp() {
     const frame = window.requestAnimationFrame(measure);
     const lateMeasure = window.setTimeout(measure, 300);
     const observer = new ResizeObserver(measure);
-    const form = document.querySelector("form[data-search-form]");
-    if (form) observer.observe(form);
+    const card = document.querySelector<HTMLElement>("form[data-search-form], [data-search-card]");
+    if (card) observer.observe(card);
     window.addEventListener("resize", measure);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -294,7 +307,7 @@ export function TimetableApp() {
       window.removeEventListener("resize", measure);
       document.documentElement.style.removeProperty("--chrome-top");
     };
-  }, [isMobile, searchCompact]);
+  }, [isMobile, searchCompact, searchMode]);
 
   /*
     Meldungen im Hintergrund vorladen, sobald die App steht: sie liegen in
@@ -967,6 +980,25 @@ export function TimetableApp() {
                 {!messagesOpen ? (
                 <div ref={searchCardRef}>
                   <div {...{ [MAP_OVERLAY]: "" }} className="pointer-events-auto">
+                    {searchMode === "ring" ? (
+                      <RingSearch
+                        here={ringHere}
+                        onShowMask={() => chooseSearchMode("mask")}
+                        onSearch={(from, to) => {
+                          const value = {
+                            from,
+                            to,
+                            via: null,
+                            date: "",
+                            time: "",
+                            arrival: false,
+                            options: form?.options ?? {},
+                          };
+                          changeForm(value);
+                          runSearch(value, false);
+                        }}
+                      />
+                    ) : (
                     <SearchSheet
                     // Kontrolliert: was in form steht, steht in den Feldern.
                     initial={form ?? undefined}
@@ -985,7 +1017,7 @@ export function TimetableApp() {
                     onOpenRing={() => {
                       setMessagesOpen(false);
                       setFiltersOpen(false);
-                      setRingOpen(true);
+                      chooseSearchMode("ring");
                     }}
                     onLocate={locate}
                     /*
@@ -1006,6 +1038,7 @@ export function TimetableApp() {
                     // Zuklappen laeuft ueber den Tipp auf die Karte.
                       onExpandRequest={expandSearch}
                     />
+                    )}
                   </div>
                 </div>
                 ) : null}
@@ -1398,29 +1431,6 @@ export function TimetableApp() {
 
         </div>
 
-        {/*
-          Schnellwahl-Ring: Start/Ziel per Ziehen oder Antippen. Additiv zur
-          Suchmaske; das Ergebnis ist die normale Verbindungssuche.
-        */}
-        <RingSearch
-          open={ringOpen}
-          here={ringHere}
-          onClose={() => setRingOpen(false)}
-          onSearch={(from, to) => {
-            setRingOpen(false);
-            const value = {
-              from,
-              to,
-              via: null,
-              date: "",
-              time: "",
-              arrival: false,
-              options: form?.options ?? {},
-            };
-            changeForm(value);
-            runSearch(value, false);
-          }}
-        />
     </AppShell>
   );
 }

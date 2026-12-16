@@ -84,6 +84,7 @@ export const de = {
  "ring.title": "Schnellwahl",
  "ring.here": "Mein Standort",
  "ring.open": "Schnellwahl öffnen",
+ "ring.toMask": "Suchmaske",
  "ring.close": "Schnellwahl schließen",
  "ring.hint": "Ziehen oder zwei Punkte antippen.",
  "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
