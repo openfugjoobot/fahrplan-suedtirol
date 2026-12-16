@@ -80,6 +80,16 @@ export const de = {
  "search.modeTrain": "Zug",
  "search.modeCable": "Seilbahn",
 
+ // -------------------------------------------------------------- Schnellwahl
+ "ring.title": "Schnellwahl",
+ "ring.here": "Hier",
+ "ring.open": "Schnellwahl öffnen",
+ "ring.close": "Schnellwahl schließen",
+ "ring.hint": "Von einem Punkt zum anderen ziehen — oder zwei antippen.",
+ "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
+ "ring.inMinutes": "in {count} Min.",
+ "ring.now": "jetzt",
+
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",
  "filter.routeType": "Verbindungsart",

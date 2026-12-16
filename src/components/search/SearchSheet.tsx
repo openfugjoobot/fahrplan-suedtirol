@@ -64,6 +64,8 @@ interface SearchSheetProps {
   onExpandRequest?: () => void;
   /** Filterfläche öffnen (liegt unter der Suchkarte, nicht darin). */
   onOpenFilters?: () => void;
+  /** Schnellwahl-Ring öffnen (Start/Ziel per Ziehen). Ohne Callback kein Knopf. */
+  onOpenRing?: () => void;
   /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
   /** `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten). */
   onTriggered?: (withTarget: boolean) => void;
@@ -99,6 +101,7 @@ export function SearchSheet({
   compact = false,
   onExpandRequest,
   onOpenFilters,
+  onOpenRing,
   onTriggered,
   onTriggeredStill,
   onLocate,
@@ -668,6 +671,17 @@ const TRIGGER_DELAY_MS = 650;
                 </span>
               ) : null}
             </button>
+            {onOpenRing ? (
+              <button
+                type="button"
+                onClick={() => onOpenRing()}
+                aria-label={t("ring.open")}
+                title={t("ring.open")}
+                className="grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
+              >
+                <Icon name="circle-dot" size={17} />
+              </button>
+            ) : null}
           </div>
 
           {showWhen && (

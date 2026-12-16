@@ -1,0 +1,76 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as rtlRender, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { withI18n } from "@/i18n/testing";
+import type { Stop } from "@/domain/stop";
+import { RingSearch } from "../RingSearch";
+
+const render = (ui: React.ReactNode) =>
+  rtlRender(
+    withI18n(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        {ui}
+      </QueryClientProvider>,
+    ),
+  );
+
+const FAVORITES: Stop[] = [
+  { id: "1", name: "Bahnhof Bozen", place: "Bozen" },
+  { id: "2", name: "Therme Meran", place: "Meran" },
+];
+
+/** Der Ring wartet ~260 ms auf die Linien-Animation, bevor er sucht. */
+const animation = () => new Promise((resolve) => setTimeout(resolve, 320));
+
+describe("RingSearch", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(FAVORITES));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ stop: null, departures: [] }), { status: 200 })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("zwei Halte antippen startet die Suche", async () => {
+    const onSearch = vi.fn();
+    render(<RingSearch open here={null} onClose={() => {}} onSearch={onSearch} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+    await animation();
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].id).toBe("1");
+    expect(onSearch.mock.calls[0][1].id).toBe("2");
+  });
+
+  test("Hier nach Halt: der eigene Standort ist der Start", async () => {
+    const onSearch = vi.fn();
+    const here: Stop = {
+      id: "here",
+      name: "Dein Standort",
+      place: "",
+      coords: "11.35,46.49",
+      kind: "location",
+    };
+    render(<RingSearch open here={here} onClose={() => {}} onSearch={onSearch} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Hier" }));
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await animation();
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].id).toBe("here");
+    expect(onSearch.mock.calls[0][1].id).toBe("1");
+  });
+
+  test("Escape schliesst den Ring", async () => {
+    const onClose = vi.fn();
+    render(<RingSearch open here={null} onClose={onClose} onSearch={() => {}} />);
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+});

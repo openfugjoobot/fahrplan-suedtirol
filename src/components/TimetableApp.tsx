@@ -8,6 +8,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import type { Layer } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
+import { RingSearch } from "@/components/search/RingSearch";
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FareSheet } from "@/components/results/FareSheet";
 import { useFares, priceFor, readFareTicket, writeFareTicket, type FareChoice } from "@/hooks/useFares";
@@ -198,6 +199,13 @@ export function TimetableApp() {
     onTriggeredStill,
     setStop,
   } = useSearchView();
+
+  /** Schnellwahl-Ring offen? (additiv zur Suchmaske) */
+  const [ringOpen, setRingOpen] = useState(false);
+  /** Eigener Standort als Ort fuer die Mitte des Rings. */
+  const ringHere: Stop | null = myLocation
+    ? { id: myLocation, name: t("place.ownLocation"), place: "", coords: myLocation, kind: "location" }
+    : null;
 
   /**
    * Eine Fläche zur Zeit.
@@ -974,6 +982,11 @@ export function TimetableApp() {
                       collapseSheets();
                       setFiltersOpen(true);
                     }}
+                    onOpenRing={() => {
+                      setMessagesOpen(false);
+                      setFiltersOpen(false);
+                      setRingOpen(true);
+                    }}
                     onLocate={locate}
                     /*
                       X im Startfeld: Karte zurueck auf den eigenen Standort.
@@ -1384,6 +1397,30 @@ export function TimetableApp() {
             </>
 
         </div>
+
+        {/*
+          Schnellwahl-Ring: Start/Ziel per Ziehen oder Antippen. Additiv zur
+          Suchmaske; das Ergebnis ist die normale Verbindungssuche.
+        */}
+        <RingSearch
+          open={ringOpen}
+          here={ringHere}
+          onClose={() => setRingOpen(false)}
+          onSearch={(from, to) => {
+            setRingOpen(false);
+            const value = {
+              from,
+              to,
+              via: null,
+              date: "",
+              time: "",
+              arrival: false,
+              options: form?.options ?? {},
+            };
+            changeForm(value);
+            runSearch(value, false);
+          }}
+        />
     </AppShell>
   );
 }

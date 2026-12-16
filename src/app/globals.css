@@ -1955,3 +1955,37 @@ button {
   touch-action: manipulation;
 }
 
+/* -------------------------------------------------------------------------
+   Schnellwahl-Ring: die Linie zwischen Start und Ziel.
+   Waehrend des Ziehens gestrichelt, beim Loslassen zieht sie sich einmal auf
+   (`pathLength=1` normalisiert den Strich auf die volle Laenge).
+   ------------------------------------------------------------------------- */
+.ring-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+.ring-line:not(.ring-line--lock) {
+  stroke-dasharray: 4 4;
+  opacity: 0.9;
+}
+.ring-line--lock {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ring-draw 0.26s var(--ease-out) both;
+}
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-line--lock {
+    animation: none;
+  }
+}
+
