@@ -93,6 +93,7 @@ function RingNode({
   index,
   count,
   active,
+  source,
   targeting,
   snapped,
   onDown,
@@ -102,9 +103,11 @@ function RingNode({
   index: number;
   count: number;
   active: boolean;
+  /** Aus diesem Kreis wird gerade gezogen (Ring wie Start/Ziel). */
+  source: boolean;
   /** Ueber diesem Kreis steht der Finger beim Ziehen (nur Ring, keine Groesse). */
   targeting: boolean;
-  /** Der Faden rastet hier ein (nur Ring, keine Groesse). */
+  /** Der Faden rastet hier ein (Ring wie Start/Ziel, keine Groesse). */
   snapped: boolean;
   onDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
   onTap: (id: string) => void;
@@ -128,8 +131,9 @@ function RingNode({
         onClick={() => onTap(stop.id)}
         className={cn(
           "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-          active || targeting ? "border-[var(--brand)] ring-2 ring-[var(--brand)]" : "border-[var(--line)]",
-          snapped && "border-[var(--brand)] ring-4 ring-[var(--brand-soft)]",
+          active || source || targeting || snapped
+            ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
+            : "border-[var(--line)]",
         )}
       >
         <Icon name={motIcon(motKind(stop.modes))} size={20} className="text-[var(--brand)]" />
@@ -456,6 +460,7 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
   if (!open) return null;
 
   const hereActive = pickedFrom === HERE_ID;
+  const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
   const hereSnapped = locked?.toId === HERE_ID;
 
@@ -501,9 +506,8 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
               onClick={() => onTapClick(HERE_ID)}
               className={cn(
                 "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)] disabled:opacity-40",
-                hereActive && "ring-4 ring-[var(--brand-soft)]",
-                hereTargeting && "ring-2 ring-[var(--brand)]",
-                hereSnapped && "ring-4 ring-[var(--brand-soft)]",
+                (hereActive || hereSource || hereTargeting || hereSnapped) &&
+                  "ring-4 ring-[var(--brand-soft)]",
               )}
             >
               <Icon name="locate-fixed" size={20} />
@@ -520,6 +524,7 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
               index={index}
               count={nodes.length}
               active={pickedFrom === stop.id}
+              source={drag?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
               snapped={locked?.toId === stop.id}
               onDown={onDown}
