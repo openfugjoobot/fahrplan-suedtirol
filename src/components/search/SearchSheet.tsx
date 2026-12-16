@@ -570,15 +570,12 @@ const TRIGGER_DELAY_MS = 650;
               Tausch und Schnellwahl untereinander. Der Ring soll ohne
               Aufklappen erreichbar sein (Wunsch 16.12.).
             */}
-            <div className="flex flex-col items-center justify-center gap-1">
-              <button
-                type="button"
-                onClick={swap}
-                aria-label={t("search.swap")}
-                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
-              >
-                <Icon name="arrow-up-down" size={16} />
-              </button>
+            {/*
+              Umschalter oben (gleiche Hoehe wie die Lupe im Ring), Tausch
+              darunter. `justify-start`: der Umschalter sitzt am oberen Rand,
+              nicht mittig zwischen den Feldern (Wunsch 16.12.).
+            */}
+            <div className="flex flex-col items-center justify-start gap-1">
               {onOpenRing ? (
                 <button
                   type="button"
@@ -590,6 +587,14 @@ const TRIGGER_DELAY_MS = 650;
                   <Icon name="circle-dot" size={16} />
                 </button>
               ) : null}
+              <button
+                type="button"
+                onClick={swap}
+                aria-label={t("search.swap")}
+                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] active:scale-[0.96]"
+              >
+                <Icon name="arrow-up-down" size={16} />
+              </button>
             </div>
           </div>
 
