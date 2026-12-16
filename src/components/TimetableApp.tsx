@@ -16,8 +16,7 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 import { ConnectionList } from "@/components/results/ConnectionList";
 import { FareSheet } from "@/components/results/FareSheet";
 import { useFares, priceFor, readFareTicket, writeFareTicket, type FareChoice } from "@/hooks/useFares";
-import { FilterSheet, effectiveFilters } from "@/components/search/FilterSheet";
-import { storage } from "@/lib/storage";
+
 import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
@@ -76,7 +75,7 @@ export function TimetableApp() {
   const [messagesOpen, setMessagesOpen] = useState(false);
   // Filterflaeche: Desktop unter der Suchkarte (ersetzt dort die Liste),
   // mobil als eigenes Bottom-Sheet.
-  const [filtersOpen, setFiltersOpen] = useState(false);
+
   /** Tarif-Sheet offen (nur für die Verbindung in den Details). */
   const [fareIndex, setFareIndex] = useState<number | null>(null);
   /*
@@ -218,9 +217,8 @@ export function TimetableApp() {
     writeSearchMode(mode);
     // Umschalten zur Schnellwahl: gleich aufgeklappt zeigen.
     if (mode === "ring") {
-      // Eine Flaeche zur Zeit — offene Meldungen/Filter wuerden den Ring verdecken.
+      // Eine Flaeche zur Zeit — offene Meldungen wuerden den Ring verdecken.
       setMessagesOpen(false);
-      setFiltersOpen(false);
       expandSearch();
     }
   };
@@ -233,19 +231,6 @@ export function TimetableApp() {
     dem Verbinden, nicht dem Abfahrten-Stoebern (Wunsch 16.12.).
   */
   const startupNearby = showStartupNearby && searchMode === "mask";
-
-  /**
-   * Eine Fläche zur Zeit.
-   *
-   * Startet eine Suche, während die Filter offen sind, deckt der Filter die
-   * Ergebnisse zu. Deshalb schliessen wir ihn hier an der QUELLE (Suche), nicht
-   * an jedem Aufrufer: die Suche wird aus mehreren Wegen ausgeloest (Maske,
-   * Formularaenderung, Zurueck-Taste), und jeder einzelne waere eine Stelle,
-   * die man vergessen kann.
-   */
-  useEffect(() => {
-    if (search.isPending || search.data) setFiltersOpen(false);
-  }, [search.isPending, search.data]);
 
   /*
     Fahrpreise: nur fuer die Verbindung, die gerade in den Details offen ist.
@@ -680,8 +665,6 @@ export function TimetableApp() {
     <AppShell
       messagesOpen={messagesOpen}
       onMessagesToggle={() => {
-        // Meldungen und Filter nie zugleich offen: das eine deckt das andere zu.
-        setFiltersOpen(false);
         /*
           Suchmaske zuklappen, BEVOR das Blatt aufgeht. Sonst oeffnete es gegen
           die sichtbare Maske (mit `noMask` rechnete es nur gegen die Topbar),
@@ -708,7 +691,6 @@ export function TimetableApp() {
           <AlertBanner
             messages={meldungen ?? []}
             onOpen={() => {
-              setFiltersOpen(false);
               // Wie ueber die Kopfzeile: Maske zu, dann Meldungen auf.
               collapseAll();
               setMessagesOpen(true);
@@ -1044,13 +1026,13 @@ export function TimetableApp() {
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
                     onTriggeredStill={onTriggeredStill}
-                    onOpenFilters={() => {
-                      // Umgekehrt genauso: der Filter schliesst die Meldungen.
+                    onFiltersOpen={() => {
+                      /*
+                        Filter aufgeklappt: Meldungen und Blaetter schliessen,
+                        damit die Maske den Platz hat (Wunsch 17.12.).
+                      */
                       setMessagesOpen(false);
-                      // Nur die Sheets klein stellen: Die Maske bleibt
-                      // aufgeklappt, damit die Felder beim Filtern sichtbar sind.
                       collapseSheets();
-                      setFiltersOpen(true);
                     }}
                     onLocate={locate}
                     /*
@@ -1088,29 +1070,7 @@ export function TimetableApp() {
                 Meldungen liegen über allem: solange sie offen sind, bleiben die
                 anderen Sheets weg (sonst schaut unten eine zweite Karte hervor).
               */}
-                {/* Filter mit demselben Ein-/Austritt wie die uebrigen Blaetter. */}
-                <SheetStage offen={filtersOpen}>
-                {({ state }) =>
-                  state && (
-                  /* Direkt unter der Suchkarte: nimmt hier den Platz der Liste ein. */
-                  <div className="pointer-events-auto" data-sheet-state={state}>
-                    <FilterSheet
-                      initial={effectiveFilters(form?.options)}
-                      onApply={(filters) => {
-                        if (!form) return;
-                        // Verkehrsmittel setzt die Hauptmaske — hier unberuehrt lassen.
-                        const next = { ...filters, modes: form.options?.modes };
-                        // Dauerhaft merken (`sta-mbk:filters`).
-                        storage.setFilters(next);
-                        changeForm({ ...form, options: next });
-                        setFiltersOpen(false);
-                      }}
-                      onClose={() => setFiltersOpen(false)}
-                    />
-                  </div>
-                  )
-                }
-                </SheetStage>
+
 
                 {/*
                   Tarif-Sheet: oeffnet aus der Preisspalte einer Verbindung.
@@ -1209,9 +1169,9 @@ export function TimetableApp() {
                     */
                     detailOpen && isMobile && "invisible",
                     // Filter offen: auch die Liste tritt weg (nur das Filterblatt bleibt).
-                    filtersOpen && isMobile && "invisible",
+                    
                     // Desktop: die Filterflaeche steht an dieser Stelle.
-                    filtersOpen && "md:hidden",
+                    
                     /*
                       Unter 1332 px ist nur EIN Platz neben der Karte. Dort
                       tritt das Detail (oder das Tarif-Blatt) an die Stelle der
@@ -1311,7 +1271,7 @@ export function TimetableApp() {
                       muss mit verschwinden, sonst stehen zwei Flaechen nebeneinander,
                       die nichts miteinander zu tun haben.
                     */
-                    filtersOpen ? "md:hidden" : "z-30",
+                    "z-30",
                     /*
                       `1331`: bei exakt 1332 px passen alle drei Spalten (siehe
                       Rechnung oben), erst darunter muss das Detail weichen.
@@ -1379,7 +1339,7 @@ export function TimetableApp() {
                   */
                   className={cn(
                     "absolute bottom-4 w-[420px] max-w-[calc(100vw-480px)] min-w-0 flex flex-col",
-                    filtersOpen || messagesOpen ? "md:hidden" : "z-30",
+                    messagesOpen ? "md:hidden" : "z-30",
                   )}
                   /*
                     Oberkante und Hoehe vom Detail uebernehmen, nicht vom
@@ -1431,7 +1391,7 @@ export function TimetableApp() {
                 darueber. Ohne diese Bedingung stand das Detail sichtbar
                 daneben/darunter (gemeldet 30.10.).
               */}
-              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && !filtersOpen && fareIndex === null && (
+              {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && fareIndex === null && (
                 /*
                   Wrapper nur fuer den Uebergang. Das Blatt ist `fixed`, ein
                   `transform` hier wuerde es auf den Wrapper beziehen und

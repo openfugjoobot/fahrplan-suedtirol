@@ -86,6 +86,7 @@ export const de = {
  "ring.open": "Schnellwahl öffnen",
  "ring.hint": "Ziehen oder zwei Punkte antippen.",
  "ring.add": "Favorit hinzufügen",
+ "ring.addLabel": "Hinzufügen",
  "ring.addSearch": "Haltestelle suchen",
  "ring.addClose": "Auswahl schließen",
  "ring.remove": "Favorit entfernen",
@@ -98,14 +99,13 @@ export const de = {
  "filter.fewChanges": "wenig Umstiege",
  "filter.shortWalks": "kurze Wege",
  "filter.any": "beliebig",
+ "filter.direct": "direkt",
  "filter.max": "max.",
  "filter.changes": "Umstiege",
  "filter.avoidStairs": "Treppen vermeiden",
  "filter.accessibility": "Barrierefreiheit",
  "filter.longDistance": "mit Fernverkehr",
  "filter.reset": "zurücksetzen",
- "filter.apply": "Anwenden",
- "filter.close": "Schließen",
 
  // -------------------------------------------------------------- Ergebnisse
  "results.connections": "Verbindungen",

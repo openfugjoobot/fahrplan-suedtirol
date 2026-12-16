@@ -158,13 +158,28 @@ describe("RingSearch", () => {
     expect(menu).not.toHaveTextContent("Therme");
   });
 
-  test("das Plus sitzt unten rechts am Ring", () => {
+  test("das Plus sitzt in der Luecke unten bzw. unten rechts", () => {
+    const lesen = () => {
+      const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
+      const punkt = plus.parentElement as HTMLElement;
+      return { x: parseFloat(punkt.style.left), y: parseFloat(punkt.style.top) };
+    };
+
+    // Zwei Halte: oben und unten, das Plus rechts.
+    const { unmount } = render(<RingSearch {...base} here={null} />);
+    const zwei = lesen();
+    expect(zwei.x).toBeGreaterThan(50);
+    unmount();
+
+    // Drei Halte: das Plus steht unten (oberster Kreis bleibt mittig).
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([...FAVORITES, { id: "3", name: "Bahnhof Brixen", place: "Brixen" }]),
+    );
     render(<RingSearch {...base} here={null} />);
-    const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
-    const punkt = plus.parentElement as HTMLElement;
-    // Prozentwerte der Buehne: rechts (x > 50) und unten (y > 50).
-    expect(parseFloat(punkt.style.left)).toBeGreaterThan(50);
-    expect(parseFloat(punkt.style.top)).toBeGreaterThan(50);
+    const drei = lesen();
+    expect(drei.y).toBeGreaterThan(50);
+    expect(drei.x).toBeCloseTo(50, 0);
   });
 
   test("fuenf Favoriten: kein Plus mehr", () => {

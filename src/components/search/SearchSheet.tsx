@@ -6,7 +6,8 @@ import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
-import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./FilterSheet";
+import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
+import { FilterControls } from "./FilterControls";
 import { useT } from "@/i18n/provider";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
@@ -62,8 +63,11 @@ interface SearchSheetProps {
   compact?: boolean;
   /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
   onExpandRequest?: () => void;
-  /** Filterfläche öffnen (liegt unter der Suchkarte, nicht darin). */
-  onOpenFilters?: () => void;
+  /**
+   * Filter aufgeklappt: die anderen Flaechen schliessen, damit Platz ist.
+   * Die Filter selbst liegen in der Maske (Wunsch 17.12.).
+   */
+  onFiltersOpen?: () => void;
   /**
    * Wird nach jeder ausgeloesten Suche/Abfrage gerufen (Maske zuklappen).
    * `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten).
@@ -100,7 +104,7 @@ export function SearchSheet({
   onSubmit,
   compact = false,
   onExpandRequest,
-  onOpenFilters,
+  onFiltersOpen,
   onTriggered,
   onTriggeredStill,
   onLocate,
@@ -201,6 +205,8 @@ export function SearchSheet({
   const [modesReady, setModesReady] = useState(false);
   // Nach dem Mounten geöffnet, damit Datum/Zeit sichtbar sind (Client-only Inhalt).
   const [showWhen, setShowWhen] = useState(false);
+  /** Filter liegen in der Maske und klappen unter den Verkehrsmitteln auf. */
+  const [showFilters, setShowFilters] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
@@ -248,6 +254,17 @@ export function SearchSheet({
 
   // Signatur nur der MANUELL gesetzten Zeit (leer = live).
   const manualWhen = `${manualDate ? date : ""}|${manualTime ? time : ""}`;
+
+  /*
+    Filter aendern: im Speicher merken (`sta-mbk:filters`), in der Maske
+    anzeigen und dem Formular mitgeben — der Ausloese-Effekt sucht dann neu.
+  */
+  const applyFilters = (next: SearchOptions) => {
+    const withModes = { ...next, modes };
+    setStoredFilters(next);
+    storage.setFilters(withModes);
+    onChange({ ...value, options: withModes });
+  };
 
   const setFrom = (next: Stop | null) => onChange({ ...value, from: next });
   const setTo = (next: Stop | null) => onChange({ ...value, to: next });
@@ -660,7 +677,13 @@ const TRIGGER_DELAY_MS = 650;
             </button>
             <button
               type="button"
-              onClick={() => onOpenFilters?.()}
+              onClick={() => {
+                const next = !showFilters;
+                setShowFilters(next);
+                // Genug Platz: andere Flaechen schliessen (Wunsch 17.12.).
+                if (next) onFiltersOpen?.();
+              }}
+              aria-expanded={showFilters}
               aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}
               className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
             >
@@ -672,6 +695,12 @@ const TRIGGER_DELAY_MS = 650;
               ) : null}
             </button>
           </div>
+
+          {showFilters && (
+            <div className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5">
+              <FilterControls value={options} onChange={applyFilters} />
+            </div>
+          )}
 
           {showWhen && (
             <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
@@ -717,7 +746,8 @@ const TRIGGER_DELAY_MS = 650;
                   }}
                   aria-label={t("search.resetNow")}
                   title={t("search.resetNow")}
-                  className="grid h-11 w-11 md:h-9 md:w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
+                  /* Gleiche Hoehe wie Datum und Uhrzeit daneben (36 px). */
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
                 >
                   <Icon name="rotate-ccw" size={15} />
                 </button>

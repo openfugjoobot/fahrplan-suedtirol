@@ -138,6 +138,11 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(4);
+  /*
+    Die Kreise wandern nach dem Hinzufuegen an neue Plaetze (200 ms). Erst
+    danach messen — sonst drueckt der Test dorthin, wo der Kreis eben noch war.
+  */
+  await page.waitForTimeout(500);
 
   // Langes Halten zeigt das Minus, das den Favoriten wieder entfernt.
   const kreis = ring.locator('[data-ring-id="66000468"] button');

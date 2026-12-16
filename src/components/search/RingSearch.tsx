@@ -374,21 +374,49 @@ export function RingSearch({
   */
   /** Alle Plaetze am Ring — die „+"-Kugel zaehlt mit, wenn sie da ist. */
   const ringCount = nodes.length + (canAdd ? 1 : 0);
-  /**
-   * Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte).
-   * Die Bahn ist so gedreht, dass der letzte Platz — das Plus — unten rechts
-   * sitzt (Wunsch 17.12.).
-   */
-  const ringSquare = (index: number | null) => {
-    if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
-    const step = (2 * Math.PI) / Math.max(1, ringCount);
-    const base = -Math.PI / 2;
-    const offset = canAdd ? Math.PI / 4 - (base + (ringCount - 1) * step) : 0;
-    const angle = base + index * step + offset;
+  /*
+    Alle Plaetze am Ring liegen gleichmaessig auf dem Kreis, der erste oben —
+    das Plus ist einer dieser Plaetze (Wunsch 17.12.). Es nimmt den Platz, der
+    „unten bis unten rechts" am naechsten liegt (Ziel 67,5°): bei vier Kreisen
+    unten, bei fuenf unten rechts. Die Halte ruecken auf die uebrigen Plaetze,
+    der oberste bleibt mittig.
+  */
+  const slotCount = nodes.length + (canAdd ? 1 : 0);
+  const slotAngle = (slot: number) => -90 + (slot * 360) / Math.max(1, slotCount);
+  const plusSlot = (() => {
+    if (!canAdd) return -1;
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let slot = 0; slot < slotCount; slot += 1) {
+      const distance = Math.abs(((((slotAngle(slot) - 67.5) % 360) + 540) % 360) - 180);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = slot;
+      }
+    }
+    return best;
+  })();
+  const stopSlots = Array.from({ length: slotCount }, (_, slot) => slot).filter(
+    (slot) => slot !== plusSlot,
+  );
+  const stopAngle = (index: number) => slotAngle(stopSlots[index] ?? index);
+
+  const pointAt = (angleDeg: number) => {
+    const angle = (angleDeg * Math.PI) / 180;
     return {
       x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
       y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
     };
+  };
+
+  /**
+   * Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte).
+   * `index === nodes.length` ist das Plus.
+   */
+  const ringSquare = (index: number | null) => {
+    if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
+    if (canAdd && index >= nodes.length) return pointAt(slotAngle(plusSlot));
+    return pointAt(stopAngle(index));
   };
   /*
     Die Buehne wird oben und unten auf den Ring zugeschnitten: sonst bleibt je
@@ -396,10 +424,11 @@ export function RingSearch({
     tiefste bei 62 %, darunter war nichts). Gerechnet wird in Pixeln, weil der
     Platz fuer den Namen darunter fest ist (Wunsch 17.12.).
   */
-  const LABEL_ROOM = 64; // Kreisradius (24) + Name darunter (zwei Zeilen) + Luft
+  const LABEL_ROOM = 86; // Kreisradius (24) + Name (zwei Zeilen) + Ort + Luft
   const ringYs = [
     (ringSquare(null).y / 100) * stageSize,
     ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
+    ...(canAdd ? [(ringSquare(nodes.length).y / 100) * stageSize] : []),
   ];
   /* Der oberste Kreis braucht seinen Radius plus Luft — sonst steht er oben ueber. */
   const ringShift =
@@ -978,6 +1007,13 @@ export function RingSearch({
               >
                 <Icon name="plus" size={compact ? 16 : 20} />
               </button>
+              {/* Beschriftung wie bei den Halten (Wunsch 17.12.). */}
+              <span
+                className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center text-xs font-semibold text-[var(--ink-muted)]"
+                style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
+              >
+                {t("ring.addLabel")}
+              </span>
             </div>
           ) : null}
 

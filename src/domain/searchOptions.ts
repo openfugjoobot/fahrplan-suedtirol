@@ -1,7 +1,7 @@
 /**
  * Suchoptionen für die Verbindungssuche.
  *
- * Liegt in `domain/`, weil es von UI (FilterSheet, SearchSheet), Hooks
+ * Liegt in `domain/`, weil es von UI (Suchmaske), Hooks
  * (useConnections), Storage (lib/storage) und EFA (endpoints/tripRequest)
  * gleichermassen gebraucht wird.
  */
