@@ -512,22 +512,24 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
       >
-        {/* Nur die Lupe (zurueck zur Suchmaske) — kein Titel, kein Text. */}
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            onClick={onShowMask}
-            aria-label={t("ring.toMask")}
-            title={t("ring.toMask")}
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="search" size={18} />
-          </button>
-        </div>
+        {/*
+          Nur die Lupe (zurueck zur Suchmaske), schwebend oben rechts — so
+          beginnt die Buehne direkt oben und der Ring hat keinen Leerraum
+          darueber (Wunsch 16.12.).
+        */}
+        <button
+          type="button"
+          onClick={onShowMask}
+          aria-label={t("ring.toMask")}
+          title={t("ring.toMask")}
+          className="absolute right-2 top-2 z-30 grid size-9 place-items-center rounded-full bg-[var(--surface)]/80 text-[var(--ink-muted)] backdrop-blur-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+        >
+          <Icon name="search" size={18} />
+        </button>
 
         <div
           ref={stageRef}
-          className="relative mx-auto mt-1 aspect-square w-full max-w-[380px] touch-none select-none"
+          className="relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
