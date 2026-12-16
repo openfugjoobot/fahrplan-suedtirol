@@ -86,10 +86,10 @@ export const de = {
  "ring.open": "Schnellwahl öffnen",
  "ring.hint": "Ziehen oder zwei Punkte antippen.",
  "ring.add": "Favorit hinzufügen",
- "ring.addTitle": "Aus dem Verlauf",
- "ring.addEmpty": "Keine weiteren Halte im Verlauf.",
+ "ring.addSearch": "Haltestelle suchen",
+ "ring.addClose": "Auswahl schließen",
  "ring.remove": "Favorit entfernen",
- "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
+ "ring.empty": "Noch keine Favoriten. Über das Plus fügst du einen hinzu.",
 
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",

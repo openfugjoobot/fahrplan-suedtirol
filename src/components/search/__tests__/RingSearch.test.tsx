@@ -142,7 +142,8 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("2");
   });
 
-  test("weniger als fuenf Favoriten: Plus oeffnet Vorschlaege aus dem Verlauf", async () => {
+  test("weniger als fuenf Favoriten: Plus oeffnet ein Suchfeld", async () => {
+    // Kein Verlauf mehr: die Haltestelle wird wie in der Maske gesucht.
     window.localStorage.setItem(
       "sta-mbk:stops",
       JSON.stringify([{ id: "7", name: "Meran, Therme", place: "Meran" }]),
@@ -150,15 +151,11 @@ describe("RingSearch", () => {
     render(<RingSearch {...base} here={null} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+
     const menu = screen.getByTestId("ring-add-menu");
-    expect(menu).toHaveTextContent("Therme");
-
-    await userEvent.click(within(menu).getByRole("button", { name: /Therme/ }));
-
-    // Neuer Favorit liegt im Speicher und steht als Kreis am Ring.
-    expect(JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]")).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Meran, Therme" })).toBeInTheDocument();
-    expect(screen.queryByTestId("ring-add-menu")).not.toBeInTheDocument();
+    expect(within(menu).getByPlaceholderText("Haltestelle suchen")).toBeInTheDocument();
+    // Der Verlauf taucht dort nicht mehr auf.
+    expect(menu).not.toHaveTextContent("Therme");
   });
 
   test("fuenf Favoriten: kein Plus mehr", () => {
@@ -195,14 +192,11 @@ describe("RingSearch", () => {
     }
   });
 
-  test("zugeklappt: das Plus oeffnet das Dropdown statt aufzuklappen", async () => {
-    const onExpand = vi.fn();
-    render(<RingSearch {...base} here={null} compact onExpand={onExpand} />);
+  test("zugeklappt gibt es kein Plus", () => {
+    // Zugeklappt ist in der Zeile kein Platz dafuer; dort wird nur verbunden.
+    render(<RingSearch {...base} here={null} compact />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
-
-    expect(screen.getByTestId("ring-add-menu")).toBeInTheDocument();
-    expect(onExpand).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Favorit hinzufügen" })).not.toBeInTheDocument();
   });
 
   test("Escape zeigt wieder die Suchmaske", async () => {

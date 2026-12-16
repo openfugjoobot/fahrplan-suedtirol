@@ -83,10 +83,10 @@ export const en: Messages = {
  "ring.open": "Open quick pick",
  "ring.hint": "Drag or tap two points.",
  "ring.add": "Add favorite",
- "ring.addTitle": "From history",
- "ring.addEmpty": "No other stops in history.",
+ "ring.addSearch": "Search stop",
+ "ring.addClose": "Close picker",
  "ring.remove": "Remove favorite",
- "ring.empty": "No favorites or searches yet. Search for a stop first.",
+ "ring.empty": "No favorites yet. Use the plus to add one.",
 
  "filter.title": "Filters",
  "filter.routeType": "Journey type",

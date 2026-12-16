@@ -10,11 +10,6 @@ const FAVS = [
   { id: "66000210", name: "Bahnhof Meran", place: "Meran", modes: "0,6,7" },
 ];
 
-/** Verlauf: Vorschlaege fuer die „+"-Kugel. */
-const VERLAUF = [
-  { id: "66002084", name: "Bozen, Waltherplatz", place: "Bozen", modes: "6,7" },
-];
-
 async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
   await page.getByRole("button", { name: "Einstellungen" }).click();
   // Wert und Wahl liegen jetzt wie bei den anderen Punkten: Eintrag -> Unterseite.
@@ -109,20 +104,19 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
   await expect(kreise).toHaveCount(3);
 });
 
-test("Plus legt einen Favoriten an, langes Halten entfernt ihn", async ({ page }) => {
+test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) => {
   /*
     Fuenf Plaetze am Ring: solange einer frei ist, steht dort ein Plus mit
-    Vorschlaegen aus dem Verlauf. Entfernt wird per langem Halten (Minus)
+    einem Suchfeld wie in der Maske. Entfernt wird per langem Halten (Minus)
     (Wunsch 17.12.).
   */
-  await page.addInitScript(({ favorites, verlauf }) => {
+  await page.addInitScript((favorites) => {
     try {
       localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
-      localStorage.setItem("sta-mbk:stops", JSON.stringify(verlauf));
     } catch {
       /* privater Modus */
     }
-  }, { favorites: FAVS, verlauf: VERLAUF });
+  }, FAVS);
 
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
@@ -132,7 +126,11 @@ test("Plus legt einen Favoriten an, langes Halten entfernt ihn", async ({ page }
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
 
   await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
-  await ring.getByRole("button", { name: /Waltherplatz/ }).click();
+  const feld = ring.getByPlaceholder("Haltestelle suchen");
+  await expect(feld).toBeVisible();
+  await feld.fill("Waltherplatz");
+  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+
   await expect(ring.locator("[data-ring-id]")).toHaveCount(4);
 
   // Langes Halten zeigt das Minus, das den Favoriten wieder entfernt.
@@ -141,12 +139,17 @@ test("Plus legt einen Favoriten an, langes Halten entfernt ihn", async ({ page }
   if (!box) throw new Error("Kreis nicht gefunden");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(700);
+  /*
+    Auf das Minus warten statt eine feste Zeit zu halten: der Timer des langen
+    Druckens laeuft im Browser neben dem rAF-Faden und kann ein paar Millisekunden
+    spaeter kommen (gemessen: ~120 ms).
+  */
+  const minus = ring.getByRole("button", { name: /Favorit entfernen/ });
+  await minus.waitFor({ timeout: 5000 });
   await page.mouse.up();
-  await ring.getByRole("button", { name: /Favorit entfernen/ }).click();
+  await minus.click();
 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
-  await expect(ring.getByRole("button", { name: /Waltherplatz/ })).toBeVisible();
 });
 
 test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {

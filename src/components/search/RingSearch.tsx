@@ -9,6 +9,7 @@ import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
+import { StopCombobox } from "./StopCombobox";
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
@@ -31,6 +32,16 @@ const ROW_INSET = 6;
 const ROW_ARROW = 44;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
 const ROW_CIRCLE = 40;
+/** Durchmesser im Ring (size-12) — fuer die Zeile bei wenigen Kreisen. */
+const CIRCLE_ROW = 48;
+/**
+ * Zeile bei wenigen Kreisen (ein bis drei): oben und unten bleibt Luft, damit
+ * die Karte nicht an den Kreisen klebt (Wunsch 17.12.).
+ */
+const RING_ROW_PAD = 24;
+const RING_ROW_HEIGHT = RING_ROW_PAD * 2 + 48 + 28 + 28;
+/** Kreismitte in dieser Zeile: Abstand oben plus halber Kreis. */
+const RING_ROW_Y = ((RING_ROW_PAD + 24) / RING_ROW_HEIGHT) * 100;
 /** Durchhang der Kette in Prozent der Buehnenhoehe — „wie eine Kette". */
 const CHAIN_SAG = 9;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
@@ -285,18 +296,12 @@ export function RingSearch({
     setFavorites(storage.favorites());
   }, [here?.id]);
   const nodes = useMemo(() => buildRingNodes(favorites, here?.id ?? null), [favorites, here?.id]);
-  /** Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring. */
-  const canAdd = nodes.length < RING_MAX;
-  /** Vorschlaege fuer das Dropdown: zuletzt gesuchte Halte, die noch fehlen. */
-  const candidates = useMemo(() => {
-    if (!addingOpen) return [];
-    const known = new Set<string>(favorites.map((stop) => stop.id));
-    if (here?.id) known.add(here.id);
-    return storage
-      .recentStops()
-      .filter((stop) => stop?.id && !known.has(stop.id))
-      .slice(0, 6);
-  }, [addingOpen, favorites, here?.id]);
+  /**
+   * Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring. Nur in der
+   * grossen Ansicht — zugeklappt waere in der Zeile kein Platz dafuer.
+   */
+  const canAdd = !compact && nodes.length < RING_MAX;
+
 
   // Unmount: rAF und Longpress-Timer sauber beenden.
   useEffect(() => () => {
@@ -387,17 +392,53 @@ export function RingSearch({
     stageSize > 0
       ? ((ROW_INSET + ROW_CIRCLE / 2 + slot * rowStep) / stageSize) * 100
       : ((slot + 1) / (rowCount + 1)) * 100;
+  /*
+    Wenige Kreise (ein bis drei Plaetze): Der Ring waere nur eine senkrechte
+    Reihe (oben, Mitte, unten). Dann lieber nebeneinander — mittig, mit
+    begrenztem Abstand, damit zwei Kreise nicht an die Raender rutschen
+    (Wunsch 17.12.).
+  */
+  const horizontal = ringCount <= 3;
+  /**
+   * Zeile fuer wenige Kreise: mittig, hoechstens 110 px Abstand. Links und
+   * rechts bleibt Platz fuer den Namen (halbe Labelbreite), sonst schneidet
+   * der Kartenrand „Mein Standort" ab.
+   */
+  const H_LABEL_HALF = 48;
+  const hRow = (() => {
+    const usable = Math.max(CIRCLE_ROW, stageSize - 2 * H_LABEL_HALF - CIRCLE_ROW);
+    const step = rowCount > 1 ? Math.min(110, usable / (rowCount - 1)) : 0;
+    const total = step * (rowCount - 1) + CIRCLE_ROW;
+    const start = (stageSize - total) / 2 + CIRCLE_ROW / 2;
+    return {
+      x: (slot: number) =>
+        stageSize > 0 ? ((start + slot * step) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100,
+      /** Namen duerfen sich nicht ueberlagern: ein Platz ist so breit wie der Abstand. */
+      lane: stageSize > 0 ? Math.max(CIRCLE_ROW, Math.floor(step)) : undefined,
+    };
+  })();
   const nodePoint = (index: number) =>
-    compact ? { x: rowX(index + 1), y: ROW_Y } : toStage(ringSquare(index));
+    compact
+      ? { x: rowX(index + 1), y: ROW_Y }
+      : horizontal
+        ? { x: hRow.x(index + 1), y: RING_ROW_Y }
+        : toStage(ringSquare(index));
   /** Die „+"-Kugel sitzt am letzten Platz (Ring wie Zeile). */
   const addPoint = compact
     ? { x: rowX(rowCount - 1), y: ROW_Y }
-    : toStage(ringSquare(nodes.length));
+    : horizontal
+      ? { x: hRow.x(rowCount - 1), y: RING_ROW_Y }
+      : toStage(ringSquare(nodes.length));
   /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
   const laneWidth =
     stageSize > 0 ? Math.min(120, Math.max(ROW_CIRCLE, Math.floor(rowStep))) : undefined;
   const positionOf = (id: string): { x: number; y: number } | null => {
-    if (id === HERE_ID) return compact ? { x: rowX(0), y: ROW_Y } : toStage(ringSquare(null));
+    if (id === HERE_ID)
+      return compact
+        ? { x: rowX(0), y: ROW_Y }
+        : horizontal
+          ? { x: hRow.x(0), y: RING_ROW_Y }
+          : toStage(ringSquare(null));
     const index = nodes.findIndex((node) => node.id === id);
     return index < 0 ? null : nodePoint(index);
   };
@@ -784,7 +825,9 @@ export function RingSearch({
           ref={stageRef}
           className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
           style={
-            stageSize > 0 ? { height: compact ? ROW_HEIGHT : ringHeight } : undefined
+            stageSize > 0
+              ? { height: compact ? ROW_HEIGHT : horizontal ? RING_ROW_HEIGHT : ringHeight }
+              : undefined
           }
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -830,7 +873,7 @@ export function RingSearch({
             </button>
             <span
               className="ring-label absolute left-0 top-7 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
-              style={compact ? { width: laneWidth } : undefined}
+              style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
             >
               {t("ring.here")}
             </span>
@@ -873,7 +916,7 @@ export function RingSearch({
               stop={stop}
               x={nodePoint(index).x}
               y={nodePoint(index).y}
-              labelWidth={compact ? laneWidth : undefined}
+              labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
               small={compact}
               selected={compact && (stop.id === fromId || stop.id === toId)}
               removing={removingId === stop.id}
@@ -913,63 +956,38 @@ export function RingSearch({
         )}
 
         {/*
-          Dropdown der „+"-Kugel: nur kurz eingeblendet, ein Tipp daneben
-          schliesst es wieder. Vorschlaege sind die zuletzt gesuchten Halte,
-          die noch nicht als Favorit am Ring stehen.
+          Dropdown der „+"-Kugel: oben in der Karte ein Suchfeld wie in der
+          Maske. Auswahl legt den Favoriten an und schliesst die Auswahl.
         */}
         {addingOpen ? (
           <>
             <button
               type="button"
-              aria-label={t("ring.add")}
+              aria-label={t("ring.addClose")}
               tabIndex={-1}
               onClick={() => setAddingOpen(false)}
               className="absolute inset-0 z-30 cursor-default bg-transparent"
             />
             <div
               data-testid="ring-add-menu"
-              className="absolute inset-x-2 top-full z-40 mt-1 max-h-64 overflow-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+              className="absolute inset-x-2 top-2 z-40 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[var(--shadow-panel)]"
             >
-              <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                {t("ring.addTitle")}
-              </p>
-              {candidates.length > 0 ? (
-                <ul>
-                  {candidates.map((stop) => {
-                    const place = stop.place ?? placePrefix(stop.name) ?? "";
-                    const name = stripPlacePrefix(stop.name, place);
-                    return (
-                      <li key={stop.id}>
-                        <button
-                          type="button"
-                          onClick={() => addFavorite(stop)}
-                          className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--brand-soft)]"
-                        >
-                          <Icon
-                            name={motIcon(motKind(stop.modes))}
-                            size={16}
-                            className="shrink-0 text-[var(--brand)]"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-[var(--ink)]">{name}</span>
-                            {place ? (
-                              <span className="block truncate text-xs text-[var(--ink-muted)]">
-                                {place}
-                              </span>
-                            ) : null}
-                          </span>
-                          <Icon name="plus" size={16} className="shrink-0 text-[var(--ink-muted)]" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="px-3 pb-2 text-sm text-[var(--ink-muted)]">{t("ring.addEmpty")}</p>
-              )}
+              <StopCombobox
+                label={t("ring.addSearch")}
+                name="ring-add"
+                placeholder={t("ring.addSearch")}
+                value={null}
+                onChange={(stop) => {
+                  if (stop) addFavorite(stop);
+                }}
+                recentStops={[]}
+                showFavoriteToggle={false}
+                bare
+              />
             </div>
           </>
         ) : null}
+
       </div>
     </div>
   );

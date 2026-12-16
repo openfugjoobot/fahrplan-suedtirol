@@ -49,6 +49,11 @@ interface StopComboboxProps {
    * Randlos (Suchmaske): Die Herkunft zeigt die Schiene, nicht der Pin im Feld.
    */
   bare?: boolean;
+  /**
+   * Stern je Treffer anbieten (Favorit an/aus). Im „+"-Dropdown der
+   * Schnellwahl nicht: dort legt bereits die Auswahl den Favoriten an.
+   */
+  showFavoriteToggle?: boolean;
 }
 
 /**
@@ -69,6 +74,7 @@ export function StopCombobox({
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
   bare = false,
+  showFavoriteToggle = true,
 }: StopComboboxProps) {
   const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
@@ -379,7 +385,7 @@ export function StopCombobox({
                             {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
                           </span>
                         </button>
-                        {stop.kind === "stop" || !stop.kind ? (
+                        {showFavoriteToggle && (stop.kind === "stop" || !stop.kind) ? (
                           <button
                             type="button"
                             tabIndex={0}

@@ -80,10 +80,10 @@ export const it: Messages = {
  "ring.open": "Apri scelta rapida",
  "ring.hint": "Trascina o tocca due punti.",
  "ring.add": "Aggiungi preferito",
- "ring.addTitle": "Dalla cronologia",
- "ring.addEmpty": "Nessun altro punto nella cronologia.",
+ "ring.addSearch": "Cerca fermata",
+ "ring.addClose": "Chiudi selezione",
  "ring.remove": "Rimuovi preferito",
- "ring.empty": "Nessun preferito o ricerca. Cerca prima una fermata.",
+ "ring.empty": "Nessun preferito. Con il più ne aggiungi uno.",
 
  "filter.title": "Filtri",
  "filter.routeType": "Tipo di collegamento",
