@@ -99,7 +99,13 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
     )
     .toBe(1);
 
-  await ring.getByRole("button", { name: "Schnellwahl öffnen" }).click();
+  /*
+    Aufgeklappt wird ueber die freie Flaeche der Leiste (der Pfeil ist weg).
+    Rechts neben den Kreisen ist Platz.
+  */
+  const leiste = await ring.boundingBox();
+  if (!leiste) throw new Error("Leiste nicht gefunden");
+  await page.mouse.click(leiste.x + leiste.width - 16, leiste.y + leiste.height / 2);
   await expect(ring).toHaveAttribute("data-compact", "");
   await expect(kreise).toHaveCount(3);
 });

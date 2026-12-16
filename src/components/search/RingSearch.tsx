@@ -24,14 +24,22 @@ const SNAP_MS = 520;
  * (eine Zeile bei den eigenen Halten, Platz fuer zwei bei langen Namen). Der
  * Ort steht dort nicht.
  */
-const ROW_HEIGHT = 88;
+const ROW_HEIGHT = 92;
+/** Zugeklappte Zeile mit grossen Kreisen: Kreis (48) plus Name darunter. */
+const ROW_HEIGHT_BIG = 152;
 /** Zugeklappt sitzen alle Kreise auf einer Hoehe (Mitte der Zeile). */
 const ROW_Y = 50;
-/** Rand links bzw. Platz fuer den Aufklapp-Pfeil rechts (px). */
+/** Raender in der Zeile (px) — rechts kein Pfeil mehr, nur Luft. */
 const ROW_INSET = 6;
-const ROW_ARROW = 44;
+const ROW_ARROW = 12;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
 const ROW_CIRCLE = 40;
+/**
+ * Hoechstens so weit auseinander: bei wenigen Kreisen standen sie sonst an
+ * den Raendern der Leiste (gemeldet 17.12.). Ab dieser Grenze ruecken sie
+ * linksbuendig zusammen.
+ */
+const ROW_STEP_MAX = 96;
 /** Durchmesser im Ring (size-12) — fuer die Zeile bei wenigen Kreisen. */
 const CIRCLE_ROW = 48;
 /**
@@ -331,7 +339,14 @@ export function RingSearch({
   }, [compact]);
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
-  const resolve = (id: string): Stop | null => (id === HERE_ID ? here : byId.get(id) ?? null);
+  /*
+    Ist der Halt der eigene Standort? Die Mitte heisst intern `__here__`, in
+    der Suche steht aber die GPS-Kennung (`here.id`) — beides muss zaehlen,
+    sonst fehlt der Faden, wenn Standort Start oder Ziel ist (gemeldet 17.12.).
+  */
+  const isHere = (id: string | null | undefined): boolean =>
+    id != null && (id === HERE_ID || (here?.id != null && id === here.id));
+  const resolve = (id: string): Stop | null => (isHere(id) ? here : byId.get(id) ?? null);
 
   /*
     Positionen in Prozent der Buehne. Zwei Layouts: der Ring (Mitte plus
@@ -379,6 +394,14 @@ export function RingSearch({
 
   const rowCount = nodes.length + 1 + (canAdd ? 1 : 0);
   /*
+    Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bei wenigen
+    Favoriten ist Platz: Kreise und Namen bleiben in normaler Groesse
+    (Wunsch 17.12.).
+  */
+  const rowSmall = compact && rowCount > 3;
+  const rowCircle = rowSmall ? ROW_CIRCLE : CIRCLE_ROW;
+  const rowHeight = rowSmall ? ROW_HEIGHT : ROW_HEIGHT_BIG;
+  /*
     Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
     seinen Platz rechts. Vorher blieb links ein grosser Rand stehen (gemeldet
     17.12.). Gerechnet wird in Pixeln, weil die Kreise eine feste Groesse
@@ -386,11 +409,14 @@ export function RingSearch({
   */
   const rowStep =
     rowCount > 1
-      ? Math.max(0, (stageSize - ROW_INSET - ROW_ARROW - ROW_CIRCLE) / (rowCount - 1))
+      ? Math.min(
+          ROW_STEP_MAX,
+          Math.max(0, (stageSize - ROW_INSET - ROW_ARROW - rowCircle) / (rowCount - 1)),
+        )
       : 0;
   const rowX = (slot: number) =>
     stageSize > 0
-      ? ((ROW_INSET + ROW_CIRCLE / 2 + slot * rowStep) / stageSize) * 100
+      ? ((ROW_INSET + rowCircle / 2 + slot * rowStep) / stageSize) * 100
       : ((slot + 1) / (rowCount + 1)) * 100;
   /*
     Nur ein Halt (plus Plus): Der Ring waere eine senkrechte Reihe (oben,
@@ -431,9 +457,9 @@ export function RingSearch({
       : toStage(ringSquare(nodes.length));
   /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
   const laneWidth =
-    stageSize > 0 ? Math.min(120, Math.max(ROW_CIRCLE, Math.floor(rowStep))) : undefined;
+    stageSize > 0 ? Math.min(120, Math.max(rowCircle, Math.floor(rowStep))) : undefined;
   const positionOf = (id: string): { x: number; y: number } | null => {
-    if (id === HERE_ID)
+    if (isHere(id))
       return compact
         ? { x: rowX(0), y: ROW_Y }
         : horizontal
@@ -801,13 +827,26 @@ export function RingSearch({
         aria-label={t("ring.title")}
         className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
         data-compact={compact ? "1" : ""}
+        data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
+        onClick={(event) => {
+          /*
+            Zugeklappt klappt ein Tipp auf die freie Flaeche wieder auf. Auf
+            Kreisen, dem Plus oder dem Dropdown nicht — die haben ihre eigene
+            Aufgabe.
+          */
+          if (!compact) return;
+          const ziel = event.target as HTMLElement | null;
+          if (ziel?.closest("[data-ring-id], [data-add], [data-testid='ring-add-menu']")) return;
+          onExpand();
+        }}
       >
         {/*
-          Zugeklappt: rechts in der Zeile klappt der Pfeil wieder auf. Die
-          Kreise links daneben bleiben bedienbar — Faden und Suche gehen auch
-          in der Zeile (Wunsch 16.12.).
+          Zugeklappt klappt ein Tipp auf die freie Flaeche wieder auf — der
+          Pfeil rechts entfaellt (Wunsch 17.12.). Fuer Tastatur und
+          Screenreader bleibt ein unsichtbarer Knopf, der erst beim Fokus
+          sichtbar wird.
         */}
         {compact ? (
           <button
@@ -815,9 +854,9 @@ export function RingSearch({
             onClick={onExpand}
             aria-label={t("ring.open")}
             aria-expanded={false}
-            className="absolute right-1 top-1/2 z-30 grid size-9 -translate-y-1/2 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+            className="sr-only focus:not-sr-only focus:absolute focus:bottom-1 focus:left-1 focus:z-40 focus:rounded-[var(--radius-field)] focus:bg-[var(--surface)] focus:px-2 focus:py-1 focus:text-sm focus:text-[var(--ink)] focus:shadow-[var(--shadow-panel)]"
           >
-            <Icon name="chevron-down" size={18} />
+            {t("ring.open")}
           </button>
         ) : null}
 
@@ -826,22 +865,12 @@ export function RingSearch({
           className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
           style={
             stageSize > 0
-              ? { height: compact ? ROW_HEIGHT : horizontal ? RING_ROW_HEIGHT : ringHeight }
+              ? { height: compact ? rowHeight : horizontal ? RING_ROW_HEIGHT : ringHeight }
               : undefined
           }
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
-          onClick={(event) => {
-            /*
-              Zugeklappt: Tipp auf die freie Flaeche der Zeile klappt auf.
-              Auf einem Kreis nicht — der waehlt Start/Ziel.
-            */
-            if (!compact) return;
-            const ziel = event.target as HTMLElement | null;
-            if (ziel?.closest("[data-ring-id], [data-add]")) return;
-            onExpand();
-          }}
         >
           {/* Mitte: eigener Standort. Ohne Ort bleibt sie aus. */}
           <div
@@ -860,16 +889,16 @@ export function RingSearch({
               onClick={() => onTapClick(HERE_ID)}
               className={cn(
                 "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[width,height,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
-                compact ? "size-10" : "size-12",
+                rowSmall ? "size-10" : "size-12",
                 (hereActive ||
                   hereSource ||
                   hereTargeting ||
                   hereSnapped ||
-                  (compact && (fromId === HERE_ID || toId === HERE_ID))) &&
+                  (compact && (isHere(fromId) || isHere(toId)))) &&
                   "ring-4 ring-[var(--brand-soft)]",
               )}
             >
-              <Icon name="locate-fixed" size={compact ? 16 : 20} />
+              <Icon name="locate-fixed" size={rowSmall ? 16 : 20} />
             </button>
             <span
               className="ring-label absolute left-0 top-7 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
@@ -901,7 +930,7 @@ export function RingSearch({
                 }}
                 className={cn(
                   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
-                  compact ? "size-10" : "size-12",
+                  rowSmall ? "size-10" : "size-12",
                   addingOpen && "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
                 )}
               >
@@ -917,7 +946,7 @@ export function RingSearch({
               x={nodePoint(index).x}
               y={nodePoint(index).y}
               labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
-              small={compact}
+              small={rowSmall}
               selected={compact && (stop.id === fromId || stop.id === toId)}
               removing={removingId === stop.id}
               onRemove={() => removeFavorite(stop)}
