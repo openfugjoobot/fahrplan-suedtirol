@@ -31,6 +31,12 @@ const ROW_INSET = 6;
 const ROW_ARROW = 44;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
 const ROW_CIRCLE = 40;
+/** Durchhang der Kette in Prozent der Buehnenhoehe — „wie eine Kette". */
+const CHAIN_SAG = 9;
+/** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
+const RING_MAX = 5;
+/** So lange muss man einen Kreis halten, um ihn zu entfernen (ms). */
+const LONG_PRESS_MS = 550;
 /** Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px). */
 const RING_PAD_TOP = 6;
 /** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
@@ -61,7 +67,13 @@ export interface RingSearchProps {
    */
   onShowMask: () => void;
   onSearch: (from: Stop, to: Stop) => void;
-  /** Zugeklappt (wenn eine Suche angezeigt wird): nur eine schmale Leiste. */
+  /**
+   * Die Halte der angezeigten Suche. Zugeklappt bleiben sie eingekreist und
+   * mit einem durchhaengenden Faden verbunden — wie eine Kette (Wunsch 17.12.).
+   */
+  fromId?: string | null;
+  toId?: string | null;
+  /** Zugeklappt (wenn eine Suche angezeigt wird): Kreise in einer Zeile. */
   compact: boolean;
   /** Leiste antippen: Ring wieder aufklappen. */
   onExpand: () => void;
@@ -105,6 +117,9 @@ function RingNode({
   y,
   labelWidth,
   small,
+  selected,
+  removing,
+  onRemove,
   active,
   source,
   targeting,
@@ -120,6 +135,11 @@ function RingNode({
   labelWidth?: number;
   /** Zugeklappt: etwas kleinerer Kreis, damit alle in die Zeile passen. */
   small?: boolean;
+  /** Halt der angezeigten Suche: bleibt eingekreist. */
+  selected?: boolean;
+  /** Nach langem Halten: Minus zum Entfernen zeigen. */
+  removing?: boolean;
+  onRemove?: () => void;
   active: boolean;
   /** Aus diesem Kreis wird gerade gezogen (Ring wie Start/Ziel). */
   source: boolean;
@@ -136,6 +156,7 @@ function RingNode({
     klein darunter. Fehlt `place` (aeltere Eintraege), wird er aus dem Praefix
     gelesen.
   */
+  const t = useT();
   const place = stop.place ?? placePrefix(stop.name) ?? "";
   const name = stripPlacePrefix(stop.name, place);
   const label = withPlacePrefix(place, name);
@@ -146,6 +167,18 @@ function RingNode({
       className="ring-node absolute"
       style={{ left: `${x}%`, top: `${y}%` }}
     >
+      {removing ? (
+        <button
+          type="button"
+          aria-label={`${t("ring.remove")} ${name}`}
+          title={t("ring.remove")}
+          onClick={onRemove}
+          style={{ left: small ? 14 : 17, top: small ? -14 : -17 }}
+          className="absolute z-30 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--cancel)] text-[var(--on-line)] shadow-[var(--shadow-panel)]"
+        >
+          <Icon name="minus" size={14} />
+        </button>
+      ) : null}
       <button
         type="button"
         aria-label={label}
@@ -155,7 +188,7 @@ function RingNode({
         className={cn(
           "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]",
           small ? "size-10" : "size-12",
-          active || source || targeting || snapped
+          active || source || targeting || snapped || selected
             ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
             : "border-[var(--line)]",
         )}
@@ -194,12 +227,27 @@ function RingNode({
  * Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich die normale
  * Verbindungssuche.
  */
-export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: RingSearchProps) {
+export function RingSearch({
+  here,
+  onShowMask,
+  onSearch,
+  fromId,
+  toId,
+  compact,
+  onExpand,
+}: RingSearchProps) {
   const t = useT();
-  const [nodes, setNodes] = useState<Stop[]>([]);
+  const [favorites, setFavorites] = useState<Stop[]>([]);
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
+  /** Dropdown der „+"-Kugel offen? Wird nach der Auswahl wieder geschlossen. */
+  const [addingOpen, setAddingOpen] = useState(false);
+  /** Kreis, der per langem Halten zum Entfernen markiert ist. */
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const pressTimerRef = useRef<number>(0);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [locked, setLocked] = useState<{ fromId: string; toId: string } | null>(null);
+  /** Laeuft das Einrasten? Dann hat der animierte Faden Vorrang vor der Kette. */
+  const [animating, setAnimating] = useState(false);
   /*
     Zugeklappt bleiben die Kreise sichtbar: sie stehen dann nebeneinander in
     einer Zeile. Dafuer wird die Buehne auf Zeilenhoehe geschrumpft; die
@@ -232,16 +280,30 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     return () => observer.disconnect();
   }, []);
 
-  // Halte frisch aus dem Speicher lesen (Favoriten zuerst).
+  // Halte frisch aus dem Speicher lesen — nur Favoriten, nicht der Verlauf.
   useEffect(() => {
-    setNodes(buildRingNodes(storage.favorites(), storage.recentStops(), here?.id ?? null));
+    setFavorites(storage.favorites());
   }, [here?.id]);
+  const nodes = useMemo(() => buildRingNodes(favorites, here?.id ?? null), [favorites, here?.id]);
+  /** Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring. */
+  const canAdd = nodes.length < RING_MAX;
+  /** Vorschlaege fuer das Dropdown: zuletzt gesuchte Halte, die noch fehlen. */
+  const candidates = useMemo(() => {
+    if (!addingOpen) return [];
+    const known = new Set<string>(favorites.map((stop) => stop.id));
+    if (here?.id) known.add(here.id);
+    return storage
+      .recentStops()
+      .filter((stop) => stop?.id && !known.has(stop.id))
+      .slice(0, 6);
+  }, [addingOpen, favorites, here?.id]);
 
-  // Unmount: rAF sauber beenden.
+  // Unmount: rAF und Longpress-Timer sauber beenden.
   useEffect(() => () => {
     const running = threadRef.current;
     if (running) cancelFrame(running.raf);
     threadRef.current = null;
+    window.clearTimeout(pressTimerRef.current);
   }, []);
 
   // Escape geht zurueck zur Maske.
@@ -272,10 +334,12 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
     deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
   */
+  /** Alle Plaetze am Ring — die „+"-Kugel zaehlt mit, wenn sie da ist. */
+  const ringCount = nodes.length + (canAdd ? 1 : 0);
   /** Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte). */
   const ringSquare = (index: number | null) => {
     if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / nodes.length;
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / Math.max(1, ringCount);
     return {
       x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
       y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
@@ -308,7 +372,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     };
   };
 
-  const rowCount = nodes.length + 1;
+  const rowCount = nodes.length + 1 + (canAdd ? 1 : 0);
   /*
     Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
     seinen Platz rechts. Vorher blieb links ein grosser Rand stehen (gemeldet
@@ -325,6 +389,10 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
       : ((slot + 1) / (rowCount + 1)) * 100;
   const nodePoint = (index: number) =>
     compact ? { x: rowX(index + 1), y: ROW_Y } : toStage(ringSquare(index));
+  /** Die „+"-Kugel sitzt am letzten Platz (Ring wie Zeile). */
+  const addPoint = compact
+    ? { x: rowX(rowCount - 1), y: ROW_Y }
+    : toStage(ringSquare(nodes.length));
   /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
   const laneWidth =
     stageSize > 0 ? Math.min(120, Math.max(ROW_CIRCLE, Math.floor(rowStep))) : undefined;
@@ -475,7 +543,11 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     setPickedFrom(null);
     setDrag(null);
     setLocked({ fromId, toId });
-    const onDone = () => onSearchRef.current(from, to);
+    setAnimating(true);
+    const onDone = () => {
+      setAnimating(false);
+      onSearchRef.current(from, to);
+    };
     // „Bewegung reduzieren": kein Federspiel, sofort suchen.
     const reduced =
       typeof window !== "undefined" &&
@@ -530,9 +602,25 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     startRef.current = { x: event.clientX, y: event.clientY };
     const point = toPct(event.clientX, event.clientY);
     setLocked(null);
+    setAddingOpen(false);
+    setRemovingId(null);
     setDrag({ fromId: id, x: point.x, y: point.y, targetId: null });
     const a = positionOf(id);
     if (a) startThread(a.x, a.y, point.x, point.y);
+    /*
+      Langer Druck (ohne Ziehen): den Kreis zum Entfernen markieren. Der
+      Faden wird dabei verworfen, der folgende Klick waehlt nichts aus.
+    */
+    window.clearTimeout(pressTimerRef.current);
+    pressTimerRef.current = window.setTimeout(() => {
+      if (movedRef.current) return;
+      setRemovingId(id);
+      setDrag(null);
+      stopThread();
+      fromRef.current = null;
+      startRef.current = null;
+      tapHandledRef.current = true;
+    }, LONG_PRESS_MS);
   };
 
   const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -541,7 +629,8 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     const dy = event.clientY - startRef.current.y;
     if (!movedRef.current && Math.hypot(dx, dy) > 6) {
       movedRef.current = true;
-      // Jetzt ist es eine Zieh-Geste: den Pointer an die Buehne binden.
+      // Jetzt ist es eine Zieh-Geste: kein Entfernen, Pointer an die Buehne binden.
+      window.clearTimeout(pressTimerRef.current);
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
     const point = toPct(event.clientX, event.clientY);
@@ -566,6 +655,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   };
 
   const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    window.clearTimeout(pressTimerRef.current);
     const source = fromRef.current;
     if (!source) return;
     const moved = movedRef.current;
@@ -590,6 +680,18 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     finalize(source, targetId);
   };
 
+  /** Favorit aus dem Dropdown uebernehmen (anlegen) und Dropdown schliessen. */
+  const addFavorite = (stop: Stop) => {
+    setFavorites(storage.toggleFavorite(stop));
+    setAddingOpen(false);
+  };
+
+  /** Favorit entfernen (Minus am markierten Kreis). */
+  const removeFavorite = (stop: Stop) => {
+    setFavorites(storage.toggleFavorite(stop));
+    setRemovingId(null);
+  };
+
   /** Klick ohne vorangegangene Pointer-Geste (Tastatur, Screenreader). */
   const onTapClick = (id: string) => {
     if (tapHandledRef.current) {
@@ -605,6 +707,45 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     Aufklappen zurueck in den Ring (Wunsch 16.12.). Tippen auf die Zeile
     klappt wieder auf.
   */
+  /*
+    Kette der angezeigten Suche: zugeklappt bleiben Start und Ziel eingekreist
+    und mit einem leicht durchhaengenden Faden verbunden (Wunsch 17.12.).
+    Waehrend einer neuen Auswahl (Tippen, Ziehen, Einrasten) hat der
+    animierte Faden Vorrang.
+  */
+  const chainPath = (() => {
+    if (!compact || drag || animating || pickedFrom) return null;
+    if (!fromId || !toId || fromId === toId) return null;
+    const a = positionOf(fromId);
+    const b = positionOf(toId);
+    if (!a || !b) return null;
+    /*
+      In Pixeln rechnen: die Kette setzt am Kreisrand an (nicht in der Mitte)
+      und haengt in der Mitte leicht durch. Prozent allein wuerde bei der
+      flachen Zeile verzerren.
+    */
+    const inset = compact ? ROW_CIRCLE / 2 : RING_RADIUS_PX;
+    let startX = a.x;
+    let startY = a.y;
+    let endX = b.x;
+    let endY = b.y;
+    if (stageSize > 0) {
+      /* Ohne Messung (erster Frame) bleibt es bei den Kreismitten. */
+      const width = stageSize;
+      const height = compact ? ROW_HEIGHT : ringHeight || width;
+      const dx = ((b.x - a.x) / 100) * width;
+      const dy = ((b.y - a.y) / 100) * height;
+      const len = Math.hypot(dx, dy) || 1;
+      startX = a.x + ((dx / len) * inset * 100) / width;
+      startY = a.y + ((dy / len) * inset * 100) / height;
+      endX = b.x - ((dx / len) * inset * 100) / width;
+      endY = b.y - ((dy / len) * inset * 100) / height;
+    }
+    const mx = (startX + endX) / 2;
+    const my = (startY + endY) / 2 + CHAIN_SAG;
+    return `M ${startX} ${startY} Q ${mx} ${my} ${endX} ${endY}`;
+  })();
+
   const hereActive = pickedFrom === HERE_ID;
   const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
@@ -655,7 +796,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
             */
             if (!compact) return;
             const ziel = event.target as HTMLElement | null;
-            if (ziel?.closest("[data-ring-id]")) return;
+            if (ziel?.closest("[data-ring-id], [data-add]")) return;
             onExpand();
           }}
         >
@@ -677,7 +818,11 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
               className={cn(
                 "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[width,height,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
                 compact ? "size-10" : "size-12",
-                (hereActive || hereSource || hereTargeting || hereSnapped) &&
+                (hereActive ||
+                  hereSource ||
+                  hereTargeting ||
+                  hereSnapped ||
+                  (compact && (fromId === HERE_ID || toId === HERE_ID))) &&
                   "ring-4 ring-[var(--brand-soft)]",
               )}
             >
@@ -691,6 +836,37 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
             </span>
           </div>
 
+          {canAdd ? (
+            <div
+              data-add=""
+              className="ring-node absolute"
+              style={{ left: `${addPoint.x}%`, top: `${addPoint.y}%` }}
+            >
+              {/*
+                Solange weniger als fuenf Favoriten da sind, steht hier ein
+                Plus: es oeffnet ein kurzes Dropdown mit Haltestellen aus dem
+                Verlauf (Wunsch 17.12.).
+              */}
+              <button
+                type="button"
+                aria-label={t("ring.add")}
+                title={t("ring.add")}
+                aria-expanded={addingOpen}
+                onClick={() => {
+                  setAddingOpen((open) => !open);
+                  setRemovingId(null);
+                }}
+                className={cn(
+                  "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
+                  compact ? "size-10" : "size-12",
+                  addingOpen && "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
+                )}
+              >
+                <Icon name="plus" size={compact ? 16 : 20} />
+              </button>
+            </div>
+          ) : null}
+
           {nodes.map((stop, index) => (
             <RingNode
               key={stop.id}
@@ -699,6 +875,9 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
               y={nodePoint(index).y}
               labelWidth={compact ? laneWidth : undefined}
               small={compact}
+              selected={compact && (stop.id === fromId || stop.id === toId)}
+              removing={removingId === stop.id}
+              onRemove={() => removeFavorite(stop)}
               active={pickedFrom === stop.id}
               source={drag?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
@@ -717,6 +896,13 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
           >
             <path ref={haloRef} className="ring-halo" />
             <path ref={pathRef} className="ring-line" />
+            {/* Kette der angezeigten Suche — wie jeder Faden unter den Kreisen. */}
+            {chainPath ? (
+              <>
+                <path className="ring-halo" d={chainPath} />
+                <path className="ring-line" data-chain="1" d={chainPath} />
+              </>
+            ) : null}
           </svg>
         </div>
 
@@ -725,6 +911,65 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
             {nodes.length ? t("ring.hint") : t("ring.empty")}
           </p>
         )}
+
+        {/*
+          Dropdown der „+"-Kugel: nur kurz eingeblendet, ein Tipp daneben
+          schliesst es wieder. Vorschlaege sind die zuletzt gesuchten Halte,
+          die noch nicht als Favorit am Ring stehen.
+        */}
+        {addingOpen ? (
+          <>
+            <button
+              type="button"
+              aria-label={t("ring.add")}
+              tabIndex={-1}
+              onClick={() => setAddingOpen(false)}
+              className="absolute inset-0 z-30 cursor-default bg-transparent"
+            />
+            <div
+              data-testid="ring-add-menu"
+              className="absolute inset-x-2 top-full z-40 mt-1 max-h-64 overflow-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+            >
+              <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                {t("ring.addTitle")}
+              </p>
+              {candidates.length > 0 ? (
+                <ul>
+                  {candidates.map((stop) => {
+                    const place = stop.place ?? placePrefix(stop.name) ?? "";
+                    const name = stripPlacePrefix(stop.name, place);
+                    return (
+                      <li key={stop.id}>
+                        <button
+                          type="button"
+                          onClick={() => addFavorite(stop)}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--brand-soft)]"
+                        >
+                          <Icon
+                            name={motIcon(motKind(stop.modes))}
+                            size={16}
+                            className="shrink-0 text-[var(--brand)]"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm text-[var(--ink)]">{name}</span>
+                            {place ? (
+                              <span className="block truncate text-xs text-[var(--ink-muted)]">
+                                {place}
+                              </span>
+                            ) : null}
+                          </span>
+                          <Icon name="plus" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="px-3 pb-2 text-sm text-[var(--ink-muted)]">{t("ring.addEmpty")}</p>
+              )}
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   );

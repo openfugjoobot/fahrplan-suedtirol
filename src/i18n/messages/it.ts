@@ -79,6 +79,10 @@ export const it: Messages = {
  "ring.here": "La mia posizione",
  "ring.open": "Apri scelta rapida",
  "ring.hint": "Trascina o tocca due punti.",
+ "ring.add": "Aggiungi preferito",
+ "ring.addTitle": "Dalla cronologia",
+ "ring.addEmpty": "Nessun altro punto nella cronologia.",
+ "ring.remove": "Rimuovi preferito",
  "ring.empty": "Nessun preferito o ricerca. Cerca prima una fermata.",
 
  "filter.title": "Filtri",

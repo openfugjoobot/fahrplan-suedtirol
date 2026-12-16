@@ -16,6 +16,7 @@ export const LUCIDE_ICONS = {
   "filter": "<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\" />",
   "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />",
   "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+  "minus": "<path d=\"M5 12h14\" />",
   "chevron-down": "<path d=\"m6 9 6 6 6-6\" />",
   "chevron-up": "<path d=\"m18 15-6-6-6 6\" />",
   "chevron-right": "<path d=\"m9 18 6-6-6-6\" />",

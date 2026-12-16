@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as rtlRender, screen } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { withI18n } from "@/i18n/testing";
@@ -99,6 +99,37 @@ describe("RingSearch", () => {
     expect(onExpand).toHaveBeenCalled();
   });
 
+  test("zugeklappt: Start und Ziel bleiben eingekreist und haengen an einer Kette", () => {
+    const { container } = render(
+      <RingSearch {...base} here={null} compact fromId="1" toId="2" />,
+    );
+
+    const kette = container.querySelector("[data-chain]");
+    expect(kette).toBeInTheDocument();
+    /*
+      Der Faden haengt durch: der Kontrollpunkt der Quadratur liegt unter der
+      Verbindungslinie der beiden Kreise („wie eine Kette").
+    */
+    const d = kette?.getAttribute("d") ?? "";
+    const [, ax, ay, mx, my, bx, by] = d.match(
+      /M ([\d.]+) ([\d.]+) Q ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/,
+    ) as RegExpMatchArray;
+    expect(Number(my)).toBeGreaterThan((Number(ay) + Number(by)) / 2);
+    expect(Number(ax)).toBeLessThan(Number(bx));
+    expect(Number(mx)).toBeGreaterThan(Number(ax));
+    expect(Number(mx)).toBeLessThan(Number(bx));
+
+    // Beide Halte sind markiert.
+    for (const name of [/Bahnhof Bozen/, /Therme Meran/]) {
+      expect(screen.getByRole("button", { name }).className).toContain("ring-2");
+    }
+  });
+
+  test("zugeklappt ohne Suche: keine Kette", () => {
+    const { container } = render(<RingSearch {...base} here={null} compact />);
+    expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();
+  });
+
   test("zugeklappt: zwei Kreise in der Zeile starten die Suche", async () => {
     const onSearch = vi.fn();
     render(<RingSearch {...base} here={null} compact onSearch={onSearch} />);
@@ -109,6 +140,69 @@ describe("RingSearch", () => {
 
     expect(onSearch).toHaveBeenCalledTimes(1);
     expect(onSearch.mock.calls[0][1].id).toBe("2");
+  });
+
+  test("weniger als fuenf Favoriten: Plus oeffnet Vorschlaege aus dem Verlauf", async () => {
+    window.localStorage.setItem(
+      "sta-mbk:stops",
+      JSON.stringify([{ id: "7", name: "Meran, Therme", place: "Meran" }]),
+    );
+    render(<RingSearch {...base} here={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+    const menu = screen.getByTestId("ring-add-menu");
+    expect(menu).toHaveTextContent("Therme");
+
+    await userEvent.click(within(menu).getByRole("button", { name: /Therme/ }));
+
+    // Neuer Favorit liegt im Speicher und steht als Kreis am Ring.
+    expect(JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Meran, Therme" })).toBeInTheDocument();
+    expect(screen.queryByTestId("ring-add-menu")).not.toBeInTheDocument();
+  });
+
+  test("fuenf Favoriten: kein Plus mehr", () => {
+    const fuenf = Array.from({ length: 5 }, (_, i) => ({
+      id: `f${i}`,
+      name: `Halt ${i}`,
+      place: "Bozen",
+    }));
+    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(fuenf));
+
+    render(<RingSearch {...base} here={null} />);
+
+    expect(screen.queryByRole("button", { name: "Favorit hinzufügen" })).not.toBeInTheDocument();
+  });
+
+  test("langes Halten zeigt ein Minus, das den Favoriten entfernt", () => {
+    vi.useFakeTimers();
+    try {
+      render(<RingSearch {...base} here={null} />);
+      const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+
+      fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: /Favorit entfernen/ }));
+
+      expect(screen.queryByRole("button", { name: /Bahnhof Bozen/ })).not.toBeInTheDocument();
+      // Der andere Favorit bleibt.
+      expect(screen.getByRole("button", { name: /Therme Meran/ })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("zugeklappt: das Plus oeffnet das Dropdown statt aufzuklappen", async () => {
+    const onExpand = vi.fn();
+    render(<RingSearch {...base} here={null} compact onExpand={onExpand} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+
+    expect(screen.getByTestId("ring-add-menu")).toBeInTheDocument();
+    expect(onExpand).not.toHaveBeenCalled();
   });
 
   test("Escape zeigt wieder die Suchmaske", async () => {

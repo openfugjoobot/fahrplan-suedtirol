@@ -16,7 +16,7 @@ const ICON_NAMES = [
   // Suche & Formular
   // Darstellung (Hell/Dunkel/System)
   "sun", "moon", "monitor", "contrast",
-  "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "chevron-down", "chevron-up", "chevron-right",
+  "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "minus", "chevron-down", "chevron-up", "chevron-right",
   "sliders-horizontal", "calendar", "settings-2", "settings",
   // Verkehrsmittel
   "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",

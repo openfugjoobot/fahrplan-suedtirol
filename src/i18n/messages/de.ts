@@ -85,6 +85,10 @@ export const de = {
  "ring.here": "Mein Standort",
  "ring.open": "Schnellwahl öffnen",
  "ring.hint": "Ziehen oder zwei Punkte antippen.",
+ "ring.add": "Favorit hinzufügen",
+ "ring.addTitle": "Aus dem Verlauf",
+ "ring.addEmpty": "Keine weiteren Halte im Verlauf.",
+ "ring.remove": "Favorit entfernen",
  "ring.empty": "Noch keine Favoriten oder Suchen. Such zuerst eine Haltestelle.",
 
  // -------------------------------------------------------------- Filter

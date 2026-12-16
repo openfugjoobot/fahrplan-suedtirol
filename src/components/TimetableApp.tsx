@@ -1003,6 +1003,9 @@ export function TimetableApp() {
                         /* Zuklappen NUR wenn eine Suche angezeigt wird — nicht beim
                            Start-Ortungs-Collapse (der den Ring sonst sofort zuklappt). */
                         compact={isMobile && searchCompact && showResult}
+                        /* Zugeklappt bleiben Start/Ziel eingekreist und verbunden. */
+                        fromId={form?.from?.id ?? null}
+                        toId={form?.to?.id ?? null}
                         onExpand={expandSearch}
                         onShowMask={() => chooseSearchMode("mask")}
                         onSearch={(from, to) => {
