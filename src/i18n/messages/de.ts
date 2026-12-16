@@ -76,8 +76,6 @@ export const de = {
  "search.groupPlace": "Orte",
  "search.groupLocation": "Standort",
  "search.clearInput": "Eingabe löschen",
- "search.expand": "Suchmaske öffnen",
- "search.collapse": "Suchmaske schließen",
  "search.modeBus": "Bus",
  "search.modeTrain": "Zug",
  "search.modeCable": "Seilbahn",

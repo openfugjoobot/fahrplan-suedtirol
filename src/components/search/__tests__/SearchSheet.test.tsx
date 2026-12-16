@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SearchSheet } from "../SearchSheet";
@@ -42,33 +42,23 @@ describe("SearchSheet", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
-  test("zugeklappt: der Griff ruft onExpandRequest", async () => {
+  test("Tipp auf das Formular klappt die Maske auf", () => {
+    /*
+      Seit 16.12. gibt es keine Pille mehr unter der Maske: aufklappen geht
+      ueber den Tipp auf das Formular (onPointerDown), zuklappen ueber den
+      Tipp auf die Karte.
+    */
     const onExpandRequest = vi.fn();
-    render(
-      wrap(<SearchSheet mobile compact onChange={() => {}} onSubmit={() => {}} onExpandRequest={onExpandRequest} />),
+    const { container } = render(
+      wrap(<SearchSheet compact onChange={() => {}} onSubmit={() => {}} onExpandRequest={onExpandRequest} />),
     );
 
-    const pfeil = screen.getByRole("button", { name: "Suchmaske öffnen" });
-    expect(pfeil).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(pfeil);
-
+    const form = container.querySelector("form[data-search-form]")!;
+    fireEvent.pointerDown(form);
     expect(onExpandRequest).toHaveBeenCalledTimes(1);
   });
 
-  test("aufgeklappt: der Griff ruft onCollapseRequest", async () => {
-    const onCollapseRequest = vi.fn();
-    render(
-      wrap(<SearchSheet mobile onChange={() => {}} onSubmit={() => {}} onCollapseRequest={onCollapseRequest} />),
-    );
-
-    const pfeil = screen.getByRole("button", { name: "Suchmaske schließen" });
-    expect(pfeil).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(pfeil);
-
-    expect(onCollapseRequest).toHaveBeenCalledTimes(1);
-  });
-
-  test("ohne mobile: kein Griff", () => {
+  test("kein Griff mehr unter der Maske", () => {
     render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
     expect(screen.queryByRole("button", { name: "Suchmaske öffnen" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suchmaske schließen" })).not.toBeInTheDocument();

@@ -989,12 +989,9 @@ export function TimetableApp() {
                     locating={locating}
                     locationError={locationError}
                     compact={isMobile && searchCompact}
-                    // Mobil: der Griff unten schaltet die Maske um.
-                    mobile={isMobile}
-                    // Tipp auf die Maske/den Griff: aufklappen, Sheets auf peek.
+                    // Tipp auf die Maske: aufklappen, Sheets auf peek.
+                    // Zuklappen laeuft ueber den Tipp auf die Karte.
                       onExpandRequest={expandSearch}
-                    // Griff oben: zuklappen (Sheets auf peek).
-                      onCollapseRequest={collapseAll}
                     />
                   </div>
                 </div>

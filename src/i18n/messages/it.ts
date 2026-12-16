@@ -72,8 +72,6 @@ export const it: Messages = {
  "search.groupPlace": "Località",
  "search.groupLocation": "Posizione",
  "search.clearInput": "Cancella il testo",
- "search.expand": "Apri ricerca",
- "search.collapse": "Chiudi ricerca",
  "search.modeBus": "Autobus",
  "search.modeTrain": "Treno",
  "search.modeCable": "Funivia",

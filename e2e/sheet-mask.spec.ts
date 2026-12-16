@@ -40,28 +40,19 @@ test("Meldungen klappen die Suchmaske zu", async ({ page, isMobile }) => {
   await expect(page.getByRole("button", { name: "Meldungen schließen", exact: true })).toHaveCount(0);
 });
 
-test("Griff schaltet die Suche um, Karten-Tipp klappt sie zu", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "den Griff gibt es nur mobil");
+test("Formular-Tipp klappt die Suche auf, Karten-Tipp zu", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "die Maske klappt nur mobil");
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await warteAufKarte(page);
 
-  // Zugeklappt: der Griff zeigt nach unten, die Verkehrsmittel-Chips fehlen.
-  const auf = page.getByRole("button", { name: "Suchmaske öffnen" });
-  await expect(auf).toBeVisible();
+  // Zugeklappt: die Verkehrsmittel-Chips fehlen.
   await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
 
-  // Griff auf: die Maske ist offen (Chips da), der Griff zeigt nach oben.
-  await auf.click();
+  // Tipp auf das Formular: auf (Chips da).
+  await page.locator("[data-search-form]").first().dispatchEvent("pointerdown");
   await expect(page.getByRole("button", { name: "Bus" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Suchmaske schließen" })).toBeVisible();
 
-  // Griff zu.
-  await page.getByRole("button", { name: "Suchmaske schließen" }).click();
-  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
-
-  // Zweiter Weg: aufklappen, dann auf die freie Karte tippen — auch zu.
-  await page.getByRole("button", { name: "Suchmaske öffnen" }).click();
-  await expect(page.getByRole("button", { name: "Bus" })).toBeVisible();
+  // Tipp auf die freie Karte: zu.
   const punkt = await freieKartenflaeche(page);
   expect(punkt, "keine freie Kartenfläche gefunden").not.toBeNull();
   await page.mouse.click(punkt!.x, punkt!.y);

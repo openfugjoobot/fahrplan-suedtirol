@@ -86,10 +86,6 @@ interface SearchSheetProps {
   locating?: "start" | "target" | null;
   /** Letzte Ortung fehlgeschlagen (Timeout, Berechtigung entzogen). */
   locationError?: boolean;
-  /** Mobil: der Griff unten klappt die Maske wieder zu. */
-  onCollapseRequest?: () => void;
-  /** Mobil? Nur dann gibt es den Auf-/Zuklapp-Griff unten. */
-  mobile?: boolean;
 }
 
 /**
@@ -110,8 +106,6 @@ export function SearchSheet({
   onClearStart,
   locating = null,
   locationError = false,
-  onCollapseRequest,
-  mobile = false,
 }: SearchSheetProps) {
   const t = useT();
   /*
@@ -815,28 +809,12 @@ const TRIGGER_DELAY_MS = 650;
           </div>
 
           {/*
-            Mobil: der Griff schaltet die Maske um. Er liegt als kleine Lasche
-            UNTER der Karte statt in einer eigenen Zeile — das spart ~36 px
-            Höhe im zugeklappten Zustand. Ein echtes Bedienelement mit Name
-            und Tastatur; zusätzlich schließt auch ein Tipp auf die Karte.
+            Kein eigener Griff mehr unter der Maske (Wunsch 16.12.): die
+            schwebende Chevron-Pille stand fast auf dem Sheet-Griff und machte
+            den Uebergang unruhig. Aufklappen geht ueber den Tipp auf das
+            Formular (onPointerDown oben), Zuklappen ueber den Tipp auf die
+            Karte (TimetableApp). Unten bleibt nur noch der Sheet-Griff.
           */}
-          {mobile && (
-            <button
-              type="button"
-              /*
-                PointerDown nicht zum Formular durchreichen: das oeffnet die
-                Maske sonst zusaetzlich (`onPointerDown` oben). So bleibt
-                genau ein Ausloeser — der Klick, der auch per Tastatur kommt.
-              */
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={() => (compact ? onExpandRequest?.() : onCollapseRequest?.())}
-              aria-label={compact ? t("search.expand") : t("search.collapse")}
-              aria-expanded={!compact}
-              className="absolute -bottom-3 left-1/2 grid h-6 w-10 -translate-x-1/2 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[0_1px_2px_rgba(15,28,34,0.10)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-            >
-              <Icon name={compact ? "chevron-down" : "chevron-up"} size={14} />
-            </button>
-          )}
         </form>
       </div>
     </>

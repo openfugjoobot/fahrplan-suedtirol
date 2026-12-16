@@ -8,15 +8,16 @@ import { APP_PATH } from "./helpers/app";
  * (gemeldet 07.12.). Seit `useIsMobile` dieselbe Grenze wie `md:` nutzt, ist
  * 740 px eindeutig mobil.
  *
- * Den Griff unten gibt es nur im mobilen Zweig (`mobile`-Prop der Suchkarte) —
- * er ist damit der Marker fuer die Blatt-Ansicht.
+ * Mobil ist die Suchmaske zugeklappt (keine Verkehrsmittel-Chips); der fruehere
+ * Marker (der Griff unter der Maske) ist mit dem Entfernen der Pille entfallen.
  */
 test("740 px nutzt das Blatt-Layout statt eines toten Bereichs", async ({ page, isMobile }) => {
   test.skip(isMobile, "die Mobil-Projektbreite ist bereits 390 px");
   await page.setViewportSize({ width: 740, height: 900 });
   await page.goto(APP_PATH);
 
-  await expect(page.getByRole("button", { name: "Suchmaske öffnen" })).toBeVisible();
+  // Mobil zugeklappt: keine Verkehrsmittel-Chips sichtbar.
+  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
 
   // Die Suchkarte ist das mobile Blatt (8 px Rand), nicht die 420er Spalte.
   const karte = await page.locator("[data-search-form]").boundingBox();

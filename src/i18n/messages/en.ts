@@ -75,8 +75,6 @@ export const en: Messages = {
  "search.groupPlace": "Places",
  "search.groupLocation": "Location",
  "search.clearInput": "Clear input",
- "search.expand": "Open search",
- "search.collapse": "Close search",
  "search.modeBus": "Bus",
  "search.modeTrain": "Train",
  "search.modeCable": "Cable car",
