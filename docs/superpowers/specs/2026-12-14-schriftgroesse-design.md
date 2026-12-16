@@ -25,13 +25,17 @@ der Fahrplan-App entsprechend angepasst werden."
 
 ## Entscheidung
 
-Ansatz A. Stufen: **Klein 87,5 %** (14 px Wurzel), **Normal 100 %** (16 px),
-**Groß 112,5 %** (18 px).
+Ansatz A. Stufen: **Klein 100 %** (16 px Wurzel), **Normal 112,5 %** (18 px),
+**Groß 125 %** (20 px).
+
+Angepasst am 16.12.: Die erste Staffel (87,5 / 100 / 112,5 %) war zu klein —
+„was jetzt normal ist, sollte klein sein". Die Skala rückt damit eine Stufe
+hoch; „Normal" ist weiterhin die Voreinstellung, wächst aber auf 18 px.
 
 ## Wie (entschieden)
 
 - **Anwendung:** `data-text-size` am `<html>`; CSS setzt daraus die
-  Wurzel-Schriftgröße. Normal ist der Browser-Standard und braucht keine Regel.
+  Wurzel-Schriftgröße (100 / 112,5 / 125 %).
 - **Vor dem ersten Bild:** ein Inline-Boot-Skript im Kopf setzt die gespeicherte
   Stufe, wie beim Theme — sonst springt die Schrift beim Laden.
 - **Merken:** `sta-mbk:text-size` (`small` | `normal` | `large`; Default

@@ -36,4 +36,22 @@ describe("skalierbare Schrift", () => {
     erwarteRem("stop-popup__title");
     erwarteRem("stop-popup__place");
   });
+
+  test("die drei Stufen: 100 / 112,5 / 125 Prozent", () => {
+    /*
+      Am 16.12. eine Stufe hoeher: was vorher "normal" war (16 px), ist jetzt
+      "klein"; "normal" waechst auf 18 px, "gross" auf 20 px. Ohne Wahl gilt
+      "normal" (Boot-Skript).
+    */
+    const stufe = (name: string) => {
+      const block = new RegExp(`html\\[data-text-size="${name}"\\]\\s*\\{([^}]*)\\}`).exec(css);
+      expect(block, `${name} fehlt in globals.css`).not.toBeNull();
+      const font = /font-size:\s*([^;]+);/.exec(block![1]);
+      expect(font, `${name} ohne font-size`).not.toBeNull();
+      return font![1].trim();
+    };
+    expect(stufe("small")).toBe("100%");
+    expect(stufe("normal")).toBe("112.5%");
+    expect(stufe("large")).toBe("125%");
+  });
 });

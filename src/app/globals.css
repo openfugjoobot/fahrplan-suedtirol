@@ -42,15 +42,20 @@ body {
 
 /*
   Schriftgroesse der ganzen Oberflaeche. Alle Text- und Abstandsmasse sind
-  rem-basiert; ein anderer Wurzelwert skaliert sie mit (sanfter Zoom). Normal
-  ist der Browser-Standard (16 px) — dafuer braucht es keine Regel. Die Stufe
+  rem-basiert; ein anderer Wurzelwert skaliert sie mit (sanfter Zoom). Die Stufe
   setzt `data-text-size` am <html> (Boot-Skript, Einstellungsmenue).
+
+  Klein = Browser-Standard (16 px), Normal eine Stufe darueber (18 px), Gross
+  am weitesten (20 px). Wer nichts waehlt, bekommt Normal.
 */
 html[data-text-size="small"] {
-  font-size: 87.5%;
+  font-size: 100%;
+}
+html[data-text-size="normal"] {
+  font-size: 112.5%;
 }
 html[data-text-size="large"] {
-  font-size: 112.5%;
+  font-size: 125%;
 }
 
 body {
