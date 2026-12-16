@@ -41,7 +41,12 @@ export function BrandLink({ href, className }: { href: string; className?: strin
       href={href}
       data-testid="brand"
       className={[
-        "flex items-center gap-2 no-underline hover:no-underline md:gap-2.5",
+        /*
+          `min-w-0`: die Marke darf schrumpfen, damit bei grosser Schrift die
+          Knoepfe rechts nicht aus dem Bild geschoben werden. Der Text kuerzt
+          dann mit Auslassungspunkten.
+        */
+        "flex min-w-0 items-center gap-2 no-underline hover:no-underline md:gap-2.5",
         className ?? "",
       ].join(" ")}
     >
@@ -55,7 +60,7 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         priority
         className="size-7 shrink-0 rounded-[var(--radius-badge)]"
       />
-      <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>

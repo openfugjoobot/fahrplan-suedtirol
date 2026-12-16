@@ -145,7 +145,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
       */}
       <BrandLink href={`/${appPath(locale)}`} className="pl-4 pr-4 md:pl-6" />
 
-      <div className="ml-auto flex items-center gap-1 pr-3 md:pr-6">
+      <div className="ml-auto flex shrink-0 items-center gap-1 pr-3 md:pr-6">
         <button
           type="button"
           aria-expanded={messagesOpen}
@@ -333,7 +333,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             onClick={() => state.setSection("textSize")}
             className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
           >
-            <Icon name="accessibility" size={16} />
+            <Icon name="a-large-small" size={16} />
             <span className="min-w-0 flex-1 truncate">{t("shell.textSize")}</span>
             <span className="shrink-0 text-sm text-[var(--ink-muted)]">{t(TEXT_SIZE_LABEL[state.textSize])}</span>
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
@@ -434,7 +434,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                   state.textSize === id && "font-semibold text-[var(--brand-strong)]",
                 )}
               >
-                <Icon name="accessibility" size={15} />
+                <Icon name="a-large-small" size={15} />
                 <span className="min-w-0 flex-1 truncate">{t(TEXT_SIZE_LABEL[id])}</span>
                 {state.textSize === id ? <Icon name="circle-check" size={15} /> : null}
               </button>
