@@ -18,6 +18,13 @@ const RING_RADIUS = 35;
 
 /** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
 const SNAP_MS = 520;
+/**
+ * Zugeklappte Zeile: Hoehe der Buehne in px — Kreis (48) plus zwei Zeilen
+ * Name darunter („Bahnhof / Bozen"). Der Ort steht dort nicht.
+ */
+const ROW_HEIGHT = 96;
+/** Zugeklappt sitzen alle Kreise auf einer Hoehe (Mitte der Zeile). */
+const ROW_Y = 50;
 
 /**
  * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
@@ -77,18 +84,6 @@ interface ThreadState {
   onDone?: () => void;
 }
 
-/** Mittelpunkt eines Knotens in Prozent der Buehne (Mitte = eigener Standort). */
-function centerOf(id: string, nodes: Stop[]): { x: number; y: number } | null {
-  if (id === HERE_ID) return { ...RING_CENTER };
-  const index = nodes.findIndex((node) => node.id === id);
-  if (index < 0) return null;
-  const angle = -Math.PI / 2 + (index * 2 * Math.PI) / nodes.length;
-  return {
-    x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
-    y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
-  };
-}
-
 /**
  * Ein Halt am Ring: Kreis mit Verkehrsmittel-Symbol, Name und Ort darunter.
  * Bewusst ohne Abfahrtszeit — die Minuten dort brachten keinen Zusatzwert
@@ -96,8 +91,9 @@ function centerOf(id: string, nodes: Stop[]): { x: number; y: number } | null {
  */
 function RingNode({
   stop,
-  index,
-  count,
+  x,
+  y,
+  labelWidth,
   active,
   source,
   targeting,
@@ -106,8 +102,11 @@ function RingNode({
   onTap,
 }: {
   stop: Stop;
-  index: number;
-  count: number;
+  /** Position in Prozent der Buehne — Ring oder (zugeklappt) Zeile. */
+  x: number;
+  y: number;
+  /** Zugeklappt: Breite eines Platzes in der Zeile, damit die Namen passen. */
+  labelWidth?: number;
   active: boolean;
   /** Aus diesem Kreis wird gerade gezogen (Ring wie Start/Ziel). */
   source: boolean;
@@ -118,9 +117,6 @@ function RingNode({
   onDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
   onTap: (id: string) => void;
 }) {
-  const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
-  const x = RING_CENTER.x + RING_RADIUS * Math.cos(angle);
-  const y = RING_CENTER.y + RING_RADIUS * Math.sin(angle);
   /*
     Favoriten liegen MIT Orts-Praefix im Speicher („Bozen, Busbahnhof") —
     angezeigt wird wie in der Vorschlagsliste der kurze Name, der Ort steht
@@ -132,7 +128,11 @@ function RingNode({
   const label = withPlacePrefix(place, name);
 
   return (
-    <div data-ring-id={stop.id} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+    <div
+      data-ring-id={stop.id}
+      className="ring-node absolute"
+      style={{ left: `${x}%`, top: `${y}%` }}
+    >
       <button
         type="button"
         aria-label={label}
@@ -153,9 +153,14 @@ function RingNode({
         gekuerzt (mit „…" erkennt man den Halt nicht mehr) — lange Namen
         brechen um, statt zu verschwinden.
       */}
-      <div className="absolute left-0 top-6 w-24 -translate-x-1/2 text-center">
+      <div
+        className="ring-label absolute left-0 top-6 w-24 -translate-x-1/2 text-center"
+        style={labelWidth ? { width: labelWidth } : undefined}
+      >
         <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
-        {place ? <p className="text-[11px] leading-tight text-[var(--ink-muted)]">{place}</p> : null}
+        {place ? (
+          <p className="ring-place text-[11px] leading-tight text-[var(--ink-muted)]">{place}</p>
+        ) : null}
       </div>
     </div>
   );
@@ -178,18 +183,12 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   const [drag, setDrag] = useState<DragState | null>(null);
   const [locked, setLocked] = useState<{ fromId: string; toId: string } | null>(null);
   /*
-    Zuklappen: Der Ring bleibt kurz im Baum, damit die Kreise sichtbar nach
-    oben in die Leiste wandern; danach wird er entfernt (Wunsch 16.12.).
+    Zugeklappt bleiben die Kreise sichtbar: sie stehen dann nebeneinander in
+    einer Zeile. Dafuer wird die Buehne auf Zeilenhoehe geschrumpft; die
+    Kreise wandern per Uebergang von ihren Ringpositionen dorthin (Wunsch
+    16.12.).
   */
-  const [collapsed, setCollapsed] = useState(compact);
-  useEffect(() => {
-    if (!compact) {
-      setCollapsed(false);
-      return;
-    }
-    const timer = setTimeout(() => setCollapsed(true), 260);
-    return () => clearTimeout(timer);
-  }, [compact]);
+  const [stageSize, setStageSize] = useState(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const haloRef = useRef<SVGPathElement | null>(null);
@@ -205,6 +204,15 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   onShowMaskRef.current = onShowMask;
   const onSearchRef = useRef(onSearch);
   onSearchRef.current = onSearch;
+
+  // Buehnenbreite messen: der Ring ist quadratisch, die Zeile ist flach.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setStageSize(entry.contentRect.width));
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
 
   // Halte frisch aus dem Speicher lesen (Favoriten zuerst).
   useEffect(() => {
@@ -239,6 +247,30 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   const resolve = (id: string): Stop | null => (id === HERE_ID ? here : byId.get(id) ?? null);
+
+  /*
+    Positionen in Prozent der Buehne. Zwei Layouts: der Ring (Mitte plus
+    Radius) und — zugeklappt — die Zeile, in der Mitte und Halte
+    nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
+    deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
+  */
+  const rowCount = nodes.length + 1;
+  const rowX = (slot: number) => ((slot + 1) / (rowCount + 1)) * 100;
+  const nodePoint = (index: number) => {
+    if (compact) return { x: rowX(index + 1), y: ROW_Y };
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / nodes.length;
+    return {
+      x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
+      y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
+    };
+  };
+  /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
+  const laneWidth = stageSize > 0 ? Math.floor(stageSize / (rowCount + 1)) : undefined;
+  const positionOf = (id: string): { x: number; y: number } | null => {
+    if (id === HERE_ID) return compact ? { x: rowX(0), y: ROW_Y } : { ...RING_CENTER };
+    const index = nodes.findIndex((node) => node.id === id);
+    return index < 0 ? null : nodePoint(index);
+  };
 
   // --------------------------------------------------------------- Faden
   const paint = (d: string) => {
@@ -375,8 +407,8 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   const finalize = (fromId: string, toId: string) => {
     const from = resolve(fromId);
     const to = resolve(toId);
-    const a = centerOf(fromId, nodes);
-    const b = centerOf(toId, nodes);
+    const a = positionOf(fromId);
+    const b = positionOf(toId);
     if (!from || !to || from.id === to.id || !a || !b) return;
     setPickedFrom(null);
     setDrag(null);
@@ -437,7 +469,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     const point = toPct(event.clientX, event.clientY);
     setLocked(null);
     setDrag({ fromId: id, x: point.x, y: point.y, targetId: null });
-    const a = centerOf(id, nodes);
+    const a = positionOf(id);
     if (a) startThread(a.x, a.y, point.x, point.y);
   };
 
@@ -459,7 +491,7 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     const hit = hitTest(event.clientX, event.clientY);
     const targetId = hit === fromRef.current ? null : hit;
     setDrag((current) => (current ? { ...current, x: point.x, y: point.y, targetId } : current));
-    const targetCenter = targetId ? centerOf(targetId, nodes) : null;
+    const targetCenter = targetId ? positionOf(targetId) : null;
     const tx = targetCenter?.x ?? point.x;
     const ty = targetCenter?.y ?? point.y;
     /*
@@ -506,11 +538,10 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
   };
 
   /*
-    Zuklappen (waehrend eine Suche angezeigt wird): Der Ring schrumpft nach
-    oben in die schmale Leiste, die dann an seiner Stelle steht (Wunsch
-    16.12.). Der Ring bleibt dafuer einen Moment im Baum — danach wird er
-    entfernt, damit die Ergebnisliste nicht von unsichtbaren Knoepfen
-    ueberlagert wird.
+    Zugeklappt (waehrend eine Suche angezeigt wird) bleiben die Kreise
+    sichtbar: sie stehen dann nebeneinander in einer Zeile und wandern beim
+    Aufklappen zurueck in den Ring (Wunsch 16.12.). Tippen auf die Zeile
+    klappt wieder auf.
   */
   const hereActive = pickedFrom === HERE_ID;
   const hereSource = drag?.fromId === HERE_ID;
@@ -519,28 +550,60 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
 
   return (
     <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
-      {collapsed && compact ? null : (
-        <div
-          data-search-card={compact ? undefined : ""}
-          data-testid="ring-search"
-          role="region"
-          aria-label={t("ring.title")}
-          aria-hidden={compact || undefined}
-          inert={compact || undefined}
-          className="ring-collapse relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
-          data-compact={compact ? "1" : ""}
-          data-picked={pickedFrom ?? ""}
-          data-locked={locked ? "1" : ""}
-        >
+      <div
+        data-search-card=""
+        data-testid="ring-search"
+        role="region"
+        aria-label={t("ring.title")}
+        className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+        data-compact={compact ? "1" : ""}
+        data-picked={pickedFrom ?? ""}
+        data-locked={locked ? "1" : ""}
+      >
+        {/*
+          Zugeklappt: rechts in der Zeile klappt der Pfeil wieder auf. Die
+          Kreise links daneben bleiben bedienbar — Faden und Suche gehen auch
+          in der Zeile (Wunsch 16.12.).
+        */}
+        {compact ? (
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label={t("ring.open")}
+            aria-expanded={false}
+            className="absolute right-1 top-1/2 z-30 grid size-9 -translate-y-1/2 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="chevron-down" size={18} />
+          </button>
+        ) : null}
+
         <div
           ref={stageRef}
-          className="relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
+          className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
+          style={stageSize > 0 ? { height: compact ? ROW_HEIGHT : stageSize } : undefined}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onClick={(event) => {
+            /*
+              Zugeklappt: Tipp auf die freie Flaeche der Zeile klappt auf.
+              Auf einem Kreis nicht — der waehlt Start/Ziel.
+            */
+            if (!compact) return;
+            const ziel = event.target as HTMLElement | null;
+            if (ziel?.closest("[data-ring-id]")) return;
+            onExpand();
+          }}
         >
           {/* Mitte: eigener Standort. Ohne Ort bleibt sie aus. */}
-          <div data-ring-id={HERE_ID} className="absolute" style={{ left: `${RING_CENTER.x}%`, top: `${RING_CENTER.y}%` }}>
+          <div
+            data-ring-id={HERE_ID}
+            className="ring-node absolute"
+            style={{
+              left: `${positionOf(HERE_ID)?.x ?? RING_CENTER.x}%`,
+              top: `${positionOf(HERE_ID)?.y ?? RING_CENTER.y}%`,
+            }}
+          >
             <button
               type="button"
               aria-label={t("ring.here")}
@@ -555,7 +618,10 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
             >
               <Icon name="locate-fixed" size={20} />
             </button>
-            <span className="absolute left-0 top-6 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]">
+            <span
+              className="ring-label absolute left-0 top-6 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
+              style={compact ? { width: laneWidth } : undefined}
+            >
               {t("ring.here")}
             </span>
           </div>
@@ -564,8 +630,9 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
             <RingNode
               key={stop.id}
               stop={stop}
-              index={index}
-              count={nodes.length}
+              x={nodePoint(index).x}
+              y={nodePoint(index).y}
+              labelWidth={compact ? laneWidth : undefined}
               active={pickedFrom === stop.id}
               source={drag?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
@@ -587,35 +654,12 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
           </svg>
         </div>
 
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-          {nodes.length ? t("ring.hint") : t("ring.empty")}
-        </p>
+        {compact ? null : (
+          <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+            {nodes.length ? t("ring.hint") : t("ring.empty")}
+          </p>
+        )}
       </div>
-      )}
-
-      {compact ? (
-        /*
-          Zugeklappte Leiste: erscheint erst, wenn die Kreise oben angekommen
-          sind (`ring-compact-in` hat die Verzoegerung). Antippen klappt den
-          Ring wieder auf — so bleibt die Ergebnisliste sichtbar, wie bei der
-          normalen Maske.
-        */
-        <div
-          className="ring-compact-in absolute inset-x-0 top-0 h-11 rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
-          data-search-card=""
-          data-testid="ring-compact"
-        >
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label={t("ring.open")}
-            aria-expanded={false}
-            className="grid h-full w-full place-items-center rounded-[var(--radius-sheet)] text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="chevron-down" size={18} />
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -48,6 +48,49 @@ test("Schnellwahl: zwei Halte antippen oeffnet die Verbindungssuche", async ({ p
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
 });
 
+test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", async ({
+  page,
+  isMobile,
+}) => {
+  /*
+    Zugeklappt bleibt die Schnellwahl bedienbar: die Kreise rutschen in eine
+    Zeile (alle auf gleicher Hoehe), die Namen bleiben sichtbar, und der Pfeil
+    klappt den Ring zurueck (Wunsch 16.12.). Zuklappen gibt es nur auf dem
+    Telefon — auf dem Desktop steht die Karte immer offen.
+  */
+  test.skip(!isMobile, "Zuklappen gibt es nur auf dem Telefon");
+  await page.addInitScript((favorites) => {
+    try {
+      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+    } catch {
+      /* privater Modus */
+    }
+  }, FAVS);
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
+  await ring.getByRole("button", { name: /Bahnhof Meran/ }).click();
+  await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
+
+  await expect(ring).toHaveAttribute("data-compact", "1");
+  const kreise = ring.locator("[data-ring-id]");
+  await expect(kreise).toHaveCount(3);
+  // Der Name des Halts bleibt auch in der Zeile lesbar.
+  await expect(ring.getByText("Bahnhof Bozen", { exact: true })).toBeVisible();
+  const reihen = await kreise.evaluateAll((nodes) =>
+    nodes.map((node) => Math.round(node.getBoundingClientRect().y)),
+  );
+  expect(new Set(reihen).size).toBe(1);
+
+  await ring.getByRole("button", { name: "Schnellwahl öffnen" }).click();
+  await expect(ring).toHaveAttribute("data-compact", "");
+  await expect(kreise).toHaveCount(3);
+});
+
 test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2000);

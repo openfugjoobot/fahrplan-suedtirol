@@ -88,13 +88,27 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("1");
   });
 
-  test("zugeklappt: die schmale Leiste klappt den Ring auf", async () => {
+  test("zugeklappt: die Zeile bleibt sichtbar und klappt den Ring auf", async () => {
     const onExpand = vi.fn();
     render(<RingSearch {...base} here={null} compact onExpand={onExpand} />);
 
-    expect(screen.queryByTestId("ring-search")).not.toBeInTheDocument();
+    // Die Kreise bleiben stehen, nur eben in einer Zeile.
+    expect(screen.getByTestId("ring-search")).toHaveAttribute("data-compact", "1");
+    expect(screen.getByRole("button", { name: /Bahnhof Bozen/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Schnellwahl öffnen" }));
     expect(onExpand).toHaveBeenCalled();
+  });
+
+  test("zugeklappt: zwei Kreise in der Zeile starten die Suche", async () => {
+    const onSearch = vi.fn();
+    render(<RingSearch {...base} here={null} compact onSearch={onSearch} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+    await animation();
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][1].id).toBe("2");
   });
 
   test("Escape zeigt wieder die Suchmaske", async () => {
