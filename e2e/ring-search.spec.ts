@@ -2,17 +2,27 @@ import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
 
 /**
- * Schnellwahl: nimmt den Platz der Suchmaske ein (umschaltbar ueber einen
- * Knopf). Der Zustand bleibt nach dem Neuladen erhalten.
+ * Schnellwahl: nimmt den Platz der Suchmaske ein. Umgeschaltet wird in den
+ * Einstellungen (Wunsch 16.12.) — der Zustand bleibt nach dem Neuladen.
  */
 const FAVS = [
   { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", modes: "0,6,7" },
   { id: "66000210", name: "Bahnhof Meran", place: "Meran", modes: "0,6,7" },
 ];
 
+async function umschalten(page: Page) {
+  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Schnellwahl" }).click();
+}
+
 async function zuRing(page: Page) {
-  await page.getByRole("button", { name: "Schnellwahl öffnen" }).click();
+  await umschalten(page);
   await expect(page.getByTestId("ring-search")).toBeVisible();
+}
+
+async function zuMaske(page: Page) {
+  await umschalten(page);
+  await expect(page.locator("form[data-search-form]")).toBeVisible();
 }
 
 test("Schnellwahl: zwei Halte antippen oeffnet die Verbindungssuche", async ({ page }) => {
@@ -48,8 +58,7 @@ test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
   await expect(page.getByTestId("ring-search")).toBeVisible();
 
   // Zurueck zur Maske — auch das bleibt erhalten.
-  await page.getByRole("button", { name: "Suchmaske" }).click();
-  await expect(page.locator("form[data-search-form]")).toBeVisible();
+  await zuMaske(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2000);
   await expect(page.locator("form[data-search-form]")).toBeVisible();

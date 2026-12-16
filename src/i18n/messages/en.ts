@@ -81,8 +81,6 @@ export const en: Messages = {
  "ring.title": "Quick pick",
  "ring.here": "My location",
  "ring.open": "Open quick pick",
- "ring.toMask": "Search mask",
- "ring.close": "Close quick pick",
  "ring.hint": "Drag or tap two points.",
  "ring.empty": "No favorites or searches yet. Search for a stop first.",
  "ring.inMinutes": "in {count} min",

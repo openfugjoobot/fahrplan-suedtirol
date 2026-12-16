@@ -17,6 +17,7 @@ import {
 } from "@/components/shell/textSize";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
+import type { SearchMode } from "@/components/search/searchMode";
 
 /**
  * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
@@ -95,6 +96,9 @@ interface AppShellProps {
   /** Aktueller Kartentyp und seine Auswahl (Kopfzeile, mobil wie Desktop). */
   layer: Layer;
   onLayerChange: (layer: Layer) => void;
+  /** Modus der Suchkarte: normale Maske oder Schnellwahl-Ring. */
+  searchMode: SearchMode;
+  onSearchModeChange: (mode: SearchMode) => void;
   /** Meldungen liegen als Sheet über der Suchansicht. */
   messagesOpen: boolean;
   onMessagesToggle: () => void;
@@ -231,6 +235,9 @@ interface SettingsMenuState {
   onLayerChange: (layer: Layer) => void;
   theme: ThemeChoice;
   onThemeChange: (choice: ThemeChoice) => void;
+  /** Eingabe der Suchkarte: Maske oder Schnellwahl. */
+  searchMode: SearchMode;
+  onSearchModeChange: (mode: SearchMode) => void;
   /** Schriftgroesse der ganzen Oberflaeche. */
   textSize: TextSize;
   onTextSizeChange: (size: TextSize) => void;
@@ -243,6 +250,48 @@ interface SettingsMenuState {
 
 /** Eigenname je Sprache: „Deutsch" findet man auch, wenn die App italienisch ist. */
 const SPRACHNAMEN: Record<Locale, string> = { de: "Deutsch", it: "Italiano", en: "English" };
+
+/**
+ * Zeile mit Kaestchen (`menuitemcheckbox`) fuer Direktschalter: Symbol,
+ * Titel, Haken. Den Zustand zeigt allein das Kaestchen — „An"/„Aus" daneben
+ * war doppelt (Wunsch 12.11.). Schnellwahl und Fahrzeuge teilen sich das
+ * Aussehen (Aufraeumen 16.12.).
+ */
+function SettingsCheckRow({
+  icon,
+  label,
+  checked,
+  onSelect,
+}: {
+  icon: IconName;
+  label: string;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      onClick={onSelect}
+      className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+    >
+      <Icon name={icon} size={16} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-4 shrink-0 place-items-center rounded-[3px] border",
+          checked
+            ? "border-[var(--brand-strong)] bg-[var(--brand-strong)] text-[var(--on-line)]"
+            : "border-[var(--border-strong)]",
+        )}
+      >
+        {checked ? <Icon name="circle-check" size={11} /> : null}
+      </span>
+    </button>
+  );
+}
 
 /**
  * Einstellungen: Karte und Darstellung in einem Menue, zweistufig.
@@ -339,6 +388,20 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
           </button>
           {/*
+            Schnellwahl statt Maske: der Umschalter liegt jetzt hier in den
+            Einstellungen und stoert die Suchkarte nicht mehr (Wunsch 16.12.).
+            Das Menue schliesst sich, damit man das Ergebnis sofort sieht.
+          */}
+          <SettingsCheckRow
+            icon="circle-dot"
+            label={t("ring.title")}
+            checked={state.searchMode === "ring"}
+            onSelect={() => {
+              state.onSearchModeChange(state.searchMode === "ring" ? "mask" : "ring");
+              state.toggle();
+            }}
+          />
+          {/*
             Sprache gehoert hierher und nicht auf die Landing Page: Wer die
             Auskunft auf Italienisch braucht, will sie dort umstellen, nicht
             erst zurueck zur Website (gemessen 07.12.: es gab in der App
@@ -362,31 +425,12 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             Zustaenden braucht keinen zweiten Klick. Das Menue bleibt offen,
             damit man das Ergebnis auf der Karte sofort sieht.
           */}
-          {/*
-            Symbol, Titel, Kaestchen — den Zustand zeigt allein der Haken im
-            Kaestchen. „An"/„Aus" daneben war doppelt (Wunsch 12.11.).
-          */}
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={state.vehicles}
-            onClick={() => state.onVehiclesChange(!state.vehicles)}
-            className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="bus" size={16} />
-            <span className="min-w-0 flex-1 truncate">{t("shell.vehicles")}</span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                "grid size-4 shrink-0 place-items-center rounded-[3px] border",
-                state.vehicles
-                  ? "border-[var(--brand-strong)] bg-[var(--brand-strong)] text-[var(--on-line)]"
-                  : "border-[var(--border-strong)]",
-              )}
-            >
-              {state.vehicles ? <Icon name="circle-check" size={11} /> : null}
-            </span>
-          </button>
+          <SettingsCheckRow
+            icon="bus"
+            label={t("shell.vehicles")}
+            checked={state.vehicles}
+            onSelect={() => state.onVehiclesChange(!state.vehicles)}
+          />
         </>
       ) : (
         <>
@@ -480,6 +524,8 @@ export function AppShell({
   onMessagesToggle,
   layer,
   onLayerChange,
+  searchMode,
+  onSearchModeChange,
   alert,
   alertCount = 0,
   map,
@@ -570,6 +616,8 @@ export function AppShell({
     setSection,
     layer,
     onLayerChange,
+    searchMode,
+    onSearchModeChange,
     theme,
     onThemeChange: chooseTheme,
     textSize,

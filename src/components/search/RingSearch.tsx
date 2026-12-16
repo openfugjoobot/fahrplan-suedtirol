@@ -9,7 +9,6 @@ import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
-import { SearchModeToggle } from "./SearchModeToggle";
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
@@ -39,7 +38,10 @@ function cancelFrame(id: number): void {
 export interface RingSearchProps {
   /** Eigener Standort als Ort; ohne ihn gibt es keine Mitte. */
   here: Stop | null;
-  /** Zurueck zur normalen Suchmaske (gleicher Platz, anderes Werkzeug). */
+  /**
+   * Escape verlaesst den Ring und zeigt wieder die Suchmaske. Umgeschaltet
+   * wird sonst in den Einstellungen (Wunsch 16.12.).
+   */
   onShowMask: () => void;
   onSearch: (from: Stop, to: Stop) => void;
   /** Zugeklappt (wenn eine Suche angezeigt wird): nur eine schmale Leiste. */
@@ -467,12 +469,20 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     return (
       <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
         <div
-          className="relative h-10 w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
+          className="relative h-11 w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
           data-search-card=""
           data-testid="ring-compact"
         >
-          {/* Derselbe schwebende Umschalter; der Kreis klappt den Ring wieder auf. */}
-          <SearchModeToggle mode="ring" onMask={onShowMask} onRing={onExpand} />
+          {/* Leiste antippen klappt den Ring wieder auf. */}
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label={t("ring.open")}
+            aria-expanded={false}
+            className="grid h-full w-full place-items-center rounded-[var(--radius-sheet)] text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="chevron-down" size={18} />
+          </button>
         </div>
       </div>
     );
@@ -494,9 +504,6 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
       >
-        {/* Schwebender Umschalter oben rechts (Lupe = Maske, Kreis = Schnellwahl). */}
-        <SearchModeToggle mode="ring" onMask={onShowMask} onRing={() => {}} />
-
         <div
           ref={stageRef}
           className="relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"

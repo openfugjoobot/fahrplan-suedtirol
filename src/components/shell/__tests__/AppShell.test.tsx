@@ -1,26 +1,42 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import type { ComponentProps } from "react";
+import type { Locale } from "@/i18n/config";
 import { AppShell } from "../AppShell";
 import { withI18n } from "@/i18n/testing";
 
+type ShellProps = ComponentProps<typeof AppShell>;
+
+/**
+ * Standard-Props fuer alle Tests: nur was der einzelne Test braucht, wird
+ * ueberschrieben. Vorher stand derselbe Block in jedem Test (Aufraeumen 16.12.).
+ */
+function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
+  return render(
+    withI18n(
+      <AppShell
+        messagesOpen={false}
+        onMessagesToggle={() => {}}
+        layer="standard"
+        onLayerChange={() => {}}
+        searchMode="mask"
+        onSearchModeChange={() => {}}
+        map={<div />}
+        bearing={0}
+        onBearingReset={() => {}}
+        {...props}
+      >
+        Panel
+      </AppShell>,
+      locale,
+    ),
+  );
+}
+
 describe("AppShell", () => {
   test("Marke und Meldungen-Eintrag sind sichtbar, die Karte liegt dahinter", () => {
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div data-testid="map" />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell({ map: <div data-testid="map" /> });
 
     expect(screen.getByTestId("brand")).toHaveTextContent("fahrplan·südtirol");
     // Kein Burgermenü mehr: der einzige Eintrag steht direkt in der Kopfzeile.
@@ -34,42 +50,14 @@ describe("AppShell", () => {
       In der App soll der Titel immer nur zum Fahrplan fuehren. Vorher zeigte er
       auf `/<locale>/landing` — der Tipp verliess damit die App (Wunsch 13.12.).
     */
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     expect(screen.getByTestId("brand")).toHaveAttribute("href", "/de/fahrplan");
   });
 
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
     const onMessagesToggle = vi.fn();
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen
-          onMessagesToggle={onMessagesToggle}
-          layer="satellite"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell({ messagesOpen: true, onMessagesToggle, layer: "satellite" });
 
     const button = screen.getByRole("button", { name: "Meldungen" });
     expect(button).toHaveAttribute("aria-expanded", "true");
@@ -80,21 +68,7 @@ describe("AppShell", () => {
 
   test("Fahrzeuge schaltbar, Zustand im Speicher", async () => {
     window.localStorage.clear();
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     const zeile = screen.getByRole("menuitemcheckbox", { name: /Fahrzeuge/ });
@@ -113,21 +87,7 @@ describe("AppShell", () => {
       desselben Tipps oeffnete es sofort wieder — der Knopf liess sich nicht
       zuklappen.
     */
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(knopf);
@@ -142,21 +102,7 @@ describe("AppShell", () => {
   });
 
   test("auch aus einer Unterebene schliesst der Knopf ganz", async () => {
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(knopf);
@@ -172,21 +118,7 @@ describe("AppShell", () => {
       Vorher gab es in der App ueberhaupt keinen Sprachumschalter — wer auf
       /it/orari landete, musste zurueck auf die Landing Page (gemessen 07.12.).
     */
-    const { container } = render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    const { container } = renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
@@ -205,21 +137,7 @@ describe("AppShell", () => {
   test("Schriftgroesse waehlbar und gespeichert", async () => {
     window.localStorage.clear();
     delete document.documentElement.dataset.textSize;
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
@@ -232,21 +150,7 @@ describe("AppShell", () => {
   test("Schriftgroesse bleibt nach erneutem Oeffnen markiert", async () => {
     window.localStorage.clear();
     delete document.documentElement.dataset.textSize;
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-      ),
-    );
+    renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
@@ -274,21 +178,7 @@ describe("AppShell", () => {
     });
     try {
       delete document.documentElement.dataset.textSize;
-      render(
-        withI18n(
-          <AppShell
-            messagesOpen={false}
-            onMessagesToggle={() => {}}
-            layer="standard"
-            onLayerChange={() => {}}
-            map={<div />}
-            bearing={0}
-            onBearingReset={() => {}}
-          >
-            Panel
-          </AppShell>,
-        ),
-      );
+      renderShell();
       expect(document.documentElement.dataset.textSize).toBe("normal");
 
       await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
@@ -302,22 +192,7 @@ describe("AppShell", () => {
 
   test("Fahrzeuge-Zeile spricht Englisch", async () => {
     window.localStorage.clear();
-    render(
-      withI18n(
-        <AppShell
-          messagesOpen={false}
-          onMessagesToggle={() => {}}
-          layer="standard"
-          onLayerChange={() => {}}
-          map={<div />}
-          bearing={0}
-          onBearingReset={() => {}}
-        >
-          Panel
-        </AppShell>,
-        "en",
-      ),
-    );
+    renderShell({}, "en");
 
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     const zeile = screen.getByRole("menuitemcheckbox", { name: /Vehicles/ });
@@ -333,5 +208,17 @@ describe("AppShell", () => {
       "aria-checked",
       "true",
     );
+  });
+
+  test("Schnellwahl in den Einstellungen umschaltbar", async () => {
+    const onSearchModeChange = vi.fn();
+    renderShell({ onSearchModeChange });
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    const toggle = screen.getByRole("menuitemcheckbox", { name: "Schnellwahl" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+
+    await userEvent.click(toggle);
+    expect(onSearchModeChange).toHaveBeenCalledWith("ring");
   });
 });

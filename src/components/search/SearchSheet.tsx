@@ -12,7 +12,6 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/cn";
-import { SearchModeToggle } from "./SearchModeToggle";
 
 export interface SearchFormValue {
   from: Stop | null;
@@ -65,10 +64,10 @@ interface SearchSheetProps {
   onExpandRequest?: () => void;
   /** Filterfläche öffnen (liegt unter der Suchkarte, nicht darin). */
   onOpenFilters?: () => void;
-  /** Schnellwahl-Ring öffnen (Start/Ziel per Ziehen). Ohne Callback kein Knopf. */
-  onOpenRing?: () => void;
-  /** Wird nach jeder ausgelösten Suche/Abfrage gerufen (Maske zuklappen). */
-  /** `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten). */
+  /**
+   * Wird nach jeder ausgeloesten Suche/Abfrage gerufen (Maske zuklappen).
+   * `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten).
+   */
   onTriggered?: (withTarget: boolean) => void;
   /** Dasselbe, aber die Liste bleibt klein (Kartenpunkt, Standort). */
   onTriggeredStill?: () => void;
@@ -102,7 +101,6 @@ export function SearchSheet({
   compact = false,
   onExpandRequest,
   onOpenFilters,
-  onOpenRing,
   onTriggered,
   onTriggeredStill,
   onLocate,
@@ -502,9 +500,6 @@ const TRIGGER_DELAY_MS = 650;
             "p-3",
           )}
         >
-          {/* Schwebender Umschalter oben rechts (Lupe = Maske, Kreis = Schnellwahl). */}
-          <SearchModeToggle mode="mask" onMask={() => {}} onRing={() => onOpenRing?.()} />
-
           <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
@@ -566,24 +561,12 @@ const TRIGGER_DELAY_MS = 650;
             </div>
 
             {/*
-              Richtungstausch rechts, zwischen den beiden Feldern: eine eigene
-              Spalte, damit er weder die Felder noch die Ortungs-Knöpfe überdeckt.
+              Richtungstausch rechts, auf Hoehe des Zielfelds: eine eigene
+              Spalte, damit er weder die Felder noch die Ortungs-Knoepfe
+              ueberdeckt. `justify-end` haelt ihn an der unteren Zeile — der
+              Modus-Umschalter sitzt seit 16.12. in den Einstellungen.
             */}
-            {/*
-              Rechte Spalte, immer sichtbar (auch bei zugeklappter Maske):
-              Tausch und Schnellwahl untereinander. Der Ring soll ohne
-              Aufklappen erreichbar sein (Wunsch 16.12.).
-            */}
-            {/*
-              Umschalter oben (gleiche Hoehe wie die Lupe im Ring), Tausch
-              darunter. `justify-start`: der Umschalter sitzt am oberen Rand,
-              nicht mittig zwischen den Feldern (Wunsch 16.12.).
-            */}
-            {/* Zwei Zeilen wie die Felder: Umschalter auf Hoehe von „Wo bist du?",
-                Tausch auf Hoehe von „Wohin?". */}
-            <div className="flex flex-col gap-1.5">
-              {/* Oben schwebt der Modus-Umschalter (SearchModeToggle). */}
-              <div className="h-11" />
+            <div className="flex flex-col justify-end">
               <div className="flex h-11 items-center justify-center">
                 <button
                   type="button"

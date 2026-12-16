@@ -216,6 +216,13 @@ export function TimetableApp() {
   const chooseSearchMode = (mode: SearchMode) => {
     setSearchMode(mode);
     writeSearchMode(mode);
+    // Umschalten zur Schnellwahl: gleich aufgeklappt zeigen.
+    if (mode === "ring") {
+      // Eine Flaeche zur Zeit — offene Meldungen/Filter wuerden den Ring verdecken.
+      setMessagesOpen(false);
+      setFiltersOpen(false);
+      expandSearch();
+    }
   };
   /** Eigener Standort als Ort fuer die Mitte des Rings. */
   const ringHere: Stop | null = myLocation
@@ -686,6 +693,8 @@ export function TimetableApp() {
       }}
       layer={layer}
       onLayerChange={setLayer}
+      searchMode={searchMode}
+      onSearchModeChange={chooseSearchMode}
       bearing={bearing}
       onBearingReset={() => setBearing(0)}
       alertCount={alertCount}
@@ -1025,13 +1034,6 @@ export function TimetableApp() {
                       // aufgeklappt, damit die Felder beim Filtern sichtbar sind.
                       collapseSheets();
                       setFiltersOpen(true);
-                    }}
-                    onOpenRing={() => {
-                      setMessagesOpen(false);
-                      setFiltersOpen(false);
-                      chooseSearchMode("ring");
-                      // Ring gleich aufgeklappt zeigen (nicht die schmale Leiste).
-                      expandSearch();
                     }}
                     onLocate={locate}
                     /*

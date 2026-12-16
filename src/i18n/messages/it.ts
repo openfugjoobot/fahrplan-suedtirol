@@ -78,8 +78,6 @@ export const it: Messages = {
  "ring.title": "Scelta rapida",
  "ring.here": "La mia posizione",
  "ring.open": "Apri scelta rapida",
- "ring.toMask": "Ricerca",
- "ring.close": "Chiudi scelta rapida",
  "ring.hint": "Trascina o tocca due punti.",
  "ring.empty": "Nessun preferito o ricerca. Cerca prima una fermata.",
  "ring.inMinutes": "tra {count} min",
