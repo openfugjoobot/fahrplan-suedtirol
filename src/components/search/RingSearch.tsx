@@ -9,6 +9,7 @@ import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
+import { SearchModeToggle } from "./SearchModeToggle";
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
@@ -466,31 +467,12 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
     return (
       <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
         <div
-          className="w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)]"
+          className="relative h-10 w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]"
           data-search-card=""
           data-testid="ring-compact"
         >
-          {/* Lupe an derselben Stelle/Hoehe wie im aufgeklappten Ring. */}
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={onShowMask}
-              aria-label={t("ring.toMask")}
-              title={t("ring.toMask")}
-              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-            >
-              <Icon name="search" size={18} />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label={t("ring.open")}
-            aria-expanded={false}
-            className="mt-1 flex w-full items-center justify-center rounded-[var(--radius-field)] py-1.5 text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="chevron-down" size={16} />
-          </button>
+          {/* Derselbe schwebende Umschalter; der Kreis klappt den Ring wieder auf. */}
+          <SearchModeToggle mode="ring" onMask={onShowMask} onRing={onExpand} />
         </div>
       </div>
     );
@@ -512,20 +494,8 @@ export function RingSearch({ here, onShowMask, onSearch, compact, onExpand }: Ri
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
       >
-        {/*
-          Nur die Lupe (zurueck zur Suchmaske), schwebend oben rechts — so
-          beginnt die Buehne direkt oben und der Ring hat keinen Leerraum
-          darueber (Wunsch 16.12.).
-        */}
-        <button
-          type="button"
-          onClick={onShowMask}
-          aria-label={t("ring.toMask")}
-          title={t("ring.toMask")}
-          className="absolute right-2 top-2 z-30 grid size-9 place-items-center rounded-full bg-[var(--surface)]/80 text-[var(--ink-muted)] backdrop-blur-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="search" size={18} />
-        </button>
+        {/* Schwebender Umschalter oben rechts (Lupe = Maske, Kreis = Schnellwahl). */}
+        <SearchModeToggle mode="ring" onMask={onShowMask} onRing={() => {}} />
 
         <div
           ref={stageRef}

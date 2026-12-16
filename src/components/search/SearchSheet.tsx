@@ -12,6 +12,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/cn";
+import { SearchModeToggle } from "./SearchModeToggle";
 
 export interface SearchFormValue {
   from: Stop | null;
@@ -501,6 +502,9 @@ const TRIGGER_DELAY_MS = 650;
             "p-3",
           )}
         >
+          {/* Schwebender Umschalter oben rechts (Lupe = Maske, Kreis = Schnellwahl). */}
+          <SearchModeToggle mode="mask" onMask={() => {}} onRing={() => onOpenRing?.()} />
+
           <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
@@ -578,19 +582,8 @@ const TRIGGER_DELAY_MS = 650;
             {/* Zwei Zeilen wie die Felder: Umschalter auf Hoehe von „Wo bist du?",
                 Tausch auf Hoehe von „Wohin?". */}
             <div className="flex flex-col gap-1.5">
-              <div className="flex h-11 items-center justify-center">
-                {onOpenRing ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenRing()}
-                    aria-label={t("ring.open")}
-                    title={t("ring.open")}
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)] active:scale-[0.96]"
-                  >
-                    <Icon name="circle-dot" size={18} />
-                  </button>
-                ) : null}
-              </div>
+              {/* Oben schwebt der Modus-Umschalter (SearchModeToggle). */}
+              <div className="h-11" />
               <div className="flex h-11 items-center justify-center">
                 <button
                   type="button"
