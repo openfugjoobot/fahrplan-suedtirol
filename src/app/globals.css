@@ -1964,13 +1964,13 @@ button {
 .ring-line {
   fill: none;
   stroke: var(--brand);
-  stroke-width: 0.7;
+  stroke-width: 1.1;
   stroke-linecap: round;
 }
 .ring-halo {
   fill: none;
   stroke: var(--brand);
-  stroke-width: 2.4;
+  stroke-width: 3.2;
   stroke-linecap: round;
   opacity: 0.16;
 }

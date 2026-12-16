@@ -127,7 +127,7 @@ function RingNode({
         onPointerDown={(event) => onDown(event, stop.id)}
         onClick={() => onTap(stop.id)}
         className={cn(
-          "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+          "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
           active || targeting ? "border-[var(--brand)] ring-2 ring-[var(--brand)]" : "border-[var(--line)]",
           snapped && "border-[var(--brand)] ring-4 ring-[var(--brand-soft)]",
         )}
@@ -500,7 +500,7 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
               onPointerDown={(event) => onDown(event, HERE_ID)}
               onClick={() => onTapClick(HERE_ID)}
               className={cn(
-                "absolute left-0 top-0 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)] disabled:opacity-40",
+                "absolute left-0 top-0 z-20 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)] disabled:opacity-40",
                 hereActive && "ring-4 ring-[var(--brand-soft)]",
                 hereTargeting && "ring-2 ring-[var(--brand)]",
                 hereSnapped && "ring-4 ring-[var(--brand-soft)]",
@@ -529,7 +529,7 @@ export function RingSearch({ open, here, onClose, onSearch }: RingSearchProps) {
 
           {/* Faden ueber allem (auch ueber den Schriften), nicht klickbar. */}
           <svg
-            className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             aria-hidden="true"
