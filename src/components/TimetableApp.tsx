@@ -1008,6 +1008,20 @@ export function TimetableApp() {
                         toId={form?.to?.id ?? null}
                         onExpand={expandSearch}
                         onShowMask={() => chooseSearchMode("mask")}
+                        /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
+                        onDepartures={(stop) => {
+                          const value = {
+                            from: stop,
+                            to: null,
+                            via: null,
+                            date: "",
+                            time: "",
+                            arrival: false,
+                            options: form?.options ?? {},
+                          };
+                          changeForm(value);
+                          onTriggered(false);
+                        }}
                         onSearch={(from, to) => {
                           const value = {
                             from,

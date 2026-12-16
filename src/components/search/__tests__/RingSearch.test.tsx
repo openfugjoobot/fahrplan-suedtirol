@@ -158,6 +158,15 @@ describe("RingSearch", () => {
     expect(menu).not.toHaveTextContent("Therme");
   });
 
+  test("das Plus sitzt unten rechts am Ring", () => {
+    render(<RingSearch {...base} here={null} />);
+    const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
+    const punkt = plus.parentElement as HTMLElement;
+    // Prozentwerte der Buehne: rechts (x > 50) und unten (y > 50).
+    expect(parseFloat(punkt.style.left)).toBeGreaterThan(50);
+    expect(parseFloat(punkt.style.top)).toBeGreaterThan(50);
+  });
+
   test("fuenf Favoriten: kein Plus mehr", () => {
     const fuenf = Array.from({ length: 5 }, (_, i) => ({
       id: `f${i}`,
@@ -190,6 +199,31 @@ describe("RingSearch", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("Doppeltipp auf einen Kreis zeigt die Abfahrten von dort", async () => {
+    const onDepartures = vi.fn();
+    render(<RingSearch {...base} here={null} onDepartures={onDepartures} />);
+
+    const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+    await userEvent.click(kreis);
+    await userEvent.click(kreis);
+
+    expect(onDepartures).toHaveBeenCalledTimes(1);
+    expect(onDepartures.mock.calls[0][0].id).toBe("1");
+  });
+
+  test("einfacher Tipp auf denselben Kreis hebt die Auswahl nur auf", async () => {
+    const onDepartures = vi.fn();
+    render(<RingSearch {...base} here={null} onDepartures={onDepartures} />);
+
+    const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+    await userEvent.click(kreis);
+    // Zeitfenster verstreichen lassen: kein Doppeltipp.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await userEvent.click(kreis);
+
+    expect(onDepartures).not.toHaveBeenCalled();
   });
 
   test("zugeklappt gibt es kein Plus", () => {

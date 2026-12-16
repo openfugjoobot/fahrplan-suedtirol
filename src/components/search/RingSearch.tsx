@@ -26,11 +26,18 @@ const SNAP_MS = 520;
  */
 const ROW_HEIGHT = 92;
 /** Zugeklappte Zeile mit grossen Kreisen: Kreis (48) plus Name darunter. */
-const ROW_HEIGHT_BIG = 152;
+const ROW_HEIGHT_BIG = 122;
+/** Kreismitte in dieser Zeile: 26 px Luft oben wie in der kleinen Zeile. */
+const ROW_Y_BIG = (50 / ROW_HEIGHT_BIG) * 100;
+/** Rand links: der breite Name der Mitte soll nicht aus der Karte ragen. */
+const ROW_INSET_BIG = 26;
 /** Zugeklappt sitzen alle Kreise auf einer Hoehe (Mitte der Zeile). */
 const ROW_Y = 50;
-/** Raender in der Zeile (px) — rechts kein Pfeil mehr, nur Luft. */
-const ROW_INSET = 6;
+/**
+ * Raender in der Zeile (px). Links genug, damit der breite Name der Mitte
+ * nicht aus der Karte ragt; rechts nur Luft, der Pfeil ist entfallen.
+ */
+const ROW_INSET = 20;
 const ROW_ARROW = 12;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
 const ROW_CIRCLE = 40;
@@ -56,6 +63,8 @@ const CHAIN_SAG = 9;
 const RING_MAX = 5;
 /** So lange muss man einen Kreis halten, um ihn zu entfernen (ms). */
 const LONG_PRESS_MS = 550;
+/** Zwei Tipps auf denselben Kreis innerhalb dieser Zeit = Doppeltipp (ms). */
+const DOUBLE_TAP_MS = 450;
 /** Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px). */
 const RING_PAD_TOP = 6;
 /** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
@@ -86,6 +95,10 @@ export interface RingSearchProps {
    */
   onShowMask: () => void;
   onSearch: (from: Stop, to: Stop) => void;
+  /**
+   * Doppeltipp auf einen Kreis: Abfahrten von dort anzeigen.
+   */
+  onDepartures?: (stop: Stop) => void;
   /**
    * Die Halte der angezeigten Suche. Zugeklappt bleiben sie eingekreist und
    * mit einem durchhaengenden Faden verbunden — wie eine Kette (Wunsch 17.12.).
@@ -250,6 +263,7 @@ export function RingSearch({
   here,
   onShowMask,
   onSearch,
+  onDepartures,
   fromId,
   toId,
   compact,
@@ -289,6 +303,10 @@ export function RingSearch({
   onShowMaskRef.current = onShowMask;
   const onSearchRef = useRef(onSearch);
   onSearchRef.current = onSearch;
+  const onDeparturesRef = useRef(onDepartures);
+  onDeparturesRef.current = onDepartures;
+  /** Letzter Tipp: gleicher Kreis innerhalb des Fensters = Doppeltipp. */
+  const lastTapRef = useRef<{ id: string; at: number } | null>(null);
 
   // Buehnenbreite messen: der Ring ist quadratisch, die Zeile ist flach.
   useEffect(() => {
@@ -356,10 +374,17 @@ export function RingSearch({
   */
   /** Alle Plaetze am Ring — die „+"-Kugel zaehlt mit, wenn sie da ist. */
   const ringCount = nodes.length + (canAdd ? 1 : 0);
-  /** Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte). */
+  /**
+   * Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte).
+   * Die Bahn ist so gedreht, dass der letzte Platz — das Plus — unten rechts
+   * sitzt (Wunsch 17.12.).
+   */
   const ringSquare = (index: number | null) => {
     if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / Math.max(1, ringCount);
+    const step = (2 * Math.PI) / Math.max(1, ringCount);
+    const base = -Math.PI / 2;
+    const offset = canAdd ? Math.PI / 4 - (base + (ringCount - 1) * step) : 0;
+    const angle = base + index * step + offset;
     return {
       x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
       y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
@@ -398,9 +423,11 @@ export function RingSearch({
     Favoriten ist Platz: Kreise und Namen bleiben in normaler Groesse
     (Wunsch 17.12.).
   */
-  const rowSmall = compact && rowCount > 3;
+  const rowSmall = compact && rowCount > 4;
   const rowCircle = rowSmall ? ROW_CIRCLE : CIRCLE_ROW;
   const rowHeight = rowSmall ? ROW_HEIGHT : ROW_HEIGHT_BIG;
+  const rowInset = rowSmall ? ROW_INSET : ROW_INSET_BIG;
+  const rowY = rowSmall ? ROW_Y : ROW_Y_BIG;
   /*
     Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
     seinen Platz rechts. Vorher blieb links ein grosser Rand stehen (gemeldet
@@ -411,12 +438,12 @@ export function RingSearch({
     rowCount > 1
       ? Math.min(
           ROW_STEP_MAX,
-          Math.max(0, (stageSize - ROW_INSET - ROW_ARROW - rowCircle) / (rowCount - 1)),
+          Math.max(0, (stageSize - rowInset - ROW_ARROW - rowCircle) / (rowCount - 1)),
         )
       : 0;
   const rowX = (slot: number) =>
     stageSize > 0
-      ? ((ROW_INSET + rowCircle / 2 + slot * rowStep) / stageSize) * 100
+      ? ((rowInset + rowCircle / 2 + slot * rowStep) / stageSize) * 100
       : ((slot + 1) / (rowCount + 1)) * 100;
   /*
     Nur ein Halt (plus Plus): Der Ring waere eine senkrechte Reihe (oben,
@@ -445,13 +472,13 @@ export function RingSearch({
   })();
   const nodePoint = (index: number) =>
     compact
-      ? { x: rowX(index + 1), y: ROW_Y }
+      ? { x: rowX(index + 1), y: rowY }
       : horizontal
         ? { x: hRow.x(index + 1), y: RING_ROW_Y }
         : toStage(ringSquare(index));
   /** Die „+"-Kugel sitzt am letzten Platz (Ring wie Zeile). */
   const addPoint = compact
-    ? { x: rowX(rowCount - 1), y: ROW_Y }
+    ? { x: rowX(rowCount - 1), y: rowY }
     : horizontal
       ? { x: hRow.x(rowCount - 1), y: RING_ROW_Y }
       : toStage(ringSquare(nodes.length));
@@ -461,7 +488,7 @@ export function RingSearch({
   const positionOf = (id: string): { x: number; y: number } | null => {
     if (isHere(id))
       return compact
-        ? { x: rowX(0), y: ROW_Y }
+        ? { x: rowX(0), y: rowY }
         : horizontal
           ? { x: hRow.x(0), y: RING_ROW_Y }
           : toStage(ringSquare(null));
@@ -634,12 +661,27 @@ export function RingSearch({
   };
 
   const tap = (id: string) => {
+    const now = performance.now();
+    const last = lastTapRef.current;
+    lastTapRef.current = { id, at: now };
     setLocked(null);
     if (pickedFrom == null) {
       setPickedFrom(id);
       return;
     }
     if (pickedFrom === id) {
+      /*
+        Zweiter Tipp auf denselben Kreis (Doppeltipp): Abfahrten von dort
+        anzeigen statt die Auswahl nur aufzuheben (Wunsch 17.12.).
+      */
+      if (last && last.id === id && now - last.at < DOUBLE_TAP_MS) {
+        const stop = resolve(id);
+        lastTapRef.current = null;
+        setPickedFrom(null);
+        stopThread();
+        if (stop) onDeparturesRef.current?.(stop);
+        return;
+      }
       setPickedFrom(null);
       return;
     }
