@@ -5,13 +5,14 @@ import type { Stop } from "@/domain/stop";
  * doppelt entfernt, der eigene Standort (Mitte) ausgelassen.
  *
  * Hoehere Prioritaet = frueher im Ergebnis: die haeufig genutzten Halte
- * stehen oben, dann die frisch gesuchten. `max` haelt den Ring uebersichtlich.
+ * stehen oben, dann die frisch gesuchten. `max` haelt den Ring uebersichtlich —
+ * drei Kreise reichen am Ring, mehr verdecken sich (Wunsch 16.12.).
  */
 export function buildRingNodes(
   favorites: Stop[],
   recent: Stop[],
   excludeId: string | null,
-  max = 5,
+  max = 3,
 ): Stop[] {
   const seen = new Set<string>();
   if (excludeId) seen.add(excludeId);

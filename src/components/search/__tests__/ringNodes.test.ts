@@ -19,8 +19,8 @@ describe("buildRingNodes", () => {
 
   it("begrenzt auf max", () => {
     const viele = Array.from({ length: 10 }, (_, i) => stop(`s${i}`));
-    // Voreinstellung: hoechstens fuenf Halte am Ring.
-    expect(buildRingNodes(viele, [], null)).toHaveLength(5);
+    // Voreinstellung: hoechstens drei Halte am Ring.
+    expect(buildRingNodes(viele, [], null)).toHaveLength(3);
     expect(buildRingNodes(viele, [], null, 4)).toHaveLength(4);
   });
 

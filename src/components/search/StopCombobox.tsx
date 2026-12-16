@@ -131,11 +131,12 @@ export function StopCombobox({
   /*
     Zuletzt gesuchte Haltestellen, wenn das Feld leer ist (Wunsch 31.10.): wer
     die Vorschlagsliste ohne Suchbegriff oeffnet, will meist eine Haltestelle
-    wiederverwenden, die er eben gesucht hat. Hoechstens fuenf, neueste zuerst.
+    wiederverwenden, die er eben gesucht hat. Hoechstens drei, neueste zuerst —
+    laengere Listen schieben die Suchmaske nur zu (Wunsch 16.12.).
   */
   const zuletzt = useMemo(() => {
     if (!recentStops || query.trim().length > 0) return [];
-    return recentStops.slice(0, 5);
+    return recentStops.slice(0, 3);
   }, [recentStops, query]);
 
   /*
@@ -286,7 +287,7 @@ export function StopCombobox({
             bare ? "-inset-x-2" : "inset-x-0",
             /*
               Nur der Verlauf offen (leeres Feld): hoehere Grenze waere hier
-              falsch — fuenf Eintraege, mehr nicht. Vorher richtete sich die
+              falsch — drei Eintraege, mehr nicht. Vorher richtete sich die
               Hoehe nach `--suggest-max` (20 rem) und deckte den halben
               Bildschirm samt Suchmaske zu (gemeldet 31.10.).
             */

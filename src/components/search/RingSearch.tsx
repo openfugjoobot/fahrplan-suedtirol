@@ -165,7 +165,7 @@ function RingNode({
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) waehlen.
  *
  * Nimmt den Platz der normalen Suchmaske ein (umschaltbar, Zustand gemerkt).
- * Mitte ist der eigene Standort, aussen bis zu fuenf Favoriten/zuletzt
+ * Mitte ist der eigene Standort, aussen bis zu drei Favoriten/zuletzt
  * gesuchte Halte. Die Verbindungslinie ist ein Faden: der Endpunkt folgt als
  * Feder mit Nachlauf, die Linie biegt sich (Pluck) und rastet mit
  * Ueberschwingen in der Zielhaltestelle ein. Danach oeffnet sich die normale
