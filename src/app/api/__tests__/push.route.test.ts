@@ -9,12 +9,13 @@ vi.mock("@/server/push/subscriptions", () => ({
 
 vi.mock("@/server/push/dispatchUseCase", () => ({
   runPushDispatch: vi.fn(async () => ({ seeded: false, sent: 2, removed: 1, failed: 0 })),
+  runPushTest: vi.fn(async () => ({ sent: 2, failed: 0, removed: 0 })),
 }));
 
 import { DELETE as deletePush, GET, POST } from "@/app/api/push/route";
 import { POST as dispatch } from "@/app/api/push/dispatch/route";
 import { savePushSubscription, removePushSubscription } from "@/server/push/subscriptions";
-import { runPushDispatch } from "@/server/push/dispatchUseCase";
+import { runPushDispatch, runPushTest } from "@/server/push/dispatchUseCase";
 
 function request(url: string, init?: ConstructorParameters<typeof NextRequest>[1]) {
   return new NextRequest(new URL(url, "http://localhost"), init);
@@ -116,5 +117,19 @@ describe("POST /api/push/dispatch", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(runPushDispatch).toHaveBeenCalledOnce();
     expect(await response.json()).toEqual({ seeded: false, sent: 2, removed: 1, failed: 0 });
+  });
+
+  it("verschickt mit ?test=1 eine Testnachricht", async () => {
+    vi.stubEnv("CRON_SECRET", "geheim");
+    const response = await dispatch(
+      request("/api/push/dispatch?test=1", {
+        method: "POST",
+        headers: { authorization: "Bearer geheim" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(runPushTest).toHaveBeenCalledOnce();
+    expect(runPushDispatch).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({ sent: 2, failed: 0, removed: 0 });
   });
 });

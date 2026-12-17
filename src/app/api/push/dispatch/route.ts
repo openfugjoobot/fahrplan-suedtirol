@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { noStoreJson } from "@/lib/http";
-import { runPushDispatch } from "@/server/push/dispatchUseCase";
+import { runPushDispatch, runPushTest } from "@/server/push/dispatchUseCase";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: "unauthorized", message: "unauthorized" }, { status: 401 });
   }
   try {
-    return noStoreJson(await runPushDispatch());
+    const isTest = request.nextUrl.searchParams.get("test") === "1";
+    return noStoreJson(isTest ? await runPushTest() : await runPushDispatch());
   } catch (error) {
     console.error("push dispatch failed", error);
     return NextResponse.json(

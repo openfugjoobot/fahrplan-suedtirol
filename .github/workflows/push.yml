@@ -5,6 +5,11 @@ on:
     # Vercel Hobby erlaubt Cron nur taeglich; GitHub Actions prueft alle 10 Minuten.
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Test-Benachrichtigung senden"
+        type: boolean
+        default: false
 
 concurrency:
   group: push-meldungen
@@ -22,6 +27,11 @@ jobs:
             echo "CRON_SECRET fehlt" >&2
             exit 1
           fi
+          if [ "${{ inputs.test }}" = "true" ]; then
+            ZIEL="https://fahrplan-suedtirol.vercel.app/api/push/dispatch?test=1"
+          else
+            ZIEL="https://fahrplan-suedtirol.vercel.app/api/push/dispatch"
+          fi
           curl -fsS -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
-            https://fahrplan-suedtirol.vercel.app/api/push/dispatch
+            "$ZIEL"

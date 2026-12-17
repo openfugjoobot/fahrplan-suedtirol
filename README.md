@@ -136,7 +136,7 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `GET /api/push` | öffentlicher VAPID-Schlüssel für Push-Abos |
 | `POST /api/push` | Push-Abo (Subscription + Sprache) speichern |
 | `DELETE /api/push` | Push-Abo entfernen |
-| `POST /api/push/dispatch` | neue wichtige Meldungen versenden (Bearer `CRON_SECRET`) |
+| `POST /api/push/dispatch` | neue wichtige Meldungen versenden; mit `?test=1` eine Testnachricht (Bearer `CRON_SECRET`) |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
 | `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |
