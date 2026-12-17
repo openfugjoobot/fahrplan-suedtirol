@@ -111,6 +111,29 @@ describe("SearchSheet", () => {
     ).toBeTruthy();
   });
 
+  test("Filter offen: Verlauf bleibt sichtbar und der Filterblock scrollt", async () => {
+    window.localStorage.setItem(
+      "sta-mbk:history",
+      JSON.stringify([
+        {
+          from: { id: "1", name: "Bozen, Bahnhof", place: "Bozen" },
+          to: { id: "2", name: "Meran, Bahnhof", place: "Meran" },
+          at: 1,
+        },
+      ]),
+    );
+    render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
+
+    await screen.findByText("Zuletzt gesucht");
+    await userEvent.click(screen.getByRole("button", { name: /Filter/ }));
+
+    expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
+    expect(screen.getByText("Zuletzt gesucht")).toBeInTheDocument();
+    const block = screen.getByText("Verbindungsart").closest("[class*='overflow-y-auto']");
+    expect(block).not.toBeNull();
+    expect(block?.className).toContain("max-h-[40vh]");
+  });
+
   test("Doppelklick auf eine leere Stelle wechselt zur Schnellwahl", () => {
     const onSwitchMode = vi.fn();
     const { container } = render(

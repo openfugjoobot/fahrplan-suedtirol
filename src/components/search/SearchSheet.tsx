@@ -674,9 +674,10 @@ const TRIGGER_DELAY_MS = 650;
               }}
             />
 
-          {!showFilters && history.length > 0 && (
+          {history.length > 0 && (
             /*
-              Zuletzt gesucht steht VOR der Filterleiste (Wunsch 17.12.).
+              Zuletzt gesucht steht VOR der Filterleiste (Wunsch 17.12.) und
+              bleibt auch bei geoeffnetem Filter sichtbar (Wunsch 18.12.).
             */
             <div className="mt-3">
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
@@ -807,18 +808,17 @@ const TRIGGER_DELAY_MS = 650;
 
           {showFilters && (
             /*
-              Am Desktop scrollt der Filterblock in sich: sonst schiebt er die
-              Ergebnisliste unter sich weg (gemessen 17.12.: nur eine Zeile
-              sichtbar). Auf dem Telefon ist der Block kurz genug.
+              Der Filterblock scrollt immer in sich: auf kleinen Bildschirmen
+              waeren die unteren Optionen sonst nicht erreichbar (Wunsch
+              18.12.), am Desktop schob er die Ergebnisliste unter sich weg
+              (gemessen 17.12.: nur eine Zeile sichtbar).
             */
             <div
               /*
                 Immer IM Maskenblock, auch am Desktop (Wunsch 17.12.): die
-                Maske waechst mit, sehr lange Inhalte scrollen im Block. Damit
-                die Liste daneben Platz behaelt, sind Favoriten und Verlauf
-                beim Filtern ausgeblendet.
+                Maske waechst mit, sehr lange Inhalte scrollen im Block.
               */
-              className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px] md:overflow-y-auto"
+              className="mt-2 max-h-[40vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]"
             >
               <FilterControls value={options} onChange={applyFilters} />
             </div>
