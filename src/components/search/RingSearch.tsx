@@ -475,6 +475,16 @@ export function RingSearch({
     haloRef.current?.setAttribute("d", "");
   }, [compact]);
 
+  /*
+    Andere (oder keine) angezeigte Suche: die Einrast-Markierung des letzten
+    Ziels gilt nicht mehr. Ohne das blieb der Zielkreis nach dem Zuruecksetzen
+    (X im Ergebnisblatt) eingekreist, obwohl gar keine Suche mehr lief
+    (gemeldet 17.12.). Ab hier zeigt die Kette, welche Halte zur Suche gehoeren.
+  */
+  useEffect(() => {
+    setLocked(null);
+  }, [fromId, toId]);
+
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   /*
     Ist der Halt der eigene Standort? Die Mitte heisst intern `__here__`, in
@@ -1248,12 +1258,12 @@ export function RingSearch({
             Suchfeld IN der Karte, unter den Kreisen (kein schwebendes Menue):
             es schiebt die Karte auf, die Kreise bleiben sichtbar. Nur
             Haltestellen, keine Adressen (Wunsch 17.12.).
+
+            Solange das Feld offen ist, steht es AN STELLE von Trennlinie und
+            Hinweis („Zwei Punkte verbinden …"): beides waere jetzt nur noch
+            Beiwerk unter einem Eingabefeld (Wunsch 17.12.).
           */
-          <div
-            ref={addPanelRef}
-            data-testid="ring-add-menu"
-            className="mt-2 border-t border-[var(--line)] pt-2"
-          >
+          <div ref={addPanelRef} data-testid="ring-add-menu" className="mt-2">
             <StopCombobox
               label={t("ring.addSearch")}
               name="ring-add"
@@ -1272,9 +1282,11 @@ export function RingSearch({
 
         {compact ? null : (
           <>
-            <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-              {nodes.length ? t("ring.hint") : t("ring.empty")}
-            </p>
+            {addingOpen ? null : (
+              <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+                {nodes.length ? t("ring.hint") : t("ring.empty")}
+              </p>
+            )}
             {!here && locationError ? (
               <p role="status" aria-live="polite" className="mt-1 text-center text-xs text-[var(--cancel)]">
                 {t("search.locationFailed")}

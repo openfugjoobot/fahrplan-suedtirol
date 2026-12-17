@@ -139,4 +139,33 @@ test.describe("search flow", () => {
     await expect(rows.first()).toBeVisible({ timeout: 45_000 });
     expect(await rows.count()).toBeGreaterThan(5);
   });
+
+  test("X im Ergebnisblatt loescht Start und Ziel", async ({ page }) => {
+    /*
+      X heisst „zu UND zurueck auf Anfang" (Wunsch 17.12.): Start und Ziel
+      verschwinden aus der Maske und die Trefferliste geht mit. Vorher blieb
+      die alte Suche stehen, damit man sie sofort wieder oeffnen konnte.
+    */
+    await page.goto(APP_PATH);
+    const boxes = page.locator("input[role=combobox]");
+
+    await boxes.first().click();
+    await boxes.first().fill("Bozen Bahnhof");
+    await page.waitForSelector("[role=option]");
+    await page.locator("[role=option] button").first().click();
+
+    await boxes.nth(1).click();
+    await boxes.nth(1).fill("Meran Bahnhof");
+    await page.waitForSelector("[role=option]");
+    await page.locator("[role=option] button").first().click();
+
+    const rows = page.getByTestId("connection-row");
+    await expect(rows.first()).toBeVisible({ timeout: 45_000 });
+
+    await page.getByRole("button", { name: "Ergebnisse schließen" }).first().click();
+
+    await expect(boxes.first()).toHaveValue("");
+    await expect(boxes.nth(1)).toHaveValue("");
+    await expect(rows).toHaveCount(0);
+  });
 });

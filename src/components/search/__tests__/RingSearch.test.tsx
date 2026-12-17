@@ -130,6 +130,23 @@ describe("RingSearch", () => {
     expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();
   });
 
+  test("zurueckgesetzte Suche: kein Kreis bleibt eingerastet", async () => {
+    /*
+      X im Ergebnisblatt loescht Start und Ziel. Der zuletzt eingerastete
+      Zielkreis darf dann nicht weiter eingekreist bleiben (gemeldet 17.12.).
+    */
+    const { container, rerender } = render(
+      <RingSearch {...base} here={null} fromId="1" toId="2" />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+    await animation();
+
+    rerender(<RingSearch {...base} here={null} fromId={null} toId={null} />);
+
+    expect(container.querySelectorAll("button.ring-2")).toHaveLength(0);
+  });
+
   test("angezeigte Suche: die uebrigen Kreise treten hinter den Faden zurueck", () => {
     /*
       Wie die Haltestellen auf der Karte, sobald eine Route gezeigt wird: nur
@@ -193,6 +210,15 @@ describe("RingSearch", () => {
     expect(within(menu).getByPlaceholderText("Haltestelle suchen")).toBeInTheDocument();
     // Der Verlauf taucht dort nicht mehr auf.
     expect(menu).not.toHaveTextContent("Therme");
+    /*
+      Das Feld steht AN STELLE von Trennlinie und Hinweis: unter einem
+      Eingabefeld waere „Zwei Punkte verbinden …" nur noch Beiwerk, und die
+      Linie darueber ist der Rand des Feldes (Wunsch 17.12.).
+    */
+    expect(
+      screen.queryByText("Zwei Punkte verbinden · Doppeltipp = Abfahrten"),
+    ).not.toBeInTheDocument();
+    expect(menu.className).not.toContain("border-t");
   });
 
   test("das Plus sitzt in der Luecke unten bzw. unten rechts", () => {

@@ -698,9 +698,12 @@ export function useSearchView() {
   }, []);
 
   /**
-   * X in Liste/Abfahrten: nur das Sheet schließen. Das Formular bleibt
-   * stehen, damit man denselben Suchbegriff sofort wieder öffnen kann —
-   * vorher leerte `clearSearch` alles, und man musste neu tippen.
+   * X in Liste/Abfahrten: Sheet zu UND Suche zurueck auf Anfang (Wunsch
+   * 17.12.). Start und Ziel verschwinden aus der Maske, Ergebnisse und
+   * Kartenroute fallen weg, und die Schnellwahl steht wieder ohne Kette und
+   * ohne Auswahl da — vorher blieb das Formular absichtlich stehen
+   * („denselben Suchbegriff sofort wieder oeffnen"). Genau das war nach dem
+   * Schliessen aber falsch: der Ring zeigte weiter die alte Verbindung.
    */
   const closeResults = useCallback(() => {
     setSelected(null);
@@ -710,10 +713,16 @@ export function useSearchView() {
     setShowResult(false);
     // Gilt auch für die Umkreisliste vom Start: X heisst zu.
     setStartupNearbyClosed(true);
+    // Formular leeren: die Maske steht wieder leer da (auch am Ring).
+    setForm(null);
+    setExtra([]);
+    search.reset();
+    // Maske/Schnellwahl wieder in der Normalform (nicht die schmale Leiste).
+    setSearchCompact(false);
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, search]);
 
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
   const expandSearch = useCallback(() => {

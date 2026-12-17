@@ -1234,7 +1234,16 @@ export function TimetableApp() {
                       departuresFetching={nearbyFetching}
                       selectedIndex={active?.index ?? null}
                       onSelect={selectConnection}
-                      onClose={closeResults}
+                      onClose={() => {
+                        /*
+                          X heisst "zu UND zurueck auf Anfang" (Wunsch 17.12.):
+                          Formular leert sich in `closeResults`, hier klappt
+                          zusaetzlich die Schnellwahl wieder auf — sonst bliebe
+                          sie als schmale Leiste mit der alten Kette stehen.
+                        */
+                        setRingCollapsed(false);
+                        closeResults();
+                      }}
                       /*
                         Im Abfahrtsmodus gibt es keine Verbindungssuche zum
                         Wiederholen — dort lädt der Knopf die Abfahrten neu.
