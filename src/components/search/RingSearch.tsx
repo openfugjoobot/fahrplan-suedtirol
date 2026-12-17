@@ -26,27 +26,21 @@ const SNAP_MS = 520;
  * (eine Zeile bei den eigenen Halten, Platz fuer zwei bei langen Namen). Der
  * Ort steht dort nicht.
  */
-const ROW_HEIGHT = 92;
+const ROW_HEIGHT = 88;
 /** Zugeklappte Zeile mit grossen Kreisen: Kreis (48) plus Name darunter. */
-const ROW_HEIGHT_BIG = 122;
-/** Kreismitte in dieser Zeile: 26 px Luft oben wie in der kleinen Zeile. */
-const ROW_Y_BIG = (50 / ROW_HEIGHT_BIG) * 100;
-/** Rand links: der breite Name der Mitte soll nicht aus der Karte ragen. */
-const ROW_INSET_BIG = 26;
-/** Zugeklappt sitzen alle Kreise auf einer Hoehe (Mitte der Zeile). */
-const ROW_Y = 50;
-/**
- * Raender in der Zeile (px). Links genug, damit der breite Name der Mitte
- * nicht aus der Karte ragt; rechts nur Luft, der Pfeil ist entfallen.
- */
+const ROW_HEIGHT_BIG = 108;
+/** Kreismitte in dieser Zeile: 12 px Luft oben (Wunsch 17.12.). */
+const ROW_Y_BIG = ((12 + 48 / 2) / ROW_HEIGHT_BIG) * 100;
+/** Zugeklappt sitzen alle Kreise auf einer Hoehe — 10 px Luft oben. */
+const ROW_Y = ((10 + 40 / 2) / ROW_HEIGHT) * 100;
+/** Mindestabstand der Zeile zum Kartenrand (px). */
 const ROW_INSET = 20;
-const ROW_ARROW = 12;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
 const ROW_CIRCLE = 40;
 /**
  * Hoechstens so weit auseinander: bei wenigen Kreisen standen sie sonst an
- * den Raendern der Leiste (gemeldet 17.12.). Ab dieser Grenze ruecken sie
- * linksbuendig zusammen.
+ * den Raendern der Leiste (gemeldet 17.12.). Darueber ruecken sie mittig
+ * zusammen.
  */
 const ROW_STEP_MAX = 96;
 /** Durchmesser im Ring (size-12) — fuer die Zeile bei wenigen Kreisen. */
@@ -473,7 +467,6 @@ export function RingSearch({
   const rowSmall = compact && rowCount > 4;
   const rowCircle = rowSmall ? ROW_CIRCLE : CIRCLE_ROW;
   const rowHeight = rowSmall ? ROW_HEIGHT : ROW_HEIGHT_BIG;
-  const rowInset = rowSmall ? ROW_INSET : ROW_INSET_BIG;
   const rowY = rowSmall ? ROW_Y : ROW_Y_BIG;
   /*
     Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
@@ -485,13 +478,13 @@ export function RingSearch({
     rowCount > 1
       ? Math.min(
           ROW_STEP_MAX,
-          Math.max(0, (stageSize - rowInset - ROW_ARROW - rowCircle) / (rowCount - 1)),
+          Math.max(0, (stageSize - ROW_INSET * 2 - rowCircle) / (rowCount - 1)),
         )
       : 0;
+  /* Zugeklappt stehen die Kreise mittig, hoechstens `ROW_STEP_MAX` auseinander. */
+  const rowStart = (stageSize - (rowStep * (rowCount - 1) + rowCircle)) / 2 + rowCircle / 2;
   const rowX = (slot: number) =>
-    stageSize > 0
-      ? ((rowInset + rowCircle / 2 + slot * rowStep) / stageSize) * 100
-      : ((slot + 1) / (rowCount + 1)) * 100;
+    stageSize > 0 ? ((rowStart + slot * rowStep) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100;
   /*
     Nur ein Halt (plus Plus): Der Ring waere eine senkrechte Reihe (oben,
     Mitte, unten). Dann lieber nebeneinander. Ab zwei Halten steht die Mitte
@@ -1103,16 +1096,6 @@ export function RingSearch({
           </svg>
         </div>
 
-        {compact ? null : (
-          <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-            {nodes.length ? t("ring.hint") : t("ring.empty")}
-          </p>
-        )}
-
-        {/*
-          Dropdown der „+"-Kugel: oben in der Karte ein Suchfeld wie in der
-          Maske. Auswahl legt den Favoriten an und schliesst die Auswahl.
-        */}
         {addingOpen ? (
           /*
             Suchfeld IN der Karte, unter den Kreisen (kein schwebendes Menue):
@@ -1139,6 +1122,18 @@ export function RingSearch({
             />
           </div>
         ) : null}
+
+        {compact ? null : (
+          <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+            {nodes.length ? t("ring.hint") : t("ring.empty")}
+          </p>
+        )}
+
+        {/*
+          Dropdown der „+"-Kugel: oben in der Karte ein Suchfeld wie in der
+          Maske. Auswahl legt den Favoriten an und schliesst die Auswahl.
+        */}
+
 
       </div>
     </div>

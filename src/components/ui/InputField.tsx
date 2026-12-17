@@ -17,8 +17,8 @@ interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "s
   invalid?: boolean;
   /**
    * Randlos für die Suchmaske: Der Rahmen kommt dort von der Schiene, das Feld
-   * ist reiner Text. Fokus zeigt sich als Fläche plus 2-px-Unterstrich, damit
-   * der Indikator ohne Rahmen sichtbar bleibt.
+   * ist reiner Text. Fokus zeigt sich als Fläche plus duenner Ring, damit der
+   * Indikator ohne Rahmen sichtbar bleibt.
    */
   bare?: boolean;
 }
@@ -37,8 +37,14 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           ? cn(
               "-mx-2 rounded-[10px] border-0 bg-transparent px-2",
               "transition-[background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-              "focus-within:bg-[var(--canvas)] focus-within:shadow-[inset_0_-2px_0_0_var(--brand)]",
-              invalid && "shadow-[inset_0_-2px_0_0_var(--cancel)]",
+              /*
+                Fokus als duenner Ring um das ganze Feld statt als Unterstrich:
+                der 2-px-Strich unten wirkte wie eine Umrandung, die aus dem
+                Feld herausragt (gemeldet 17.12.). Der Ring bleibt ein
+                sichtbarer Indikator (WCAG 2.4.11).
+              */
+              "focus-within:bg-[var(--canvas)] focus-within:shadow-[inset_0_0_0_1px_var(--brand)]",
+              invalid && "shadow-[inset_0_0_0_1px_var(--cancel)]",
             )
           : cn(
               "rounded-[24px] border border-[var(--line)] bg-[var(--canvas)] px-4",

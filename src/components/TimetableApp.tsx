@@ -205,6 +205,12 @@ export function TimetableApp() {
 
   /** Eingabe der Suchkarte: normale Maske oder Schnellwahl-Ring. */
   const [searchMode, setSearchMode] = useState<SearchMode>("mask");
+  /**
+   * Ring per Tipp auf die Karte zugeklappt. Anders als die Maske klappt der
+   * Ring sonst nur bei einer angezeigten Suche zu — ein Tipp auf die Karte
+   * soll ihn aber immer zur Zeile machen (Wunsch 17.12.).
+   */
+  const [ringCollapsed, setRingCollapsed] = useState(false);
   /** Gespeicherten Modus VOR dem ersten Bild uebernehmen (kein Flackern). */
   useIsoLayoutEffect(() => {
     const mode = readSearchMode();
@@ -219,6 +225,7 @@ export function TimetableApp() {
     if (mode === "ring") {
       // Eine Flaeche zur Zeit — offene Meldungen wuerden den Ring verdecken.
       setMessagesOpen(false);
+      setRingCollapsed(false);
       expandSearch();
     }
   };
@@ -877,7 +884,9 @@ export function TimetableApp() {
             }
             const karteFrei = searchCompact && listSnap === "peek";
             if (!karteFrei) {
+              // Erster Tipp holt nur die Karte nach vorn — auch beim Ring.
               collapseAll();
+              setRingCollapsed(true);
               return;
             }
             searchNearbyAt(point);
@@ -888,7 +897,10 @@ export function TimetableApp() {
             neben dem Pfeil unten an der Maske (Wunsch 01.12.).
           */
           onMapTap={() => {
-            if (isMobile) collapseAll();
+            if (!isMobile) return;
+            // Auch der offene Ring wird zur Zeile (Wunsch 17.12.).
+            collapseAll();
+            setRingCollapsed(true);
           }}
           /*
             Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt
@@ -984,11 +996,14 @@ export function TimetableApp() {
                         here={ringHere}
                         /* Zuklappen NUR wenn eine Suche angezeigt wird — nicht beim
                            Start-Ortungs-Collapse (der den Ring sonst sofort zuklappt). */
-                        compact={isMobile && searchCompact && showResult}
+                        compact={isMobile && (ringCollapsed || (searchCompact && showResult))}
                         /* Zugeklappt bleiben Start/Ziel eingekreist und verbunden. */
                         fromId={form?.from?.id ?? null}
                         toId={form?.to?.id ?? null}
-                        onExpand={expandSearch}
+                        onExpand={() => {
+                          setRingCollapsed(false);
+                          expandSearch();
+                        }}
                         onShowMask={() => chooseSearchMode("mask")}
                         /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
                         onDepartures={(stop) => {

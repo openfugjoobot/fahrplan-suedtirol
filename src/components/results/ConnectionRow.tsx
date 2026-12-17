@@ -188,6 +188,15 @@ export function ConnectionRow({
         "active:bg-[var(--brand-soft)]/60",
       )}
     >
+      {/*
+        Kette ueber die ganze Breite (Wunsch 17.12.): sie steht in einer eigenen
+        Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
+        abgeschnitten zu werden.
+      */}
+      <span className="col-span-3 min-w-0">
+        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
+      </span>
+
       <span className="flex flex-col">
         {/*
           Eine Regel für alle Ansichten (siehe lib/timeLabel):
@@ -217,23 +226,7 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--ink-muted)]">
-            {/*
-              Hinweis-Zeichen in derselben Zeile wie Dauer und Umstiege: nur
-              das Zeichen, kein Text — fuer Vorleser benannt.
-            */}
-            {connection.legs.some((leg) => leg.notices?.length) ? (
-              <span
-                role="img"
-                aria-label={t("detail.noticesAria")}
-                title={t("detail.noticesAria")}
-                className="text-[var(--delay)]"
-              >
-                <Icon name="triangle-alert" size={14} />
-              </span>
-            ) : null}
-
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
             {formatDuration(connection.duration)}
@@ -255,6 +248,21 @@ export function ConnectionRow({
       </span>
 
       <span className="flex flex-col items-end">
+        {/*
+          Hinweis-Zeichen ueber der Ankunftszeit: dort ist Platz und das
+          Dreieck faellt auf (Wunsch 17.12.). Nur das Zeichen, fuer Vorleser
+          benannt.
+        */}
+        {connection.legs.some((leg) => leg.notices?.length) ? (
+          <span
+            role="img"
+            aria-label={t("detail.noticesAria")}
+            title={t("detail.noticesAria")}
+            className="mb-0.5 text-[var(--delay)]"
+          >
+            <Icon name="triangle-alert" size={16} />
+          </span>
+        ) : null}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {arrivalTime.main}
         </span>
