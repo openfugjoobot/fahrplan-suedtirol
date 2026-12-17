@@ -297,6 +297,32 @@ test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben g
   await expect(ring).not.toHaveAttribute("data-small", "1");
   const ringHoehe = (await page.locator("[data-search-card]").boundingBox())!.height;
   expect(Math.abs(maskHoehe - ringHoehe)).toBeLessThan(0.5);
+
+  // Kreise samt Beschriftung sitzen horizontal und vertikal mittig im Panel.
+  const lage = await page.evaluate(() => {
+    const card = document.querySelector("[data-search-card]")!;
+    const stage = card.querySelector(".ring-stage")!.getBoundingClientRect();
+    const kreise = [...card.querySelectorAll("[data-ring-id] button, [data-add] button")].map(
+      (el) => el.getBoundingClientRect(),
+    );
+    const labels = [...card.querySelectorAll(".ring-label")].map((el) => el.getBoundingClientRect());
+    const alle = [...kreise, ...labels];
+    const left = Math.min(...alle.map((r) => r.left));
+    const right = Math.max(...alle.map((r) => r.right));
+    const top = Math.min(...alle.map((r) => r.top));
+    const bottom = Math.max(...alle.map((r) => r.bottom));
+    const cardRect = card.getBoundingClientRect();
+    return {
+      links: left - stage.left,
+      rechts: stage.right - right,
+      oben: top - stage.top,
+      unten: stage.bottom - bottom,
+      imPanel: left >= cardRect.left && right <= cardRect.right && bottom <= cardRect.bottom,
+    };
+  });
+  expect(Math.abs(lage.links - lage.rechts)).toBeLessThanOrEqual(2);
+  expect(Math.abs(lage.oben - lage.unten)).toBeLessThanOrEqual(2);
+  expect(lage.imPanel).toBe(true);
 });
 
 test("Haltestelle auf der Karte antippen klappt den Ring zur Zeile", async ({ page, isMobile }) => {

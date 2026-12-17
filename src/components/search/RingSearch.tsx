@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +22,9 @@ import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
+
+/** Vor dem ersten Bild messen, ohne beim Server-Rendern zu warnen. */
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
@@ -42,22 +46,20 @@ const SNAP_MS = 520;
  */
 const ROW_STAGE_HEIGHT = 6.375;
 const ROW_STAGE_HEIGHT_CSS = `${ROW_STAGE_HEIGHT}rem`;
-/** Grosse Kreise (size-12 = 3rem): 0,375rem Luft oben, dann 1,5rem Radius. */
-const ROW_Y_BIG = ((0.375 + 1.5) / ROW_STAGE_HEIGHT) * 100;
-/** Kleine Kreise (size-10 = 2,5rem): 0,5rem Luft oben, dann 1,25rem Radius. */
-const ROW_Y = ((0.5 + 1.25) / ROW_STAGE_HEIGHT) * 100;
-/** Mindestabstand der Zeile zum Kartenrand (px). */
-const ROW_INSET = 20;
-/** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
-const ROW_CIRCLE = 40;
+/** Mindestabstand der Zeile zum Panel-Innenrand (rem, skaliert mit der Schrift). */
+const ROW_INSET_REM = 0.2;
+/** Kreisdurchmesser in der Zeile: kleine (size-10) bzw. grosse (size-12) Kreise. */
+const ROW_DIAMETER_SMALL_REM = 2.5;
+const ROW_DIAMETER_BIG_REM = 3;
+/** Abstand Kreismitte -> Oberseite der Beschriftung (`top-6`/`top-7`). */
+const ROW_LABEL_OFFSET_SMALL_REM = 1.5;
+const ROW_LABEL_OFFSET_BIG_REM = 1.75;
 /**
  * Hoechstens so weit auseinander: bei wenigen Kreisen standen sie sonst an
  * den Raendern der Leiste (gemeldet 17.12.). Darueber ruecken sie mittig
  * zusammen.
  */
 const ROW_STEP_MAX = 96;
-/** Durchmesser im Ring (size-12) — fuer die Zeile bei wenigen Kreisen. */
-const CIRCLE_ROW = 48;
 /**
  * Zeile bei wenigen Kreisen (ein bis drei): oben und unten bleibt Luft, damit
  * die Karte nicht an den Kreisen klebt (Wunsch 17.12.).
@@ -373,6 +375,18 @@ export function RingSearch({
     16.12.).
   */
   const [stageSize, setStageSize] = useState(0);
+  /**
+   * Wurzel-Schriftgroesse in px (16/18/20 je nach Einstellung). Die Kreise
+   * sind in rem gross; fuer die Positionsrechnung in der Zeile brauchen wir
+   * den tatsaechlichen Durchmesser, sonst ueberlappen sie bei grosser Schrift.
+   */
+  const [remPx, setRemPx] = useState(16);
+  /**
+   * Tatsaechlich gemessene Hoehe der hoechsten Beschriftung in der
+   * zugeklappten Zeile. Manche Halte zeigen keinen Ort, andere schon — mit
+   * einem festen Schaetzwert waere die Gruppe mal zu hoch, mal zu tief.
+   */
+  const [rowLabelHeightPx, setRowLabelHeightPx] = useState(0);
   /*
     Dieselben Suchoptionen wie die Maske, direkt in der Karte unter dem
     Hinweis (Wunsch 17.12.): Verkehrsmittel, Uhrzeit, Abfahrt/Ankunft, Filter.
@@ -417,6 +431,25 @@ export function RingSearch({
     const observer = new ResizeObserver(([entry]) => setStageSize(entry.contentRect.width));
     observer.observe(stage);
     return () => observer.disconnect();
+  }, []);
+
+  // Wurzel-Schriftgroesse lesen und bei Wechsel der Schriftstufe nachziehen.
+  useEffect(() => {
+    const messen = () => {
+      const wert = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
+      if (Number.isFinite(wert) && wert > 0) setRemPx(wert);
+    };
+    messen();
+    const observer = new MutationObserver(messen);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-text-size"],
+    });
+    window.addEventListener("resize", messen);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", messen);
+    };
   }, []);
 
   // Suchoptionen der Maske uebernehmen und Aenderungen dort ablegen.
@@ -695,19 +728,38 @@ export function RingSearch({
     Kreise bleiben sie gross — erst ab sechs wird verkleinert (Wunsch 18.12.).
   */
   const rowSmall = compact && rowCount > 5;
-  const rowCircle = rowSmall ? ROW_CIRCLE : CIRCLE_ROW;
-  const rowY = rowSmall ? ROW_Y : ROW_Y_BIG;
+  const largeCircle = ROW_DIAMETER_BIG_REM * remPx;
+  const rowCircle =
+    (rowSmall ? ROW_DIAMETER_SMALL_REM : ROW_DIAMETER_BIG_REM) * remPx;
+  const rowInset = ROW_INSET_REM * remPx;
+  const rowStageHeight = ROW_STAGE_HEIGHT * remPx;
   /*
-    Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
-    seinen Platz rechts. Vorher blieb links ein grosser Rand stehen (gemeldet
-    17.12.). Gerechnet wird in Pixeln, weil die Kreise eine feste Groesse
-    haben; ohne Messung (erster Frame) bleibt es bei gleichen Abstaenden.
+    Vertikal die ganze Gruppe (Kreis + Beschriftung bis zur letzten Zeile)
+    mittig in die Buehne legen. Die Hoehe der Beschriftung wird nach dem
+    Layout gemessen (max. zwei Zeilen Name + Ort, siehe globals.css); der
+    Schaetzwert gilt nur fuer den allerersten Frame.
+  */
+  const rowLabelOffset =
+    (rowSmall ? ROW_LABEL_OFFSET_SMALL_REM : ROW_LABEL_OFFSET_BIG_REM) * remPx;
+  const fallbackLabelHeight = rowSmall
+    ? 3 * 9 * 1.15
+    : 2 * 0.75 * remPx * 1.25 + 11 * 1.25;
+  const rowLabelHeight =
+    compact && rowLabelHeightPx > 0 ? rowLabelHeightPx : fallbackLabelHeight;
+  const rowCenterY =
+    (rowStageHeight + rowCircle / 2 - rowLabelOffset - rowLabelHeight) / 2;
+  const rowY = (rowCenterY / rowStageHeight) * 100;
+  /*
+    Zeile: die Kreise nutzen die Panelbreite bis auf einen kleinen Rand und
+    verteilen sich gleichmaessig; der Abstand richtet sich nach dem
+    tatsaechlichen (rem-skalierten) Kreisdurchmesser, damit sie sich bei
+    grosser Schrift nicht ueberlappen (gemeldet 18.12.).
   */
   const rowStep =
     rowCount > 1
       ? Math.min(
           ROW_STEP_MAX,
-          Math.max(0, (stageSize - ROW_INSET * 2 - rowCircle) / (rowCount - 1)),
+          Math.max(0, (stageSize - rowInset * 2 - rowCircle) / (rowCount - 1)),
         )
       : 0;
   /* Zugeklappt stehen die Kreise mittig, hoechstens `ROW_STEP_MAX` auseinander. */
@@ -728,15 +780,15 @@ export function RingSearch({
    */
   const H_LABEL_HALF = 48;
   const hRow = (() => {
-    const usable = Math.max(CIRCLE_ROW, stageSize - 2 * H_LABEL_HALF - CIRCLE_ROW);
+    const usable = Math.max(largeCircle, stageSize - 2 * H_LABEL_HALF - largeCircle);
     const step = rowCount > 1 ? Math.min(110, usable / (rowCount - 1)) : 0;
-    const total = step * (rowCount - 1) + CIRCLE_ROW;
-    const start = (stageSize - total) / 2 + CIRCLE_ROW / 2;
+    const total = step * (rowCount - 1) + largeCircle;
+    const start = (stageSize - total) / 2 + largeCircle / 2;
     return {
       x: (slot: number) =>
         stageSize > 0 ? ((start + slot * step) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100,
       /** Namen duerfen sich nicht ueberlagern: ein Platz ist so breit wie der Abstand. */
-      lane: stageSize > 0 ? Math.max(CIRCLE_ROW, Math.floor(step)) : undefined,
+      lane: stageSize > 0 ? Math.max(largeCircle, Math.floor(step)) : undefined,
     };
   })();
   const nodePoint = (index: number) =>
@@ -751,9 +803,32 @@ export function RingSearch({
     : horizontal
       ? { x: hRow.x(rowCount - 1), y: RING_ROW_Y }
       : toStage(ringSquare(nodes.length));
-  /** Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht ueberlagern. */
+  /**
+   * Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht
+   * ueberlagern, aber auch nicht ueber den Panelrand hinauslaufen. Bei sehr
+   * wenigen Kreisen bleibt dafuer Luft zum Kartenpolster (Wunsch 18.12.).
+   */
   const laneWidth =
-    stageSize > 0 ? Math.min(120, Math.max(rowCircle, Math.floor(rowStep))) : undefined;
+    stageSize > 0
+      ? Math.min(
+          120,
+          Math.max(rowCircle, Math.floor(Math.min(rowStep, rowCircle + 4 * rowInset))),
+        )
+      : undefined;
+  useIsoLayoutEffect(() => {
+    if (!compact) {
+      setRowLabelHeightPx(0);
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage) return;
+    const labels = [...stage.querySelectorAll<HTMLElement>(".ring-label")];
+    const max = labels.reduce((hoehe, el) => Math.max(hoehe, el.getBoundingClientRect().height), 0);
+    if (max > 0) {
+      setRowLabelHeightPx((vorher) => (Math.abs(vorher - max) < 0.25 ? vorher : max));
+    }
+  }, [compact, rowSmall, laneWidth, remPx, nodes, t]);
+
   const positionOf = (id: string): { x: number; y: number } | null => {
     if (isHere(id))
       return compact
