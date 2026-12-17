@@ -10,6 +10,37 @@ export type MessagePushState =
 
 export type MessagePushSupport = "supported" | "unsupported" | "install";
 
+let lastError = "";
+
+/** Letzter Fehlertext fuer die Anzeige in den Einstellungen (Diagnose). */
+export function messagePushLastError(): string {
+  return lastError;
+}
+
+function setError(error: unknown): MessagePushState {
+  const detail =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : typeof error === "string"
+        ? error
+        : "unbekannt";
+  lastError = detail.slice(0, 160);
+  console.error("message push:", detail);
+  return "error";
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function sameKey(existing: ArrayBuffer | null | undefined, wanted: Uint8Array): boolean {
+  if (!existing) return false;
+  const bytes = new Uint8Array(existing);
+  return bytes.length === wanted.length && bytes.every((value, index) => value === wanted[index]);
+}
+
 function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
@@ -69,6 +100,7 @@ export async function currentMessagePushState(): Promise<MessagePushState> {
 }
 
 export async function enableMessagePush(locale: Locale): Promise<MessagePushState> {
+  lastError = "";
   const support = messagePushSupport();
   if (support !== "supported") return support;
   try {
@@ -80,39 +112,62 @@ export async function enableMessagePush(locale: Locale): Promise<MessagePushStat
     }
 
     const configResponse = await fetch(`/api/push?locale=${locale}`);
-    if (!configResponse.ok) return "error";
+    if (!configResponse.ok) return setError(`Server ${configResponse.status}`);
     const config = (await configResponse.json()) as { publicKey?: string | null };
     if (!config.publicKey) return "unsupported";
 
-    let registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) registration = await navigator.serviceWorker.ready;
+    // `ready` liefert erst eine Registration mit aktivem Worker. Bei einem
+    // gerade aktualisierten Worker kann `getRegistration()` schon existieren,
+    // waehrend `active` noch leer ist — subscribe scheitert dann.
+    const registration = await navigator.serviceWorker.ready;
+    const key = urlBase64ToUint8Array(config.publicKey);
 
     let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(config.publicKey),
-      });
+    if (subscription && !sameKey(subscription.options?.applicationServerKey, key)) {
+      // Altes Abo mit anderem Schluessel: verwerfen und neu anlegen.
+      await subscription.unsubscribe();
+      subscription = null;
     }
+    if (!subscription) {
+      try {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+      } catch (error) {
+        if ((error as { name?: string }).name !== "InvalidStateError") throw error;
+        const stale = await registration.pushManager.getSubscription();
+        if (stale) await stale.unsubscribe();
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+      }
+    }
+
     const json = subscription.toJSON();
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) return "error";
+    const p256dhKey = subscription.getKey("p256dh");
+    const authKey = subscription.getKey("auth");
+    const endpoint = json.endpoint ?? subscription.endpoint;
+    const p256dh = json.keys?.p256dh ?? (p256dhKey ? bytesToBase64Url(new Uint8Array(p256dhKey)) : "");
+    const auth = json.keys?.auth ?? (authKey ? bytesToBase64Url(new Uint8Array(authKey)) : "");
+    if (!endpoint || !p256dh || !auth) {
+      return setError("Subscription ohne Schluessel");
+    }
 
     const response = await fetch(`/api/push?locale=${locale}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        subscription: {
-          endpoint: json.endpoint,
-          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
-        },
+        subscription: { endpoint, keys: { p256dh, auth } },
         locale,
       }),
     });
-    if (!response.ok) return "error";
+    if (!response.ok) return setError(`Server ${response.status}`);
     return "on";
   } catch (error) {
     if ((error as { name?: string }).name === "NotAllowedError") return "denied";
-    return "error";
+    return setError(error);
   }
 }
 

@@ -8,6 +8,7 @@ vi.mock("@/lib/messagePush", () => ({
   currentMessagePushState: vi.fn(),
   enableMessagePush: vi.fn(),
   disableMessagePush: vi.fn(),
+  messagePushLastError: vi.fn(() => ""),
 }));
 
 import {

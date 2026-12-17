@@ -7,6 +7,7 @@ import {
   currentMessagePushState,
   disableMessagePush,
   enableMessagePush,
+  messagePushLastError,
   type MessagePushState,
 } from "@/lib/messagePush";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -253,6 +254,7 @@ interface SettingsMenuState {
   onSearchModeChange: (mode: SearchMode) => void;
   /** Push-Benachrichtigungen fuer Meldungen auf diesem Geraet. */
   pushState: MessagePushState;
+  pushError: string;
   onPushToggle: (on: boolean) => Promise<boolean>;
   /** Schriftgroesse der ganzen Oberflaeche. */
   textSize: TextSize;
@@ -531,7 +533,10 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                     <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">{t("shell.pushDenied")}</p>
                   )}
                   {state.pushState === "error" && (
-                    <p className="px-3 py-2 text-xs text-[var(--cancel)]">{t("shell.pushError")}</p>
+                    <p className="px-3 py-2 text-xs text-[var(--cancel)]">
+                      {t("shell.pushError")}
+                      {state.pushError ? ` (${state.pushError})` : ""}
+                    </p>
                   )}
                   <SettingsChoiceRow
                     icon="megaphone"
@@ -635,6 +640,7 @@ export function AppShell({
   const [textSize, setTextSize] = useState<TextSize>("normal");
   const [vehicles, setVehicles] = useState(false);
   const [pushState, setPushState] = useState<MessagePushState>("off");
+  const [pushError, setPushError] = useState("");
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
@@ -686,6 +692,7 @@ export function AppShell({
   const choosePush = async (on: boolean): Promise<boolean> => {
     const next = on ? await enableMessagePush(locale as Locale) : await disableMessagePush();
     setPushState(next);
+    setPushError(next === "error" ? messagePushLastError() : "");
     return next === (on ? "on" : "off");
   };
 
@@ -730,6 +737,7 @@ export function AppShell({
     vehicles,
     onVehiclesChange: chooseVehicles,
     pushState,
+    pushError,
     onPushToggle: choosePush,
     locale: locale as Locale,
   };
