@@ -188,6 +188,12 @@ function RingNode({
   const place = stop.place ?? placePrefix(stop.name) ?? "";
   const name = stripPlacePrefix(stop.name, place);
   const label = withPlacePrefix(place, name);
+  /*
+    Bei Bahnhoefen (Zug-Symbol) ist der Ort im Namen schon klar — „Bahnhof
+    Bozen" braucht kein „Bozen" darunter (Wunsch 17.12.). Angezeigt wird der
+    Ort nur bei Bus-/Seilbahn-Halten.
+  */
+  const placeSinnvoll = motKind(stop.modes) !== "train";
 
   return (
     <div
@@ -237,7 +243,7 @@ function RingNode({
         style={labelWidth ? { width: labelWidth } : undefined}
       >
         <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
-        {place ? (
+        {place && placeSinnvoll ? (
           <p className="ring-place text-[11px] leading-tight text-[var(--ink-muted)]">{place}</p>
         ) : null}
       </div>
