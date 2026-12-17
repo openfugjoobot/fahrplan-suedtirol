@@ -1296,15 +1296,16 @@ export function RingSearch({
             Suchfeld OBEN IM Panel, oeffnet nach unten und darf den Ring
             ueberdecken (Wunsch 18.12.): Die Karte bleibt an ihrem Platz,
             statt nach oben ueber sich hinauszuwachsen. Das Feld sitzt
-            buendig im Innenabstand (p-2) der Karte; Vorschlaege klappen
-            darunter auf. Halte, Adressen, Strassen und POIs lassen sich hier
-            als Favorit merken.
+            buendig im Innenabstand (p-2) der Karte, nutzt dasselbe CSS-Layout
+            wie die Felder der Suchmaske (`bare`) und deckt den Ring mit der
+            Panel-Flaeche ab; Vorschlaege klappen darunter auf. Halte,
+            Adressen, Strassen und POIs lassen sich hier als Favorit merken.
           */
           <div
             ref={addPanelRef}
             data-ring-add-panel=""
             data-testid="ring-add-menu"
-            className="absolute inset-x-2 top-2 z-30"
+            className="absolute inset-x-2 top-2 z-30 rounded-[10px] bg-[var(--surface)]"
           >
             <StopCombobox
               label={t("ring.addSearch")}
@@ -1316,6 +1317,7 @@ export function RingSearch({
               }}
               recentStops={[]}
               showFavoriteToggle={false}
+              bare
             />
           </div>
         ) : null}
@@ -1488,7 +1490,7 @@ export function RingSearch({
               und Filter (inline). Ohne Trennlinie: die Maske hat dort auch
               keine, und der Abstand reicht als Absatz (Wunsch 17.12.).
             */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <div className="mt-3 flex flex-nowrap items-center gap-1">
               {MODES.map((mode) => {
                 const an = modes.includes(mode.id);
                 return (
@@ -1509,7 +1511,7 @@ export function RingSearch({
                       /* Gleiche Groesse wie in der Maske (Wunsch 17.12.):
                          44 px auf dem Telefon, 36 px ab md — vorher 36 in
                          beiden Karten, die Leisten standen unterschiedlich hoch. */
-                      "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                      "grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
                       an
                         ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
                         : "border-[var(--line)] text-[var(--ink-muted)]",
@@ -1528,14 +1530,14 @@ export function RingSearch({
                 }}
                 aria-expanded={showWhen}
                 className={cn(
-                  "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                  "ml-auto flex h-9 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
                   manualTime && time
                     ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
                     : "border border-[var(--line)] text-[var(--ink-muted)]",
                 )}
               >
-                <Icon name="clock" size={16} />
-                <span>{manualTime ? time : t("search.now")}</span>
+                <Icon name="clock" size={16} className="shrink-0" />
+                <span className="truncate">{manualTime ? time : t("search.now")}</span>
                 <span className="sr-only">{t("search.chooseTime")}</span>
               </button>
               <button
@@ -1552,7 +1554,7 @@ export function RingSearch({
                     : t("search.filter")
                 }
                 /* Gleiche Groesse wie in der Maske (Wunsch 17.12.). */
-                className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+                className="relative grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
               >
                 <Icon name="filter" size={16} />
                 {activeFilterCount({ ...filters, modes }) ? (
@@ -1633,10 +1635,11 @@ export function RingSearch({
             {showFilters ? (
               /*
                 Gleiches Scroll-Verhalten wie in der Suchmaske (Wunsch
-                18.12.): auf kleinen Bildschirmen 40vh, am Desktop 240px,
-                damit alle Optionen erreichbar bleiben.
+                18.12.): auf kleinen Bildschirmen 25vh, am Desktop 240px,
+                damit der Block auch bei offenem Ring/Ringkarte im sichtbaren
+                Bereich bleibt und in sich scrollt.
               */
-              <div className="mt-2 max-h-[40vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]">
+              <div className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]">
                 <FilterControls
                   value={filters}
                   onChange={(next) => {

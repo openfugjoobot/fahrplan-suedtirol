@@ -131,7 +131,7 @@ describe("SearchSheet", () => {
     expect(screen.getByText("Zuletzt gesucht")).toBeInTheDocument();
     const block = screen.getByText("Verbindungsart").closest("[class*='overflow-y-auto']");
     expect(block).not.toBeNull();
-    expect(block?.className).toContain("max-h-[40vh]");
+    expect(block?.className).toContain("max-h-[25vh]");
   });
 
   test("Doppelklick auf eine leere Stelle wechselt zur Schnellwahl", () => {

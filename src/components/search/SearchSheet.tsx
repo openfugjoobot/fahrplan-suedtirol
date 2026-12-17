@@ -734,7 +734,7 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          <div className={cn("mt-3 flex flex-wrap items-center gap-1.5 pr-1", compact && "hidden")}>
+          <div className={cn("mt-3 flex flex-nowrap items-center gap-1", compact && "hidden")}>
             {MODES.map((mode) => {
               const on = modes.includes(mode.id);
               return (
@@ -746,7 +746,7 @@ const TRIGGER_DELAY_MS = 650;
                   aria-label={t(mode.label)}
                   title={t(mode.label)}
                   className={cn(
-                    "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]",
+                    "grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]",
                     on
                       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
                       : "border-[var(--line)] text-[var(--ink-muted)]",
@@ -768,19 +768,19 @@ const TRIGGER_DELAY_MS = 650;
               }
               aria-expanded={showWhen}
               className={cn(
-                "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97]",
+                "ml-auto flex h-9 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97]",
                 timeReady && time
                   ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
                   : "border border-[var(--line)] text-[var(--ink-muted)]",
               )}
             >
-              <Icon name="clock" size={16} />
+              <Icon name="clock" size={16} className="shrink-0" />
               {/*
                 Sichtbare Zeit als Text, der Zweck als `sr-only` darunter: ein
                 `aria-label` würde den sichtbaren Text aus dem zugänglichen
                 Namen werfen (WCAG 2.5.3, label-content-name-mismatch).
               */}
-              <span>{displayLabel}</span>
+              <span className="truncate">{displayLabel}</span>
               <span className="sr-only">{t("search.chooseTime")}</span>
             </button>
             <button
@@ -795,7 +795,7 @@ const TRIGGER_DELAY_MS = 650;
               }}
               aria-expanded={showFilters}
               aria-label={filterCount ? `${t("search.filter")}, ${filterCount}` : t("search.filter")}
-              className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
+              className="relative grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]"
             >
               <Icon name="filter" size={16} />
               {filterCount ? (
@@ -818,7 +818,7 @@ const TRIGGER_DELAY_MS = 650;
                 Immer IM Maskenblock, auch am Desktop (Wunsch 17.12.): die
                 Maske waechst mit, sehr lange Inhalte scrollen im Block.
               */
-              className="mt-2 max-h-[40vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]"
+              className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]"
             >
               <FilterControls value={options} onChange={applyFilters} />
             </div>

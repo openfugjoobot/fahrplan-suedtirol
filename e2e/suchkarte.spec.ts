@@ -83,6 +83,97 @@ test.describe("Suchkarte", () => {
     await expect(boxes.nth(1)).toHaveValue("");
   });
 
+  test("grosse Schrift: die Filterleiste bleibt in einer Zeile", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Schmale Bildschirme gibt es mobil");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem("sta-mbk:text-size", "large");
+    });
+    await page.goto(APP_PATH);
+
+    const zeile = async (wurzel: string) =>
+      page.evaluate((selector) => {
+        const root = document.querySelector(selector);
+        if (!root) return null;
+        const buttons = [...root.querySelectorAll("button")].filter((button) => {
+          const name = button.getAttribute("aria-label") ?? "";
+          return (
+            ["Bus", "Zug", "Seilbahn"].includes(name) ||
+            name.startsWith("Filter") ||
+            (button.getAttribute("aria-expanded") !== null &&
+              (button.textContent ?? "").includes("jetzt"))
+          );
+        });
+        const centers = buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return Math.round(box.top + box.height / 2);
+        });
+        const filter = buttons.find((button) =>
+          (button.getAttribute("aria-label") ?? "").startsWith("Filter"),
+        );
+        const card = root.getBoundingClientRect();
+        return {
+          count: buttons.length,
+          span: Math.max(...centers) - Math.min(...centers),
+          filterRight: filter?.getBoundingClientRect().right ?? Infinity,
+          cardRight: card.right,
+        };
+      }, wurzel);
+
+    // Suchmaske: erst aufklappen, damit die Leiste sichtbar ist.
+    await page.locator("form[data-search-form]").click({ position: { x: 20, y: 20 } });
+    await expect(page.getByRole("button", { name: /^Filter/ })).toBeVisible();
+    const maske = await zeile("form[data-search-form]");
+    expect(maske?.count).toBe(5);
+    expect(maske?.span).toBeLessThanOrEqual(1);
+    expect(maske!.filterRight).toBeLessThanOrEqual(maske!.cardRight + 0.5);
+
+    // Schnellwahl: dieselbe Leiste, ebenfalls in einer Zeile.
+    await umschalten(page, "Schnellwahl");
+    await expect(page.getByTestId("ring-search")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Filter/ })).toBeVisible();
+    const schnellwahl = await zeile("[data-search-card]");
+    expect(schnellwahl?.count).toBe(5);
+    expect(schnellwahl?.span).toBeLessThanOrEqual(1);
+    expect(schnellwahl!.filterRight).toBeLessThanOrEqual(schnellwahl!.cardRight + 0.5);
+  });
+
+  test("Filterblock bleibt sichtbar und scrollt bei kleiner Hoehe", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Schmale Bildschirme gibt es mobil");
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => {
+      localStorage.setItem("sta-mbk:text-size", "large");
+      localStorage.setItem("sta-mbk:search-mode", "ring");
+    });
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("ring-search")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /^Filter/ }).click();
+
+    const info = await page.evaluate(() => {
+      const label = [...document.querySelectorAll("p")].find(
+        (p) => p.textContent === "Verbindungsart",
+      );
+      let block: HTMLElement | null = label instanceof HTMLElement ? label : null;
+      while (block && !block.className.includes("overflow-y-auto")) {
+        block = block.parentElement;
+      }
+      if (!block) return null;
+      const box = block.getBoundingClientRect();
+      block.scrollTop = 40;
+      return {
+        canScroll: block.scrollHeight > block.clientHeight,
+        top: box.top,
+        bottom: box.bottom,
+        scrollTop: block.scrollTop,
+        vh: innerHeight,
+      };
+    });
+    expect(info).not.toBeNull();
+    expect(info!.canScroll).toBe(true);
+    expect(info!.scrollTop).toBeGreaterThan(0);
+    expect(info!.bottom).toBeLessThanOrEqual(info!.vh);
+  });
+
   test("Wechsel zur Suchmaske laesst das Ergebnis der Schnellwahl stehen", async ({ page }) => {
     await page.addInitScript((favorites) => {
       try {

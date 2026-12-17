@@ -232,7 +232,7 @@ describe("RingSearch", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
     expect(onTrayOpen).toHaveBeenLastCalledWith(true);
     const block = screen.getByText("Verbindungsart").closest("[class*='overflow-y-auto']");
-    expect(block?.className).toContain("max-h-[40vh]");
+    expect(block?.className).toContain("max-h-[25vh]");
     expect(block?.className).toContain("md:max-h-[240px]");
     expect(block?.className).toContain("overscroll-contain");
 
