@@ -78,6 +78,7 @@ export const it: Messages = {
  "ring.title": "Scelta rapida",
  "ring.here": "La mia posizione",
  "ring.hereLabel": "La tua posizione",
+ "ring.locateHere": "Rileva posizione",
  "ring.open": "Apri scelta rapida",
  "ring.hint": "Unisci due punti · doppio tocco = partenze",
  "ring.add": "Aggiungi preferito",

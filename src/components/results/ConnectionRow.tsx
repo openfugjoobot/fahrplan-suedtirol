@@ -78,7 +78,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
           17.12.). `mx-auto` statt `justify-center`, damit der Anfang bei
           Ueberbreite nicht abgeschnitten wird.
         */}
-        <span className="mx-auto flex items-center gap-1">
+        <span className="flex items-center gap-1">
         {legs.map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
             {badge(leg, `${leg.line}-${index}`)}
@@ -196,30 +196,6 @@ export function ConnectionRow({
         "active:bg-[var(--brand-soft)]/60",
       )}
     >
-      {/*
-        Kette ueber die ganze Breite (Wunsch 17.12.): sie steht in einer eigenen
-        Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
-        abgeschnitten zu werden.
-      */}
-      <span className="col-span-3 flex min-w-0 items-center gap-2">
-        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
-        {/*
-          Hinweis-Zeichen in derselben Zeile wie das Linienband, mit EIGENEM
-          Platz rechts (Wunsch 17.12.): lange Ketten scrollen darunter weg,
-          seit das Zeichen absolut positioniert war (gemeldet 17.12.).
-        */}
-        {connection.legs.some((leg) => leg.notices?.length) ? (
-          <span
-            role="img"
-            aria-label={t("detail.noticesAria")}
-            title={t("detail.noticesAria")}
-            className="shrink-0 text-[var(--delay)]"
-          >
-            <Icon name="triangle-alert" size={16} />
-          </span>
-        ) : null}
-      </span>
-
       <span className="flex flex-col">
         {/*
           Eine Regel für alle Ansichten (siehe lib/timeLabel):
@@ -250,7 +226,7 @@ export function ConnectionRow({
 
       <span className="min-w-0">
         {/* Gleiche Groesse wie die Ziel-Zeile im Kopf (`text-xs`). */}
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--ink-muted)]">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
             {formatDuration(connection.duration)}
@@ -295,6 +271,31 @@ export function ConnectionRow({
           </span>
         ) : null}
       </span>
+
+      {/*
+        Kette ueber die ganze Breite (Wunsch 17.12.): sie steht in einer eigenen
+        Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
+        abgeschnitten zu werden.
+      */}
+      <span className="col-span-3 flex min-w-0 items-center gap-2">
+        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
+        {/*
+          Hinweis-Zeichen in derselben Zeile wie das Linienband, mit EIGENEM
+          Platz rechts (Wunsch 17.12.): lange Ketten scrollen darunter weg,
+          seit das Zeichen absolut positioniert war (gemeldet 17.12.).
+        */}
+        {connection.legs.some((leg) => leg.notices?.length) ? (
+          <span
+            role="img"
+            aria-label={t("detail.noticesAria")}
+            title={t("detail.noticesAria")}
+            className="shrink-0 text-[var(--delay)]"
+          >
+            <Icon name="triangle-alert" size={16} />
+          </span>
+        ) : null}
+      </span>
+
     </button>
 
 

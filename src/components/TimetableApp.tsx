@@ -195,6 +195,7 @@ export function TimetableApp() {
     raiseList,
     raiseDetail,
     locate,
+    refreshLocation,
     onSnapChange,
     settleList,
     settleDetail,
@@ -1009,6 +1010,9 @@ export function TimetableApp() {
                         }}
                         onShowMask={() => chooseSearchMode("mask")}
                         /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
+                        /* Mitte noch unbekannt: erneut orten statt suchen. */
+                        onLocateHere={() => void refreshLocation()}
+                        locationError={locationError}
                         onDepartures={(stop, suche) => {
                           const value = {
                             from: stop,

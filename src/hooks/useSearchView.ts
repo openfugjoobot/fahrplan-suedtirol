@@ -847,7 +847,30 @@ export function useSearchView() {
       if (positionRef.current === request) positionRef.current = null;
     });
     return request;
+
+
   }, []);
+
+  /**
+   * Nur orten, ohne Formular oder Suche: fuer die Schnellwahl, wenn die Mitte
+   * noch unbekannt ist. Fragt die Berechtigung erneut an (der Browser zeigt
+   * den Dialog nur, wenn sie noch nicht endgueltig verweigert wurde).
+   */
+  const refreshLocation = useCallback(async (): Promise<void> => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationError(true);
+      return;
+    }
+    setLocationError(false);
+    const position = await requestPosition();
+    if (!position) {
+      setLocationError(true);
+      return;
+    }
+    const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+    setMyLocation(coords);
+    myLocationAtRef.current = Date.now();
+  }, [requestPosition]);
 
   /**
    * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
@@ -1181,6 +1204,7 @@ export function useSearchView() {
     raiseList,
     raiseDetail,
     locate,
+    refreshLocation,
     onSnapChange,
     settleList,
     settleDetail,

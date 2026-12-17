@@ -81,6 +81,7 @@ export const en: Messages = {
  "ring.title": "Quick pick",
  "ring.here": "My location",
  "ring.hereLabel": "Your location",
+ "ring.locateHere": "Find my location",
  "ring.open": "Open quick pick",
  "ring.hint": "Connect two points · double-tap = departures",
  "ring.add": "Add favorite",

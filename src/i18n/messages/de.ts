@@ -84,6 +84,7 @@ export const de = {
  "ring.title": "Schnellwahl",
  "ring.here": "Mein Standort",
  "ring.hereLabel": "Dein Standort",
+ "ring.locateHere": "Standort ermitteln",
  "ring.open": "Schnellwahl öffnen",
  "ring.hint": "Zwei Punkte verbinden · Doppeltipp = Abfahrten",
  "ring.add": "Favorit hinzufügen",

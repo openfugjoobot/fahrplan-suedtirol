@@ -117,6 +117,14 @@ export interface RingSearchProps {
   onShowMask: () => void;
   onSearch: (from: Stop, to: Stop, meta: RingSearchMeta) => void;
   /**
+   * Mitte noch unbekannt: erneut orten (auch die Berechtigung wird erneut
+   * angefragt). Eine Verbindung vom eigenen Standort gibt es erst, wenn er
+   * wirklich ermittelt ist.
+   */
+  onLocateHere?: () => void;
+  /** Ortung ist gescheitert (Zeitlimit, Berechtigung entzogen). */
+  locationError?: boolean;
+  /**
    * Doppeltipp auf einen Kreis: Abfahrten von dort anzeigen. `meta` traegt
    * Uhrzeit, Abfahrt/Ankunft und Filter aus der Schnellwahl.
    */
@@ -292,6 +300,8 @@ export function RingSearch({
   onShowMask,
   onSearch,
   onDepartures,
+  onLocateHere,
+  locationError = false,
   fromId,
   toId,
   compact,
@@ -348,6 +358,8 @@ export function RingSearch({
   onSearchRef.current = onSearch;
   const onDeparturesRef = useRef(onDepartures);
   onDeparturesRef.current = onDepartures;
+  const onLocateHereRef = useRef(onLocateHere);
+  onLocateHereRef.current = onLocateHere;
   /** Letzter Tipp: gleicher Kreis innerhalb des Fensters = Doppeltipp. */
   const lastTapRef = useRef<{ id: string; at: number } | null>(null);
 
@@ -905,6 +917,13 @@ export function RingSearch({
     }
 
     const targetId = hitTest(event.clientX, event.clientY);
+    if (targetId === HERE_ID && !here) {
+      // Mitte noch unbekannt: orten, keine Verbindung erfinden.
+      setDrag(null);
+      stopThread();
+      onLocateHereRef.current?.();
+      return;
+    }
     if (targetId === ADD_ID) {
       // Auf dem Plus losgelassen: neuen Halt suchen, Start bleibt gemerkt.
       setDrag(null);
@@ -1076,13 +1095,24 @@ export function RingSearch({
           >
             <button
               type="button"
-              aria-label={t("ring.here")}
-              disabled={!here}
-              onPointerDown={(event) => onDown(event, HERE_ID)}
-              onClick={() => onTapClick(HERE_ID)}
+              aria-label={here ? t("ring.here") : t("ring.locateHere")}
+              title={here ? t("ring.here") : t("ring.locateHere")}
+              onPointerDown={(event) => {
+                // Ohne Standort keine Zieh-Geste: erst orten.
+                if (!here) return;
+                onDown(event, HERE_ID);
+              }}
+              onClick={() => {
+                if (!here) {
+                  onLocateHereRef.current?.();
+                  return;
+                }
+                onTapClick(HERE_ID);
+              }}
               className={cn(
                 "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[width,height,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
                 rowSmall ? "size-10" : "size-12",
+                !here && "opacity-60",
                 (hereActive ||
                   hereSource ||
                   hereTargeting ||
@@ -1215,6 +1245,11 @@ export function RingSearch({
             <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
               {nodes.length ? t("ring.hint") : t("ring.empty")}
             </p>
+            {!here && locationError ? (
+              <p role="status" aria-live="polite" className="mt-1 text-center text-xs text-[var(--cancel)]">
+                {t("search.locationFailed")}
+              </p>
+            ) : null}
 
             {/*
               Dieselbe Leiste wie in der Maske: Verkehrsmittel, Uhrzeit (inline)
