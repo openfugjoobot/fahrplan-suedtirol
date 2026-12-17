@@ -1462,9 +1462,10 @@ export function RingSearch({
 
             {/*
               Dieselbe Leiste wie in der Maske: Verkehrsmittel, Uhrzeit (inline)
-              und Filter (inline) — unter dem Hinweis (Wunsch 17.12.).
+              und Filter (inline). Ohne Trennlinie: die Maske hat dort auch
+              keine, und der Abstand reicht als Absatz (Wunsch 17.12.).
             */}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {MODES.map((mode) => {
                 const an = modes.includes(mode.id);
                 return (
