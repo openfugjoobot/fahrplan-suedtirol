@@ -115,6 +115,14 @@ test.describe("search flow", () => {
     await expect(sheet).toBeHidden();
   });
 
+  test("Push-Link öffnet die Meldungen direkt", async ({ page }) => {
+    await page.goto(`${APP_PATH}?messages=1`);
+    await expect(page.getByTestId("drag-sheet")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("dialog", { name: "Meldungen" }).last()).toBeVisible();
+    // Der Parameter verschwindet aus der Adresse, ein Neuladen oeffnet nicht neu.
+    await expect.poll(() => new URL(page.url()).searchParams.get("messages")).toBeNull();
+  });
+
   test("departures monitor shows honest statuses", async ({ page }) => {
     // Die Suchansicht ist die Grundansicht — kein Tab mehr zu öffnen.
     await page.goto(APP_PATH);

@@ -20,3 +20,52 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", () => {
   // Absichtlich leer: der Browser holt alles wie ohne Service Worker.
 });
+
+/*
+  Push-Meldungen: Auch bei geschlossener App weckt der Browser den Worker und
+  zeigt die Benachrichtigung des Servers an. Ein Tipp oeffnet die App direkt
+  beim Meldungs-Sheet — gibt es schon ein App-Fenster, wird es fokussiert und
+  bekommt eine Nachricht, statt neu zu laden.
+*/
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = typeof data.title === "string" && data.title ? data.title : "fahrplan·südtirol";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body : "",
+      icon: "/icon-any-192.png",
+      badge: "/icon-any-192.png",
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      data: { url: typeof data.url === "string" ? data.url : "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const appWindow = windows.find((client) => {
+        try {
+          const path = new URL(client.url).pathname;
+          return /\/(de\/fahrplan|it\/orari|en\/timetable)(\/|$)/.test(path);
+        } catch {
+          return false;
+        }
+      });
+      if (appWindow) {
+        await appWindow.focus();
+        appWindow.postMessage({ type: "push-open-messages" });
+        return;
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
+});

@@ -436,6 +436,36 @@ export function TimetableApp() {
     };
   }, [isMobile]);
 
+  /*
+    Push-Benachrichtigung: Klick oeffnet `?messages=1`, ein schon laufendes
+    App-Fenster bekommt dieselbe Absicht per postMessage. Danach steht das
+    Meldungs-Sheet sofort offen.
+  */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("messages") === "1") {
+      collapseAll();
+      setMessagesOpen(true);
+      params.delete("messages");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+      );
+    }
+    if (!("serviceWorker" in navigator)) return;
+    const onPushOpen = (event: MessageEvent) => {
+      if ((event.data as { type?: string } | null)?.type === "push-open-messages") {
+        collapseAll();
+        setMessagesOpen(true);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onPushOpen);
+    return () => navigator.serviceWorker.removeEventListener("message", onPushOpen);
+  }, [collapseAll]);
+
   // deep link: /?from=&to= preselects a shared search
   // (läuft genau einmal: die Abhängigkeiten ändern sich mit jedem Formular)
   const deepLinkDone = useRef(false);

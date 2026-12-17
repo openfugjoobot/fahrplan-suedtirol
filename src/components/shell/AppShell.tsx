@@ -1,8 +1,14 @@
 "use client";
 
 import { BrandLink } from "./BrandLink";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import {
+  currentMessagePushState,
+  disableMessagePush,
+  enableMessagePush,
+  type MessagePushState,
+} from "@/lib/messagePush";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
 import { LOCALES, appPath, type Locale } from "@/i18n/config";
@@ -230,7 +236,7 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
  * die Sprache — der Wechsel laedt die Seite neu und gehoert ans Ende
  * (geordnet 16.12.).
  */
-type SettingsSection = "map" | "vehicles" | "appearance" | "textSize" | "searchMode" | "language" | null;
+type SettingsSection = "map" | "vehicles" | "push" | "appearance" | "textSize" | "searchMode" | "language" | null;
 
 interface SettingsMenuState {
   open: boolean;
@@ -245,6 +251,9 @@ interface SettingsMenuState {
   /** Eingabe der Suchkarte: Maske oder Schnellwahl. */
   searchMode: SearchMode;
   onSearchModeChange: (mode: SearchMode) => void;
+  /** Push-Benachrichtigungen fuer Meldungen auf diesem Geraet. */
+  pushState: MessagePushState;
+  onPushToggle: (on: boolean) => Promise<boolean>;
   /** Schriftgroesse der ganzen Oberflaeche. */
   textSize: TextSize;
   onTextSizeChange: (size: TextSize) => void;
@@ -370,6 +379,12 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
   if (!state.open) return null;
 
   const aktuellKarte = t(MAP_LAYERS.find((e) => e.id === state.layer)?.label ?? "shell.layerStandard");
+  const pushValue =
+    state.pushState === "on"
+      ? t("shell.pushOn")
+      : state.pushState === "unsupported" || state.pushState === "install"
+        ? t("shell.pushUnavailable")
+        : t("shell.pushOff");
 
   return (
     <div
@@ -396,6 +411,12 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             label={t("shell.vehicles")}
             value={t(state.vehicles ? "shell.vehiclesShow" : "shell.vehiclesHide")}
             onOpen={() => state.setSection("vehicles")}
+          />
+          <SettingsRow
+            icon="megaphone"
+            label={t("shell.push")}
+            value={pushValue}
+            onOpen={() => state.setSection("push")}
           />
           <SettingsRow
             icon="sun"
@@ -498,6 +519,47 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 }}
               />
             </div>
+          ) : state.section === "push" ? (
+            <div role="group" aria-label={t("shell.push")}>
+              {state.pushState === "unsupported" || state.pushState === "install" ? (
+                <p className="px-3 py-2 text-sm text-[var(--ink-muted)]">
+                  {t(state.pushState === "install" ? "shell.pushInstall" : "shell.pushUnsupported")}
+                </p>
+              ) : (
+                <>
+                  {state.pushState === "denied" && (
+                    <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">{t("shell.pushDenied")}</p>
+                  )}
+                  {state.pushState === "error" && (
+                    <p className="px-3 py-2 text-xs text-[var(--cancel)]">{t("shell.pushError")}</p>
+                  )}
+                  <SettingsChoiceRow
+                    icon="megaphone"
+                    label={t("shell.pushOn")}
+                    checked={state.pushState === "on"}
+                    onSelect={() => {
+                      void state.onPushToggle(true).then((ok) => {
+                        if (ok) state.toggle();
+                      });
+                    }}
+                  />
+                  <SettingsChoiceRow
+                    icon="ban"
+                    label={t("shell.pushOff")}
+                    checked={
+                      state.pushState === "off" ||
+                      state.pushState === "denied" ||
+                      state.pushState === "error"
+                    }
+                    onSelect={() => {
+                      void state.onPushToggle(false).then((ok) => {
+                        if (ok) state.toggle();
+                      });
+                    }}
+                  />
+                </>
+              )}
+            </div>
           ) : state.section === "searchMode" ? (
             <div role="group" aria-label={t("shell.search")}>
               <SettingsChoiceRow
@@ -572,6 +634,7 @@ export function AppShell({
   const [theme, setTheme] = useState<ThemeChoice>("system");
   const [textSize, setTextSize] = useState<TextSize>("normal");
   const [vehicles, setVehicles] = useState(false);
+  const [pushState, setPushState] = useState<MessagePushState>("off");
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
@@ -609,6 +672,21 @@ export function AppShell({
     window.localStorage?.setItem(VEHICLES_KEY, on ? "1" : "0");
     setVehicles(on);
     window.dispatchEvent(new Event(VEHICLES_CHANGE_EVENT));
+  };
+
+  const refreshPushState = useCallback(async () => {
+    setPushState(await currentMessagePushState());
+  }, []);
+
+  // Beim Start und beim Oeffnen der Einstellungen den echten Geraetezustand lesen.
+  useEffect(() => {
+    void refreshPushState();
+  }, [refreshPushState, settingsOpen]);
+
+  const choosePush = async (on: boolean): Promise<boolean> => {
+    const next = on ? await enableMessagePush(locale as Locale) : await disableMessagePush();
+    setPushState(next);
+    return next === (on ? "on" : "off");
   };
 
   const chooseTheme = (choice: ThemeChoice) => {
@@ -651,6 +729,8 @@ export function AppShell({
     onTextSizeChange: chooseTextSize,
     vehicles,
     onVehiclesChange: chooseVehicles,
+    pushState,
+    onPushToggle: choosePush,
     locale: locale as Locale,
   };
 

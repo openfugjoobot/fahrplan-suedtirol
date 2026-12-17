@@ -54,6 +54,14 @@ Stop-Ref aus dem Feed geht **unverändert** weiter — keine Ableitung aus
 
 - `EFA_BASE_URL` — EFA-Basis (Default `https://efa.sta.bz.it/app`)
 - `CACHE_DB_PATH` — SQLite-Datei des TTL-Caches (Volume `cache-data`)
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — Web-Push-Schlüssel
+  (ohne sie meldet `/api/push` keinen öffentlichen Schlüssel und die App bietet
+  keine Push-Meldungen an)
+- `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für Push-Abos und
+  Meldungsstand (ohne Token lokal `data/push-store.json`)
+- `CRON_SECRET` — Bearer-Secret für `POST /api/push/dispatch`; derselbe Wert
+  liegt in GitHub als Repository-Secret für `.github/workflows/push.yml`
+  (alle 10 Minuten, weil Vercel Hobby nur tägliche Cron-Jobs erlaubt)
 
 ## Architektur
 
@@ -93,6 +101,12 @@ der Worker liegt in `public/sw.js`. Ein schmaler Streifen unter der Kopfzeile
 erklärt die Installation; er ist nach dem Wegtippen eine Woche still
 (`sta-mbk:pwa-dismissed`).
 
+**Push-Meldungen:** In den Einstellungen unter „Push-Meldungen“ kann man
+Benachrichtigungen für neue wichtige Verkehrsmeldungen (`high`/`veryHigh`)
+aktivieren. Der Service Worker zeigt sie auch bei geschlossener App an; ein
+Tipp öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen im
+privaten Vercel-Blob, verschickt wird per `web-push` mit VAPID-Schlüsseln.
+
 ## Screenshots der Landing Page
 
 Die Bilder werden nicht von Hand gepflegt, sondern erzeugt. Es gibt sie je
@@ -119,6 +133,10 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `GET /api/connections?from&to[&via]&date&time[&arr][&options]` | Verbindungen |
 | `GET /api/departures?stop&limit` | Abfahrtsmonitor (auch `coord` + `radius`, `arrivals`, `modes`) |
 | `GET /api/messages` | Verkehrsmeldungen |
+| `GET /api/push` | öffentlicher VAPID-Schlüssel für Push-Abos |
+| `POST /api/push` | Push-Abo (Subscription + Sprache) speichern |
+| `DELETE /api/push` | Push-Abo entfernen |
+| `POST /api/push/dispatch` | neue wichtige Meldungen versenden (Bearer `CRON_SECRET`) |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
 | `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |
