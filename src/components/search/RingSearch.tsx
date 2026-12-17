@@ -1265,7 +1265,9 @@ export function RingSearch({
                 role="note"
                 className="absolute right-0 top-9 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
               >
-                {/* Keine Fettschrift, vier kurze Zeilen (Wunsch 17.12.). */}
+                {/* Titel + vier kurze Zeilen; der Fliesstext bleibt ohne
+                    Fettschrift (Wunsch 17.12.). */}
+                <p className="mb-1 font-semibold text-[var(--ink)]">{t("ring.title")}</p>
                 <p className="text-[var(--ink-muted)]">{t("ring.infoConnect")}</p>
                 <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoDepartures")}</p>
                 <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoFavorites")}</p>

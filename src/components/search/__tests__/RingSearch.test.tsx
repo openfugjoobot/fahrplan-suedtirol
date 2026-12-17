@@ -258,12 +258,16 @@ describe("RingSearch", () => {
 
     await userEvent.click(knopf);
     expect(knopf).toHaveAttribute("aria-expanded", "true");
+    // Titel ueber den Zeilen (Wunsch 17.12.).
+    expect(screen.getByRole("note")).toHaveTextContent("Schnellwahl");
     expect(screen.getByRole("note")).toHaveTextContent("Verbindung: antippen oder ziehen");
     expect(screen.getByRole("note")).toHaveTextContent("Abfahrten: Doppelklick");
     expect(screen.getByRole("note")).toHaveTextContent("Plus: Favorit hinzufügen");
     expect(screen.getByRole("note")).toHaveTextContent("Lange drücken: Favorit entfernen");
-    // Keine Fettschrift (Wunsch 17.12.).
-    expect(screen.getByRole("note").querySelector(".font-semibold")).toBeNull();
+    // Nur der Titel ist hervorgehoben, der Fliesstext nicht (Wunsch 17.12.).
+    const zeilen = [...screen.getByRole("note").querySelectorAll("p")];
+    expect(zeilen[0].className).toContain("font-semibold");
+    expect(zeilen.slice(1).every((el) => !el.className.includes("font-semibold"))).toBe(true);
 
     // Tipp daneben schliesst wieder.
     await userEvent.click(screen.getByTestId("ring-search"));
