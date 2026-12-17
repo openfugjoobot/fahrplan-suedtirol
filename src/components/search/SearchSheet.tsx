@@ -674,6 +674,65 @@ const TRIGGER_DELAY_MS = 650;
               }}
             />
 
+          {!showFilters && history.length > 0 && (
+            /*
+              Zuletzt gesucht steht VOR der Filterleiste (Wunsch 17.12.).
+            */
+            <div className="mt-3">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
+              {showAllHistory ? (
+                <div className="flex flex-wrap items-start gap-1.5">
+                  {history.map((entry) => {
+                    const caption = `${entry.from.name} → ${entry.to.name}`;
+                    return (
+                      <div key={`${entry.from.id}-${entry.to.id}`} className="min-w-0 max-w-full">
+                        <Chip
+                          label={caption}
+                          title={caption}
+                          onPick={() => pickHistory(entry)}
+                          removeLabel={`${caption} entfernen`}
+                          onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {history.map((entry) => {
+                      const caption = `${entry.from.name} → ${entry.to.name}`;
+                      return (
+                        <li key={`${entry.from.id}-${entry.to.id}`} className="shrink-0">
+                          <Chip
+                            label={caption}
+                            title={caption}
+                            onPick={() => pickHistory(entry)}
+                            removeLabel={`${caption} entfernen`}
+                            onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
+                          />
+                        </li>
+                      );
+                    })}
+                    {history.length > 3 && (
+                      <li className="shrink-0">
+                        <button
+                          type="button"
+                          aria-label={t("search.historyShowAll", { count: history.length })}
+                          aria-expanded={false}
+                          onClick={() => setShowAllHistory(true)}
+                          className="inline-flex h-11 md:h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                        >
+                          …
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className={cn("mt-3 flex flex-wrap items-center gap-1.5 pr-1", compact && "hidden")}>
             {MODES.map((mode) => {
               const on = modes.includes(mode.id);
@@ -841,66 +900,6 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          {!showFilters && history.length > 0 && (
-            /*
-              Zuletzt gesucht wie die Favoriten: zugeklappt eine horizontal
-              scrollbare Kette mit vollem Text, der „…"-Button ist das letzte
-              Glied; ein Klick klappt alle umbrechend auf.
-            */
-            <div className="mt-3">
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
-              {showAllHistory ? (
-                <div className="flex flex-wrap items-start gap-1.5">
-                  {history.map((entry) => {
-                    const caption = `${entry.from.name} → ${entry.to.name}`;
-                    return (
-                      <div key={`${entry.from.id}-${entry.to.id}`} className="min-w-0 max-w-full">
-                        <Chip
-                          label={caption}
-                          title={caption}
-                          onPick={() => pickHistory(entry)}
-                          removeLabel={`${caption} entfernen`}
-                          onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
-                    {history.map((entry) => {
-                      const caption = `${entry.from.name} → ${entry.to.name}`;
-                      return (
-                        <li key={`${entry.from.id}-${entry.to.id}`} className="shrink-0">
-                          <Chip
-                            label={caption}
-                            title={caption}
-                            onPick={() => pickHistory(entry)}
-                            removeLabel={`${caption} entfernen`}
-                            onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
-                          />
-                        </li>
-                      );
-                    })}
-                    {history.length > 3 && (
-                      <li className="shrink-0">
-                        <button
-                          type="button"
-                          aria-label={t("search.historyShowAll", { count: history.length })}
-                          aria-expanded={false}
-                          onClick={() => setShowAllHistory(true)}
-                          className="inline-flex h-11 md:h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-                        >
-                          …
-                        </button>
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
             </div>
           </div>
 

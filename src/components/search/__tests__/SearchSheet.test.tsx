@@ -91,6 +91,26 @@ describe("SearchSheet", () => {
     expect(onTrayOpen).toHaveBeenLastCalledWith(false);
   });
 
+  test("Zuletzt gesucht steht vor der Filterleiste", async () => {
+    window.localStorage.setItem(
+      "sta-mbk:history",
+      JSON.stringify([
+        {
+          from: { id: "1", name: "Bozen, Bahnhof", place: "Bozen" },
+          to: { id: "2", name: "Meran, Bahnhof", place: "Meran" },
+          at: 1,
+        },
+      ]),
+    );
+    render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
+
+    const zuletzt = await screen.findByText("Zuletzt gesucht");
+    const bus = screen.getByRole("button", { name: "Bus" });
+    expect(
+      zuletzt.compareDocumentPosition(bus) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   test("Doppelklick auf eine leere Stelle wechselt zur Schnellwahl", () => {
     const onSwitchMode = vi.fn();
     const { container } = render(
