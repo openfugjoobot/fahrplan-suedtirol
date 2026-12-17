@@ -1279,14 +1279,23 @@ export function RingSearch({
 
         {addingOpen ? (
           /*
-            Suchfeld OBEN in der Karte, ueber den Kreisen (Wunsch 17.12.):
-            es schiebt die Karte auf, die Kreise bleiben sichtbar. Nur
-            Haltestellen, keine Adressen.
-
-            Solange das Feld offen ist, entfallen Trennlinie und Hinweis
-            („Zwei Punkte verbinden …"): beides waere jetzt nur noch Beiwerk.
+            Suchfeld OBEN in der Karte, aber als schwebende Leiste ueber dem
+            Ring statt in der Flussrichtung (Wunsch 17.12.): vorher schob das
+            Feld die Kreise nach unten, sobald es aufging. Jetzt bleiben die
+            Kreise an ihrem Platz, und das Info-i verschwindet hinter der
+            Feldflaeche. Nur Haltestellen, keine Adressen.
           */
-          <div ref={addPanelRef} data-testid="ring-add-menu" className="mb-2">
+          <div
+            ref={addPanelRef}
+            data-ring-add-panel=""
+            data-testid="ring-add-menu"
+            /*
+              Leicht ueber den Kartenrand gehoben, damit das Feld den oberen
+              Rand der Kreise nicht anschneidet. Die Flaeche ist deckend,
+              das Info-i liegt dahinter (Wunsch 17.12.).
+            */
+            className="absolute inset-x-2 -top-3.5 z-40 rounded-[10px] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+          >
             <StopCombobox
               label={t("ring.addSearch")}
               name="ring-add"

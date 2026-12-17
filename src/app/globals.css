@@ -2061,3 +2061,20 @@ button {
 html[data-search-mode="ring"] form[data-search-form] {
   visibility: hidden;
 }
+
+
+/*
+  Suchfeld der Schnellwahl offen: Es schwebt ueber der Karte und ragt ein
+  paar Pixel ueber die Kopfzeile (Wunsch 17.12.). Damit die Karte dafuer
+  ueber `main` hinausreichen darf und die Overlay-Ebene ueber der Kopfzeile
+  (z-30) liegt, gelten diese beiden Regeln nur solange das Feld da ist.
+  Die Kreise bleiben dabei an ihrem Platz; das Info-i verschwindet hinter
+  der Feldflaeche.
+*/
+main:has([data-ring-add-panel]) {
+  overflow: visible;
+}
+
+main:has([data-ring-add-panel]) > [data-search-layer] {
+  z-index: 40;
+}

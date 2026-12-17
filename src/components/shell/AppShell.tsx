@@ -748,7 +748,10 @@ export function AppShell({
           deckt die Overlay-Ebene die ganze Karte ab und Leaflet bekommt nichts
           mehr: die Karte lässt sich dann weder ziehen noch antippen.
         */}
-        <div className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto">
+        <div
+          data-search-layer=""
+          className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto"
+        >
           {children}
         </div>
           {/*

@@ -141,7 +141,16 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   const ring = page.getByTestId("ring-search");
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
 
+  /*
+    Das Feld schwebt ueber dem Ring: die Kreise bleiben beim Oeffnen an
+    ihrem Platz und rutschen nicht nach unten (Wunsch 17.12.).
+  */
+  const kreisVorher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
+  const kreisNachher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
+  if (!kreisVorher || !kreisNachher) throw new Error("Kreis nicht gefunden");
+  expect(Math.abs(kreisNachher.y - kreisVorher.y)).toBeLessThan(2);
+
   const feld = ring.getByPlaceholder("Haltestelle suchen");
   await expect(feld).toBeVisible();
   await feld.fill("Waltherplatz");
