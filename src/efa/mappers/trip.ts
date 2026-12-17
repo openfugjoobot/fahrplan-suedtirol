@@ -1,4 +1,5 @@
 import type { Connection, Leg, StopPoint } from "@/domain/connection";
+import { countInterchanges } from "@/domain/connection";
 import { derivePunctuality } from "@/domain/punctuality";
 import { isCancelledStatus, isMonitoredStatus } from "./dm";
 import { arr, asWire, num, str } from "../wire";
@@ -173,7 +174,7 @@ export function mapConnections(payload: unknown): Connection[] {
         depart: first?.departure?.realtime ?? first?.departure?.planned ?? null,
         arrive: last?.arrival?.realtime ?? last?.arrival?.planned ?? null,
         duration: durationFromLegs(legs),
-        interchange: Math.max(0, legs.length - 1),
+        interchange: countInterchanges(legs),
         legs,
         /*
           Meldungen an der VERBINDUNG (nicht an der Etappe): in echten Daten

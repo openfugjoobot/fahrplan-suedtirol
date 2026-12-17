@@ -23,8 +23,11 @@ describe("mapConnections", () => {
     expect(leg.intermediateStops.map((s) => s.name)).not.toContain(leg.arrival?.name);
   });
 
-  it("counts interchanges as legs minus one", () => {
-    for (const c of connections) expect(c.interchange).toBe(Math.max(0, c.legs.length - 1));
+  it("counts only the changes between rides (walk legs do not count)", () => {
+    for (const c of connections) {
+      const rides = c.legs.filter((leg) => leg.modeType !== "99" && leg.modeType !== "100");
+      expect(c.interchange).toBe(Math.max(0, rides.length - 1));
+    }
   });
 
   it("never claims punctuality without realtime data", () => {

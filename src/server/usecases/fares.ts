@@ -16,6 +16,7 @@
  * fuer unsere Abfrage ist es unbrauchbar.
  */
 import type { Connection, Leg } from "@/domain/connection";
+import { isRideLeg } from "@/domain/connection";
 import type { FareTicket, FareResult, FareKind } from "@/domain/fare";
 
 // Re-Export für bestehende Importe aus dem Use-Case.
@@ -27,12 +28,10 @@ const TICKETING_BASE = "https://ticketing.services.sta.mobi";
 const CLIENT_VERSION = "3.87.4";
 
 /**
- * Fussweg-Etappen. EFA nutzt beide Codes: 99 fuer einen reinen Fussweg,
- * 100 fuer den Weg zur Haltestelle. Fuer sie gibt es keinen Fahrschein.
+ * Eine Etappe mit Fahrzeug — `isRideLeg` aus der Domaene, damit Anzeige
+ * (Umstiege) und Fahrpreis dieselbe Grenze ziehen.
  */
-const WALK_MODE_TYPES = new Set(["99", "100"]);
-
-const isRide = (leg: Leg) => !WALK_MODE_TYPES.has(String(leg.modeType ?? ""));
+const isRide = (leg: Leg) => isRideLeg(leg);
 
 /**
  * Einmalige Geraete-ID. Der Dienst verlangt sie im Kopf; ohne sie antwortet

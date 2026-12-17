@@ -36,4 +36,35 @@ describe("mapConnections: Fußwege", () => {
     expect(leg.modeType).toBe("100");
     expect(leg.intermediateStops).toEqual([]);
   });
+
+  /*
+    „2× umsteigen" bei Fussweg → Zug → Fussweg (gemeldet 17.12., Obervintl →
+    Bozen): Fusswege sind kein Umstieg, nur der Wechsel zwischen zwei Fahrten
+    zaehlt.
+  */
+  const kette = (typen: string[]) => ({
+    trip: [
+      {
+        leg: typen.map((typ, index) => ({
+          points: [
+            { point: { name: `Halt ${index}`, ref: { id: String(index) }, dateTime: { time: "1000" } } },
+            { point: { name: `Halt ${index + 1}`, ref: { id: String(index + 1) }, dateTime: { time: "1010" } } },
+          ],
+          mode: { type: typ, number: typ === "6" ? "R 1" : "401", product: "Zug" },
+          timeMinute: 10,
+        })),
+      },
+    ],
+  });
+
+  it("Fussweg vor und nach der Fahrt ist kein Umstieg", () => {
+    const [verbindung] = mapConnections(kette(["100", "6", "100"]) as never);
+    expect(verbindung.legs).toHaveLength(3);
+    expect(verbindung.interchange).toBe(0);
+  });
+
+  it("Fussweg zwischen zwei Fahrten zaehlt einmal", () => {
+    const [verbindung] = mapConnections(kette(["6", "100", "3"]) as never);
+    expect(verbindung.interchange).toBe(1);
+  });
 });

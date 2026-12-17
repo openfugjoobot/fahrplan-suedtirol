@@ -90,6 +90,29 @@ export interface Session {
   requestId: string;
 }
 
+/**
+ * Fussweg-Etappen. EFA nutzt beide Codes: 99 fuer einen reinen Fussweg,
+ * 100 fuer den Weg zur Haltestelle. Sie fahren nicht — ein Umstieg ist nur
+ * der Wechsel zwischen zwei Fahrten, und einen Fahrschein braucht es nicht.
+ */
+const WALK_MODE_TYPES = new Set(["99", "100"]);
+
+/** Etappe mit Fahrzeug (Bus, Bahn, Seilbahn) — keine Fussweg-Etappe. */
+export function isRideLeg(leg: { modeType?: string }): boolean {
+  return !WALK_MODE_TYPES.has(String(leg.modeType ?? ""));
+}
+
+/**
+ * Umstiege einer Verbindung: die Zahl der Fahrt-Wechsel, nicht die Zahl der
+ * Etappen. Ein Fussweg davor, dazwischen oder am Ziel ist kein Umstieg —
+ * „Fussweg → Bus" stieg ein, es stieg nicht um. Vorher stand hier
+ * `legs.length - 1`, damit zaehlte der Fussweg zur Haltestelle als Umstieg
+ * (gemeldet 17.12.: „2× umsteigen" bei Fussweg + Zug + Fussweg).
+ */
+export function countInterchanges(legs: ReadonlyArray<{ modeType?: string }>): number {
+  return Math.max(0, legs.filter(isRideLeg).length - 1);
+}
+
 export interface ConnectionsResult {
   origin: string | null;
   destination: string | null;
