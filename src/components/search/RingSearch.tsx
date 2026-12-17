@@ -72,6 +72,15 @@ const DOUBLE_TAP_MS = 450;
 const RING_PAD_TOP = 34;
 /** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
 const RING_RADIUS_PX = 24;
+/**
+ * Kreis einer NICHT angezeigten Suche: er tritt hinter den Faden zurueck.
+ * Dieselbe Optik wie die ausgegrauten Haltestellen auf der Karte, sobald eine
+ * Route gezeigt wird (`applyDim`: grayscale plus 45 % Deckkraft). `z-0` legt
+ * ihn unter den Faden (SVG `z-10`); beim Anfassen kommt er wieder nach vorn und
+ * in Farbe, damit man sieht, dass er antippbar ist.
+ */
+const DIM_NODE =
+  "z-0 opacity-[0.45] grayscale hover:z-20 hover:opacity-100 hover:grayscale-0 focus-within:z-20 focus-within:opacity-100 focus-within:grayscale-0";
 
 /**
  * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
@@ -180,6 +189,7 @@ function RingNode({
   labelWidth,
   small,
   selected,
+  dimmed,
   removing,
   onRemove,
   active,
@@ -199,6 +209,8 @@ function RingNode({
   small?: boolean;
   /** Halt der angezeigten Suche: bleibt eingekreist. */
   selected?: boolean;
+  /** Nicht Teil der angezeigten Suche: tritt hinter den Faden zurueck. */
+  dimmed?: boolean;
   /** Nach langem Halten: Minus zum Entfernen zeigen. */
   removing?: boolean;
   onRemove?: () => void;
@@ -232,7 +244,8 @@ function RingNode({
   return (
     <div
       data-ring-id={stop.id}
-      className="ring-node absolute"
+      data-dim={dimmed ? "1" : undefined}
+      className={cn("ring-node absolute", dimmed ? DIM_NODE : "z-20")}
       style={{ left: `${x}%`, top: `${y}%` }}
     >
       {removing ? (
@@ -1029,6 +1042,15 @@ export function RingSearch({
   const hereSource = drag?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
   const hereSnapped = locked?.toId === HERE_ID;
+  /*
+    Steht eine angezeigte Suche am Ring (die Kette haengt)? Dann treten alle
+    Kreise zurueck, die nicht zu ihr gehoeren — wie die Haltestellen auf der
+    Karte, sobald eine Route gezeigt wird. Waehrend einer neuen Auswahl
+    (Tippen, Ziehen, Einrasten) ist die Kette weg, damit auch das
+    Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
+  */
+  const chainActive = chainPath !== null;
+  const hereDimmed = chainActive && !isHere(fromId) && !isHere(toId);
 
   return (
     <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
@@ -1087,7 +1109,8 @@ export function RingSearch({
           {/* Mitte: eigener Standort. Ohne Ort bleibt sie aus. */}
           <div
             data-ring-id={HERE_ID}
-            className="ring-node absolute"
+            data-dim={hereDimmed ? "1" : undefined}
+            className={cn("ring-node absolute", hereDimmed ? DIM_NODE : "z-20")}
             style={{
               left: `${positionOf(HERE_ID)?.x ?? RING_CENTER.x}%`,
               top: `${positionOf(HERE_ID)?.y ?? RING_CENTER.y}%`,
@@ -1183,6 +1206,13 @@ export function RingSearch({
               labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
               small={rowSmall}
               selected={stop.id === fromId || stop.id === toId}
+              /* Nicht Teil der angezeigten Suche → hinter den Faden. */
+              dimmed={
+                chainActive &&
+                stop.id !== fromId &&
+                stop.id !== toId &&
+                removingId !== stop.id
+              }
               removing={removingId === stop.id}
               onRemove={() => removeFavorite(stop)}
               active={pickedFrom === stop.id}

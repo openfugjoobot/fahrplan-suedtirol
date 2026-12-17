@@ -130,6 +130,43 @@ describe("RingSearch", () => {
     expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();
   });
 
+  test("angezeigte Suche: die uebrigen Kreise treten hinter den Faden zurueck", () => {
+    /*
+      Wie die Haltestellen auf der Karte, sobald eine Route gezeigt wird: nur
+      Start und Ziel bleiben stehen, alles andere wird grau und liegt unter
+      dem Faden (Wunsch 17.12.).
+    */
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
+    );
+    const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
+
+    const knoten = (id: string) => container.querySelector(`[data-ring-id="${id}"]`);
+    expect(knoten("1")).not.toHaveAttribute("data-dim");
+    expect(knoten("2")).not.toHaveAttribute("data-dim");
+    expect(knoten("3")).toHaveAttribute("data-dim", "1");
+    // Der Faden liegt ueber dem grauen Kreis: der Knoten sitzt auf z-0.
+    expect(knoten("3")?.className).toContain("z-0");
+    expect(knoten("1")?.className).toContain("z-20");
+  });
+
+  test("neue Suche starten hebt das Zuruecktreten wieder auf", async () => {
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
+    );
+    const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
+
+    expect(container.querySelector('[data-ring-id="3"]')).toHaveAttribute("data-dim", "1");
+
+    await userEvent.click(screen.getByRole("button", { name: /Waltherplatz/ }));
+
+    // Auswahl laeuft: die Kette ist weg, damit auch das Ausgrauen.
+    expect(screen.getByTestId("ring-search")).toHaveAttribute("data-picked", "3");
+    expect(container.querySelector('[data-ring-id="3"]')).not.toHaveAttribute("data-dim");
+  });
+
   test("zugeklappt: zwei Kreise in der Zeile starten die Suche", async () => {
     const onSearch = vi.fn();
     render(<RingSearch {...base} here={null} compact onSearch={onSearch} />);

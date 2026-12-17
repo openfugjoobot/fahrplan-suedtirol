@@ -1995,7 +1995,10 @@ button {
 .ring-node {
   transition:
     left var(--motion-base) var(--ease-out),
-    top var(--motion-base) var(--ease-out);
+    top var(--motion-base) var(--ease-out),
+    /* Zuruecktreten hinter den Faden (ausgegraut) und wieder zurueck. */
+    opacity var(--motion-base) var(--ease-out),
+    filter var(--motion-base) var(--ease-out);
 }
 
 /*

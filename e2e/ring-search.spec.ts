@@ -83,6 +83,16 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
   await expect(ring.locator("[data-chain]")).toHaveCount(1);
   await expect(ring.locator('[data-ring-id="66000468"] button.ring-2')).toHaveCount(1);
   await expect(ring.locator('[data-ring-id="66000210"] button.ring-2')).toHaveCount(1);
+  /*
+    Nur Start und Ziel bleiben stehen: alles andere tritt hinter den Faden
+    zurueck und wird grau — wie die Haltestellen auf der Karte, sobald eine
+    Route gezeigt wird (Wunsch 17.12.).
+  */
+  await expect(ring.locator('[data-ring-id="66000468"]')).not.toHaveAttribute("data-dim", "1");
+  await expect(ring.locator('[data-ring-id="66000210"]')).not.toHaveAttribute("data-dim", "1");
+  await expect(ring.locator('[data-ring-id="__here__"]')).toHaveAttribute("data-dim", "1");
+  // Das Plus bleibt hell: es ist der Weg zu einem neuen Halt.
+  await expect(ring.locator("[data-add]")).not.toHaveAttribute("data-dim", "1");
   // Der Name des Halts bleibt auch in der Zeile lesbar.
   await expect(ring.getByText("Bahnhof Bozen", { exact: true })).toBeVisible();
   /*
