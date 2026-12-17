@@ -211,10 +211,11 @@ export function ConnectionRow({
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
         {/*
-          Das Datum steht NICHT mehr hier: als Zeile ueber der Abfahrt schob es
-          die grosse Zeit nach unten, waehrend Dauer und Ankunft oben blieben —
-          Zeilen mit „Am 18.12" standen dadurch schief zu den heutigen
-          (gemeldet 17.12.). Es sitzt jetzt am Ende der Etappenzeile.
+          Das Datum steht nicht mehr ueber der Abfahrt (das schob die grosse
+          Zeit nach unten, waehrend Dauer und Ankunft oben blieben), sondern an
+          der Stelle des Echtzeit-Hinweises: eine Zeile unter der Zeit, gleiche
+          Hoehe wie „puenktlich"/„+N". Gibt es Echtzeit, gewinnt sie und das
+          Datum tritt zurueck (Wunsch 17.12.).
         */}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {departureTime.main}
@@ -225,13 +226,19 @@ export function ConnectionRow({
           saesse in jeder Zeile woanders (gemeldet 17.12.).
         */}
         <span className="mt-1 flex min-h-[0.75rem] items-start">
-          <PunctualityNote
-            sub={departureTime.sub}
-            planned={departure?.planned}
-            delayMin={departureTime.delayMin}
-            cancelled={Boolean(departure?.cancelled)}
-            className="leading-none"
-          />
+          {isDifferentDate && dateLabel && departureTime.sub === "none" ? (
+            <span className="text-xs leading-none text-[var(--ink-muted)]">
+              {t("detail.onOtherDay", { date: dateLabel })}
+            </span>
+          ) : (
+            <PunctualityNote
+              sub={departureTime.sub}
+              planned={departure?.planned}
+              delayMin={departureTime.delayMin}
+              cancelled={Boolean(departure?.cancelled)}
+              className="leading-none"
+            />
+          )}
         </span>
       </span>
 
@@ -313,16 +320,6 @@ export function ConnectionRow({
             className="shrink-0 text-[var(--delay)]"
           >
             <Icon name="triangle-alert" size={16} />
-          </span>
-        ) : null}
-        {/*
-          Datum der Verbindung rechts am Ende der Etappenzeile, unter der
-          Ankunft: dort verschiebt es keine grosse Zeit (siehe Abfahrt) und
-          steht trotzdem in der Zeile, für die es gilt.
-        */}
-        {isDifferentDate && dateLabel ? (
-          <span className="shrink-0 text-[0.625rem] font-medium text-[var(--ink-muted)]">
-            {t("detail.onOtherDay", { date: dateLabel })}
           </span>
         ) : null}
       </span>

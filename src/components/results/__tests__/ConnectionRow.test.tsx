@@ -42,20 +42,31 @@ describe("ConnectionRow", () => {
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
   });
 
-  test("das Datums-Kennzeichen sitzt in der Etappenzeile, nicht ueber der Abfahrt", () => {
+  test("das Datums-Kennzeichen steht an der Stelle des Echtzeit-Hinweises", () => {
     /*
       Bernstein heisst in der Zeile „Verspätung" (das +N und das
       Meldungs-Dreieck). Das Datum stand ebenfalls darin, und damit hiess eine
       Farbe zwei Dinge (gemessen 11.12.).
 
-      Seit 17.12. steht es am Ende der Etappenzeile: ueber der Abfahrt schob es
-      die grosse Zeit nach unten, waehrend Dauer, Umstiege und Ankunft oben
-      blieben — Zeilen mit „Am 02.01" standen schief zu den heutigen.
+      Seit 17.12. steht es unter der Abfahrt, wo sonst „pünktlich"/„+N" steht —
+      nicht mehr darüber (das schob die grosse Zeit nach unten) und nicht rechts
+      am Band. Ohne Echtzeit ist der Platz frei.
     */
     const basis = connection().legs[0];
-    if (!basis.departure) throw new Error("Fixture ohne Abfahrt");
+    if (!basis.departure || !basis.arrival) throw new Error("Fixture ohne Abfahrt/Ziel");
     const anderesDatum = connection({
-      legs: [{ ...basis, departure: { ...basis.departure, date: "2026-01-02" } }],
+      legs: [
+        {
+          ...basis,
+          departure: {
+            ...basis.departure,
+            date: "2026-01-02",
+            realtime: null,
+            punctuality: { kind: "unknown" },
+          },
+          arrival: { ...basis.arrival, realtime: null, punctuality: { kind: "unknown" } },
+        },
+      ],
     });
 
     render(<ConnectionRow connection={anderesDatum} index={0} selected={false} onSelect={() => {}} />);
@@ -63,13 +74,25 @@ describe("ConnectionRow", () => {
     const datum = screen.getByText(/^Am 02\.01$/);
     expect(datum.className).toContain("text-[var(--ink-muted)]");
     expect(datum.className).not.toContain("text-[var(--delay)]");
-    // Nicht in der Abfahrts-Spalte (erste Spalte der Zeile), sondern dahinter
-    // in der Etappenzeile, hinter der Kette.
     const zeile = screen.getByTestId("connection-row");
-    expect(zeile).toContainElement(datum);
-    expect(zeile.firstElementChild).not.toContainElement(datum);
-    const kette = screen.getByTestId("leg-chain");
-    expect(kette.compareDocumentPosition(datum) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(zeile.firstElementChild).toContainElement(datum);
+  });
+
+  test("Echtzeit gewinnt gegen das Datum", () => {
+    /*
+      Beides zur selben Zeit geht nicht: steht eine Prognose an der Abfahrt,
+      nimmt sie den Platz ein und das Datum tritt zurueck (Wunsch 17.12.).
+    */
+    const basis = connection().legs[0];
+    if (!basis.departure) throw new Error("Fixture ohne Abfahrt");
+    const mitEchtzeit = connection({
+      legs: [{ ...basis, departure: { ...basis.departure, date: "2026-01-02" } }],
+    });
+
+    render(<ConnectionRow connection={mitEchtzeit} index={0} selected={false} onSelect={() => {}} />);
+
+    expect(screen.queryByText(/^Am 02\.01$/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("+7").length).toBeGreaterThan(0);
   });
 
   test("ohne Echtzeitdaten bleibt die Verspätung leer", () => {
