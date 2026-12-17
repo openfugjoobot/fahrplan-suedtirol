@@ -2026,8 +2026,12 @@ button {
 }
 
 /* Eigene Regel: sonst gewinnt `.ring-label p` (gleiche Spezifitaet, spaeter). */
-/* In der Zeile immer ohne Ort — sonst wird sie zu hoch. */
-[data-compact="1"] .ring-label .ring-place {
-  display: none;
+/*
+  Der Ort steht auch in der zugeklappten Zeile unter dem Namen (Wunsch
+  17.12.), nur kleiner: in der vollen Zeile ist die Schrift 9 px, der Ort
+  soll nicht groesser wirken als der Name.
+*/
+[data-small="1"] .ring-label .ring-place {
+  font-size: 9px;
 }
 

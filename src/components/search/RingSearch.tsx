@@ -26,9 +26,9 @@ const SNAP_MS = 520;
  * (eine Zeile bei den eigenen Halten, Platz fuer zwei bei langen Namen). Der
  * Ort steht dort nicht.
  */
-const ROW_HEIGHT = 88;
+const ROW_HEIGHT = 96;
 /** Zugeklappte Zeile mit grossen Kreisen: Kreis (48) plus Name darunter. */
-const ROW_HEIGHT_BIG = 108;
+const ROW_HEIGHT_BIG = 128;
 /** Kreismitte in dieser Zeile: 12 px Luft oben (Wunsch 17.12.). */
 const ROW_Y_BIG = ((12 + 48 / 2) / ROW_HEIGHT_BIG) * 100;
 /** Zugeklappt sitzen alle Kreise auf einer Hoehe — 10 px Luft oben. */
