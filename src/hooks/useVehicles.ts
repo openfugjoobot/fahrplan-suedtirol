@@ -41,26 +41,3 @@ export function useVehicles(enabled: boolean) {
     retry: 1,
   });
 }
-
-/**
- * Name des Halts zu einem Stop-Ref. Der Ref geht unverändert raus; das
- * Ergebnis hängt an der Haltestelle, nicht am Fahrzeug, und wird deshalb pro
- * Ref einmal geholt und lange gehalten.
- */
-export function useVehicleStop(ref: string | null) {
-  const locale = useLocale();
-  return useQuery({
-    queryKey: ["vehicleStop", locale, ref],
-    queryFn: async (): Promise<{ name: string; place: string; gid: string } | null> => {
-      if (!ref) return null;
-      const response = await fetch(
-        `/api/vehicle-stops?ref=${encodeURIComponent(ref)}&locale=${locale}`,
-      );
-      if (!response.ok) return null;
-      const body = (await response.json()) as { stop: { name: string; place: string; gid: string } | null };
-      return body.stop;
-    },
-    enabled: Boolean(ref),
-    staleTime: 60 * 60_000,
-  });
-}

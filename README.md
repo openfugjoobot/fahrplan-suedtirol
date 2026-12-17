@@ -140,7 +140,6 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
 | `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |
-| `GET /api/vehicle-stops?ref=` | Haltestelle (Name, Ort) zu einem Stop-Ref aus dem Fahrzeug-Feed |
 | `GET /api/trip-run?stop&tripKey&line` | Fahrzeugverlauf einer Fahrt |
 | `GET /api/fares?from&to&date&time&index` | Fahrpreise zu einer gefundenen Verbindung |
 | `GET /api/health` | Health inkl. EFA-Erreichbarkeit |
