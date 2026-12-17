@@ -893,7 +893,12 @@ export function RingSearch({
     animierte Faden Vorrang.
   */
   const chainPath = (() => {
-    if (!compact || drag || animating || pickedFrom) return null;
+    /*
+      Auch im offenen Ring: Start und Ziel der angezeigten Suche bleiben
+      markiert und mit dem durchhaengenden Faden verbunden — mobil wie am
+      Desktop (Wunsch 17.12.).
+    */
+    if (drag || animating || pickedFrom) return null;
     if (!fromId || !toId || fromId === toId) return null;
     const a = positionOf(fromId);
     const b = positionOf(toId);
@@ -1006,7 +1011,7 @@ export function RingSearch({
                   hereSource ||
                   hereTargeting ||
                   hereSnapped ||
-                  (compact && (isHere(fromId) || isHere(toId)))) &&
+                  (isHere(fromId) || isHere(toId))) &&
                   "ring-4 ring-[var(--brand-soft)]",
               )}
             >
@@ -1071,7 +1076,7 @@ export function RingSearch({
               y={nodePoint(index).y}
               labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
               small={rowSmall}
-              selected={compact && (stop.id === fromId || stop.id === toId)}
+              selected={stop.id === fromId || stop.id === toId}
               removing={removingId === stop.id}
               onRemove={() => removeFavorite(stop)}
               active={pickedFrom === stop.id}

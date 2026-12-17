@@ -72,6 +72,13 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
         className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
         data-testid="leg-chain"
       >
+        {/*
+          Inneres Band zentriert: passt es, steht die Kette in der Mitte der
+          Zeile; ist sie breiter als die Zeile, scrollt sie von links (Wunsch
+          17.12.). `mx-auto` statt `justify-center`, damit der Anfang bei
+          Ueberbreite nicht abgeschnitten wird.
+        */}
+        <span className="mx-auto flex items-center gap-1">
         {legs.map((leg, index) => (
           <span key={`${leg.line}-${index}`} data-testid="leg-badge" className="shrink-0">
             {badge(leg, `${leg.line}-${index}`)}
@@ -99,6 +106,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
             …
           </button>
         )}
+        </span>
       </span>
     </span>
   );
@@ -193,8 +201,23 @@ export function ConnectionRow({
         Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
         abgeschnitten zu werden.
       */}
-      <span className="col-span-3 min-w-0">
+      <span className="relative col-span-3 flex min-w-0 items-center">
         <LegBadges legs={connection.legs} expandableChain={expandableChain} />
+        {/*
+          Hinweis-Zeichen in derselben Zeile wie das Linienband, rechts
+          (Wunsch 17.12.): so kostet es keine eigene Zeile und faellt trotzdem
+          auf. Nur das Zeichen, fuer Vorleser benannt.
+        */}
+        {connection.legs.some((leg) => leg.notices?.length) ? (
+          <span
+            role="img"
+            aria-label={t("detail.noticesAria")}
+            title={t("detail.noticesAria")}
+            className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--delay)]"
+          >
+            <Icon name="triangle-alert" size={16} />
+          </span>
+        ) : null}
       </span>
 
       <span className="flex flex-col">
@@ -249,21 +272,6 @@ export function ConnectionRow({
       </span>
 
       <span className="flex flex-col items-end">
-        {/*
-          Hinweis-Zeichen ueber der Ankunftszeit: dort ist Platz und das
-          Dreieck faellt auf (Wunsch 17.12.). Nur das Zeichen, fuer Vorleser
-          benannt.
-        */}
-        {connection.legs.some((leg) => leg.notices?.length) ? (
-          <span
-            role="img"
-            aria-label={t("detail.noticesAria")}
-            title={t("detail.noticesAria")}
-            className="mb-0.5 text-[var(--delay)]"
-          >
-            <Icon name="triangle-alert" size={16} />
-          </span>
-        ) : null}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {arrivalTime.main}
         </span>
