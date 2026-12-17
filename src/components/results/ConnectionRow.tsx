@@ -189,7 +189,13 @@ export function ConnectionRow({
           Die Zeile ist auf beiden Größen die volle Trefferfläche: kein
           abgetrennter Pfeil mehr, der 32 px schmal war.
         */
-        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
+        /*
+          `items-start`: Abfahrt und Ankunft beginnen auf derselben Hoehe.
+          Mit `items-center` rutschte die Zeit nach oben, sobald darunter eine
+          Zeile stand („puenktlich", Verspaetung) — die beiden Zeiten standen
+          dann nicht mehr auf einer Linie (gemeldet 17.12.).
+        */
+        "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
         // Druckrückmeldung: Auf Touch ist eine Farbänderung zu leise — die
         // Zeile gibt unter dem Finger kurz nach.
         "transition-transform duration-[160ms] ease-[var(--ease-out)] active:scale-[0.98]",
