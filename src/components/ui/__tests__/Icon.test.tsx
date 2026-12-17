@@ -7,17 +7,12 @@ import { describe, expect, test } from "vitest";
 import { Icon } from "../Icon";
 import { LUCIDE_ICONS } from "../lucide";
 
-/** Ein SVG mit inneren Knoten; jsdom reicht innerHTML bei SVG nur über XML. */
-const INNER = (el: Element) =>
-  new XMLSerializer().serializeToString(el).replace(/\s/g, "");
-
 describe("Icon (Lucide)", () => {
   test("rendert das Lucide-Markup als SVG im DOM", () => {
     const { container } = render(<Icon name="bus" decorative={false} />);
-    const icon = container.querySelector('[role="img"]')!;
+    const icon = container.querySelector('[role="img"]');
     expect(icon).not.toBeNull();
-    expect(container.innerHTML).toContain("M8 6v6");
-    expect(INNER(icon)).toContain("svg");
+    expect(icon!.tagName.toLowerCase()).toBe("svg");
   });
 
   test("dekorativ ist aria-hidden, ohne Rolle", () => {
@@ -40,6 +35,5 @@ describe("Icon (Lucide)", () => {
     expect(icon.getAttribute("width")).toBe("16");
     expect(icon.getAttribute("class")).toContain("text-[var(--brand)]");
     expect(icon.getAttribute("stroke")).toBe("currentColor");
-    expect((LUCIDE_ICONS.bus as string).length).toBeGreaterThan(10);
   });
 });

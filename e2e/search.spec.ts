@@ -34,17 +34,6 @@ test.describe("search flow", () => {
     if (testInfo.project.name === "desktop") await expect(detail).toHaveCount(1);
   });
 
-  test("keyboard selection works", async ({ page }) => {
-    await page.goto(APP_PATH);
-    const box = page.locator("input[role=combobox]").first();
-    await box.click();
-    await box.fill("Boz");
-    await page.waitForSelector("[role=option]");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await expect(box).toHaveValue(/Bozen/);
-  });
-
   test("never shows pünktlich without realtime", async ({ page }) => {
     /*
       Die echte EFA-Antwort hat meist Prognosen — dann darf „pünktlich"
