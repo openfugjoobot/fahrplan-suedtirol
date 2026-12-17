@@ -69,7 +69,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
     <span className="flex min-w-0 flex-1 items-center gap-1.5">
       <span
         ref={chainRef}
-        className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
+        className="fav-scroll fav-scroll--quiet flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
         data-testid="leg-chain"
       >
         {/*
@@ -157,6 +157,8 @@ export function ConnectionRow({
   const connectionDate = connection.legs[0]?.departure?.date ?? null;
   const today = localNow().date;
   const isDifferentDate = Boolean(connectionDate) && connectionDate !== today;
+  /** „18.12." — die Anzeige will Tag und Monat, nicht das ISO-Datum. */
+  const dateLabel = connectionDate ? connectionDate.split("-").slice(1).reverse().join(".") : null;
 
   return (
     /*
@@ -209,25 +211,28 @@ export function ConnectionRow({
           Planzeit + +N; keine Echtzeit -> nur die Planzeit, keine zweite Zeile.
         */}
         {/*
-          Das Datum ist eine Einordnung, keine Warnung: `--delay` traegt in
-          derselben Zeile das „+N" und das Meldungs-Dreieck. Stand das Datum
-          auch in Bernstein, hiess eine Farbe zwei Dinge (gemessen 11.12.).
+          Das Datum steht NICHT mehr hier: als Zeile ueber der Abfahrt schob es
+          die grosse Zeit nach unten, waehrend Dauer und Ankunft oben blieben —
+          Zeilen mit „Am 18.12" standen dadurch schief zu den heutigen
+          (gemeldet 17.12.). Es sitzt jetzt am Ende der Etappenzeile.
         */}
-        {isDifferentDate && connectionDate && (
-          <span className="text-xs font-medium text-[var(--ink-muted)] mb-0.5">
-            {t("detail.onOtherDay", { date: connectionDate.split("-").slice(1).reverse().join(".") })}
-          </span>
-        )}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           {departureTime.main}
         </span>
-        <PunctualityNote
-          sub={departureTime.sub}
-          planned={departure?.planned}
-          delayMin={departureTime.delayMin}
-          cancelled={Boolean(departure?.cancelled)}
-          className="mt-1 leading-none"
-        />
+        {/*
+          Feste Hoehe fuer den Hinweis: ohne Echtzeit gibt es keine zweite
+          Zeile, die Verbindung waere dann 16 px niedriger und die Etappenkette
+          saesse in jeder Zeile woanders (gemeldet 17.12.).
+        */}
+        <span className="mt-1 flex min-h-[0.75rem] items-start">
+          <PunctualityNote
+            sub={departureTime.sub}
+            planned={departure?.planned}
+            delayMin={departureTime.delayMin}
+            cancelled={Boolean(departure?.cancelled)}
+            className="leading-none"
+          />
+        </span>
       </span>
 
       <span className="min-w-0">
@@ -268,19 +273,24 @@ export function ConnectionRow({
           Ein Hinweis an der Ankunft ist nur dann Information, wenn er sich von
           der Abfahrt unterscheidet — eine Verspätung bei der Ankunft also
           immer, „pünktlich" nur, wenn die Abfahrt es nicht schon sagt.
+
+          Auch hier eine feste Hoehe, damit die Zeile ohne Hinweis nicht
+          schrumpft (siehe Abfahrt).
         */}
-        {arrivalTime.sub === "punctual" && departureTime.sub !== "punctual" ? (
-          <span className="mt-1 text-xs font-semibold leading-none text-[var(--ok)]">
-            {t("punctuality.punctual")}
-          </span>
-        ) : arrivalTime.sub === "delay" ? (
-          <span className="mt-1 flex items-baseline justify-end gap-1 text-xs leading-none text-[var(--ink-muted)] tabular">
-            {arrival?.planned ?? ""}
-            <span className="font-bold" style={{ color: "var(--delay)" }}>
-              {arrivalTime.delayMin > 0 ? `+${arrivalTime.delayMin}` : arrivalTime.delayMin}
+        <span className="mt-1 flex min-h-[0.75rem] items-start justify-end">
+          {arrivalTime.sub === "punctual" && departureTime.sub !== "punctual" ? (
+            <span className="text-xs font-semibold leading-none text-[var(--ok)]">
+              {t("punctuality.punctual")}
             </span>
-          </span>
-        ) : null}
+          ) : arrivalTime.sub === "delay" ? (
+            <span className="flex items-baseline justify-end gap-1 text-xs leading-none text-[var(--ink-muted)] tabular">
+              {arrival?.planned ?? ""}
+              <span className="font-bold" style={{ color: "var(--delay)" }}>
+                {arrivalTime.delayMin > 0 ? `+${arrivalTime.delayMin}` : arrivalTime.delayMin}
+              </span>
+            </span>
+          ) : null}
+        </span>
       </span>
 
       {/*
@@ -303,6 +313,16 @@ export function ConnectionRow({
             className="shrink-0 text-[var(--delay)]"
           >
             <Icon name="triangle-alert" size={16} />
+          </span>
+        ) : null}
+        {/*
+          Datum der Verbindung rechts am Ende der Etappenzeile, unter der
+          Ankunft: dort verschiebt es keine grosse Zeit (siehe Abfahrt) und
+          steht trotzdem in der Zeile, für die es gilt.
+        */}
+        {isDifferentDate && dateLabel ? (
+          <span className="shrink-0 text-[0.625rem] font-medium text-[var(--ink-muted)]">
+            {t("detail.onOtherDay", { date: dateLabel })}
           </span>
         ) : null}
       </span>

@@ -653,6 +653,20 @@ select:focus-visible {
   border-radius: 999px;
 }
 
+/*
+  Trefferliste: die Etappenkette scrollt, aber ohne sichtbaren Balken. Der
+  4-px-Streifen war in jeder Zeile anders lang (die Daumenbreite haengt am
+  Ueberlauf) und sah wie eine Unterstreichung aus (gemeldet 17.12.). Der Fade
+  an den Raendern bleibt der Hinweis, dass es weitergeht.
+*/
+.fav-scroll--quiet {
+  scrollbar-width: none;
+  padding-bottom: 0;
+}
+.fav-scroll--quiet::-webkit-scrollbar {
+  height: 0;
+}
+
 /* -------------------------------------------------------------------------
    Bewegung.
    Regeln: Bewegung erklärt eine Zustandsänderung (etwas kommt, etwas ändert

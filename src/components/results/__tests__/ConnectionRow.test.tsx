@@ -42,11 +42,15 @@ describe("ConnectionRow", () => {
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
   });
 
-  test("das Datums-Kennzeichen trägt nicht die Verspätungsfarbe", () => {
+  test("das Datums-Kennzeichen sitzt in der Etappenzeile, nicht ueber der Abfahrt", () => {
     /*
       Bernstein heisst in der Zeile „Verspätung" (das +N und das
       Meldungs-Dreieck). Das Datum stand ebenfalls darin, und damit hiess eine
       Farbe zwei Dinge (gemessen 11.12.).
+
+      Seit 17.12. steht es am Ende der Etappenzeile: ueber der Abfahrt schob es
+      die grosse Zeit nach unten, waehrend Dauer, Umstiege und Ankunft oben
+      blieben — Zeilen mit „Am 02.01" standen schief zu den heutigen.
     */
     const basis = connection().legs[0];
     if (!basis.departure) throw new Error("Fixture ohne Abfahrt");
@@ -59,6 +63,13 @@ describe("ConnectionRow", () => {
     const datum = screen.getByText(/^Am 02\.01$/);
     expect(datum.className).toContain("text-[var(--ink-muted)]");
     expect(datum.className).not.toContain("text-[var(--delay)]");
+    // Nicht in der Abfahrts-Spalte (erste Spalte der Zeile), sondern dahinter
+    // in der Etappenzeile, hinter der Kette.
+    const zeile = screen.getByTestId("connection-row");
+    expect(zeile).toContainElement(datum);
+    expect(zeile.firstElementChild).not.toContainElement(datum);
+    const kette = screen.getByTestId("leg-chain");
+    expect(kette.compareDocumentPosition(datum) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 
   test("ohne Echtzeitdaten bleibt die Verspätung leer", () => {
