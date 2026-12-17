@@ -104,9 +104,6 @@ export const de = {
  "filter.direct": "direkt",
  "filter.max": "max.",
  "filter.changes": "Umstiege",
- "filter.avoidStairs": "Treppen vermeiden",
- "filter.accessibility": "Barrierefreiheit",
- "filter.longDistance": "mit Fernverkehr",
  "filter.reset": "zurücksetzen",
 
  // -------------------------------------------------------------- Ergebnisse

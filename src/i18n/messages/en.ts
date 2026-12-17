@@ -100,9 +100,6 @@ export const en: Messages = {
  "filter.direct": "direct",
  "filter.max": "max.",
  "filter.changes": "Changes",
- "filter.avoidStairs": "avoid stairs",
- "filter.accessibility": "Accessibility",
- "filter.longDistance": "include long-distance",
  "filter.reset": "reset",
 
  "results.connections": "Connections",

@@ -97,9 +97,6 @@ export const it: Messages = {
  "filter.direct": "diretta",
  "filter.max": "max.",
  "filter.changes": "Cambi",
- "filter.avoidStairs": "evita le scale",
- "filter.accessibility": "Accessibilità",
- "filter.longDistance": "con lunga percorrenza",
  "filter.reset": "reimposta",
 
  "results.connections": "Collegamenti",

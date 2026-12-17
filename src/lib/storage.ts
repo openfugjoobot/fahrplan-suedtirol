@@ -90,8 +90,19 @@ export const storage = {
   /**
    * Filter der Suchmaske. `null`, wenn noch nie etwas eingestellt wurde — dann
    * gelten die Standardwerte der Fläche.
+   *
+   * Ohne die Barrierefreiheit-Häkchen (17.12. entfernt): sie standen in alten
+   * Speicherständen weiter auf „an", ohne dass es dafür noch eine Anzeige gab
+   * — eine Suche mit unsichtbarem Filter. Sie werden beim Lesen verworfen.
    */
-  filters: (): SearchOptions | null => read<SearchOptions | null>(FILTERS_KEY, null),
+  filters: (): SearchOptions | null => {
+    const gespeichert = read<SearchOptions | null>(FILTERS_KEY, null);
+    if (!gespeichert) return null;
+    const rest: SearchOptions = { ...gespeichert };
+    delete rest.noStairs;
+    delete rest.longDistance;
+    return rest;
+  },
   setFilters(filters: SearchOptions): void {
     write(FILTERS_KEY, filters);
   },

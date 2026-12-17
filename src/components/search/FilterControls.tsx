@@ -100,32 +100,10 @@ export function FilterControls({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-bold text-[var(--ink)]">{t("filter.accessibility")}</p>
-        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-          <input
-            type="checkbox"
-            className="size-4 accent-[var(--brand)]"
-            checked={Boolean(value.noStairs)}
-            onChange={(event) => onChange({ ...value, noStairs: event.target.checked })}
-          />
-          {t("filter.avoidStairs")}
-        </label>
-        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-          <input
-            type="checkbox"
-            className="size-4 accent-[var(--brand)]"
-            checked={Boolean(value.longDistance)}
-            onChange={(event) => onChange({ ...value, longDistance: event.target.checked })}
-          />
-          {t("filter.longDistance")}
-        </label>
-      </div>
-
       <button
         type="button"
         onClick={() => onChange(DEFAULT_FILTERS)}
-        className="flex items-center gap-1.5 self-start rounded-full border border-[var(--brand)] px-3 py-1.5 text-sm font-semibold text-[var(--brand)]"
+        className="flex items-center gap-1.5 self-center rounded-full border border-[var(--brand)] px-3 py-1.5 text-sm font-semibold text-[var(--brand)]"
       >
         <Icon name="rotate-ccw" size={15} />
         {t("filter.reset")}

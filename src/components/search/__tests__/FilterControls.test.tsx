@@ -35,13 +35,16 @@ describe("FilterControls", () => {
 
   it("setzt auf die Standardwerte zurueck", async () => {
     const onChange = zeige({ ...DEFAULT_FILTERS, routeType: "leastwalks" as never });
-    await userEvent.click(screen.getByRole("button", { name: /zurücksetzen/i }));
+    const knopf = screen.getByRole("button", { name: /zurücksetzen/i });
+    // Mittig unter den Filtern (Wunsch 17.12.: „Zurücksetzen Button zentriert").
+    expect(knopf.className).toContain("self-center");
+    await userEvent.click(knopf);
     expect(onChange).toHaveBeenCalledWith(DEFAULT_FILTERS);
   });
 
   it("zaehlt aktive Filter", () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
-    expect(activeFilterCount({ ...DEFAULT_FILTERS, noStairs: true, longDistance: true })).toBe(2);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, routeType: "leastwalking" })).toBe(1);
     // Direktverbindung zaehlt mit.
     expect(activeFilterCount({ ...DEFAULT_FILTERS, maxChanges: 0 })).toBe(1);
   });
@@ -50,15 +53,17 @@ describe("FilterControls", () => {
     Die entfernten Filter werden gegen EFA geprueft begruendet: Verkehrsmittel
     steht in der Hauptmaske, `changeSpeed` zeigte keinen Unterschied,
     `bikeTakeAlong` ist kein gueltiger Optionsname (EFA kennt nur `bike`).
+    Die Barrierefreiheit-Haekchen sind am 17.12. auf Wunsch ganz entfallen.
   */
-  it("bietet die wirkungslosen Filter nicht mehr an", () => {
+  it("bietet die entfernten Filter nicht mehr an", () => {
     zeige();
     expect(screen.queryByText("Verkehrsmittel")).toBeNull();
     expect(screen.queryByText("Fußweg-Geschwindigkeit")).toBeNull();
     expect(screen.queryByText(/Fahrradmitnahme/)).toBeNull();
+    expect(screen.queryByText("Barrierefreiheit")).toBeNull();
+    expect(screen.queryByText(/Fernverkehr/)).toBeNull();
+    expect(screen.queryByText(/Treppen/)).toBeNull();
     expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
     expect(screen.getByText("Umstiege")).toBeInTheDocument();
-    expect(screen.getByText("Barrierefreiheit")).toBeInTheDocument();
-    expect(screen.getByText(/Fernverkehr/)).toBeInTheDocument();
   });
 });

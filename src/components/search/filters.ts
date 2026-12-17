@@ -3,16 +3,16 @@ import { storage } from "@/lib/storage";
 
 /**
  * Wirksame Filter (gegen EFA geprueft, 25.10.): `routeType` (leastwalking
- * laesst Fusswege weg), `maxChanges`, „Treppen vermeiden" (`noStairs`) und
- * `longDistance` (`lineRestriction`). Entfernt: Verkehrsmittel (steht in der
- * Hauptmaske), Fussweg-Geschwindigkeit (`changeSpeed`) und Fahrradmitnahme
- * (`bikeTakeAlong` — kein gueltiger Optionsname).
+ * laesst Fusswege weg) und `maxChanges`. Entfernt: Verkehrsmittel (steht in
+ * der Hauptmaske), Fussweg-Geschwindigkeit (`changeSpeed`), Fahrradmitnahme
+ * (`bikeTakeAlong` — kein gueltiger Optionsname) und seit 17.12. auch die
+ * Barrierefreiheit-Haekchen `noStairs`/`longDistance` (Wunsch: „Filter
+ * entfernen"). Die EFA-Parameter bleiben im Wire-Format, die App setzt sie
+ * nur nicht mehr.
  */
 export const DEFAULT_FILTERS: SearchOptions = {
   routeType: "leasttime",
   maxChanges: null,
-  noStairs: false,
-  longDistance: false,
 };
 
 /**
@@ -29,8 +29,6 @@ export function chosenFilters(options?: SearchOptions | null): Partial<SearchOpt
     out.routeType = options.routeType;
   }
   if (options.maxChanges != null) out.maxChanges = options.maxChanges;
-  if (options.noStairs) out.noStairs = true;
-  if (options.longDistance) out.longDistance = true;
   return out;
 }
 
@@ -47,7 +45,5 @@ export function activeFilterCount(filters: SearchOptions): number {
   let count = 0;
   if (filters.routeType && filters.routeType !== "leasttime") count += 1;
   if (filters.maxChanges != null) count += 1;
-  if (filters.noStairs) count += 1;
-  if (filters.longDistance) count += 1;
   return count;
 }

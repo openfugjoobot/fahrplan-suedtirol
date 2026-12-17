@@ -45,14 +45,21 @@ describe("storage Filter und Verkehrsmittel", () => {
   });
 
   test("Filter werden geschrieben und gelesen", () => {
-    storage.setFilters({ routeType: "leastwalking", maxChanges: 1, noStairs: true, longDistance: true });
-    expect(storage.filters()).toMatchObject({
-      routeType: "leastwalking",
-      maxChanges: 1,
-      noStairs: true,
-      longDistance: true,
-    });
+    storage.setFilters({ routeType: "leastwalking", maxChanges: 1 });
+    expect(storage.filters()).toMatchObject({ routeType: "leastwalking", maxChanges: 1 });
     expect(window.localStorage.getItem("sta-mbk:filters")).toContain("leastwalking");
+  });
+
+  test("entfernte Barrierefreiheit-Haekchen werden beim Lesen verworfen", () => {
+    /*
+      Sie standen in alten Speicherstaenden weiter auf „an" (17.12. entfernt) —
+      eine Suche mit Filter, den es in der Maske nicht mehr gibt.
+    */
+    window.localStorage.setItem(
+      "sta-mbk:filters",
+      JSON.stringify({ routeType: "leasttime", noStairs: true, longDistance: true }),
+    );
+    expect(storage.filters()).toEqual({ routeType: "leasttime" });
   });
 
   test("Verkehrsmittel werden geschrieben und gelesen", () => {
