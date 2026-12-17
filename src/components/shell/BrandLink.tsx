@@ -63,11 +63,13 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         className="size-7 shrink-0 rounded-[var(--radius-badge)]"
       />
       {/*
-        `text-base`: mit 22/25 px wurde „fahrplan·südtirol" auf dem Telefon
-        auspunktiert (gemeldet 17.12.). Unter 340 px noch eine Stufe kleiner,
-        sonst kuerzt es dort weiterhin.
+        Mit 22/25 px wurde „fahrplan·südtirol" auf dem Telefon auspunktiert
+        (gemeldet 17.12.). 1,15 rem passt ab 360 px (Wunsch 17.12.: „etwas
+        groesser"), darunter eine Stufe kleiner (1,05 rem). Bei grosser Schrift
+        bleibt es unter 360 px bei 0,95 rem — die Knoepfe rechts wachsen mit,
+        sonst kuerzt der Titel erneut. Unter 340 px bleibt nur das Icon.
       */}
-      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[1.05rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[380px]:text-[0.98rem] max-[340px]:hidden">
+      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[1.15rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[360px]:text-[1.05rem] max-[361px]:[[data-text-size=large]_&]:text-[0.95rem] max-[340px]:hidden">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>
