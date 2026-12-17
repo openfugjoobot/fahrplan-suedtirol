@@ -1357,13 +1357,16 @@ export function RingSearch({
                       )
                     }
                     className={cn(
-                      "grid size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                      /* Gleiche Groesse wie in der Maske (Wunsch 17.12.):
+                         44 px auf dem Telefon, 36 px ab md — vorher 36 in
+                         beiden Karten, die Leisten standen unterschiedlich hoch. */
+                      "grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
                       an
                         ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
                         : "border-[var(--line)] text-[var(--ink-muted)]",
                     )}
                   >
-                    <Icon name={mode.icon} size={16} />
+                    <Icon name={mode.icon} size={17} />
                   </button>
                 );
               })}
@@ -1399,7 +1402,8 @@ export function RingSearch({
                     ? `${t("search.filter")}, ${activeFilterCount({ ...filters, modes })}`
                     : t("search.filter")
                 }
-                className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+                /* Gleiche Groesse wie in der Maske (Wunsch 17.12.). */
+                className="relative grid size-11 md:size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
               >
                 <Icon name="filter" size={16} />
                 {activeFilterCount({ ...filters, modes }) ? (
