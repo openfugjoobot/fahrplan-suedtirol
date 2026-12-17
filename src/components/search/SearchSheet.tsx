@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
@@ -64,10 +64,17 @@ interface SearchSheetProps {
   /** Mobile: Tipp auf Fläche oder Feld — Maske aufklappen. */
   onExpandRequest?: () => void;
   /**
-   * Filter aufgeklappt: die anderen Flaechen schliessen, damit Platz ist.
-   * Die Filter selbst liegen in der Maske (Wunsch 17.12.).
+   * Uhrzeit- oder Filterfeld aufgeklappt (`true`) bzw. wieder zu (`false`).
+   * Der Aufrufer blendet dann die anderen Flaechen aus, damit die Maske den
+   * Platz hat (Wunsch 17.12.: „macht man Uhrzeit oder Filter an, sollen unten
+   * alle sichtbaren Sheets ausgeblendet werden").
    */
-  onFiltersOpen?: () => void;
+  onTrayOpen?: (open: boolean) => void;
+  /**
+   * Doppelklick auf eine leere Stelle der Maske: zur Schnellwahl wechseln
+   * (Wunsch 17.12.).
+   */
+  onSwitchMode?: () => void;
   /**
    * Wird nach jeder ausgeloesten Suche/Abfrage gerufen (Maske zuklappen).
    * `withTarget`: Abfrage mit Ziel (Verbindungen) statt nur Start (Abfahrten).
@@ -104,7 +111,8 @@ export function SearchSheet({
   onSubmit,
   compact = false,
   onExpandRequest,
-  onFiltersOpen,
+  onTrayOpen,
+  onSwitchMode,
   onTriggered,
   onTriggeredStill,
   onLocate,
@@ -212,6 +220,35 @@ export function SearchSheet({
 
   // Label der Zeit-Pille: live „jetzt", manuell die gewählte Uhrzeit.
   const displayLabel = manualTime ? time : t("search.now");
+
+  /*
+    Uhrzeit oder Filter offen: die Maske wird hoch, die Sheets unten muessen
+    weg (Wunsch 17.12.). Der Aufrufer entscheidet, was er damit macht; hier
+    wird nur gemeldet und beim Verlassen der Maske wieder zurueckgesetzt.
+  */
+  const trayOpen = showWhen || showFilters;
+  const trayRef = useRef(onTrayOpen);
+  trayRef.current = onTrayOpen;
+  useEffect(() => {
+    trayRef.current?.(trayOpen);
+  }, [trayOpen]);
+  useEffect(() => () => trayRef.current?.(false), []);
+
+  /*
+    Doppelklick auf eine leere Stelle der Maske wechselt zur Schnellwahl
+    (Wunsch 17.12.). Bedienelemente sind ausgenommen — dort waere der zweite
+    Klick ein zweiter Befehl — und die Auswahl des Textes wird verworfen, sonst
+    bleibt ein blau markiertes Wort stehen.
+  */
+  const wechsleBeiDoppelklick = (event: ReactMouseEvent<HTMLElement>) => {
+    const ziel = event.target as HTMLElement | null;
+    if (ziel?.closest("button, a, input, label, select, textarea, [role='option'], [role='listbox']")) {
+      return;
+    }
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    onSwitchMode?.();
+  };
 
   // Erst nach dem Mounten lesen — localStorage gibt es beim Server-Rendern nicht.
   useEffect(() => {
@@ -509,6 +546,7 @@ const TRIGGER_DELAY_MS = 650;
             if ((event.target as HTMLElement).closest("button, [role='listbox']")) return;
             onExpandRequest?.();
           }}
+          onDoubleClick={compact ? undefined : wechsleBeiDoppelklick}
           className={cn(
             "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
             // Rand, Felder und Abstände sind in BEIDEN Zuständen gleich; nur
@@ -612,8 +650,9 @@ const TRIGGER_DELAY_MS = 650;
           */}
           <div className="fp-mask-extra" data-open={!compact} data-ready={animiert || undefined} inert={compact || undefined}>
             <div className="min-h-0 overflow-hidden">
-            {/* Beim Filtern aus: Favoriten kosten nur Hoehe (Wunsch 17.12.). */}
-            <div className={showFilters ? "hidden" : undefined}>
+            {/* Favoriten bleiben auch bei offenem Filter stehen: es ist Platz
+                (die Sheets sind ausgeblendet), und der Weg zu einem Halt ist
+                der schnellste Filter (Wunsch 17.12.). */}
             <FavoriteChips
               onPick={(stop) => {
                 /*
@@ -634,7 +673,6 @@ const TRIGGER_DELAY_MS = 650;
                 else waehle(setTo)(stop);
               }}
             />
-            </div>
 
           <div className={cn("mt-3 flex flex-wrap items-center gap-1.5 pr-1", compact && "hidden")}>
             {MODES.map((mode) => {
@@ -693,8 +731,6 @@ const TRIGGER_DELAY_MS = 650;
                 if (next) {
                   // Nur eine Einstellung zur Zeit: die Uhrzeit klappt zu.
                   setShowWhen(false);
-                  // Genug Platz: andere Flaechen schliessen (Wunsch 17.12.).
-                  onFiltersOpen?.();
                 }
               }}
               aria-expanded={showFilters}

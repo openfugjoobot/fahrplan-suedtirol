@@ -64,6 +64,48 @@ describe("SearchSheet", () => {
     expect(screen.queryByRole("button", { name: "Suchmaske schließen" })).not.toBeInTheDocument();
   });
 
+  test("Filter offen: Favoriten bleiben stehen, der Aufrufer hoert vom offenen Feld", async () => {
+    /*
+      Wunsch 17.12.: Favoriten kosten Hoehe und waren beim Filtern ausgeblendet.
+      Jetzt bleibt der Weg zum Halt stehen — die Sheets unten sind dafuer weg
+      (`onTrayOpen`).
+    */
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([{ id: "1", name: "Bozen, Waltherplatz", place: "Bozen" }]),
+    );
+    const onTrayOpen = vi.fn();
+    render(
+      wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} onTrayOpen={onTrayOpen} />),
+    );
+
+    // Angelegt wird der Filter ueber den Knopf mit dem Filter-Symbol.
+    await userEvent.click(screen.getByRole("button", { name: /Filter/ }));
+
+    expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Waltherplatz/ }).length).toBeGreaterThan(0);
+    expect(onTrayOpen).toHaveBeenLastCalledWith(true);
+
+    // Zuklappen meldet wieder „zu".
+    await userEvent.click(screen.getByRole("button", { name: /Filter/ }));
+    expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  test("Doppelklick auf eine leere Stelle wechselt zur Schnellwahl", () => {
+    const onSwitchMode = vi.fn();
+    const { container } = render(
+      wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} onSwitchMode={onSwitchMode} />),
+    );
+
+    const form = container.querySelector("form[data-search-form]")!;
+    fireEvent.doubleClick(form);
+    expect(onSwitchMode).toHaveBeenCalledTimes(1);
+
+    // Ein Doppelklick auf ein Bedienelement schaltet NICHT um.
+    fireEvent.doubleClick(screen.getByRole("button", { name: "Bus" }));
+    expect(onSwitchMode).toHaveBeenCalledTimes(1);
+  });
+
   test("Start und Ziel tauschen meldet getauschte Werte", async () => {
     const onChange = vi.fn();
     render(

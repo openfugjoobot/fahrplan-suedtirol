@@ -212,6 +212,20 @@ export function TimetableApp() {
    * soll ihn aber immer zur Zeile machen (Wunsch 17.12.).
    */
   const [ringCollapsed, setRingCollapsed] = useState(false);
+  /**
+   * Uhrzeit- oder Filterfeld der Suchkarte offen. Dann treten die Sheets unten
+   * ganz weg: das aufgeklappte Feld braucht die Hoehe, und die Werte wirken
+   * sofort (Wunsch 17.12.: „macht man Uhrzeit oder Filter an, sollen unten alle
+   * sichtbaren Sheets ausgeblendet werden").
+   */
+  const [trayOpen, setTrayOpen] = useState(false);
+  const handleTrayOpen = (open: boolean) => {
+    setTrayOpen(open);
+    if (!open) return;
+    // Meldungen und Blaetter weg — sie laegen unter dem offenen Feld.
+    setMessagesOpen(false);
+    if (isMobile) collapseSheets();
+  };
   /** Gespeicherten Modus VOR dem ersten Bild uebernehmen (kein Flackern). */
   useIsoLayoutEffect(() => {
     const mode = readSearchMode();
@@ -225,6 +239,8 @@ export function TimetableApp() {
     setSearchMode(mode);
     writeSearchMode(mode);
     if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
+    // Die neue Karte faengt zugeklappt an: keine ausgeblendeten Sheets erben.
+    setTrayOpen(false);
     // Umschalten zur Schnellwahl: gleich aufgeklappt zeigen.
     if (mode === "ring") {
       // Eine Flaeche zur Zeit — offene Meldungen wuerden den Ring verdecken.
@@ -1008,6 +1024,8 @@ export function TimetableApp() {
                           setRingCollapsed(false);
                           expandSearch();
                         }}
+                        onSwitchMode={() => chooseSearchMode("mask")}
+                        onTrayOpen={handleTrayOpen}
                         onShowMask={() => chooseSearchMode("mask")}
                         /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
                         /* Mitte noch unbekannt: erneut orten statt suchen. */
@@ -1049,16 +1067,9 @@ export function TimetableApp() {
                     onSubmit={runSearch}
                     onTriggered={onTriggered}
                     onTriggeredStill={onTriggeredStill}
-                    onFiltersOpen={() => {
-                      /*
-                        Filter aufgeklappt: auf dem Telefon schliessen die
-                        Blaetter (die Maske braucht den Platz). Am Desktop ist
-                        genug Hoehe — dort bleibt die Ergebnisliste stehen
-                        (Wunsch 17.12.).
-                      */
-                      setMessagesOpen(false);
-                      if (isMobile) collapseSheets();
-                    }}
+                    /* Uhrzeit oder Filter offen: Sheets weg, Maske hat den Platz. */
+                    onTrayOpen={handleTrayOpen}
+                    onSwitchMode={() => chooseSearchMode("ring")}
                     onLocate={locate}
                     /*
                       X im Startfeld: Karte zurueck auf den eigenen Standort.
@@ -1193,6 +1204,12 @@ export function TimetableApp() {
                       Desktop bekommt an ihrer Stelle das Detail.
                     */
                     detailOpen && isMobile && "invisible",
+                    /*
+                      Uhrzeit- oder Filterfeld offen: auch die Liste tritt ganz
+                      weg (Wunsch 17.12.). `invisible` statt `hidden`, damit sie
+                      beim Zuklappen nicht neu aufploppt.
+                    */
+                    trayOpen && isMobile && "invisible",
                     // Filter offen: auch die Liste tritt weg (nur das Filterblatt bleibt).
                     
                     // Desktop: die Filterflaeche steht an dieser Stelle.
@@ -1432,7 +1449,7 @@ export function TimetableApp() {
                   verschieben — daher nur Opacity. Und kein `display: contents`:
                   ohne eigenen Kasten gibt es nichts zu animieren.
                 */
-                <div data-sheet-state={detailOpen ? "open" : "exit"}>
+                <div data-sheet-state={detailOpen ? "open" : "exit"} className={trayOpen && isMobile ? "hidden" : undefined}>
                   {/* Feste Höhe statt max-h: die Rail (h-full) braucht einen
                       begrenzten Elternteil, sonst wächst sie über den Viewport. */}
                     <DragSheet

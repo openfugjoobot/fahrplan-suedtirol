@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
@@ -148,6 +148,18 @@ export interface RingSearchProps {
   compact: boolean;
   /** Leiste antippen: Ring wieder aufklappen. */
   onExpand: () => void;
+  /**
+   * Uhrzeit- oder Filterfeld aufgeklappt (`true`) bzw. wieder zu (`false`) —
+   * der Aufrufer blendet dann die Sheets aus, damit die Karte den Platz hat
+   * (Wunsch 17.12.).
+   */
+  onTrayOpen?: (open: boolean) => void;
+  /**
+   * Doppelklick auf eine leere Stelle des Rings: zur Suchmaske wechseln
+   * (Wunsch 17.12.). Kreise und Plus sind ausgenommen — dort ist der
+   * Doppeltipp schon die Abfrage.
+   */
+  onSwitchMode?: () => void;
 }
 
 interface DragState {
@@ -319,6 +331,8 @@ export function RingSearch({
   toId,
   compact,
   onExpand,
+  onTrayOpen,
+  onSwitchMode,
 }: RingSearchProps) {
   const t = useT();
   const [favorites, setFavorites] = useState<Stop[]>([]);
@@ -484,6 +498,34 @@ export function RingSearch({
   useEffect(() => {
     setLocked(null);
   }, [fromId, toId]);
+
+  /*
+    Uhrzeit oder Filter offen: die Karte wird hoch, die Sheets unten muessen
+    weg (Wunsch 17.12.). Beim Verlassen des Rings wird zurueckgesetzt, sonst
+    blieben die Sheets ausgeblendet.
+  */
+  const trayOpen = showWhen || showFilters;
+  const trayRef = useRef(onTrayOpen);
+  trayRef.current = onTrayOpen;
+  useEffect(() => {
+    trayRef.current?.(trayOpen);
+  }, [trayOpen]);
+  useEffect(() => () => trayRef.current?.(false), []);
+
+  /*
+    Doppelklick auf eine leere Stelle wechselt zur Suchmaske (Wunsch 17.12.).
+    Kreise, Plus und Bedienelemente sind ausgenommen: dort ist der Doppeltipp
+    die Abfrage (Abfahrten). Nur im offenen Ring — zugeklappt ist die Leiste
+    kein Ort zum Umschalten, ein Tipp klappt sie auf.
+  */
+  const wechsleBeiDoppelklick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (compact) return;
+    const ziel = event.target as HTMLElement | null;
+    if (ziel?.closest("button, a, input, label, [data-ring-id], [data-add], [role='option']")) return;
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    onSwitchMode?.();
+  };
 
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   /*
@@ -817,8 +859,7 @@ export function RingSearch({
     }
   };
 
-  const tap = (id: string) => {
-    const now = performance.now();
+  const tap = (id: string) => {    const now = performance.now();
     const last = lastTapRef.current;
     lastTapRef.current = { id, at: now };
     setLocked(null);
@@ -1074,6 +1115,7 @@ export function RingSearch({
         data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
+        onDoubleClick={wechsleBeiDoppelklick}
         onClick={(event) => {
           /*
             Zugeklappt klappt ein Tipp auf die freie Flaeche wieder auf. Auf

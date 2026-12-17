@@ -130,6 +130,34 @@ describe("RingSearch", () => {
     expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();
   });
 
+  test("Doppelklick auf eine leere Stelle wechselt zur Suchmaske", () => {
+    /*
+      Wunsch 17.12.: Die beiden Suchkarten wechseln per Doppelklick auf eine
+      leere Flaeche. Kreise sind ausgenommen — dort ist der Doppeltipp schon
+      die Abfrage der Abfahrten.
+    */
+    const onSwitchMode = vi.fn();
+    const { container } = render(<RingSearch {...base} here={null} onSwitchMode={onSwitchMode} />);
+
+    fireEvent.doubleClick(container.querySelector("[data-search-card]")!);
+    expect(onSwitchMode).toHaveBeenCalledTimes(1);
+
+    fireEvent.doubleClick(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    expect(onSwitchMode).toHaveBeenCalledTimes(1);
+  });
+
+  test("Filter offen: der Ring meldet das dem Aufrufer", async () => {
+    // Die Sheets darunter werden dann ausgeblendet (Wunsch 17.12.).
+    const onTrayOpen = vi.fn();
+    render(<RingSearch {...base} here={null} onTrayOpen={onTrayOpen} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(onTrayOpen).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
   test("zurueckgesetzte Suche: kein Kreis bleibt eingerastet", async () => {
     /*
       X im Ergebnisblatt loescht Start und Ziel. Der zuletzt eingerastete
