@@ -244,18 +244,20 @@ export function ConnectionRow({
 
       <span className="min-w-0">
         {/*
-          Dauer und Umstiege bewusst eine Stufe kleiner als die Ortszeile im
-          Kopf: auf einem 360-px-Telefon stand „2× umsteigen" sonst unter der
-          Dauer statt daneben (gemeldet 17.12.). Kleinere Schrift, engere
-          Abstaende und 11-px-Symbole halten beides in EINER Zeile.
+          Gleiche Groesse wie die Ziel-Zeile im Kopf (`text-xs`): die kleinere
+          Stufe (0,625 rem) war auf Wunsch nur ein Versuch, Dauer und Umstiege
+          in eine Zeile zu bekommen — auf Wunsch 17.12. wieder zurueckgenommen.
+          Auf sehr schmalen Telefonen (360 px) kann „2x umsteigen" dadurch
+          wieder unter die Dauer rutschen; die Zeilenhoehe bleibt trotzdem
+          gleich, weil der Platz unter den Zeiten fest reserviert ist.
         */}
-        <span className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[0.625rem] text-[var(--ink-muted)]">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
-            <Icon name="clock" size={11} />
+            <Icon name="clock" size={13} />
             {formatDuration(connection.duration)}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Icon name="repeat" size={11} />
+            <Icon name="repeat" size={13} />
             {connection.interchange === 0
               ? t("results.direct")
               : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
