@@ -6,19 +6,10 @@ import { useStops } from "@/hooks/useStops";
 import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
 import { storage } from "@/lib/storage";
-import { motIcon, motKind } from "@/components/ui/mot";
+import { stopIcon } from "@/components/ui/stopIcon";
 import { groupStops, type StopGroup } from "./groupStops";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
-
-/** Icon je Trefferart: Haltestelle zeigt das Verkehrsmittel, Adressen Pin, Straßen Route, POIs Stern. */
-const STOP_KIND_ICON: Record<NonNullable<Stop["kind"]>, Parameters<typeof Icon>[0]["name"]> = {
-  stop: "map-pin",
-  location: "locate-fixed",
-  address: "map-pin",
-  street: "route",
-  poi: "star",
-};
 
 interface StopComboboxProps {
   label: string;
@@ -50,15 +41,11 @@ interface StopComboboxProps {
    */
   bare?: boolean;
   /**
-   * Stern je Treffer anbieten (Favorit an/aus). Im „+"-Dropdown der
-   * Schnellwahl nicht: dort legt bereits die Auswahl den Favoriten an.
+   * Stern je Treffer anbieten (Favorit an/aus) — für Halte, Adressen,
+   * Straßen und POIs. Im „+"-Dropdown der Schnellwahl nicht: dort legt
+   * bereits die Auswahl den Favoriten an.
    */
   showFavoriteToggle?: boolean;
-  /**
-   * Nur Haltestellen anbieten — keine Adressen, Strassen oder Hausnummern.
-   * Fuer die Schnellwahl: dort landen nur Halte als Favoriten (Wunsch 17.12.).
-   */
-  onlyStops?: boolean;
 }
 
 /**
@@ -80,7 +67,6 @@ export function StopCombobox({
   locating = false,
   bare = false,
   showFavoriteToggle = true,
-  onlyStops = false,
 }: StopComboboxProps) {
   const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
@@ -89,12 +75,7 @@ export function StopCombobox({
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
-  const { data: rawResults = [], isFetching } = useStops(query, open && !value);
-  /* Nur Halte: Adressen, Strassen und POIs fallen hier raus. */
-  const results = useMemo(
-    () => (onlyStops ? rawResults.filter((stop) => !stop.kind || stop.kind === "stop") : rawResults),
-    [rawResults, onlyStops],
-  );
+  const { data: results = [], isFetching } = useStops(query, open && !value);
   // Favoriten nur zur Anzeige des Stern-Zustands (Stern gefüllt = gespeichert).
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
@@ -386,17 +367,14 @@ export function StopCombobox({
                                 : "bg-[var(--canvas)] text-[var(--ink-muted)]",
                             )}
                           >
-                            <Icon
-                              name={stop.kind && stop.kind !== "stop" ? STOP_KIND_ICON[stop.kind] : motIcon(motKind(stop.modes))}
-                              size={14}
-                            />
+                            <Icon name={stopIcon(stop)} size={14} />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span title={stop.name} className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
                             {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
                           </span>
                         </button>
-                        {showFavoriteToggle && (stop.kind === "stop" || !stop.kind) ? (
+                        {showFavoriteToggle ? (
                           <button
                             type="button"
                             tabIndex={0}

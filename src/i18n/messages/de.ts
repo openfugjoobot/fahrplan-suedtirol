@@ -93,7 +93,7 @@ export const de = {
  "ring.infoLongPress": "Lange drücken: Favorit entfernen",
  "ring.add": "Favorit hinzufügen",
  "ring.addLabel": "Favorit hinzufügen",
- "ring.addSearch": "Haltestelle suchen",
+ "ring.addSearch": "Haltestelle, Adresse, Straße",
  "ring.addClose": "Auswahl schließen",
  "ring.remove": "Favorit entfernen",
 

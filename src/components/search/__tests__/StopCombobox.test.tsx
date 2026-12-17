@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as rtlRender, screen } from "@testing-library/react";
+import { render as rtlRender, screen, within } from "@testing-library/react";
 import { withI18n } from "@/i18n/testing";
 
 /** Deutsche Beschriftungen: die App ist mehrsprachig, die Tests prüfen Deutsch. */
@@ -78,6 +78,45 @@ describe("StopCombobox", () => {
     const locate = screen.getByRole("button", { name: /aktuelle position/i });
     // DOCUMENT_POSITION_FOLLOWING: locate kommt im DOM nach clear.
     expect(clear.compareDocumentPosition(locate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test("Adresse und Straße lassen sich als Favorit speichern", async () => {
+    /*
+      Wunsch 17.12.: Auch Adressen und Straßen sollen Favoriten werden — nicht
+      nur Haltestellen. Bisher fehlte fuer beide der Stern in der Vorschlagsliste.
+    */
+    const PLACES = [
+      { id: "streetID:28:1", name: "Neumarkt, Hauptplatz 1", place: "Neumarkt", kind: "address" },
+      { id: "streetID:67::", name: "Hauptplatz", place: "Auer", kind: "street" },
+      { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", kind: "stop" },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ stops: PLACES }), { status: 200 })),
+    );
+    render(wrap(<StopCombobox label="Ziel" placeholder="Wohin?" value={null} onChange={() => {}} />));
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Ziel" }), "Hauptplatz");
+    await screen.findAllByRole("option");
+    const option = (text: string) => screen.getAllByRole("option").find((el) => el.textContent?.includes(text))!;
+
+    await userEvent.click(within(option("Neumarkt, Hauptplatz 1")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
+    await userEvent.click(within(option("Auer")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
+
+    const saved = JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]") as Array<{
+      id: string;
+      kind?: string;
+    }>;
+    expect(saved).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "streetID:28:1", kind: "address" }),
+        expect.objectContaining({ id: "streetID:67::", kind: "street" }),
+      ]),
+    );
+    // Stern ist jetzt gefüllt und heisst „entfernen".
+    expect(
+      within(option("Auer")).getByRole("button", { name: "Aus Favoriten entfernen" }),
+    ).toBeInTheDocument();
   });
 
   test("Escape schließt die Liste, ohne eine Auswahl zu treffen", async () => {

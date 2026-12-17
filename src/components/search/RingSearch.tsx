@@ -14,7 +14,8 @@ import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
-import { motIcon, motKind } from "@/components/ui/mot";
+import { motKind } from "@/components/ui/mot";
+import { stopIcon } from "@/components/ui/stopIcon";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
@@ -263,7 +264,8 @@ function RingNode({
     Bozen" braucht kein „Bozen" darunter (Wunsch 17.12.). Angezeigt wird der
     Ort nur bei Bus-/Seilbahn-Halten.
   */
-  const placeSinnvoll = motKind(stop.modes) !== "train";
+  const placeSinnvoll =
+    (stop.kind != null && stop.kind !== "stop") || motKind(stop.modes) !== "train";
 
   return (
     <div
@@ -299,7 +301,7 @@ function RingNode({
         )}
       >
         <Icon
-          name={motIcon(motKind(stop.modes))}
+          name={stopIcon(stop)}
           size={small ? 16 : 20}
           className="text-[var(--brand)]"
         />
@@ -1329,8 +1331,8 @@ export function RingSearch({
           /*
             Suchfeld OBEN IN der Karte (Wunsch 17.12.), mit demselben Rand wie
             der Ring darunter. Die Karte waechst dafuer ueber sich hinaus
-            (marginTop oben), die Kreise bleiben, wo sie sind. Nur
-            Haltestellen, keine Adressen.
+            (marginTop oben), die Kreise bleiben, wo sie sind. Halte,
+            Adressen, Strassen und POIs lassen sich hier als Favorit merken.
           */
           <div
             ref={addPanelRef}
@@ -1348,7 +1350,6 @@ export function RingSearch({
               }}
               recentStops={[]}
               showFavoriteToggle={false}
-              onlyStops
               bare
             />
           </div>

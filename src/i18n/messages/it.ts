@@ -87,7 +87,7 @@ export const it: Messages = {
  "ring.infoLongPress": "Tieni premuto: rimuovi preferito",
  "ring.add": "Aggiungi preferito",
  "ring.addLabel": "Aggiungi preferito",
- "ring.addSearch": "Cerca fermata",
+ "ring.addSearch": "Fermata, indirizzo, via",
  "ring.addClose": "Chiudi selezione",
  "ring.remove": "Rimuovi preferito",
 

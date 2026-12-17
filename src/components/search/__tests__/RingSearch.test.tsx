@@ -25,13 +25,26 @@ const animation = () => new Promise((resolve) => setTimeout(resolve, 750));
 
 const base = { onShowMask: () => {}, onSearch: () => {}, compact: false, onExpand: () => {} };
 
+/** Suchtreffer der Schnellwahl: Halt, Adresse und Straße. */
+const PLACES: Stop[] = [
+  { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", kind: "stop" },
+  { id: "streetID:28:1", name: "Neumarkt, Hauptplatz 1", place: "Neumarkt", kind: "address" },
+  { id: "streetID:67::", name: "Hauptplatz", place: "Auer", kind: "street" },
+];
+
 describe("RingSearch", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(FAVORITES));
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ stop: null, departures: [] }), { status: 200 })),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes("/api/stops")) {
+          return new Response(JSON.stringify({ stops: PLACES }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ stop: null, departures: [] }), { status: 200 });
+      }),
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -235,7 +248,7 @@ describe("RingSearch", () => {
     await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
 
     const menu = screen.getByTestId("ring-add-menu");
-    expect(within(menu).getByPlaceholderText("Haltestelle suchen")).toBeInTheDocument();
+    expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
     /*
       Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
       schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.
@@ -251,6 +264,38 @@ describe("RingSearch", () => {
       screen.queryByText("Zwei Punkte verbinden · Doppeltipp = Abfahrten"),
     ).not.toBeInTheDocument();
     expect(menu.className).not.toContain("border-t");
+  });
+
+  test("Adresse und Straße lassen sich ueber das Plus als Favorit speichern", async () => {
+    /*
+      Wunsch 17.12.: Beide Masken sollen auch Adressen und Straßen als Favorit
+      koennen — die Schnellwahl zeigte bisher nur Haltestellen.
+    */
+    render(<RingSearch {...base} here={null} />);
+
+    const add = async (treffer: RegExp) => {
+      await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+      const menu = screen.getByTestId("ring-add-menu");
+      const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
+      await userEvent.type(feld, "Hauptplatz");
+      await userEvent.click(await within(menu).findByRole("button", { name: treffer }));
+    };
+
+    await add(/Neumarkt/);
+    expect(screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeInTheDocument();
+    await add(/Auer/);
+    expect(screen.getByRole("button", { name: /Auer, Hauptplatz/ })).toBeInTheDocument();
+
+    const saved = JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]") as Array<{
+      id: string;
+      kind?: string;
+    }>;
+    expect(saved).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "streetID:28:1", kind: "address" }),
+        expect.objectContaining({ id: "streetID:67::", kind: "street" }),
+      ]),
+    );
   });
 
   test("Info-Knopf oben rechts erklaert die Schnellwahl", async () => {

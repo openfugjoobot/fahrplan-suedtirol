@@ -90,7 +90,7 @@ export const en: Messages = {
  "ring.infoLongPress": "Long press: remove favorite",
  "ring.add": "Add favorite",
  "ring.addLabel": "Add favorite",
- "ring.addSearch": "Search stop",
+ "ring.addSearch": "Stop, address or street",
  "ring.addClose": "Close picker",
  "ring.remove": "Remove favorite",
 

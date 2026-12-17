@@ -6,7 +6,7 @@ import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { Chip } from "./ChipRow";
 import { Icon } from "@/components/ui/Icon";
-import { motIcon, motKind } from "@/components/ui/mot";
+import { stopIcon } from "@/components/ui/stopIcon";
 
 /**
  * Favoriten als Pills auf der Suchkarte — gleiche Zeile und Bedienung wie
@@ -35,7 +35,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   const pill = (stop: (typeof favorites)[number], key: string) => (
     <Chip
       key={key}
-      icon={<Icon name={motIcon(motKind(stop.modes))} size={13} className="shrink-0" />}
+      icon={<Icon name={stopIcon(stop)} size={13} className="shrink-0" />}
       label={stop.name}
       title={stop.name}
       onPick={() => onPick(stop)}

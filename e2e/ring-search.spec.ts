@@ -155,7 +155,7 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
     expect(Math.abs(kreisNachher.y - kreisVorher.y)).toBeLessThan(2);
   }
 
-  const feld = ring.getByPlaceholder("Haltestelle suchen");
+  const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await expect(feld).toBeVisible();
   await feld.fill("Waltherplatz");
   await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
@@ -215,7 +215,7 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2, { steps: 6 });
   await page.mouse.up();
 
-  const feld = ring.getByPlaceholder("Haltestelle suchen");
+  const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await expect(feld).toBeVisible();
   // Fokus liegt im Feld (Tastatur geht auf).
   await expect(feld).toBeFocused();
