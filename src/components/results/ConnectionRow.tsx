@@ -308,11 +308,11 @@ export function ConnectionRow({
         abgeschnitten zu werden.
       */}
       <span className="col-span-3 flex min-w-0 items-center gap-2">
-        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
         {/*
-          Hinweis-Zeichen in derselben Zeile wie das Linienband, mit EIGENEM
-          Platz rechts (Wunsch 17.12.): lange Ketten scrollen darunter weg,
-          seit das Zeichen absolut positioniert war (gemeldet 17.12.).
+          Hinweis-Zeichen LINKS vom Linienband (Wunsch 17.12.): es gehoert zur
+          Verbindung als Ganzes und steht so vor dem, was die Kette zeigt —
+          eigener Platz als Flex-Glied, damit lange Ketten nicht darueber
+          scrollen.
         */}
         {connection.legs.some((leg) => leg.notices?.length) ? (
           <span
@@ -324,6 +324,7 @@ export function ConnectionRow({
             <Icon name="triangle-alert" size={16} />
           </span>
         ) : null}
+        <LegBadges legs={connection.legs} expandableChain={expandableChain} />
       </span>
 
     </button>

@@ -149,6 +149,27 @@ describe("ConnectionRow", () => {
     expect(screen.getAllByText("+7")).toHaveLength(1);
   });
 
+  test("das Warndreieck steht links vom Linienband", () => {
+    /*
+      Wunsch 17.12.: Das Zeichen gehoert zur Verbindung als Ganzes und steht
+      vor dem, was die Kette zeigt — als eigenes Flex-Glied, damit die Kette
+      nicht darueber scrollt.
+    */
+    const mitHinweis = connection({
+      legs: [
+        {
+          ...connection().legs[0],
+          notices: [{ type: "tripInfo", title: "Sperre", html: "<p>Sperre</p>" }],
+        },
+      ],
+    });
+    render(<ConnectionRow connection={mitHinweis} index={0} selected={false} onSelect={() => {}} />);
+
+    const dreieck = screen.getByRole("img", { name: "Meldungen zur Verbindung" });
+    const kette = screen.getByTestId("leg-chain");
+    expect(dreieck.compareDocumentPosition(kette) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
   test("die Zeile öffnet die Details mit einem einzigen Tipp", async () => {
     const onSelect = vi.fn();
     render(<ConnectionRow connection={connection()} index={2} selected={false} onSelect={onSelect} />);
