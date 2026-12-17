@@ -238,15 +238,33 @@ describe("RingSearch", () => {
     expect(within(menu).getByPlaceholderText("Haltestelle suchen")).toBeInTheDocument();
     // Der Verlauf taucht dort nicht mehr auf.
     expect(menu).not.toHaveTextContent("Therme");
-    /*
-      Das Feld steht AN STELLE von Trennlinie und Hinweis: unter einem
-      Eingabefeld waere „Zwei Punkte verbinden …" nur noch Beiwerk, und die
-      Linie darueber ist der Rand des Feldes (Wunsch 17.12.).
-    */
+    // Der Hinweis steht seit 17.12. im Info-Popover, nicht mehr in der Karte.
     expect(
       screen.queryByText("Zwei Punkte verbinden · Doppeltipp = Abfahrten"),
     ).not.toBeInTheDocument();
     expect(menu.className).not.toContain("border-t");
+  });
+
+  test("Info-Knopf oben rechts erklaert die Schnellwahl", async () => {
+    /*
+      Wunsch 17.12.: „Zwei Punkte verbinden …" und „Noch keine Favoriten …"
+      wandern aus der Karte in ein Info-Popover — der Knopf sitzt oben rechts.
+    */
+    render(<RingSearch {...base} here={null} />);
+
+    expect(screen.queryByText(/Noch keine Favoriten/)).not.toBeInTheDocument();
+    const knopf = screen.getByRole("button", { name: "So funktioniert die Schnellwahl" });
+    expect(knopf).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(knopf);
+    expect(knopf).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("note")).toHaveTextContent("Zwei Punkte verbinden");
+    expect(screen.getByRole("note")).toHaveTextContent("Noch keine Favoriten");
+    expect(screen.getByRole("note")).toHaveTextContent("Lange drücken");
+
+    // Tipp daneben schliesst wieder.
+    await userEvent.click(screen.getByTestId("ring-search"));
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
   test("das Plus sitzt in der Luecke unten bzw. unten rechts", () => {

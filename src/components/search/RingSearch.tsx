@@ -339,6 +339,9 @@ export function RingSearch({
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
   /** Dropdown der „+"-Kugel offen? Wird nach der Auswahl wieder geschlossen. */
   const [addingOpen, setAddingOpen] = useState(false);
+  /** Info-Popover oben rechts offen? (Wunsch 17.12.) */
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoRef = useRef<HTMLDivElement | null>(null);
   /** Kreis, der per langem Halten zum Entfernen markiert ist. */
   const [removingId, setRemovingId] = useState<string | null>(null);
   const pressTimerRef = useRef<number>(0);
@@ -458,14 +461,39 @@ export function RingSearch({
     window.clearTimeout(pressTimerRef.current);
   }, []);
 
-  // Escape geht zurueck zur Maske.
+  // Escape geht zurueck zur Maske — es sei denn, das Info-Popover ist offen:
+  // dann schliesst der erste Escape nur das Popover.
+  const infoOpenRef = useRef(false);
+  infoOpenRef.current = infoOpen;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onShowMaskRef.current();
+      if (event.key !== "Escape") return;
+      if (infoOpenRef.current) {
+        setInfoOpen(false);
+        return;
+      }
+      onShowMaskRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  /*
+    Info-Popover: ein Tipp daneben oder Escape schliesst es (Wunsch 17.12.).
+    Der Knopf selbst ist ausgenommen — er schaltet um, sonst schloesse der
+    Tipp es und der naechste oeffnete es gleich wieder.
+  */
+  useEffect(() => {
+    if (!infoOpen) return;
+    const daneben = (event: PointerEvent) => {
+      const ziel = event.target as HTMLElement | null;
+      if (!ziel) return;
+      if (infoRef.current?.contains(ziel) || ziel.closest("[data-ring-info]")) return;
+      setInfoOpen(false);
+    };
+    document.addEventListener("pointerdown", daneben);
+    return () => document.removeEventListener("pointerdown", daneben);
+  }, [infoOpen]);
 
   /*
     Suchfeld fokussieren, sobald die Auswahl aufgeht: auf dem Telefon oeffnet
@@ -521,7 +549,11 @@ export function RingSearch({
   const wechsleBeiDoppelklick = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (compact) return;
     const ziel = event.target as HTMLElement | null;
-    if (ziel?.closest("button, a, input, label, [data-ring-id], [data-add], [role='option']")) return;
+    if (
+      ziel?.closest("button, a, input, label, [data-ring-id], [data-add], [data-ring-info], [role='option']")
+    ) {
+      return;
+    }
     event.preventDefault();
     window.getSelection()?.removeAllRanges();
     onSwitchMode?.();
@@ -536,6 +568,29 @@ export function RingSearch({
   const isHere = (id: string | null | undefined): boolean =>
     id != null && (id === HERE_ID || (here?.id != null && id === here.id));
   const resolve = (id: string): Stop | null => (isHere(id) ? here : byId.get(id) ?? null);
+
+  /*
+    Datum, Uhrzeit, „jetzt" oder Abfahrt/Ankunft geaendert: haengt eine
+    Verbindung am Ring, wird sie damit neu gesucht (Wunsch 17.12.). Ohne
+    angezeigte Suche gibt es nichts zu suchen — die Werte gelten dann fuer die
+    naechste Wahl. Der Live-Tick der Uhr zaehlt nicht: `manualDate`/`manualTime`
+    stehen dabei unveraendert auf false.
+  */
+  const whenSignatur = `${manualDate ? date : ""}|${manualTime ? time : ""}|${arrival}`;
+  const letzteWhen = useRef<string | null>(null);
+  useEffect(() => {
+    if (letzteWhen.current === null) {
+      letzteWhen.current = whenSignatur;
+      return;
+    }
+    if (letzteWhen.current === whenSignatur) return;
+    letzteWhen.current = whenSignatur;
+    const from = fromId ? resolve(fromId) : null;
+    const to = toId ? resolve(toId) : null;
+    if (!from || !to || from.id === to.id) return;
+    onSearchRef.current(from, to, searchMeta());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [whenSignatur]);
 
   /*
     Positionen in Prozent der Buehne. Zwei Layouts: der Ring (Mitte plus
@@ -1024,6 +1079,26 @@ export function RingSearch({
     setAddSourceId(null);
   };
 
+  /*
+    Suchfeld offen: ein Tipp irgendwo daneben schliesst es wieder (Wunsch
+    17.12.). Ausgenommen sind das Feld selbst samt Vorschlagsliste (beides
+    liegt im Panel) und der Plus-Knopf, der das Feld umschaltet — sonst
+    schloesse der erste Tipp es und der zweite oeffnete es gleich wieder.
+  */
+  useEffect(() => {
+    if (!addingOpen) return;
+    const daneben = (event: PointerEvent) => {
+      const ziel = event.target as HTMLElement | null;
+      if (!ziel) return;
+      if (addPanelRef.current?.contains(ziel)) return;
+      if (ziel.closest("[data-add]")) return;
+      setAddingOpen(false);
+      setAddSourceId(null);
+    };
+    document.addEventListener("pointerdown", daneben);
+    return () => document.removeEventListener("pointerdown", daneben);
+  }, [addingOpen]);
+
   /** Favorit entfernen (Minus am markierten Kreis). */
   const removeFavorite = (stop: Stop) => {
     setFavorites(storage.toggleFavorite(stop));
@@ -1144,6 +1219,68 @@ export function RingSearch({
           >
             {t("ring.open")}
           </button>
+        ) : null}
+
+        {/*
+          Info-Knopf oben rechts: erklaert kurz, wie die Schnellwahl
+          funktioniert (Wunsch 17.12.). Vorher stand der Hinweis als Zeile
+          unter dem Ring und kostete Hoehe.
+        */}
+        {compact ? null : (
+          <div data-ring-info="" className="absolute right-1.5 top-1.5 z-30">
+            <button
+              type="button"
+              aria-expanded={infoOpen}
+              aria-controls="ring-info"
+              aria-label={t("ring.info")}
+              title={t("ring.info")}
+              onClick={() => setInfoOpen((offen) => !offen)}
+              className={cn(
+                "grid size-8 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]",
+                infoOpen && "bg-[var(--brand-soft)] text-[var(--brand-strong)]",
+              )}
+            >
+              <Icon name="info" size={17} />
+            </button>
+            {infoOpen ? (
+              <div
+                ref={infoRef}
+                id="ring-info"
+                role="note"
+                className="absolute right-0 top-9 w-64 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
+              >
+                <p className="font-semibold text-[var(--ink)]">{t("ring.hint")}</p>
+                <p className="mt-1 text-[var(--ink-muted)]">{t("ring.empty")}</p>
+                <p className="mt-1 text-[var(--ink-muted)]">{t("ring.infoRemove")}</p>
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {addingOpen ? (
+          /*
+            Suchfeld OBEN in der Karte, ueber den Kreisen (Wunsch 17.12.):
+            es schiebt die Karte auf, die Kreise bleiben sichtbar. Nur
+            Haltestellen, keine Adressen.
+
+            Solange das Feld offen ist, entfallen Trennlinie und Hinweis
+            („Zwei Punkte verbinden …"): beides waere jetzt nur noch Beiwerk.
+          */
+          <div ref={addPanelRef} data-testid="ring-add-menu" className="mb-2">
+            <StopCombobox
+              label={t("ring.addSearch")}
+              name="ring-add"
+              placeholder={t("ring.addSearch")}
+              value={null}
+              onChange={(stop) => {
+                if (stop) addFavorite(stop);
+              }}
+              recentStops={[]}
+              showFavoriteToggle={false}
+              onlyStops
+              bare
+            />
+          </div>
         ) : null}
 
         <div
@@ -1295,40 +1432,9 @@ export function RingSearch({
           </svg>
         </div>
 
-        {addingOpen ? (
-          /*
-            Suchfeld IN der Karte, unter den Kreisen (kein schwebendes Menue):
-            es schiebt die Karte auf, die Kreise bleiben sichtbar. Nur
-            Haltestellen, keine Adressen (Wunsch 17.12.).
-
-            Solange das Feld offen ist, steht es AN STELLE von Trennlinie und
-            Hinweis („Zwei Punkte verbinden …"): beides waere jetzt nur noch
-            Beiwerk unter einem Eingabefeld (Wunsch 17.12.).
-          */
-          <div ref={addPanelRef} data-testid="ring-add-menu" className="mt-2">
-            <StopCombobox
-              label={t("ring.addSearch")}
-              name="ring-add"
-              placeholder={t("ring.addSearch")}
-              value={null}
-              onChange={(stop) => {
-                if (stop) addFavorite(stop);
-              }}
-              recentStops={[]}
-              showFavoriteToggle={false}
-              onlyStops
-              bare
-            />
-          </div>
-        ) : null}
 
         {compact ? null : (
           <>
-            {addingOpen ? null : (
-              <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-                {nodes.length ? t("ring.hint") : t("ring.empty")}
-              </p>
-            )}
             {!here && locationError ? (
               <p role="status" aria-live="polite" className="mt-1 text-center text-xs text-[var(--cancel)]">
                 {t("search.locationFailed")}

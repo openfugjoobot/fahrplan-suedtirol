@@ -81,6 +81,8 @@ export const it: Messages = {
  "ring.locateHere": "Rileva posizione",
  "ring.open": "Apri scelta rapida",
  "ring.hint": "Unisci due punti · doppio tocco = partenze",
+ "ring.info": "Come funziona la scelta rapida",
+ "ring.infoRemove": "Tieni premuto per rimuovere un preferito.",
  "ring.add": "Aggiungi preferito",
  "ring.addLabel": "Aggiungi preferito",
  "ring.addSearch": "Cerca fermata",
