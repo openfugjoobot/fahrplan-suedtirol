@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import dmOk from "@/efa/__fixtures__/dm.ok.json";
+import dmCoord from "@/efa/__fixtures__/dm.coord.json";
 import dmCancelled from "@/efa/__fixtures__/dm.cancelled.json";
 import dmArrivalCancelled from "@/efa/__fixtures__/dm.arrival-cancelled.json";
 import { isCancelledStatus, isMonitoredStatus, mapDepartures } from "../dm";
@@ -35,6 +36,15 @@ describe("mapDepartures", () => {
       if (d.planned) expect(d.planned).toMatch(/^\d{2}:\d{2}$/);
       if (d.realtime) expect(d.realtime).toMatch(/^\d{2}:\d{2}$/);
     }
+  });
+});
+
+describe("mapDepartures – Umkreissuche", () => {
+  it("liefert Abfahrten samt Haltestellenname", () => {
+    const list = mapDepartures(dmCoord);
+    expect(list.length).toBeGreaterThan(0);
+    expect(list[0].stopName).toBeTruthy();
+    expect(list[0].line).toBeTruthy();
   });
 });
 

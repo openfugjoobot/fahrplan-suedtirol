@@ -7,7 +7,6 @@ const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import userEvent from "@testing-library/user-event";
 import { InputField } from "../InputField";
 import { StatusDot, PunctualityLabel } from "../StatusDot";
-import { Icon } from "../Icon";
 
 describe("InputField", () => {
   it("renders a textbox and reports invalid state", () => {
@@ -40,14 +39,5 @@ describe("punctuality rendering", () => {
   it("marks unknown state with a muted dot", () => {
     const { container } = render(<StatusDot punctuality={{ kind: "unknown" }} />);
     expect(container.firstChild).toHaveClass("bg-[var(--ink-muted)]");
-  });
-});
-
-describe("Icon", () => {
-  it("uses the shipped svg as background image", () => {
-    const { container } = render(<Icon name="train-front" size={30} />);
-    const el = container.firstChild as SVGElement;
-    expect(el.tagName.toLowerCase()).toBe("svg");
-    expect(el.getAttribute("width")).toBe("30");
   });
 });

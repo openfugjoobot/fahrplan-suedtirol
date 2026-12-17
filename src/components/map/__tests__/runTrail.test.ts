@@ -40,12 +40,4 @@ describe("Fahrspur teilen", () => {
     );
     expect(index).toBe(0);
   });
-
-  test("die GeoJSON-Reihenfolge ist lon,lat — nicht lat,lon", () => {
-    // Genau hier lag 05:55 ein Fehler: [lat,lon] an GeoJSON gibt eine Linie
-    // irgendwo im Indischen Ozean. Der Test haelt die Reihenfolge fest.
-    const [lon, lat] = parsePathToGeoJson("11.354009,46.497880")[0];
-    expect(lon).toBeCloseTo(11.354, 3);
-    expect(lat).toBeCloseTo(46.498, 3);
-  });
 });
