@@ -205,6 +205,7 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await zuRing(page);
 
   const ring = page.getByTestId("ring-search");
+  const karteVorher = (await ring.boundingBox())!;
   const start = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   const plus = await ring.getByRole("button", { name: "Favorit hinzufügen" }).boundingBox();
   if (!start || !plus) throw new Error("Kreise nicht gefunden");
@@ -219,6 +220,29 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await expect(feld).toBeVisible();
   // Fokus liegt im Feld (Tastatur geht auf).
   await expect(feld).toBeFocused();
+
+  /*
+    Das Feld geht nach unten im Panel auf, nicht nach oben darueber hinaus:
+    Die Karte bleibt an ihrem Platz, das Feld sitzt im Innenabstand der
+    Karte und darf den Ring ueberdecken (Wunsch 18.12.).
+  */
+  const geometrie = await page.evaluate(() => {
+    const card = document.querySelector("[data-search-card]")!;
+    const menu = document.querySelector('[data-testid="ring-add-menu"]')!;
+    const c = card.getBoundingClientRect();
+    const m = menu.getBoundingClientRect();
+    return {
+      pad: parseFloat(getComputedStyle(card).paddingLeft),
+      card: { left: c.left, right: c.right, top: c.top, bottom: c.bottom, height: c.height },
+      menu: { left: m.left, right: m.right, top: m.top, bottom: m.bottom },
+    };
+  });
+  expect(Math.abs(geometrie.card.top - karteVorher.y)).toBeLessThan(0.5);
+  expect(Math.abs(geometrie.card.height - karteVorher.height)).toBeLessThan(0.5);
+  expect(Math.abs(geometrie.menu.left - (geometrie.card.left + geometrie.pad))).toBeLessThan(1.5);
+  expect(Math.abs(geometrie.card.right - geometrie.pad - geometrie.menu.right)).toBeLessThan(1.5);
+  expect(Math.abs(geometrie.menu.top - (geometrie.card.top + geometrie.pad))).toBeLessThan(1.5);
+  expect(geometrie.menu.bottom).toBeLessThan(geometrie.card.bottom);
 
   await feld.fill("Waltherplatz");
   await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();

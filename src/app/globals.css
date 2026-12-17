@@ -2081,17 +2081,4 @@ html[data-search-mode="ring"] form[data-search-form] {
 }
 
 
-/*
-  Suchfeld der Schnellwahl offen: Die Karte waechst um das Feld nach oben,
-  damit es IN der Karte Platz hat und die Kreise nicht nach unten rutschen
-  (Wunsch 17.12.). Mobil darf die Karte dafuer ueber `main` hinausreichen,
-  und die Overlay-Ebene liegt solange ueber der Kopfzeile (z-30). Das
-  Info-i weicht dem Feld.
-*/
-main:has([data-ring-add-panel]) {
-  overflow: visible;
-}
 
-main:has([data-ring-add-panel]) > [data-search-layer] {
-  z-index: 40;
-}
