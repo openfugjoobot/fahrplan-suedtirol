@@ -266,12 +266,18 @@ function RingNode({
   */
   const placeSinnvoll =
     (stop.kind != null && stop.kind !== "stop") || motKind(stop.modes) !== "train";
+  /*
+    Umrandete/hervorgehobene Kreise bleiben VOR dem Faden (z-[26] > z-[25]):
+    der Faden soll zwar ueber normale Kugeln laufen, sich aber unter die
+    markierten Start-/Zielkreise legen (Wunsch 17.12.).
+  */
+  const hervorgehoben = selected || active || source || targeting || snapped || removing;
 
   return (
     <div
       data-ring-id={stop.id}
       data-dim={dimmed ? "1" : undefined}
-      className={cn("ring-node absolute", dimmed ? DIM_NODE : "z-20")}
+      className={cn("ring-node absolute", dimmed ? DIM_NODE : hervorgehoben ? "z-[26]" : "z-20")}
       style={{ left: `${x}%`, top: `${y}%` }}
     >
       {removing ? (
@@ -1193,36 +1199,16 @@ export function RingSearch({
     const b = positionOf(toId);
     if (!a || !b) return null;
     /*
-      In Pixeln rechnen: die Kette setzt am Kreisrand an (nicht in der Mitte)
-      und haengt in der Mitte leicht durch. Prozent allein wuerde bei der
-      flachen Zeile verzerren.
+      Mittelpunkt zu Mittelpunkt: der Faden startet in der Mitte der Kugel
+      (Wunsch 17.12.) und liegt unter den umrandeten Kreisen, sodass nur der
+      Bogen dazwischen sichtbar wird. Gesucht wird der Durchhang in Prozent
+      der Buehnenhoehe — die flache Zeile verzerrt ihn sonst.
     */
-    const inset = compact ? ROW_CIRCLE / 2 : RING_RADIUS_PX;
-    let startX = a.x;
-    let startY = a.y;
-    let endX = b.x;
-    let endY = b.y;
-    if (stageSize > 0) {
-      /* Ohne Messung (erster Frame) bleibt es bei den Kreismitten. */
-      const width = stageSize;
-      const height = compact ? ROW_HEIGHT : ringHeight || width;
-      const dx = ((b.x - a.x) / 100) * width;
-      const dy = ((b.y - a.y) / 100) * height;
-      const len = Math.hypot(dx, dy) || 1;
-      startX = a.x + ((dx / len) * inset * 100) / width;
-      startY = a.y + ((dy / len) * inset * 100) / height;
-      endX = b.x - ((dx / len) * inset * 100) / width;
-      endY = b.y - ((dy / len) * inset * 100) / height;
-    }
-    const mx = (startX + endX) / 2;
-    const my = (startY + endY) / 2 + CHAIN_SAG;
-    return `M ${startX} ${startY} Q ${mx} ${my} ${endX} ${endY}`;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2 + CHAIN_SAG;
+    return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
   })();
 
-  const hereActive = pickedFrom === HERE_ID;
-  const hereSource = drag?.fromId === HERE_ID;
-  const hereTargeting = drag?.targetId === HERE_ID;
-  const hereSnapped = locked?.toId === HERE_ID;
   /*
     Steht eine angezeigte Suche am Ring (die Kette haengt)? Dann treten alle
     Kreise zurueck, die nicht zu ihr gehoeren — wie die Haltestellen auf der
@@ -1230,13 +1216,20 @@ export function RingSearch({
     (Tippen, Ziehen, Einrasten) ist die Kette weg, damit auch das
     Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
   */
+  const hereActive = pickedFrom === HERE_ID;
+  const hereSource = drag?.fromId === HERE_ID;
+  const hereTargeting = drag?.targetId === HERE_ID;
+  const hereSnapped = locked?.toId === HERE_ID;
   const chainActive = chainPath !== null;
   const hereDimmed = chainActive && !isHere(fromId) && !isHere(toId);
+  const hereHervorgehoben =
+    hereActive || hereSource || hereTargeting || hereSnapped || isHere(fromId) || isHere(toId);
   /*
-    Der Faden soll beim Ziehen VOR den Kugeln liegen (Wunsch 17.12.), und die
-    Kette der angezeigten Suche ebenso: sonst verschwindet er hinter den
-    Kreisen, durch die er laeuft. `z-[25]` liegt ueber den Knoten (z-20) und
-    unter dem offenen Suchfeld samt Vorschlaegen (z-30).
+    Der Faden soll beim Ziehen VOR den normalen Kugeln liegen (Wunsch 17.12.),
+    aber UNTER den umrandeten Kreisen (Kette wie Ziehen): sonst verdecken
+    Knoten den Faden oder er uebermalt die Markierung. Deshalb `z-[25]` ueber
+    z-20, waehrend hervorgehobene Kreise z-[26] tragen; unter dem offenen
+    Suchfeld samt Vorschlaegen (z-30) bleibt er in jedem Fall.
   */
   const fadenVorn = drag !== null || animating || chainActive;
 
@@ -1378,7 +1371,10 @@ export function RingSearch({
           <div
             data-ring-id={HERE_ID}
             data-dim={hereDimmed ? "1" : undefined}
-            className={cn("ring-node absolute", hereDimmed ? DIM_NODE : "z-20")}
+            className={cn(
+              "ring-node absolute",
+              hereDimmed ? DIM_NODE : hereHervorgehoben ? "z-[26]" : "z-20",
+            )}
             style={{
               left: `${positionOf(HERE_ID)?.x ?? RING_CENTER.x}%`,
               top: `${positionOf(HERE_ID)?.y ?? RING_CENTER.y}%`,
@@ -1491,7 +1487,7 @@ export function RingSearch({
             />
           ))}
 
-          {/* Faden: beim Ziehen und als Kette vor den Kreisen, sonst darunter. */}
+          {/* Faden: vor normalen Kreisen, unter den hervorgehobenen (z-[26]). */}
           <svg
             className={cn(
               "pointer-events-none absolute inset-0 h-full w-full",

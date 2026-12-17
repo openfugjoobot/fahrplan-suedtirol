@@ -132,32 +132,55 @@ describe("RingSearch", () => {
     expect(Number(mx)).toBeGreaterThan(Number(ax));
     expect(Number(mx)).toBeLessThan(Number(bx));
 
+    // Der Faden startet und endet in der Mitte der Kugeln (Wunsch 17.12.).
+    const mitte = (id: string) => {
+      const knoten = container.querySelector(`[data-ring-id="${id}"]`) as HTMLElement;
+      return { x: parseFloat(knoten.style.left), y: parseFloat(knoten.style.top) };
+    };
+    expect(Number(ax)).toBeCloseTo(mitte("1").x, 5);
+    expect(Number(ay)).toBeCloseTo(mitte("1").y, 5);
+    expect(Number(bx)).toBeCloseTo(mitte("2").x, 5);
+    expect(Number(by)).toBeCloseTo(mitte("2").y, 5);
+
     // Beide Halte sind markiert.
     for (const name of [/Bahnhof Bozen/, /Therme Meran/]) {
       expect(screen.getByRole("button", { name }).className).toContain("ring-2");
     }
   });
 
-  test("Faden liegt beim Ziehen und als Kette vor den Kugeln", () => {
+  test("Faden liegt vor normalen Kugeln, aber unter den umrandeten", () => {
     /*
-      Wunsch 17.12.: Beim Ziehen verschwand der Faden hinter den Kreisen;
-      ebenso die Kette der angezeigten Suche. Er liegt jetzt auf z-[25] ueber
-      den Knoten (z-20).
+      Wunsch 17.12.: Der Faden soll beim Ziehen vor den Kugeln liegen, aber
+      unter den beiden umrandeten (Start/Ziel bzw. Quelle/Ziel) bleiben.
+      Faden z-[25], normale Kreise z-20, hervorgehobene Kreise z-[26].
     */
+    window.localStorage.setItem(
+      "sta-mbk:favorites",
+      JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
+    );
     const { container, unmount } = render(
       <RingSearch {...base} here={null} compact fromId="1" toId="2" />,
     );
     const svgKlasse = (root: HTMLElement) =>
       root.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
+    const knoten = (root: HTMLElement, id: string) =>
+      root.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
     expect(svgKlasse(container)).toContain("z-[25]");
+    expect(knoten(container, "1")).toContain("z-[26]");
+    expect(knoten(container, "2")).toContain("z-[26]");
+    // Ein nicht markierter Kreis bleibt hinter dem Faden.
+    expect(knoten(container, "3")).toContain("z-0");
 
     unmount();
     const zweite = render(<RingSearch {...base} here={null} />);
-    expect(svgKlasse(zweite.container)).toContain("z-10");
+    expect(svgKlasse(zweite.container)).not.toContain("z-[25]");
 
     const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
     fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
     expect(svgKlasse(zweite.container)).toContain("z-[25]");
+    // Angefasst = umrandet: der Kreis bleibt ueber dem Faden.
+    expect(knoten(zweite.container, "1")).toContain("z-[26]");
+    expect(knoten(zweite.container, "2")).toContain("z-20");
   });
 
   test("zugeklappt ohne Suche: keine Kette", () => {
@@ -226,9 +249,9 @@ describe("RingSearch", () => {
     expect(knoten("1")).not.toHaveAttribute("data-dim");
     expect(knoten("2")).not.toHaveAttribute("data-dim");
     expect(knoten("3")).toHaveAttribute("data-dim", "1");
-    // Der Faden liegt ueber dem grauen Kreis: der Knoten sitzt auf z-0.
+    // Der Faden liegt ueber dem grauen Kreis (z-0), aber unter den umrandeten (z-[26]).
     expect(knoten("3")?.className).toContain("z-0");
-    expect(knoten("1")?.className).toContain("z-20");
+    expect(knoten("1")?.className).toContain("z-[26]");
   });
 
   test("neue Suche starten hebt das Zuruecktreten wieder auf", async () => {
