@@ -38,17 +38,19 @@ const RING_RADIUS = 35;
 /** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
 const SNAP_MS = 520;
 /**
- * Zugeklappte Zeile: Hoehe der Buehne in px — Kreis (48) plus Name darunter
- * (eine Zeile bei den eigenen Halten, Platz fuer zwei bei langen Namen). Der
- * Ort steht dort nicht.
+ * Zugeklappte Zeile: dieselbe Hoehe wie die zugeklappte Suchmaske.
+ *
+ * Die Maske ist 7,375rem hoch (zwei 2,75rem-Felder, 0,375rem Abstand,
+ * 2×0,75rem Polster). Die Karte hat oben und unten 0,5rem Polster, also bleibt
+ * fuer die Buehne 6,375rem. In rem, damit die Hoehe mit der Schriftgroesse
+ * mitwaechst wie bei der Maske.
  */
-const ROW_HEIGHT = 96;
-/** Zugeklappte Zeile mit grossen Kreisen: Kreis (48) plus Name darunter. */
-const ROW_HEIGHT_BIG = 128;
-/** Kreismitte in dieser Zeile: 12 px Luft oben (Wunsch 17.12.). */
-const ROW_Y_BIG = ((12 + 48 / 2) / ROW_HEIGHT_BIG) * 100;
-/** Zugeklappt sitzen alle Kreise auf einer Hoehe — 10 px Luft oben. */
-const ROW_Y = ((10 + 40 / 2) / ROW_HEIGHT) * 100;
+const ROW_STAGE_HEIGHT = 6.375;
+const ROW_STAGE_HEIGHT_CSS = `${ROW_STAGE_HEIGHT}rem`;
+/** Grosse Kreise (size-12 = 3rem): 0,375rem Luft oben, dann 1,5rem Radius. */
+const ROW_Y_BIG = ((0.375 + 1.5) / ROW_STAGE_HEIGHT) * 100;
+/** Kleine Kreise (size-10 = 2,5rem): 0,5rem Luft oben, dann 1,25rem Radius. */
+const ROW_Y = ((0.5 + 1.25) / ROW_STAGE_HEIGHT) * 100;
 /** Mindestabstand der Zeile zum Kartenrand (px). */
 const ROW_INSET = 20;
 /** Kreisdurchmesser in der Zeile (size-10); im Ring sind es 48 px (size-12). */
@@ -719,13 +721,11 @@ export function RingSearch({
 
   const rowCount = nodes.length + 1 + (canAdd ? 1 : 0);
   /*
-    Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bei wenigen
-    Favoriten ist Platz: Kreise und Namen bleiben in normaler Groesse
-    (Wunsch 17.12.).
+    Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bis fuenf
+    Kreise bleiben sie gross — erst ab sechs wird verkleinert (Wunsch 18.12.).
   */
-  const rowSmall = compact && rowCount > 4;
+  const rowSmall = compact && rowCount > 5;
   const rowCircle = rowSmall ? ROW_CIRCLE : CIRCLE_ROW;
-  const rowHeight = rowSmall ? ROW_HEIGHT : ROW_HEIGHT_BIG;
   const rowY = rowSmall ? ROW_Y : ROW_Y_BIG;
   /*
     Zeile: die Kreise verteilen sich ueber die ganze Breite, der Pfeil bekommt
@@ -1360,7 +1360,7 @@ export function RingSearch({
           className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
           style={
             stageSize > 0
-              ? { height: compact ? rowHeight : horizontal ? RING_ROW_HEIGHT : ringHeight }
+              ? { height: compact ? ROW_STAGE_HEIGHT_CSS : horizontal ? RING_ROW_HEIGHT : ringHeight }
               : undefined
           }
           onPointerMove={onMove}

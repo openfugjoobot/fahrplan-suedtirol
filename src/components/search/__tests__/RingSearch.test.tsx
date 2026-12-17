@@ -396,6 +396,32 @@ describe("RingSearch", () => {
     expect(drei.x).toBeCloseTo(50, 0);
   });
 
+  test("fuenf Kreise bleiben zugeklappt gross, erst sechs werden klein", () => {
+    const favorites = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `f${i}`,
+        name: `Halt ${i}`,
+        place: "Bozen",
+      }));
+
+    // Drei Favoriten + eigene Mitte + Plus = fuenf Kreise.
+    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites(3)));
+    const fuenf = render(<RingSearch {...base} here={null} compact />);
+    expect(fuenf.container.querySelector("[data-search-card]")).not.toHaveAttribute(
+      "data-small",
+      "1",
+    );
+    fuenf.unmount();
+
+    // Vier Favoriten + eigene Mitte + Plus = sechs Kreise: jetzt kleiner.
+    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites(4)));
+    const sechs = render(<RingSearch {...base} here={null} compact />);
+    expect(sechs.container.querySelector("[data-search-card]")).toHaveAttribute(
+      "data-small",
+      "1",
+    );
+  });
+
   test("fuenf Favoriten: kein Plus mehr", () => {
     const fuenf = Array.from({ length: 5 }, (_, i) => ({
       id: `f${i}`,

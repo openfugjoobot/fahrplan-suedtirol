@@ -246,6 +246,35 @@ test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
 });
 
 
+test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben gross", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Zugeklappt gibt es nur auf dem Telefon");
+  await page.addInitScript((favorites) => {
+    try {
+      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+    } catch {
+      /* privater Modus */
+    }
+  }, [...FAVS, { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers", modes: "0,6,7" }]);
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+  const maske = page.locator("form[data-search-form]");
+  await expect(maske).toBeVisible();
+  const maskHoehe = (await maske.boundingBox())!.height;
+
+  await zuRing(page);
+  const ring = page.getByTestId("ring-search");
+  const treffer = await freieHaltestelleKlicken(page, isMobile);
+  expect(treffer, "keine freie Haltestelle getroffen").not.toBeNull();
+  await expect(ring).toHaveAttribute("data-compact", "1");
+  await expect(ring).not.toHaveAttribute("data-small", "1");
+  const ringHoehe = (await page.locator("[data-search-card]").boundingBox())!.height;
+  expect(Math.abs(maskHoehe - ringHoehe)).toBeLessThan(0.5);
+});
+
 test("Haltestelle auf der Karte antippen klappt den Ring zur Zeile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "der Ring klappt nur mobil zur Zeile");
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
