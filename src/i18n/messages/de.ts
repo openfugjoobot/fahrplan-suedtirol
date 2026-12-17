@@ -86,15 +86,15 @@ export const de = {
  "ring.hereLabel": "Dein Standort",
  "ring.locateHere": "Standort ermitteln",
  "ring.open": "Schnellwahl öffnen",
- "ring.hint": "Zwei Punkte verbinden · Doppeltipp = Abfahrten",
  "ring.info": "So funktioniert die Schnellwahl",
- "ring.infoRemove": "Lange drücken entfernt einen Favoriten.",
+ "ring.infoConnect": "Kreise antippen oder ziehen: verbinden.",
+ "ring.infoDepartures": "Doppeltipp: Abfahrten.",
+ "ring.infoFavorites": "Plus: Halt hinzufügen · lange drücken: entfernen.",
  "ring.add": "Favorit hinzufügen",
  "ring.addLabel": "Favorit hinzufügen",
  "ring.addSearch": "Haltestelle suchen",
  "ring.addClose": "Auswahl schließen",
  "ring.remove": "Favorit entfernen",
- "ring.empty": "Noch keine Favoriten. Über das Plus fügst du einen hinzu.",
 
  // -------------------------------------------------------------- Filter
  "filter.title": "Filter",

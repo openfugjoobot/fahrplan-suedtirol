@@ -252,15 +252,17 @@ describe("RingSearch", () => {
     */
     render(<RingSearch {...base} here={null} />);
 
-    expect(screen.queryByText(/Noch keine Favoriten/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kreise antippen/)).not.toBeInTheDocument();
     const knopf = screen.getByRole("button", { name: "So funktioniert die Schnellwahl" });
     expect(knopf).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(knopf);
     expect(knopf).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("note")).toHaveTextContent("Zwei Punkte verbinden");
-    expect(screen.getByRole("note")).toHaveTextContent("Noch keine Favoriten");
-    expect(screen.getByRole("note")).toHaveTextContent("Lange drücken");
+    expect(screen.getByRole("note")).toHaveTextContent("Kreise antippen oder ziehen: verbinden.");
+    expect(screen.getByRole("note")).toHaveTextContent("Doppeltipp: Abfahrten.");
+    expect(screen.getByRole("note")).toHaveTextContent("lange drücken: entfernen");
+    // Keine Fettschrift (Wunsch 17.12.).
+    expect(screen.getByRole("note").querySelector(".font-semibold")).toBeNull();
 
     // Tipp daneben schliesst wieder.
     await userEvent.click(screen.getByTestId("ring-search"));

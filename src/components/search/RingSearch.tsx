@@ -1247,11 +1247,12 @@ export function RingSearch({
                 ref={infoRef}
                 id="ring-info"
                 role="note"
-                className="absolute right-0 top-9 w-64 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
+                className="absolute right-0 top-9 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
               >
-                <p className="font-semibold text-[var(--ink)]">{t("ring.hint")}</p>
-                <p className="mt-1 text-[var(--ink-muted)]">{t("ring.empty")}</p>
-                <p className="mt-1 text-[var(--ink-muted)]">{t("ring.infoRemove")}</p>
+                {/* Keine Fettschrift, drei kurze Zeilen (Wunsch 17.12.). */}
+                <p className="text-[var(--ink-muted)]">{t("ring.infoConnect")}</p>
+                <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoDepartures")}</p>
+                <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoFavorites")}</p>
               </div>
             ) : null}
           </div>
