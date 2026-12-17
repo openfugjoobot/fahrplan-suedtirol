@@ -339,7 +339,7 @@ export function StopCombobox({
                         <Icon name="history" size={14} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
+                        <span title={stop.name} className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
                         {stop.place ? (
                           <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span>
                         ) : null}
@@ -392,7 +392,7 @@ export function StopCombobox({
                             />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
+                            <span title={stop.name} className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
                             {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
                           </span>
                         </button>

@@ -36,7 +36,8 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         type="button"
         aria-expanded={offen}
         onClick={() => setOffen((wert) => !wert)}
-        className="flex w-full items-center gap-1.5 text-left text-xs text-[var(--delay)] hover:underline"
+        /* Mindestens 24 px hoch: die Zeile ist ein Schalter (WCAG 2.5.8). */
+        className="flex min-h-6 w-full items-center gap-1.5 py-1 text-left text-xs text-[var(--delay)] hover:underline"
       >
         {/* Die Zeile heißt „Meldung“ — dafür ein Zeichen, nicht je Meldung ein anderes. */}
         <Icon name="triangle-alert" size={13} />

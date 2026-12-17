@@ -592,18 +592,29 @@ export function DetailRail({
                 {/* Kein Punkt, kein Zusatzabstand: die Luecke zwischen
                     Umstiegen und Preis kam von diesem Trenner. */}
                 <span aria-hidden="true" className="w-0.5 shrink-0" />
+                {/*
+                  Klickziel mindestens 24 px hoch (WCAG 2.5.8): der Preis ist
+                  ein Schalter zum Tarif-Blatt, sass aber nur 17 px hoch in der
+                  Zeile. `-my-1` haelt den Zeilenabstand dabei unveraendert.
+                */}
                 <button
                   type="button"
                   data-testid="detail-fare"
                   onClick={() => onOpenFares?.()}
                   aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
                   aria-haspopup="dialog"
-                  className="font-semibold text-[var(--brand)] tabular"
+                  className="-my-1 inline-flex min-h-6 shrink-0 items-center py-1 font-semibold text-[var(--brand)] tabular"
                 >
                   {formatPrice(fare.value, locale)}
                 </button>
+                {/*
+                  Der Tarifname braucht Platz: in der engen Kopfzeile blieben
+                  ihm 28 px und er wurde zu „…" (gemessen 17.12.). Auf dem
+                  Telefon entfaellt er — der Preis oeffnet das Tarif-Blatt, dort
+                  steht der volle Name.
+                */}
                 {fareKindLabel ? (
-                  <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
+                  <span className="hidden min-w-0 truncate text-xs md:inline">{fareKindLabel}</span>
                 ) : null}
               </>
             ) : null}

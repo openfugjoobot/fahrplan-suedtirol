@@ -226,7 +226,8 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base text-[var(--ink-muted)]">
+        {/* Gleiche Groesse wie die Ziel-Zeile im Kopf (`text-xs`). */}
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
             {formatDuration(connection.duration)}
