@@ -231,14 +231,19 @@ export function ConnectionRow({
       </span>
 
       <span className="min-w-0">
-        {/* Gleiche Groesse wie die Ziel-Zeile im Kopf (`text-xs`). */}
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-[var(--ink-muted)]">
+        {/*
+          Dauer und Umstiege bewusst eine Stufe kleiner als die Ortszeile im
+          Kopf: auf einem 360-px-Telefon stand „2× umsteigen" sonst unter der
+          Dauer statt daneben (gemeldet 17.12.). Kleinere Schrift, engere
+          Abstaende und 11-px-Symbole halten beides in EINER Zeile.
+        */}
+        <span className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[0.625rem] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
-            <Icon name="clock" size={13} />
+            <Icon name="clock" size={11} />
             {formatDuration(connection.duration)}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Icon name="repeat" size={13} />
+            <Icon name="repeat" size={11} />
             {connection.interchange === 0
               ? t("results.direct")
               : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
