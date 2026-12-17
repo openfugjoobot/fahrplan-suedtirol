@@ -237,6 +237,15 @@ export function TimetableApp() {
     if (mode === "ring") expandSearch();
   }, [expandSearch]);
   const chooseSearchMode = (mode: SearchMode) => {
+    /*
+      Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
+      zurueckgesetzt und geschlossen (Wunsch 17.12.). Umgekehrt (Schnellwahl
+      zur Maske) bleibt das Ergebnis stehen.
+    */
+    if (mode === "ring" && searchMode !== "ring") {
+      setRingCollapsed(false);
+      closeResults();
+    }
     setSearchMode(mode);
     writeSearchMode(mode);
     if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
