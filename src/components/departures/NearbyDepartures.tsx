@@ -271,7 +271,9 @@ export function DepartureRow({
             Themes stimmen.
           */
           <p
-            className="mt-1 inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-xs font-bold uppercase leading-none tracking-wide"
+            /* Kein `uppercase`: „FÄLLT AUS" schrie, und die Abfahrt ist schon
+               durch Farbe und Fläche markiert (Wunsch 17.12.). */
+            className="mt-1 inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-xs font-bold leading-none tracking-wide"
             style={{ background: "var(--cancel)", color: "var(--on-cancel)" }}
           >
             {t("departures.cancelled")}

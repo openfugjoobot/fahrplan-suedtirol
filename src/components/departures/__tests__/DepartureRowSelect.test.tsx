@@ -39,6 +39,24 @@ describe("DepartureRow — erst aufklappen, dann antippen", () => {
     await userEvent.click(screen.getByText("Branzoll"));
     expect(onSelect).toHaveBeenCalledWith(departure);
   });
+
+  it("schreibt den Ausfall nicht in Grossbuchstaben", () => {
+    /*
+      „FÄLLT AUS" schrie in der Liste; Farbe und Flaeche reichen als
+      Hervorhebung. Der Chip bleibt fett, aber in normaler Schreibung
+      (Wunsch 17.12.).
+    */
+    render(
+      <DepartureRow
+        departure={{ ...departure, cancelled: true }}
+        index={0}
+        onSelect={vi.fn()}
+      />,
+    );
+    const chip = screen.getByText("fällt aus");
+    expect(chip.className).not.toContain("uppercase");
+    expect(chip.className).toContain("font-bold");
+  });
 });
 
 describe("tapOnlyRaisedSheet", () => {
