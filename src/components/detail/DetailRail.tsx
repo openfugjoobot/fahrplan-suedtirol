@@ -583,42 +583,28 @@ export function DetailRail({
             <span className="shrink-0">{connection.interchange === 0
             ? t("results.direct")
             : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}</span>
-            {/*
-              Fahrpreis in derselben Zeile wie Dauer und Umstiege — als Link,
-              nicht als eigener Block. So bleibt der Kopf schlank.
-            */}
-            {fare ? (
-              <>
-                {/* Kein Punkt, kein Zusatzabstand: die Luecke zwischen
-                    Umstiegen und Preis kam von diesem Trenner. */}
-                <span aria-hidden="true" className="w-0.5 shrink-0" />
-                {/*
-                  Klickziel mindestens 24 px hoch (WCAG 2.5.8): der Preis ist
-                  ein Schalter zum Tarif-Blatt, sass aber nur 17 px hoch in der
-                  Zeile. `-my-1` haelt den Zeilenabstand dabei unveraendert.
-                */}
-                <button
-                  type="button"
-                  data-testid="detail-fare"
-                  onClick={() => onOpenFares?.()}
-                  aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
-                  aria-haspopup="dialog"
-                  className="-my-1 inline-flex min-h-6 shrink-0 items-center py-1 font-semibold text-[var(--brand)] tabular"
-                >
-                  {formatPrice(fare.value, locale)}
-                </button>
-                {/*
-                  Der Tarifname braucht Platz: in der engen Kopfzeile blieben
-                  ihm 28 px und er wurde zu „…" (gemessen 17.12.). Auf dem
-                  Telefon entfaellt er — der Preis oeffnet das Tarif-Blatt, dort
-                  steht der volle Name.
-                */}
-                {fareKindLabel ? (
-                  <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
-                ) : null}
-              </>
-            ) : null}
           </p>
+          {/*
+            Fahrpreis in einer EIGENEN Zeile (Wunsch 17.12.): neben Dauer und
+            Umstiegen war er auf dem Telefon eingeengt (Tarifname fiel raus).
+          */}
+          {fare ? (
+            <p className="mt-1 flex items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]">
+              <button
+                type="button"
+                data-testid="detail-fare"
+                onClick={() => onOpenFares?.()}
+                aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
+                aria-haspopup="dialog"
+                className="-my-1 inline-flex min-h-6 items-center py-1 font-semibold text-[var(--brand)] tabular"
+              >
+                {formatPrice(fare.value, locale)}
+              </button>
+              {fareKindLabel ? (
+                <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste
             (Reload/X) — beide als quadratische Icon-Buttons. */}
