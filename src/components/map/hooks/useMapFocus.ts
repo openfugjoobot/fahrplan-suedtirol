@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
 import { parseCoords } from "@/lib/coords";
-import { focusCamera, type CameraInsets } from "../libreCamera";
+import { focusCamera, shouldRefitOnInsets, type CameraInsets } from "../libreCamera";
 
 /** Ziel, das ins sichtbare Feld gerückt werden soll. */
 export interface CenterOn {
@@ -11,6 +11,18 @@ export interface CenterOn {
   /** Ohne Angabe bleibt der Zoom. */
   zoom?: number;
 }
+
+/**
+ * Wie lange nach einem Fokus noch nachgezogen wird, wenn sich der sichtbare
+ * Streifen aendert (Suchkarte klappt ein). Spaeteres Ziehen am Blatt holt die
+ * Kamera NICHT zurueck — da hat der Nutzer die Karte selbst bewegt.
+ */
+const SETTLE_AFTER_MS = 1200;
+/**
+ * Nachlauf fuer die Nachmessung: die Hoehe der Suchkarte animiert (~200 ms)
+ * und wird danach erneut gemessen; `applySheetInset` pollt im 60-ms-Takt.
+ */
+const SETTLE_DELAY_MS = 380;
 
 export interface UseMapFocusOptions {
   /** Ziel-Zoom des Fokus; `null` = Stufe behalten, nur verschieben. */
@@ -62,6 +74,10 @@ export function useMapFocus(
 ): void {
   /** Zuletzt angewandter Fokus — ein Prop-Update darf ihn nicht wiederholen. */
   const lastFocusRef = useRef<string | null>(null);
+  /** Womit der letzte Lauf gerechnet hat (fuer das Nachziehen, siehe unten). */
+  const lastInsetsRef = useRef<CameraInsets | null>(null);
+  /** Ziel und Zeitpunkt des letzten Laufs — Ziel fuer das Nachziehen. */
+  const lastRunRef = useRef<{ lon: number; lat: number; zoom: number; at: number } | null>(null);
   const focusDoneRef = useRef(options.onFocusDone);
   focusDoneRef.current = options.onFocusDone;
   const insetsRef = useRef(options.insets);
@@ -83,6 +99,8 @@ export function useMapFocus(
         z10.8 statt z15 auf der Start-Haltestelle).
       */
       lastFocusRef.current = null;
+      lastInsetsRef.current = null;
+      lastRunRef.current = null;
       return;
     }
     /*
@@ -99,11 +117,37 @@ export function useMapFocus(
       immer der Fokus, weil er auf eine bewusste Auswahl folgt.
     */
     const key = `${focusToken ?? focusPoint}`;
-    if (lastFocusRef.current === key) return;
-    lastFocusRef.current = key;
-
     const width = map.getCanvas().clientWidth || map.getContainer().clientWidth;
     const left = Math.max(0, Math.min(insetsRef.current.left ?? 0, Math.round(width * 0.6)));
+    const current: CameraInsets = { ...insetsRef.current, left };
+
+    if (lastFocusRef.current === key) {
+      /*
+        Derselbe Punkt, aber ein anderer sichtbarer Streifen: Beim Ausloesen
+        aus der aufgeklappten Maske oder Schnellwahl rechnet der erste Lauf
+        noch mit deren Hoehe. Die Karte zentriert dann auf einen Streifen, den
+        es nach dem Einklappen nicht mehr gibt — die Haltestelle steht zu tief
+        (gemeldet 17.12.). Deshalb nachziehen, sobald sich der Rand messbar
+        geaendert hat (dieselbe Schwelle wie beim Routen-Einpassen), aber nur
+        kurz nach dem Fokus: spaeteres Ziehen am Blatt soll die Kamera nicht
+        zurueckholen.
+      */
+      const lauf = lastRunRef.current;
+      const vorher = lastInsetsRef.current;
+      if (!lauf || !vorher || !shouldRefitOnInsets(vorher, current)) return;
+      if (Date.now() - lauf.at > SETTLE_AFTER_MS) return;
+      const timer = window.setTimeout(() => {
+        /* Erst JETZT lesen: die Hoehe der Suchkarte steht erst nach der
+           Animation und der Nachmessung endgueltig. */
+        const final: CameraInsets = { ...insetsRef.current };
+        if (lastInsetsRef.current && !shouldRefitOnInsets(lastInsetsRef.current, final)) return;
+        lastInsetsRef.current = final;
+        lastRunRef.current = { ...lauf, at: Date.now() };
+        focusCamera(map, { lon: lauf.lon, lat: lauf.lat }, lauf.zoom, final, 300);
+      }, SETTLE_DELAY_MS);
+      return () => window.clearTimeout(timer);
+    }
+
     /*
       `focusZoom` ist optional — die Defaults des Aufrufers (`focusZoom = null`)
       gelten NUR fuer undefinierte Props, nicht fuer ein ausdrueckliches `null`.
@@ -127,7 +171,10 @@ export function useMapFocus(
       nur die Desktop-Spalte — auf dem Telefon landete der Punkt hinter dem
       Sheet (gemessen 12.12.).
     */
-    focusCamera(map, { lon: coords.lon, lat: coords.lat }, zoom, { ...insetsRef.current, left }, 600);
+    lastFocusRef.current = key;
+    lastInsetsRef.current = current;
+    lastRunRef.current = { lon: coords.lon, lat: coords.lat, zoom, at: Date.now() };
+    focusCamera(map, { lon: coords.lon, lat: coords.lat }, zoom, current, 600);
     /*
       Wie in der Leaflet-Variante: der Aufrufer soll den Punkt danach
       vergessen. Ohne den Rueckruf bleibt ein Standort-Fokus fuer immer
@@ -139,5 +186,12 @@ export function useMapFocus(
       Verbindung NICHT erneut zentrieren. Die Route passt sich selbst ein.
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, focusPoint, focusToken]);
+  }, [
+    map,
+    focusPoint,
+    focusToken,
+    options.insets.top,
+    options.insets.bottom,
+    options.insets.left,
+  ]);
 }

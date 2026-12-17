@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 import { useMapFocus } from "../useMapFocus";
 
@@ -96,5 +96,63 @@ describe("useMapFocus", () => {
     const onFocusDone = vi.fn();
     renderFocus(map, erstmals, { insets, onFocusDone });
     expect(onFocusDone).toHaveBeenCalledTimes(1);
+  });
+
+  test("zieht nach, wenn die Suchkarte nach dem Fokus einklappt", () => {
+    /*
+      Gemeldet 17.12.: Abfahrten aus der aufgeklappten Maske oder Schnellwahl
+      zentrierten die Haltestelle auf den hohen Rand der noch offenen Karte.
+      Nach dem Einklappen stand sie zu tief. Der erste Lauf rechnet mit dem
+      alten Rand; sobald der neue gemessen ist, faehrt die Kamera einmal nach.
+    */
+    vi.useFakeTimers();
+    try {
+      const map = fakeMap();
+      const insetsLive = { left: 0, top: 320, bottom: 0 };
+      const { rerender } = renderFocus(map, erstmals, { insets: insetsLive });
+      expect(flights(map)).toBe(1);
+
+      // Maske klappt ein: der sichtbare Streifen beginnt 260 px hoeher.
+      insetsLive.top = 60;
+      rerender(erstmals);
+      // Nicht sofort — erst wenn die Hoehe gemessen ist.
+      expect(flights(map)).toBe(1);
+
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(flights(map)).toBe(2);
+      // Und nur einmal: derselbe Rand loest kein weiteres Nachziehen aus.
+      rerender(erstmals);
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(flights(map)).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("holt die Kamera nicht zurueck, wenn das Blatt spaeter gezogen wird", () => {
+    vi.useFakeTimers();
+    try {
+      const map = fakeMap();
+      const insetsLive = { left: 0, top: 320, bottom: 0 };
+      const { rerender } = renderFocus(map, erstmals, { insets: insetsLive });
+      expect(flights(map)).toBe(1);
+
+      // Weit nach dem Fokus: der Nutzer zieht selbst am Blatt.
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      insetsLive.bottom = 400;
+      rerender(erstmals);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(flights(map)).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
