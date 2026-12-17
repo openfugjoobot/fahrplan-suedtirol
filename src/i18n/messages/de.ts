@@ -85,7 +85,7 @@ export const de = {
  "ring.here": "Mein Standort",
  "ring.hereLabel": "Dein Standort",
  "ring.open": "Schnellwahl öffnen",
- "ring.hint": "Ziehen oder zwei Punkte antippen. Doppeltippen zeigt die Abfahrten.",
+ "ring.hint": "Zwei Punkte verbinden · Doppeltipp = Abfahrten",
  "ring.add": "Favorit hinzufügen",
  "ring.addLabel": "Favorit hinzufügen",
  "ring.addSearch": "Haltestelle suchen",

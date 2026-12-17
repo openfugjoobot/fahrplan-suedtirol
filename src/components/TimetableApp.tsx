@@ -215,12 +215,15 @@ export function TimetableApp() {
   useIsoLayoutEffect(() => {
     const mode = readSearchMode();
     setSearchMode(mode);
+    // Merkmal fuer das CSS (Boot-Skript setzt es schon; hier fuer Client-Wege).
+    document.documentElement.dataset.searchMode = mode;
     // Ring beim Start aufgeklappt zeigen (nicht die schmale Leiste).
     if (mode === "ring") expandSearch();
   }, [expandSearch]);
   const chooseSearchMode = (mode: SearchMode) => {
     setSearchMode(mode);
     writeSearchMode(mode);
+    if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
     // Umschalten zur Schnellwahl: gleich aufgeklappt zeigen.
     if (mode === "ring") {
       // Eine Flaeche zur Zeit — offene Meldungen wuerden den Ring verdecken.

@@ -2035,3 +2035,12 @@ button {
   font-size: 9px;
 }
 
+
+/*
+  Schnellwahl gespeichert, React aber noch nicht geladen: die Maske bleibt
+  unsichtbar, statt kurz aufzublitzen. Nach dem Laden ersetzt der Ring sie
+  ohnehin; beim Zurueckschalten setzt die App das Merkmal auf "mask".
+*/
+html[data-search-mode="ring"] form[data-search-form] {
+  visibility: hidden;
+}

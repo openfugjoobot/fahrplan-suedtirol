@@ -79,7 +79,7 @@ export const it: Messages = {
  "ring.here": "La mia posizione",
  "ring.hereLabel": "La tua posizione",
  "ring.open": "Apri scelta rapida",
- "ring.hint": "Trascina o tocca due punti. Doppio tocco mostra le partenze.",
+ "ring.hint": "Unisci due punti · doppio tocco = partenze",
  "ring.add": "Aggiungi preferito",
  "ring.addLabel": "Aggiungi preferito",
  "ring.addSearch": "Cerca fermata",

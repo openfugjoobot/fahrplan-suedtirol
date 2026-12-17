@@ -66,7 +66,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
+    <span className="flex min-w-0 flex-1 items-center gap-1.5">
       <span
         ref={chainRef}
         className="fav-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 pr-1"
@@ -201,19 +201,19 @@ export function ConnectionRow({
         Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
         abgeschnitten zu werden.
       */}
-      <span className="relative col-span-3 flex min-w-0 items-center">
+      <span className="col-span-3 flex min-w-0 items-center gap-2">
         <LegBadges legs={connection.legs} expandableChain={expandableChain} />
         {/*
-          Hinweis-Zeichen in derselben Zeile wie das Linienband, rechts
-          (Wunsch 17.12.): so kostet es keine eigene Zeile und faellt trotzdem
-          auf. Nur das Zeichen, fuer Vorleser benannt.
+          Hinweis-Zeichen in derselben Zeile wie das Linienband, mit EIGENEM
+          Platz rechts (Wunsch 17.12.): lange Ketten scrollen darunter weg,
+          seit das Zeichen absolut positioniert war (gemeldet 17.12.).
         */}
         {connection.legs.some((leg) => leg.notices?.length) ? (
           <span
             role="img"
             aria-label={t("detail.noticesAria")}
             title={t("detail.noticesAria")}
-            className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--delay)]"
+            className="shrink-0 text-[var(--delay)]"
           >
             <Icon name="triangle-alert" size={16} />
           </span>

@@ -5,6 +5,7 @@ import { getMessages } from "@/i18n/messages";
 import { INSTALL_CAPTURE } from "@/components/pwa/capture";
 import { THEME_BOOT_SCRIPT } from "@/components/shell/theme";
 import { TEXT_SIZE_BOOT_SCRIPT } from "@/components/shell/textSize";
+import { SEARCH_MODE_BOOT_SCRIPT } from "@/components/search/searchMode";
 import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import { Providers } from "./providers";
@@ -148,6 +149,11 @@ export default async function LocaleLayout({
           Normal und springt erst nach dem Laden auf die gewaehlte Groesse.
         */}
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT_SCRIPT }} />
+        {/*
+          Suchmodus VOR dem ersten Bild setzen: sonst blitzte beim Neuladen im
+          Schnellwahl-Modus kurz die normale Maske auf (gemeldet 17.12.).
+        */}
+        <script dangerouslySetInnerHTML={{ __html: SEARCH_MODE_BOOT_SCRIPT }} />
         {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
       </head>
