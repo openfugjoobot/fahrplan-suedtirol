@@ -890,6 +890,8 @@ export function RingSearch({
     if (!from || !to || from.id === to.id || !a || !b) return;
     setPickedFrom(null);
     setDrag(null);
+    // Neue Suche: eine offene Loesch-Markierung gehoert zur alten Ansicht.
+    setRemovingId(null);
     setLocked({ fromId, toId });
     setAnimating(true);
     const onDone = () => {
@@ -959,6 +961,15 @@ export function RingSearch({
 
   const onDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0) return;
+    /*
+      Der markierte Kreis selbst: der Tipp hebt das Entfernen wieder auf
+      (statt eine Auswahl zu starten).
+    */
+    if (removingId === id) {
+      setRemovingId(null);
+      tapHandledRef.current = true;
+      return;
+    }
     movedRef.current = false;
     seedUntilRef.current = performance.now() + 120;
     tapHandledRef.current = false;
@@ -967,7 +978,12 @@ export function RingSearch({
     const point = toPct(event.clientX, event.clientY);
     setLocked(null);
     setAddingOpen(false);
-    setRemovingId(null);
+    /*
+      Ein markierter Kreis (Minus sichtbar) bleibt markiert, bis er selbst
+      angetippt wird oder das Minus greift (Wunsch 17.12.): vorher hob schon
+      jeder Tipp daneben — auch ein knapp daneben getroffener Kreis — den
+      Loeschversuch auf.
+    */
     setDrag({ fromId: id, x: point.x, y: point.y, targetId: null });
     const a = positionOf(id);
     if (a) startThread(a.x, a.y, point.x, point.y);
@@ -1367,7 +1383,6 @@ export function RingSearch({
                     setAddSourceId(null);
                     setAddingOpen(true);
                   }
-                  setRemovingId(null);
                 }}
                 className={cn(
                   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",

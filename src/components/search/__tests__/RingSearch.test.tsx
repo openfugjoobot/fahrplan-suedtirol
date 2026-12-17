@@ -328,6 +328,37 @@ describe("RingSearch", () => {
     }
   });
 
+  test("Loesch-Markierung bleibt, bis der Kreis oder das Minus angetippt wird", () => {
+    /*
+      Wunsch 17.12.: Vorher hob JEDER Tipp daneben die Markierung auf — auch
+      ein knapp neben dem Minus getroffener Kreis. Jetzt bleibt sie stehen;
+      nur das Minus entfernt, ein Tipp auf denselben Kreis hebt auf.
+    */
+    vi.useFakeTimers();
+    try {
+      render(<RingSearch {...base} here={null} />);
+      const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+      const anderer = screen.getByRole("button", { name: /Therme Meran/ });
+
+      fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      const minus = screen.getByRole("button", { name: /Favorit entfernen/ });
+      expect(minus).toBeInTheDocument();
+
+      // Tipp auf einen anderen Kreis annulliert nicht.
+      fireEvent.pointerDown(anderer, { button: 0, clientX: 20, clientY: 20 });
+      expect(screen.getByRole("button", { name: /Favorit entfernen/ })).toBeInTheDocument();
+
+      // Tipp auf denselben Kreis hebt die Markierung auf.
+      fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+      expect(screen.queryByRole("button", { name: /Favorit entfernen/ })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("Doppeltipp auf einen Kreis zeigt die Abfahrten von dort", async () => {
     const onDepartures = vi.fn();
     render(<RingSearch {...base} here={null} onDepartures={onDepartures} />);
