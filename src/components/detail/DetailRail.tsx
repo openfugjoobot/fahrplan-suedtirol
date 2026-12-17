@@ -572,11 +572,11 @@ export function DetailRail({
             {connection.depart} – {connection.arrive}
           </p>
           {/*
-            `whitespace-nowrap`: seit der Preis in dieser Zeile steht, ist sie
-            eng geworden — „32 min" brach zwischen Zahl und Einheit um. Die
-            Zeile bleibt jetzt einzeilig; was nicht passt, wird abgeschnitten.
+            Umbruch nur ZWISCHEN den Angaben: jedes Stueck ist `nowrap`, damit
+            „32 min" zusammenbleibt. So kann der Tarifname in die zweite Zeile
+            rutschen, statt abgeschnitten zu werden (Wunsch 17.12.).
           */}
-          <p className="mt-0.5 flex flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-xs leading-tight text-[var(--ink-muted)]">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} className="shrink-0" />
             <span className="shrink-0">{formatDuration(connectionMinutes(connection.legs))}</span>
             <Icon name="repeat" size={12} className="ml-0.5 shrink-0" />
@@ -614,7 +614,7 @@ export function DetailRail({
                   steht der volle Name.
                 */}
                 {fareKindLabel ? (
-                  <span className="hidden min-w-0 truncate text-xs md:inline">{fareKindLabel}</span>
+                  <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
                 ) : null}
               </>
             ) : null}

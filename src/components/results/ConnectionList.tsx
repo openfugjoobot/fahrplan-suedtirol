@@ -107,26 +107,30 @@ export function ConnectionList({
     >
       <SheetHeader className="px-4 pt-1.5 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
         <div className="min-w-0 flex-1">
-          {/* Titel wie in den Details: 15px semibold, Unterzeile 12px. */}
-          <p className="flex items-center gap-1.5 truncate text-base font-semibold leading-tight text-[var(--ink)]">
+          {/*
+            Kopf zwei Zeilen: lange Ortsnamen wurden auf eine Zeile gekuerzt
+            („Graun im Vinschgau, Mela…"). Jetzt bricht der Name um, das
+            Icon bleibt an der ersten Zeile (Wunsch 17.12.).
+          */}
+          <p className="flex items-start gap-1.5 text-base font-semibold leading-tight text-[var(--ink)]">
             {originIsLocation ? (
-              <Icon name="locate-fixed" size={15} className="shrink-0 text-[var(--brand)]" />
+              <Icon name="locate-fixed" size={15} className="mt-0.5 shrink-0 text-[var(--brand)]" />
             ) : null}
-            {origin ?? "–"}
+            <span className="line-clamp-2 min-w-0">{origin ?? "–"}</span>
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs leading-tight text-[var(--ink-muted)]">
+          <p className="mt-0.5 flex items-start gap-1.5 text-xs leading-tight text-[var(--ink-muted)]">
             {departuresMode ? (
               departuresSingleStop ? (
-                departuresLabel
+                <span className="line-clamp-2 min-w-0">{departuresLabel}</span>
               ) : (
-                t("results.nearbyTitle", { label: listLabel })
+                <span className="line-clamp-2 min-w-0">{t("results.nearbyTitle", { label: listLabel })}</span>
               )
             ) : (
               <>
                 {destinationIsLocation ? (
-                  <Icon name="locate-fixed" size={12} className="shrink-0 text-[var(--brand)]" />
+                  <Icon name="locate-fixed" size={12} className="mt-0.5 shrink-0 text-[var(--brand)]" />
                 ) : null}
-                {`→ ${destination ?? "–"}`}
+                <span className="line-clamp-2 min-w-0">{`→ ${destination ?? "–"}`}</span>
               </>
             )}
           </p>

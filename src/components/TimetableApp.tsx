@@ -1043,11 +1043,13 @@ export function TimetableApp() {
                     onTriggeredStill={onTriggeredStill}
                     onFiltersOpen={() => {
                       /*
-                        Filter aufgeklappt: Meldungen und Blaetter schliessen,
-                        damit die Maske den Platz hat (Wunsch 17.12.).
+                        Filter aufgeklappt: auf dem Telefon schliessen die
+                        Blaetter (die Maske braucht den Platz). Am Desktop ist
+                        genug Hoehe — dort bleibt die Ergebnisliste stehen
+                        (Wunsch 17.12.).
                       */
                       setMessagesOpen(false);
-                      collapseSheets();
+                      if (isMobile) collapseSheets();
                     }}
                     onLocate={locate}
                     /*

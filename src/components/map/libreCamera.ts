@@ -35,6 +35,9 @@ export function boxOf(map: MlMap): Box {
  */
 const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 
+/** Abstand der Route zur Blattkante beim Einpassen (px). */
+const ROUTE_BOTTOM_MARGIN = 10;
+
 /** Alle Punkte einer Verbindung als [lon, lat] (fuer `LngLatBounds`). */
 export function connectionPoints(connection: Connection | null): Array<[number, number]> {
   if (!connection) return [];
@@ -204,7 +207,13 @@ export function fitRoute(
   const left = padding.topLeft[0];
   const top = padding.topLeft[1];
   const right = padding.bottomRight[0];
-  const bottom = padding.bottomRight[1];
+  /*
+    `ROUTE_BOTTOM_MARGIN` zusaetzlich: die Route sass mit ihrer Spitze genau
+    auf der Blattkante (gemessen 17.12.: 579 von 580 px). Ein kleiner Abstand
+    haelt den Endpunkt sichtbar; der Versatz wandert um die Haelfte mit,
+    damit die Route mittig im verbleibenden Feld bleibt.
+  */
+  const bottom = padding.bottomRight[1] + ROUTE_BOTTOM_MARGIN;
 
   /*
     Das freie Rechteck ist der SICHTBARE Streifen, nicht „Karte minus
@@ -261,7 +270,7 @@ export function fitRoute(
     landete eine halbe Bildhoehe zu tief — gemessen 404 statt 248 px am
     30.10.)
   */
-  const offsetY = padding.centerY - box.height / 2;
+  const offsetY = padding.centerY - box.height / 2 - ROUTE_BOTTOM_MARGIN / 2;
   const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
   const centerLng = lng + (offsetX * 360) / worldPx;
   const centerLat = mercLat(mercY(lat) - offsetY / worldPx);

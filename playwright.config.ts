@@ -34,9 +34,15 @@ export default defineConfig({
     `reuseExistingServer` laesst einen bereits laufenden Server stehen.
   */
   webServer: {
-    command: "npx next dev -p 3200",
+    /*
+      Eigenes Skript statt `next dev`: es raeumt einen haengenden Dev-Server
+      auf dem Port weg. Mit `reuseExistingServer: true` uebernahm Playwright
+      sonst einen Zombie aus einem abgebrochenen Lauf, und jeder Test lief in
+      den Timeout (gemessen 17.12.).
+    */
+    command: "node scripts/e2e-server.mjs",
     url: "http://127.0.0.1:3200/de",
-    reuseExistingServer: true,
+    reuseExistingServer: process.env.E2E_REUSE === "1",
     timeout: 120_000,
   },
   projects: [

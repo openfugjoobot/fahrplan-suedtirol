@@ -612,6 +612,8 @@ const TRIGGER_DELAY_MS = 650;
           */}
           <div className="fp-mask-extra" data-open={!compact} data-ready={animiert || undefined} inert={compact || undefined}>
             <div className="min-h-0 overflow-hidden">
+            {/* Beim Filtern aus: Favoriten kosten nur Hoehe (Wunsch 17.12.). */}
+            <div className={showFilters ? "hidden" : undefined}>
             <FavoriteChips
               onPick={(stop) => {
                 /*
@@ -632,6 +634,7 @@ const TRIGGER_DELAY_MS = 650;
                 else waehle(setTo)(stop);
               }}
             />
+            </div>
 
           <div className={cn("mt-3 flex flex-wrap items-center gap-1.5 pr-1", compact && "hidden")}>
             {MODES.map((mode) => {
@@ -708,7 +711,20 @@ const TRIGGER_DELAY_MS = 650;
           </div>
 
           {showFilters && (
-            <div className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5">
+            /*
+              Am Desktop scrollt der Filterblock in sich: sonst schiebt er die
+              Ergebnisliste unter sich weg (gemessen 17.12.: nur eine Zeile
+              sichtbar). Auf dem Telefon ist der Block kurz genug.
+            */
+            <div
+              /*
+                Immer IM Maskenblock, auch am Desktop (Wunsch 17.12.): die
+                Maske waechst mit, sehr lange Inhalte scrollen im Block. Damit
+                die Liste daneben Platz behaelt, sind Favoriten und Verlauf
+                beim Filtern ausgeblendet.
+              */
+              className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px] md:overflow-y-auto"
+            >
               <FilterControls value={options} onChange={applyFilters} />
             </div>
           )}
@@ -789,7 +805,7 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          {history.length > 0 && (
+          {!showFilters && history.length > 0 && (
             /*
               Zuletzt gesucht wie die Favoriten: zugeklappt eine horizontal
               scrollbare Kette mit vollem Text, der „…"-Button ist das letzte
