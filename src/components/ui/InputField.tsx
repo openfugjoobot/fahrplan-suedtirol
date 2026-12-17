@@ -35,7 +35,14 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         "flex h-11 items-center gap-2",
         bare
           ? cn(
-              "-mx-2 rounded-[10px] border-0 bg-transparent px-2",
+              /*
+                KEINE negativen Raender: `-mx-2` machte das Feld 16 px breiter
+                als seine Spalte — in der Maske ragte es ueber die Schiene und
+                den Tausch-Knopf, in der Schnellwahl bis an den Kartenrand
+                (gemeldet 17.12.). Das Feld bleibt jetzt in seiner Spalte:
+                `w-full` plus `min-w-0`, damit lange Namen nicht schieben.
+              */
+              "w-full min-w-0 rounded-[10px] border-0 bg-transparent px-2",
               "transition-[background-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
               /*
                 Fokus als duenner Ring um das ganze Feld statt als Unterstrich:
