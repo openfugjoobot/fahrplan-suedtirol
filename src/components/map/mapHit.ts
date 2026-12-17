@@ -24,8 +24,3 @@ export interface MapHit {
   /** Die erste getroffene Haltestelle in voller Form, sonst null. */
   stop: { id: string; name: string; lat: number; lon: number } | null;
 }
-
-/** Kurzform fuer Tests: lag an diesem Punkt ueberhaupt ein Halt? */
-export function hitStops(hit: MapHit | null | undefined): boolean {
-  return Boolean(hit && hit.stops.length > 0);
-}
