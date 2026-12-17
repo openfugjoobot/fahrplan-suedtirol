@@ -295,12 +295,26 @@ export function DepartureRow({
           icon
           compact={compact}
         />
-        <span className={cn("min-w-0 truncate text-[var(--ink)]", compact ? "text-xs leading-tight" : "text-sm")}>
-          {departure.destination}
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn("block truncate text-[var(--ink)]", compact ? "text-xs leading-tight" : "text-sm")}
+          >
+            {departure.destination}
+          </span>
+          {/*
+            Schmal (Telefon): der Steig steht unter dem Ziel statt in einer
+            eigenen Spalte. Vorher blieben dem Ziel nur ~92 px und „Bologna
+            Centrale" wurde zu „Bologna Centr…" (gemessen 17.12.).
+          */}
+          {platform ? (
+            <span className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-muted)] sm:hidden">
+              {t("departures.platform", { platform })}
+            </span>
+          ) : null}
         </span>
       </div>
       {platform ? (
-        <span className="whitespace-nowrap text-right text-xs leading-tight text-[var(--ink-muted)]">
+        <span className="hidden whitespace-nowrap text-right text-xs leading-tight text-[var(--ink-muted)] sm:block">
           {t("departures.platform", { platform })}
         </span>
       ) : null}
