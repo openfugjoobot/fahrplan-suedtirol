@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
+import { abstandZurMitte, freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
  * Schnellwahl: nimmt den Platz der Suchmaske ein. Umgeschaltet wird in den
@@ -142,14 +143,17 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
 
   /*
-    Das Feld schwebt ueber dem Ring: die Kreise bleiben beim Oeffnen an
-    ihrem Platz und rutschen nicht nach unten (Wunsch 17.12.).
+    Mobil waechst die Karte fuer das Feld nach oben, statt die Kreise nach
+    unten zu schieben (Wunsch 17.12.). Auf dem Desktop steht die Karte im
+    Fluss der Spalte und darf mitwachsen.
   */
   const kreisVorher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
   const kreisNachher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   if (!kreisVorher || !kreisNachher) throw new Error("Kreis nicht gefunden");
-  expect(Math.abs(kreisNachher.y - kreisVorher.y)).toBeLessThan(2);
+  if (test.info().project.name === "mobile") {
+    expect(Math.abs(kreisNachher.y - kreisVorher.y)).toBeLessThan(2);
+  }
 
   const feld = ring.getByPlaceholder("Haltestelle suchen");
   await expect(feld).toBeVisible();
@@ -239,4 +243,24 @@ test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2000);
   await expect(page.locator("form[data-search-form]")).toBeVisible();
+});
+
+
+test("Haltestelle auf der Karte antippen klappt den Ring zur Zeile", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "der Ring klappt nur mobil zur Zeile");
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  await expect(ring).toHaveAttribute("data-compact", "");
+
+  const treffer = await freieHaltestelleKlicken(page, isMobile);
+  expect(treffer, "keine freie Haltestelle getroffen").not.toBeNull();
+  await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
+
+  await expect(ring).toHaveAttribute("data-compact", "1");
+  await expect
+    .poll(async () => await abstandZurMitte(page), { timeout: 5_000 })
+    .toBeLessThan(60);
 });

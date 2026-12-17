@@ -4,7 +4,8 @@ import * as ml from "maplibre-gl";
 import { stopAtPoint } from "../librePopup";
 import { movedTooFar, type LongPressState } from "../longPress";
 import type { MapHit } from "../mapHit";
-import type { CameraInsets } from "../libreCamera";
+import { shouldRefitOnInsets, type CameraInsets } from "../libreCamera";
+import type { MapStop } from "../toMapStops";
 import { SOURCE_STOPS } from "./sources";
 import { centerStop, type MapPopupControls } from "./useMapPopup";
 
@@ -61,6 +62,35 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
   popupRef.current = options.popup;
   const insetsRef = useRef(options.insets);
   insetsRef.current = options.insets;
+  /*
+    Halt, der gerade angetippt wurde und dessen Popup offen ist. Klappt die
+    App dabei die Suchmaske zu, aendern sich die Kartenraender erst nach dem
+    Klick — dann soll der Halt noch einmal in das (groessere) freie Feld
+    zentriert werden, statt an der alten Stelle stehenzubleiben (Wunsch
+    17.12.). Ein neuer Klick oder ein Ablauf nach kurzer Zeit raeumt den
+    Merker weg.
+  */
+  const pendingCenterRef = useRef<{
+    stop: MapStop & { lat: number; lon: number };
+    insets: CameraInsets;
+    until: number;
+  } | null>(null);
+  const insetTop = options.insets.top ?? 0;
+  const insetBottom = options.insets.bottom ?? 0;
+  const insetLeft = options.insets.left ?? 0;
+
+  useEffect(() => {
+    const pending = pendingCenterRef.current;
+    if (!map || !pending) return;
+    const jetzt = insetsRef.current;
+    if (!shouldRefitOnInsets(pending.insets, jetzt)) return;
+    if (Date.now() > pending.until) {
+      pendingCenterRef.current = null;
+      return;
+    }
+    pending.insets = { ...jetzt };
+    centerStop(map, pending.stop, jetzt);
+  }, [map, insetTop, insetBottom, insetLeft]);
 
   useEffect(() => {
     if (!map) return;
@@ -74,6 +104,8 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       deshalb hier das Rechteck um den Finger.
     */
     const onClick = (e: ml.MapMouseEvent) => {
+      // Jeder neue Kartenklick raeumt einen alten Nachzentrier-Merker weg.
+      pendingCenterRef.current = null;
       const t = TREFFER_TOLERANZ;
       const box: [ml.PointLike, ml.PointLike] = [
         [e.point.x - t, e.point.y - t],
@@ -192,7 +224,13 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
           — dieselbe Rechnung wie beim Fokus (`focusX` in `fitPadding`), damit
           die Haltestelle im SICHTBAREN Feld landet, nicht hinter dem Panel.
         */
-        centerStop(map, treffer, insetsRef.current);
+        const jetzt = insetsRef.current;
+        pendingCenterRef.current = {
+          stop: treffer,
+          insets: { ...jetzt },
+          until: Date.now() + 900,
+        };
+        centerStop(map, treffer, jetzt);
         popupRef.current.openAt(map, treffer);
         return;
       }

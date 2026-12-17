@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
-import { freieKartenflaeche, warteAufKarte } from "./helpers/map";
+import { abstandZurMitte, freieHaltestelleKlicken, freieKartenflaeche, warteAufKarte } from "./helpers/map";
 
 /**
  * Jedes Sheet klappt die Suchmaske zu, bevor es aufgeht. Vorher blieb sie bei
@@ -57,4 +57,27 @@ test("Formular-Tipp klappt die Suche auf, Karten-Tipp zu", async ({ page, isMobi
   expect(punkt, "keine freie Kartenfläche gefunden").not.toBeNull();
   await page.mouse.click(punkt!.x, punkt!.y);
   await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
+});
+
+
+test("Haltestelle antippen klappt die Suchmaske zu und zentriert den Halt", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "die Maske klappt nur mobil");
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+
+  // Maske aufklappen: die Verkehrsmittel-Chips erscheinen.
+  await page.locator("[data-search-form]").first().dispatchEvent("pointerdown");
+  await expect(page.getByRole("button", { name: "Bus" })).toBeVisible();
+
+  const treffer = await freieHaltestelleKlicken(page, isMobile);
+  expect(treffer, "keine freie Haltestelle getroffen").not.toBeNull();
+  await expect(page.locator(".maplibregl-popup")).toBeVisible({ timeout: 10_000 });
+
+  // Die Maske klappt beim Tipp auf den Halt zu (Wunsch 17.12.).
+  await expect(page.getByRole("button", { name: "Bus" })).toHaveCount(0);
+
+  // Und der Halt steht in der Mitte des freien Felds, nicht unter der Maske.
+  await expect
+    .poll(async () => await abstandZurMitte(page), { timeout: 5_000 })
+    .toBeLessThan(60);
 });

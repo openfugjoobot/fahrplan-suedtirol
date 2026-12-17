@@ -188,6 +188,7 @@ export function TimetableApp() {
     collapseAll,
     collapseSheets,
     closeResults,
+    dismissResults,
     openFares,
     merkeFeld,
     backToMyLocation,
@@ -929,8 +930,15 @@ export function TimetableApp() {
           */
           onStopClick={() => {
             if (!isMobile) return;
+            /*
+              Haltestelle antippen: Maske (beide Varianten) und Liste zu, damit
+              Halt samt Popup im freien Kartenfeld zentriert werden kann
+              (Wunsch 17.12.). Anders als das X leert dieser Weg das Formular
+              nicht — die Eingaben bleiben fuer den naechsten Versuch stehen.
+            */
             collapseAll();
-            closeResults();
+            dismissResults();
+            setRingCollapsed(true);
           }}
           bottomInset={isMobile ? sheetInset : undefined}
           topInset={isMobile ? chromeTop : 0}

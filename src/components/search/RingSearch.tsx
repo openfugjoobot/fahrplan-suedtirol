@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
@@ -13,6 +22,9 @@ import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
+
+/** Vor dem ersten Bild messen, ohne beim Server-Rendern zu warnen. */
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
@@ -451,6 +463,13 @@ export function RingSearch({
   /** Ziehen auf das Plus: von diesem Halt aus nach einem Ziel suchen. */
   const [addSourceId, setAddSourceId] = useState<string | null>(null);
   const addPanelRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * Hoehe des Suchfelds ueber den Kreisen. Die Karte waechst um genau diese
+   * Hoehe nach oben, damit die Kreise beim Oeffnen an ihrem Platz bleiben
+   * (Wunsch 17.12.). Gemessen statt gerechnet, weil die Schriftgroesse
+   * umschaltbar ist und das Feld damit mitwaechst.
+   */
+  const [addPanelHeight, setAddPanelHeight] = useState(0);
 
 
   // Unmount: rAF und Longpress-Timer sauber beenden.
@@ -500,11 +519,29 @@ export function RingSearch({
     das die Tastatur (Wunsch 17.12.).
   */
   useEffect(() => {
-    if (!addingOpen) return;
+    if (!addingOpen) {
+      setAddPanelHeight(0);
+      return;
+    }
     const timer = window.setTimeout(() => {
       addPanelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
     }, 40);
     return () => window.clearTimeout(timer);
+  }, [addingOpen]);
+
+  /*
+    Hoehe des offenen Suchfelds messen, solange es da ist: die Karte zieht
+    sich darum nach oben, die Buehne darunter bleibt an derselben Stelle.
+  */
+  useIsoLayoutEffect(() => {
+    if (!addingOpen) return;
+    const panel = addPanelRef.current;
+    if (!panel) return;
+    const messen = () => setAddPanelHeight(panel.getBoundingClientRect().height);
+    messen();
+    const observer = new ResizeObserver(messen);
+    observer.observe(panel);
+    return () => observer.disconnect();
   }, [addingOpen]);
 
   // Zuklappen: einen laufenden Faden anhalten (kein rAF im Hintergrund).
@@ -1201,11 +1238,22 @@ export function RingSearch({
         data-testid="ring-search"
         role="region"
         aria-label={t("ring.title")}
-        className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+        className={cn(
+          "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
+          /*
+            Mobil steht die Karte ueber der Karte (Overlay). Damit das offene
+            Suchfeld IN der Karte stehen kann, ohne die Kreise nach unten zu
+            schieben, waechst sie um dessen Hoehe nach oben (Wunsch 17.12.).
+            Auf dem Desktop steht die Karte im Fluss der Spalte und waechst
+            einfach mit.
+          */
+          addingOpen && "max-md:mt-[calc(-1*var(--ring-add-height,0px))]",
+        )}
         data-compact={compact ? "1" : ""}
         data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
+        style={{ "--ring-add-height": `${addPanelHeight}px` } as CSSProperties}
         onDoubleClick={wechsleBeiDoppelklick}
         onClick={(event) => {
           /*
@@ -1242,7 +1290,7 @@ export function RingSearch({
           funktioniert (Wunsch 17.12.). Vorher stand der Hinweis als Zeile
           unter dem Ring und kostete Hoehe.
         */}
-        {compact ? null : (
+        {compact || addingOpen ? null : (
           <div data-ring-info="" className="absolute right-1.5 top-1.5 z-30">
             <button
               type="button"
@@ -1279,22 +1327,16 @@ export function RingSearch({
 
         {addingOpen ? (
           /*
-            Suchfeld OBEN in der Karte, aber als schwebende Leiste ueber dem
-            Ring statt in der Flussrichtung (Wunsch 17.12.): vorher schob das
-            Feld die Kreise nach unten, sobald es aufging. Jetzt bleiben die
-            Kreise an ihrem Platz, und das Info-i verschwindet hinter der
-            Feldflaeche. Nur Haltestellen, keine Adressen.
+            Suchfeld OBEN IN der Karte (Wunsch 17.12.), mit demselben Rand wie
+            der Ring darunter. Die Karte waechst dafuer ueber sich hinaus
+            (marginTop oben), die Kreise bleiben, wo sie sind. Nur
+            Haltestellen, keine Adressen.
           */
           <div
             ref={addPanelRef}
             data-ring-add-panel=""
             data-testid="ring-add-menu"
-            /*
-              Leicht ueber den Kartenrand gehoben, damit das Feld den oberen
-              Rand der Kreise nicht anschneidet. Die Flaeche ist deckend,
-              das Info-i liegt dahinter (Wunsch 17.12.).
-            */
-            className="absolute inset-x-2 -top-3.5 z-40 rounded-[10px] bg-[var(--surface)] shadow-[var(--shadow-panel)]"
+            className="relative z-30 pb-2"
           >
             <StopCombobox
               label={t("ring.addSearch")}

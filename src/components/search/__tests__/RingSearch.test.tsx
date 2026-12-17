@@ -236,6 +236,14 @@ describe("RingSearch", () => {
 
     const menu = screen.getByTestId("ring-add-menu");
     expect(within(menu).getByPlaceholderText("Haltestelle suchen")).toBeInTheDocument();
+    /*
+      Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
+      schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.
+    */
+    expect(screen.getByTestId("ring-search")).toContainElement(menu);
+    expect(
+      screen.queryByRole("button", { name: "So funktioniert die Schnellwahl" }),
+    ).not.toBeInTheDocument();
     // Der Verlauf taucht dort nicht mehr auf.
     expect(menu).not.toHaveTextContent("Therme");
     // Der Hinweis steht seit 17.12. im Info-Popover, nicht mehr in der Karte.

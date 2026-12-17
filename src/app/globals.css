@@ -2064,12 +2064,11 @@ html[data-search-mode="ring"] form[data-search-form] {
 
 
 /*
-  Suchfeld der Schnellwahl offen: Es schwebt ueber der Karte und ragt ein
-  paar Pixel ueber die Kopfzeile (Wunsch 17.12.). Damit die Karte dafuer
-  ueber `main` hinausreichen darf und die Overlay-Ebene ueber der Kopfzeile
-  (z-30) liegt, gelten diese beiden Regeln nur solange das Feld da ist.
-  Die Kreise bleiben dabei an ihrem Platz; das Info-i verschwindet hinter
-  der Feldflaeche.
+  Suchfeld der Schnellwahl offen: Die Karte waechst um das Feld nach oben,
+  damit es IN der Karte Platz hat und die Kreise nicht nach unten rutschen
+  (Wunsch 17.12.). Mobil darf die Karte dafuer ueber `main` hinausreichen,
+  und die Overlay-Ebene liegt solange ueber der Kopfzeile (z-30). Das
+  Info-i weicht dem Feld.
 */
 main:has([data-ring-add-panel]) {
   overflow: visible;

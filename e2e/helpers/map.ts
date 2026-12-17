@@ -258,3 +258,51 @@ export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null>
     return null;
   });
 }
+
+
+/**
+ * Abstand des zuletzt angetippten Halts zur Mitte des freien Kartenfelds
+ * (zwischen Suchmaske oben und Sheet unten), in Pixeln. Fuer den Nachweis,
+ * dass ein Halt nach dem Zuklappen der Maske richtig zentriert steht.
+ *
+ * Rechnet wie `fitPadding`/`centerStop`: die Obergrenze ist `--chrome-top`
+ * plus 14 px, die Untergrenze das sichtbare Sheet — ohne Blatt im DOM der
+ * `peek`-Anteil (35 % der Sheet-Hoehe, siehe `sheetGeometry.ts`). `project`
+ * liefert die Werte relativ zur Kartenleinwand, deshalb wird ohne
+ * Kopfzeilen-Versatz verglichen.
+ */
+export async function abstandZurMitte(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const map = (window as unknown as {
+      __map?: {
+        project: (lngLat: [number, number]) => { y: number };
+        getCanvas: () => HTMLCanvasElement;
+      };
+      __hit?: { stop?: { lat: number; lon: number } };
+    }).__map;
+    const stop = (window as unknown as { __hit?: { stop?: { lat: number; lon: number } } }).__hit
+      ?.stop;
+    if (!map || !stop) return null;
+
+    const boxH = map.getCanvas().clientHeight;
+    const chrome = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
+    );
+    const top = (Number.isFinite(chrome) ? chrome : 0) + 14;
+    const sheet = [...document.querySelectorAll<HTMLElement>("[data-testid='drag-sheet']")].find(
+      (el) => {
+        if (el.getClientRects().length === 0) return false;
+        const style = getComputedStyle(el);
+        return style.visibility !== "hidden" && style.display !== "none";
+      },
+    );
+    const bottomRaw = sheet
+      ? Math.max(0, Math.round(window.innerHeight - sheet.getBoundingClientRect().top))
+      : Math.round(Math.max(0, window.innerHeight - 108) * 0.35);
+    const bottom = Math.min(bottomRaw, Math.round(boxH * 0.55));
+    const stripBottom = Math.max(top + 40, boxH - bottom);
+    const mitte = (top + stripBottom) / 2;
+    const y = map.project([stop.lon, stop.lat]).y;
+    return Math.round(Math.abs(y - mitte));
+  });
+}

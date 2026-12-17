@@ -698,6 +698,21 @@ export function useSearchView() {
   }, []);
 
   /**
+   * Ergebnisse und Route schliessen, Formular stehen lassen. Beim Tipp auf
+   * einen Halt auf der Karte (Wunsch 17.12.): die Maske klappt zu, die
+   * Eingaben bleiben aber erhalten.
+   */
+  const dismissResults = useCallback(() => {
+    setSelected(null);
+    setSelectedDeparture(null);
+    setFocusedLegIndex(null);
+    setActive(null);
+    setShowResult(false);
+    // Gilt auch für die Umkreisliste vom Start: Schliessen heisst zu.
+    setStartupNearbyClosed(true);
+  }, []);
+
+  /**
    * X in Liste/Abfahrten: Sheet zu UND Suche zurueck auf Anfang (Wunsch
    * 17.12.). Start und Ziel verschwinden aus der Maske, Ergebnisse und
    * Kartenroute fallen weg, und die Schnellwahl steht wieder ohne Kette und
@@ -706,13 +721,7 @@ export function useSearchView() {
    * Schliessen aber falsch: der Ring zeigte weiter die alte Verbindung.
    */
   const closeResults = useCallback(() => {
-    setSelected(null);
-    setSelectedDeparture(null);
-    setFocusedLegIndex(null);
-    setActive(null);
-    setShowResult(false);
-    // Gilt auch für die Umkreisliste vom Start: X heisst zu.
-    setStartupNearbyClosed(true);
+    dismissResults();
     // Formular leeren: die Maske steht wieder leer da (auch am Ring).
     setForm(null);
     setExtra([]);
@@ -722,7 +731,7 @@ export function useSearchView() {
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset, search]);
+  }, [applySheetInset, dismissResults, search]);
 
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
   const expandSearch = useCallback(() => {
@@ -1206,6 +1215,7 @@ export function useSearchView() {
     collapseAll,
     collapseSheets,
     closeResults,
+    dismissResults,
     openFares,
     merkeFeld,
     backToMyLocation,
