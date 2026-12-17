@@ -1631,7 +1631,12 @@ export function RingSearch({
             ) : null}
 
             {showFilters ? (
-              <div className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 max-h-[40vh] overflow-y-auto">
+              /*
+                Gleiches Scroll-Verhalten wie in der Suchmaske (Wunsch
+                18.12.): auf kleinen Bildschirmen 40vh, am Desktop 240px,
+                damit alle Optionen erreichbar bleiben.
+              */
+              <div className="mt-2 max-h-[40vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]">
                 <FilterControls
                   value={filters}
                   onChange={(next) => {
