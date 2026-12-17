@@ -258,9 +258,10 @@ describe("RingSearch", () => {
 
     await userEvent.click(knopf);
     expect(knopf).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("note")).toHaveTextContent("Kreise antippen oder ziehen: verbinden.");
-    expect(screen.getByRole("note")).toHaveTextContent("Doppeltipp: Abfahrten.");
-    expect(screen.getByRole("note")).toHaveTextContent("lange drücken: entfernen");
+    expect(screen.getByRole("note")).toHaveTextContent("Verbindung: antippen oder ziehen");
+    expect(screen.getByRole("note")).toHaveTextContent("Abfahrten: Doppelklick");
+    expect(screen.getByRole("note")).toHaveTextContent("Plus: Favorit hinzufügen");
+    expect(screen.getByRole("note")).toHaveTextContent("Lange drücken: Favorit entfernen");
     // Keine Fettschrift (Wunsch 17.12.).
     expect(screen.getByRole("note").querySelector(".font-semibold")).toBeNull();
 
