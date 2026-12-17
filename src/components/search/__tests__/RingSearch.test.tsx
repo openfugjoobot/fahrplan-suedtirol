@@ -183,6 +183,26 @@ describe("RingSearch", () => {
     expect(knoten(zweite.container, "2")).toContain("z-20");
   });
 
+  test("beim Einrasten bleibt der Startkreis ueber dem Faden", async () => {
+    /*
+      Nach dem Loslassen laeuft der Faden noch ~520 ms zum Ziel. Der Quellkreis
+      muss in dieser Zeit hervorgehoben bleiben, sonst liegt der Faden kurz
+      ueber ihm (gemeldet 18.12.).
+    */
+    const { container } = render(<RingSearch {...base} here={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+
+    const svgKlasse = container.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
+    const knoten = (id: string) =>
+      container.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
+    expect(svgKlasse).toContain("z-[25]");
+    expect(knoten("1")).toContain("z-[26]");
+    expect(knoten("2")).toContain("z-[26]");
+    await animation();
+  });
+
   test("zugeklappt ohne Suche: keine Kette", () => {
     const { container } = render(<RingSearch {...base} here={null} compact />);
     expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();

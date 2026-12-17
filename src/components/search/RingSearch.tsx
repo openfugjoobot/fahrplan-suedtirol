@@ -1217,7 +1217,12 @@ export function RingSearch({
     Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
   */
   const hereActive = pickedFrom === HERE_ID;
-  const hereSource = drag?.fromId === HERE_ID;
+  /*
+    Auch nach dem Loslassen bleibt der Quellkreis hervorgehoben, solange der
+    Faden einrastet — sonst laeuft der Faden (z-[25]) kurz ueber ihm
+    (gemeldet 18.12.).
+  */
+  const hereSource = drag?.fromId === HERE_ID || locked?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
   const hereSnapped = locked?.toId === HERE_ID;
   const chainActive = chainPath !== null;
@@ -1479,7 +1484,7 @@ export function RingSearch({
               removing={removingId === stop.id}
               onRemove={() => removeFavorite(stop)}
               active={pickedFrom === stop.id}
-              source={drag?.fromId === stop.id}
+              source={drag?.fromId === stop.id || locked?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}
               snapped={locked?.toId === stop.id}
               onDown={onDown}
