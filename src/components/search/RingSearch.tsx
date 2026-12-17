@@ -61,8 +61,12 @@ const RING_MAX = 5;
 const LONG_PRESS_MS = 550;
 /** Zwei Tipps auf denselben Kreis innerhalb dieser Zeit = Doppeltipp (ms). */
 const DOUBLE_TAP_MS = 450;
-/** Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px). */
-const RING_PAD_TOP = 6;
+/**
+ * Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px).
+ * Bewusst groesser als ein Rand: die Namen haengen unter den Kreisen, dadurch
+ * wirkte der Ring zu hoch (gemeldet 17.12.).
+ */
+const RING_PAD_TOP = 34;
 /** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
 const RING_RADIUS_PX = 24;
 

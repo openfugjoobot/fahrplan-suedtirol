@@ -40,6 +40,8 @@ export function BrandLink({ href, className }: { href: string; className?: strin
     <a
       href={href}
       data-testid="brand"
+      /* Ohne Text (unter 340 px) bleibt der Link trotzdem benannt. */
+      aria-label={t("app.title")}
       className={[
         /*
           `min-w-0`: die Marke darf schrumpfen, damit bei grosser Schrift die
@@ -60,7 +62,12 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         priority
         className="size-7 shrink-0 rounded-[var(--radius-badge)]"
       />
-      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+      {/*
+        `text-base`: mit 22/25 px wurde „fahrplan·südtirol" auf dem Telefon
+        auspunktiert (gemeldet 17.12.). Unter 340 px noch eine Stufe kleiner,
+        sonst kuerzt es dort weiterhin.
+      */}
+      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[0.95rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[340px]:hidden">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>
