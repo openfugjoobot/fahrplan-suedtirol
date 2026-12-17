@@ -138,6 +138,28 @@ describe("RingSearch", () => {
     }
   });
 
+  test("Faden liegt beim Ziehen und als Kette vor den Kugeln", () => {
+    /*
+      Wunsch 17.12.: Beim Ziehen verschwand der Faden hinter den Kreisen;
+      ebenso die Kette der angezeigten Suche. Er liegt jetzt auf z-[25] ueber
+      den Knoten (z-20).
+    */
+    const { container, unmount } = render(
+      <RingSearch {...base} here={null} compact fromId="1" toId="2" />,
+    );
+    const svgKlasse = (root: HTMLElement) =>
+      root.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
+    expect(svgKlasse(container)).toContain("z-[25]");
+
+    unmount();
+    const zweite = render(<RingSearch {...base} here={null} />);
+    expect(svgKlasse(zweite.container)).toContain("z-10");
+
+    const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+    fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+    expect(svgKlasse(zweite.container)).toContain("z-[25]");
+  });
+
   test("zugeklappt ohne Suche: keine Kette", () => {
     const { container } = render(<RingSearch {...base} here={null} compact />);
     expect(container.querySelector("[data-chain]")).not.toBeInTheDocument();

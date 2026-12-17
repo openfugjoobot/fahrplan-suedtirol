@@ -1232,6 +1232,13 @@ export function RingSearch({
   */
   const chainActive = chainPath !== null;
   const hereDimmed = chainActive && !isHere(fromId) && !isHere(toId);
+  /*
+    Der Faden soll beim Ziehen VOR den Kugeln liegen (Wunsch 17.12.), und die
+    Kette der angezeigten Suche ebenso: sonst verschwindet er hinter den
+    Kreisen, durch die er laeuft. `z-[25]` liegt ueber den Knoten (z-20) und
+    unter dem offenen Suchfeld samt Vorschlaegen (z-30).
+  */
+  const fadenVorn = drag !== null || animating || chainActive;
 
   return (
     <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
@@ -1484,16 +1491,19 @@ export function RingSearch({
             />
           ))}
 
-          {/* Faden: unter den Kreisen (z-10), ueber den Schriften. */}
+          {/* Faden: beim Ziehen und als Kette vor den Kreisen, sonst darunter. */}
           <svg
-            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+            className={cn(
+              "pointer-events-none absolute inset-0 h-full w-full",
+              fadenVorn ? "z-[25]" : "z-10",
+            )}
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             <path ref={haloRef} className="ring-halo" />
             <path ref={pathRef} className="ring-line" />
-            {/* Kette der angezeigten Suche — wie jeder Faden unter den Kreisen. */}
+            {/* Kette der angezeigten Suche — derselbe Faden, jetzt vorn. */}
             {chainPath ? (
               <>
                 <path className="ring-halo" d={chainPath} />
