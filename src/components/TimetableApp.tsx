@@ -1009,28 +1009,29 @@ export function TimetableApp() {
                         }}
                         onShowMask={() => chooseSearchMode("mask")}
                         /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
-                        onDepartures={(stop) => {
+                        onDepartures={(stop, suche) => {
                           const value = {
                             from: stop,
                             to: null,
                             via: null,
-                            date: "",
-                            time: "",
-                            arrival: false,
-                            options: form?.options ?? {},
+                            date: suche.date,
+                            time: suche.time,
+                            arrival: suche.arrival,
+                            options: suche.options,
                           };
                           changeForm(value);
                           onTriggered(false);
                         }}
-                        onSearch={(from, to) => {
+                        onSearch={(from, to, suche) => {
+                          /* Uhrzeit und Filter aus der Schnellwahl gelten. */
                           const value = {
                             from,
                             to,
                             via: null,
-                            date: "",
-                            time: "",
-                            arrival: false,
-                            options: form?.options ?? {},
+                            date: suche.date,
+                            time: suche.time,
+                            arrival: suche.arrival,
+                            options: suche.options,
                           };
                           changeForm(value);
                           runSearch(value, false);

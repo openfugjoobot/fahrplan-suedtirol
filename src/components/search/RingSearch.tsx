@@ -9,6 +9,9 @@ import { motIcon, motKind } from "@/components/ui/mot";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
+import type { SearchOptions } from "@/domain/searchOptions";
+import { FilterControls } from "./FilterControls";
+import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
@@ -86,6 +89,24 @@ function cancelFrame(id: number): void {
   else clearTimeout(id);
 }
 
+/*
+  Verkehrsmittel-Knoepfe: nur Symbol, der Name kommt aus aria-label/title
+  (uebersetzt, nicht fest deutsch).
+*/
+const MODES = [
+  { id: "bus", label: "search.modeBus", icon: "bus" },
+  { id: "train", label: "search.modeTrain", icon: "train-front" },
+  { id: "cable", label: "search.modeCable", icon: "cable-car" },
+] as const;
+
+/** Was die Schnellwahl an Suchoptionen mitgibt (wie die Maske). */
+export interface RingSearchMeta {
+  date: string;
+  time: string;
+  arrival: boolean;
+  options: SearchOptions;
+}
+
 export interface RingSearchProps {
   /** Eigener Standort als Ort; ohne ihn gibt es keine Mitte. */
   here: Stop | null;
@@ -94,11 +115,12 @@ export interface RingSearchProps {
    * wird sonst in den Einstellungen (Wunsch 16.12.).
    */
   onShowMask: () => void;
-  onSearch: (from: Stop, to: Stop) => void;
+  onSearch: (from: Stop, to: Stop, meta: RingSearchMeta) => void;
   /**
-   * Doppeltipp auf einen Kreis: Abfahrten von dort anzeigen.
+   * Doppeltipp auf einen Kreis: Abfahrten von dort anzeigen. `meta` traegt
+   * Uhrzeit, Abfahrt/Ankunft und Filter aus der Schnellwahl.
    */
-  onDepartures?: (stop: Stop) => void;
+  onDepartures?: (stop: Stop, meta: RingSearchMeta) => void;
   /**
    * Die Halte der angezeigten Suche. Zugeklappt bleiben sie eingekreist und
    * mit einem durchhaengenden Faden verbunden — wie eine Kette (Wunsch 17.12.).
@@ -294,6 +316,21 @@ export function RingSearch({
     16.12.).
   */
   const [stageSize, setStageSize] = useState(0);
+  /*
+    Dieselben Suchoptionen wie die Maske, direkt in der Karte unter dem
+    Hinweis (Wunsch 17.12.): Verkehrsmittel, Uhrzeit, Abfahrt/Ankunft, Filter.
+    Gespeichert wird unter denselben Schluesseln (`sta-mbk:modes/filters`).
+  */
+  const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
+  const [modesReady, setModesReady] = useState(false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [manualDate, setManualDate] = useState(false);
+  const [manualTime, setManualTime] = useState(false);
+  const [arrival, setArrival] = useState(false);
+  const [filters, setFilters] = useState<SearchOptions>(DEFAULT_FILTERS);
+  const [showWhen, setShowWhen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const haloRef = useRef<SVGPathElement | null>(null);
@@ -322,6 +359,41 @@ export function RingSearch({
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
+
+  // Suchoptionen der Maske uebernehmen und Aenderungen dort ablegen.
+  useEffect(() => {
+    const gespeicherteModi = storage.modes();
+    if (gespeicherteModi && gespeicherteModi.length > 0) setModes(gespeicherteModi);
+    setFilters(storage.filters() ?? DEFAULT_FILTERS);
+    setModesReady(true);
+  }, []);
+  useEffect(() => {
+    if (!modesReady) return;
+    storage.setModes(modes);
+  }, [modes, modesReady]);
+
+  // „jetzt": Datum/Uhrzeit live, solange nichts von Hand gesetzt ist.
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      if (!manualDate) {
+        setDate(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+      }
+      if (!manualTime) setTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
+    };
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, [manualDate, manualTime]);
+
+  /** Was die Suche mitbekommt: leere Zeit heisst „jetzt" (die API setzt ein). */
+  const searchMeta = (): RingSearchMeta => ({
+    date: manualDate ? date : "",
+    time: manualTime ? time : "",
+    arrival,
+    options: { ...filters, modes },
+  });
 
   // Halte frisch aus dem Speicher lesen — nur Favoriten, nicht der Verlauf.
   useEffect(() => {
@@ -690,7 +762,7 @@ export function RingSearch({
     setAnimating(true);
     const onDone = () => {
       setAnimating(false);
-      onSearchRef.current(from, to);
+      onSearchRef.current(from, to, searchMeta());
     };
     // „Bewegung reduzieren": kein Federspiel, sofort suchen.
     const reduced =
@@ -729,7 +801,7 @@ export function RingSearch({
         lastTapRef.current = null;
         setPickedFrom(null);
         stopThread();
-        if (stop) onDeparturesRef.current?.(stop);
+        if (stop) onDeparturesRef.current?.(stop, searchMeta());
         return;
       }
       setPickedFrom(null);
@@ -860,7 +932,7 @@ export function RingSearch({
     setAddingOpen(false);
     const source = addSourceId ? resolve(addSourceId) : null;
     setAddSourceId(null);
-    if (source && source.id !== stop.id) onSearchRef.current(source, stop);
+    if (source && source.id !== stop.id) onSearchRef.current(source, stop, searchMeta());
   };
 
   /** Dropdown schliessen (Tipp daneben oder erneut auf das Plus). */
@@ -1139,9 +1211,165 @@ export function RingSearch({
         ) : null}
 
         {compact ? null : (
-          <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-            {nodes.length ? t("ring.hint") : t("ring.empty")}
-          </p>
+          <>
+            <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+              {nodes.length ? t("ring.hint") : t("ring.empty")}
+            </p>
+
+            {/*
+              Dieselbe Leiste wie in der Maske: Verkehrsmittel, Uhrzeit (inline)
+              und Filter (inline) — unter dem Hinweis (Wunsch 17.12.).
+            */}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
+              {MODES.map((mode) => {
+                const an = modes.includes(mode.id);
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={an}
+                    aria-label={t(mode.label)}
+                    title={t(mode.label)}
+                    onClick={() =>
+                      setModes((current) =>
+                        current.includes(mode.id)
+                          ? current.filter((entry) => entry !== mode.id)
+                          : [...current, mode.id],
+                      )
+                    }
+                    className={cn(
+                      "grid size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                      an
+                        ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                        : "border-[var(--line)] text-[var(--ink-muted)]",
+                    )}
+                  >
+                    <Icon name={mode.icon} size={16} />
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showWhen;
+                  setShowWhen(next);
+                  if (next) setShowFilters(false);
+                }}
+                aria-expanded={showWhen}
+                className={cn(
+                  "ml-auto flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                  manualTime && time
+                    ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
+                    : "border border-[var(--line)] text-[var(--ink-muted)]",
+                )}
+              >
+                <Icon name="clock" size={16} />
+                <span>{manualTime ? time : t("search.now")}</span>
+                <span className="sr-only">{t("search.chooseTime")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showFilters;
+                  setShowFilters(next);
+                  if (next) setShowWhen(false);
+                }}
+                aria-expanded={showFilters}
+                aria-label={
+                  activeFilterCount({ ...filters, modes })
+                    ? `${t("search.filter")}, ${activeFilterCount({ ...filters, modes })}`
+                    : t("search.filter")
+                }
+                className="relative grid size-9 place-items-center rounded-[var(--radius-pill)] border border-[var(--line)] text-[var(--ink-muted)]"
+              >
+                <Icon name="filter" size={16} />
+                {activeFilterCount({ ...filters, modes }) ? (
+                  <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[var(--brand)] px-1 text-xs font-bold leading-4 text-[var(--on-line)] tabular">
+                    {activeFilterCount({ ...filters, modes })}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+
+            {showWhen ? (
+              <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
+                <div className="flex gap-2">
+                  <input
+                    type="date"
+                    name="ring-date"
+                    aria-label={t("search.date")}
+                    value={date}
+                    onChange={(event) => {
+                      setDate(event.target.value);
+                      setManualDate(true);
+                    }}
+                    className="h-9 min-w-0 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+                  />
+                  <input
+                    type="time"
+                    name="ring-time"
+                    aria-label={arrival ? t("search.arrivalTime") : t("search.departureTime")}
+                    value={time}
+                    onChange={(event) => {
+                      setTime(event.target.value);
+                      setManualTime(true);
+                    }}
+                    className="h-9 w-24 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setManualDate(false);
+                      setManualTime(false);
+                    }}
+                    aria-label={t("search.resetNow")}
+                    title={t("search.resetNow")}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-field)] border border-[var(--line)] text-[var(--ink-muted)] hover:bg-[var(--surface)]"
+                  >
+                    <Icon name="rotate-ccw" size={15} />
+                  </button>
+                </div>
+                <div className="flex gap-1" role="group" aria-label={t("search.depArrAria")}>
+                  <button
+                    type="button"
+                    onClick={() => setArrival(false)}
+                    aria-pressed={!arrival}
+                    className={
+                      !arrival
+                        ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-sm font-semibold text-[var(--brand-strong)]"
+                        : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-sm text-[var(--ink-muted)]"
+                    }
+                  >
+                    {t("search.departure")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArrival(true)}
+                    aria-pressed={arrival}
+                    className={
+                      arrival
+                        ? "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--brand)] bg-[var(--brand-soft)] px-2 text-sm font-semibold text-[var(--brand-strong)]"
+                        : "h-9 flex-1 rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-sm text-[var(--ink-muted)]"
+                    }
+                  >
+                    {t("search.arrival")}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {showFilters ? (
+              <div className="mt-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 max-h-[40vh] overflow-y-auto">
+                <FilterControls
+                  value={filters}
+                  onChange={(next) => {
+                    setFilters(next);
+                    storage.setFilters({ ...next, modes });
+                  }}
+                />
+              </div>
+            ) : null}
+          </>
         )}
 
         {/*

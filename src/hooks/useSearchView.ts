@@ -327,7 +327,16 @@ export function useSearchView() {
 
   // Abfahrtsmodus: Start gesetzt, Ziel leer.
   const departuresMode = Boolean(form?.from) && !form?.to;
-  const base = search.data?.connections ?? [];
+  /*
+    „Direktverbindung" (maxChanges = 0) heisst wirklich nur direkte Fahrten:
+    EFA liefert bei `maxChanges=0` trotzdem Umstiege mit (gegen die API
+    geprueft 17.12.: 5 Treffer, zwei davon mit 1 Umstieg). Deshalb hier
+    nachfiltern — die Auswahl soll halten, was sie verspricht.
+  */
+  const nurDirekt = form?.options?.maxChanges === 0;
+  const base = (search.data?.connections ?? []).filter(
+    (connection) => !nurDirekt || connection.interchange === 0,
+  );
   const connections = extra.length ? appendUnique(base, extra) : base;
 
   const runSearch = useCallback(
