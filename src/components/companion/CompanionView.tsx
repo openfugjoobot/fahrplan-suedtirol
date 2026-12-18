@@ -815,10 +815,9 @@ export function CompanionView({
                     onClick={() => onShowMap(mapCoords)}
                     aria-label={t("companion.showMap")}
                     title={t("companion.showMap")}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-2 text-[11px] font-medium text-[var(--ink)]"
+                    className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--brand)] hover:bg-[var(--brand-soft)]"
                   >
-                    <Icon name="locate-fixed" size={14} className="shrink-0" />
-                    <span>{t("companion.mapShort")}</span>
+                    <Icon name="map" size={16} />
                   </button>
                 ) : null}
               </div>
