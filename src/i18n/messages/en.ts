@@ -423,6 +423,8 @@ export const en: Messages = {
   "companion.tipNoRealtime": "There is no real-time data for this trip yet.",
   "companion.tipCancelled": "This trip is cancelled.",
   "companion.close": "Close trip companion",
+  "companion.refreshAria": "Refresh trip companion",
+  "companion.updatedAgo": "Updated {seconds} s ago",
   "companion.emptyTitle": "No active trip",
   "companion.emptyHint":
     "Start the companion in the connection details – via the icon next to “Share”.",

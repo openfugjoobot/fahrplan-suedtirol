@@ -51,6 +51,12 @@ export interface CompanionController {
   live: CompanionLive | null;
   /** EFA war beim letzten Versuch nicht erreichbar. */
   error: boolean;
+  /** Zeitpunkt der letzten Auswertung (ms) — Counter im Kopf. */
+  updatedAt: number | null;
+  /** Gerade laeuft eine Auswertung (Symbol dreht sich). */
+  isFetching: boolean;
+  /** Sofort neu auswerten, ohne auf den 25-s-Takt zu warten. */
+  refresh: () => void;
   start: (connection: Connection) => CompanionPlan | null;
   startFromDeparture: (departure: Departure) => CompanionPlan | null;
   stop: () => void;
@@ -95,6 +101,8 @@ export function useCompanion(): CompanionController {
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
   const [live, setLive] = useState<CompanionLive | null>(null);
   const [error, setError] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [isFetching, setIsFetching] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   const valueRef = useRef<StoredCompanion | null>(null);
@@ -239,83 +247,94 @@ export function useCompanion(): CompanionController {
     const leg = current.plan.legs[current.state.legIndex];
     if (!leg) return;
 
-    let run: TripRun | null = null;
-    let cancelled = false;
-    let platform: string | null = null;
+    setIsFetching(true);
+    try {
+      let run: TripRun | null = null;
+      let cancelled = false;
+      let platform: string | null = null;
 
-    if (!leg.walk) {
-      if (!leg.from.id || !leg.tripKey || !leg.lineStateless) return;
+      if (!leg.walk) {
+        if (!leg.from.id || !leg.tripKey || !leg.lineStateless) return;
 
-      const params = new URLSearchParams({
-        stop: leg.from.id,
-        tripKey: leg.tripKey,
-        line: leg.lineStateless,
-        locale: localeRef.current,
-      });
-      if (leg.date) params.set("date", leg.date.replaceAll("-", ""));
-      if (leg.from.planned) params.set("time", leg.from.planned.replace(":", ""));
+        const params = new URLSearchParams({
+          stop: leg.from.id,
+          tripKey: leg.tripKey,
+          line: leg.lineStateless,
+          locale: localeRef.current,
+        });
+        if (leg.date) params.set("date", leg.date.replaceAll("-", ""));
+        if (leg.from.planned) params.set("time", leg.from.planned.replace(":", ""));
 
-      try {
-        const response = await fetch(`/api/trip-run?${params.toString()}`);
-        if (!response.ok) throw new Error(`trip-run ${response.status}`);
-        run = (await response.json()) as TripRun;
-      } catch {
-        setError(true);
-        return;
-      }
-
-      if (
-        current.state.phase === "before-boarding" ||
-        current.state.phase === "waiting-transfer"
-      ) {
         try {
-          const query = new URLSearchParams({
-            stop: leg.from.id,
-            limit: "60",
-            locale: localeRef.current,
-          });
-          const response = await fetch(`/api/departures?${query.toString()}`);
-          if (response.ok) {
-            const departures = (await response.json()) as DeparturesResult;
-            const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
-            cancelled = match?.cancelled === true;
-            platform = match?.platform ?? null;
-          }
+          const response = await fetch(`/api/trip-run?${params.toString()}`);
+          if (!response.ok) throw new Error(`trip-run ${response.status}`);
+          run = (await response.json()) as TripRun;
         } catch {
-          /* ohne Abfahrten bleibt die Prognose aus dem Verlauf */
+          setError(true);
+          return;
         }
+
+        if (
+          current.state.phase === "before-boarding" ||
+          current.state.phase === "waiting-transfer"
+        ) {
+          try {
+            const query = new URLSearchParams({
+              stop: leg.from.id,
+              limit: "60",
+              locale: localeRef.current,
+            });
+            const response = await fetch(`/api/departures?${query.toString()}`);
+            if (response.ok) {
+              const departures = (await response.json()) as DeparturesResult;
+              const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
+              cancelled = match?.cancelled === true;
+              platform = match?.platform ?? null;
+            }
+          } catch {
+            /* ohne Abfahrten bleibt die Prognose aus dem Verlauf */
+          }
+        }
+
+        setLive({ legIndex: current.state.legIndex, run, platform, cancelled });
+      } else {
+        // Fusswege haben keinen Live-Verlauf — die Planzeiten reichen.
+        setLive(null);
       }
 
-      setLive({ legIndex: current.state.legIndex, run, platform, cancelled });
-    } else {
-      // Fusswege haben keinen Live-Verlauf — die Planzeiten reichen.
-      setLive(null);
+      const stops: TripStop[] =
+        run?.stops ??
+        (leg.stops?.length ? leg.stops : [leg.from, leg.to]).map((stop) => ({
+          id: stop.id,
+          name: stop.name,
+          time: stop.planned ?? null,
+          delayMin: null,
+          platform: stop.platform ?? null,
+          coords: stop.coords,
+        }));
+
+      const clockMin = clockNow();
+      if (clockMin == null) return;
+      const now = Date.now();
+      const reduced = reduceCompanion(current.state, current.plan, {
+        now,
+        clockMin,
+        stops,
+        position: positionRef.current,
+        cancelled,
+        platform,
+      });
+      apply({ plan: current.plan, state: reduced.state }, reduced.events);
+    } finally {
+      setIsFetching(false);
+      setUpdatedAt(Date.now());
     }
-
-    const stops: TripStop[] =
-      run?.stops ??
-      (leg.stops?.length ? leg.stops : [leg.from, leg.to]).map((stop) => ({
-        id: stop.id,
-        name: stop.name,
-        time: stop.planned ?? null,
-        delayMin: null,
-        platform: stop.platform ?? null,
-        coords: stop.coords,
-      }));
-
-    const clockMin = clockNow();
-    if (clockMin == null) return;
-    const now = Date.now();
-    const reduced = reduceCompanion(current.state, current.plan, {
-      now,
-      clockMin,
-      stops,
-      position: positionRef.current,
-      cancelled,
-      platform,
-    });
-    apply({ plan: current.plan, state: reduced.state }, reduced.events);
   }, [apply]);
+
+  /** Sofort neu auswerten (Knopf im Kopf des Begleiters). */
+  const refresh = useCallback(() => {
+    void evaluate();
+  }, [evaluate]);
 
   useEffect(() => {
     if (!active) return;
@@ -421,6 +440,9 @@ export function useCompanion(): CompanionController {
     lastEvent,
     live,
     error,
+    updatedAt,
+    isFetching,
+    refresh,
     start,
     startFromDeparture,
     stop,

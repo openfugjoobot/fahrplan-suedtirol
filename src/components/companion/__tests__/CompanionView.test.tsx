@@ -87,6 +87,9 @@ function controller(overrides: Partial<CompanionController> = {}): CompanionCont
     lastEvent: null,
     live: { legIndex: 0, run, platform: "C", cancelled: false },
     error: false,
+    updatedAt: null,
+    isFetching: false,
+    refresh: vi.fn(),
     start: vi.fn(),
     startFromDeparture: vi.fn(),
     stop: vi.fn(),
@@ -155,6 +158,22 @@ describe("CompanionView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Auf der Karte zeigen" }));
     expect(onShowMap).toHaveBeenCalledWith("11.358386,46.496637");
+  });
+
+  it("zeigt im Kopf den Aktualisieren-Knopf mit Zaehler und laedt sofort", async () => {
+    const refresh = vi.fn();
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ refresh, updatedAt: Date.now() - 12_000 })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    const knopf = screen.getByRole("button", { name: "Fahrtbegleiter aktualisieren" });
+    expect(knopf).toHaveTextContent("12 s");
+    await userEvent.click(knopf);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("schliesst ueber das X", async () => {

@@ -421,6 +421,8 @@ export const it: Messages = {
   "companion.tipNoRealtime": "Per questa corsa non ci sono ancora dati in tempo reale.",
   "companion.tipCancelled": "Questa corsa è soppressa.",
   "companion.close": "Chiudi l'accompagnatore",
+  "companion.refreshAria": "Aggiorna l'accompagnatore",
+  "companion.updatedAgo": "Aggiornato {seconds} s fa",
   "companion.emptyTitle": "Nessun viaggio attivo",
   "companion.emptyHint":
     "Avvia l'accompagnatore nei dettagli del collegamento – con il simbolo accanto a „Condividi“.",

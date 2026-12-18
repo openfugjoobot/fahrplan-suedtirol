@@ -312,9 +312,19 @@ export function CompanionView({
 }) {
   const t = useT();
   const locale = useLocale();
-  const { plan, state, lastEvent, live, error } = controller;
+  const { plan, state, lastEvent, live, error, updatedAt, isFetching, refresh } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
   const legSectionRef = useRef<HTMLElement | null>(null);
+  /*
+    Sekundentakt nur fuer den Alterungszaehler im Kopf („vor 12 s"). Der Wert
+    kommt aus der letzten Auswertung, nicht aus einer eigenen Uhrzeit — die
+    Ansicht behauptet also nichts ueber Daten, die sie nicht hat.
+  */
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const activeLegIndex = state?.legIndex ?? null;
   useEffect(() => {
@@ -371,6 +381,8 @@ export function CompanionView({
       </Sheet>
     );
   }
+
+  const ageSeconds = updatedAt ? Math.max(0, Math.round((clock - updatedAt) / 1000)) : null;
 
   const activeLeg = plan.legs[state.legIndex] ?? null;
   const activeRows = activeLeg ? rowsFor(activeLeg, state, live) : [];
@@ -514,14 +526,39 @@ export function CompanionView({
           </p>
           <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{phaseLabel}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("companion.close")}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {/*
+            Automatische Aktualisierung: derselbe Dreh-Knopf wie im
+            Abfahrtsfenster, hier mit dem Alter der letzten Auswertung. Ein
+            Tipp holt sofort neu, ohne auf den 25-Sekunden-Takt zu warten.
+          */}
+          <button
+            type="button"
+            onClick={refresh}
+            aria-label={t("companion.refreshAria")}
+            title={
+              ageSeconds != null
+                ? t("companion.updatedAgo", { seconds: ageSeconds })
+                : t("companion.refreshAria")
+            }
+            className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-pill)] px-2 text-[11px] font-medium tabular text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon
+              name="repeat"
+              size={15}
+              className={cn("shrink-0", isFetching && "motion-safe:animate-spin")}
+            />
+            <span aria-hidden>{ageSeconds != null ? `${ageSeconds} s` : "–"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("companion.close")}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </div>
       </SheetHeader>
 
       <SheetBody className="space-y-3 px-4 pb-6">

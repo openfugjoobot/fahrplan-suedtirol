@@ -178,6 +178,9 @@ test.describe("Fahrtbegleiter", () => {
     await page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ }).click();
     await expect(view).toBeVisible();
 
+    // Aktualisieren im Kopf, mit Zaehler („vor X s").
+    await expect(view.getByRole("button", { name: "Fahrtbegleiter aktualisieren" })).toBeVisible();
+
     // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
     await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
 

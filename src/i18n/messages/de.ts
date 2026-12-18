@@ -439,6 +439,8 @@ export const de = {
   "companion.tipNoRealtime": "Für diese Fahrt gibt es noch keine Echtzeit.",
   "companion.tipCancelled": "Diese Fahrt fällt aus.",
   "companion.close": "Fahrtbegleiter schließen",
+  "companion.refreshAria": "Fahrtbegleiter aktualisieren",
+  "companion.updatedAgo": "Vor {seconds} s aktualisiert",
   "companion.emptyTitle": "Keine Fahrt aktiv",
   "companion.emptyHint":
     "Starte den Begleiter in den Verbindungsdetails – über das Symbol neben „Teilen“.",
