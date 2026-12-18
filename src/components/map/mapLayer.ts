@@ -18,14 +18,14 @@ export const LAYERS: Record<Layer, { url: string; attribution: string }> = {
 };
 
 /**
- * Ab dieser Zoomstufe werden Haltestellen geladen und gezeichnet — dieselbe
- * Untergrenze wie bei den Fahrzeugen (Wunsch 18.12.).
+ * Ab dieser Zoomstufe werden Haltestellen geladen und gezeichnet (Wunsch
+ * 18.12.).
  *
  * Darunter ist die Karte so weit weg, dass die Punkte nur noch Rauschen waeren.
  * Die Layer in `stopsLayers.ts` nehmen denselben Wert als `minzoom`; so koennen
  * Daten und Sichtbarkeit nicht auseinanderlaufen.
  */
-export const STOPS_ZOOM = 6;
+export const STOPS_ZOOM = 8;
 
 /** Wartezeit, bevor ein verschobener Ausschnitt neu geladen wird. */
 export const PAN_DEBOUNCE_MS = 250;

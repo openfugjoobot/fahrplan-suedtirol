@@ -31,7 +31,7 @@ test("Karte zeigt Haltestellen in Bozen", async ({ page }) => {
 /**
  * Herauszoomen darf die Haltestellen nicht mehr ausblenden (gemeldet 18.12.:
  * „Haltestellen und deren Cluster verschwinden beim Herauszoomen viel zu
- * frueh"). Unter z12 laedt die App den festen Ueberblick um Bozen; ab z6
+ * frueh"). Unter z12 laedt die App den festen Ueberblick um Bozen; ab z8
  * bleiben Punkte und Cluster sichtbar, darunter sind die Layer selbst
  * unsichtbar.
  */

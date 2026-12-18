@@ -14,13 +14,13 @@ afterEach(() => {
 });
 
 describe("stopsQuery", () => {
-  test("laedt unter z6 gar nichts", () => {
-    expect(stopsQuery(bozen, 5)).toBeNull();
+  test("laedt unter z8 gar nichts", () => {
+    expect(stopsQuery(bozen, 7)).toBeNull();
   });
 
-  test("nutzt zwischen z6 und z11 immer denselben Ueberblick", () => {
+  test("nutzt zwischen z8 und z11 immer denselben Ueberblick", () => {
     const erwartet = { ...STOPS_OVERVIEW_CENTER, radius: STOPS_OVERVIEW_RADIUS_M };
-    expect(stopsQuery(bozen, 6)).toEqual(erwartet);
+    expect(stopsQuery(bozen, 8)).toEqual(erwartet);
     /* Ein anderer Ausschnitt und eine andere Stufe ergeben dieselbe Anfrage:
        nur so trifft der Client-Cache beim Herauszoomen und Verschieben. */
     expect(stopsQuery({ minLat: 45, minLon: 10, maxLat: 47.5, maxLon: 13 }, 9)).toEqual(erwartet);
@@ -57,11 +57,11 @@ describe("loadStopsInBounds", () => {
     expect(url.searchParams.get("locale")).toBe("de");
   });
 
-  test("fragt unter z6 nicht an", async () => {
+  test("fragt unter z8 nicht an", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await loadStopsInBounds(bozen, 5, "de")).toEqual([]);
+    expect(await loadStopsInBounds(bozen, 7, "de")).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -18,7 +18,7 @@ const RADIUS_MARGIN = 1.25;
 /*
   Ueberblick unterhalb von z12.
 
-  Bei z6–11 ist der Ausschnitt groesser als Suedtirol; ein Ausschnitts-Radius
+  Bei z8–11 ist der Ausschnitt groesser als Suedtirol; ein Ausschnitts-Radius
   waere also immer gedeckelt und beim Verschieben jedes Mal neu zu laden. EFA
   liefert im 120-km-Kreis um Bozen praktisch seinen ganzen Haltestellenbestand
   (gemessen 18.12.: 3.536 Pins, 1,3 s; bei 250 km nur 3.568). Deshalb wird dort
@@ -78,8 +78,8 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
 /**
  * Welche EFA-Anfrage gehoert zu diesem Ausschnitt?
  *
- * - unter z6: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
- * - z6–11: der feste Ueberblick (immer dieselbe Anfrage, siehe oben).
+ * - unter z8: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
+ * - z8–11: der feste Ueberblick (immer dieselbe Anfrage, siehe oben).
  * - ab z12: der sichtbare Ausschnitt mit 1,5× Vorlauf, damit ein Pan ohne neue
  *   Anfrage trifft.
  */
