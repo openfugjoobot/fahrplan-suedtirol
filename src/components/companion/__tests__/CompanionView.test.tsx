@@ -387,7 +387,8 @@ describe("CompanionView", () => {
       withI18n(<CompanionView controller={controller()} onClose={() => {}} />),
     );
     const marker = screen.getByText(/Aktuelle Position/);
-    expect(marker).toHaveTextContent("Terlan");
+    // Nur der Status, kein Haltename daneben.
+    expect(marker).not.toHaveTextContent("Terlan");
     // Der Punkt ist derselbe pulsierende Standortpunkt wie auf der Karte.
     expect(container.querySelector(".user-dot .user-dot__core")).not.toBeNull();
     // Der fruehere „JETZT"-Chip am aktuellen Halt ist weg (redundant).

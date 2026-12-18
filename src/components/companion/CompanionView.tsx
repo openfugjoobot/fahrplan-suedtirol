@@ -175,11 +175,11 @@ function Node({ role, color }: { role: NodeRole; color: string }) {
   const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
   const classes: Record<NodeRole, string> = {
     start: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
-    current: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--brand-soft)]",
+    current: "size-3 border-2 bg-[var(--surface)]",
     destination: "size-4 border-0 ring-[3px] ring-[var(--surface)]",
     interchange:
       "grid size-4 place-items-center border-0 ring-[3px] ring-[var(--surface)]",
-    next: "size-4 border-0 ring-2 ring-[var(--brand-soft)]",
+    next: "size-3 border-0",
     passed: "size-2.5 bg-[var(--ink-muted)] ring-2 ring-[var(--surface)]",
     planned:
       "size-2.5 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
@@ -491,7 +491,6 @@ export function CompanionView({
     state.phase === "riding" &&
     currentIndex >= 0 &&
     currentIndex < selectedRows.length - 1;
-  const nextStopName = showVehicle ? (selectedRows[currentIndex + 1]?.name ?? null) : null;
   const vehicleRow = showVehicle ? (
     <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
       <div className="relative flex justify-center self-stretch py-1">
@@ -510,9 +509,6 @@ export function CompanionView({
       </div>
       <div className="py-1 text-xs font-semibold text-[var(--brand-strong)]">
         {t("companion.vehicleHere")}
-        {nextStopName ? (
-          <span className="font-normal text-[var(--ink-muted)]"> · {nextStopName}</span>
-        ) : null}
       </div>
     </div>
   ) : null;
