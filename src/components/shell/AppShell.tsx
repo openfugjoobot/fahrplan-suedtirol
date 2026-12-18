@@ -1039,12 +1039,11 @@ export function AppShell({
             sie, sobald unten ein Sheet sichtbar ist (`hidden md:flex`), und
             kommen zurueck, sobald die Karte unten wieder frei liegt.
 
-            Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846 —
-            20 px zwischen Oberkante Attribut und Unterkante Massstab. Der
-            Knopf (36 px) steht darum bei `bottom: 846 + 20 + 10` (= 876 bzw.
-            10 unten), damit die Luecke zwischen Knopf und Massstab dieselben
-            20 px hat. `10` statt `12`: der Kartenrand rechts liegt bei 12,
-            der Knopf soll buendig mit dem Massstab abschliessen.
+            Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846.
+            Die Reihe endet bei `bottom: 96` (804) und haelt damit 20 px
+            Abstand zur Massstab-Oberkante. `right: 12` ist buendig mit dem
+            Massstab. Die Knoepfe sind minimal kleiner (mobil 40 px, Desktop
+            32 px), die Unterkante bleibt gleich.
 
             `z-20`: ueber der Karte (`z-0`) und der Overlay-Ebene (`z-10`),
             unter Kopfzeile (`z-30`) und Meldungen (`z-40`). Vorher lag der
@@ -1064,25 +1063,25 @@ export function AppShell({
               onClick={onZoomIn}
               aria-label={t("map.zoomIn")}
               title={t("map.zoomIn")}
-              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
             >
-              <Icon name="plus" size={18} />
+              <Icon name="plus" size={16} />
             </button>
             <button
               type="button"
               onClick={onZoomOut}
               aria-label={t("map.zoomOut")}
               title={t("map.zoomOut")}
-              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
             >
-              <Icon name="minus" size={18} />
+              <Icon name="minus" size={16} />
             </button>
             <button
               type="button"
               onClick={onBearingReset}
               aria-label={t("map.north")}
               title={t("map.north")}
-              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
             >
               {/*
                 Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
@@ -1090,8 +1089,8 @@ export function AppShell({
               */}
               <svg
                 viewBox="0 0 24 24"
-                width="16"
-                height="16"
+                width="15"
+                height="15"
                 aria-hidden="true"
                 style={{ transform: `rotate(${-bearing}deg)` }}
               >
