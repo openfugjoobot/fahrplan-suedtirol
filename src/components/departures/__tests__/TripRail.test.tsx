@@ -119,7 +119,7 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("16:29");
   });
 
-  it("stellt Haltestellennamen nicht fett dar", () => {
+  it("nutzt fuer Haltestellennamen dasselbe CSS wie Zwischenhalte", () => {
     render(<TripRail departure={departure} onClose={vi.fn()} />);
     const zeilen = [
       ...screen.getAllByTestId("trip-stop-passed"),
@@ -130,8 +130,9 @@ describe("TripRail", () => {
     for (const zeile of zeilen) {
       const name = zeile.querySelector("p");
       expect(name).not.toBeNull();
-      expect(name?.className).not.toContain("font-bold");
-      expect(name?.className).not.toContain("font-semibold");
+      expect(name?.className).toBe(
+        "min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]",
+      );
     }
   });
 

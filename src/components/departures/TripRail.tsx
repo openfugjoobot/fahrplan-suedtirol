@@ -76,12 +76,7 @@ function StopRow({
         />
       </div>
       <div className="min-w-0 pb-1">
-        <p
-          className={cn(
-            "break-words text-base",
-            blass ? "text-[var(--ink-muted)]" : "text-[var(--ink)]",
-          )}
-        >
+        <p className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">
           {stop.name}
         </p>
       </div>
