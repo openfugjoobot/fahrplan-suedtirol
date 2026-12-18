@@ -58,6 +58,7 @@ import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 import { useT, useLocale } from "@/i18n/provider";
 
 import { parseCoords } from "@/lib/coords";
+import { requestCompanionPermissions } from "@/lib/companionPermissions";
 import { parseModes } from "@/domain/transportModes";
 import { localNow } from "@/lib/zone";
 
@@ -753,6 +754,8 @@ export function TimetableApp() {
       onFocusLeg={focusLeg}
       onStartCompanion={(connection) => {
         if (!companion.start(connection)) return;
+        // Standort und Push im selben Klick anfragen (falls noch offen).
+        requestCompanionPermissions(locale);
         setCompanionOpen(true);
         setCompanionSnap("full");
         setMessagesOpen(false);
@@ -780,6 +783,7 @@ export function TimetableApp() {
       onClose={closeDeparture}
       onStartCompanion={(departure) => {
         if (!companion.startFromDeparture(departure)) return;
+        requestCompanionPermissions(locale);
         setCompanionOpen(true);
         setCompanionSnap("full");
         setMessagesOpen(false);
