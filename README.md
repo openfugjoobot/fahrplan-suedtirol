@@ -137,7 +137,7 @@ nach dem Ziel (15 Minuten Karenz) bzw. spätestens nach 24 Stunden gelöscht
 Minutentakt auf dem Host (Secret aus der Vercel-Umgebung, nicht ins Repo):
 
 ```cron
-* * * * * . /home/ubuntu/.config/fahrplan-companion.env && /home/ubuntu/projects/fahrplan-suedtirol/scripts/companion-watch.sh >> /tmp/fahrplan-companion.log 2>&1
+* * * * * { date -Is; . /home/ubuntu/.config/fahrplan-companion.env && /home/ubuntu/projects/fahrplan-suedtirol/scripts/companion-watch.sh; } >> /tmp/fahrplan-companion.log 2>&1
 ```
 
 ## Screenshots der Landing Page

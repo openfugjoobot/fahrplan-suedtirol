@@ -3,7 +3,7 @@
 #
 # Fuer den Dauerbetrieb auf dem Host (nicht im Agenten-Container) gedacht:
 #
-#   * * * * * . ~/.config/fahrplan-companion.env && /pfad/zu/companion-watch.sh >> /tmp/fahrplan-companion.log 2>&1
+#   * * * * * { date -Is; . ~/.config/fahrplan-companion.env && /pfad/zu/companion-watch.sh; } >> /tmp/fahrplan-companion.log 2>&1
 #
 # Gelesen wird `COMPANION_CRON_SECRET` (eigener Schluessel nur fuer den Host);
 # `CRON_SECRET` funktioniert weiterhin als Rueckfall.
