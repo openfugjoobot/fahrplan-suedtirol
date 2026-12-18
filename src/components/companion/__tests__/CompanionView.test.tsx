@@ -106,12 +106,13 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-status")).toHaveTextContent("Nächster Schritt");
   });
 
-  it("blaettert durch die Etappen", async () => {
+  it("blaettert durch die Etappen und zeigt nur die gewaehlte", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
+    expect(screen.getByText("Bozen, Waltherplatz")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
-    const second = screen.getByRole("button", { name: /Richtung Bozen/ });
-    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Richtung Bozen")).toBeInTheDocument();
+    expect(screen.queryByText("Bozen, Waltherplatz")).toBeNull();
     expect(screen.getAllByText("Etappe 2 von 2").length).toBeGreaterThan(0);
   });
 
@@ -165,21 +166,16 @@ describe("CompanionView", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("klappt eine Etappe direkt ueber den Kopf auf", async () => {
+  it("zeigt Zielhaltestelle und Umstiegszeit der Etappe", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
-    const second = screen.getByRole("button", {
-      name: /Richtung Bozen/,
-    });
-    await userEvent.click(second);
-    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
+    expect(screen.getByText(/Umstieg/)).toBeInTheDocument();
   });
 
   it("blaettert mit den Pfeilen durch die Etappen", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
     await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
-    expect(
-      screen.getByRole("button", { name: /Richtung Bozen/ }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Richtung Bozen")).toBeInTheDocument();
   });
 
   it("meldet Neu planen", async () => {
@@ -271,5 +267,49 @@ describe("CompanionView", () => {
     for (const badge of badges) {
       expect(badge.getAttribute("style") ?? "").toContain("--line-train");
     }
+  });
+
+  it("zeigt einen Fussweg als Etappe", () => {
+    const walkPlan: CompanionPlan = {
+      ...plan,
+      origin: { id: "a", name: "Bozen, Bahnhof" },
+      destination: { id: "b", name: "Meran, Bahnhof" },
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: true,
+          line: "",
+          product: "Fußweg",
+          modeType: "100",
+          tripKey: undefined,
+          lineStateless: undefined,
+          from: {
+            id: "a",
+            name: "Bozen, Bahnhof",
+            planned: "09:55",
+            platform: null,
+          },
+          to: { id: "b", name: "Meran, Bahnhof", planned: "10:05" },
+        },
+      ],
+    };
+    const walkState = initialCompanionState(walkPlan, NOW);
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            plan: walkPlan,
+            state: walkState,
+            leg: walkPlan.legs[0],
+            live: null,
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.getByText("Vor dem Losgehen")).toBeInTheDocument();
+    expect(screen.getAllByText("Fußweg zum Meran, Bahnhof").length).toBeGreaterThan(0);
+    expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
+    expect(screen.getByText("Losgehen")).toBeInTheDocument();
   });
 });

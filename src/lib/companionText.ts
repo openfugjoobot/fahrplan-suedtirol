@@ -40,18 +40,36 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
   let title = t("companion.title");
   let body = "";
 
+  const walk = Boolean(event.data.walk);
+  const to = value(event, "to");
+
   switch (event.kind) {
     case "board-soon":
-      title = t("companion.boardSoon.title", { min: value(event, "minutes"), line });
-      body = `${stop}${platformNote} · ${time}`;
+      if (walk) {
+        title = t("companion.walkSoon.title", { min: value(event, "minutes") });
+        body = t("companion.walkSoon.body", { stop: to });
+      } else {
+        title = t("companion.boardSoon.title", { min: value(event, "minutes"), line });
+        body = `${stop}${platformNote} · ${time}`;
+      }
       break;
     case "board-now":
-      title = t("companion.boardNow.title", { line });
-      body = `${stop}${platformNote}`;
+      if (walk) {
+        title = t("companion.walkNow.title");
+        body = t("companion.walkNow.body", { stop: to });
+      } else {
+        title = t("companion.boardNow.title", { line });
+        body = `${stop}${platformNote}`;
+      }
       break;
     case "boarded":
-      title = t("companion.boarded.title", { line });
-      body = t("companion.boarded.body", { stop: value(event, "to") });
+      if (walk) {
+        title = t("companion.walkStarted.title");
+        body = t("companion.walkStarted.body", { stop: to });
+      } else {
+        title = t("companion.boarded.title", { line });
+        body = t("companion.boarded.body", { stop: to });
+      }
       break;
     case "alight-soon": {
       const stops = Number(event.data.stopsRemaining ?? 0);

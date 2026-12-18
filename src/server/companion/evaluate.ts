@@ -1,4 +1,5 @@
 import type { DeparturesResult, TripRun } from "@/domain/departure";
+import type { TripStop } from "@/domain/connection";
 import type { TrafficMessage } from "@/domain/message";
 import type { Notice } from "@/domain/notice";
 import {
@@ -85,6 +86,18 @@ function noticesFor(leg: CompanionPlan["legs"][number], messages: TrafficMessage
     }));
 }
 
+/** Planhalte einer Etappe als Verlauf — fuer Fusswege ohne Live-Daten. */
+function planStops(leg: CompanionPlan["legs"][number]): TripStop[] {
+  return (leg.stops?.length ? leg.stops : [leg.from, leg.to]).map((stop) => ({
+    id: stop.id,
+    name: stop.name,
+    time: stop.planned ?? null,
+    delayMin: null,
+    platform: stop.platform ?? null,
+    coords: stop.coords,
+  }));
+}
+
 function isFinished(state: CompanionState): boolean {
   return state.phase === "done" || state.phase === "cancelled";
 }
@@ -138,41 +151,50 @@ export async function dispatchCompanions(deps: CompanionDeps): Promise<Companion
       }
 
       const leg = journey.plan.legs[journey.state.legIndex];
-      if (!leg?.from.id || !leg.tripKey || !leg.lineStateless) {
+      if (!leg) {
         journey.lastEvaluatedAt = now;
         continue;
       }
 
-      let run: TripRun;
-      try {
-        run = await deps.fetchTripRun({
-          stop: leg.from.id,
-          tripKey: leg.tripKey,
-          line: leg.lineStateless,
-          date: leg.date?.replaceAll("-", ""),
-          time: leg.from.planned?.replace(":", ""),
-          locale: journey.locale,
-        });
-      } catch {
-        // EFA gerade nicht erreichbar: naechster Lauf versucht es erneut.
-        journey.lastEvaluatedAt = now;
-        continue;
-      }
-
+      let run: TripRun | null = null;
       let cancelled = false;
       let platform: string | null = null;
-      if (!isFinished(journey.state)) {
+
+      if (!leg.walk) {
+        if (!leg.from.id || !leg.tripKey || !leg.lineStateless) {
+          journey.lastEvaluatedAt = now;
+          continue;
+        }
         try {
-          const departures = await deps.fetchDepartures(leg.from.id, 60, {
+          run = await deps.fetchTripRun({
+            stop: leg.from.id,
+            tripKey: leg.tripKey,
+            line: leg.lineStateless,
+            date: leg.date?.replaceAll("-", ""),
+            time: leg.from.planned?.replace(":", ""),
             locale: journey.locale,
           });
-          const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
-          cancelled = match?.cancelled === true;
-          platform = match?.platform ?? null;
         } catch {
-          /* ohne Abfahrten bleibt es bei der Prognose aus dem Verlauf */
+          // EFA gerade nicht erreichbar: naechster Lauf versucht es erneut.
+          journey.lastEvaluatedAt = now;
+          continue;
+        }
+
+        if (!isFinished(journey.state)) {
+          try {
+            const departures = await deps.fetchDepartures(leg.from.id, 60, {
+              locale: journey.locale,
+            });
+            const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
+            cancelled = match?.cancelled === true;
+            platform = match?.platform ?? null;
+          } catch {
+            /* ohne Abfahrten bleibt es bei der Prognose aus dem Verlauf */
+          }
         }
       }
+
+      const stops = run?.stops ?? planStops(leg);
 
       let messages: TrafficMessage[] = [];
       try {
@@ -184,7 +206,7 @@ export async function dispatchCompanions(deps: CompanionDeps): Promise<Companion
       const { state, events } = reduceCompanion(journey.state, journey.plan, {
         now,
         clockMin,
-        stops: run.stops,
+        stops,
         cancelled,
         platform,
         notices: noticesFor(leg, messages),

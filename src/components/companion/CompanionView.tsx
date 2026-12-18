@@ -303,7 +303,7 @@ export function CompanionView({
   const locale = useLocale();
   const { plan, state, lastEvent, live, error } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
-  const sectionRefs = useRef<Record<number, HTMLLIElement | null>>({});
+  const legSectionRef = useRef<HTMLElement | null>(null);
 
   const activeLegIndex = state?.legIndex ?? null;
   useEffect(() => {
@@ -316,7 +316,7 @@ export function CompanionView({
     setSelected(next);
     onSelectLeg?.(next);
     const scroll = () =>
-      sectionRefs.current[next]?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      legSectionRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(scroll);
     else scroll();
   };
@@ -377,7 +377,13 @@ export function CompanionView({
     lastEvent && IMPORTANT_EVENTS.has(lastEvent.kind)
       ? companionText(lastEvent, locale)
       : null;
-  const phaseLabel = t(PHASE_LABEL[state.phase]);
+  const walk = Boolean(activeLeg?.walk);
+  const phaseLabel = walk
+    ? t(state.phase === "riding" ? "companion.phase.walking" : "companion.phase.before-walk")
+    : t(PHASE_LABEL[state.phase]);
+  const actionLabel = walk
+    ? t(state.phase === "riding" ? "companion.nextArrived" : "companion.nextWalk")
+    : t(ACTION_LABEL[state.phase]);
   const showBoarded = state.phase === "before-boarding" || state.phase === "waiting-transfer";
   const showAlighted = state.phase === "riding";
 
@@ -403,7 +409,9 @@ export function CompanionView({
 
   const delay = focusRow?.delayMin ?? null;
   const statusPill =
-    state.phase === "cancelled"
+    walk
+      ? { label: t("companion.walk"), tone: "muted" as const }
+      : state.phase === "cancelled"
       ? { label: t("companion.phase.cancelled"), tone: "delay" as const }
       : state.phase === "done"
         ? { label: t("companion.phase.done"), tone: "brand" as const }
@@ -417,6 +425,45 @@ export function CompanionView({
               };
 
   const mapCoords = focusRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
+
+  const selectedLeg = plan.legs[selected];
+  const selectedRows = selectedLeg ? rowsFor(selectedLeg, state, live) : [];
+  const selectedKind = selectedLeg ? motKindForLeg(selectedLeg) : "bus";
+  const selectedColor = motColor(selectedKind);
+  const selectedPlatformKey: MessageKey =
+    selectedKind === "train" ? "detail.platform" : "detail.platformBus";
+  const selectedStatus = selectedLeg ? legStatus(selectedLeg, state) : "planned";
+  const selectedFirst = selectedRows[0];
+  const selectedLast = selectedRows[selectedRows.length - 1];
+  const selectedIsLast = selected === plan.legs.length - 1;
+  const selectedStartRole: NodeRole = !selectedFirst
+    ? "start"
+    : selectedFirst.status === "start"
+      ? "start"
+      : selectedFirst.status === "current"
+        ? "current"
+        : selectedFirst.status === "next"
+          ? "next"
+          : "passed";
+  const selectedEndRole: NodeRole = selectedIsLast
+    ? "destination"
+    : selectedLast?.status === "current"
+      ? "current"
+      : selectedLast?.status === "next"
+        ? "next"
+        : "interchange";
+  const selectedFromMin = clockMinutes(selectedLeg?.from.planned);
+  const selectedToMin = clockMinutes(selectedLeg?.to.planned);
+  const selectedDuration =
+    selectedFromMin != null && selectedToMin != null
+      ? clockDelta(selectedToMin, selectedFromMin)
+      : null;
+  const nextLeg = plan.legs[selected + 1];
+  const nextFromMin = clockMinutes(nextLeg?.from.planned);
+  const waitNext =
+    nextFromMin != null && selectedToMin != null
+      ? clockDelta(nextFromMin, selectedToMin)
+      : null;
 
   return (
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
@@ -503,7 +550,7 @@ export function CompanionView({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
                   <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                  {t("companion.nextAction")} · {t(ACTION_LABEL[state.phase])}
+                  {t("companion.nextAction")} · {actionLabel}
                 </span>
                 {platform ? (
                   <span className="shrink-0 text-[11px] font-semibold text-[var(--brand-strong)]">
@@ -524,7 +571,9 @@ export function CompanionView({
                 />
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
-                    {t("detail.direction", { name: activeLeg.direction || "–" })}
+                    {walk
+                      ? t("companion.walkTo", { stop: activeLeg.to.name })
+                      : t("detail.direction", { name: activeLeg.direction || "–" })}
                   </p>
                 </div>
               </div>
@@ -532,7 +581,11 @@ export function CompanionView({
               <div className="mt-3 flex items-end justify-between gap-3 border-b border-[var(--line)] pb-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                    {boardingPhase ? t("companion.departure") : t("companion.arrival")}
+                    {boardingPhase
+                      ? walk
+                        ? t("companion.startWalk")
+                        : t("companion.departure")
+                      : t("companion.arrival")}
                   </p>
                   <p className="text-4xl font-extrabold leading-none tracking-tight tabular text-[var(--ink)]">
                     {target ?? "–"}
@@ -560,7 +613,7 @@ export function CompanionView({
                     {focusRow?.name ?? activeLeg.to.name}
                   </span>
                 </p>
-                {stopsLeft > 0 ? (
+                {!walk && stopsLeft > 0 ? (
                   <p className="flex items-center gap-2 text-[var(--ink-muted)]">
                     <Icon name="route" size={16} className="shrink-0" />
                     {t("companion.stopsLeft", { count: stopsLeft })}
@@ -626,71 +679,11 @@ export function CompanionView({
           </button>
         ) : null}
 
-        {/* ------------------------------------------------------- Etappenwahl */}
-        <div className="sticky -top-3 z-10 -mx-4 border-y border-[var(--line)] bg-[var(--surface)]">
-          <div className="px-4 pb-2 pt-6">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => go(selected - 1)}
-              disabled={selected <= 0}
-              aria-label={t("companion.prevLeg")}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
-            >
-              <Icon name="arrow-left" size={16} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
-              </p>
-              <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5">
-                {plan.legs.map((entry) => (
-                  <button
-                    key={entry.index}
-                    type="button"
-                    aria-pressed={selected === entry.index}
-                    onClick={() => go(entry.index)}
-                    className={cn(
-                      "flex shrink-0 items-center gap-1 rounded-full px-2 py-1",
-                      selected === entry.index
-                        ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"
-                        : "text-[var(--ink-muted)]",
-                    )}
-                  >
-                    <LineBadge
-                      line={entry.line}
-                      product={entry.product}
-                      mot={entry.mot}
-                      modeType={entry.modeType}
-                      code={entry.code}
-                      symbol={entry.symbol}
-                      compact
-                    />
-                    <span className="sr-only">
-                      {t("companion.legOf", { index: entry.index + 1, count: plan.legs.length })}
-                    </span>
-                    {entry.index === state.legIndex ? (
-                      <span aria-hidden className="size-1.5 rounded-full bg-[var(--brand)]" />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => go(selected + 1)}
-              disabled={selected >= plan.legs.length - 1}
-              aria-label={t("companion.nextLeg")}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
-            >
-              <Icon name="arrow-right" size={16} />
-            </button>
-          </div>
-          </div>
-        </div>
-
         {/* -------------------------------------------------------- Reiseverlauf */}
-        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-3">
+        <section
+          ref={legSectionRef}
+          className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-3"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[var(--ink)]">{t("companion.timeline")}</h2>
             <span className="text-xs text-[var(--ink-muted)]">
@@ -698,158 +691,102 @@ export function CompanionView({
             </span>
           </div>
 
-          <ol className="mt-3">
-            {plan.legs.map((entry, legPos) => {
-              const selectedLeg = selected === entry.index;
-              const rows = rowsFor(entry, state, live);
-              const kindOfLeg = motKindForLeg(entry);
-              const color = motColor(kindOfLeg);
-              const platformKeyOfLeg: MessageKey =
-                kindOfLeg === "train" ? "detail.platform" : "detail.platformBus";
-              const status = legStatus(entry, state);
-              const firstRow = rows[0];
-              const lastRow = rows[rows.length - 1];
-              const isFirst = legPos === 0;
-              const isLast = legPos === plan.legs.length - 1;
-              const startRole: NodeRole =
-                firstRow.status === "start"
-                  ? "start"
-                  : firstRow.status === "current"
-                    ? "current"
-                    : firstRow.status === "next"
-                      ? "next"
-                      : "passed";
-              const endRole: NodeRole = isLast
-                ? "destination"
-                : lastRow.status === "current"
-                  ? "current"
-                  : lastRow.status === "next"
-                    ? "next"
-                    : "interchange";
-              const fromMin = clockMinutes(entry.from.planned);
-              const toMin = clockMinutes(entry.to.planned);
-              const duration =
-                fromMin != null && toMin != null ? clockDelta(toMin, fromMin) : null;
-              const previous = plan.legs[legPos - 1];
-              const previousMin = clockMinutes(previous?.to.planned);
-              const nextMin = clockMinutes(entry.from.planned);
-              const wait =
-                previousMin != null && nextMin != null ? clockDelta(nextMin, previousMin) : null;
+          {selectedLeg && selectedFirst && selectedLast ? (
+            <div className="mt-3">
+              <StopLine
+                row={selectedFirst}
+                role={selectedStartRole}
+                color={selectedColor}
+                platformKey={selectedPlatformKey}
+                top
+                t={t}
+              />
 
-              return (
-                <li
-                  key={entry.index}
-                  ref={(node) => {
-                    sectionRefs.current[entry.index] = node;
-                  }}
-                >
-                  {isFirst ? (
-                    <StopLine
-                      row={firstRow}
-                      role={startRole}
-                      color={color}
-                      platformKey={platformKeyOfLeg}
-                      top
-                      t={t}
-                    />
-                  ) : (
-                    <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-                      <div className="relative flex items-start justify-center pt-1">
-                        <span
-                          aria-hidden
-                          className="h-6 w-[3px] rounded-full bg-[var(--line)]/60"
-                        />
-                      </div>
-                      <div className="py-1.5">
-                        <p className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                          <Icon name="repeat" size={12} />
-                          {wait != null && wait > 0
-                            ? t("detail.transferWait", { min: wait })
-                            : t("detail.transfer")}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-                    <div className="relative flex justify-center">
-                      <span
-                        aria-hidden
-                        className={AXIS_CLASS}
-                        style={{ ...AXIS_STYLE, background: color }}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => go(entry.index)}
-                      aria-expanded={selectedLeg}
-                      className={cn(
-                        "mb-1 flex w-full items-center gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2 text-left",
-                        selectedLeg && "ring-2 ring-[var(--brand)]",
-                      )}
-                    >
-                      <LineBadge
-                        line={entry.line}
-                        product={entry.product}
-                        mot={entry.mot}
-                        modeType={entry.modeType}
-                        code={entry.code}
-                        symbol={entry.symbol}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-[var(--ink)]">
-                          {t("detail.direction", { name: entry.direction || "–" })}
-                        </span>
-                        <span className="block text-xs text-[var(--ink-muted)]">
-                          {duration != null ? formatDuration(duration) : ""}
-                          {status === "active" ? (
-                            <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                              · {t("companion.legNow")}
-                            </span>
-                          ) : status === "next" ? (
-                            <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                              · {t("companion.legNext")}
-                            </span>
-                          ) : status === "cancelled" ? (
-                            <span className="ml-1 font-semibold text-[var(--delay)]">
-                              · {t("companion.phase.cancelled")}
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-                      <Icon
-                        name={selectedLeg ? "chevron-up" : "chevron-down"}
-                        size={16}
-                        className="shrink-0 text-[var(--ink-muted)]"
-                      />
-                    </button>
-                  </div>
-
-                  {selectedLeg
-                    ? rows.slice(1, -1).map((row, index) => (
-                        <StopLine
-                          key={`${row.name}-${index}`}
-                          row={row}
-                          role={roleOfRow(row.status)}
-                          color={color}
-                          platformKey={platformKeyOfLeg}
-                          t={t}
-                        />
-                      ))
-                    : null}
-
-                  <StopLine
-                    row={lastRow}
-                    role={endRole}
-                    color={color}
-                    platformKey={platformKeyOfLeg}
-                    bottom
-                    t={t}
+              <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+                <div className="relative flex justify-center">
+                  <span
+                    aria-hidden
+                    className={AXIS_CLASS}
+                    style={{ ...AXIS_STYLE, background: selectedColor }}
                   />
-                </li>
-              );
-            })}
-          </ol>
+                </div>
+                <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <LineBadge
+                      line={selectedLeg.line}
+                      product={selectedLeg.product}
+                      mot={selectedLeg.mot}
+                      modeType={selectedLeg.modeType}
+                      code={selectedLeg.code}
+                      symbol={selectedLeg.symbol}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-[var(--ink)]">
+                        {selectedLeg.walk
+                          ? t("companion.walkTo", { stop: selectedLeg.to.name })
+                          : t("detail.direction", { name: selectedLeg.direction || "–" })}
+                      </span>
+                      <span className="block text-xs text-[var(--ink-muted)]">
+                        {selectedDuration != null ? formatDuration(selectedDuration) : ""}
+                        {selectedStatus === "active" ? (
+                          <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                            · {t("companion.legNow")}
+                          </span>
+                        ) : selectedStatus === "next" ? (
+                          <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                            · {t("companion.legNext")}
+                          </span>
+                        ) : selectedStatus === "cancelled" ? (
+                          <span className="ml-1 font-semibold text-[var(--delay)]">
+                            · {t("companion.phase.cancelled")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {selectedRows.slice(1, -1).map((row, index) => (
+                <StopLine
+                  key={`${row.name}-${index}`}
+                  row={row}
+                  role={roleOfRow(row.status)}
+                  color={selectedColor}
+                  platformKey={selectedPlatformKey}
+                  t={t}
+                />
+              ))}
+
+              <StopLine
+                row={selectedLast}
+                role={selectedEndRole}
+                color={selectedColor}
+                platformKey={selectedPlatformKey}
+                bottom
+                t={t}
+              />
+
+              {!selectedIsLast ? (
+                <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+                  <div className="relative flex items-start justify-center pt-1">
+                    <span
+                      aria-hidden
+                      className="h-6 w-[3px] rounded-full bg-[var(--line)]/60"
+                    />
+                  </div>
+                  <div className="py-1.5">
+                    <p className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                      <Icon name="repeat" size={12} />
+                      {waitNext != null && waitNext > 0
+                        ? t("detail.transferWait", { min: waitNext })
+                        : t("detail.transfer")}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
         {/* ------------------------------------------------------------ Fusszeile */}
@@ -877,6 +814,66 @@ export function CompanionView({
           </button>
         </div>
       </SheetBody>
+
+      <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => go(selected - 1)}
+            disabled={selected <= 0}
+            aria-label={t("companion.prevLeg")}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
+          >
+            <Icon name="arrow-left" size={16} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
+            </p>
+            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5">
+              {plan.legs.map((entry) => (
+                <button
+                  key={entry.index}
+                  type="button"
+                  aria-pressed={selected === entry.index}
+                  onClick={() => go(entry.index)}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1 rounded-full px-2 py-1",
+                    selected === entry.index
+                      ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"
+                      : "text-[var(--ink-muted)]",
+                  )}
+                >
+                  <LineBadge
+                    line={entry.line}
+                    product={entry.product}
+                    mot={entry.mot}
+                    modeType={entry.modeType}
+                    code={entry.code}
+                    symbol={entry.symbol}
+                    compact
+                  />
+                  <span className="sr-only">
+                    {t("companion.legOf", { index: entry.index + 1, count: plan.legs.length })}
+                  </span>
+                  {entry.index === state.legIndex ? (
+                    <span aria-hidden className="size-1.5 rounded-full bg-[var(--brand)]" />
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => go(selected + 1)}
+            disabled={selected >= plan.legs.length - 1}
+            aria-label={t("companion.nextLeg")}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
+          >
+            <Icon name="arrow-right" size={16} />
+          </button>
+        </div>
+      </div>
     </Sheet>
   );
 }

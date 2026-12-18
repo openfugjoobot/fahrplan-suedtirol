@@ -380,6 +380,18 @@ export const en: Messages = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Trip companion",
+  "companion.phase.before-walk": "Before walking",
+  "companion.phase.walking": "On foot",
+  "companion.nextWalk": "Walk",
+  "companion.walkTo": "Walk to {stop}",
+  "companion.startWalk": "Start walking",
+  "companion.walk": "Walk",
+  "companion.walkSoon.title": "In {min} min: walk",
+  "companion.walkSoon.body": "To {stop}",
+  "companion.walkNow.title": "Start walking now",
+  "companion.walkNow.body": "Walk to {stop}",
+  "companion.walkStarted.title": "Walk started",
+  "companion.walkStarted.body": "On foot to {stop}",
   "companion.nextAction": "Next step",
   "companion.nextBoard": "Boarding",
   "companion.nextAlight": "Alighting",

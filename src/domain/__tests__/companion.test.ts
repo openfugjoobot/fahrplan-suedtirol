@@ -219,7 +219,7 @@ describe("reduceCompanion: Störungen und Korrekturen", () => {
 });
 
 describe("planFromConnection", () => {
-  it("lässt Fußwege weg und übernimmt die Fahrtkennung", () => {
+  it("nimmt Fußwege als Etappen auf und übernimmt die Fahrtkennung", () => {
     const connection: Connection = {
       depart: "10:00",
       arrive: "11:20",
@@ -232,8 +232,28 @@ describe("planFromConnection", () => {
           destination: "Bahnhof",
           durationMin: 8,
           modeType: "100",
-          departure: null,
-          arrival: null,
+          departure: {
+            id: "start",
+            name: "Reischach, Dorf",
+            platform: null,
+            planned: "09:55",
+            realtime: null,
+            date: "2026-12-18",
+            punctuality: { kind: "unknown" },
+            cancelled: false,
+            coords: "11.35,46.49",
+          },
+          arrival: {
+            id: "66000468",
+            name: "Bozen, Bahnhof",
+            platform: null,
+            planned: "10:03",
+            realtime: null,
+            date: "2026-12-18",
+            punctuality: { kind: "unknown" },
+            cancelled: false,
+            coords: "11.358386,46.496637",
+          },
           intermediateStops: [],
         },
         {
@@ -275,9 +295,10 @@ describe("planFromConnection", () => {
     };
 
     const built = planFromConnection(connection, { id: "p1", createdAt: NOW });
-    expect(built?.legs).toHaveLength(1);
+    expect(built?.legs).toHaveLength(2);
+    expect(built?.legs[0]).toMatchObject({ walk: true, product: "Fußweg" });
     expect(built?.legs[0].stops?.length).toBe(2);
-    expect(built?.legs[0]).toMatchObject({
+    expect(built?.legs[1]).toMatchObject({
       line: "201",
       tripKey: "4711",
       lineStateless: "apb:01201: :R:26a",
@@ -285,8 +306,9 @@ describe("planFromConnection", () => {
       modeType: "6",
       code: "0",
       symbol: "REG",
+      walk: false,
     });
-    expect(built?.origin.name).toBe("Bozen, Bahnhof");
+    expect(built?.origin.name).toBe("Reischach, Dorf");
     expect(built?.destination.name).toBe("Meran, Bahnhof");
   });
 
@@ -342,5 +364,48 @@ describe("planFromConnection", () => {
     expect(built?.legs[0].stops).toHaveLength(3);
     expect(built?.legs[0].stops?.at(-1)?.name).toBe("Meran, Bahnhof");
     expect(built?.destination.name).toBe("Meran");
+  });
+
+});
+
+describe("reduceCompanion: Fußweg", () => {
+  const walkStops: TripStop[] = [
+    { id: "66000468", name: "Bozen, Bahnhof", time: "10:00", delayMin: null },
+    { id: "66000210", name: "Meran, Bahnhof", time: "10:10", delayMin: null },
+  ];
+  const walkLeg = leg(0, {
+    walk: true,
+    line: "",
+    product: "Fußweg",
+    direction: "Meran",
+    tripKey: undefined,
+    lineStateless: undefined,
+    from: { ...leg(0).from, planned: "10:00" },
+    to: { ...leg(0).to, planned: "10:10" },
+    stops: walkStops.map((stop) => ({
+      id: stop.id,
+      name: stop.name,
+      planned: stop.time,
+      coords: stop.coords,
+    })),
+  });
+  const p = plan([walkLeg]);
+
+  it("kuendigt den Fussweg vor dem Start an", () => {
+    const result = reduceCompanion(initialCompanionState(p, NOW), p, obs("09:55", { stops: walkStops }));
+    expect(kinds(result)).toEqual(["board-soon"]);
+    expect(result.events[0].data.walk).toBe(1);
+    expect(result.events[0].data.to).toBe("Meran, Bahnhof");
+  });
+
+  it("startet und beendet den Fussweg anhand der Planzeiten", () => {
+    const start = reduceCompanion(initialCompanionState(p, NOW), p, obs("09:55", { stops: walkStops }));
+    const boarded = reduceCompanion(start.state, p, obs("10:05", { stops: walkStops }));
+    expect(kinds(boarded)).toEqual(["boarded"]);
+    expect(boarded.events[0].data.walk).toBe(1);
+
+    const arrived = reduceCompanion(boarded.state, p, obs("10:11", { stops: walkStops }));
+    expect(kinds(arrived)).toEqual(["arrived"]);
+    expect(arrived.state.phase).toBe("done");
   });
 });

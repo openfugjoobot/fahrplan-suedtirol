@@ -27,6 +27,7 @@ const Leg = z.object({
   modeType: z.string().optional(),
   code: z.string().optional(),
   symbol: z.string().optional(),
+  walk: z.boolean().optional(),
   tripKey: z.string().optional(),
   lineStateless: z.string().optional(),
   date: z.string().optional(),

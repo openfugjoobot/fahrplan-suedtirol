@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Departure, DeparturesResult, TripRun } from "@/domain/departure";
 import type { TrafficMessage } from "@/domain/message";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
@@ -128,6 +128,7 @@ function departure(overrides: Partial<Departure> = {}): Departure {
 }
 
 function setup(options: {
+  plan?: CompanionPlan;
   state?: CompanionState;
   journey?: Partial<StoredCompanion>;
   departures?: Departure[];
@@ -136,7 +137,7 @@ function setup(options: {
   subscriptions?: boolean;
   lease?: CompanionStoreData["lease"];
 } = {}) {
-  const p = plan();
+  const p = options.plan ?? plan();
   const state = options.state ?? initialCompanionState(p, NOW);
   const journey = storedCompanion(p, state, options.journey);
   const key = companionKey(ENDPOINT);
@@ -234,5 +235,49 @@ describe("dispatchCompanions", () => {
     const result = await dispatchCompanions(deps);
     expect(result.removed).toBe(1);
     expect(store.data.journeys[companionKey(ENDPOINT)]).toBeUndefined();
+  });
+
+});
+
+function walkPlan(): CompanionPlan {
+  const p = plan();
+  p.id = "walk-plan";
+  p.origin = { id: "66000468", name: "Bozen, Bahnhof" };
+  p.destination = { id: "66000210", name: "Meran, Bahnhof" };
+  p.legs = [
+    {
+      ...p.legs[0],
+      walk: true,
+      line: "",
+      product: "Fußweg",
+      tripKey: undefined,
+      lineStateless: undefined,
+      from: { id: "66000468", name: "Bozen, Bahnhof", planned: "10:00", platform: null },
+      to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:10" },
+      stops: [
+        { id: "66000468", name: "Bozen, Bahnhof", planned: "10:00" },
+        { id: "66000210", name: "Meran, Bahnhof", planned: "10:10" },
+      ],
+    },
+  ];
+  return p;
+}
+
+describe("dispatchCompanions: Fussweg", () => {
+  it("meldet den Start eines Fusswegs ohne EFA-Verlauf", async () => {
+    const p = walkPlan();
+    const state = { ...initialCompanionState(p, NOW), lastEvaluatedAt: 0 };
+    const { deps, sent, store } = setup({ plan: p, state });
+    const fetchTripRun = vi.fn(deps.fetchTripRun);
+    const fetchDepartures = vi.fn(deps.fetchDepartures);
+
+    const result = await dispatchCompanions({ ...deps, fetchTripRun, fetchDepartures });
+
+    expect(result.evaluated).toBe(1);
+    expect(result.sent).toBe(1);
+    expect(fetchTripRun).not.toHaveBeenCalled();
+    expect(fetchDepartures).not.toHaveBeenCalled();
+    expect(JSON.parse(sent[0]).title).toBe("Jetzt losgehen");
+    expect(store.data.journeys[companionKey(ENDPOINT)]).toBeTruthy();
   });
 });

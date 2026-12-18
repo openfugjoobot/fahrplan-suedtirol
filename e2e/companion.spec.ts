@@ -177,11 +177,10 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view).toContainText("Bozen, Waltherplatz");
     await expect(view).toContainText("Siebeneich");
 
-    // Etappenwahl: die zweite Etappe aufklappen.
+    // Etappenwahl: die zweite Etappe waehlen.
     await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
-    await expect(
-      view.getByRole("button", { name: /202 Richtung Bozen/ }),
-    ).toHaveAttribute("aria-expanded", "true");
+    await expect(view.getByText("Richtung Bozen")).toBeVisible();
+    await expect(view.getByText("Bozen, Waltherplatz")).toHaveCount(0);
 
     // Zurück auf Etappe 1 und den Einstieg bestätigen.
     await view.getByRole("button", { name: /Etappe 1 von 2/ }).click();

@@ -129,10 +129,13 @@ Die Kopfzeile zeigt einen Eintrag „Fahrtbegleiter“ **nur, solange eine Fahrt
 läuft** (mit Punkt); ohne aktive Fahrt ist er ausgeblendet. Er öffnet die
 kompakte Vollansicht: oben die Reiseübersicht
 und die dominante Karte „Nächster Schritt“ mit großer Zeit, Countdown und
-„Auf der Karte zeigen“, darunter Etappenwahl mit Vor/Zurück und der gesamte
-farbige Verlauf mit allen Halten und Echtzeit — als dieselbe Perlenkette wie in
-den Verbindungsdetails (Achse, Start-/Zielknoten, Zwischenhalte,
-Umstiegslücke); dazu „Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur. Die Karte zeichnet den **gesamten** Verlauf
+„Auf der Karte zeigen“, darunter **nur die gewählte Etappe** als dieselbe
+Perlenkette wie in den Verbindungsdetails (Achse, Start-/Zielknoten,
+Zwischenhalte, Zielhaltestelle und darunter die Umstiegszeit). Die
+Etappenwahl mit Vor/Zurück und Linien-Chips sitzt fest am unteren Rand; beim
+Öffnen ist die aktive Etappe gewählt. **Fußwege sind eigene Etappen** und
+werden vor dem Start angekündigt; dazu „Bin eingestiegen“/„Bin ausgestiegen“
+als Korrektur. Die Karte zeichnet den **gesamten** Verlauf
 aller Etappen; ein Etappenwechsel in der Ansicht zoomt auf genau diese Etappe,
 „Auf der Karte zeigen“ auf den aktuellen Halt. Tipp- und Kartenkarte entfallen
 bewusst: die Karte ist bereits neben bzw. hinter der Ansicht, und der nächste

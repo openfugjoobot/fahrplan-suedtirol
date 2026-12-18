@@ -24,29 +24,33 @@ geschlossenem Browser meldet, braucht aber serverseitigen Zustand.
 
 ## Entscheidung
 
-1. **Der Kern ist ein reiner Zustandsautomat** (`src/domain/companion.ts`).
+1. **Fußwege sind Etappen.** Sie haben Start, Ziel, Zielhaltestelle und
+   Umstiegszeit, aber keinen `tripKey` und keine Echtzeit. Angekündigt werden
+   sie aus den Planzeiten (Vorlauf vor dem Losgehen), ausgewertet im selben
+   Reducer; der Server ruft für sie keinen EFA-Verlauf ab.
+2. **Der Kern ist ein reiner Zustandsautomat** (`src/domain/companion.ts`).
    Eingang: Plan (Etappen mit Linie, Halten, Zeiten, `tripKey`) und Beobachtung
    (Halte mit Echtzeit, optional eigene Position, Meldungen). Ausgang: neuer
    Zustand plus Ereignisse mit stabilem Schlüssel. Keine Uhr, kein Netz, kein
    React — damit ist die Logik mit Fixtures testbar.
-2. **Ortung nur im Browser, nur bei sichtbarer Seite.** `watchPosition` liefert
+3. **Ortung nur im Browser, nur bei sichtbarer Seite.** `watchPosition` liefert
    eine grobe Position; der Reducer erkennt den Einstieg an der Geofence des
    Einstiegshalts (mit Hysterese) und den Ausstieg am Zielhalt. Die Position
    wird weder gespeichert noch an den Server geschickt.
-3. **Manuelle Korrektur ist gleichwertig.** „Bin eingestiegen", „Bin
+4. **Manuelle Korrektur ist gleichwertig.** „Bin eingestiegen", „Bin
    ausgestiegen", „Noch nicht eingestiegen" setzen die Phase direkt; der
    Fahrgast weiß es besser als jede Heuristik.
-4. **Hintergrund über den Server, mit flüchtigem Zustand am Push-Abo.** Der
+5. **Hintergrund über den Server, mit flüchtigem Zustand am Push-Abo.** Der
    Client meldet die Fahrt an (`POST /api/companion`); der Server hält je Abo
    höchstens eine Fahrt in einem **eigenen** Store (nicht im Meldungs-Store,
    damit sich die beiden Cron-Läufe nicht überschreiben). Gespeichert werden
    nur Halte, Zeiten, Linien, Phasenstand und bereits gemeldete Ereignisse —
    kein Name, keine Position, keine Historie.
-5. **Zwei Taktgeber.** Der 10-Minuten-Workflow ruft den Begleiter mit auf; ein
+6. **Zwei Taktgeber.** Der 10-Minuten-Workflow ruft den Begleiter mit auf; ein
    Host-Cron (`scripts/companion-watch.sh`) ruft ihn jede Minute. Beide sind
    idempotent: Ereignisse haben stabile Schlüssel, Push-Nachrichten denselben
    `tag`.
-6. **Löschung.** Nach `done`/`cancelled` bleibt der Eintrag 15 Minuten stehen,
+7. **Löschung.** Nach `done`/`cancelled` bleibt der Eintrag 15 Minuten stehen,
    danach und spätestens nach 24 Stunden wird er entfernt. `DELETE
    /api/companion` löscht sofort.
 

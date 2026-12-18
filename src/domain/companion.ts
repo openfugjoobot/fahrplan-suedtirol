@@ -62,6 +62,12 @@ export interface CompanionLeg {
   code?: string;
   /** EFA `mode.symbol` (z. B. "REG"). */
   symbol?: string;
+  /**
+   * Fussweg statt Fahrt. Fusswege sind Etappen: sie werden vor dem Start
+   * angekuendigt, haben eine Zielhaltestelle und eine Umstiegszeit — nur
+   * keine Echtzeit und keinen `tripKey`.
+   */
+  walk?: boolean;
   /** EFA `tripCode`; fehlt er, kann der Server diese Etappe nicht verfolgen. */
   tripKey?: string;
   /** EFA `stateless` der Linie. */
@@ -226,30 +232,34 @@ function stopRefOf(point: StopPoint | null, fallback?: CompanionStopRef): Compan
 }
 
 /**
- * Verbindung → Begleiter-Plan. Fußwege fallen heraus: begleitet werden
- * Fahrten, nicht der Weg zur Haltestelle. Ohne Fahrt-Etappe gibt es keinen
- * Plan (`null`) — der Aufrufer bietet den Begleiter dann nicht an.
+ * Verbindung → Begleiter-Plan. Fusswege bleiben Etappen: sie werden vor dem
+ * Start angekuendigt und enden an einer Haltestelle (Ziel + Umstiegszeit).
+ * Nur Etappen ohne Start oder Ziel fallen weg — ohne Haltestellen gibt es
+ * nichts zu begleiten, dann `null`.
  */
 export function planFromConnection(
   connection: Connection,
   options: { id: string; createdAt: number; leadMinutes?: number; alightStopsBefore?: number },
 ): CompanionPlan | null {
-  const rides = connection.legs.filter(
-    (leg): leg is Leg => isRideLeg(leg) && Boolean(leg.departure && leg.arrival),
+  const usable = connection.legs.filter(
+    (leg): leg is Leg => Boolean(leg.departure && leg.arrival),
   );
-  if (rides.length === 0) return null;
+  if (usable.length === 0) return null;
 
-  const legs: CompanionLeg[] = rides.map((leg, index) => {
+  const legs: CompanionLeg[] = usable.map((leg, index) => {
     const from = stopRefOf(leg.departure);
     const to = stopRefOf(leg.arrival);
     if (!from || !to) throw new Error("Begleiter: Etappe ohne Start oder Ziel");
-    const intermediate: CompanionStopRef[] = leg.intermediateStops.map((stop) => ({
-      id: stop.id,
-      name: stop.name,
-      planned: stop.time,
-      platform: stop.platform ?? null,
-      coords: stop.coords,
-    }));
+    const walk = !isRideLeg(leg);
+    const intermediate: CompanionStopRef[] = walk
+      ? []
+      : leg.intermediateStops.map((stop) => ({
+          id: stop.id,
+          name: stop.name,
+          planned: stop.time,
+          platform: stop.platform ?? null,
+          coords: stop.coords,
+        }));
     return {
       index,
       line: leg.line,
@@ -259,6 +269,7 @@ export function planFromConnection(
       modeType: leg.modeType,
       code: leg.code,
       symbol: leg.symbol,
+      walk,
       tripKey: leg.tripKey,
       lineStateless: leg.lineStateless,
       date: leg.departure?.date ?? undefined,
@@ -478,6 +489,7 @@ export function reduceCompanion(
       line: leg.line,
       to: leg.to.name,
       time: toStop?.time ?? leg.to.planned ?? null,
+      walk: leg.walk ? 1 : null,
     });
     next.phase = "riding";
     next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
@@ -524,9 +536,11 @@ export function reduceCompanion(
       emit(state.phase === "waiting-transfer" ? "transfer-soon" : "board-soon", "lead", {
         line: leg.line,
         stop: leg.from.name,
+        to: leg.to.name,
         platform,
         minutes: Math.max(1, Math.round(remaining)),
         time: fromStop?.time ?? leg.from.planned ?? null,
+        walk: leg.walk ? 1 : null,
       });
     }
 
@@ -534,8 +548,10 @@ export function reduceCompanion(
       emit("board-now", "now", {
         line: leg.line,
         stop: leg.from.name,
+        to: leg.to.name,
         platform,
         time: fromStop?.time ?? leg.from.planned ?? null,
+        walk: leg.walk ? 1 : null,
       });
     }
 
@@ -551,6 +567,7 @@ export function reduceCompanion(
         line: leg.line,
         to: leg.to.name,
         time: toStop?.time ?? leg.to.planned ?? null,
+        walk: leg.walk ? 1 : null,
       });
       next.phase = "riding";
       next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
@@ -599,6 +616,7 @@ export function reduceCompanion(
           stop: leg.to.name,
           line: leg.line,
           time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+          walk: leg.walk ? 1 : null,
         });
         next.phase = "done";
       } else {
@@ -616,6 +634,7 @@ export function reduceCompanion(
           nextTime: following.from.planned ?? null,
           nextPlatform: following.from.platform ?? null,
           waitMin: wait,
+          walk: leg.walk ? 1 : null,
         });
         if (wait != null && wait < COMPANION.transferMinMin) {
           emit("transfer-risk", "tight", {
@@ -637,7 +656,7 @@ export function reduceCompanion(
       return { state: next, events };
     }
 
-    if (target >= 0 && remainingStops <= plan.alightStopsBefore && remainingStops >= 0) {
+    if (!leg.walk && target >= 0 && remainingStops <= plan.alightStopsBefore && remainingStops >= 0) {
       emit("alight-soon", `stops-${remainingStops}`, {
         stop: leg.to.name,
         line: leg.line,

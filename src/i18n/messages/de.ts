@@ -396,6 +396,18 @@ export const de = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Fahrtbegleiter",
+  "companion.phase.before-walk": "Vor dem Losgehen",
+  "companion.phase.walking": "Zu Fuß unterwegs",
+  "companion.nextWalk": "Fußweg",
+  "companion.walkTo": "Fußweg zum {stop}",
+  "companion.startWalk": "Losgehen",
+  "companion.walk": "Fußweg",
+  "companion.walkSoon.title": "In {min} Min: Fußweg",
+  "companion.walkSoon.body": "Zum {stop}",
+  "companion.walkNow.title": "Jetzt losgehen",
+  "companion.walkNow.body": "Fußweg zum {stop}",
+  "companion.walkStarted.title": "Fußweg gestartet",
+  "companion.walkStarted.body": "Unterwegs zum {stop}",
   "companion.nextAction": "Nächster Schritt",
   "companion.nextBoard": "Einstieg",
   "companion.nextAlight": "Ausstieg",
