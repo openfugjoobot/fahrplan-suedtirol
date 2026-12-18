@@ -388,6 +388,12 @@ export function CompanionView({
   const showAlighted = state.phase === "riding";
 
   const kind = activeLeg ? motKindForLeg(activeLeg) : "bus";
+  const activeFromMin = clockMinutes(activeLeg?.from.planned);
+  const activeToMin = clockMinutes(activeLeg?.to.planned);
+  const activeDuration =
+    activeFromMin != null && activeToMin != null
+      ? clockDelta(activeToMin, activeFromMin)
+      : null;
   const platformKey: MessageKey = kind === "train" ? "detail.platform" : "detail.platformBus";
   const platform = live?.platform ?? focusRow?.platform ?? activeLeg?.from.platform ?? null;
 
@@ -595,6 +601,7 @@ export function CompanionView({
                   modeType={activeLeg.modeType}
                   code={activeLeg.code}
                   symbol={activeLeg.symbol}
+                  durationMin={activeDuration ?? undefined}
                   icon
                 />
                 <div className="min-w-0">
@@ -898,6 +905,15 @@ export function CompanionView({
                     modeType={entry.modeType}
                     code={entry.code}
                     symbol={entry.symbol}
+                    durationMin={
+                      clockMinutes(entry.from.planned) != null &&
+                      clockMinutes(entry.to.planned) != null
+                        ? clockDelta(
+                            clockMinutes(entry.to.planned)!,
+                            clockMinutes(entry.from.planned)!,
+                          )
+                        : undefined
+                    }
                     icon
                   />
                   <span className="sr-only">

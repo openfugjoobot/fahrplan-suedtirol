@@ -311,6 +311,8 @@ describe("CompanionView", () => {
     expect(screen.getAllByText("Fußweg zum Meran, Bahnhof").length).toBeGreaterThan(0);
     expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
     expect(screen.getByText("Losgehen")).toBeInTheDocument();
+    // Der Fussweg-Badge zeigt die Dauer, sonst bleibt die Kapsel leer.
+    expect(screen.getAllByText("10′").length).toBeGreaterThan(0);
   });
 
   it("zeigt die aktuelle Fahrzeugposition auf der Perlenkette", () => {
