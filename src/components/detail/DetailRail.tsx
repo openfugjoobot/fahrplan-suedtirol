@@ -604,7 +604,7 @@ export function DetailRail({
           */}
           <p
             data-testid="detail-fare-slot"
-            className="mt-1 flex min-h-6 items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]"
+            className="mt-0.5 flex min-h-6 items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]"
           >
             {fare ? (
               <>

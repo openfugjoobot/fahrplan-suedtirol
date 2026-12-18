@@ -413,6 +413,22 @@ function actualMinutes(stop: TripStop | undefined): number | null {
   return planned + (stop.delayMin ?? 0);
 }
 
+/** Minuten seit Mitternacht zurueck in "HH:MM". */
+function clockFromMinutes(total: number): string {
+  const minutes = ((total % 1440) + 1440) % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Uhrzeit fuer Meldungen: die tatsaechliche Zeit inklusive Verspaetung.
+ * Vorher stand in „neue Zeit 15:56" die Planzeit, obwohl der Halt mit +5
+ * erst um 16:01 erreicht wird (gemeldet 18.12.).
+ */
+function actualClock(stop: TripStop | undefined, fallback?: string | null): string | null {
+  const minutes = actualMinutes(stop) ?? clockMinutes(fallback);
+  return minutes == null ? null : clockFromMinutes(minutes);
+}
+
 function bandFor(delay: number | null): number {
   if (delay == null || delay < COMPANION.delayBands[0]) return 0;
   let band = 0;
@@ -546,7 +562,7 @@ export function reduceCompanion(
         to: leg.to.name,
         platform,
         minutes: Math.max(1, Math.round(remaining)),
-        time: fromStop?.time ?? leg.from.planned ?? null,
+        time: actualClock(fromStop, leg.from.planned),
         walk: leg.walk ? 1 : null,
       });
     }
@@ -557,7 +573,7 @@ export function reduceCompanion(
         stop: leg.from.name,
         to: leg.to.name,
         platform,
-        time: fromStop?.time ?? leg.from.planned ?? null,
+        time: actualClock(fromStop, leg.from.planned),
         walk: leg.walk ? 1 : null,
       });
     }
@@ -583,7 +599,7 @@ export function reduceCompanion(
       emit("missed", "departed", {
         line: leg.line,
         stop: leg.from.name,
-        time: fromStop?.time ?? leg.from.planned ?? null,
+        time: actualClock(fromStop, leg.from.planned),
       });
       next.phase = "before-boarding";
     }
@@ -595,7 +611,7 @@ export function reduceCompanion(
         line: leg.line,
         stop: leg.from.name,
         delayMin: delay,
-        time: fromStop?.time ?? leg.from.planned ?? null,
+        time: actualClock(fromStop, leg.from.planned),
       });
       next.lastDelayMin = delay;
     }
@@ -622,7 +638,7 @@ export function reduceCompanion(
         emit("arrived", "destination", {
           stop: leg.to.name,
           line: leg.line,
-          time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+          time: actualClock(observation.stops[target], leg.to.planned),
           walk: leg.walk ? 1 : null,
         });
         next.phase = "done";
@@ -668,7 +684,7 @@ export function reduceCompanion(
         stop: leg.to.name,
         line: leg.line,
         stopsRemaining: remainingStops,
-        time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+        time: actualClock(observation.stops[target], leg.to.planned),
         delayMin: observation.stops[target]?.delayMin ?? null,
       });
     }
@@ -679,7 +695,7 @@ export function reduceCompanion(
         line: leg.line,
         stop: leg.to.name,
         delayMin: delay,
-        time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+        time: actualClock(observation.stops[target], leg.to.planned),
       });
       next.lastDelayMin = delay;
     }

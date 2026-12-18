@@ -103,11 +103,12 @@ describe("CompanionView", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
     expect(screen.getAllByText("Abschnitt 1 von 2").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Dauer: 35 min/)).toBeInTheDocument();
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
-    // Unterwegs zeigt die grosse Karte den Ausstieg am Abschnittsende,
-    // nicht den naechsten Zwischenhalt.
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Meran, Bahnhof");
+    // Uhrzeit/Countdown gehoeren zum Ausstieg am Abschnittsende, die
+    // Haltestellen-Zeile zeigt den naechsten Halt im Verlauf.
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
     expect(screen.getByTestId("companion-status")).toHaveTextContent("Ausstieg");
     expect(screen.getByTestId("companion-status")).toHaveTextContent("10:42");
   });

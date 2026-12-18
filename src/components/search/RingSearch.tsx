@@ -219,6 +219,7 @@ function RingNode({
   small,
   compact,
   selected,
+  goal,
   dimmed,
   removing,
   onRemove,
@@ -241,6 +242,8 @@ function RingNode({
   small?: boolean;
   /** Halt der angezeigten Suche: bleibt eingekreist. */
   selected?: boolean;
+  /** Ziel der Suche: gefuellt blau, Start bleibt hell (wie in der Perlenkette). */
+  goal?: boolean;
   /** Nicht Teil der angezeigten Suche: tritt hinter den Faden zurueck. */
   dimmed?: boolean;
   /** Nach langem Halten: Minus zum Entfernen zeigen. */
@@ -305,17 +308,22 @@ function RingNode({
         onPointerDown={(event) => onDown(event, stop.id)}
         onClick={() => onTap(stop.id)}
         className={cn(
-          "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-[var(--surface)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+          "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]",
           small ? "size-10" : "size-12",
+          goal ? "bg-[var(--brand)]" : "bg-[var(--surface)]",
           active || source || targeting || snapped || selected
-            ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
-            : "border-[var(--line)]",
+            ? goal
+              ? "border-[var(--brand)] ring-2 ring-[var(--brand-soft)]"
+              : "border-[var(--brand)] ring-2 ring-[var(--brand)]"
+            : goal
+              ? "border-[var(--brand)]"
+              : "border-[var(--line)]",
         )}
       >
         <Icon
           name={stopIcon(stop)}
           size={small ? 16 : 20}
-          className="text-[var(--brand)]"
+          className={goal ? "text-[var(--on-line)]" : "text-[var(--brand)]"}
         />
       </button>
       {/*
@@ -1456,8 +1464,12 @@ export function RingSearch({
                 onTapClick(HERE_ID);
               }}
               className={cn(
-                "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] shadow-[var(--shadow-panel)] transition-[width,height,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
+                "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
                 rowSmall ? "size-10" : "size-12",
+                // Eigener Standort hell; nur als Ziel gefuellt blau.
+                isHere(toId)
+                  ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]"
+                  : "border-[var(--line)] bg-[var(--surface)] text-[var(--brand)]",
                 !here && "opacity-60",
                 (hereActive ||
                   hereSource ||
@@ -1529,6 +1541,7 @@ export function RingSearch({
               small={rowSmall}
               compact={compact}
               selected={stop.id === fromId || stop.id === toId}
+              goal={stop.id === toId}
               /* Nicht Teil der angezeigten Suche → hinter den Faden. */
               dimmed={
                 chainActive &&

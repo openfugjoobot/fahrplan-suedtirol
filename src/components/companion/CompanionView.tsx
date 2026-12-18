@@ -388,14 +388,21 @@ export function CompanionView({
   const activeRows = activeLeg ? rowsFor(activeLeg, state, live) : [];
   const boardingPhase = state.phase === "before-boarding" || state.phase === "waiting-transfer";
   /*
-    Beim Einstieg ist der naechste Schritt der Einstiegshalt. Unterwegs ist
-    der naechste Schritt der AUSSTIEG: grosse Uhrzeit und Countdown gehoeren
-    ans Ende des Abschnitts, nicht an den naechsten Zwischenhalt
-    (gemeldet 18.12.).
+    Zwei Bezugspunkte:
+      - Uhrzeit/Countdown zeigen unterwegs den AUSSTIEG am Abschnittsende.
+      - Die Haltestellen-Zeile darunter zeigt den NAECHSTEN Halt im Verlauf
+        (nicht das Ende) — dort steht, wo es als Naechstes hingeht.
+    Beim Einstieg fallen beide auf den Einstiegshalt zusammen.
   */
+  const nextRow =
+    activeRows.find((row) => row.status === "next") ??
+    activeRows.find((row) => row.status === "destination") ??
+    activeRows[0] ??
+    null;
   const focusRow = boardingPhase
     ? (activeRows[0] ?? null)
     : (activeRows[activeRows.length - 1] ?? activeRows[0] ?? null);
+  const stopRow = boardingPhase ? (activeRows[0] ?? null) : nextRow;
   const target = focusRow?.actual ?? focusRow?.planned ?? null;
   const planned = focusRow?.planned ?? null;
   const remaining = minutesUntil(target);
@@ -463,7 +470,7 @@ export function CompanionView({
                 tone: "delay" as const,
               };
 
-  const mapCoords = focusRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
+  const mapCoords = stopRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
 
   const selectedLeg = plan.legs[selected];
   const selectedRows = selectedLeg ? rowsFor(selectedLeg, state, live) : [];
@@ -669,20 +676,19 @@ export function CompanionView({
                 </div>
                 <div className="shrink-0 text-right">
                   {/*
-                    Reihenfolge: Planzeit, Countdown, Aktualitaet. Die
-                    Minuten-Pille sitzt damit unter „Planmaessig" und die
-                    Frische-Zeile direkt darunter (gemeldet 18.12.).
+                    Reihenfolge: Countdown-Pille, Planzeit darunter, dann die
+                    Aktualitaet (gemeldet 18.12.).
                   */}
-                  {planned && planned !== target ? (
-                    <p className="text-[11px] text-[var(--ink-muted)]">
-                      {t("companion.plannedTime", { time: planned })}
-                    </p>
-                  ) : null}
                   {remaining != null ? (
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
                       {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
                     </span>
+                  ) : null}
+                  {planned && planned !== target ? (
+                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                      {t("companion.plannedTime", { time: planned })}
+                    </p>
                   ) : null}
                   {/* Direkt unter der Minuten-Pille: wie frisch die Daten sind. */}
                   <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">
@@ -701,35 +707,13 @@ export function CompanionView({
               </div>
 
               <div className="mt-3 flex items-start gap-2">
-                <div className="min-w-0 flex-1 space-y-1.5 text-sm">
-                  <p className="flex items-start gap-2 text-[var(--ink)]">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-start gap-2 text-sm text-[var(--ink)]">
                     <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
                     <span className="min-w-0 font-semibold">
-                      {focusRow?.name ?? activeLeg.to.name}
+                      {stopRow?.name ?? activeLeg.to.name}
                     </span>
                   </p>
-                  {!walk && stopsLeft > 0 ? (
-                    <p className="flex items-center gap-2 text-[var(--ink-muted)]">
-                      <Icon name="route" size={16} className="shrink-0" />
-                      {t(stopsLeft === 1 ? "companion.stopsLeftOne" : "companion.stopsLeft", {
-                        count: stopsLeft,
-                      })}
-                    </p>
-                  ) : null}
-                  {important ? (
-                    <p className="flex items-start gap-2 text-[var(--ink-muted)]">
-                      <Icon
-                        name="triangle-alert"
-                        size={16}
-                        className="mt-0.5 shrink-0 text-[var(--delay)]"
-                      />
-                      <span className="min-w-0">
-                        <span className="font-semibold text-[var(--ink)]">{important.title}</span>
-                        {important.body ? <> · {important.body}</> : null}
-                      </span>
-                    </p>
-                  ) : null}
-                  {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
                 </div>
                 {onShowMap && mapCoords ? (
                   <button
@@ -743,6 +727,33 @@ export function CompanionView({
                     <span>{t("companion.mapShort")}</span>
                   </button>
                 ) : null}
+              </div>
+
+              {/* Meldung und Haltezahl unter der Zeile: ueber die volle Breite,
+                  nicht in der schmalen Spalte neben „Karte anzeigen". */}
+              <div className="mt-1.5 space-y-1.5 text-sm">
+                {!walk && stopsLeft > 0 ? (
+                  <p className="flex items-center gap-2 text-[var(--ink-muted)]">
+                    <Icon name="route" size={16} className="shrink-0" />
+                    {t(stopsLeft === 1 ? "companion.stopsLeftOne" : "companion.stopsLeft", {
+                      count: stopsLeft,
+                    })}
+                  </p>
+                ) : null}
+                {important ? (
+                  <p className="flex items-start gap-2 text-[var(--ink-muted)]">
+                    <Icon
+                      name="triangle-alert"
+                      size={16}
+                      className="mt-0.5 shrink-0 text-[var(--delay)]"
+                    />
+                    <span className="min-w-0">
+                      <span className="font-semibold text-[var(--ink)]">{important.title}</span>
+                      {important.body ? <> · {important.body}</> : null}
+                    </span>
+                  </p>
+                ) : null}
+                {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
               </div>
 
               {showBoarded || showAlighted ? (
@@ -822,16 +833,17 @@ export function CompanionView({
                         : selectedLeg.direction || "–"}
                     </span>
                     <span className="block text-xs text-[var(--ink-muted)]">
-                      {!selectedLeg.walk && selectedDuration != null
-                        ? formatDuration(selectedDuration)
-                        : ""}
+                      {!selectedLeg.walk && selectedDuration != null ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Icon name="clock" size={12} className="shrink-0" />
+                          {t("companion.duration", {
+                            duration: formatDuration(selectedDuration),
+                          })}
+                        </span>
+                      ) : null}
                       {selectedStatus === "active" ? (
                         <span className="ml-1 font-semibold text-[var(--brand-strong)]">
                           · {t("companion.legNow")}
-                        </span>
-                      ) : selectedStatus === "next" ? (
-                        <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                          · {t("companion.legNext")}
                         </span>
                       ) : selectedStatus === "cancelled" ? (
                         <span className="ml-1 font-semibold text-[var(--delay)]">
@@ -939,7 +951,7 @@ export function CompanionView({
             <Icon name="arrow-left" size={16} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[var(--ink-muted)] md:text-center">
+            <p className="text-center text-xs font-semibold text-[var(--ink-muted)]">
               {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
             </p>
             <div className="fav-scroll fav-scroll--quiet mt-1 flex">

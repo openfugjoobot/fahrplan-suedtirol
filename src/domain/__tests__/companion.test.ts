@@ -137,6 +137,8 @@ describe("reduceCompanion: Fahrt", () => {
     }));
     expect(kinds(first)).toEqual(["delay"]);
     expect(first.events[0].data.delayMin).toBe(6);
+    // „neue Zeit" ist die tatsaechliche Ankunft (10:40 + 6), nicht die Planzeit.
+    expect(first.events[0].data.time).toBe("10:46");
 
     const sameBand = reduceCompanion(first.state, p, obs("10:11", {
       stops: STOPS.map((stop, index) => (index === 3 ? { ...stop, delayMin: 7 } : stop)),
