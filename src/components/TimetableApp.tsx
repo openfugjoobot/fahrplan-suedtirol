@@ -881,8 +881,10 @@ export function TimetableApp() {
         setCompanionMap(true);
         focusMapPoint(coords);
         // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
-        // oben sichtbar und wird auf die Etappe eingepasst.
-        if (isMobile) setCompanionSnap("peek");
+        // oben sichtbar und wird auf die Etappe eingepasst. Kurz verzoegert,
+        // damit ein gleichzeitiges Scroll-/Aufzieh-Ereignis den Zustand nicht
+        // wieder auf "full" setzt (gemeldet 18.12.).
+        if (isMobile) window.setTimeout(() => setCompanionSnap("peek"), 120);
       }}
     />
   );
