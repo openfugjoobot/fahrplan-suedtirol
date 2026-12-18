@@ -235,4 +235,41 @@ describe("CompanionView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
     expect(onSelectLeg).toHaveBeenCalledWith(1);
   });
+
+  it("faerbt Zuege wie im Rest der App", () => {
+    const trainPlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          line: "16672",
+          direction: "Brennero",
+          product: "Regionalzug",
+          modeType: "6",
+          code: "0",
+          symbol: "REG",
+          mot: undefined,
+        },
+      ],
+    };
+    const trainState = initialCompanionState(trainPlan, NOW);
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            plan: trainPlan,
+            state: trainState,
+            leg: trainPlan.legs[0],
+            live: null,
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    const badges = screen.getAllByText("16672");
+    expect(badges.length).toBeGreaterThan(0);
+    for (const badge of badges) {
+      expect(badge.getAttribute("style") ?? "").toContain("--line-train");
+    }
+  });
 });

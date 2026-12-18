@@ -52,6 +52,16 @@ export interface CompanionLeg {
   direction: string;
   product: string;
   mot?: string;
+  /**
+   * EFA `mode.type` (`6` = Regionalzug, `3`/`5`/`7` = Bus, `8` = Seilbahn).
+   * Ohne dieses Feld faellt die Gattungsfarbe auf `mot` zurueck — und in der
+   * Trip-Antwort fehlt `motType` oft, weshalb Zuege dann busblau wurden.
+   */
+  modeType?: string;
+  /** EFA `mode.code` — `17` ist der Ersatzbus. */
+  code?: string;
+  /** EFA `mode.symbol` (z. B. "REG"). */
+  symbol?: string;
   /** EFA `tripCode`; fehlt er, kann der Server diese Etappe nicht verfolgen. */
   tripKey?: string;
   /** EFA `stateless` der Linie. */
@@ -246,6 +256,9 @@ export function planFromConnection(
       direction: leg.destination,
       product: leg.product,
       mot: leg.mot,
+      modeType: leg.modeType,
+      code: leg.code,
+      symbol: leg.symbol,
       tripKey: leg.tripKey,
       lineStateless: leg.lineStateless,
       date: leg.departure?.date ?? undefined,

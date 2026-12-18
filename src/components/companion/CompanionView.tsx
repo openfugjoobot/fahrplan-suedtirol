@@ -437,9 +437,9 @@ export function CompanionView({
         </button>
       </SheetHeader>
 
-      <SheetBody className="space-y-3 px-4 pb-6 pt-3">
+      <SheetBody className="space-y-3 px-4 pb-6">
         {/* ------------------------------------------------------- Uebersicht */}
-        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
               {plan.origin.name} <span className="text-[var(--brand)]">→</span>{" "}
@@ -517,6 +517,9 @@ export function CompanionView({
                   line={activeLeg.line}
                   product={activeLeg.product}
                   mot={activeLeg.mot}
+                  modeType={activeLeg.modeType}
+                  code={activeLeg.code}
+                  symbol={activeLeg.symbol}
                   icon
                 />
                 <div className="min-w-0">
@@ -624,7 +627,7 @@ export function CompanionView({
         ) : null}
 
         {/* ------------------------------------------------------- Etappenwahl */}
-        <div className="sticky top-0 z-10 -mx-4 border-y border-[var(--line)] bg-[var(--surface)] px-4 py-2">
+        <div className="sticky top-0 z-10 -mx-4 !mt-0 border-y border-[var(--line)] bg-[var(--surface)] px-4 pb-2 pt-3">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -653,7 +656,15 @@ export function CompanionView({
                         : "text-[var(--ink-muted)]",
                     )}
                   >
-                    <LineBadge line={entry.line} product={entry.product} mot={entry.mot} compact />
+                    <LineBadge
+                      line={entry.line}
+                      product={entry.product}
+                      mot={entry.mot}
+                      modeType={entry.modeType}
+                      code={entry.code}
+                      symbol={entry.symbol}
+                      compact
+                    />
                     <span className="sr-only">
                       {t("companion.legOf", { index: entry.index + 1, count: plan.legs.length })}
                     </span>
@@ -775,7 +786,14 @@ export function CompanionView({
                         selectedLeg && "ring-2 ring-[var(--brand)]",
                       )}
                     >
-                      <LineBadge line={entry.line} product={entry.product} mot={entry.mot} />
+                      <LineBadge
+                        line={entry.line}
+                        product={entry.product}
+                        mot={entry.mot}
+                        modeType={entry.modeType}
+                        code={entry.code}
+                        symbol={entry.symbol}
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-[var(--ink)]">
                           {t("detail.direction", { name: entry.direction || "–" })}

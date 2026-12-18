@@ -599,10 +599,25 @@ export function TimetableApp() {
   const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
   /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */
   const [companionLeg, setCompanionLeg] = useState<number | null>(null);
+  /**
+   * Karte zeigt die Begleiter-Route auch bei geschlossenem Sheet. Mobil
+   * schliesst „Auf der Karte zeigen" das Sheet; ohne diesen Merker fiele die
+   * Karte auf die Suchroute zurueck und die Etappe wuerde nicht gezoomt.
+   */
+  const [companionMap, setCompanionMap] = useState(false);
   useEffect(() => {
     if (!companionOpen) return;
     setCompanionLeg(companion.state?.legIndex ?? null);
   }, [companionOpen, companion.state?.legIndex, companion.plan?.id]);
+
+  // Eine neue Verbindung/Abfahrt uebernimmt die Karte wieder; ohne Fahrt
+  // verschwindet die Begleiter-Route.
+  useEffect(() => {
+    if (selected || selectedDeparture) setCompanionMap(false);
+  }, [selected, selectedDeparture]);
+  useEffect(() => {
+    if (!companion.plan) setCompanionMap(false);
+  }, [companion.plan]);
 
   const companionActive = Boolean(
     companion.plan &&
@@ -812,13 +827,14 @@ export function TimetableApp() {
     Verbindung hat immer genau eine Etappe, damit `fitRoute` beim Etappenwechsel
     einmal neu einpasst und bei jedem Poll (neue Halte) nicht erneut springt.
   */
+  const showCompanionMap = companionOpen || companionMap;
   const companionMapRoute = useMemo(() => {
-    if (!companionOpen || !companion.plan) return null;
+    if (!showCompanionMap || !companion.plan) return null;
     return connectionFromPlan(companion.plan, companion.live);
-  }, [companionOpen, companion.plan, companion.live]);
+  }, [showCompanionMap, companion.plan, companion.live]);
 
   const activeIds =
-    companionOpen && companion.plan && companion.state
+    showCompanionMap && companion.plan && companion.state
       ? companion.plan.legs.flatMap((leg) => [leg.from.id, leg.to.id])
       : route
         ? [form?.from?.id, form?.to?.id, form?.via?.id]
@@ -912,7 +928,7 @@ export function TimetableApp() {
           }
           activeStops={activeStops}
           activeIds={activeIds}
-          connection={companionOpen ? companionMapRoute : route}
+          connection={showCompanionMap ? companionMapRoute : route}
           // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
           // der Punkt selbst folgt jedem Update (`userLocation`).
           /*
@@ -1022,10 +1038,12 @@ export function TimetableApp() {
             (window as unknown as { __hit?: unknown }).__hit = hit;
           }}
           // Detail offen (peek) -> Route einmal neu einpassen.
-          sheetState={selected || companionOpen ? "detail" : "list"}
+          sheetState={selected || showCompanionMap ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
           focusedLegIndex={
-            companionOpen ? (companionLeg ?? companion.state?.legIndex ?? null) : focusedLegIndex
+            showCompanionMap
+              ? (companionLeg ?? companion.state?.legIndex ?? null)
+              : focusedLegIndex
           }
           /*
             Offene Abfahrt: die echte Fahrspur dieser Fahrt zeigen (EFAs

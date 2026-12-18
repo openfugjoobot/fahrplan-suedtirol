@@ -241,7 +241,9 @@ describe("planFromConnection", () => {
           product: "Bus",
           destination: "Meran",
           durationMin: 72,
-          modeType: "5",
+          modeType: "6",
+          code: "0",
+          symbol: "REG",
           mot: "5",
           tripKey: "4711",
           lineStateless: "apb:01201: :R:26a",
@@ -280,6 +282,9 @@ describe("planFromConnection", () => {
       tripKey: "4711",
       lineStateless: "apb:01201: :R:26a",
       date: "2026-12-18",
+      modeType: "6",
+      code: "0",
+      symbol: "REG",
     });
     expect(built?.origin.name).toBe("Bozen, Bahnhof");
     expect(built?.destination.name).toBe("Meran, Bahnhof");
