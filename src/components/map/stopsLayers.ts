@@ -29,12 +29,11 @@ export function stopsSourceSpec() {
     cluster: true,
     clusterRadius: 44,
     /*
-      Ab z16 loesen sich Cluster auf — bei Leaflet war das
-      `disableClusteringAtZoom: 17`, hier einen Schritt frueher, weil die
-      Punkte kleiner sind und einzelne Haltestellen sonst erst spaet
-      antippbar werden (gemeldet 29.10.).
+      Ab z17 loesen sich Cluster auf — wie bei Leaflet
+      (`disableClusteringAtZoom: 17`). Vorher war es z16; die Cluster
+      verschwanden damit zu frueh beim Hineinzoomen (Wunsch 18.12.).
     */
-    clusterMaxZoom: 15,
+    clusterMaxZoom: 16,
     clusterProperties: {
       trains: ["+", ["case", ["==", ["get", "kind"], "train"], 1, 0]],
       buses: ["+", ["case", ["==", ["get", "kind"], "bus"], 1, 0]],
