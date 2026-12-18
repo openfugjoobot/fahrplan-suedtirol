@@ -315,6 +315,8 @@ function RingNode({
     <div
       data-ring-id={stop.id}
       data-dim={dimmed ? "1" : undefined}
+      data-selected={selected || active ? "1" : undefined}
+      data-goal={goalLook ? "1" : undefined}
       className={cn("ring-node absolute", dimmed ? DIM_NODE : hervorgehoben ? "z-[26]" : "z-20")}
       style={{ left: `${x}%`, top: `${y}%` }}
     >
@@ -1377,12 +1379,14 @@ export function RingSearch({
   })();
 
   /*
-    Steht eine angezeigte Suche am Ring (die Kette haengt)? Dann treten alle
-    Kreise zurueck, die nicht zu ihr gehoeren — wie die Haltestellen auf der
-    Karte, sobald eine Route gezeigt wird. Waehrend einer neuen Auswahl
-    (Tippen, Ziehen, Einrasten) ist die Kette weg, damit auch das
-    Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
+    Neue Wahl laeuft (Kreis angetippt, gezogen oder der Faden rastet ein):
+    die Marken der ALTEN Suche gelten nicht mehr. Vorher blieben Start und
+    Ziel der letzten Suche eingekreist bzw. blau, waehrend man schon neu
+    waehlte (gemeldet 18.12.).
   */
+  const waehltNeu = pickedFrom !== null || drag !== null || animating;
+  const markFrom = waehltNeu ? null : fromId;
+  const markTo = waehltNeu ? null : toId;
   const hereActive = pickedFrom === HERE_ID;
   /*
     Auch nach dem Loslassen bleibt der Quellkreis hervorgehoben, solange der
@@ -1392,15 +1396,26 @@ export function RingSearch({
   const hereSource = drag?.fromId === HERE_ID || locked?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
   const hereSnapped = locked?.toId === HERE_ID;
-  const chainActive = chainPath !== null;
-  const hereDimmed = chainActive && !isHere(fromId) && !isHere(toId);
-  const hereHervorgehoben =
-    hereActive || hereSource || hereTargeting || hereSnapped || isHere(fromId) || isHere(toId);
   /*
-    Der Faden liegt IMMER hinter den Kreisen und Beschriftungen (`z-10`,
-    Kreise ab `z-20`). Sonst lief er quer ueber den eigenen Standort und
-    fremde Namen (gemeldet 18.12.). Zwischen den Kreisen bleibt er sichtbar.
+    Steht eine angezeigte Suche am Ring (die Kette haengt)? Dann treten alle
+    Kreise zurueck, die nicht zu ihr gehoeren — wie die Haltestellen auf der
+    Karte, sobald eine Route gezeigt wird. Waehrend einer neuen Auswahl
+    (Tippen, Ziehen, Einrasten) ist die Kette weg, damit auch das
+    Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
   */
+  const chainActive = chainPath !== null;
+  const hereDimmed = chainActive && !isHere(markFrom) && !isHere(markTo);
+  const hereHervorgehoben =
+    hereActive || hereSource || hereTargeting || hereSnapped || isHere(markFrom) || isHere(markTo);
+  /*
+    Zwei Lagen fuer den Faden:
+    - Kette einer angezeigten Suche: hinter Kreisen und Beschriftungen
+      (`z-10`), sonst liefe sie quer ueber fremde Namen (Wunsch 18.12.).
+    - Waehrend des Zielens: VOR den normalen Kugeln (`z-[25]`), aber unter
+      den markierten Start-/Zielkreisen (`z-[26]`). Hinter den Kugeln war der
+      Faden beim Zielen kaum zu sehen (gemeldet 18.12.).
+  */
+  const fadenVorne = drag !== null || animating || pickedFrom !== null;
   /** Suchfeld offen: der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.). */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
@@ -1542,6 +1557,8 @@ export function RingSearch({
           <div
             data-ring-id={HERE_ID}
             data-dim={hereDimmed ? "1" : undefined}
+            data-selected={hereHervorgehoben ? "1" : undefined}
+            data-goal={isHere(markTo) || hereTargeting || hereSnapped ? "1" : undefined}
             className={cn(
               "ring-node absolute",
               hereDimmed ? DIM_NODE : hereHervorgehoben ? "z-[26]" : "z-20",
@@ -1572,7 +1589,7 @@ export function RingSearch({
                 "disabled:opacity-40",
                 rowSmall ? "size-10" : "size-12",
                 // Eigener Standort hell; als Ziel (auch beim Ziehen) blau.
-                isHere(toId) || hereTargeting || hereSnapped
+                isHere(markTo) || hereTargeting || hereSnapped
                   ? hereHervorgehoben
                     ? NODE_GOAL_HIGHLIGHT
                     : NODE_GOAL
@@ -1643,8 +1660,8 @@ export function RingSearch({
               labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
               small={rowSmall}
               compact={compact}
-              selected={stop.id === fromId || stop.id === toId}
-              goal={stop.id === toId}
+              selected={stop.id === markFrom || stop.id === markTo}
+              goal={stop.id === markTo}
               /* Nicht Teil der angezeigten Suche → hinter den Faden. */
               dimmed={
                 chainActive &&
@@ -1663,9 +1680,16 @@ export function RingSearch({
             />
           ))}
 
-          {/* Faden: vor normalen Kreisen, unter den hervorgehobenen (z-[26]). */}
+          {/*
+            Faden: beim Zielen vor den normalen Kreisen (z-[25]), sonst hinter
+            ihnen (z-10) — in beiden Faellen unter den markierten Kreisen
+            (z-[26]).
+          */}
           <svg
-            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+            className={cn(
+              "pointer-events-none absolute inset-0 h-full w-full",
+              fadenVorne ? "z-[25]" : "z-10",
+            )}
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             aria-hidden="true"

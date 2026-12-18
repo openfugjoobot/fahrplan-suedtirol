@@ -163,11 +163,11 @@ describe("RingSearch", () => {
     }
   });
 
-  test("Faden liegt hinter allen Kugeln", () => {
+  test("Faden liegt hinter den Kugeln, beim Zielen davor", () => {
     /*
-      Wunsch 18.12.: Der Faden soll nicht quer ueber den eigenen Standort
-      und fremde Namen laufen. Er liegt immer auf z-10, Kreise ab z-20,
-      hervorgehobene Kreise auf z-[26].
+      Ruhende Kette: hinter allem (z-10), damit sie nicht quer ueber fremde
+      Namen laeuft (Wunsch 18.12.). Beim Zielen davor (z-[25], gemeldet
+      18.12.), unter den markierten Kreisen (z-[26]).
     */
     window.localStorage.setItem(
       "fahrplan:favorites",
@@ -192,7 +192,7 @@ describe("RingSearch", () => {
 
     const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
     fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
-    expect(svgKlasse(zweite.container)).toContain("z-10");
+    expect(svgKlasse(zweite.container)).toContain("z-[25]");
     // Angefasst = umrandet: der Kreis bleibt ueber dem Faden.
     expect(knoten(zweite.container, "1")).toContain("z-[26]");
     expect(knoten(zweite.container, "2")).toContain("z-20");
@@ -212,7 +212,8 @@ describe("RingSearch", () => {
     const svgKlasse = container.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
     const knoten = (id: string) =>
       container.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
-    expect(svgKlasse).toContain("z-10");
+    // Beim Einrasten zielt der Faden noch: vor den Kugeln, unter dem Start.
+    expect(svgKlasse).toContain("z-[25]");
     expect(knoten("1")).toContain("z-[26]");
     expect(knoten("2")).toContain("z-[26]");
     await animation();
@@ -253,6 +254,51 @@ describe("RingSearch", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
     expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  test("beim Zielen liegt der Faden vor den normalen Kugeln", () => {
+    /*
+      Hinter den Kugeln war der Faden beim Ziehen kaum zu sehen (gemeldet
+      18.12.). Beim Zielen also z-[25] (ueber z-20, unter den markierten
+      Kreisen z-[26]); als ruhende Kette bleibt er hinter allem.
+    */
+    const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
+    const faden = container.querySelector("path.ring-line")?.closest("svg");
+    expect(faden).not.toBeNull();
+    expect(faden).toHaveClass("z-10");
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(faden).toHaveClass("z-[25]");
+    expect(faden).not.toHaveClass("z-10");
+  });
+
+  test("neue Wahl loescht die Marken der alten Suche", () => {
+    /*
+      Start und Ziel der letzten Suche blieben eingekreist und blau, waehrend
+      man schon neu waehlte (gemeldet 18.12.).
+    */
+    render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
+
+    expect(screen.getByRole("button", { name: /Therme Meran/ }).closest("[data-ring-id]")).toHaveAttribute(
+      "data-goal",
+      "1",
+    );
+
+    // Auswahl starten: die alten Marken gelten nicht mehr.
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(
+      screen.getByRole("button", { name: /Therme Meran/ }).closest("[data-ring-id]"),
+    ).not.toHaveAttribute("data-goal");
   });
 
   test("Filter geaendert: neue Suche und das Feld klappt wieder zu", async () => {
