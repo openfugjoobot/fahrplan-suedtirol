@@ -36,11 +36,12 @@ export const LINE_LABEL_PREFIX = "line-label-";
  *
  * Darunter liegen zu viele Busse und Zuege ueber das ganze Land verteilt —
  * die Karte wird zur Punktwolke, und die Sammelpunkte sagen bei der
- * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). z10 zeigt Stadt
- * und Umgebung; erst weiter draussen wird ausgeblendet. Ab z17 loesen sich
- * die Cluster in Einzelfahrzeuge auf (siehe `clusterRadiusForZoom`).
+ * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). Ab z6 bleiben
+ * sie sichtbar (Versuch 18.12.); erst bei ganz weiter herausgezoomter Karte
+ * werden sie ausgeblendet. Ab z17 loesen sich die Cluster in
+ * Einzelfahrzeuge auf (siehe `clusterRadiusForZoom`).
  */
-export const VEHICLE_MIN_ZOOM = 10;
+export const VEHICLE_MIN_ZOOM = 6;
 
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;
