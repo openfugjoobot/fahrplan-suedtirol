@@ -110,7 +110,7 @@ describe("CompanionView", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
     await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
-    const second = screen.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ });
+    const second = screen.getByRole("button", { name: /Richtung Bozen/ });
     expect(second).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByText("Etappe 2 von 2").length).toBeGreaterThan(0);
   });
@@ -168,7 +168,7 @@ describe("CompanionView", () => {
   it("klappt eine Etappe direkt ueber den Kopf auf", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
     const second = screen.getByRole("button", {
-      name: /Meran, Bahnhof → Bozen, Bahnhof/,
+      name: /Richtung Bozen/,
     });
     await userEvent.click(second);
     expect(second).toHaveAttribute("aria-expanded", "true");
@@ -178,7 +178,7 @@ describe("CompanionView", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
     await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
     expect(
-      screen.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ }),
+      screen.getByRole("button", { name: /Richtung Bozen/ }),
     ).toHaveAttribute("aria-expanded", "true");
   });
 

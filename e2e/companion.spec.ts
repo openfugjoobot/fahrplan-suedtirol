@@ -171,7 +171,8 @@ test.describe("Fahrtbegleiter", () => {
 
     const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
     await expect(view).toBeVisible();
-    await expect(view).toContainText("Bozen, Bahnhof → Meran, Bahnhof");
+    await expect(view).toContainText("Richtung Meran");
+    await expect(view).toContainText("Meran, Bahnhof");
     await expect(view).toContainText("Etappe 1 von 2");
     await expect(view).toContainText("Bozen, Waltherplatz");
     await expect(view).toContainText("Siebeneich");
@@ -179,7 +180,7 @@ test.describe("Fahrtbegleiter", () => {
     // Etappenwahl: die zweite Etappe aufklappen.
     await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
     await expect(
-      view.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ }),
+      view.getByRole("button", { name: /202 Richtung Bozen/ }),
     ).toHaveAttribute("aria-expanded", "true");
 
     // Zurück auf Etappe 1 und den Einstieg bestätigen.
@@ -203,10 +204,7 @@ test.describe("Fahrtbegleiter", () => {
       await page.evaluate(() => window.localStorage.getItem("fahrplan:companion")),
     ).toBeNull();
 
-    // Ohne aktive Fahrt zeigt der Eintrag den leeren Zustand.
-    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
-    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText(
-      "Keine Fahrt aktiv",
-    );
+    // Ohne aktive Fahrt verschwindet der Eintrag aus der Kopfzeile.
+    await expect(page.getByRole("button", { name: /Fahrtbegleiter/ })).toHaveCount(0);
   });
 });

@@ -177,28 +177,32 @@ export function TopBar({
       <BrandLink href={`/${appPath(locale)}`} className="pl-4 pr-4 md:pl-6" />
 
       <div className="ml-auto flex shrink-0 items-center gap-1 pr-3 md:pr-6">
-        <button
-          type="button"
-          aria-expanded={companionOpen}
-          onClick={onCompanionToggle}
-          className={cn(
-            "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
-            companionOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
-          )}
-        >
-          <span className="relative shrink-0">
-            <Icon name="route" size={16} />
-            {companionActive ? (
-              <span
-                aria-hidden
-                className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--brand)] ring-2 ring-[var(--surface)]"
-              />
-            ) : null}
-          </span>
-          <span className="hidden md:inline">{t("companion.title")}</span>
-          <span className="sr-only md:hidden">{t("companion.title")}</span>
-          {companionActive ? <span className="sr-only">, {t("companion.active")}</span> : null}
-        </button>
+        {/* Der Begleiter-Eintrag erscheint nur, solange eine Fahrt laeuft.
+            Ohne Fahrt waere er ein toter Menuepunkt. */}
+        {companionActive ? (
+          <button
+            type="button"
+            aria-expanded={companionOpen}
+            onClick={onCompanionToggle}
+            className={cn(
+              "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
+              companionOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            )}
+          >
+            <span className="relative shrink-0">
+              <Icon name="route" size={16} />
+              {companionActive ? (
+                <span
+                  aria-hidden
+                  className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--brand)] ring-2 ring-[var(--surface)]"
+                />
+              ) : null}
+            </span>
+            <span className="hidden md:inline">{t("companion.title")}</span>
+            <span className="sr-only md:hidden">{t("companion.title")}</span>
+            {companionActive ? <span className="sr-only">, {t("companion.active")}</span> : null}
+          </button>
+        ) : null}
 
         <button
           type="button"

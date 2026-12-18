@@ -125,12 +125,14 @@ meldet Vorlauf, Ausstieg, Umstieg, Anschlussrisiko, Verspätung, Steigwechsel,
 Ausfall und Ankunft. Der Zustand liegt in `fahrplan:companion`; die Position
 bleibt im Gerät und wird nie übertragen.
 
-Die Kopfzeile hat einen eigenen Eintrag „Fahrtbegleiter“ (mit Punkt, solange
-eine Fahrt läuft). Er öffnet die kompakte Vollansicht: oben die Reiseübersicht
+Die Kopfzeile zeigt einen Eintrag „Fahrtbegleiter“ **nur, solange eine Fahrt
+läuft** (mit Punkt); ohne aktive Fahrt ist er ausgeblendet. Er öffnet die
+kompakte Vollansicht: oben die Reiseübersicht
 und die dominante Karte „Nächster Schritt“ mit großer Zeit, Countdown und
 „Auf der Karte zeigen“, darunter Etappenwahl mit Vor/Zurück und der gesamte
-farbige Verlauf mit allen Halten und Echtzeit; dazu „Bin eingestiegen“/
-„Bin ausgestiegen“ als Korrektur. Die Karte zeichnet den **gesamten** Verlauf
+farbige Verlauf mit allen Halten und Echtzeit — als dieselbe Perlenkette wie in
+den Verbindungsdetails (Achse, Start-/Zielknoten, Zwischenhalte,
+Umstiegslücke); dazu „Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur. Die Karte zeichnet den **gesamten** Verlauf
 aller Etappen; ein Etappenwechsel in der Ansicht zoomt auf genau diese Etappe,
 „Auf der Karte zeigen“ auf den aktuellen Halt. Tipp- und Kartenkarte entfallen
 bewusst: die Karte ist bereits neben bzw. hinter der Ansicht, und der nächste

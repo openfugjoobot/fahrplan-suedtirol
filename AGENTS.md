@@ -91,7 +91,8 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
   Der Server kennt nur Plan und Phasenstand.
 - **Einstieg in der UI:** Symbol neben „Teilen“ in den Verbindungsdetails
-  (und im Fahrzeugverlauf), Eintrag „Fahrtbegleiter“ in der Kopfzeile. Die
+  (und im Fahrzeugverlauf), Eintrag „Fahrtbegleiter“ in der Kopfzeile — nur
+  bei aktiver Fahrt, sonst ausgeblendet. Die
   Vollansicht (`components/companion/CompanionView`) ersetzt die Suchspalte
   bzw. mobil das `DragSheet` (peek/full) und zeigt Status, Etappenwahl und den
   farbigen Verlauf mit allen Halten. Keine Leiste unter der Kopfzeile, kein
