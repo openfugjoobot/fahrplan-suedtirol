@@ -387,12 +387,15 @@ export function CompanionView({
   const activeLeg = plan.legs[state.legIndex] ?? null;
   const activeRows = activeLeg ? rowsFor(activeLeg, state, live) : [];
   const boardingPhase = state.phase === "before-boarding" || state.phase === "waiting-transfer";
-  const nextRow =
-    activeRows.find((row) => row.status === "next") ??
-    activeRows.find((row) => row.status === "destination") ??
-    activeRows[0] ??
-    null;
-  const focusRow = boardingPhase ? (activeRows[0] ?? null) : nextRow;
+  /*
+    Beim Einstieg ist der naechste Schritt der Einstiegshalt. Unterwegs ist
+    der naechste Schritt der AUSSTIEG: grosse Uhrzeit und Countdown gehoeren
+    ans Ende des Abschnitts, nicht an den naechsten Zwischenhalt
+    (gemeldet 18.12.).
+  */
+  const focusRow = boardingPhase
+    ? (activeRows[0] ?? null)
+    : (activeRows[activeRows.length - 1] ?? activeRows[0] ?? null);
   const target = focusRow?.actual ?? focusRow?.planned ?? null;
   const planned = focusRow?.planned ?? null;
   const remaining = minutesUntil(target);
@@ -429,11 +432,18 @@ export function CompanionView({
   const duration = durationMinutes != null ? formatDuration(durationMinutes) : null;
   const transfers = Math.max(0, plan.legs.length - 1);
   const progress = journeyProgress(plan, state, live);
+  /*
+    Anzahl der Halte bis zum Abschnittsende — inklusive Ziel, aber ohne den
+    aktuellen Halt. Am Ziel ist es 0, dann entfaellt die Zeile. Vorher zaehlte
+    sie die Statuswerte; seit die grosse Karte den Ausstieg zeigt, muss die
+    Zahl von hier bis zum Ziel herunterzaehlen („Ancora 4 fermate").
+  */
+  const activeCurrent = activeRows.findIndex((row) => row.status === "current");
   const stopsLeft =
     state.phase === "riding"
-      ? activeRows.filter(
-          (row) => row.status === "next" || row.status === "planned" || row.status === "destination",
-        ).length
+      ? activeCurrent >= 0
+        ? activeRows.length - 1 - activeCurrent
+        : 0
       : Math.max(0, activeRows.length - 1);
 
   const delay = focusRow?.delayMin ?? null;
@@ -658,8 +668,18 @@ export function CompanionView({
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
+                  {/*
+                    Reihenfolge: Planzeit, Countdown, Aktualitaet. Die
+                    Minuten-Pille sitzt damit unter „Planmaessig" und die
+                    Frische-Zeile direkt darunter (gemeldet 18.12.).
+                  */}
+                  {planned && planned !== target ? (
+                    <p className="text-[11px] text-[var(--ink-muted)]">
+                      {t("companion.plannedTime", { time: planned })}
+                    </p>
+                  ) : null}
                   {remaining != null ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
                       {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
                     </span>
@@ -677,11 +697,6 @@ export function CompanionView({
                       ? t("departures.updatedAgo", { seconds: ageSeconds })
                       : t("departures.updatedJustNow")}
                   </p>
-                  {planned && planned !== target ? (
-                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                      {t("companion.plannedTime", { time: planned })}
-                    </p>
-                  ) : null}
                 </div>
               </div>
 

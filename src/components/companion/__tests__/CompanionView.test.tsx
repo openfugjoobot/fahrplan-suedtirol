@@ -99,14 +99,17 @@ function controller(overrides: Partial<CompanionController> = {}): CompanionCont
 }
 
 describe("CompanionView", () => {
-  it("zeigt den aktuellen Halt, den naechsten und den Live-Stand", () => {
+  it("zeigt den aktuellen Halt, den naechsten und das Abschnittsziel", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
     expect(screen.getAllByText("Abschnitt 1 von 2").length).toBeGreaterThan(0);
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Nächster Schritt");
+    // Unterwegs zeigt die grosse Karte den Ausstieg am Abschnittsende,
+    // nicht den naechsten Zwischenhalt.
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Meran, Bahnhof");
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Ausstieg");
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("10:42");
   });
 
   it("blaettert durch die Etappen und zeigt nur die gewaehlte", async () => {
