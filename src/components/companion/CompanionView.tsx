@@ -437,7 +437,7 @@ export function CompanionView({
         </button>
       </SheetHeader>
 
-      <SheetBody className="flex min-h-0 flex-col gap-3 px-4 pb-6">
+      <SheetBody className="space-y-3 px-4 pb-6">
         {/* ------------------------------------------------------- Uebersicht */}
         <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
