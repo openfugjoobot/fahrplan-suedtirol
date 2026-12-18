@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   alertSeen: `${STORAGE_PREFIX}alert-seen`,
   fareTicket: `${STORAGE_PREFIX}fare-ticket`,
   pushDisabled: `${STORAGE_PREFIX}push-disabled`,
+  nearbyOnStart: `${STORAGE_PREFIX}nearby-on-start`,
   companion: `${STORAGE_PREFIX}companion`,
 } as const;
 

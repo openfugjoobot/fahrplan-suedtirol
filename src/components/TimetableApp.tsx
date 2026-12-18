@@ -40,7 +40,7 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
   ),
 });
 import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
-import { getStoredItem } from "@/lib/storageKeys";
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
 import {
@@ -218,6 +218,15 @@ export function TimetableApp() {
 
   /** Eingabe der Suchkarte: normale Maske oder Schnellwahl-Ring. */
   const [searchMode, setSearchMode] = useState<SearchMode>("mask");
+  /** „In der Naehe" beim Start anzeigen (Einstellung, Standard: an). */
+  const [nearbyOnStart, setNearbyOnStart] = useState(true);
+  useIsoLayoutEffect(() => {
+    setNearbyOnStart(getStoredItem(STORAGE_KEYS.nearbyOnStart) !== "0");
+  }, []);
+  const chooseNearbyOnStart = (on: boolean) => {
+    setNearbyOnStart(on);
+    setStoredItem(STORAGE_KEYS.nearbyOnStart, on ? "1" : "0");
+  };
   /** Erst nach einem echten Wechsel animieren, nicht beim ersten Laden. */
   const [modeSwitched, setModeSwitched] = useState(false);
   /**
@@ -252,10 +261,15 @@ export function TimetableApp() {
       erscheinende „In der Naehe"-Sheet den Platz (Wunsch 18.12.).
     */
     if (mode === "ring") {
-      setRingCollapsed(true);
-      collapseAll();
+      // Nur mit „In der Naehe" zugeklappt starten; sonst wie gewohnt offen.
+      if (getStoredItem(STORAGE_KEYS.nearbyOnStart) !== "0") {
+        setRingCollapsed(true);
+        collapseAll();
+      } else {
+        expandSearch();
+      }
     }
-  }, [collapseAll]);
+  }, [collapseAll, expandSearch]);
   const chooseSearchMode = (mode: SearchMode) => {
     /*
       Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
@@ -920,6 +934,8 @@ export function TimetableApp() {
       onLayerChange={setLayer}
       searchMode={searchMode}
       onSearchModeChange={chooseSearchMode}
+      nearbyOnStart={nearbyOnStart}
+      onNearbyOnStartChange={chooseNearbyOnStart}
       bearing={bearing}
       onBearingReset={() => setBearing(0)}
       alertCount={alertCount}

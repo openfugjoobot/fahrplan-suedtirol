@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/i18n/provider";
 import { requestMessagePushOnStart } from "@/lib/messagePush";
+import { STORAGE_KEYS, getStoredItem } from "@/lib/storageKeys";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
@@ -211,6 +212,11 @@ export function useSearchView() {
    * und beim Ortungs-Knopf der Suchmaske.
    */
   const [myLocation, setMyLocation] = useState<string | null>(null);
+  /*
+    „In der Naehe" beim Start: einmal beim Mount gelesen. Eine spaetere
+    Aenderung in den Einstellungen gilt bewusst erst beim naechsten Start.
+  */
+  const startupNearbyAtStart = useRef(getStoredItem(STORAGE_KEYS.nearbyOnStart) !== "0");
   /**
    * Wann `myLocation` ermittelt wurde. Ein frischer Fix (< 10 s) wird beim
    * naechsten Tipp wiederverwendet — dann liefert der Browser ohnehin fast
@@ -300,7 +306,11 @@ export function useSearchView() {
   // Kein Start/Ziel gesetzt (ein leeres Formular-Objekt reicht schon als „gesetzt“).
   // X heisst auch hier zu: die Start-Umkreisliste bleibt geschlossen.
   const showStartupNearby =
-    Boolean(myLocation) && !form?.from && !form?.to && !startupNearbyClosed;
+    startupNearbyAtStart.current &&
+    Boolean(myLocation) &&
+    !form?.from &&
+    !form?.to &&
+    !startupNearbyClosed;
 
   /** Gerade sichtbare Abfahrts-Quelle (Formular oder Start-Umkreis). */
   const nearbySource = showStartupNearby ? startupNearby : nearby;
@@ -1073,9 +1083,12 @@ export function useSearchView() {
       const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
       setMyLocation(coords);
       myLocationAtRef.current = Date.now();
-      // Karte dorthin und Maske zuklappen, damit der eigene Standort sichtbar ist.
-      setFocusMyLocation(coords);
-      collapseAll();
+      // Nur wenn „In der Naehe" beim Start aktiviert ist: Karte dorthin und
+      // Maske zuklappen. Sonst bleibt die Karte, wo sie ist.
+      if (startupNearbyAtStart.current) {
+        setFocusMyLocation(coords);
+        collapseAll();
+      }
     };
     /*
       Genau EIN Fix beim Start, damit der Umkreis einmal aufgebaut wird — kein

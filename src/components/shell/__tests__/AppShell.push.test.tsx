@@ -29,6 +29,8 @@ function renderShell() {
         onLayerChange={() => {}}
         searchMode="mask"
         onSearchModeChange={() => {}}
+        nearbyOnStart
+        onNearbyOnStartChange={() => {}}
         map={<div />}
         bearing={0}
         onBearingReset={() => {}}

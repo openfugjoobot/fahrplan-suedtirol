@@ -108,6 +108,9 @@ interface AppShellProps {
   /** Modus der Suchkarte: normale Maske oder Schnellwahl-Ring. */
   searchMode: SearchMode;
   onSearchModeChange: (mode: SearchMode) => void;
+  /** „In der Naehe" beim Start anzeigen? */
+  nearbyOnStart: boolean;
+  onNearbyOnStartChange: (on: boolean) => void;
   /** Meldungen liegen als Sheet über der Suchansicht. */
   messagesOpen: boolean;
   onMessagesToggle: () => void;
@@ -284,7 +287,16 @@ export function TopBar({
  * die Sprache — der Wechsel laedt die Seite neu und gehoert ans Ende
  * (geordnet 16.12.).
  */
-type SettingsSection = "map" | "vehicles" | "push" | "appearance" | "textSize" | "searchMode" | "language" | null;
+type SettingsSection =
+  | "map"
+  | "vehicles"
+  | "push"
+  | "appearance"
+  | "textSize"
+  | "searchMode"
+  | "nearby"
+  | "language"
+  | null;
 
 interface SettingsMenuState {
   open: boolean;
@@ -299,6 +311,9 @@ interface SettingsMenuState {
   /** Eingabe der Suchkarte: Maske oder Schnellwahl. */
   searchMode: SearchMode;
   onSearchModeChange: (mode: SearchMode) => void;
+  /** „In der Naehe" beim Start anzeigen? */
+  nearbyOnStart: boolean;
+  onNearbyOnStartChange: (on: boolean) => void;
   /** Push-Benachrichtigungen fuer Meldungen auf diesem Geraet. */
   pushState: MessagePushState;
   pushError: string;
@@ -490,6 +505,12 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             value={t(state.searchMode === "ring" ? "ring.title" : "shell.searchMask")}
             onOpen={() => state.setSection("searchMode")}
           />
+          <SettingsRow
+            icon="locate-fixed"
+            label={t("shell.nearbyOnStart")}
+            value={t(state.nearbyOnStart ? "shell.nearbyOn" : "shell.nearbyOff")}
+            onOpen={() => state.setSection("nearby")}
+          />
           {/*
             Sprache zuletzt: Wer die Auskunft auf Italienisch braucht, will sie
             hier umstellen, nicht erst zurueck zur Website (gemessen 07.12.).
@@ -564,6 +585,27 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 checked={!state.vehicles}
                 onSelect={() => {
                   state.onVehiclesChange(false);
+                  state.toggle();
+                }}
+              />
+            </div>
+          ) : state.section === "nearby" ? (
+            <div role="group" aria-label={t("shell.nearbyOnStart")}>
+              <SettingsChoiceRow
+                icon="locate-fixed"
+                label={t("shell.nearbyShow")}
+                checked={state.nearbyOnStart}
+                onSelect={() => {
+                  state.onNearbyOnStartChange(true);
+                  state.toggle();
+                }}
+              />
+              <SettingsChoiceRow
+                icon="ban"
+                label={t("shell.nearbyHide")}
+                checked={!state.nearbyOnStart}
+                onSelect={() => {
+                  state.onNearbyOnStartChange(false);
                   state.toggle();
                 }}
               />
@@ -667,6 +709,8 @@ export function AppShell({
   onLayerChange,
   searchMode,
   onSearchModeChange,
+  nearbyOnStart,
+  onNearbyOnStartChange,
   alert,
   companionActive = false,
   companionOpen,
@@ -772,6 +816,8 @@ export function AppShell({
     onLayerChange,
     searchMode,
     onSearchModeChange,
+    nearbyOnStart,
+    onNearbyOnStartChange,
     theme,
     onThemeChange: chooseTheme,
     textSize,

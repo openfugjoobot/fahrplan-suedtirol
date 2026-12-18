@@ -24,6 +24,8 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
         onLayerChange={() => {}}
         searchMode="mask"
         onSearchModeChange={() => {}}
+        nearbyOnStart
+        onNearbyOnStartChange={() => {}}
         map={<div />}
         bearing={0}
         onBearingReset={() => {}}
@@ -66,6 +68,20 @@ describe("AppShell", () => {
 
     await userEvent.click(button);
     expect(onMessagesToggle).toHaveBeenCalledOnce();
+  });
+
+  test("In der Naehe beim Start waehlbar", async () => {
+    const onNearbyOnStartChange = vi.fn();
+    renderShell({ nearbyOnStart: true, onNearbyOnStartChange });
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /In der Nähe beim Start/ }));
+    expect(screen.getByRole("menuitemradio", { name: "Beim Start anzeigen" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Beim Start ausblenden" }));
+    expect(onNearbyOnStartChange).toHaveBeenCalledWith(false);
   });
 
   test("Fahrzeuge waehlbar, Zustand im Speicher", async () => {
