@@ -3,33 +3,41 @@
 import type { CSSProperties } from "react";
 
 /*
-  Kleines Konfetti, wenn die letzte Etappe am Ziel ankommt (Wunsch 18.12.).
-  Bewusst wenige, kurze Stuecke im Kopfbereich der Ansicht — kein Feuerwerk
-  ueber dem ganzen Bildschirm. Farben kommen aus den Tokens, damit hell und
-  dunkel zusammenpassen; die Streuung ist fest (kein Math.random im Render,
-  sonst springt sie bei jedem Neuzeichnen).
+  Konfetti, wenn die letzte Etappe am Ziel ankommt (Wunsch 18.12.): viele
+  kleine Stuecke ueber den ganzen Bildschirm. Farben kommen aus den Tokens,
+  damit hell und dunkel zusammenpassen. Die Streuung ist fest gerechnet
+  (kein Math.random im Render, sonst springt sie bei jedem Neuzeichnen) und
+  deckt Breite, Groesse, Form, Fallzeit und Drehung ab.
 */
-const PIECES = [
-  { left: 8, delay: 0, duration: 1500, drift: 14, spin: 420, color: "--brand" },
-  { left: 16, delay: 120, duration: 1700, drift: -18, spin: 560, color: "--ok" },
-  { left: 24, delay: 60, duration: 1350, drift: 22, spin: 380, color: "--delay" },
-  { left: 32, delay: 220, duration: 1600, drift: -10, spin: 620, color: "--brand" },
-  { left: 40, delay: 40, duration: 1450, drift: 16, spin: 460, color: "--brand-strong" },
-  { left: 47, delay: 300, duration: 1750, drift: -24, spin: 520, color: "--ok" },
-  { left: 55, delay: 90, duration: 1550, drift: 20, spin: 400, color: "--delay" },
-  { left: 62, delay: 260, duration: 1400, drift: -14, spin: 580, color: "--brand" },
-  { left: 70, delay: 150, duration: 1650, drift: 18, spin: 480, color: "--ink-muted" },
-  { left: 78, delay: 30, duration: 1500, drift: -22, spin: 540, color: "--brand-strong" },
-  { left: 84, delay: 200, duration: 1700, drift: 12, spin: 440, color: "--ok" },
-  { left: 90, delay: 110, duration: 1450, drift: -16, spin: 600, color: "--delay" },
-] as const;
+const COLORS = ["--brand", "--ok", "--delay", "--brand-strong", "--ink-muted"] as const;
+
+/** Deterministische 0..1-Streuung aus einem Index (gleiche Werte je Aufruf). */
+function streuung(wert: number): number {
+  const x = Math.sin(wert * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+const PIECES = Array.from({ length: 80 }, (_, index) => {
+  const r = (schritt: number) => streuung(index * 7 + schritt);
+  return {
+    left: 1 + r(1) * 98,
+    delay: Math.round(r(2) * 700),
+    duration: Math.round(2000 + r(3) * 1600),
+    drift: Math.round(-60 + r(4) * 120),
+    spin: Math.round(360 + r(5) * 720),
+    width: 5 + Math.round(r(6) * 4),
+    height: r(7) > 0.55 ? 9 + Math.round(r(7) * 4) : 5 + Math.round(r(7) * 3),
+    round: r(8) > 0.75,
+    color: COLORS[Math.floor(r(9) * COLORS.length) % COLORS.length],
+  };
+});
 
 export function ArrivalConfetti() {
   return (
     <div
       data-testid="companion-confetti"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-28 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
       {PIECES.map((piece, index) => (
         <span
@@ -38,6 +46,9 @@ export function ArrivalConfetti() {
           style={
             {
               left: `${piece.left}%`,
+              width: `${piece.width}px`,
+              height: `${piece.height}px`,
+              borderRadius: piece.round ? "999px" : "2px",
               animationDelay: `${piece.delay}ms`,
               animationDuration: `${piece.duration}ms`,
               background: `var(${piece.color})`,

@@ -90,6 +90,12 @@ export interface CompanionLeg {
    * Bei der aktiven Etappe wird sie vom Live-Verlauf ergaenzt/ersetzt.
    */
   path?: string;
+  /**
+   * Meldungen, die EFA an diese Etappe haengt (Bauarbeiten, Umleitung,
+   * Fussballspiel …). Der Begleiter zeigt sie als eigene Sektion — vorher
+   * waren sie nur in den Verbindungsdetails zu sehen (gemeldet 18.12.).
+   */
+  notices?: Notice[];
 }
 
 export interface CompanionPlan {
@@ -286,6 +292,7 @@ export function planFromConnection(
       from,
       to,
       stops: [from, ...intermediate, to],
+      ...(leg.notices?.length ? { notices: leg.notices } : {}),
     };
   });
 
@@ -368,6 +375,7 @@ export function planFromDeparture(
         from,
         to,
         stops,
+        ...(departure.notices?.length ? { notices: departure.notices } : {}),
       },
     ],
     leadMinutes: options.leadMinutes ?? COMPANION.leadMinutes,

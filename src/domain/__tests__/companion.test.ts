@@ -315,6 +315,54 @@ describe("planFromConnection", () => {
     expect(built?.destination.name).toBe("Meran, Bahnhof");
   });
 
+  it("nimmt die Meldungen der Etappe in den Plan", () => {
+    /*
+      EFA haengt Meldungen an die Etappe (Bauarbeiten, Umleitung). Der
+      Begleiter zeigt sie als eigene Sektion — dafuer muessen sie im Plan
+      stehen (gemeldet 18.12.).
+    */
+    const halt = (id: string, name: string, planned: string) => ({
+      id,
+      name,
+      platform: null,
+      planned,
+      realtime: null,
+      date: "2026-12-18",
+      punctuality: { kind: "unknown" as const },
+      cancelled: false,
+      coords: "11.35,46.49",
+    });
+    const connection: Connection = {
+      depart: "10:05",
+      arrive: "10:40",
+      duration: "00:35",
+      interchange: 0,
+      legs: [
+        {
+          line: "201",
+          product: "Bus",
+          destination: "Meran",
+          durationMin: 35,
+          modeType: "6",
+          code: "0",
+          symbol: "REG",
+          mot: "5",
+          tripKey: "4711",
+          lineStateless: "apb:01201: :R:26a",
+          departure: halt("66000468", "Bozen, Bahnhof", "10:05"),
+          arrival: halt("66000210", "Meran, Bahnhof", "10:40"),
+          intermediateStops: [],
+          notices: [{ title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" }],
+        },
+      ],
+    };
+
+    const built = planFromConnection(connection, { id: "p2", createdAt: NOW });
+    expect(built?.legs[0].notices).toEqual([
+      { title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" },
+    ]);
+  });
+
   it("gibt ohne Fahrt-Etappe keinen Plan zurück", () => {
     const connection: Connection = {
       depart: null,

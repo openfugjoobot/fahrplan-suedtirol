@@ -448,6 +448,37 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-node-destination")).toBeInTheDocument();
   });
 
+  it("zeigt die Meldungen der Fahrt als eigene Sektion", () => {
+    /*
+      EFA-Meldungen zur Verbindung standen bisher nur in den
+      Verbindungsdetails; im Begleiter fehlten sie (gemeldet 18.12.).
+    */
+    const { unmount } = render(
+      withI18n(<CompanionView controller={controller()} onClose={() => {}} />),
+    );
+    expect(screen.queryByTestId("companion-notices")).toBeNull();
+    unmount();
+
+    const mitMeldung = {
+      ...plan,
+      legs: plan.legs.map((leg, index) =>
+        index === 0
+          ? {
+              ...leg,
+              notices: [{ title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" }],
+            }
+          : leg,
+      ),
+    };
+    render(
+      withI18n(<CompanionView controller={controller({ plan: mitMeldung })} onClose={() => {}} />),
+    );
+    const sektion = screen.getByTestId("companion-notices");
+    expect(sektion).toHaveTextContent("Meldungen zu dieser Fahrt");
+    expect(sektion).toHaveTextContent("Baustelle");
+    expect(sektion).toHaveTextContent("Umleitung ueber Terlan");
+  });
+
   it("zeigt am Ziel ein kleines Konfetti", () => {
     /*
       Wunsch 18.12.: Wer auf der letzten Etappe ankommt, sieht kurz Konfetti.
@@ -467,10 +498,15 @@ describe("CompanionView", () => {
     const zweite = render(
       withI18n(<CompanionView controller={controller({ state: done })} onClose={() => {}} />),
     );
-    expect(screen.getByTestId("companion-confetti")).toBeInTheDocument();
-    expect(zweite.container.querySelectorAll(".fp-confetti-piece").length).toBe(12);
-    // Dekoration: fuer Screenreader unsichtbar.
-    expect(screen.getByTestId("companion-confetti")).toHaveAttribute("aria-hidden", "true");
+    const ebene = screen.getByTestId("companion-confetti");
+    expect(ebene).toBeInTheDocument();
+    // Viele Stuecke ueber den ganzen Bildschirm, nicht nur im Kopf.
+    expect(zweite.container.querySelectorAll(".fp-confetti-piece").length).toBeGreaterThan(50);
+    expect(ebene).toHaveClass("fixed");
+    expect(ebene).toHaveClass("inset-0");
+    // Dekoration: fuer Screenreader unsichtbar und ohne Klicks.
+    expect(ebene).toHaveAttribute("aria-hidden", "true");
+    expect(ebene).toHaveClass("pointer-events-none");
   });
 
   it("Knoten: Erreichtes gefuellt, der naechste Halt offen", () => {

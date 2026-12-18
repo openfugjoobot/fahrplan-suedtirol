@@ -463,6 +463,7 @@ export const en: Messages = {
  "companion.walkStartedAction": "Started walking",
  "companion.notWalked": "Not started yet",
   "companion.notBoarded": "Not boarded yet",
+ "companion.notices": "Notices for this trip",
   "companion.alighted": "I got off",
   "companion.arrivedAction": "I arrived",
   "companion.locationHint":

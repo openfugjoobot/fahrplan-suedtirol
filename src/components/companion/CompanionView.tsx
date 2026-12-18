@@ -14,8 +14,9 @@ import type {
   CompanionStopRef,
   CompanionState,
 } from "@/domain/companion";
-import { clockDelta, clockMinutes, stopIndexOf } from "@/domain/companion";
+import { clockDelta, clockMinutes, noticeKey, stopIndexOf } from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
+import type { Notice } from "@/domain/notice";
 import type { MessageKey } from "@/i18n/messages";
 import { ArrivalConfetti } from "./ArrivalConfetti";
 import { useLocale, useT } from "@/i18n/provider";
@@ -393,8 +394,9 @@ export function CompanionView({
     if (confettiGezeigt.has(plan.id)) return;
     confettiGezeigt.add(plan.id);
     setConfetti(true);
-    // Nach dem Regen ist die Ebene wieder weg (die Stuecke blenden selbst aus).
-    const timer = window.setTimeout(() => setConfetti(false), 2400);
+    // Nach dem Regen ist die Ebene wieder weg (die Stuecke blenden selbst aus;
+    // Fallzeit bis 3,6 s plus Startverzoegerung).
+    const timer = window.setTimeout(() => setConfetti(false), 4600);
     return () => window.clearTimeout(timer);
   }, [state?.phase, plan]);
 
@@ -589,6 +591,26 @@ export function CompanionView({
                 label: `${delay > 0 ? "+" : ""}${delay} Min`,
                 tone: "delay" as const,
               };
+
+  /*
+    Meldungen der Fahrt: EFA haengt sie an die Etappen (Bauarbeiten,
+    Umleitung, Fussballspiel). Sie stehen in den Verbindungsdetails, im
+    Begleiter bisher nirgends (gemeldet 18.12.). Gesammelt und einmal je
+    Meldung — dieselbe Meldung kann an mehreren Etappen haengen.
+  */
+  const notices = (() => {
+    const gesehen = new Set<string>();
+    const liste: Notice[] = [];
+    for (const leg of plan.legs) {
+      for (const notice of leg.notices ?? []) {
+        const key = noticeKey(notice);
+        if (gesehen.has(key)) continue;
+        gesehen.add(key);
+        liste.push(notice);
+      }
+    }
+    return liste;
+  })();
 
   const mapCoords = stopRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
 
@@ -962,6 +984,38 @@ export function CompanionView({
               ) : null}
 
             </div>
+          </section>
+        ) : null}
+
+        {/* ---------------------------------------------------------- Meldungen */}
+        {notices.length > 0 ? (
+          <section
+            data-testid="companion-notices"
+            aria-label={t("companion.notices")}
+            className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
+          >
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink)]">
+              <Icon name="triangle-alert" size={15} className="shrink-0 text-[var(--delay)]" />
+              {t("companion.notices")}
+            </h2>
+            <ul className="mt-1.5 space-y-2">
+              {notices.map((notice) => (
+                <li key={noticeKey(notice)}>
+                  <p className="text-xs font-semibold text-[var(--ink)]">{notice.title}</p>
+                  {notice.subtitle ? (
+                    <p className="text-xs text-[var(--ink-muted)]">{notice.subtitle}</p>
+                  ) : null}
+                  {/*
+                    Fremd-HTML von EFA — im Mapper bereinigt (`sanitizeEfaHtml`),
+                    gleiche Behandlung wie in den Meldungen und Abfahrten.
+                  */}
+                  <div
+                    className="mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
+                    dangerouslySetInnerHTML={{ __html: notice.html }}
+                  />
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 

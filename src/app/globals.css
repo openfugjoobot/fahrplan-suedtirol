@@ -2157,27 +2157,33 @@ button {
 
 .fp-confetti-piece {
   position: absolute;
-  top: -12px;
-  width: 7px;
-  height: 10px;
-  border-radius: 2px;
+  top: -24px;
   opacity: 0;
   animation-name: fp-confetti-fall;
   animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
   animation-fill-mode: forwards;
 }
 
+/*
+  Fall ueber die ganze Bildschirmhoehe: die Strecke kommt aus `--fp-fall`,
+  damit sie auch auf hohen Displays bis unten reicht. Seitlich driftet jedes
+  Stueck ein wenig, waehrend es sich dreht.
+*/
 @keyframes fp-confetti-fall {
   0% {
     opacity: 0;
-    transform: translate3d(0, -8px, 0) rotate(0deg);
+    transform: translate3d(0, -12px, 0) rotate(0deg);
   }
-  15% {
+  8% {
+    opacity: 1;
+  }
+  85% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--fp-drift, 12px), 118px, 0) rotate(var(--fp-spin, 480deg));
+    transform: translate3d(var(--fp-drift, 12px), var(--fp-fall, 105vh), 0)
+      rotate(var(--fp-spin, 480deg));
   }
 }
 
