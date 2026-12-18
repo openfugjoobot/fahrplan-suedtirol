@@ -13,7 +13,6 @@ import type { Stop } from "@/domain/stop";
 import { storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
-import { motKind } from "@/components/ui/mot";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
@@ -218,6 +217,7 @@ function RingNode({
   y,
   labelWidth,
   small,
+  compact,
   selected,
   dimmed,
   removing,
@@ -233,6 +233,8 @@ function RingNode({
   /** Position in Prozent der Buehne — Ring oder (zugeklappt) Zeile. */
   x: number;
   y: number;
+  /** Zugeklappte Zeile: dort steht nur der Name, kein Ort darunter. */
+  compact: boolean;
   /** Zugeklappt: Breite eines Platzes in der Zeile, damit die Namen passen. */
   labelWidth?: number;
   /** Zugeklappt: etwas kleinerer Kreis, damit alle in die Zeile passen. */
@@ -265,12 +267,11 @@ function RingNode({
   const name = stripPlacePrefix(stop.name, place);
   const label = withPlacePrefix(place, name);
   /*
-    Bei Bahnhoefen (Zug-Symbol) ist der Ort im Namen schon klar — „Bahnhof
-    Bozen" braucht kein „Bozen" darunter (Wunsch 17.12.). Angezeigt wird der
-    Ort nur bei Bus-/Seilbahn-Halten.
+    Aufgeklappt steht der Ort unter JEDEM Halt, auch unter Bahnhoefen
+    (Wunsch 18.12.). Nur in der zugeklappten Zeile entfaellt er, weil dort
+    kein Platz ist.
   */
-  const placeSinnvoll =
-    (stop.kind != null && stop.kind !== "stop") || motKind(stop.modes) !== "train";
+  const placeSinnvoll = !compact;
   /*
     Umrandete/hervorgehobene Kreise bleiben VOR dem Faden (z-[26] > z-[25]):
     der Faden soll zwar ueber normale Kugeln laufen, sich aber unter die
@@ -1526,6 +1527,7 @@ export function RingSearch({
               y={nodePoint(index).y}
               labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
               small={rowSmall}
+              compact={compact}
               selected={stop.id === fromId || stop.id === toId}
               /* Nicht Teil der angezeigten Suche → hinter den Faden. */
               dimmed={

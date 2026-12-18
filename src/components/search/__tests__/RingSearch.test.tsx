@@ -67,6 +67,21 @@ describe("RingSearch", () => {
     expect(screen.queryByText("Bozen, Busbahnhof")).not.toBeInTheDocument();
   });
 
+  test("Bahnhof: Ort im aufgeklappten Ring, nicht in der zugeklappten Zeile", () => {
+    window.localStorage.setItem(
+      "fahrplan:favorites",
+      JSON.stringify([{ id: "11", name: "Bahnhof Bozen", place: "Bozen", modes: "0" }]),
+    );
+
+    const { unmount } = render(<RingSearch {...base} here={null} />);
+    expect(screen.getByText("Bozen")).toBeInTheDocument();
+    unmount();
+
+    // Zugeklappt bleibt nur der Name — kein Platz fuer den Ort.
+    render(<RingSearch {...base} here={null} compact />);
+    expect(screen.queryByText("Bozen")).toBeNull();
+  });
+
   test("zwei Halte antippen startet die Suche", async () => {
     const onSearch = vi.fn();
     render(<RingSearch {...base} here={null} onSearch={onSearch} />);
