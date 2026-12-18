@@ -115,6 +115,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
           : t("companion.transfer.body", {
               line: value(event, "nextLine"),
               time: value(event, "nextTime"),
+              platform: nextPlatformNote,
             });
       break;
     }

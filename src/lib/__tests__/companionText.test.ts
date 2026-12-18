@@ -24,7 +24,7 @@ describe("companionText", () => {
       "de",
     );
     expect(text.title).toBe("Einstieg in Leifers, Schulen");
-    expect(text.body).toBe("Weiter mit Linie 116 in 2 Min (Abfahrt 17:30).");
+    expect(text.body).toBe("Nimm in 2 Min die Linie 116. Abfahrt 17:30.");
   });
 
   it("laesst den Steig weg, wenn keiner bekannt ist", () => {
@@ -38,7 +38,7 @@ describe("companionText", () => {
       }),
       "de",
     );
-    expect(text.body).toBe("Weiter mit Linie 116 um 17:30.");
+    expect(text.body).toBe("Nimm die Linie 116. Abfahrt 17:30.");
     expect(text.body).not.toContain("Steig");
   });
 
@@ -53,7 +53,7 @@ describe("companionText", () => {
       "de",
     );
     expect(text.title).toBe("+5 Min: Linie 116");
-    expect(text.body).toBe("Leifers, Schulen · neue Abfahrt 17:30 statt 17:25.");
+    expect(text.body).toBe("Abfahrt in Leifers, Schulen erst um 17:30 statt 17:25.");
   });
 
   it("kuendigt nach einem Fussweg den Einstieg an", () => {
@@ -69,6 +69,6 @@ describe("companionText", () => {
       "de",
     );
     expect(text.title).toBe("Einstieg in 5 Min: Linie 116");
-    expect(text.body).toBe("Einstieg in Leifers, Schulen · Abfahrt 17:30.");
+    expect(text.body).toBe("Steig in Leifers, Schulen ein. Abfahrt 17:30.");
   });
 });
