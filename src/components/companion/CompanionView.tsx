@@ -437,7 +437,7 @@ export function CompanionView({
         </button>
       </SheetHeader>
 
-      <SheetBody className="space-y-3 px-4 pb-6">
+      <SheetBody className="flex min-h-0 flex-col gap-3 px-4 pb-6">
         {/* ------------------------------------------------------- Uebersicht */}
         <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
@@ -627,7 +627,8 @@ export function CompanionView({
         ) : null}
 
         {/* ------------------------------------------------------- Etappenwahl */}
-        <div className="sticky top-0 z-10 -mx-4 !mt-0 border-y border-[var(--line)] bg-[var(--surface)] px-4 pb-2 pt-3">
+        <div className="sticky -top-3 z-10 -mx-4 border-y border-[var(--line)] bg-[var(--surface)]">
+          <div className="px-4 pb-2 pt-6">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -684,6 +685,7 @@ export function CompanionView({
             >
               <Icon name="arrow-right" size={16} />
             </button>
+          </div>
           </div>
         </div>
 
