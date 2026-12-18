@@ -13,7 +13,10 @@ import {
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
 import { LOCALES, appPath, type Locale } from "@/i18n/config";
-import { InstallBar, ServiceWorkerRegistrar } from "@/components/pwa/InstallPrompt";
+import {
+  InstallBar,
+  ServiceWorkerRegistrar,
+} from "@/components/pwa/InstallPrompt";
 import { THEME_KEY, type ThemeChoice } from "@/components/shell/theme";
 import {
   TEXT_SIZE_KEY,
@@ -48,7 +51,11 @@ const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
 /** Reihenfolge im Menue: System zuerst, dann Dunkel, dann Hell. */
 const THEME_ORDER: ThemeChoice[] = ["system", "dark", "light"];
 /** Symbol je Zustand: Bildschirm, Mond, Sonne. */
-const THEME_ICON: Record<ThemeChoice, IconName> = { system: "monitor", dark: "moon", light: "sun" };
+const THEME_ICON: Record<ThemeChoice, IconName> = {
+  system: "monitor",
+  dark: "moon",
+  light: "sun",
+};
 
 /** Katalogschluessel je Schriftgroesse — die Anzeige laeuft ueber `t()`. */
 const TEXT_SIZE_LABEL: Record<TextSize, MessageKey> = {
@@ -59,13 +66,17 @@ const TEXT_SIZE_LABEL: Record<TextSize, MessageKey> = {
 
 /** Medienabfrage gibt es nicht ueberall (Tests laufen in jsdom ohne sie). */
 function themeMedia(): MediaQueryList | null {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function")
+    return null;
   return window.matchMedia("(prefers-color-scheme: dark)");
 }
 
 /** Ist der dunkle Satz aktiv? (Auch bei "System" entscheidet das Geraet.) */
 function themeIsDark(choice: ThemeChoice): boolean {
-  return choice === "dark" || (choice === "system" && (themeMedia()?.matches ?? false));
+  return (
+    choice === "dark" ||
+    (choice === "system" && (themeMedia()?.matches ?? false))
+  );
 }
 
 /**
@@ -77,7 +88,9 @@ function syncChromeColor(): void {
   if (typeof document === "undefined") return;
   const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
   if (!metas.length) return;
-  const farbe = getComputedStyle(document.documentElement).getPropertyValue("--chrome-color").trim();
+  const farbe = getComputedStyle(document.documentElement)
+    .getPropertyValue("--chrome-color")
+    .trim();
   if (!farbe) return;
   // Die Medien-Angaben entfernen, sonst ueberschreiben sie die Wahl aus der App.
   for (const meta of metas) meta.removeAttribute("media");
@@ -189,7 +202,8 @@ export function TopBar({
             onClick={onCompanionToggle}
             className={cn(
               "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
-              companionOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+              companionOpen &&
+                "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
             )}
           >
             <span className="relative shrink-0">
@@ -203,7 +217,9 @@ export function TopBar({
             </span>
             <span className="hidden md:inline">{t("companion.title")}</span>
             <span className="sr-only md:hidden">{t("companion.title")}</span>
-            {companionActive ? <span className="sr-only">, {t("companion.active")}</span> : null}
+            {companionActive ? (
+              <span className="sr-only">, {t("companion.active")}</span>
+            ) : null}
           </button>
         ) : null}
 
@@ -219,7 +235,8 @@ export function TopBar({
           onClick={onMessagesToggle}
           className={cn(
             "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
-            messagesOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            messagesOpen &&
+              "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
           <Icon name="megaphone" size={16} />
@@ -230,7 +247,9 @@ export function TopBar({
           {alertCount > 0 ? (
             <span
               data-testid="messages-badge"
-              aria-label={t("shell.badgeCount", { count: alertCount > 9 ? "9+" : String(alertCount) })}
+              aria-label={t("shell.badgeCount", {
+                count: alertCount > 9 ? "9+" : String(alertCount),
+              })}
               className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--delay)] px-1 text-xs font-bold leading-5 text-[var(--on-delay)] tabular"
             >
               {alertCount > 9 ? "9+" : alertCount}
@@ -268,7 +287,8 @@ export function TopBar({
           onClick={settings.toggle}
           className={cn(
             "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
-            settings.open && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+            settings.open &&
+              "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
           )}
         >
           <Icon name="settings" size={16} />
@@ -329,7 +349,11 @@ interface SettingsMenuState {
 }
 
 /** Eigenname je Sprache: „Deutsch" findet man auch, wenn die App italienisch ist. */
-const SPRACHNAMEN: Record<Locale, string> = { de: "Deutsch", it: "Italiano", en: "English" };
+const SPRACHNAMEN: Record<Locale, string> = {
+  de: "Deutsch",
+  it: "Italiano",
+  en: "English",
+};
 
 /**
  * Erste Stufe: Eintrag mit aktuellem Wert rechts und Pfeil in die Unterseite.
@@ -364,7 +388,11 @@ function SettingsRow({
       <Icon name={icon} size={16} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <span className="shrink-0 text-sm text-[var(--ink-muted)]">{value}</span>
-      <Icon name="chevron-right" size={15} className="shrink-0 text-[var(--ink-muted)]" />
+      <Icon
+        name="chevron-right"
+        size={15}
+        className="shrink-0 text-[var(--ink-muted)]"
+      />
     </button>
   );
 }
@@ -442,7 +470,10 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
 
   if (!state.open) return null;
 
-  const aktuellKarte = t(MAP_LAYERS.find((e) => e.id === state.layer)?.label ?? "shell.layerStandard");
+  const aktuellKarte = t(
+    MAP_LAYERS.find((e) => e.id === state.layer)?.label ??
+      "shell.layerStandard",
+  );
   const pushValue =
     state.pushState === "on"
       ? t("shell.pushOn")
@@ -473,7 +504,9 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <SettingsRow
             icon="bus"
             label={t("shell.vehicles")}
-            value={t(state.vehicles ? "shell.vehiclesShow" : "shell.vehiclesHide")}
+            value={t(
+              state.vehicles ? "shell.vehiclesShow" : "shell.vehiclesHide",
+            )}
             onOpen={() => state.setSection("vehicles")}
           />
           <SettingsRow
@@ -502,13 +535,17 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <SettingsRow
             icon="circle-dot"
             label={t("shell.search")}
-            value={t(state.searchMode === "ring" ? "ring.title" : "shell.searchMask")}
+            value={t(
+              state.searchMode === "ring" ? "ring.title" : "shell.searchMask",
+            )}
             onOpen={() => state.setSection("searchMode")}
           />
           <SettingsRow
             icon="locate-fixed"
             label={t("shell.nearbyOnStart")}
-            value={t(state.nearbyOnStart ? "shell.nearbyOn" : "shell.nearbyOff")}
+            value={t(
+              state.nearbyOnStart ? "shell.nearbyOn" : "shell.nearbyOff",
+            )}
             onOpen={() => state.setSection("nearby")}
           />
           {/*
@@ -546,11 +583,16 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                 lang={code}
                 className={cn(
                   "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
-                  code === state.locale && "font-semibold text-[var(--brand-strong)]",
+                  code === state.locale &&
+                    "font-semibold text-[var(--brand-strong)]",
                 )}
               >
-                <span className="min-w-0 flex-1 truncate">{SPRACHNAMEN[code]}</span>
-                {code === state.locale ? <Icon name="circle-check" size={15} /> : null}
+                <span className="min-w-0 flex-1 truncate">
+                  {SPRACHNAMEN[code]}
+                </span>
+                {code === state.locale ? (
+                  <Icon name="circle-check" size={15} />
+                ) : null}
               </a>
             ))
           ) : state.section === "textSize" ? (
@@ -612,14 +654,21 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             </div>
           ) : state.section === "push" ? (
             <div role="group" aria-label={t("shell.push")}>
-              {state.pushState === "unsupported" || state.pushState === "install" ? (
+              {state.pushState === "unsupported" ||
+              state.pushState === "install" ? (
                 <p className="px-3 py-2 text-sm text-[var(--ink-muted)]">
-                  {t(state.pushState === "install" ? "shell.pushInstall" : "shell.pushUnsupported")}
+                  {t(
+                    state.pushState === "install"
+                      ? "shell.pushInstall"
+                      : "shell.pushUnsupported",
+                  )}
                 </p>
               ) : (
                 <>
                   {state.pushState === "denied" && (
-                    <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">{t("shell.pushDenied")}</p>
+                    <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">
+                      {t("shell.pushDenied")}
+                    </p>
                   )}
                   {state.pushState === "error" && (
                     <p className="px-3 py-2 text-xs text-[var(--cancel)]">
@@ -676,10 +725,18 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               />
             </div>
           ) : (
-          (state.section === "map" ? MAP_LAYERS : THEME_ORDER.map((id) => ({ id, label: THEME_LABEL[id], icon: THEME_ICON[id] }))).map(
-            (eintrag) => {
+            (state.section === "map"
+              ? MAP_LAYERS
+              : THEME_ORDER.map((id) => ({
+                  id,
+                  label: THEME_LABEL[id],
+                  icon: THEME_ICON[id],
+                }))
+            ).map((eintrag) => {
               const gewaehlt =
-                state.section === "map" ? state.layer === eintrag.id : state.theme === eintrag.id;
+                state.section === "map"
+                  ? state.layer === eintrag.id
+                  : state.theme === eintrag.id;
               return (
                 <SettingsChoiceRow
                   key={eintrag.id}
@@ -687,14 +744,15 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
                   label={t(eintrag.label)}
                   checked={gewaehlt}
                   onSelect={() => {
-                    if (state.section === "map") state.onLayerChange(eintrag.id as Layer);
+                    if (state.section === "map")
+                      state.onLayerChange(eintrag.id as Layer);
                     else state.onThemeChange(eintrag.id as ThemeChoice);
                     state.toggle();
                   }}
                 />
               );
-            },
-          ))}
+            })
+          )}
         </>
       )}
     </div>
@@ -738,12 +796,15 @@ export function AppShell({
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
-    const stored = (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ?? "system";
+    const stored =
+      (window.localStorage?.getItem(THEME_KEY) as ThemeChoice | null) ??
+      "system";
     setTheme(stored);
     applyTheme(stored);
     const media = themeMedia();
     const onChange = () => {
-      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system") applyTheme("system");
+      if ((window.localStorage.getItem(THEME_KEY) ?? "system") === "system")
+        applyTheme("system");
     };
     media?.addEventListener("change", onChange);
     return () => media?.removeEventListener("change", onChange);
@@ -780,7 +841,9 @@ export function AppShell({
   }, [refreshPushState, settingsOpen]);
 
   const choosePush = async (on: boolean): Promise<boolean> => {
-    const next = on ? await enableMessagePush(locale as Locale) : await disableMessagePush();
+    const next = on
+      ? await enableMessagePush(locale as Locale)
+      : await disableMessagePush();
     setPushState(next);
     setPushError(next === "error" ? messagePushLastError() : "");
     return next === (on ? "on" : "off");
@@ -847,11 +910,17 @@ export function AppShell({
           continue;
         }
         el.toggleAttribute("data-fade-left", el.scrollLeft > 1);
-        el.toggleAttribute("data-fade-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+        el.toggleAttribute(
+          "data-fade-right",
+          el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+        );
       }
     };
     update();
-    document.addEventListener("scroll", update, { capture: true, passive: true });
+    document.addEventListener("scroll", update, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener("resize", update);
     const observer = new MutationObserver(update);
     observer.observe(document.body, { childList: true, subtree: true });
@@ -910,29 +979,47 @@ export function AppShell({
         <SettingsMenu state={settings} />
       </div>
 
-      {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
-      <InstallBar />
-
       {/*
+        Alles unter der Kopfzeile in EINEM Rahmen: solange das Menue offen
+        ist, tritt es geblurrt zurueck. Die Kopfzeile bleibt scharf, weil das
+        Menue dort haengt (Wunsch 18.12.). `pointer-events-none` haelt Tipps
+        auf der verschwommenen Flaeche davon ab, die Karte zu bedienen — sie
+        schliessen nur das Menue.
+      */}
+      <div
+        data-menu-blur={settingsOpen ? "1" : undefined}
+        className={cn(
+          "flex min-h-0 flex-1 flex-col transition-[filter] duration-[var(--motion-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
+          settingsOpen && "pointer-events-none blur-[3px]",
+        )}
+      >
+        {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
+        <InstallBar />
+
+        {/*
         Warnbanner fuer Meldungen der hoechsten Stufe (Streik, Sperre). Steht
         direkt unter der Kopfzeile, ueber der Karte — so sieht man es beim
         Oeffnen, ohne den Weg in den Fahrplan zu blockieren.
       */}
-      {alert}
+        {alert}
 
-      <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-hidden outline-none">
-        {/*
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative flex-1 overflow-hidden outline-none"
+        >
+          {/*
           Der Inhalt liegt über der Karte und ist standardmäßig klickdurchlässig.
           Nur echte Flächen (`[data-map-overlay]`) fangen Klicks ab — sonst
           deckt die Overlay-Ebene die ganze Karte ab und Leaflet bekommt nichts
           mehr: die Karte lässt sich dann weder ziehen noch antippen.
         */}
-        <div
-          data-search-layer=""
-          className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto"
-        >
-          {children}
-        </div>
+          <div
+            data-search-layer=""
+            className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto"
+          >
+            {children}
+          </div>
           {/*
             Nach Norden ausrichten: fest unten rechts auf der Karte, auf
             Desktop und Mobil an derselben Stelle (gemeldet 30.10.).
@@ -981,7 +1068,7 @@ export function AppShell({
             </button>
           </div>
 
-        {/*
+          {/*
           Die Karte steht im DOM NACH dem Inhalt, obwohl sie optisch dahinter
           liegt (z-0 gegen z-10). Grund: die Tastatur lief erst durch die
           Kartenfläche und vier Kartenknöpfe, bevor sie „Start" erreichte
@@ -989,8 +1076,9 @@ export function AppShell({
           vorbei. Optisch ändert die Reihenfolge nichts — beide Ebenen sind
           absolut positioniert.
         */}
-        <div className="absolute inset-0 z-0">{map}</div>
-      </main>
+          <div className="absolute inset-0 z-0">{map}</div>
+        </main>
+      </div>
     </div>
   );
 }

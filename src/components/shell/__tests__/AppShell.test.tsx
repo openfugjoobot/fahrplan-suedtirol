@@ -123,6 +123,30 @@ describe("AppShell", () => {
     expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 
+  test("offenes Menue blendet den Inhalt unter der Kopfzeile aus", async () => {
+    /*
+      Wunsch 18.12.: Kopfzeile bleibt scharf, alles darunter tritt geblurrt
+      zurueck — und nimmt keine Tipps mehr an, damit ein Tipp daneben nur das
+      Menue schliesst.
+    */
+    const { container } = renderShell({ map: <div data-testid="map" /> });
+    const inhalt = container.querySelector("[data-testid='map']")?.closest("[data-menu-blur]");
+    expect(inhalt).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+
+    const geblurrt = container.querySelector("[data-menu-blur='1']");
+    expect(geblurrt).not.toBeNull();
+    expect(geblurrt).toHaveClass("blur-[3px]");
+    expect(geblurrt).toHaveClass("pointer-events-none");
+    // Die Kopfzeile mit dem Menue liegt ausserhalb und bleibt scharf.
+    expect(geblurrt?.contains(screen.getByRole("menu"))).toBe(false);
+    expect(geblurrt?.contains(screen.getByTestId("brand"))).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(container.querySelector("[data-menu-blur]")).toBeNull();
+  });
+
   test("auch aus einer Unterebene schliesst der Knopf ganz", async () => {
     renderShell();
 
