@@ -267,6 +267,7 @@ describe("planFromConnection", () => {
           mot: "5",
           tripKey: "4711",
           lineStateless: "apb:01201: :R:26a",
+          path: "11.358386,46.496637 11.36,46.52 11.16,46.67",
           departure: {
             id: "66000468",
             name: "Bozen, Bahnhof",

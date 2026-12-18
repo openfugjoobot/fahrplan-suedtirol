@@ -43,7 +43,11 @@ import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell
 import { getStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
-import type { SheetSnap } from "@/lib/sheetGeometry";
+import {
+  SHEET_SNAP,
+  sheetMaxMobile,
+  type SheetSnap,
+} from "@/lib/sheetGeometry";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -844,7 +848,10 @@ export function TimetableApp() {
     <CompanionView
       controller={companion}
       onSelectLeg={setCompanionLeg}
-      onClose={() => setCompanionOpen(false)}
+      onClose={() => {
+        setCompanionOpen(false);
+        setCompanionMap(false);
+      }}
       onReplan={() => {
         companion.stop();
         setCompanionOpen(false);
@@ -854,8 +861,11 @@ export function TimetableApp() {
       }}
       onShowMap={(coords) => {
         setCompanionLeg(companion.state?.legIndex ?? null);
+        setCompanionMap(true);
         focusMapPoint(coords);
-        if (isMobile) setCompanionOpen(false);
+        // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
+        // oben sichtbar und wird auf die Etappe eingepasst.
+        if (isMobile) setCompanionSnap("peek");
       }}
     />
   );
@@ -1121,7 +1131,15 @@ export function TimetableApp() {
             dismissResults();
             setRingCollapsed(true);
           }}
-          bottomInset={isMobile ? sheetInset : undefined}
+          bottomInset={
+            isMobile
+              ? companionOpen
+                ? companionSnap === "peek"
+                  ? Math.round(sheetMaxMobile() * SHEET_SNAP.peek) + 8
+                  : 0
+                : sheetInset
+              : undefined
+          }
           topInset={isMobile ? chromeTop : 0}
           /*
             Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
@@ -1139,7 +1157,7 @@ export function TimetableApp() {
           leftInset={
             !isMobile
               ? companionOpen
-                ? 556
+                ? 444
                 : dreiSpalten && (selected || fareIndex !== null)
                   ? 888
                   : 444
@@ -1197,7 +1215,14 @@ export function TimetableApp() {
                 Mobil: Suchmaske oben (zugeklappt), Sheets unten — sie
                 überdecken sich nicht.
               */}
-              <div className="md:absolute md:left-6 md:top-4 md:bottom-4 md:flex md:w-[420px] md:min-h-0 md:flex-col md:gap-3">
+              <div
+                className={cn(
+                  // `md:flex` erst ohne Begleiter: sonst ueberstimmt die
+                  // Desktop-Anzeige das `hidden` und die Suche bleibt sichtbar.
+                  "md:absolute md:left-6 md:top-4 md:bottom-4 md:w-[420px] md:min-h-0 md:flex-col md:gap-3",
+                  companionOpen ? "hidden" : "md:flex",
+                )}
+              >
                 {/*
                   Bei offenen Meldungen ist die Suchmaske komplett aus (Wunsch
                   31.10.): die Meldungen nehmen den ganzen Blattbereich ein,
@@ -1697,7 +1722,7 @@ export function TimetableApp() {
           <div className="pointer-events-none absolute inset-0 z-40">
             <div
               {...{ [MAP_OVERLAY]: "" }}
-              className="pointer-events-auto absolute bottom-4 left-6 top-4 flex w-[520px] max-w-[calc(100vw-540px)] min-h-0 min-w-0 flex-col"
+              className="pointer-events-auto absolute bottom-4 left-6 top-4 flex w-[420px] max-w-[calc(100vw-480px)] min-h-0 min-w-0 flex-col"
             >
               {companionView}
             </div>

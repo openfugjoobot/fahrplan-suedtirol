@@ -601,7 +601,7 @@ export function CompanionView({
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
                     {walk
                       ? t("companion.walkTo", { stop: activeLeg.to.name })
-                      : t("detail.direction", { name: activeLeg.direction || "–" })}
+                      : activeLeg.direction || "–"}
                   </p>
                 </div>
               </div>
@@ -759,7 +759,7 @@ export function CompanionView({
                       <span className="block truncate text-sm font-medium text-[var(--ink)]">
                         {selectedLeg.walk
                           ? t("companion.walkTo", { stop: selectedLeg.to.name })
-                          : t("detail.direction", { name: selectedLeg.direction || "–" })}
+                          : selectedLeg.direction || "–"}
                       </span>
                       <span className="block text-xs text-[var(--ink-muted)]">
                         {selectedDuration != null ? formatDuration(selectedDuration) : ""}
@@ -874,10 +874,10 @@ export function CompanionView({
             <Icon name="arrow-left" size={16} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] md:text-center">
               {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
             </p>
-            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5">
+            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 md:justify-center">
               {plan.legs.map((entry) => (
                 <button
                   key={entry.index}

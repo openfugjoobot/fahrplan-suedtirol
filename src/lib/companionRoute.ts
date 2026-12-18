@@ -61,11 +61,11 @@ function legPath(
   stops: StopLike[],
 ): string | undefined {
   const points = parsePath(runPath);
-  if (points.length < 2) return pathFromStops(stops);
+  if (points.length < 2) return undefined;
 
   const from = coordsOf(stops[0]?.coords);
   const to = coordsOf(stops[stops.length - 1]?.coords);
-  if (!from || !to) return runPath ?? pathFromStops(stops);
+  if (!from || !to) return undefined;
 
   const nearest = (target: { lat: number; lon: number }) => {
     let best = 0;
@@ -85,7 +85,7 @@ function legPath(
   const [start, end] = a <= b ? [a, b] : [b, a];
   // `slice` schliesst das Ende aus — der Ausstiegspunkt muss mit hinein.
   const slice = points.slice(start, Math.max(end, start + 1) + 1);
-  if (slice.length < 2) return runPath ?? pathFromStops(stops);
+  if (slice.length < 2) return undefined;
   return slice.map(([lon, lat]) => `${lon},${lat}`).join(" ");
 }
 
@@ -147,14 +147,14 @@ function legStops(
         const stops = slice.map(liveStop);
         return {
           stops,
-          path: legPath(liveRun.run.path, stops),
+          path: legPath(liveRun.run.path, stops) ?? leg.path ?? pathFromStops(stops),
           cancelled: liveRun.cancelled,
         };
       }
     }
   }
   const stops = leg.stops?.length ? leg.stops.map(planStop) : [planStop(leg.from), planStop(leg.to)];
-  return { stops, path: pathFromStops(stops), cancelled: false };
+  return { stops, path: leg.path ?? pathFromStops(stops), cancelled: false };
 }
 
 /**

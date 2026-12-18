@@ -145,7 +145,7 @@ test.describe("Fahrtbegleiter", () => {
 
   test("oeffnet die Vollansicht, korrigiert, navigiert, bleibt nach dem Neuladen und laesst sich beenden", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.addInitScript(
       ([storedPlan, storedState]) => {
         if (window.localStorage.getItem("fahrplan:companion")) return;
@@ -171,7 +171,18 @@ test.describe("Fahrtbegleiter", () => {
 
     const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
     await expect(view).toBeVisible();
-    await expect(view).toContainText("Richtung Meran");
+
+    // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
+    await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
+
+    if (testInfo.project.name === "mobile") {
+      // Karte: Sheet geht auf peek, nicht zu; die Etappe bleibt gezoomt.
+      await view.getByRole("button", { name: "Auf der Karte zeigen" }).click();
+      const sheet = page.getByTestId("drag-sheet").filter({ visible: true });
+      await expect(sheet).toHaveAttribute("data-snap", "peek");
+      await expect(view).toBeVisible();
+    }
+    await expect(view).toContainText("Meran");
     await expect(view).toContainText("Meran, Bahnhof");
     await expect(view).toContainText("Etappe 1 von 2");
     await expect(view).toContainText("Bozen, Waltherplatz");
@@ -179,7 +190,7 @@ test.describe("Fahrtbegleiter", () => {
 
     // Etappenwahl: die zweite Etappe waehlen.
     await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
-    await expect(view.getByText("Richtung Bozen")).toBeVisible();
+    await expect(view.getByText("Bozen", { exact: true })).toBeVisible();
     await expect(view.getByText("Bozen, Waltherplatz")).toHaveCount(0);
 
     // Zurück auf Etappe 1 und den Einstieg bestätigen.

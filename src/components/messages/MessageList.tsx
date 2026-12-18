@@ -152,7 +152,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="flex h-full flex-col md:p-4">
+    <div className="flex h-full flex-col md:absolute md:left-6 md:top-4 md:bottom-4 md:h-auto md:w-[420px] md:p-0">
       {/*
         Meldungen öffnen gleich ganz (full): man liest sie, man scrollt nicht
         erst suchend. Mobil dasselbe Bottom-Sheet wie Liste und Details, oben
@@ -182,7 +182,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         onInteract={() => setSnap("full")}
         // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.
       >
-      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col overflow-hidden">
+      <div className="flex w-full min-h-0 flex-1 flex-col overflow-hidden">
         <Sheet role="dialog" ariaLabel={t("messages.title")} className="max-h-full md:w-full" onClose={onClose}>
           <SheetHeader {...{ [SHEET_HEAD]: "" }} className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">

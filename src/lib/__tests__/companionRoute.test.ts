@@ -91,4 +91,16 @@ describe("connectionFromPlan", () => {
     expect(connection?.legs[0].path).toBe("11.3,46.4 11.4,46.5 11.5,46.6");
     expect(connection?.legs[0].departure?.punctuality).toEqual({ kind: "unknown" });
   });
+
+  it("nimmt die EFA-Fahrspur aus dem Plan, wenn kein Live-Verlauf da ist", () => {
+    const withPath = {
+      ...plan,
+      legs: [
+        { ...plan.legs[0], path: "11.3,46.4 11.35,46.45 11.5,46.6" },
+        plan.legs[1],
+      ],
+    };
+    const connection = connectionFromPlan(withPath, null);
+    expect(connection?.legs[0].path).toBe("11.3,46.4 11.35,46.45 11.5,46.6");
+  });
 });

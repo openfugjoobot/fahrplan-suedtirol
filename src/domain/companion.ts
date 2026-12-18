@@ -82,6 +82,12 @@ export interface CompanionLeg {
    * Quelle (der Server laedt nicht jede Etappe vorab nach).
    */
   stops?: CompanionStopRef[];
+  /**
+   * EFA-Fahrspur der Etappe ("lon,lat lon,lat ..."). Damit zeichnet die Karte
+   * den Strassenverlauf — ohne sie bliebe nur die Luftlinie zwischen Halten.
+   * Bei der aktiven Etappe wird sie vom Live-Verlauf ergaenzt/ersetzt.
+   */
+  path?: string;
 }
 
 export interface CompanionPlan {
@@ -270,6 +276,7 @@ export function planFromConnection(
       code: leg.code,
       symbol: leg.symbol,
       walk,
+      path: leg.path,
       tripKey: leg.tripKey,
       lineStateless: leg.lineStateless,
       date: leg.departure?.date ?? undefined,

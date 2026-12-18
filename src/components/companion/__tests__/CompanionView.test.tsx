@@ -111,7 +111,7 @@ describe("CompanionView", () => {
 
     expect(screen.getByText("Bozen, Waltherplatz")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
-    expect(screen.getByText("Richtung Bozen")).toBeInTheDocument();
+    expect(screen.getByText("Bozen", { exact: true })).toBeInTheDocument();
     expect(screen.queryByText("Bozen, Waltherplatz")).toBeNull();
     expect(screen.getAllByText("Etappe 2 von 2").length).toBeGreaterThan(0);
   });
@@ -175,7 +175,7 @@ describe("CompanionView", () => {
   it("blaettert mit den Pfeilen durch die Etappen", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
     await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
-    expect(screen.getByText("Richtung Bozen")).toBeInTheDocument();
+    expect(screen.getByText("Bozen", { exact: true })).toBeInTheDocument();
   });
 
   it("meldet Neu planen", async () => {

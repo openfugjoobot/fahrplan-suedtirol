@@ -28,6 +28,7 @@ const Leg = z.object({
   code: z.string().optional(),
   symbol: z.string().optional(),
   walk: z.boolean().optional(),
+  path: z.string().max(200_000).optional(),
   tripKey: z.string().optional(),
   lineStateless: z.string().optional(),
   date: z.string().optional(),
