@@ -89,6 +89,12 @@ test.describe("search flow", () => {
     // Öffnet ganz — lesen, nicht erst aufziehen.
     await expect(sheet).toHaveAttribute("data-snap", "full");
 
+    // Nur Suchfeld, keine Filterknoepfe mehr (Wunsch 18.12.).
+    await expect(page.getByRole("searchbox", { name: "Meldungen durchsuchen" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Alle" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Wichtig" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Heute" })).toHaveCount(0);
+
     const articles = page.locator("article");
     await expect(articles.first()).toBeVisible({ timeout: 45_000 });
     expect(await articles.count()).toBeGreaterThan(10);

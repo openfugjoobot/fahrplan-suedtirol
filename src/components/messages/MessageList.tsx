@@ -10,8 +10,8 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { ListLoading } from "@/components/ui/ListLoading";
+import { InputField } from "@/components/ui/InputField";
 import type { SheetSnap } from "@/lib/sheetGeometry";
-import { cn } from "@/lib/cn";
 
 /*
   Das Icon einer Meldung kommt aus EFAs `type` (stopInfo/stopBlocking/lineInfo/
@@ -61,8 +61,6 @@ const PRIORITY_RANK: Record<Priority, number> = {
   veryLow: 4,
 };
 
-type PriorityFilter = "all" | "important";
-
 /** ISO-Datum ("2026-08-29") in deutsches Kurzformat. */
 function formatDay(iso?: string): string | null {
   if (!iso) return null;
@@ -81,23 +79,16 @@ function validityLabel(message: TrafficMessage, t: ReturnType<typeof useT>): str
   return null;
 }
 
-/** Gilt die Meldung heute? (ohne Grenzen: ja) */
-function validToday(message: TrafficMessage, today: string): boolean {
-  if (message.validFrom && message.validTo) return message.validFrom <= today && today <= message.validTo;
-  if (message.validFrom) return message.validFrom <= today;
-  if (message.validTo) return today <= message.validTo;
-  return true;
-}
-
 function todayIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 /**
- * Verkehrsmeldungen im selben Sheet wie Suche und Details: Suchfeld
- * (Liniennummer oder Freitext), Prioritätsfilter, nur heute gültige,
- * sortiert nach Priorität, dann nach Nähe der Gültigkeit zu heute.
+ * Verkehrsmeldungen im selben Sheet wie Suche und Details: nur Suchfeld
+ * (Liniennummer oder Freitext), sortiert nach Priorität, dann nach Nähe der
+ * Gültigkeit zu heute. Die frueheren Filter (Alle/Wichtig/Heute) sind
+ * entfernt (Wunsch 18.12.).
  */
 export function MessageList({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -110,8 +101,6 @@ export function MessageList({ onClose }: { onClose: () => void }) {
   const [snap, setSnap] = useState<SheetSnap>("full");
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [priority, setPriority] = useState<PriorityFilter>("all");
-  const [onlyToday, setOnlyToday] = useState(false);
 
   const today = todayIso();
 
@@ -121,10 +110,6 @@ export function MessageList({ onClose }: { onClose: () => void }) {
 
     return data
       .filter((message) => {
-        if (priority === "important" && !(message.priority === "high" || message.priority === "veryHigh")) {
-          return false;
-        }
-        if (onlyToday && !validToday(message, today)) return false;
         if (!needle) return true;
         // Suche über Linien, Betreff und Text — Liniennummern treffen exakt.
         // HTML-Text einbeziehen: Stichworte wie "Seilbahn" stehen oft nur im Inhalt.
@@ -143,7 +128,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         */
         return windowDistance(a, today) - windowDistance(b, today);
       });
-  }, [data, query, priority, onlyToday, today]);
+  }, [data, query, today]);
 
   if (error) {
     return (
@@ -214,51 +199,20 @@ export function MessageList({ onClose }: { onClose: () => void }) {
             </button>
           </SheetHeader>
 
-          <div className="px-3 pt-2.5">
-            <input
+          <div className="px-3 pt-2.5 pb-2.5">
+            {/* Dasselbe Eingabefeld-CSS wie in Suchmaske und Schnellwahl. */}
+            <InputField
+              bare
               type="search"
+              name="messages-search"
+              inputMode="search"
+              autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onClear={() => setQuery("")}
               placeholder={t("messages.searchPlaceholder")}
               aria-label={t("messages.searchAria")}
-              className="h-10 w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none focus:border-[var(--brand)]"
             />
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
-            <button
-              type="button"
-              onClick={() => setPriority("all")}
-              aria-pressed={priority === "all"}
-              className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
-                priority === "all"
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
-                  : "border-[var(--line)] text-[var(--ink-muted)]",
-              )}
-            >{t("messages.all")}</button>
-            <button
-              type="button"
-              onClick={() => setPriority("important")}
-              aria-pressed={priority === "important"}
-              className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
-                priority === "important"
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
-                  : "border-[var(--line)] text-[var(--ink-muted)]",
-              )}
-            >{t("messages.important")}</button>
-            <button
-              type="button"
-              onClick={() => setOnlyToday((current) => !current)}
-              aria-pressed={onlyToday}
-              className={cn(
-                "h-9 rounded-[var(--radius-pill)] border px-3 text-sm",
-                onlyToday
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]"
-                  : "border-[var(--line)] text-[var(--ink-muted)]",
-              )}
-            >{t("messages.today")}</button>
           </div>
 
           <SheetBody className="px-2 pb-3">
