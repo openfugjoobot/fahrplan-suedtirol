@@ -31,7 +31,7 @@ test("Karte zeigt Haltestellen in Bozen", async ({ page }) => {
 /**
  * Herauszoomen darf die Haltestellen nicht mehr ausblenden (gemeldet 18.12.:
  * „Haltestellen und deren Cluster verschwinden beim Herauszoomen viel zu
- * frueh"). Unter z12 laedt die App den festen Ueberblick um Bozen; ab z8
+ * frueh"). Unter z12 laedt die App den festen Ueberblick um Bozen; ab z10
  * bleiben Punkte und Cluster sichtbar, darunter sind die Layer selbst
  * unsichtbar.
  */
@@ -41,7 +41,7 @@ test("Haltestellen und Cluster bleiben beim Herauszoomen sichtbar", async ({ pag
 
   await page.evaluate(() => {
     const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
-    map?.zoomTo(8, { duration: 0 });
+    map?.zoomTo(10, { duration: 0 });
   });
 
   /* Der Ueberblick bringt den ganzen Haltestellenbestand (~3.500). */
@@ -63,4 +63,45 @@ test("Haltestellen und Cluster bleiben beim Herauszoomen sichtbar", async ({ pag
     undefined,
     { timeout: 30_000 },
   );
+});
+
+/**
+ * Ab z15 loesen sich die Cluster auf (clusterMaxZoom 14): Einzelpunkte statt
+ * Kreise mit Zahl. Vorher war es z17, zusammen mit dem Start bei z10 sind die
+ * Stufen damit um zwei Ebenen nach vorn gerueckt (Wunsch 18.12.).
+ */
+test("zeigt ab z15 Einzelpunkte statt Cluster", async ({ page }) => {
+  await page.goto(APP_PATH);
+  await warteAufKarte(page);
+
+  await page.evaluate(() => {
+    const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
+    map?.zoomTo(15, { duration: 0 });
+  });
+
+  /*
+    Erst wenn die Kacheln der neuen Stufe wirklich gezeichnet sind, ist die
+    Aussage belastbar: waehrend des Zoomens liegen kurz noch die Elternkacheln
+    mit Clustern darunter (gemessen 18.12.).
+  */
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const map = (window as unknown as {
+            __map?: { queryRenderedFeatures: (options: { layers: string[] }) => unknown[] };
+          }).__map;
+          return map?.queryRenderedFeatures({ layers: ["stops-cluster"] }).length ?? -1;
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(0);
+
+  const punkte = await page.evaluate(() => {
+    const map = (window as unknown as {
+      __map?: { queryRenderedFeatures: (options: { layers: string[] }) => unknown[] };
+    }).__map;
+    return map?.queryRenderedFeatures({ layers: ["stops-point"] }).length ?? 0;
+  });
+  expect(punkte).toBeGreaterThan(0);
 });

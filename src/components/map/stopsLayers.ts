@@ -29,11 +29,12 @@ export function stopsSourceSpec() {
     cluster: true,
     clusterRadius: 44,
     /*
-      Ab z17 loesen sich Cluster auf — wie bei Leaflet
-      (`disableClusteringAtZoom: 17`). Vorher war es z16; die Cluster
-      verschwanden damit zu frueh beim Hineinzoomen (Wunsch 18.12.).
+      Ab z15 loesen sich Cluster auf — wie bei Leaflet
+      (`disableClusteringAtZoom: 15`). Die Stufen ruecken damit zwei Ebenen
+      nach vorn: Einzelpunkte schon bei z15, Haltestellen ab z10
+      (Wunsch 18.12.).
     */
-    clusterMaxZoom: 16,
+    clusterMaxZoom: 14,
     clusterProperties: {
       trains: ["+", ["case", ["==", ["get", "kind"], "train"], 1, 0]],
       buses: ["+", ["case", ["==", ["get", "kind"], "bus"], 1, 0]],

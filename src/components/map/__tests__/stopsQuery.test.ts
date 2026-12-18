@@ -14,16 +14,16 @@ afterEach(() => {
 });
 
 describe("stopsQuery", () => {
-  test("laedt unter z8 gar nichts", () => {
-    expect(stopsQuery(bozen, 7)).toBeNull();
+  test("laedt unter z10 gar nichts", () => {
+    expect(stopsQuery(bozen, 9)).toBeNull();
   });
 
-  test("nutzt zwischen z8 und z11 immer denselben Ueberblick", () => {
+  test("nutzt zwischen z10 und z11 immer denselben Ueberblick", () => {
     const erwartet = { ...STOPS_OVERVIEW_CENTER, radius: STOPS_OVERVIEW_RADIUS_M };
-    expect(stopsQuery(bozen, 8)).toEqual(erwartet);
+    expect(stopsQuery(bozen, 10)).toEqual(erwartet);
     /* Ein anderer Ausschnitt und eine andere Stufe ergeben dieselbe Anfrage:
        nur so trifft der Client-Cache beim Herauszoomen und Verschieben. */
-    expect(stopsQuery({ minLat: 45, minLon: 10, maxLat: 47.5, maxLon: 13 }, 9)).toEqual(erwartet);
+    expect(stopsQuery({ minLat: 45, minLon: 10, maxLat: 47.5, maxLon: 13 }, 10)).toEqual(erwartet);
     expect(stopsQuery(bozen, 11.9)).toEqual(erwartet);
   });
 
@@ -47,7 +47,7 @@ describe("loadStopsInBounds", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await loadStopsInBounds(bozen, 8, "de");
+    await loadStopsInBounds(bozen, 10, "de");
 
     const url = new URL(angefragt, "http://localhost");
     expect(url.pathname).toBe("/api/map-pins");
@@ -57,11 +57,11 @@ describe("loadStopsInBounds", () => {
     expect(url.searchParams.get("locale")).toBe("de");
   });
 
-  test("fragt unter z8 nicht an", async () => {
+  test("fragt unter z10 nicht an", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await loadStopsInBounds(bozen, 7, "de")).toEqual([]);
+    expect(await loadStopsInBounds(bozen, 9, "de")).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
