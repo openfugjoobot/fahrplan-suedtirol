@@ -15,20 +15,6 @@ const MAX_RADIUS_M = 25_000;
 /** Sicherheitszuschlag auf die halbe Diagonale des Ausschnitts. */
 const RADIUS_MARGIN = 1.25;
 
-/*
-  Ueberblick unterhalb von z12.
-
-  Bei z10–11 ist der Ausschnitt groesser als Suedtirol; ein Ausschnitts-Radius
-  waere also immer gedeckelt und beim Verschieben jedes Mal neu zu laden. EFA
-  liefert im 120-km-Kreis um Bozen praktisch seinen ganzen Haltestellenbestand
-  (gemessen 18.12.: 3.536 Pins, 1,3 s; bei 250 km nur 3.568). Deshalb wird dort
-  EIN fester Satz geladen und im Client unter `overview:<sprache>` gehalten —
-  Herauszoomen und Verschieben treffen danach denselben Eintrag.
-*/
-export const STOPS_OVERVIEW_ZOOM = 12;
-export const STOPS_OVERVIEW_RADIUS_M = 120_000;
-export const STOPS_OVERVIEW_CENTER = { lat: 46.4983, lon: 11.3548 } as const;
-
 /** Eine EFA-Anfrage: Mittelpunkt und Radius in Metern. */
 export interface StopsQuery {
   lat: number;
@@ -78,16 +64,12 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
 /**
  * Welche EFA-Anfrage gehoert zu diesem Ausschnitt?
  *
- * - unter z10: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
- * - z10–11: der feste Ueberblick (immer dieselbe Anfrage, siehe oben).
+ * - unter z12: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
  * - ab z12: der sichtbare Ausschnitt mit 1,5× Vorlauf, damit ein Pan ohne neue
  *   Anfrage trifft.
  */
 export function stopsQuery(bounds: Bounds, zoom: number): StopsQuery | null {
   if (zoom < STOPS_ZOOM) return null;
-  if (zoom < STOPS_OVERVIEW_ZOOM) {
-    return { ...STOPS_OVERVIEW_CENTER, radius: STOPS_OVERVIEW_RADIUS_M };
-  }
 
   const padded = padBounds(bounds, PREFETCH_FACTOR);
   return {
@@ -97,7 +79,7 @@ export function stopsQuery(bounds: Bounds, zoom: number): StopsQuery | null {
   };
 }
 
-/** Haltestellen fuer den Ausschnitt bzw. den Ueberblick laden. */
+/** Haltestellen fuer den sichtbaren Ausschnitt laden. */
 export async function loadStopsInBounds(
   bounds: Bounds,
   zoom: number,

@@ -22,22 +22,21 @@ function request(url: string) {
 }
 
 /**
- * `/api/map-pins` — der Radius deckt seit 18.12. auch den Ueberblick unter z12
- * ab (fester 120-km-Kreis um Bozen, siehe `useMapStops`). Groessere Radien
- * nimmt EFA nicht sinnvoll an und werden weiter abgewiesen.
+ * `/api/map-pins` — der Radius ist auf 25 km gedeckelt. Groessere Kreise fragt
+ * seit dem frueheren Ausblenden der Haltestellen (z12) niemand mehr an.
  */
 describe("GET /api/map-pins", () => {
-  it("nimmt den Ueberblick-Radius von 120 km an", async () => {
-    const response = await GET(request("/api/map-pins?lat=46.4983&lon=11.3548&radius=120000&locale=de"));
+  it("nimmt den groessten sinnvollen Radius an", async () => {
+    const response = await GET(request("/api/map-pins?lat=46.4983&lon=11.3548&radius=25000&locale=de"));
 
     expect(response.status).toBe(200);
     const body = (await response.json()) as { pins: Array<{ id: string }> };
     expect(body.pins.map((pin) => pin.id)).toEqual(["66002084"]);
-    expect(getMapPins).toHaveBeenCalledWith(46.4983, 11.3548, 120000, "de");
+    expect(getMapPins).toHaveBeenCalledWith(46.4983, 11.3548, 25000, "de");
   });
 
   it("weist groessere Radien ab", async () => {
-    const response = await GET(request("/api/map-pins?lat=46.4983&lon=11.3548&radius=250000"));
+    const response = await GET(request("/api/map-pins?lat=46.4983&lon=11.3548&radius=120000"));
     expect(response.status).toBe(400);
   });
 });

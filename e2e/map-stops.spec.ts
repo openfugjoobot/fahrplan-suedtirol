@@ -29,28 +29,20 @@ test("Karte zeigt Haltestellen in Bozen", async ({ page }) => {
 });
 
 /**
- * Herauszoomen darf die Haltestellen nicht mehr ausblenden (gemeldet 18.12.:
- * „Haltestellen und deren Cluster verschwinden beim Herauszoomen viel zu
- * frueh"). Unter z12 laedt die App den festen Ueberblick um Bozen; ab z10
- * bleiben Punkte und Cluster sichtbar, darunter sind die Layer selbst
- * unsichtbar.
+ * Haltestellen sind ab z12 sichtbar und clustern bis z14 (Wunsch 19.12.:
+ * „frueher ausblenden, erst bei kleinerem Zoom clustern"). Unter z12 sind
+ * Punkte und Layer weg.
  */
-test("Haltestellen und Cluster bleiben beim Herauszoomen sichtbar", async ({ page }) => {
+test("Haltestellen bleiben bis z12 sichtbar", async ({ page }) => {
   await page.goto(APP_PATH);
   await warteAufKarte(page);
 
   await page.evaluate(() => {
     const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
-    map?.zoomTo(10, { duration: 0 });
+    map?.zoomTo(12, { duration: 0 });
   });
 
-  /* Der Ueberblick bringt den ganzen Haltestellenbestand (~3.500). */
-  await page.waitForFunction(
-    () => ((window as unknown as { __stops?: unknown[] }).__stops?.length ?? 0) > 500,
-    undefined,
-    { timeout: 30_000 },
-  );
-
+  /* Ab z12 weiter clustern (Cluster-Bereich 12–14). */
   await page.waitForFunction(
     () => {
       const map = (window as unknown as {
@@ -63,12 +55,22 @@ test("Haltestellen und Cluster bleiben beim Herauszoomen sichtbar", async ({ pag
     undefined,
     { timeout: 30_000 },
   );
+
+  /* Eine Stufe weiter heraus: keine Haltestellen mehr. */
+  await page.evaluate(() => {
+    const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
+    map?.zoomTo(11, { duration: 0 });
+  });
+  await page.waitForFunction(
+    () => ((window as unknown as { __stops?: unknown[] }).__stops?.length ?? -1) === 0,
+    undefined,
+    { timeout: 30_000 },
+  );
 });
 
 /**
  * Ab z15 loesen sich die Cluster auf (clusterMaxZoom 14): Einzelpunkte statt
- * Kreise mit Zahl. Vorher war es z17, zusammen mit dem Start bei z10 sind die
- * Stufen damit um zwei Ebenen nach vorn gerueckt (Wunsch 18.12.).
+ * Kreise mit Zahl (Wunsch 18.12.).
  */
 test("zeigt ab z15 Einzelpunkte statt Cluster", async ({ page }) => {
   await page.goto(APP_PATH);

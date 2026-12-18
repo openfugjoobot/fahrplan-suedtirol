@@ -30,9 +30,8 @@ export function stopsSourceSpec() {
     clusterRadius: 44,
     /*
       Ab z15 loesen sich Cluster auf — wie bei Leaflet
-      (`disableClusteringAtZoom: 15`). Die Stufen ruecken damit zwei Ebenen
-      nach vorn: Einzelpunkte schon bei z15, Haltestellen ab z10
-      (Wunsch 18.12.).
+      (`disableClusteringAtZoom: 15`). Sichtbar sind Haltestellen ab z12
+      (Wunsch 19.12.); damit gibt es Cluster nur im Bereich z12–14.
     */
     clusterMaxZoom: 14,
     clusterProperties: {
