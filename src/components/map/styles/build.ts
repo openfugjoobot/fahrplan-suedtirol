@@ -23,8 +23,9 @@ import {
  * Grundlage ist `protomaps-themes-base` mit der vollstaendigen Layer-Vorlage
  * (68 Layer inkl. Sprite und Labels). Wir setzen nur die Palette und die
  * Projekt-Eigenheiten obendrauf — keine eigenen Layer, keine Layer-Loeschung
- * mehr. Was auf der Karte fehlen soll, wird ueber die Palette unsichtbar
- * gemacht (gleiche Farbe wie der Untergrund), nicht per Filter.
+ * mehr. Flaechen verschwinden ueber die Palette (gleiche Farbe wie der
+ * Untergrund), Beschriftungen ueber ein leeres `text-field` (siehe
+ * `applyProjectFilters`) — nicht per Filter.
  */
 
 const PROTOMAPS_ATTRIBUTION =
@@ -123,12 +124,14 @@ interface BuildOptions {
 export type MapLang = "de" | "it" | "en";
 
 /**
- * Schaltet POIs und Stadtteile stumm.
+ * Schaltet POIs, Stadtteile und Hausnummern stumm.
  *
  * `light`/`dark` bringen Haltestellensymbole und Sehenswuerdigkeiten mit.
  * Die Haltestellen kommen bei uns aus der EFA-API und liegen nach
  * OSM-Geometrie versetzt; doppelt waeren sie schlimmer als gar nicht.
  * Stadtteile stehen dicht und kosten Platz, ohne bei der Suche zu helfen.
+ * Hausnummern (`address_label`, ab z18) haben in der Fahrplanauskunft keinen
+ * Nutzen und standen am Desktop ueber den Haltestellen (gemeldet 18.12.).
  *
  * Ortsnamen sind bewusst NICHT angefasst: der Layer der Vorlage macht das
  * selbst (Sprache, Rang, Groesse, Kollisionen). Eigene Label-Layer haben
@@ -141,7 +144,7 @@ function applyProjectFilters(
   return layers.map((l) => {
     if (l.type !== "symbol") return l;
     const layout = ("layout" in l ? l.layout : undefined) as Record<string, unknown> | undefined;
-    if (l.id === "pois" || l.id === "places_subplace") {
+    if (l.id === "pois" || l.id === "places_subplace" || l.id === "address_label") {
       return {
         ...l,
         layout: { ...(layout ?? {}), "icon-image": "", "text-field": "" },

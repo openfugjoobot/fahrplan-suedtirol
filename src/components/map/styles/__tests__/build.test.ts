@@ -91,10 +91,19 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(size?.[4]).toBeDefined();
   });
 
-  it("schaltet POIs und Stadtteile stumm, ohne Layer zu entfernen", () => {
+  it("schaltet POIs, Stadtteile und Hausnummern stumm, ohne Layer zu entfernen", () => {
     const pois = find("pois");
     const subplace = find("places_subplace");
+    const address = find("address_label");
     expect(pois?.layout?.["text-field"]).toBe("");
     expect(subplace?.layout?.["text-field"]).toBe("");
+    /*
+      Hausnummern (ab z18) gehoeren nicht zur Fahrplanauskunft und standen am
+      Desktop ueber den Haltestellen (gemeldet 18.12.). Der Layer bleibt —
+      MapLibre loest Kollisionen nur innerhalb eines Layers —, nur sein Text
+      ist leer.
+    */
+    expect(address, "address_label fehlt im Stil").toBeDefined();
+    expect(address?.layout?.["text-field"]).toBe("");
   });
 });
