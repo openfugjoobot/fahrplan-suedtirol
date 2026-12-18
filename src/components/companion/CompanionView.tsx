@@ -719,6 +719,8 @@ export function CompanionView({
                       modeType={selectedLeg.modeType}
                       code={selectedLeg.code}
                       symbol={selectedLeg.symbol}
+                      durationMin={selectedDuration ?? undefined}
+                      icon
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-[var(--ink)]">
@@ -851,7 +853,7 @@ export function CompanionView({
                     modeType={entry.modeType}
                     code={entry.code}
                     symbol={entry.symbol}
-                    compact
+                    icon
                   />
                   <span className="sr-only">
                     {t("companion.legOf", { index: entry.index + 1, count: plan.legs.length })}
