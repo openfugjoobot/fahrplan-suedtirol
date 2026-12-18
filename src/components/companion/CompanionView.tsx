@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type {
+  CompanionEventKind,
   CompanionLeg,
   CompanionPhase,
   CompanionStopRef,
@@ -40,13 +41,14 @@ const ACTION_LABEL: Record<CompanionPhase, MessageKey> = {
 
 type LegStatus = "done" | "active" | "next" | "planned" | "cancelled";
 
-const STATUS_LABEL: Record<LegStatus, MessageKey> = {
-  done: "companion.statusDone",
-  active: "companion.statusActive",
-  next: "companion.statusNext",
-  planned: "companion.statusPlanned",
-  cancelled: "companion.statusCancelled",
-};
+const IMPORTANT_EVENTS: ReadonlySet<CompanionEventKind> = new Set([
+  "delay",
+  "cancelled",
+  "platform-change",
+  "notice",
+  "transfer-risk",
+  "missed",
+]);
 
 type RowStatus = "passed" | "current" | "next" | "destination" | "start" | "planned";
 
@@ -189,18 +191,20 @@ export function CompanionView({
   onClose,
   onReplan,
   onShowMap,
+  onSelectLeg,
 }: {
   controller: CompanionController;
   onClose: () => void;
   onReplan?: () => void;
   /** Karte auf einen Halt schicken („Auf der Karte zeigen"). */
   onShowMap?: (coords: string | null) => void;
+  /** Gewaehlte Etappe melden — die Karte zoomt dann auf genau diese. */
+  onSelectLeg?: (index: number) => void;
 }) {
   const t = useT();
   const locale = useLocale();
   const { plan, state, lastEvent, live, error } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
-  const [tipOpen, setTipOpen] = useState(false);
   const sectionRefs = useRef<Record<number, HTMLLIElement | null>>({});
 
   const activeLegIndex = state?.legIndex ?? null;
@@ -212,6 +216,7 @@ export function CompanionView({
     if (!plan) return;
     const next = Math.max(0, Math.min(plan.legs.length - 1, index));
     setSelected(next);
+    onSelectLeg?.(next);
     const scroll = () =>
       sectionRefs.current[next]?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(scroll);
@@ -240,6 +245,12 @@ export function CompanionView({
           <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
             {t("companion.emptyHint")}
           </p>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+            {t("companion.locationHint")}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+            {t("companion.pushHint")}
+          </p>
           <button
             type="button"
             onClick={onClose}
@@ -264,7 +275,10 @@ export function CompanionView({
   const target = focusRow?.actual ?? focusRow?.planned ?? null;
   const planned = focusRow?.planned ?? null;
   const remaining = minutesUntil(target);
-  const text = lastEvent ? companionText(lastEvent, locale) : null;
+  const important =
+    lastEvent && IMPORTANT_EVENTS.has(lastEvent.kind)
+      ? companionText(lastEvent, locale)
+      : null;
   const phaseLabel = t(PHASE_LABEL[state.phase]);
   const hasForecast = Boolean(live?.run.stops.some((stop) => stop.delayMin != null));
   const finished = state.phase === "done" || state.phase === "cancelled";
@@ -306,33 +320,7 @@ export function CompanionView({
                 tone: "delay" as const,
               };
 
-  const tip = (() => {
-    if (state.phase === "cancelled") return t("companion.tipCancelled");
-    if (state.phase === "done") return t("companion.done");
-    if (!hasForecast) return t("companion.tipNoRealtime");
-    if (state.phase === "riding") {
-      return t("companion.tipRiding", {
-        stop: focusRow?.name ?? activeLeg?.to.name ?? "",
-        to: activeLeg?.to.name ?? "",
-      });
-    }
-    if (state.phase === "waiting-transfer") {
-      return t("companion.tipTransfer", {
-        stop: activeLeg?.from.name ?? "",
-        line: activeLeg?.line ?? "",
-        time: target ?? "–",
-      });
-    }
-    return t("companion.tipBefore", {
-      platform: platform ?? "–",
-      line: activeLeg?.line ?? "",
-      time: target ?? "–",
-      min: remaining != null && remaining > 0 ? remaining : 0,
-    });
-  })();
-
   const mapCoords = focusRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
-  const mapStop = focusRow?.name ?? activeLeg?.from.name ?? plan.origin.name;
 
   return (
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
@@ -365,9 +353,7 @@ export function CompanionView({
                   : t("companion.noRealtime")}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
-            {phaseLabel} · {plan.origin.name} → {plan.destination.name}
-          </p>
+          <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{phaseLabel}</p>
         </div>
         <button
           type="button"
@@ -465,9 +451,6 @@ export function CompanionView({
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
                     {t("detail.direction", { name: activeLeg.direction || "–" })}
                   </p>
-                  <p className="truncate text-xs text-[var(--ink-muted)]">
-                    {activeLeg.from.name} → {activeLeg.to.name}
-                  </p>
                 </div>
               </div>
 
@@ -498,14 +481,8 @@ export function CompanionView({
               <div className="mt-3 space-y-1.5 text-sm">
                 <p className="flex items-start gap-2 text-[var(--ink)]">
                   <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
-                  <span className="min-w-0">
-                    <span className="font-semibold">{focusRow?.name ?? activeLeg.to.name}</span>
-                    {platform ? (
-                      <span className="text-[var(--ink-muted)]">
-                        {", "}
-                        {t(platformKey, { platform })}
-                      </span>
-                    ) : null}
+                  <span className="min-w-0 font-semibold">
+                    {focusRow?.name ?? activeLeg.to.name}
                   </span>
                 </p>
                 {stopsLeft > 0 ? (
@@ -514,15 +491,20 @@ export function CompanionView({
                     {t("companion.stopsLeft", { count: stopsLeft })}
                   </p>
                 ) : null}
-                {text ? (
+                {important ? (
                   <p className="flex items-start gap-2 text-[var(--ink-muted)]">
-                    <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+                    <Icon
+                      name="triangle-alert"
+                      size={16}
+                      className="mt-0.5 shrink-0 text-[var(--delay)]"
+                    />
                     <span className="min-w-0">
-                      <span className="font-semibold text-[var(--ink)]">{text.title}</span>
-                      {text.body ? <> · {text.body}</> : null}
+                      <span className="font-semibold text-[var(--ink)]">{important.title}</span>
+                      {important.body ? <> · {important.body}</> : null}
                     </span>
                   </p>
                 ) : null}
+                {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
               </div>
 
               {onShowMap && mapCoords ? (
@@ -540,92 +522,33 @@ export function CompanionView({
         ) : null}
 
         {/* ----------------------------------------------------------- Korrektur */}
-        <div className="flex flex-wrap gap-2">
-          {showBoarded ? (
+        {showBoarded ? (
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => controller.correct("boarded")}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-sm font-semibold text-[var(--on-line)]"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold text-[var(--on-line)]"
             >
-              <Icon name="circle-check" size={16} />
+              <Icon name="circle-check" size={14} />
               {t("companion.boarded")}
             </button>
-          ) : null}
-          {showAlighted ? (
-            <button
-              type="button"
-              onClick={() => controller.correct("alighted")}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3.5 text-sm font-semibold text-[var(--on-line)]"
-            >
-              <Icon name="circle-check" size={16} />
-              {t("companion.alighted")}
-            </button>
-          ) : null}
-          {showBoarded ? (
             <button
               type="button"
               onClick={() => controller.correct("not-boarded")}
-              className="inline-flex min-h-10 items-center rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink)]"
+              className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[11px] font-medium text-[var(--ink)]"
             >
               {t("companion.notBoarded")}
             </button>
-          ) : null}
-        </div>
-
-        {/* ------------------------------------------------------ Begleiter-Tipp */}
-        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--canvas)] p-3.5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-field)] bg-[var(--brand-soft)] text-[var(--brand)]">
-              <Icon name="info" size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
-                  {t("companion.tip")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTipOpen((open) => !open)}
-                  className="text-[11px] font-semibold text-[var(--brand-strong)]"
-                  aria-expanded={tipOpen}
-                >
-                  {tipOpen ? t("companion.less") : t("companion.details")}
-                </button>
-              </div>
-              <p className="mt-0.5 text-sm leading-relaxed text-[var(--ink)]">{tip}</p>
-              {error ? (
-                <p className="mt-1 text-xs text-[var(--delay)]">{t("results.failed")}</p>
-              ) : null}
-              {tipOpen ? (
-                <div className="mt-2 border-t border-[var(--line)] pt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  <p>{t("companion.locationHint")}</p>
-                  <p className="mt-1">{t("companion.pushHint")}</p>
-                </div>
-              ) : null}
-            </div>
           </div>
-        </section>
-
-        {/* ---------------------------------------------------------- Live-Karte */}
-        {onShowMap && mapCoords ? (
-          <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="size-2 shrink-0 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                <p className="min-w-0 truncate text-sm font-semibold text-[var(--ink)]">
-                  {t("companion.mapLive")} · {mapStop}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onShowMap(mapCoords)}
-                className="shrink-0 text-xs font-semibold text-[var(--brand-strong)]"
-              >
-                {t("companion.openMap")}
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">{t("companion.mapHint")}</p>
-          </section>
+        ) : showAlighted ? (
+          <button
+            type="button"
+            onClick={() => controller.correct("alighted")}
+            className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-line)]"
+          >
+            <Icon name="circle-check" size={14} />
+            {t("companion.alighted")}
+          </button>
         ) : null}
 
         {/* ------------------------------------------------------- Etappenwahl */}
@@ -682,7 +605,7 @@ export function CompanionView({
         </div>
 
         {/* -------------------------------------------------------- Reiseverlauf */}
-        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-4">
+        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[var(--ink)]">{t("companion.timeline")}</h2>
             <span className="text-xs text-[var(--ink-muted)]">
@@ -731,35 +654,37 @@ export function CompanionView({
                         <Icon name={motIcon(kindOfLeg)} size={15} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          <LineBadge
-                            line={entry.line}
-                            product={entry.product}
-                            mot={entry.mot}
-                            compact
-                          />
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-                              status === "active"
-                                ? "bg-[var(--brand)] text-[var(--on-line)]"
-                                : status === "next"
-                                  ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                                  : status === "cancelled"
-                                    ? "bg-[var(--delay-soft)] text-[var(--delay)]"
-                                    : "bg-[var(--canvas)] text-[var(--ink-muted)]",
-                            )}
-                          >
-                            {status === "done" ? <Icon name="circle-check" size={10} /> : null}
-                            {t(STATUS_LABEL[status])}
-                          </span>
-                        </span>
-                        <span className="mt-1 block truncate text-sm font-semibold text-[var(--ink)]">
+                        <LineBadge
+                          line={entry.line}
+                          product={entry.product}
+                          mot={entry.mot}
+                          compact
+                        />
+                        <span
+                          className={cn(
+                            "mt-1 block truncate text-sm font-semibold",
+                            status === "done"
+                              ? "text-[var(--ink-muted)]"
+                              : "text-[var(--ink)]",
+                          )}
+                        >
                           {entry.from.name} → {entry.to.name}
                         </span>
                         <span className="block truncate text-xs text-[var(--ink-muted)]">
-                          {entry.from.planned ?? "–"} – {entry.to.planned ?? "–"} ·{" "}
-                          {t("detail.direction", { name: entry.direction || "–" })}
+                          {entry.from.planned ?? "–"} – {entry.to.planned ?? "–"}
+                          {status === "active" ? (
+                            <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                              · {t("companion.legNow")}
+                            </span>
+                          ) : status === "next" ? (
+                            <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                              · {t("companion.legNext")}
+                            </span>
+                          ) : status === "cancelled" ? (
+                            <span className="ml-1 font-semibold text-[var(--delay)]">
+                              · {t("companion.phase.cancelled")}
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                       <Icon

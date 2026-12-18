@@ -43,6 +43,7 @@ import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell
 import { getStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
+import type { SheetSnap } from "@/lib/sheetGeometry";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -594,6 +595,15 @@ export function TimetableApp() {
   */
   const companion = useCompanion();
   const [companionOpen, setCompanionOpen] = useState(false);
+  /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
+  const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
+  /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */
+  const [companionLeg, setCompanionLeg] = useState<number | null>(null);
+  useEffect(() => {
+    if (!companionOpen) return;
+    setCompanionLeg(companion.state?.legIndex ?? null);
+  }, [companionOpen, companion.state?.legIndex, companion.plan?.id]);
+
   const companionActive = Boolean(
     companion.plan &&
       companion.state &&
@@ -606,6 +616,7 @@ export function TimetableApp() {
     const next = !companionOpen;
     setCompanionOpen(next);
     if (next) {
+      setCompanionSnap("full");
       setMessagesOpen(false);
       collapseAll();
       // Detail, Fahrzeugverlauf und Preise weichen der Vollansicht.
@@ -711,6 +722,7 @@ export function TimetableApp() {
       onStartCompanion={(connection) => {
         if (!companion.start(connection)) return;
         setCompanionOpen(true);
+        setCompanionSnap("full");
         setMessagesOpen(false);
         backToList();
         setFareIndex(null);
@@ -737,6 +749,7 @@ export function TimetableApp() {
       onStartCompanion={(departure) => {
         if (!companion.startFromDeparture(departure)) return;
         setCompanionOpen(true);
+        setCompanionSnap("full");
         setMessagesOpen(false);
         closeDeparture();
       }}
@@ -800,19 +813,36 @@ export function TimetableApp() {
     einmal neu einpasst und bei jedem Poll (neue Halte) nicht erneut springt.
   */
   const companionMapRoute = useMemo(() => {
-    if (!companionOpen || !companion.plan || !companion.state) return null;
-    return connectionFromPlan(companion.plan, companion.state, companion.live);
-  }, [companionOpen, companion.plan, companion.state, companion.live]);
+    if (!companionOpen || !companion.plan) return null;
+    return connectionFromPlan(companion.plan, companion.live);
+  }, [companionOpen, companion.plan, companion.live]);
 
   const activeIds =
     companionOpen && companion.plan && companion.state
-      ? [
-          companion.plan.legs[companion.state.legIndex]?.from.id,
-          companion.plan.legs[companion.state.legIndex]?.to.id,
-        ]
+      ? companion.plan.legs.flatMap((leg) => [leg.from.id, leg.to.id])
       : route
         ? [form?.from?.id, form?.to?.id, form?.via?.id]
         : [];
+
+  const companionView = (
+    <CompanionView
+      controller={companion}
+      onSelectLeg={setCompanionLeg}
+      onClose={() => setCompanionOpen(false)}
+      onReplan={() => {
+        companion.stop();
+        setCompanionOpen(false);
+        // „Neu planen" heisst: zurueck in die Suche und den aktuellen
+        // Suchlauf frisch holen; die Maske steht noch mit Start/Ziel da.
+        if (form) void runSearch(form);
+      }}
+      onShowMap={(coords) => {
+        setCompanionLeg(companion.state?.legIndex ?? null);
+        focusMapPoint(coords);
+        if (isMobile) setCompanionOpen(false);
+      }}
+    />
+  );
 
   return (
     <AppShell
@@ -994,7 +1024,9 @@ export function TimetableApp() {
           // Detail offen (peek) -> Route einmal neu einpassen.
           sheetState={selected || companionOpen ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
-          focusedLegIndex={focusedLegIndex}
+          focusedLegIndex={
+            companionOpen ? (companionLeg ?? companion.state?.legIndex ?? null) : focusedLegIndex
+          }
           /*
             Offene Abfahrt: die echte Fahrspur dieser Fahrt zeigen (EFAs
             komplette Haltestellensequenz mit Geometrie).
@@ -1086,7 +1118,15 @@ export function TimetableApp() {
             Fensterbreite blieben 12 px Karte, die Kamera rechnete mit einem
             12-px-Ausschnitt und flog nach Zuerich (gemeldet 07.12.).
           */
-          leftInset={!isMobile ? (dreiSpalten && (selected || fareIndex !== null) ? 888 : 444) : 0}
+          leftInset={
+            !isMobile
+              ? companionOpen
+                ? 556
+                : dreiSpalten && (selected || fareIndex !== null)
+                  ? 888
+                  : 444
+              : 0
+          }
           onSetStop={(kind, stop) => setStop(kind, stop)}
         />
       }
@@ -1621,30 +1661,30 @@ export function TimetableApp() {
         Kopfzeile oeffnet und schliesst sie.
       */}
       {companionOpen ? (
-        <div className="pointer-events-none absolute inset-0 z-40">
-          <div
-            {...{ [MAP_OVERLAY]: "" }}
-            className={cn(
-              "pointer-events-auto absolute flex min-h-0 min-w-0 flex-col",
-              isMobile
-                ? "inset-0"
-                : "bottom-4 left-6 top-4 w-[520px] max-w-[calc(100vw-540px)]",
-            )}
+        isMobile ? (
+          <DragSheet
+            snap={companionSnap}
+            onSnapChange={setCompanionSnap}
+            onSnapSettled={setCompanionSnap}
+            onInteract={() => setCompanionSnap("full")}
+            noMask
+            handle
+            className="z-40"
           >
-            <CompanionView
-              controller={companion}
-              onClose={() => setCompanionOpen(false)}
-              onReplan={() => {
-                companion.stop();
-                setCompanionOpen(false);
-              }}
-              onShowMap={(coords) => {
-                focusMapPoint(coords);
-                if (isMobile) setCompanionOpen(false);
-              }}
-            />
+            {/* Der Griff ist ein eigenes Flex-Kind; `flex-1` gibt dem Sheet
+                genau die Resthoehe, sonst ragte es um die Griffhoehe hinaus. */}
+            <div className="flex min-h-0 flex-1 flex-col">{companionView}</div>
+          </DragSheet>
+        ) : (
+          <div className="pointer-events-none absolute inset-0 z-40">
+            <div
+              {...{ [MAP_OVERLAY]: "" }}
+              className="pointer-events-auto absolute bottom-4 left-6 top-4 flex w-[520px] max-w-[calc(100vw-540px)] min-h-0 min-w-0 flex-col"
+            >
+              {companionView}
+            </div>
           </div>
-        </div>
+        )
       ) : null}
 
     </AppShell>

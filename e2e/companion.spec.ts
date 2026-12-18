@@ -53,16 +53,21 @@ const bozenBack = {
 
 const stopsOne = [
   bozen,
-  { id: "66002084", name: "Bozen, Waltherplatz", planned: romeNow(40).time },
-  { id: "66000200", name: "Terlan", planned: romeNow(50).time },
-  { id: "66000201", name: "Terlan, Kirche", planned: romeNow(60).time },
-  { id: "66000202", name: "Siebeneich", planned: romeNow(70).time },
+  {
+    id: "66002084",
+    name: "Bozen, Waltherplatz",
+    planned: romeNow(40).time,
+    coords: "11.354139,46.497877",
+  },
+  { id: "66000200", name: "Terlan", planned: romeNow(50).time, coords: "11.24,46.54" },
+  { id: "66000201", name: "Terlan, Kirche", planned: romeNow(60).time, coords: "11.25,46.545" },
+  { id: "66000202", name: "Siebeneich", planned: romeNow(70).time, coords: "11.28,46.56" },
   meran,
 ];
 const stopsTwo = [
   meran,
-  { id: "66000200", name: "Terlan", planned: romeNow(100).time },
-  { id: "66000202", name: "Siebeneich", planned: romeNow(110).time },
+  { id: "66000200", name: "Terlan", planned: romeNow(100).time, coords: "11.24,46.54" },
+  { id: "66000202", name: "Siebeneich", planned: romeNow(110).time, coords: "11.28,46.56" },
   bozenBack,
 ];
 
@@ -128,6 +133,7 @@ const run = {
     time: stop.planned,
     delayMin: 0,
     platform: "platform" in stop ? stop.platform : null,
+    coords: "coords" in stop ? stop.coords : undefined,
   })),
 };
 

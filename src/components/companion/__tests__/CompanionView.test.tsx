@@ -21,7 +21,13 @@ const plan: CompanionPlan = {
       direction: "Meran",
       product: "Bus",
       mot: "5",
-      from: { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", platform: "C" },
+      from: {
+        id: "66000468",
+        name: "Bozen, Bahnhof",
+        planned: "10:05",
+        platform: "C",
+        coords: "11.358386,46.496637",
+      },
       to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40" },
       stops: [
         { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", platform: "C" },
@@ -54,7 +60,14 @@ const run = {
   lineName: "201",
   path: null,
   stops: [
-    { id: "66000468", name: "Bozen, Bahnhof", time: "10:05", delayMin: 2, platform: "C" },
+    {
+      id: "66000468",
+      name: "Bozen, Bahnhof",
+      time: "10:05",
+      delayMin: 2,
+      platform: "C",
+      coords: "11.358386,46.496637",
+    },
     { id: "66002084", name: "Bozen, Waltherplatz", time: "10:15", delayMin: 2 },
     { id: "66000200", name: "Terlan", time: "10:25", delayMin: 2 },
     { id: "66000210", name: "Meran, Bahnhof", time: "10:40", delayMin: 2 },
@@ -130,5 +143,96 @@ describe("CompanionView", () => {
       ),
     );
     expect(screen.getByText("Keine Fahrt aktiv")).toBeInTheDocument();
+  });
+
+  it("schickt die Karte auf den aktuellen Halt", async () => {
+    const onShowMap = vi.fn();
+    render(
+      withI18n(
+        <CompanionView controller={controller()} onClose={() => {}} onShowMap={onShowMap} />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Auf der Karte zeigen" }));
+    expect(onShowMap).toHaveBeenCalledWith("11.358386,46.496637");
+  });
+
+  it("schliesst ueber das X", async () => {
+    const onClose = vi.fn();
+    render(withI18n(<CompanionView controller={controller()} onClose={onClose} />));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Fahrtbegleiter schließen" }),
+    );
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("klappt eine Etappe direkt ueber den Kopf auf", async () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+    const second = screen.getByRole("button", {
+      name: /Meran, Bahnhof → Bozen, Bahnhof/,
+    });
+    await userEvent.click(second);
+    expect(second).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("blaettert mit den Pfeilen durch die Etappen", async () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+    await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
+    expect(
+      screen.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("meldet Neu planen", async () => {
+    const onReplan = vi.fn();
+    render(
+      withI18n(
+        <CompanionView controller={controller()} onClose={() => {}} onReplan={onReplan} />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Neu planen" }));
+    expect(onReplan).toHaveBeenCalledOnce();
+  });
+
+  it("schliesst den leeren Zustand ueber Zur Suche", async () => {
+    const onClose = vi.fn();
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ plan: null, state: null, leg: null, live: null })}
+          onClose={onClose}
+        />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Zur Suche" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("meldet Noch nicht eingestiegen", async () => {
+    const correct = vi.fn();
+    const before = {
+      ...initialCompanionState(plan, NOW),
+      phase: "before-boarding" as const,
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ state: before, correct })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Noch nicht eingestiegen" }));
+    expect(correct).toHaveBeenCalledWith("not-boarded");
+  });
+
+  it("meldet die gewaehlte Etappe fuer die Karte", async () => {
+    const onSelectLeg = vi.fn();
+    render(
+      withI18n(
+        <CompanionView controller={controller()} onClose={() => {}} onSelectLeg={onSelectLeg} />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
+    expect(onSelectLeg).toHaveBeenCalledWith(1);
   });
 });
