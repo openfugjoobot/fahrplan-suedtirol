@@ -69,11 +69,21 @@ export function Sheet({
 export function SheetHeader({
   children,
   className,
+  bordered = true,
   ...rest
-}: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Trennlinie unter dem Kopf. Der Fahrtbegleiter kommt ohne aus. */
+  bordered?: boolean;
+} & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-start justify-between gap-2 border-b border-[var(--line)] px-3 py-2.5", className)}
+      className={cn(
+        "flex items-start justify-between gap-2 px-3 py-2.5",
+        bordered && "border-b border-[var(--line)]",
+        className,
+      )}
       {...rest}
     >
       {children}

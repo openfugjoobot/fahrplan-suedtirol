@@ -346,7 +346,7 @@ export function CompanionView({
   if (!plan || !state) {
     return (
       <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
-        <SheetHeader className="px-4 py-3">
+        <SheetHeader bordered={false} className="px-4 py-3">
           <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
             <p className="text-base font-semibold text-[var(--ink)]">{t("companion.title")}</p>
           </div>
@@ -519,7 +519,7 @@ export function CompanionView({
 
   return (
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
-      <SheetHeader className="px-4 py-3">
+      <SheetHeader bordered={false} className="px-4 py-3">
         <div className="min-w-0 flex-1 outline-none" tabIndex={-1} data-dialog-focus>
           <p className="text-base font-semibold leading-tight text-[var(--ink)]">
             {t("companion.title")}
@@ -661,7 +661,9 @@ export function CompanionView({
                     {target ?? "–"}
                   </p>
                 </div>
-                <div className="shrink-0 text-right">
+                {/* Countdown unten an der Trennlinie: der Zeitblock bleibt
+                    links gross, die Pille sitzt rechts direkt darueber. */}
+                <div className="-mb-2 shrink-0 text-right">
                   {remaining != null ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
