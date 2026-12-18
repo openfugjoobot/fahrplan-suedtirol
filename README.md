@@ -65,6 +65,11 @@ Stop-Ref aus dem Feed geht **unverändert** weiter — keine Ableitung aus
   Repository-Secret für `.github/workflows/push.yml` (alle 10 Minuten, weil
   Vercel Hobby nur tägliche Cron-Jobs erlaubt). Für den Minutentakt des
   Fahrtbegleiters ruft ein Host-Cron `scripts/companion-watch.sh` auf.
+- `COMPANION_CRON_SECRET` — eigenes Bearer-Secret **nur** für den
+  Host-Minutentakt (in Vercel als Secret, lokal in
+  `~/.config/fahrplan-companion.env`, `chmod 600`). `/api/companion/dispatch`
+  akzeptiert es neben `CRON_SECRET`; so muss der gemeinsame Schlüssel nicht
+  auf den Host.
 
 ## Architektur
 
@@ -132,7 +137,7 @@ nach dem Ziel (15 Minuten Karenz) bzw. spätestens nach 24 Stunden gelöscht
 Minutentakt auf dem Host (Secret aus der Vercel-Umgebung, nicht ins Repo):
 
 ```cron
-* * * * * CRON_SECRET=… /home/ubuntu/projects/fahrplan-suedtirol/scripts/companion-watch.sh >> /tmp/fahrplan-companion.log 2>&1
+* * * * * . /home/ubuntu/.config/fahrplan-companion.env && /home/ubuntu/projects/fahrplan-suedtirol/scripts/companion-watch.sh >> /tmp/fahrplan-companion.log 2>&1
 ```
 
 ## Screenshots der Landing Page

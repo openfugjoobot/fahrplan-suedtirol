@@ -104,6 +104,10 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
 - Aufräumen: 15 Minuten nach dem Ziel, spätestens nach 24 Stunden. Neue
   Ereignisarten gehören in den Reducer, in `src/lib/companionText.ts` und in
   **alle drei** Sprachkataloge.
+- Der Minutentakt läuft über den Host-Cron (`scripts/companion-watch.sh`) mit
+  `COMPANION_CRON_SECRET` aus `~/.config/fahrplan-companion.env`. Der
+  Dispatch-Endpunkt akzeptiert daneben weiterhin `CRON_SECRET`; kein Secret
+  gehört ins Repo.
 
 ## Änderungen an der API
 

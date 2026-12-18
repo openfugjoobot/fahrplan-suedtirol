@@ -20,14 +20,23 @@ function matchesSecret(header: string | null, secret: string): boolean {
  * Begleiter-Lauf den Meldungsversand nicht blockiert — und umgekehrt.
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) {
+  /*
+    Zwei Schluessel sind erlaubt: der gemeinsame `CRON_SECRET` (GitHub-Workflow)
+    und ein eigener `COMPANION_CRON_SECRET` nur fuer den Host-Waechter. So kann
+    der Minutentakt eingerichtet werden, ohne den bestehenden Schluessel zu
+    rotieren oder ihn auf dem Host zu speichern.
+  */
+  const secrets = [process.env.CRON_SECRET, process.env.COMPANION_CRON_SECRET]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value));
+  if (secrets.length === 0) {
     return NextResponse.json(
       { code: "not_configured", message: "CRON_SECRET ist nicht gesetzt" },
       { status: 503 },
     );
   }
-  if (!matchesSecret(request.headers.get("authorization"), secret)) {
+  const authorization = request.headers.get("authorization");
+  if (!secrets.some((secret) => matchesSecret(authorization, secret))) {
     return NextResponse.json({ code: "unauthorized", message: "unauthorized" }, { status: 401 });
   }
   try {

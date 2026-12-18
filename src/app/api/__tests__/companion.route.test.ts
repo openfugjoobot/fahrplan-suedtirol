@@ -146,8 +146,9 @@ describe("/api/companion", () => {
 });
 
 describe("/api/companion/dispatch", () => {
-  it("verlangt das CRON_SECRET", async () => {
+  it("verlangt ein Secret", async () => {
     vi.stubEnv("CRON_SECRET", "");
+    vi.stubEnv("COMPANION_CRON_SECRET", "");
     const response = await dispatch(request("/api/companion/dispatch", { method: "POST" }));
     expect(response.status).toBe(503);
   });
@@ -173,5 +174,30 @@ describe("/api/companion/dispatch", () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ sent: 2 });
+  });
+
+  it("akzeptiert das eigene Host-Secret", async () => {
+    vi.stubEnv("CRON_SECRET", "");
+    vi.stubEnv("COMPANION_CRON_SECRET", "host-geheim");
+    const response = await dispatch(
+      request("/api/companion/dispatch", {
+        method: "POST",
+        headers: { authorization: "Bearer host-geheim" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ sent: 2 });
+  });
+
+  it("weist ein falsches Host-Secret ab", async () => {
+    vi.stubEnv("CRON_SECRET", "");
+    vi.stubEnv("COMPANION_CRON_SECRET", "host-geheim");
+    const response = await dispatch(
+      request("/api/companion/dispatch", {
+        method: "POST",
+        headers: { authorization: "Bearer falsch" },
+      }),
+    );
+    expect(response.status).toBe(401);
   });
 });
