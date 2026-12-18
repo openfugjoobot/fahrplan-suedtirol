@@ -378,8 +378,6 @@ export function CompanionView({
       ? companionText(lastEvent, locale)
       : null;
   const phaseLabel = t(PHASE_LABEL[state.phase]);
-  const hasForecast = Boolean(live?.run.stops.some((stop) => stop.delayMin != null));
-  const finished = state.phase === "done" || state.phase === "cancelled";
   const showBoarded = state.phase === "before-boarding" || state.phase === "waiting-transfer";
   const showAlighted = state.phase === "riding";
 
@@ -424,33 +422,9 @@ export function CompanionView({
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
       <SheetHeader className="px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="text-base font-semibold leading-tight text-[var(--ink)]">
-              {t("companion.title")}
-            </p>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
-                !finished && hasForecast
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                  : "border-[var(--line)] bg-[var(--canvas)] text-[var(--ink-muted)]",
-              )}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  !finished && hasForecast
-                    ? "bg-[var(--brand)] motion-safe:animate-pulse"
-                    : "bg-[var(--ink-muted)]",
-                )}
-              />
-              {finished
-                ? phaseLabel
-                : hasForecast
-                  ? t("companion.live")
-                  : t("companion.noRealtime")}
-            </span>
-          </div>
+          <p className="text-base font-semibold leading-tight text-[var(--ink)]">
+            {t("companion.title")}
+          </p>
           <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{phaseLabel}</p>
         </div>
         <button
