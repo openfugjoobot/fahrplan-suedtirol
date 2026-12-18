@@ -10,7 +10,29 @@ export type MessagePushState =
 
 export type MessagePushSupport = "supported" | "unsupported" | "install";
 
+/** Merkt sich, dass der Nutzer Push in den Einstellungen bewusst ausgeschaltet hat. */
+const PUSH_OPT_OUT_KEY = "sta-mbk:push-disabled";
+
 let lastError = "";
+
+function pushOptedOut(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PUSH_OPT_OUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setPushOptedOut(out: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (out) window.localStorage.setItem(PUSH_OPT_OUT_KEY, "1");
+    else window.localStorage.removeItem(PUSH_OPT_OUT_KEY);
+  } catch {
+    /* privater Modus: gilt nur fuer diese Sitzung. */
+  }
+}
 
 /** Letzter Fehlertext fuer die Anzeige in den Einstellungen (Diagnose). */
 export function messagePushLastError(): string {
@@ -103,6 +125,7 @@ export async function enableMessagePush(locale: Locale): Promise<MessagePushStat
   lastError = "";
   const support = messagePushSupport();
   if (support !== "supported") return support;
+  setPushOptedOut(false);
   try {
     if (Notification.permission === "denied") return "denied";
     if (Notification.permission !== "granted") {
@@ -172,6 +195,7 @@ export async function enableMessagePush(locale: Locale): Promise<MessagePushStat
 }
 
 export async function disableMessagePush(): Promise<MessagePushState> {
+  setPushOptedOut(true);
   try {
     const subscription = await existingSubscription();
     if (!subscription) return "off";
@@ -186,5 +210,30 @@ export async function disableMessagePush(): Promise<MessagePushState> {
     return "off";
   } catch {
     return "error";
+  }
+}
+
+/**
+ * Beim Start zusammen mit der Standortabfrage: Push-Berechtigung anfragen
+ * (Wunsch 18.12.) und bei Zustimmung gleich ein Abo anlegen. Wer Push in den
+ * Einstellungen bewusst ausgeschaltet hat, wird nicht wieder gefragt.
+ */
+export async function requestMessagePushOnStart(locale: Locale): Promise<MessagePushState> {
+  if (pushOptedOut()) return "off";
+  const support = messagePushSupport();
+  if (support !== "supported") return support;
+  try {
+    if (Notification.permission === "denied") return "denied";
+    if (Notification.permission === "default") {
+      const permission = await Notification.requestPermission();
+      if (permission === "denied") return "denied";
+      if (permission !== "granted") return "off";
+    }
+    // Bestehendes Abo nicht bei jedem Start erneut speichern.
+    if (await existingSubscription()) return "on";
+    return await enableMessagePush(locale);
+  } catch (error) {
+    if ((error as { name?: string }).name === "NotAllowedError") return "denied";
+    return "off";
   }
 }

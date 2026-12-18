@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
+import { requestMessagePushOnStart } from "@/lib/messagePush";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
@@ -73,6 +74,7 @@ function blurActive(): void {
  */
 export function useSearchView() {
   const t = useT();
+  const locale = useLocale();
   const [form, setForm] = useState<SearchFormValue | null>(null);
   /**
    * Zwei Zustände mit Absicht: `active` ist die Verbindung, die auf der Karte
@@ -1054,6 +1056,8 @@ export function useSearchView() {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("stop") || params.get("from") || params.get("to")) return;
+    // Gleicher Moment wie die Standort-Freigabe: auch Push-Berechtigung anfragen.
+    void requestMessagePushOnStart(locale);
     let cancelled = false;
     const onFix = (position: GeolocationPosition) => {
       if (cancelled) return;
@@ -1081,7 +1085,7 @@ export function useSearchView() {
     return () => {
       cancelled = true;
     };
-  }, [collapseAll, requestPosition]);
+  }, [collapseAll, requestPosition, locale]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   /**

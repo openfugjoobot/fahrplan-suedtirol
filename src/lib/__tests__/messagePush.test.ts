@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   enableMessagePush,
   messagePushSupport,
+  requestMessagePushOnStart,
   urlBase64ToUint8Array,
 } from "../messagePush";
 
@@ -20,6 +21,7 @@ describe("messagePush", () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.localStorage.clear();
   delete (window as unknown as Record<string, unknown>).PushManager;
   delete (window as unknown as Record<string, unknown>).Notification;
   delete (navigator as unknown as Record<string, unknown>).serviceWorker;
@@ -80,5 +82,78 @@ describe("enableMessagePush", () => {
       },
       locale: "de",
     });
+  });
+});
+
+describe("requestMessagePushOnStart", () => {
+  it("fragt beim Start nicht, wenn Push ausgeschaltet wurde", async () => {
+    window.localStorage.setItem("sta-mbk:push-disabled", "1");
+    (window as unknown as Record<string, unknown>).PushManager = function PushManager() {};
+    const requestPermission = vi.fn(async () => "granted");
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "default", requestPermission },
+    });
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { getRegistration: vi.fn(async () => null) },
+    });
+
+    await expect(requestMessagePushOnStart("de")).resolves.toBe("off");
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it("fragt die Berechtigung an und legt bei Zustimmung ein Abo an", async () => {
+    (window as unknown as Record<string, unknown>).PushManager = function PushManager() {};
+    let permission: NotificationPermission = "default";
+    const requestPermission = vi.fn(async () => {
+      permission = "granted";
+      return permission;
+    });
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: {
+        get permission() {
+          return permission;
+        },
+        requestPermission,
+      },
+    });
+    const subscription = {
+      endpoint: "https://push.example/start",
+      options: { applicationServerKey: null },
+      toJSON: () => ({
+        endpoint: "https://push.example/start",
+        keys: { p256dh: "p", auth: "a" },
+      }),
+      getKey: () => null,
+    };
+    const registration = {
+      active: {},
+      pushManager: {
+        getSubscription: vi.fn(async () => null),
+        subscribe: vi.fn(async () => subscription),
+      },
+    };
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        ready: Promise.resolve(registration),
+        getRegistration: vi.fn(async () => null),
+      },
+    });
+    const publicKey = btoa(String.fromCharCode(4, 1, 2, 3))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ publicKey }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(requestMessagePushOnStart("de")).resolves.toBe("on");
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
