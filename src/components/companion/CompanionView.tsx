@@ -1,6 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import type {
   CompanionEventKind,
   CompanionLeg,
@@ -62,6 +68,7 @@ interface Row {
   actual: string | null;
   delayMin: number | null;
   coords?: string;
+  skipped?: boolean;
   status: RowStatus;
 }
 
@@ -102,6 +109,7 @@ function planStop(stop: CompanionStopRef): Row {
     actual: null,
     delayMin: null,
     coords: stop.coords,
+    skipped: stop.skipped,
     status: "planned",
   };
 }
@@ -130,6 +138,7 @@ function rowsFor(leg: CompanionLeg, state: CompanionState, live: CompanionLive |
         actual: addMinutes(stop.time, stop.delayMin),
         delayMin: stop.delayMin,
         coords: stop.coords,
+        skipped: stop.skipped,
         status: "planned",
       }));
     }
@@ -282,7 +291,14 @@ function StopLine({
               "font-semibold",
           )}
         >
-          {row.name}
+          <span className={cn(row.skipped && "line-through decoration-[var(--delay)]")}>
+            {row.name}
+          </span>
+          {row.skipped ? (
+            <span className="ml-1.5 rounded-full bg-[var(--delay-soft)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--delay)]">
+              {t("detail.skipped")}
+            </span>
+          ) : null}
         </p>
         {row.platform ? (
           <p className="text-xs text-[var(--ink-muted)]">
@@ -291,7 +307,9 @@ function StopLine({
         ) : null}
       </div>
       <div className="whitespace-nowrap py-1 text-right text-sm tabular">
-        <span className="font-semibold text-[var(--ink)]">{row.planned ?? row.actual ?? "–"}</span>
+        <span className={cn("font-semibold text-[var(--ink)]", row.skipped && "line-through")}>
+          {row.planned ?? row.actual ?? "–"}
+        </span>
         {row.delayMin != null && row.delayMin !== 0 ? (
           <span className="ml-1">
             <DeltaText minutes={row.delayMin} muted={row.status === "passed"} />
@@ -363,6 +381,30 @@ export function CompanionView({
       legSectionRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(scroll);
     else scroll();
+  };
+
+  /*
+    Zusaetzlich zu den Pfeilen: horizontal ueber den Reiseverlauf wischen
+    blaettert zum naechsten/vorigen Abschnitt. Nur Touch, damit Mausklicks
+    und vertikales Scrollen unberuehrt bleiben; die Schwelle ist deutlich
+    groesser als ein Tipp.
+  */
+  const swipeRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const onTimelinePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "touch") return;
+    swipeRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const onTimelinePointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    const start = swipeRef.current;
+    swipeRef.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    go(selected + (dx < 0 ? 1 : -1));
+  };
+  const onTimelinePointerCancel = () => {
+    swipeRef.current = null;
   };
 
   // ------------------------------------------------------------- leerer Zustand
@@ -447,8 +489,15 @@ export function CompanionView({
     : afterWalk
       ? t("companion.phase.before-boarding")
       : t(PHASE_LABEL[state.phase]);
+  /*
+    Beim Fussweg steht die Handlung schon im Titel („Fußweg nach …") und in
+    der Zeitzeile („Losgehen"). Eine dritte Wiederholung in der Pille waere
+    redundant (gemeldet 18.12.).
+  */
   const actionLabel = walk
-    ? t(state.phase === "riding" ? "companion.nextArrived" : "companion.nextWalk")
+    ? state.phase === "riding"
+      ? t("companion.nextArrived")
+      : ""
     : afterWalk
       ? t("companion.nextBoard")
       : t(ACTION_LABEL[state.phase]);
@@ -646,7 +695,8 @@ export function CompanionView({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
                   <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                  {t("companion.nextAction")} · {actionLabel}
+                  {t("companion.nextAction")}
+                  {actionLabel ? ` · ${actionLabel}` : ""}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
                   {platform ? (
@@ -804,7 +854,7 @@ export function CompanionView({
                 <div
                   className={cn(
                     "mt-3 grid gap-2",
-                    showBoarded ? "grid-cols-2" : "grid-cols-1",
+                    showAlighted ? "grid-cols-2" : "grid-cols-1",
                   )}
                 >
                   {showBoarded ? (
@@ -814,27 +864,33 @@ export function CompanionView({
                       className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
                     >
                       <Icon name="circle-check" size={14} className="shrink-0" />
-                      {t("companion.boarded")}
+                      {walk ? t("companion.walkStartedAction") : t("companion.boarded")}
                     </button>
                   ) : null}
                   {showAlighted ? (
-                    <button
-                      type="button"
-                      onClick={() => controller.correct("alighted")}
-                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
-                    >
-                      <Icon name="circle-check" size={14} className="shrink-0" />
-                      {walk ? t("companion.arrivedAction") : t("companion.alighted")}
-                    </button>
-                  ) : null}
-                  {showBoarded ? (
-                    <button
-                      type="button"
-                      onClick={() => controller.correct("not-boarded")}
-                      className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[11px] font-medium leading-tight text-[var(--ink)]"
-                    >
-                      {t("companion.notBoarded")}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => controller.correct("alighted")}
+                        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
+                      >
+                        <Icon name="circle-check" size={14} className="shrink-0" />
+                        {walk ? t("companion.arrivedAction") : t("companion.alighted")}
+                      </button>
+                      {/*
+                        Korrektur erst WENN die Etappe laeuft: macht eine
+                        falsche (auch automatische) Einstiegserkennung
+                        rueckgaengig. Vor dem Einstieg waere der Knopf
+                        wirkungslos (gemeldet 18.12.).
+                      */}
+                      <button
+                        type="button"
+                        onClick={() => controller.correct("not-boarded")}
+                        className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[11px] font-medium leading-tight text-[var(--ink)]"
+                      >
+                        {walk ? t("companion.notWalked") : t("companion.notBoarded")}
+                      </button>
+                    </>
                   ) : null}
                 </div>
               ) : null}
@@ -846,7 +902,11 @@ export function CompanionView({
         {/* -------------------------------------------------------- Reiseverlauf */}
         <section
           ref={legSectionRef}
-          className="overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)]"
+          data-testid="companion-timeline"
+          onPointerDown={onTimelinePointerDown}
+          onPointerUp={onTimelinePointerUp}
+          onPointerCancel={onTimelinePointerCancel}
+          className="touch-pan-y overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5">
             <h2 className="text-sm font-semibold text-[var(--ink)]">{t("companion.timeline")}</h2>

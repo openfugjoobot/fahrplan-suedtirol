@@ -30,6 +30,11 @@ export interface TripStop {
   time: string | null;
   /** Verspaetung in Minuten; `null` = keine Prognose (nicht: puenktlich). */
   delayMin: number | null;
+  /**
+   * Die Fahrt bedient diesen Halt nicht (EFA `realtimeStatus:
+   * NO_CALL_AT_STOP`) — der Halt wird uebersprungen, nicht angefahren.
+   */
+  skipped?: boolean;
   platform?: string | null;
   /** WGS84 "lon,lat" des Halts (EFA `ref.coords`). */
   coords?: string;

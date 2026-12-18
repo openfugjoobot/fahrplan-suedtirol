@@ -389,7 +389,9 @@ function RideSegment({
 
       {showStops && leg.intermediateStops.length > 0 && (
         <ol className="contents">
-          {leg.intermediateStops.map((stop, index) => (
+          {leg.intermediateStops.map((stop, index) => {
+            const skipped = stop.skipped === true;
+            return (
             <li key={`${stop.name}-${index}`} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3">
               <div className="relative flex justify-center self-stretch">
                 <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
@@ -398,13 +400,25 @@ function RideSegment({
                   style={{ zIndex: 1, "--i": index } as React.CSSProperties}
                 />
               </div>
-              <span className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">{stop.name}</span>
+              <span className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">
+                <span className={cn(skipped && "line-through")}>{stop.name}</span>
+                {skipped ? (
+                  <span className="ml-1 text-[11px] font-semibold text-[var(--delay)]">
+                    {t("detail.skipped")}
+                  </span>
+                ) : null}
+              </span>
               {/*
                 Fahrzeit UND Verspaetung je Zwischenhalt: `delayMin === null`
                 heisst „keine Prognose" (nichts hinschreiben), `0` heisst
                 puenktlich — dann steht nur die Zeit.
               */}
-              <span className="whitespace-nowrap py-1 text-right text-sm tabular text-[var(--ink-muted)]">
+              <span
+                className={cn(
+                  "whitespace-nowrap py-1 text-right text-sm tabular text-[var(--ink-muted)]",
+                  skipped && "line-through",
+                )}
+              >
                 {stop.time ?? ""}
                 {stop.delayMin != null && stop.delayMin !== 0 ? (
                   <span className="ml-1">
@@ -413,7 +427,8 @@ function RideSegment({
                 ) : null}
               </span>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
     </>

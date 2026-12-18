@@ -38,6 +38,22 @@ describe("DetailRail", () => {
     expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
   });
 
+  it("markiert einen uebersprungenen Zwischenhalt", () => {
+    const mitAusfall: Connection = {
+      ...connection,
+      legs: [
+        {
+          ...connection.legs[0],
+          intermediateStops: [
+            { name: "Auer, Heide", time: "19:14", delayMin: null, skipped: true },
+          ],
+        },
+      ],
+    };
+    render(<DetailRail connection={mitAusfall} onClose={vi.fn()} />);
+    expect(screen.getByText("fällt aus")).toBeInTheDocument();
+  });
+
   it("haelt die Preiszeile im Kopf, auch bevor der Preis da ist", () => {
     /*
       Der Preis kommt asynchron. Ohne feste Zeile wuchs der Kopf beim

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
 import { initialCompanionState } from "@/domain/companion";
@@ -231,13 +231,13 @@ describe("CompanionView", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("meldet Noch nicht eingestiegen", async () => {
+  it("korrigiert den Einstieg erst waehrend der Fahrt", async () => {
     const correct = vi.fn();
     const before = {
       ...initialCompanionState(plan, NOW),
       phase: "before-boarding" as const,
     };
-    render(
+    const { unmount } = render(
       withI18n(
         <CompanionView
           controller={controller({ state: before, correct })}
@@ -245,8 +245,38 @@ describe("CompanionView", () => {
         />,
       ),
     );
+    // Vor dem Einstieg gibt es den Gegenknopf nicht — dort waere er wirkungslos.
+    expect(screen.queryByRole("button", { name: "Noch nicht eingestiegen" })).toBeNull();
+    unmount();
+
+    render(
+      withI18n(<CompanionView controller={controller({ correct })} onClose={() => {}} />),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Noch nicht eingestiegen" }));
     expect(correct).toHaveBeenCalledWith("not-boarded");
+  });
+
+  it("blaettert per Wischgeste ueber den Reiseverlauf", () => {
+    const onSelectLeg = vi.fn();
+    render(
+      withI18n(
+        <CompanionView controller={controller()} onClose={() => {}} onSelectLeg={onSelectLeg} />,
+      ),
+    );
+    const timeline = screen.getByTestId("companion-timeline");
+    fireEvent.pointerDown(timeline, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 300,
+      clientY: 400,
+    });
+    fireEvent.pointerUp(timeline, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 200,
+      clientY: 400,
+    });
+    expect(onSelectLeg).toHaveBeenCalledWith(1);
   });
 
   it("meldet die gewaehlte Etappe fuer die Karte", async () => {
@@ -337,8 +367,13 @@ describe("CompanionView", () => {
     );
     expect(screen.getByText("Vor dem Losgehen")).toBeInTheDocument();
     expect(screen.getAllByText("Fußweg nach Bahnhof").length).toBeGreaterThan(0);
-    expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
+    expect(screen.getByText("Nächster Schritt")).toBeInTheDocument();
     expect(screen.getByText("Losgehen")).toBeInTheDocument();
+    // Fussweg: eigener Wortlaut statt "eingestiegen"; der Gegenknopf
+    // erscheint erst, wenn der Fussweg laeuft.
+    expect(screen.getByRole("button", { name: "Bin losgegangen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Noch nicht losgegangen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bin eingestiegen" })).toBeNull();
     // Der Fussweg-Badge zeigt die Dauer, sonst bleibt die Kapsel leer.
     expect(screen.getAllByText("10′").length).toBeGreaterThan(0);
   });
@@ -379,7 +414,29 @@ describe("CompanionView", () => {
       ),
     );
     expect(screen.getByRole("button", { name: "Bin angekommen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Noch nicht losgegangen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bin ausgestiegen" })).toBeNull();
+  });
+
+  it("markiert einen uebersprungenen Halt in der Perlenkette", () => {
+    const skippedRun = {
+      ...run,
+      stops: run.stops.map((stop) =>
+        stop.id === "66002084" ? { ...stop, skipped: true } : stop,
+      ),
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            live: { legIndex: 0, run: skippedRun, platform: "C", cancelled: false },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("fällt aus");
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Waltherplatz");
   });
 
   it("gibt jeder Etappe einen klaren Start- und Endknoten", async () => {

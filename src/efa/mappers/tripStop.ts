@@ -46,6 +46,12 @@ export function parseSequenceStop(raw: unknown): TripStop | null {
   const hasDeparture = departure !== null;
   const valid = str(hasDeparture ? ref.depValid : ref.arrValid).trim() === "1";
   const delay = hasDeparture ? num(ref.depDelay) : num(ref.arrDelay);
+  /*
+    EFA markiert uebersprungene Halte mit `NO_CALL_AT_STOP` (live gesehen
+    18.12. an „Auer, Heide": depDelay -9999, realtimeStatus NO_CALL_AT_STOP).
+  */
+  const status = `${str(entry.realtimeStatus)}|${str(entry.realtimeTripStatus)}`.toUpperCase();
+  const skipped = status.includes("NO_CALL_AT_STOP");
 
   return {
     // Nur der komplette Verlauf (STOPSEQCOORD) und die Abfahrtslisten liefern
@@ -57,6 +63,7 @@ export function parseSequenceStop(raw: unknown): TripStop | null {
     // Kennzahl (-9999) wird zu „keine Prognose" — sonst stand sie als
     // Verspaetung in der Liste.
     delayMin: valid ? plausibleDelay(delay ?? 0) : null,
+    skipped: skipped || undefined,
     platform: str(entry.platformName).trim() || null,
     // Nicht jeder Verlauf liefert Koordinaten (die Abfahrtsliste nicht).
     coords: str(ref.coords).trim() || undefined,

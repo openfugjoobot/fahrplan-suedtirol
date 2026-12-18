@@ -43,6 +43,8 @@ export interface CompanionStopRef {
   platform?: string | null;
   planned?: string | null;
   coords?: string;
+  /** Die Fahrt bedient diesen Halt nicht (EFA `NO_CALL_AT_STOP`). */
+  skipped?: boolean;
 }
 
 export interface CompanionLeg {
@@ -265,6 +267,7 @@ export function planFromConnection(
           planned: stop.time,
           platform: stop.platform ?? null,
           coords: stop.coords,
+          skipped: stop.skipped,
         }));
     return {
       index,

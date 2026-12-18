@@ -38,8 +38,10 @@ function StopRow({
   /** Nur der aktuelle Halt bekommt einen Ref (fuer das Scrollen ins Bild). */
   ref?: React.Ref<HTMLLIElement>;
 }) {
+  const t = useT();
   const blass = state === "passed";
   const ziel = state === "destination";
+  const skipped = stop.skipped === true;
   /*
     Knotensprache wie in den Verbindungsdetails und auf der Karte:
     Standort = offener Marken-Ring, Endziel = gefuellter Punkt,
@@ -77,10 +79,20 @@ function StopRow({
       </div>
       <div className="min-w-0 pb-1">
         <p className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">
-          {stop.name}
+          <span className={cn(skipped && "line-through")}>{stop.name}</span>
+          {skipped ? (
+            <span className="ml-1 text-[11px] font-semibold text-[var(--delay)]">
+              {t("detail.skipped")}
+            </span>
+          ) : null}
         </p>
       </div>
-      <div className="whitespace-nowrap py-0.5 text-right text-sm tabular text-[var(--ink-muted)]">
+      <div
+        className={cn(
+          "whitespace-nowrap py-0.5 text-right text-sm tabular text-[var(--ink-muted)]",
+          skipped && "line-through",
+        )}
+      >
         {stop.time ?? ""}
         {stop.delayMin != null && stop.delayMin !== 0 ? (
           <span className="ml-1">

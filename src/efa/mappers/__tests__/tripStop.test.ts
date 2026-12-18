@@ -44,3 +44,22 @@ describe("parseSequenceStop — Verspätungen", () => {
     expect(stop?.delayMin).toBeNull();
   });
 });
+
+describe("parseSequenceStop — uebersprungene Halte", () => {
+  it("markiert NO_CALL_AT_STOP als uebersprungen", () => {
+    // Live gesehen 18.12. (Auer, Heide): depDelay -9999, depValid 1.
+    const stop = parseSequenceStop({
+      ...halt({ depDateTime: "20261218 19:14", depDelay: "-9999", depValid: "1" }),
+      realtimeStatus: "NO_CALL_AT_STOP",
+    });
+    expect(stop?.skipped).toBe(true);
+    expect(stop?.delayMin).toBeNull();
+  });
+
+  it("laesst normale Halte unmarkiert", () => {
+    const stop = parseSequenceStop(
+      halt({ depDateTime: "20261218 19:14", depDelay: "2", depValid: "1" }),
+    );
+    expect(stop?.skipped).toBeUndefined();
+  });
+});
