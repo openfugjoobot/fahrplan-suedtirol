@@ -14,7 +14,12 @@ import type {
   CompanionStopRef,
   CompanionState,
 } from "@/domain/companion";
-import { clockDelta, clockMinutes, noticeKey, stopIndexOf } from "@/domain/companion";
+import {
+  clockDelta,
+  clockMinutes,
+  noticeKey,
+  stopIndexOf,
+} from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
 import type { Notice } from "@/domain/notice";
 import type { MessageKey } from "@/i18n/messages";
@@ -60,7 +65,8 @@ const IMPORTANT_EVENTS: ReadonlySet<CompanionEventKind> = new Set([
   "missed",
 ]);
 
-type RowStatus = "passed" | "current" | "next" | "destination" | "start" | "planned";
+type RowStatus =
+  "passed" | "current" | "next" | "destination" | "start" | "planned";
 
 interface Row {
   id?: string;
@@ -74,11 +80,15 @@ interface Row {
   status: RowStatus;
 }
 
-function addMinutes(clock: string | null, minutes: number | null): string | null {
+function addMinutes(
+  clock: string | null,
+  minutes: number | null,
+): string | null {
   if (!clock || minutes == null) return null;
   const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
   if (!match) return null;
-  const total = (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
+  const total =
+    (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -98,8 +108,11 @@ function summaryClock(
     ? live.run.stops.find((entry) => entry.id === stop.id)
     : undefined;
   const target =
-    found ?? (last ? live.run.stops[live.run.stops.length - 1] : live.run.stops[0]);
-  return addMinutes(target?.time ?? planned, target?.delayMin ?? null) ?? planned;
+    found ??
+    (last ? live.run.stops[live.run.stops.length - 1] : live.run.stops[0]);
+  return (
+    addMinutes(target?.time ?? planned, target?.delayMin ?? null) ?? planned
+  );
 }
 
 function planStop(stop: CompanionStopRef): Row {
@@ -121,12 +134,21 @@ function planStop(stop: CompanionStopRef): Row {
  * sonst aus dem Plan. Die Statuswerte (gefahren/aktuell/naechster/Ziel)
  * kommen aus dem Zustand — dieselbe Quelle wie die Meldungen.
  */
-function rowsFor(leg: CompanionLeg, state: CompanionState, live: CompanionLive | null): Row[] {
+function rowsFor(
+  leg: CompanionLeg,
+  state: CompanionState,
+  live: CompanionLive | null,
+): Row[] {
   const isActive = leg.index === state.legIndex;
   let rows: Row[] = [];
   let offset = 0;
 
-  if (isActive && live && live.legIndex === leg.index && live.run.stops.length > 0) {
+  if (
+    isActive &&
+    live &&
+    live.legIndex === leg.index &&
+    live.run.stops.length > 0
+  ) {
     const from = stopIndexOf(live.run.stops, leg.from);
     const to = stopIndexOf(live.run.stops, leg.to, Math.max(0, from));
     if (from >= 0) {
@@ -170,7 +192,8 @@ function rowsFor(leg: CompanionLeg, state: CompanionState, live: CompanionLive |
     } else if (leg.index < state.legIndex || state.phase === "done") {
       status = index === last ? "destination" : "passed";
     } else {
-      status = index === 0 ? "start" : index === last ? "destination" : "planned";
+      status =
+        index === 0 ? "start" : index === last ? "destination" : "planned";
     }
     return { ...row, status };
   });
@@ -208,10 +231,15 @@ function Node({ role, color }: { role: NodeRole; color: string }) {
     naechste Halt ein gefuellter Punkt (sah wie das Ziel aus) — die Kette
     las sich vor und nach der aktuellen Position verkehrt (gemeldet 18.12.).
   */
-  const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange", "current"]);
+  const FILLED: ReadonlySet<NodeRole> = new Set([
+    "destination",
+    "interchange",
+    "current",
+  ]);
   const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "next"]);
   const classes: Record<NodeRole, string> = {
-    start: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
+    start:
+      "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
     current: "size-3 border-0",
     destination: "size-4 border-0 ring-[3px] ring-[var(--surface)]",
     interchange:
@@ -297,11 +325,17 @@ function StopLine({
               : "text-[var(--ink)]",
             // Nur Anfang und Ende des Abschnitts stehen fett; der aktuelle
             // und der naechste Halt bleiben normal (gemeldet 18.12.).
-            (role === "start" || role === "destination" || role === "interchange") &&
+            (role === "start" ||
+              role === "destination" ||
+              role === "interchange") &&
               "font-semibold",
           )}
         >
-          <span className={cn(row.skipped && "line-through decoration-[var(--delay)]")}>
+          <span
+            className={cn(
+              row.skipped && "line-through decoration-[var(--delay)]",
+            )}
+          >
             {row.name}
           </span>
           {row.skipped ? (
@@ -312,7 +346,12 @@ function StopLine({
         </p>
       </div>
       <div className="whitespace-nowrap py-1 text-right text-sm tabular">
-        <span className={cn("font-semibold text-[var(--ink)]", row.skipped && "line-through")}>
+        <span
+          className={cn(
+            "font-semibold text-[var(--ink)]",
+            row.skipped && "line-through",
+          )}
+        >
           {row.planned ?? row.actual ?? "–"}
         </span>
         {row.delayMin != null && row.delayMin !== 0 ? (
@@ -341,9 +380,66 @@ function journeyProgress(
   const leg = plan.legs[state.legIndex];
   if (!leg) return 0;
   const rows = rowsFor(leg, state, live);
-  const reached = rows.filter((row) => row.status === "passed" || row.status === "current").length;
+  const reached = rows.filter(
+    (row) => row.status === "passed" || row.status === "current",
+  ).length;
   const fraction = rows.length > 0 ? reached / rows.length : 0;
   return Math.min(1, (state.legIndex + fraction) / plan.legs.length);
+}
+
+/**
+ * Eine Meldung der Fahrt: Titel, Zeile darunter und der EFA-Text.
+ *
+ * Der Text ist auf drei Zeilen gekuerzt und laesst sich aufklappen
+ * (gemeldet 18.12.). Ob der Knopf noetig ist, entscheidet die Laenge des
+ * Textes statt einer Messung: die Ansicht wird auch serverseitig gerendert,
+ * dort gibt es kein Layout — ein fehlender Knopf waere schlimmer als einer
+ * zu viel.
+ */
+function CompanionNotice({ notice }: { notice: Notice }) {
+  const t = useT();
+  const [offen, setOffen] = useState(false);
+  const text = notice.html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const kuerzbar = text.length > 160;
+
+  return (
+    <li>
+      <p className="text-xs font-semibold text-[var(--ink)]">{notice.title}</p>
+      {notice.subtitle ? (
+        <p className="text-xs text-[var(--ink-muted)]">{notice.subtitle}</p>
+      ) : null}
+      {/*
+        Fremd-HTML von EFA — im Mapper bereinigt (`sanitizeEfaHtml`),
+        gleiche Behandlung wie in den Meldungen und Abfahrten.
+      */}
+      <div
+        className={cn(
+          "mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1",
+          kuerzbar && !offen && "line-clamp-3",
+        )}
+        dangerouslySetInnerHTML={{ __html: notice.html }}
+      />
+      {kuerzbar ? (
+        <button
+          type="button"
+          aria-expanded={offen}
+          onClick={() => setOffen((wert) => !wert)}
+          className="mt-1 inline-flex min-h-6 items-center gap-1 text-xs font-semibold text-[var(--brand-strong)] hover:underline"
+        >
+          {offen ? t("notice.less") : t("notice.more")}
+          <Icon
+            name="chevron-down"
+            size={14}
+            className="fp-chevron"
+            data-open={offen ? "true" : "false"}
+          />
+        </button>
+      ) : null}
+    </li>
+  );
 }
 
 /** Fuer welche Fahrt das Konfetti schon lief (pro Seitenaufruf einmal). */
@@ -366,7 +462,16 @@ export function CompanionView({
 }) {
   const t = useT();
   const locale = useLocale();
-  const { plan, state, lastEvent, live, error, updatedAt, isFetching, refresh } = controller;
+  const {
+    plan,
+    state,
+    lastEvent,
+    live,
+    error,
+    updatedAt,
+    isFetching,
+    refresh,
+  } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
@@ -414,8 +519,12 @@ export function CompanionView({
     setSelected(next);
     onSelectLeg?.(next);
     const scroll = () =>
-      legSectionRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(scroll);
+      legSectionRef.current?.scrollIntoView?.({
+        block: "start",
+        behavior: "smooth",
+      });
+    if (typeof requestAnimationFrame === "function")
+      requestAnimationFrame(scroll);
     else scroll();
   };
 
@@ -425,10 +534,16 @@ export function CompanionView({
     und vertikales Scrollen unberuehrt bleiben; die Schwelle ist deutlich
     groesser als ein Tipp.
   */
-  const swipeRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const swipeRef = useRef<{ x: number; y: number; pointerId: number } | null>(
+    null,
+  );
   const onTimelinePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch") return;
-    swipeRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    swipeRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+    };
   };
   const onTimelinePointerUp = (event: ReactPointerEvent<HTMLElement>) => {
     const start = swipeRef.current;
@@ -446,10 +561,17 @@ export function CompanionView({
   // ------------------------------------------------------------- leerer Zustand
   if (!plan || !state) {
     return (
-      <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
+      <Sheet
+        role="dialog"
+        ariaLabel={t("companion.title")}
+        onClose={onClose}
+        className="h-full"
+      >
         <SheetHeader bordered={false} className="px-4 py-3">
           <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
-            <p className="text-base font-semibold text-[var(--ink)]">{t("companion.title")}</p>
+            <p className="text-base font-semibold text-[var(--ink)]">
+              {t("companion.title")}
+            </p>
           </div>
           <button
             type="button"
@@ -461,7 +583,9 @@ export function CompanionView({
           </button>
         </SheetHeader>
         <SheetBody className="px-4 py-6">
-          <p className="text-base font-semibold text-[var(--ink)]">{t("companion.emptyTitle")}</p>
+          <p className="text-base font-semibold text-[var(--ink)]">
+            {t("companion.emptyTitle")}
+          </p>
           <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
             {t("companion.emptyHint")}
           </p>
@@ -483,11 +607,14 @@ export function CompanionView({
     );
   }
 
-  const ageSeconds = updatedAt ? Math.max(0, Math.round((clock - updatedAt) / 1000)) : null;
+  const ageSeconds = updatedAt
+    ? Math.max(0, Math.round((clock - updatedAt) / 1000))
+    : null;
 
   const activeLeg = plan.legs[state.legIndex] ?? null;
   const activeRows = activeLeg ? rowsFor(activeLeg, state, live) : [];
-  const boardingPhase = state.phase === "before-boarding" || state.phase === "waiting-transfer";
+  const boardingPhase =
+    state.phase === "before-boarding" || state.phase === "waiting-transfer";
   /*
     Zwei Bezugspunkte:
       - Uhrzeit/Countdown zeigen unterwegs den AUSSTIEG am Abschnittsende.
@@ -521,7 +648,11 @@ export function CompanionView({
     state.legIndex > 0 &&
     Boolean(plan.legs[state.legIndex - 1]?.walk);
   const phaseLabel = walk
-    ? t(state.phase === "riding" ? "companion.phase.walking" : "companion.phase.before-walk")
+    ? t(
+        state.phase === "riding"
+          ? "companion.phase.walking"
+          : "companion.phase.before-walk",
+      )
     : afterWalk
       ? t("companion.phase.before-boarding")
       : t(PHASE_LABEL[state.phase]);
@@ -537,7 +668,8 @@ export function CompanionView({
     : afterWalk
       ? t("companion.nextBoard")
       : t(ACTION_LABEL[state.phase]);
-  const showBoarded = state.phase === "before-boarding" || state.phase === "waiting-transfer";
+  const showBoarded =
+    state.phase === "before-boarding" || state.phase === "waiting-transfer";
   const showAlighted = state.phase === "riding";
 
   const kind = activeLeg ? motKindForLeg(activeLeg) : "bus";
@@ -547,18 +679,25 @@ export function CompanionView({
     activeFromMin != null && activeToMin != null
       ? clockDelta(activeToMin, activeFromMin)
       : null;
-  const platformKey: MessageKey = kind === "train" ? "detail.platform" : "detail.platformBus";
-  const platform = live?.platform ?? focusRow?.platform ?? activeLeg?.from.platform ?? null;
+  const platformKey: MessageKey =
+    kind === "train" ? "detail.platform" : "detail.platformBus";
+  const platform =
+    live?.platform ?? focusRow?.platform ?? activeLeg?.from.platform ?? null;
 
   const first = plan.legs[0];
   const last = plan.legs[plan.legs.length - 1];
-  const summaryStart = summaryClock(first, first?.from, live, false) ?? first?.from.planned ?? null;
-  const summaryEnd = summaryClock(last, last?.to, live, true) ?? last?.to.planned ?? null;
+  const summaryStart =
+    summaryClock(first, first?.from, live, false) ??
+    first?.from.planned ??
+    null;
+  const summaryEnd =
+    summaryClock(last, last?.to, live, true) ?? last?.to.planned ?? null;
   const firstMin = clockMinutes(summaryStart);
   const lastMin = clockMinutes(summaryEnd);
   const durationMinutes =
     firstMin != null && lastMin != null ? clockDelta(lastMin, firstMin) : null;
-  const duration = durationMinutes != null ? formatDuration(durationMinutes) : null;
+  const duration =
+    durationMinutes != null ? formatDuration(durationMinutes) : null;
   const transfers = Math.max(0, plan.legs.length - 1);
   const progress = journeyProgress(plan, state, live);
   /*
@@ -576,10 +715,9 @@ export function CompanionView({
       : Math.max(0, activeRows.length - 1);
 
   const delay = focusRow?.delayMin ?? null;
-  const statusPill =
-    walk
-      ? { label: t("companion.walk"), tone: "muted" as const }
-      : state.phase === "cancelled"
+  const statusPill = walk
+    ? { label: t("companion.walk"), tone: "muted" as const }
+    : state.phase === "cancelled"
       ? { label: t("companion.phase.cancelled"), tone: "delay" as const }
       : state.phase === "done"
         ? { label: t("companion.phase.done"), tone: "brand" as const }
@@ -612,7 +750,8 @@ export function CompanionView({
     return liste;
   })();
 
-  const mapCoords = stopRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
+  const mapCoords =
+    stopRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
 
   const selectedLeg = plan.legs[selected];
   const selectedRows = selectedLeg ? rowsFor(selectedLeg, state, live) : [];
@@ -620,7 +759,9 @@ export function CompanionView({
   const selectedColor = motColor(selectedKind);
   const selectedPlatformKey: MessageKey =
     selectedKind === "train" ? "detail.platform" : "detail.platformBus";
-  const selectedStatus = selectedLeg ? legStatus(selectedLeg, state) : "planned";
+  const selectedStatus = selectedLeg
+    ? legStatus(selectedLeg, state)
+    : "planned";
   const selectedFirst = selectedRows[0];
   const selectedLast = selectedRows[selectedRows.length - 1];
   const selectedIsLast = selected === plan.legs.length - 1;
@@ -630,7 +771,9 @@ export function CompanionView({
     Der Fortschritt aendert nur die Zwischenhalte, nie diese beiden Knoten.
   */
   const selectedStartRole: NodeRole = "start";
-  const selectedEndRole: NodeRole = selectedIsLast ? "destination" : "interchange";
+  const selectedEndRole: NodeRole = selectedIsLast
+    ? "destination"
+    : "interchange";
   const selectedFromMin = clockMinutes(selectedLeg?.from.planned);
   const selectedToMin = clockMinutes(selectedLeg?.to.planned);
   const selectedDuration =
@@ -643,7 +786,9 @@ export function CompanionView({
     nextFromMin != null && selectedToMin != null
       ? clockDelta(nextFromMin, selectedToMin)
       : null;
-  const currentIndex = selectedRows.findIndex((row) => row.status === "current");
+  const currentIndex = selectedRows.findIndex(
+    (row) => row.status === "current",
+  );
   const showVehicle =
     selectedLeg != null &&
     selectedLeg.index === state.legIndex &&
@@ -681,11 +826,17 @@ export function CompanionView({
     >
       {confetti ? <ArrivalConfetti /> : null}
       <SheetHeader bordered={false} className="px-4 py-3">
-        <div className="min-w-0 flex-1 outline-none" tabIndex={-1} data-dialog-focus>
+        <div
+          className="min-w-0 flex-1 outline-none"
+          tabIndex={-1}
+          data-dialog-focus
+        >
           <p className="text-base font-semibold leading-tight text-[var(--ink)]">
             {t("companion.title")}
           </p>
-          <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{phaseLabel}</p>
+          <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
+            {phaseLabel}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           {/*
@@ -717,10 +868,15 @@ export function CompanionView({
         {/* ------------------------------------------------------- Uebersicht */}
         <section className="mt-1 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
+            {/*
+              Volle Haltestellennamen („Bozen, Bahnhof") wie in der
+              Perlenkette — die Uebersicht ist die Zusammenfassung der Reise,
+              nicht die enge Kopfzeile (gemeldet 18.12.).
+            */}
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
-              {shortStopName(plan.origin.name)}{" "}
+              {plan.origin.name}{" "}
               <span className="text-[var(--brand)]">→</span>{" "}
-              {shortStopName(plan.destination.name)}
+              {plan.destination.name}
             </p>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 text-xs">
@@ -768,19 +924,18 @@ export function CompanionView({
                   dann steht hier nur die Status-Pille. Sonst sagten beide
                   Pillen dasselbe („Angekommen / Angekommen").
                 */}
-                {state.phase === "done" || state.phase === "cancelled" ? null : (
+                {state.phase === "done" ||
+                state.phase === "cancelled" ? null : (
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
-                    <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                    {actionLabel ? (
-                      <>
-                        <span className="hidden min-[460px]:inline">
-                          {t("companion.nextAction")} ·{" "}
-                        </span>
-                        {actionLabel}
-                      </>
-                    ) : (
-                      t("companion.nextAction")
-                    )}
+                    <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
+                    {/*
+                      Kurz statt „Naechster Schritt ·": „Naechste: Ausstieg".
+                      Damit passen beide Pillen auch auf dem Telefon in eine
+                      Zeile (gemeldet 18.12.).
+                    */}
+                    {actionLabel
+                      ? `${t("companion.nextShort")}: ${actionLabel}`
+                      : t("companion.nextAction")}
                   </span>
                 )}
                 <span
@@ -809,21 +964,33 @@ export function CompanionView({
               </div>
 
               <div className="mt-3 flex items-center gap-2.5">
-                <LineBadge
-                  line={activeLeg.line}
-                  product={activeLeg.product}
-                  mot={activeLeg.mot}
-                  modeType={activeLeg.modeType}
-                  code={activeLeg.code}
-                  symbol={activeLeg.symbol}
-                  durationMin={activeDuration ?? undefined}
-                  icon
-                />
+                {/* Am Ziel keine Linie mehr: dort steht nur der Ankunftssatz. */}
+                {state.phase === "done" ? null : (
+                  <LineBadge
+                    line={activeLeg.line}
+                    product={activeLeg.product}
+                    mot={activeLeg.mot}
+                    modeType={activeLeg.modeType}
+                    code={activeLeg.code}
+                    symbol={activeLeg.symbol}
+                    durationMin={activeDuration ?? undefined}
+                    icon
+                  />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
-                    {walk
-                      ? t("companion.walkTo", { stop: shortStopName(activeLeg.to.name) })
-                      : activeLeg.direction || "–"}
+                    {/*
+                      Am Ziel steht der Ankunftssatz hier, wo sonst die
+                      Richtung (bzw. der Fussweg) steht — nicht unten im
+                      Block (gemeldet 18.12.).
+                    */}
+                    {state.phase === "done"
+                      ? t("companion.arrivedCard")
+                      : walk
+                        ? t("companion.walkTo", {
+                            stop: shortStopName(activeLeg.to.name),
+                          })
+                        : activeLeg.direction || "–"}
                   </p>
                 </div>
                 {/*
@@ -831,7 +998,8 @@ export function CompanionView({
                   dort standen sonst drei Elemente und die Schritt-Pille
                   brach um (gemeldet 18.12.).
                 */}
-                {platform ? (
+                {/* Am Ziel ist der Steig egal — der Ankunftssatz braucht den Platz. */}
+                {platform && state.phase !== "done" ? (
                   <span className="shrink-0 text-[11px] font-semibold text-[var(--brand-strong)]">
                     {t(platformKey, { platform })}
                   </span>
@@ -857,7 +1025,9 @@ export function CompanionView({
                   {remaining != null ? (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
-                      {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
+                      {remaining <= 0
+                        ? t("departures.now")
+                        : t("departures.inMinutes", { min: remaining })}
                     </span>
                   ) : null}
                 </div>
@@ -874,7 +1044,9 @@ export function CompanionView({
                       aria-hidden
                       className={cn(
                         "size-1.5 rounded-full",
-                        isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
+                        isFetching
+                          ? "fp-now-dot bg-[var(--brand)]"
+                          : "bg-[var(--ok)]",
                       )}
                     />
                     {ageSeconds != null
@@ -892,7 +1064,11 @@ export function CompanionView({
               <div className="mt-3 flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-start gap-2 text-sm text-[var(--ink)]">
-                    <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+                    <Icon
+                      name="map-pin"
+                      size={16}
+                      className="mt-0.5 shrink-0 text-[var(--brand)]"
+                    />
                     <span className="min-w-0 font-semibold">
                       {stopRow?.name ?? activeLeg.to.name}
                     </span>
@@ -914,12 +1090,18 @@ export function CompanionView({
               {/* Meldung und Haltezahl unter der Zeile: ueber die volle Breite,
                   nicht in der schmalen Spalte neben „Karte anzeigen". */}
               <div className="mt-1.5 space-y-1.5 text-sm">
-                {!walk && stopsLeft > 0 ? (
+                {/* Am Ziel entfaellt die Haltezahl — dort ist sie sinnlos. */}
+                {state.phase === "done" ? null : !walk && stopsLeft > 0 ? (
                   <p className="flex items-center gap-2 text-[var(--ink-muted)]">
                     <Icon name="route" size={16} className="shrink-0" />
-                    {t(stopsLeft === 1 ? "companion.stopsLeftOne" : "companion.stopsLeft", {
-                      count: stopsLeft,
-                    })}
+                    {t(
+                      stopsLeft === 1
+                        ? "companion.stopsLeftOne"
+                        : "companion.stopsLeft",
+                      {
+                        count: stopsLeft,
+                      },
+                    )}
                   </p>
                 ) : null}
                 {important ? (
@@ -930,12 +1112,18 @@ export function CompanionView({
                       className="mt-0.5 shrink-0 text-[var(--delay)]"
                     />
                     <span className="min-w-0">
-                      <span className="font-semibold text-[var(--ink)]">{important.title}</span>
+                      <span className="font-semibold text-[var(--ink)]">
+                        {important.title}
+                      </span>
                       {important.body ? <> · {important.body}</> : null}
                     </span>
                   </p>
                 ) : null}
-                {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
+                {error ? (
+                  <p className="text-xs text-[var(--delay)]">
+                    {t("results.failed")}
+                  </p>
+                ) : null}
               </div>
 
               {showBoarded || showAlighted ? (
@@ -951,8 +1139,14 @@ export function CompanionView({
                       onClick={() => controller.correct("boarded")}
                       className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
                     >
-                      <Icon name="circle-check" size={14} className="shrink-0" />
-                      {walk ? t("companion.walkStartedAction") : t("companion.boarded")}
+                      <Icon
+                        name="circle-check"
+                        size={14}
+                        className="shrink-0"
+                      />
+                      {walk
+                        ? t("companion.walkStartedAction")
+                        : t("companion.boarded")}
                     </button>
                   ) : null}
                   {showAlighted ? (
@@ -962,8 +1156,14 @@ export function CompanionView({
                         onClick={() => controller.correct("alighted")}
                         className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
                       >
-                        <Icon name="circle-check" size={14} className="shrink-0" />
-                        {walk ? t("companion.arrivedAction") : t("companion.alighted")}
+                        <Icon
+                          name="circle-check"
+                          size={14}
+                          className="shrink-0"
+                        />
+                        {walk
+                          ? t("companion.arrivedAction")
+                          : t("companion.alighted")}
                       </button>
                       {/*
                         Korrektur erst WENN die Etappe laeuft: macht eine
@@ -976,13 +1176,45 @@ export function CompanionView({
                         onClick={() => controller.correct("not-boarded")}
                         className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[11px] font-medium leading-tight text-[var(--ink)]"
                       >
-                        {walk ? t("companion.notWalked") : t("companion.notBoarded")}
+                        {walk
+                          ? t("companion.notWalked")
+                          : t("companion.notBoarded")}
                       </button>
                     </>
                   ) : null}
                 </div>
               ) : null}
 
+              {/*
+                Am Ziel stehen beide Wege direkt in der Karte: neu planen oder
+                den Begleiter beenden. Unten in der Fusszeile waeren sie erst
+                nach dem Scrollen zu sehen (gemeldet 18.12.).
+              */}
+              {state.phase === "done" ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {onReplan ? (
+                    <button
+                      type="button"
+                      onClick={onReplan}
+                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] bg-[var(--brand)] px-2.5 text-[13px] font-semibold text-[var(--on-line)]"
+                    >
+                      <Icon name="rotate-ccw" size={16} />
+                      {t("companion.replan")}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      controller.stop();
+                      onClose();
+                    }}
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[13px] font-medium text-[var(--ink)]"
+                  >
+                    <Icon name="x" size={16} className="shrink-0" />
+                    {t("companion.stop")}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -995,25 +1227,16 @@ export function CompanionView({
             className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
           >
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink)]">
-              <Icon name="triangle-alert" size={15} className="shrink-0 text-[var(--delay)]" />
+              <Icon
+                name="triangle-alert"
+                size={15}
+                className="shrink-0 text-[var(--delay)]"
+              />
               {t("companion.notices")}
             </h2>
             <ul className="mt-1.5 space-y-2">
               {notices.map((notice) => (
-                <li key={noticeKey(notice)}>
-                  <p className="text-xs font-semibold text-[var(--ink)]">{notice.title}</p>
-                  {notice.subtitle ? (
-                    <p className="text-xs text-[var(--ink-muted)]">{notice.subtitle}</p>
-                  ) : null}
-                  {/*
-                    Fremd-HTML von EFA — im Mapper bereinigt (`sanitizeEfaHtml`),
-                    gleiche Behandlung wie in den Meldungen und Abfahrten.
-                  */}
-                  <div
-                    className="mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
-                    dangerouslySetInnerHTML={{ __html: notice.html }}
-                  />
-                </li>
+                <CompanionNotice key={noticeKey(notice)} notice={notice} />
               ))}
             </ul>
           </section>
@@ -1029,7 +1252,9 @@ export function CompanionView({
           className="touch-pan-y overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">{t("companion.timeline")}</h2>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("companion.timeline")}
+            </h2>
             <span className="text-xs text-[var(--ink-muted)]">
               {t("companion.sections", { count: plan.legs.length })}
             </span>
@@ -1060,7 +1285,9 @@ export function CompanionView({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-[var(--ink)]">
                       {selectedLeg.walk
-                        ? t("companion.walkTo", { stop: shortStopName(selectedLeg.to.name) })
+                        ? t("companion.walkTo", {
+                            stop: shortStopName(selectedLeg.to.name),
+                          })
                         : selectedLeg.direction || "–"}
                     </span>
                     <span className="block text-xs text-[var(--ink-muted)]">
@@ -1083,7 +1310,10 @@ export function CompanionView({
               </div>
 
               {/* Klare Trennung zwischen Fahrtenkopf und Perlenkette. */}
-              <div aria-hidden className="my-2.5 border-t border-dashed border-[var(--line)]" />
+              <div
+                aria-hidden
+                className="my-2.5 border-t border-dashed border-[var(--line)]"
+              />
 
               <StopLine
                 row={selectedFirst}
@@ -1105,7 +1335,9 @@ export function CompanionView({
                     platformKey={selectedPlatformKey}
                     t={t}
                   />
-                  {showVehicle && currentIndex === index + 1 ? vehicleRow : null}
+                  {showVehicle && currentIndex === index + 1
+                    ? vehicleRow
+                    : null}
                 </Fragment>
               ))}
 
@@ -1141,29 +1373,31 @@ export function CompanionView({
         </section>
 
         {/* ------------------------------------------------------------ Fusszeile */}
-        <div className="flex flex-wrap justify-center gap-2">
-          {onReplan ? (
+        {state.phase === "done" ? null : (
+          <div className="flex flex-wrap justify-center gap-2">
+            {onReplan ? (
+              <button
+                type="button"
+                onClick={onReplan}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink)]"
+              >
+                <Icon name="rotate-ccw" size={16} />
+                {t("companion.replan")}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={onReplan}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink)]"
+              onClick={() => {
+                controller.stop();
+                onClose();
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink-muted)]"
             >
-              <Icon name="rotate-ccw" size={16} />
-              {t("companion.replan")}
+              <Icon name="x" size={16} />
+              {t("companion.stop")}
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              controller.stop();
-              onClose();
-            }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink-muted)]"
-          >
-            <Icon name="x" size={16} />
-            {t("companion.stop")}
-          </button>
-        </div>
+          </div>
+        )}
       </SheetBody>
 
       <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
@@ -1179,51 +1413,60 @@ export function CompanionView({
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-center text-xs font-semibold text-[var(--ink-muted)]">
-              {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
+              {t("companion.legOf", {
+                index: selected + 1,
+                count: plan.legs.length,
+              })}
             </p>
             <div className="fav-scroll fav-scroll--quiet mt-1 flex">
               <div className="mx-auto flex gap-1.5">
-              {plan.legs.map((entry) => (
-                <button
-                  key={entry.index}
-                  type="button"
-                  aria-pressed={selected === entry.index}
-                  onClick={() => go(entry.index)}
-                  className={cn(
-                    // Enger wie die Verbindungsliste: kein breiter Knopf-
-                    // Rand um jedes Badge (gemeldet 18.12.).
-                    "flex shrink-0 items-center gap-1 rounded-full px-1 py-0.5",
-                    selected === entry.index
-                      ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"
-                      : "text-[var(--ink-muted)]",
-                  )}
-                >
-                  <LineBadge
-                    line={entry.line}
-                    product={entry.product}
-                    mot={entry.mot}
-                    modeType={entry.modeType}
-                    code={entry.code}
-                    symbol={entry.symbol}
-                    durationMin={
-                      clockMinutes(entry.from.planned) != null &&
-                      clockMinutes(entry.to.planned) != null
-                        ? clockDelta(
-                            clockMinutes(entry.to.planned)!,
-                            clockMinutes(entry.from.planned)!,
-                          )
-                        : undefined
-                    }
-                    icon
-                  />
-                  <span className="sr-only">
-                    {t("companion.legOf", { index: entry.index + 1, count: plan.legs.length })}
-                  </span>
-                  {entry.index === state.legIndex ? (
-                    <span aria-hidden className="size-1.5 rounded-full bg-[var(--brand)]" />
-                  ) : null}
-                </button>
-              ))}
+                {plan.legs.map((entry) => (
+                  <button
+                    key={entry.index}
+                    type="button"
+                    aria-pressed={selected === entry.index}
+                    onClick={() => go(entry.index)}
+                    className={cn(
+                      // Enger wie die Verbindungsliste: kein breiter Knopf-
+                      // Rand um jedes Badge (gemeldet 18.12.).
+                      "flex shrink-0 items-center gap-1 rounded-full px-1 py-0.5",
+                      selected === entry.index
+                        ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"
+                        : "text-[var(--ink-muted)]",
+                    )}
+                  >
+                    <LineBadge
+                      line={entry.line}
+                      product={entry.product}
+                      mot={entry.mot}
+                      modeType={entry.modeType}
+                      code={entry.code}
+                      symbol={entry.symbol}
+                      durationMin={
+                        clockMinutes(entry.from.planned) != null &&
+                        clockMinutes(entry.to.planned) != null
+                          ? clockDelta(
+                              clockMinutes(entry.to.planned)!,
+                              clockMinutes(entry.from.planned)!,
+                            )
+                          : undefined
+                      }
+                      icon
+                    />
+                    <span className="sr-only">
+                      {t("companion.legOf", {
+                        index: entry.index + 1,
+                        count: plan.legs.length,
+                      })}
+                    </span>
+                    {entry.index === state.legIndex ? (
+                      <span
+                        aria-hidden
+                        className="size-1.5 rounded-full bg-[var(--brand)]"
+                      />
+                    ) : null}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
 import { initialCompanionState } from "@/domain/companion";
@@ -448,7 +448,7 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-node-destination")).toBeInTheDocument();
   });
 
-  it("zeigt die Meldungen der Fahrt als eigene Sektion", () => {
+  it("zeigt die Meldungen der Fahrt als eigene Sektion", async () => {
     /*
       EFA-Meldungen zur Verbindung standen bisher nur in den
       Verbindungsdetails; im Begleiter fehlten sie (gemeldet 18.12.).
@@ -459,13 +459,20 @@ describe("CompanionView", () => {
     expect(screen.queryByTestId("companion-notices")).toBeNull();
     unmount();
 
+    const langerText =
+      "<p>Die Linie 120 faehrt zwischen 20:00 und 23:00 ueber die Museumstrasse. " +
+      "Die Halte Waltherplatz und Loris-Mussy-Strasse werden in dieser Zeit nicht bedient. " +
+      "Ersatzhalt ist der Bahnhofplatz.</p>";
     const mitMeldung = {
       ...plan,
       legs: plan.legs.map((leg, index) =>
         index === 0
           ? {
               ...leg,
-              notices: [{ title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" }],
+              notices: [
+                { title: "Baustelle", subtitle: "Linie 120", html: langerText },
+                { title: "Kurz", html: "<p>Kurzer Hinweis</p>" },
+              ],
             }
           : leg,
       ),
@@ -476,7 +483,51 @@ describe("CompanionView", () => {
     const sektion = screen.getByTestId("companion-notices");
     expect(sektion).toHaveTextContent("Meldungen zu dieser Fahrt");
     expect(sektion).toHaveTextContent("Baustelle");
-    expect(sektion).toHaveTextContent("Umleitung ueber Terlan");
+    expect(sektion).toHaveTextContent("Museumstrasse");
+
+    // Langer Text ist gekuerzt und laesst sich aufklappen (gemeldet 18.12.).
+    const mehr = screen.getByRole("button", { name: "Mehr anzeigen" });
+    expect(mehr).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(mehr);
+    const weniger = screen.getByRole("button", { name: "Weniger anzeigen" });
+    expect(weniger).toHaveAttribute("aria-expanded", "true");
+    // Der kurze Hinweis bekommt keinen Knopf: nur EIN „Mehr anzeigen".
+    expect(screen.getAllByRole("button", { name: /anzeigen/ })).toHaveLength(1);
+  });
+
+  it("zeigt am Ziel den Ankunftstext und beide Wege in der Karte", () => {
+    /*
+      Gemeldet 18.12.: Am Ziel stand in der Karte „Noch 8 Haltestellen", und
+      die beiden Knoepfe lagen weit unten in der Fusszeile.
+    */
+    // Eigene Fahrt-Kennung: das Konfetti je Fahrt darf hier nicht verbraucht
+    // werden (eigener Test weiter unten).
+    const donePlan = { ...plan, id: "plan-ankunft" };
+    const done = {
+      ...initialCompanionState(donePlan, NOW),
+      phase: "done" as const,
+      legIndex: donePlan.legs.length - 1,
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ plan: donePlan, state: done })}
+          onClose={() => {}}
+          onReplan={() => {}}
+        />,
+      ),
+    );
+
+    const karte = screen.getByTestId("companion-status");
+    expect(karte).toHaveTextContent("Du bist angekommen.");
+    // Keine Abschlussfloskel und keine Haltezahl mehr in der Karte
+    // (gemeldet 18.12.).
+    expect(karte).not.toHaveTextContent("Hoffentlich");
+    expect(karte).not.toHaveTextContent("Noch");
+    expect(within(karte).getByRole("button", { name: "Neu planen" })).toBeInTheDocument();
+    // Nur einmal: die Fusszeile ist am Ziel aus.
+    expect(screen.getAllByRole("button", { name: "Begleiter beenden" })).toHaveLength(1);
+    expect(within(karte).getByRole("button", { name: "Begleiter beenden" })).toBeInTheDocument();
   });
 
   it("zeigt am Ziel ein kleines Konfetti", () => {

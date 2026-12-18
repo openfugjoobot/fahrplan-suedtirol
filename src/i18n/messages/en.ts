@@ -182,6 +182,8 @@ export const en: Messages = {
 
  "notice.one": "Alert",
  "notice.many": "{count} alerts",
+ "notice.more": "Show more",
+ "notice.less": "Show less",
 
  "map.stopsInView": "{count} stops in view",
  "map.zoomForStops": "Zoom in for stops",
@@ -400,6 +402,7 @@ export const en: Messages = {
   "companion.walkStarted.title": "Walk started",
   "companion.walkStarted.body": "You are walking to {stop}.",
   "companion.nextAction": "Next step",
+ "companion.nextShort": "Next",
   "companion.nextBoard": "Boarding",
   "companion.nextAlight": "Alighting",
   "companion.nextTransfer": "Transfer",
@@ -499,6 +502,7 @@ export const en: Messages = {
   "companion.transferRisk.body": "Line {line} departs at {time}. The transfer is tight.",
   "companion.arrived.title": "Destination reached",
   "companion.arrived.body": "You have arrived at {stop}. Hope the journey was good!",
+ "companion.arrivedCard": "You have arrived.",
   "companion.delay.title": "+{min} min: line {line}",
   "companion.delay.body": "Departs from {stop} at {time} instead of {planned}.",
   "companion.cancelled.title": "Trip cancelled",

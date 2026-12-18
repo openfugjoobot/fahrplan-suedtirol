@@ -180,6 +180,8 @@ export const it: Messages = {
 
  "notice.one": "Avviso",
  "notice.many": "{count} avvisi",
+ "notice.more": "Mostra di più",
+ "notice.less": "Mostra di meno",
 
  "map.stopsInView": "{count} fermate nella visuale",
  "map.zoomForStops": "Ingrandisci per le fermate",
@@ -398,6 +400,7 @@ export const it: Messages = {
   "companion.walkStarted.title": "A piedi: partito",
   "companion.walkStarted.body": "Sei in cammino verso {stop}.",
   "companion.nextAction": "Prossimo passo",
+ "companion.nextShort": "Prossima",
   "companion.nextBoard": "Salita",
   "companion.nextAlight": "Discesa",
   "companion.nextTransfer": "Cambio",
@@ -497,6 +500,7 @@ export const it: Messages = {
   "companion.transferRisk.body": "La linea {line} parte alle {time}. Il cambio è stretto.",
   "companion.arrived.title": "Destinazione raggiunta",
   "companion.arrived.body": "Sei arrivato a {stop}. Spero che il viaggio sia andato bene!",
+ "companion.arrivedCard": "Sei arrivato.",
   "companion.delay.title": "+{min} min: linea {line}",
   "companion.delay.body": "Partenza da {stop} alle {time} invece delle {planned}.",
   "companion.cancelled.title": "Corsa soppressa",

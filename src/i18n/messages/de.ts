@@ -191,6 +191,8 @@ export const de = {
  // -------------------------------------------------------------- Meldungen an einer Fahrt
  "notice.one": "Meldung",
  "notice.many": "{count} Meldungen",
+ "notice.more": "Mehr anzeigen",
+ "notice.less": "Weniger anzeigen",
 
  // ---------------------------------------------------------------- Karte
  "map.stopsInView": "{count} Haltestellen im Ausschnitt",
@@ -416,6 +418,7 @@ export const de = {
   "companion.walkStarted.title": "Fußweg gestartet",
   "companion.walkStarted.body": "Du bist zu Fuß nach {stop} unterwegs.",
   "companion.nextAction": "Nächster Schritt",
+ "companion.nextShort": "Nächste",
   "companion.nextBoard": "Einstieg",
   "companion.nextAlight": "Ausstieg",
   "companion.nextTransfer": "Umstieg",
@@ -515,6 +518,7 @@ export const de = {
   "companion.transferRisk.body": "Linie {line} fährt um {time}. Der Umstieg ist knapp.",
   "companion.arrived.title": "Ziel erreicht",
   "companion.arrived.body": "Du bist in {stop} angekommen. Hoffentlich war die Reise gut!",
+ "companion.arrivedCard": "Du bist angekommen.",
   "companion.delay.title": "+{min} Min: Linie {line}",
   "companion.delay.body": "Abfahrt in {stop} erst um {time} statt {planned}.",
   "companion.cancelled.title": "Fahrt fällt aus",
