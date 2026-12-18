@@ -661,15 +661,26 @@ export function CompanionView({
                     {target ?? "–"}
                   </p>
                 </div>
-                {/* Countdown unten an der Trennlinie: der Zeitblock bleibt
-                    links gross, die Pille sitzt rechts direkt darueber. */}
-                <div className="-mb-2 shrink-0 text-right">
+                <div className="shrink-0 text-right">
                   {remaining != null ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
                       {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
                     </span>
                   ) : null}
+                  {/* Direkt unter der Minuten-Pille: wie frisch die Daten sind. */}
+                  <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
+                      )}
+                    />
+                    {ageSeconds != null
+                      ? t("departures.updatedAgo", { seconds: ageSeconds })
+                      : t("departures.updatedJustNow")}
+                  </p>
                   {planned && planned !== target ? (
                     <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
                       {t("companion.plannedTime", { time: planned })}
@@ -762,19 +773,6 @@ export function CompanionView({
                 </div>
               ) : null}
 
-              {/* Aktualitaet wie im Abfahrtsfenster: gruener Punkt + Alter. */}
-              <p className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
-                  )}
-                />
-                {ageSeconds != null
-                  ? t("departures.updatedAgo", { seconds: ageSeconds })
-                  : t("departures.updatedJustNow")}
-              </p>
             </div>
           </section>
         ) : null}
