@@ -35,7 +35,7 @@ const PLACES: Stop[] = [
 describe("RingSearch", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(FAVORITES));
+    window.localStorage.setItem("fahrplan:favorites", JSON.stringify(FAVORITES));
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -56,7 +56,7 @@ describe("RingSearch", () => {
       darunter (Wunsch 16.12.) — sonst stuende „Bozen" zweimal da.
     */
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([{ id: "9", name: "Bozen, Busbahnhof", place: "Bozen" }]),
     );
     render(<RingSearch {...base} here={null} />);
@@ -155,7 +155,7 @@ describe("RingSearch", () => {
       Faden z-[25], normale Kreise z-20, hervorgehobene Kreise z-[26].
     */
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
     );
     const { container, unmount } = render(
@@ -264,7 +264,7 @@ describe("RingSearch", () => {
       dem Faden (Wunsch 17.12.).
     */
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
     );
     const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
@@ -280,7 +280,7 @@ describe("RingSearch", () => {
 
   test("neue Suche starten hebt das Zuruecktreten wieder auf", async () => {
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([...FAVORITES, { id: "3", name: "Waltherplatz", place: "Bozen" }]),
     );
     const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
@@ -309,7 +309,7 @@ describe("RingSearch", () => {
   test("weniger als fuenf Favoriten: Plus oeffnet ein Suchfeld", async () => {
     // Kein Verlauf mehr: die Haltestelle wird wie in der Maske gesucht.
     window.localStorage.setItem(
-      "sta-mbk:stops",
+      "fahrplan:stops",
       JSON.stringify([{ id: "7", name: "Meran, Therme", place: "Meran" }]),
     );
     render(<RingSearch {...base} here={null} />);
@@ -359,7 +359,7 @@ describe("RingSearch", () => {
     await add(/Auer/);
     expect(screen.getByRole("button", { name: /Auer, Hauptplatz/ })).toBeInTheDocument();
 
-    const saved = JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]") as Array<{
+    const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
       id: string;
       kind?: string;
     }>;
@@ -415,7 +415,7 @@ describe("RingSearch", () => {
 
     // Drei Halte: das Plus steht unten (oberster Kreis bleibt mittig).
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([...FAVORITES, { id: "3", name: "Bahnhof Brixen", place: "Brixen" }]),
     );
     render(<RingSearch {...base} here={null} />);
@@ -433,7 +433,7 @@ describe("RingSearch", () => {
       }));
 
     // Drei Favoriten + eigene Mitte + Plus = fuenf Kreise.
-    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites(3)));
+    window.localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites(3)));
     const fuenf = render(<RingSearch {...base} here={null} compact />);
     expect(fuenf.container.querySelector("[data-search-card]")).not.toHaveAttribute(
       "data-small",
@@ -442,7 +442,7 @@ describe("RingSearch", () => {
     fuenf.unmount();
 
     // Vier Favoriten + eigene Mitte + Plus = sechs Kreise: jetzt kleiner.
-    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites(4)));
+    window.localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites(4)));
     const sechs = render(<RingSearch {...base} here={null} compact />);
     expect(sechs.container.querySelector("[data-search-card]")).toHaveAttribute(
       "data-small",
@@ -456,7 +456,7 @@ describe("RingSearch", () => {
       name: `Halt ${i}`,
       place: "Bozen",
     }));
-    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify(fuenf));
+    window.localStorage.setItem("fahrplan:favorites", JSON.stringify(fuenf));
 
     render(<RingSearch {...base} here={null} />);
 

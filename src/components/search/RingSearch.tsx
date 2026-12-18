@@ -390,7 +390,7 @@ export function RingSearch({
   /*
     Dieselben Suchoptionen wie die Maske, direkt in der Karte unter dem
     Hinweis (Wunsch 17.12.): Verkehrsmittel, Uhrzeit, Abfahrt/Ankunft, Filter.
-    Gespeichert wird unter denselben Schluesseln (`sta-mbk:modes/filters`).
+    Gespeichert wird unter denselben Schluesseln (`fahrplan:modes/filters`).
   */
   const [modes, setModes] = useState<Array<"train" | "bus" | "cable">>(["train", "bus", "cable"]);
   const [modesReady, setModesReady] = useState(false);

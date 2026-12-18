@@ -12,3 +12,6 @@ their data across the cutover.
 ## Consequences
 - No server-side profile, no GDPR surface for personal data.
 - Data is per device and browser; that limitation is accepted.
+- Nachtrag 18.12.: Die Schluessel heissen neutral `fahrplan:*`
+  (`src/lib/storageKeys.ts`). Bestehende `sta-mbk:*`-Werte werden beim ersten
+  Zugriff automatisch uebernommen und der alte Schluessel entfernt.

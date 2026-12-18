@@ -13,7 +13,7 @@ test("bei Schriftgroesse gross passt die Kopfzeile ins Bild", async ({ page, isM
 
   await page.addInitScript(() => {
     try {
-      localStorage.setItem("sta-mbk:text-size", "large");
+      localStorage.setItem("fahrplan:text-size", "large");
     } catch {
       /* privater Modus */
     }

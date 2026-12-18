@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Connection } from "@/domain/connection";
 import type { FareTicket } from "@/domain/fare";
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 
 /**
  * Gewaehlter Fahrschein: Art und — beim Suedtirol-Pass — die Stufe.
@@ -14,16 +15,15 @@ export interface FareChoice {
   stufe?: number | null;
 }
 
-const STORAGE_KEY = "sta-mbk:fare-ticket";
+const STORAGE_KEY = STORAGE_KEYS.fareTicket;
 
 /** Ohne Wahl: Einzelfahrschein. */
 export const DEFAULT_FARE: FareChoice = { kind: "single" };
 
 /** Gespeicherte Wahl lesen. Unbekannte Werte fallen auf den Standard zurueck. */
 export function readFareTicket(): FareChoice {
-  if (typeof window === "undefined") return DEFAULT_FARE;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = getStoredItem(STORAGE_KEY);
     if (!raw) return DEFAULT_FARE;
     const parsed = JSON.parse(raw) as FareChoice;
     const arten = ["single", "day", "pass", "family"];
@@ -35,8 +35,7 @@ export function readFareTicket(): FareChoice {
 }
 
 export function writeFareTicket(choice: FareChoice): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
+  setStoredItem(STORAGE_KEY, JSON.stringify(choice));
 }
 
 export interface FareLookup {

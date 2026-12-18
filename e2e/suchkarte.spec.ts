@@ -87,7 +87,7 @@ test.describe("Suchkarte", () => {
     test.skip(testInfo.project.name !== "mobile", "Schmale Bildschirme gibt es mobil");
     await page.setViewportSize({ width: 360, height: 800 });
     await page.addInitScript(() => {
-      localStorage.setItem("sta-mbk:text-size", "large");
+      localStorage.setItem("fahrplan:text-size", "large");
     });
     await page.goto(APP_PATH);
 
@@ -142,8 +142,8 @@ test.describe("Suchkarte", () => {
     test.skip(testInfo.project.name !== "mobile", "Schmale Bildschirme gibt es mobil");
     await page.setViewportSize({ width: 360, height: 640 });
     await page.addInitScript(() => {
-      localStorage.setItem("sta-mbk:text-size", "large");
-      localStorage.setItem("sta-mbk:search-mode", "ring");
+      localStorage.setItem("fahrplan:text-size", "large");
+      localStorage.setItem("fahrplan:search-mode", "ring");
     });
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("ring-search")).toBeVisible({ timeout: 10_000 });
@@ -177,8 +177,8 @@ test.describe("Suchkarte", () => {
   test("Wechsel zur Suchmaske laesst das Ergebnis der Schnellwahl stehen", async ({ page }) => {
     await page.addInitScript((favorites) => {
       try {
-        localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
-        localStorage.setItem("sta-mbk:search-mode", "ring");
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        localStorage.setItem("fahrplan:search-mode", "ring");
       } catch {
         /* privater Modus */
       }

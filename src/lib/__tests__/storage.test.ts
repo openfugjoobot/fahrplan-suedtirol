@@ -7,6 +7,13 @@ const stop = (id: string, name = `Halt ${id}`): Stop => ({ id, name, place: "Boz
 describe("storage favorites", () => {
   beforeEach(() => window.localStorage.clear());
 
+  test("uebernimmt alte sta-mbk-Favoriten und migriert sie", () => {
+    window.localStorage.setItem("sta-mbk:favorites", JSON.stringify([stop("alt")]));
+    expect(storage.favorites().map((s) => s.id)).toEqual(["alt"]);
+    expect(window.localStorage.getItem("fahrplan:favorites")).not.toBeNull();
+    expect(window.localStorage.getItem("sta-mbk:favorites")).toBeNull();
+  });
+
   test("legt Favoriten an und entfernt sie wieder", () => {
     expect(storage.favorites()).toEqual([]);
     storage.toggleFavorite(stop("1"));
@@ -34,20 +41,20 @@ describe("storage favorites", () => {
 
 /**
  * Filter und Verkehrsmittel liegen unter derselben Benennung wie Favoriten und
- * Verlauf (`sta-mbk:*`), damit bestehende Daten weiterlaufen.
+ * Verlauf (`fahrplan:*`), damit bestehende Daten weiterlaufen.
  */
 describe("storage Filter und Verkehrsmittel", () => {
   beforeEach(() => window.localStorage.clear());
 
   test("Filter: nichts gespeichert heißt null (Standardwerte gelten)", () => {
     expect(storage.filters()).toBeNull();
-    expect(window.localStorage.getItem("sta-mbk:filters")).toBeNull();
+    expect(window.localStorage.getItem("fahrplan:filters")).toBeNull();
   });
 
   test("Filter werden geschrieben und gelesen", () => {
     storage.setFilters({ routeType: "leastwalking", maxChanges: 1 });
     expect(storage.filters()).toMatchObject({ routeType: "leastwalking", maxChanges: 1 });
-    expect(window.localStorage.getItem("sta-mbk:filters")).toContain("leastwalking");
+    expect(window.localStorage.getItem("fahrplan:filters")).toContain("leastwalking");
   });
 
   test("entfernte Barrierefreiheit-Haekchen werden beim Lesen verworfen", () => {
@@ -56,7 +63,7 @@ describe("storage Filter und Verkehrsmittel", () => {
       eine Suche mit Filter, den es in der Maske nicht mehr gibt.
     */
     window.localStorage.setItem(
-      "sta-mbk:filters",
+      "fahrplan:filters",
       JSON.stringify({ routeType: "leasttime", noStairs: true, longDistance: true }),
     );
     expect(storage.filters()).toEqual({ routeType: "leasttime" });
@@ -69,7 +76,7 @@ describe("storage Filter und Verkehrsmittel", () => {
   });
 
   test("kaputte Daten fallen auf den Standard zurück", () => {
-    window.localStorage.setItem("sta-mbk:filters", "{kein json");
+    window.localStorage.setItem("fahrplan:filters", "{kein json");
     expect(storage.filters()).toBeNull();
   });
 });

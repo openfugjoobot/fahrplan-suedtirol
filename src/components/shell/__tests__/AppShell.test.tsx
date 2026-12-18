@@ -81,7 +81,7 @@ describe("AppShell", () => {
     );
 
     await userEvent.click(anzeigen);
-    expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
+    expect(window.localStorage.getItem("fahrplan:vehicles")).toBe("1");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
@@ -147,7 +147,7 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
 
-    expect(window.localStorage.getItem("sta-mbk:text-size")).toBe("large");
+    expect(window.localStorage.getItem("fahrplan:text-size")).toBe("large");
     expect(document.documentElement.dataset.textSize).toBe("large");
   });
 
@@ -174,7 +174,7 @@ describe("AppShell", () => {
       (Review 14.12.).
     */
     vi.spyOn(Storage.prototype, "getItem").mockImplementation((key: string) => {
-      if (key === "sta-mbk:text-size") throw new Error("blocked");
+      if (key === "fahrplan:text-size") throw new Error("blocked");
       return null;
     });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -210,7 +210,7 @@ describe("AppShell", () => {
       "true",
     );
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Show" }));
-    expect(window.localStorage.getItem("sta-mbk:vehicles")).toBe("1");
+    expect(window.localStorage.getItem("fahrplan:vehicles")).toBe("1");
   });
 
   test("Schnellwahl in den Einstellungen umschaltbar", async () => {

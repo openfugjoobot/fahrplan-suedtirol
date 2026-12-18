@@ -31,7 +31,7 @@ async function zuMaske(page: Page) {
 test("Schnellwahl: zwei Halte antippen oeffnet die Verbindungssuche", async ({ page }) => {
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }
@@ -62,7 +62,7 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
   test.skip(!isMobile, "Zuklappen gibt es nur auf dem Telefon");
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }
@@ -129,7 +129,7 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   */
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }
@@ -194,7 +194,7 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   */
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }
@@ -277,7 +277,7 @@ test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben g
   test.skip(!isMobile, "Zugeklappt gibt es nur auf dem Telefon");
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }

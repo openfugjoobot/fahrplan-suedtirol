@@ -70,12 +70,12 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
 - **Ortsnamen:** nur aus EFA (`mainLoc`, `STOP_NAME_WITH_PLACE`, über `omc`
   verknüpft — ADR 0006). Keine eigene Übersetzungstabelle, kein
   Sprachwörterbuch für Orte.
-- **Persistenz:** Favoriten, Verlauf, Filter, Ticketwahl, Fahrzeuge und
-  Meldungs-Gelesen liegen in `localStorage` unter `sta-mbk:*`. Ausnahmen aus
-  der Frühzeit: die Darstellung steht unter `fahrplan-theme`, das
-  Installations-Interesse unter `fahrplan:install-bar` und
-  `fahrplan:installed`. Keys sind Vertrag mit den Bestandsnutzern (ADR 0003) —
-  umbenennen bricht deren Daten. Keine Accounts einführen.
+- **Persistenz:** Favoriten, Verlauf, Filter, Ticketwahl, Fahrzeuge,
+  Meldungs-Gelesen und Push-Abmeldung liegen in `localStorage` unter
+  `fahrplan:*` (zentral in `src/lib/storageKeys.ts`); frühere `sta-mbk:*`-Keys
+  werden beim Lesen automatisch migriert. Ausnahme: die Darstellung steht
+  unter `fahrplan-theme`. Keys sind Vertrag mit den Bestandsnutzern
+  (ADR 0003) — nicht ohne Migration umbenennen. Keine Accounts einführen.
 - **Abfahrts-Echtzeit** steht in `realDateTime`, nicht in `dateTime.rtTime`.
   Fehlt sie, sagt die UI „keine Echtzeit" — sie erfindet nichts.
 - **Früher/Später** ist keine EFA-Session, sondern je Seite eine eigene

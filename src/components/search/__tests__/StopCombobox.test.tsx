@@ -103,7 +103,7 @@ describe("StopCombobox", () => {
     await userEvent.click(within(option("Neumarkt, Hauptplatz 1")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
     await userEvent.click(within(option("Auer")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
 
-    const saved = JSON.parse(window.localStorage.getItem("sta-mbk:favorites") ?? "[]") as Array<{
+    const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
       id: string;
       kind?: string;
     }>;

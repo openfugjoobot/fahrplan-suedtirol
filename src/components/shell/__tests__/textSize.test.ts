@@ -18,6 +18,14 @@ describe("textSize", () => {
     expect(document.documentElement.dataset.textSize).toBe("small");
   });
 
+  it("uebernimmt eine alte sta-mbk-Schriftgroesse", () => {
+    window.localStorage.setItem("sta-mbk:text-size", "large");
+    applyStoredTextSize();
+    expect(document.documentElement.dataset.textSize).toBe("large");
+    expect(window.localStorage.getItem(TEXT_SIZE_KEY)).toBe("large");
+    expect(window.localStorage.getItem("sta-mbk:text-size")).toBeNull();
+  });
+
   it("faellt ohne gueltige Wahl auf normal zurueck", () => {
     window.localStorage.setItem(TEXT_SIZE_KEY, "riesig");
     applyStoredTextSize();

@@ -25,7 +25,7 @@ async function mockPlaces(page: Page) {
 async function gespeicherteFavoriten(page: Page) {
   return page.evaluate(() => {
     try {
-      return JSON.parse(localStorage.getItem("sta-mbk:favorites") ?? "[]") as Array<{
+      return JSON.parse(localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
         id: string;
         kind?: string;
       }>;
@@ -60,8 +60,8 @@ test("Suchmaske: Adresse und Strasse per Stern als Favorit speichern", async ({ 
 test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", async ({ page }) => {
   await page.addInitScript((favorites) => {
     try {
-      localStorage.setItem("sta-mbk:search-mode", "ring");
-      localStorage.setItem("sta-mbk:favorites", JSON.stringify(favorites));
+      localStorage.setItem("fahrplan:search-mode", "ring");
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
     } catch {
       /* privater Modus */
     }

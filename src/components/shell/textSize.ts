@@ -11,6 +11,12 @@
  */
 
 import { APP_PATH } from "@/i18n/config";
+import {
+  LEGACY_STORAGE_PREFIX,
+  STORAGE_KEYS,
+  getStoredItem,
+  setStoredItem,
+} from "@/lib/storageKeys";
 
 export type TextSize = "small" | "normal" | "large";
 
@@ -21,8 +27,8 @@ export type TextSize = "small" | "normal" | "large";
  */
 export const APP_PATH_PATTERN = new RegExp(`/(${Object.values(APP_PATH).join("|")})(/|$)`);
 
-/** Neue Einstellung, deshalb unter `sta-mbk:*` (AGENTS.md). */
-export const TEXT_SIZE_KEY = "sta-mbk:text-size";
+export const TEXT_SIZE_KEY = STORAGE_KEYS.textSize;
+const LEGACY_TEXT_SIZE_KEY = `${LEGACY_STORAGE_PREFIX}text-size`;
 
 /** Reihenfolge im Menue: klein, normal, gross. */
 export const TEXT_SIZE_ORDER: TextSize[] = ["small", "normal", "large"];
@@ -45,13 +51,12 @@ export function applyTextSize(size: TextSize): void {
  */
 export function applyStoredTextSize(): void {
   if (typeof window === "undefined") return;
-  try {
-    const wahl = window.localStorage.getItem(TEXT_SIZE_KEY);
-    applyTextSize(isTextSize(wahl) ? wahl : "normal");
-  } catch {
-    /* Ohne Speicher (privater Modus): Standard. */
-    applyTextSize("normal");
-  }
+  const wahl = getStoredItem(TEXT_SIZE_KEY);
+  applyTextSize(isTextSize(wahl) ? wahl : "normal");
+}
+
+export function writeTextSize(size: TextSize): void {
+  setStoredItem(TEXT_SIZE_KEY, size);
 }
 
 /**
@@ -64,7 +69,14 @@ export const TEXT_SIZE_BOOT_SCRIPT = `
   try {
     /* Nur die Auskunft skaliert; die Landing Page bleibt aussen vor. */
     if (!new RegExp(${JSON.stringify(APP_PATH_PATTERN.source)}).test(window.location.pathname)) return;
-    var wahl = window.localStorage.getItem("${TEXT_SIZE_KEY}");
+    var wahl = window.localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)});
+    if (wahl === null) {
+      wahl = window.localStorage.getItem(${JSON.stringify(LEGACY_TEXT_SIZE_KEY)});
+      if (wahl !== null) {
+        window.localStorage.setItem(${JSON.stringify(TEXT_SIZE_KEY)}, wahl);
+        window.localStorage.removeItem(${JSON.stringify(LEGACY_TEXT_SIZE_KEY)});
+      }
+    }
     if (wahl !== "small" && wahl !== "normal" && wahl !== "large") wahl = "normal";
     document.documentElement.dataset.textSize = wahl;
   } catch (fehler) {

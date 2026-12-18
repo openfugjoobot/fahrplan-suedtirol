@@ -184,7 +184,7 @@ export function SearchSheet({
   /*
     Filter: kontrolliert (die Flaeche liegt ausserhalb und schreibt nach oben).
     Hat das Formular noch keine, gelten die GESPEICHERTEN Werte aus
-    `sta-mbk:filters` — erst danach die Standardwerte. Geladen wird erst nach
+    `fahrplan:filters` — erst danach die Standardwerte. Geladen wird erst nach
     dem Mounten, sonst kollidiert die Anzeige mit dem Server-Rendern.
   */
   const [storedFilters, setStoredFilters] = useState<SearchOptions | null>(null);
@@ -293,7 +293,7 @@ export function SearchSheet({
   const manualWhen = `${manualDate ? date : ""}|${manualTime ? time : ""}`;
 
   /*
-    Filter aendern: im Speicher merken (`sta-mbk:filters`), in der Maske
+    Filter aendern: im Speicher merken (`fahrplan:filters`), in der Maske
     anzeigen und dem Formular mitgeben — der Ausloese-Effekt sucht dann neu.
   */
   const applyFilters = (next: SearchOptions) => {

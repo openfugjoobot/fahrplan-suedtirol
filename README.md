@@ -99,12 +99,12 @@ React dabei das `<html>`-Element neu rendert.
 `src/app/[locale]/manifest.webmanifest/route.ts` (keine `public/manifest.json`),
 der Worker liegt in `public/sw.js`. Ein schmaler Streifen unter der Kopfzeile
 erklärt die Installation; er ist nach dem Wegtippen eine Woche still
-(`sta-mbk:pwa-dismissed`).
+(`fahrplan:install-bar`).
 
 **Push-Meldungen:** Beim Start wird zusammen mit der Standortabfrage auch die
 Push-Berechtigung angefragt; wer zustimmt, bekommt automatisch ein Abo. In den
 Einstellungen unter „Push-Meldungen“ lässt sich das jederzeit ausschalten
-(`sta-mbk:push-disabled`). Der Service Worker zeigt neue wichtige
+(`fahrplan:push-disabled`). Der Service Worker zeigt neue wichtige
 Verkehrsmeldungen (`high`/`veryHigh`) auch bei geschlossener App an; ein Tipp
 öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen im
 privaten Vercel-Blob, verschickt wird per `web-push` mit VAPID-Schlüsseln.

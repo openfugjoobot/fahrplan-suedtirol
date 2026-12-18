@@ -7,8 +7,9 @@ import { cn } from "@/lib/cn";
 import type { TrafficMessage } from "@/domain/message";
 import { localNow } from "@/lib/zone";
 import { MAP_OVERLAY } from "@/lib/sheetMarkers";
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 
-const SEEN_KEY = "sta-mbk:alert-seen";
+const SEEN_KEY = STORAGE_KEYS.alertSeen;
 
 /**
  * Haben wir diese Meldung heute schon gezeigt?
@@ -25,9 +26,8 @@ const SEEN_KEY = "sta-mbk:alert-seen";
 type Gesehen = Record<string, string[]>;
 
 function lies(): Gesehen {
-  if (typeof window === "undefined") return {};
   try {
-    return JSON.parse(window.localStorage.getItem(SEEN_KEY) || "{}") as Gesehen;
+    return JSON.parse(getStoredItem(SEEN_KEY) || "{}") as Gesehen;
   } catch {
     return {};
   }
@@ -45,7 +45,7 @@ function merken(ids: string[]): void {
   const alle = lies();
   /* Nur den heutigen Tag behalten — aeltere Eintraege wachsen sonst ewig. */
   const liste = new Set([...(alle[heute] ?? []), ...ids]);
-  window.localStorage.setItem(SEEN_KEY, JSON.stringify({ [heute]: [...liste] }));
+  setStoredItem(SEEN_KEY, JSON.stringify({ [heute]: [...liste] }));
 }
 
 interface Props {

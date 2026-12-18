@@ -2,23 +2,13 @@ import type { Stop } from "@/domain/stop";
 import type { TransportMode } from "@/domain/transportModes";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { withStoredName } from "./stopLabel";
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from "./storageKeys";
 
-/**
- * Keys sind unveraendert aus dem Prototyp (`sta-mbk:*`), damit bestehende
- * Favoriten und Verlaeufe weiterlaufen. Filter und Verkehrsmittel folgen
- * derselben Benennung.
- */
-const FAVORITES_KEY = "sta-mbk:favorites";
-const HISTORY_KEY = "sta-mbk:history";
-/** Filter der Suchmaske: Verbindungsart, Umstiege, Barrierefreiheit, Fernverkehr. */
-const FILTERS_KEY = "sta-mbk:filters";
-/** Verkehrsmittel der Hauptmaske (Zug/Bus/Seilbahn). */
-const MODES_KEY = "sta-mbk:modes";
-/**
- * Zuletzt gesuchte Haltestellen (eigener Schluessel, nicht der Verbindungs-
- * verlauf). Reihenfolge: neueste zuerst, hoechstens `STOP_HISTORY_MAX`.
- */
-const STOP_HISTORY_KEY = "sta-mbk:stops";
+const FAVORITES_KEY = STORAGE_KEYS.favorites;
+const HISTORY_KEY = STORAGE_KEYS.history;
+const FILTERS_KEY = STORAGE_KEYS.filters;
+const MODES_KEY = STORAGE_KEYS.modes;
+const STOP_HISTORY_KEY = STORAGE_KEYS.stops;
 const STOP_HISTORY_MAX = 8;
 
 export interface RecentSearch {
@@ -28,9 +18,8 @@ export interface RecentSearch {
 }
 
 function read<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = getStoredItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -38,12 +27,7 @@ function read<T>(key: string, fallback: T): T {
 }
 
 function write(key: string, value: unknown): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // private mode or quota — favourites are a convenience, not state
-  }
+  setStoredItem(key, JSON.stringify(value));
 }
 
 export const storage = {

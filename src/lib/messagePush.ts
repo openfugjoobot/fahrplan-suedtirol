@@ -1,4 +1,10 @@
 import type { Locale } from "@/i18n/config";
+import {
+  STORAGE_KEYS,
+  getStoredItem,
+  removeStoredItem,
+  setStoredItem,
+} from "@/lib/storageKeys";
 
 export type MessagePushState =
   | "on"
@@ -11,27 +17,17 @@ export type MessagePushState =
 export type MessagePushSupport = "supported" | "unsupported" | "install";
 
 /** Merkt sich, dass der Nutzer Push in den Einstellungen bewusst ausgeschaltet hat. */
-const PUSH_OPT_OUT_KEY = "sta-mbk:push-disabled";
+const PUSH_OPT_OUT_KEY = STORAGE_KEYS.pushDisabled;
 
 let lastError = "";
 
 function pushOptedOut(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(PUSH_OPT_OUT_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return getStoredItem(PUSH_OPT_OUT_KEY) === "1";
 }
 
 function setPushOptedOut(out: boolean): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (out) window.localStorage.setItem(PUSH_OPT_OUT_KEY, "1");
-    else window.localStorage.removeItem(PUSH_OPT_OUT_KEY);
-  } catch {
-    /* privater Modus: gilt nur fuer diese Sitzung. */
-  }
+  if (out) setStoredItem(PUSH_OPT_OUT_KEY, "1");
+  else removeStoredItem(PUSH_OPT_OUT_KEY);
 }
 
 /** Letzter Fehlertext fuer die Anzeige in den Einstellungen (Diagnose). */

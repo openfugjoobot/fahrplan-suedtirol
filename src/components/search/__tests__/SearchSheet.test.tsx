@@ -71,7 +71,7 @@ describe("SearchSheet", () => {
       (`onTrayOpen`).
     */
     window.localStorage.setItem(
-      "sta-mbk:favorites",
+      "fahrplan:favorites",
       JSON.stringify([{ id: "1", name: "Bozen, Waltherplatz", place: "Bozen" }]),
     );
     const onTrayOpen = vi.fn();
@@ -93,7 +93,7 @@ describe("SearchSheet", () => {
 
   test("Zuletzt gesucht steht vor der Filterleiste", async () => {
     window.localStorage.setItem(
-      "sta-mbk:history",
+      "fahrplan:history",
       JSON.stringify([
         {
           from: { id: "1", name: "Bozen, Bahnhof", place: "Bozen" },
@@ -113,7 +113,7 @@ describe("SearchSheet", () => {
 
   test("Filter offen: Verlauf bleibt sichtbar und der Filterblock scrollt", async () => {
     window.localStorage.setItem(
-      "sta-mbk:history",
+      "fahrplan:history",
       JSON.stringify([
         {
           from: { id: "1", name: "Bozen, Bahnhof", place: "Bozen" },

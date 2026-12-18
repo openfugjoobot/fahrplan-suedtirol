@@ -37,6 +37,7 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
   ),
 });
 import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
+import { getStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { SheetStage } from "@/components/ui/useSheetPresence";
@@ -120,7 +121,7 @@ export function TimetableApp() {
     durch drei Komponenten zu reichen, ist die EINE Quelle `localStorage`
     (ADR 0003): `AppShell` schreibt, hier wird gelesen. `storage` feuert nur in
     ANDEREN Tabs; im eigenen Tab meldet `AppShell` die Aenderung ueber das
-    `sta-mbk:vehicles`-Ereignis (`VEHICLES_CHANGE_EVENT`).
+    `fahrplan:vehicles`-Ereignis (`VEHICLES_CHANGE_EVENT`).
   */
   const [vehiclesOn, setVehiclesOn] = useState(false);
   const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
@@ -129,7 +130,7 @@ export function TimetableApp() {
   /** Haltestelle, deren Steige die Karte zeigt (Klick auf den Halt). */
   const [mapPlatformStop, setMapPlatformStop] = useState<MapStop | null>(null);
   useEffect(() => {
-    const lesen = () => setVehiclesOn(window.localStorage?.getItem(VEHICLES_KEY) === "1");
+    const lesen = () => setVehiclesOn(getStoredItem(VEHICLES_KEY) === "1");
     lesen();
     const onStorage = (event: StorageEvent) => {
       if (event.key === VEHICLES_KEY) lesen();

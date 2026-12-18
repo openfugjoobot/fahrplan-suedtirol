@@ -101,6 +101,8 @@ describe("requestMessagePushOnStart", () => {
 
     await expect(requestMessagePushOnStart("de")).resolves.toBe("off");
     expect(requestPermission).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("fahrplan:push-disabled")).toBe("1");
+    expect(window.localStorage.getItem("sta-mbk:push-disabled")).toBeNull();
   });
 
   it("fragt die Berechtigung an und legt bei Zustimmung ein Abo an", async () => {

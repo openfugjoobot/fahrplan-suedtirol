@@ -1,30 +1,26 @@
+import {
+  LEGACY_STORAGE_PREFIX,
+  STORAGE_KEYS,
+  getStoredItem,
+  setStoredItem,
+} from "@/lib/storageKeys";
+
 /**
  * Welche Eingabe die Suchkarte zeigt: die normale Maske oder die Schnellwahl
  * (Ring). Der Zustand bleibt erhalten (Wunsch 16.12.).
- *
- * Neue Einstellung, deshalb unter `sta-mbk:*` (AGENTS.md).
  */
 export type SearchMode = "mask" | "ring";
 
-export const SEARCH_MODE_KEY = "sta-mbk:search-mode";
+export const SEARCH_MODE_KEY = STORAGE_KEYS.searchMode;
+const LEGACY_SEARCH_MODE_KEY = `${LEGACY_STORAGE_PREFIX}search-mode`;
 
 /** Gespeicherter Modus; ohne gueltigen Wert die normale Maske. */
 export function readSearchMode(): SearchMode {
-  if (typeof window === "undefined") return "mask";
-  try {
-    return window.localStorage.getItem(SEARCH_MODE_KEY) === "ring" ? "ring" : "mask";
-  } catch {
-    return "mask";
-  }
+  return getStoredItem(SEARCH_MODE_KEY) === "ring" ? "ring" : "mask";
 }
 
 export function writeSearchMode(mode: SearchMode): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(SEARCH_MODE_KEY, mode);
-  } catch {
-    /* privater Modus: gilt nur fuer diese Sitzung. */
-  }
+  setStoredItem(SEARCH_MODE_KEY, mode);
 }
 
 /**
@@ -39,6 +35,13 @@ export const SEARCH_MODE_BOOT_SCRIPT = `
 (function () {
   try {
     var modus = window.localStorage.getItem(${JSON.stringify(SEARCH_MODE_KEY)});
+    if (modus === null) {
+      modus = window.localStorage.getItem(${JSON.stringify(LEGACY_SEARCH_MODE_KEY)});
+      if (modus !== null) {
+        window.localStorage.setItem(${JSON.stringify(SEARCH_MODE_KEY)}, modus);
+        window.localStorage.removeItem(${JSON.stringify(LEGACY_SEARCH_MODE_KEY)});
+      }
+    }
     document.documentElement.dataset.searchMode = modus === "ring" ? "ring" : "mask";
   } catch (fehler) {
     document.documentElement.dataset.searchMode = "mask";

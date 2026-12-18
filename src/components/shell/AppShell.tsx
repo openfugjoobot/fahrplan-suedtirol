@@ -20,8 +20,10 @@ import {
   TEXT_SIZE_ORDER,
   applyTextSize,
   isTextSize,
+  writeTextSize,
   type TextSize,
 } from "@/components/shell/textSize";
+import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 import type { SearchMode } from "@/components/search/searchMode";
@@ -30,13 +32,13 @@ import type { SearchMode } from "@/components/search/searchMode";
  * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
  * `data-theme` am <html>, damit auch die Karte und alle Sheets mitgehen.
  */
-/** Schalter für die Fahrzeugpositionen auf der Karte (ADR 0003: `sta-mbk:*`). */
-export const VEHICLES_KEY = "sta-mbk:vehicles";
+/** Schalter für die Fahrzeugpositionen auf der Karte (ADR 0003: `fahrplan:*`). */
+export const VEHICLES_KEY = STORAGE_KEYS.vehicles;
 /**
  * Meldung an den Rest der App. `storage` feuert im selben Tab nicht, und den
  * Zustand durch drei Komponenten zu reichen hieße drei Wahrheiten.
  */
-export const VEHICLES_CHANGE_EVENT = "sta-mbk:vehicles-changed";
+export const VEHICLES_CHANGE_EVENT = "fahrplan:vehicles-changed";
 
 const THEME_LABEL: Record<ThemeChoice, MessageKey> = {
   system: "shell.themeSystem",
@@ -659,23 +661,19 @@ export function AppShell({
   // im privaten Modus werfen — dann bleibt es bei `normal`.
   useEffect(() => {
     let wahl: TextSize = "normal";
-    try {
-      const stored = window.localStorage?.getItem(TEXT_SIZE_KEY);
-      if (isTextSize(stored)) wahl = stored;
-    } catch {
-      /* Speicher gesperrt: Standard. */
-    }
+    const stored = getStoredItem(TEXT_SIZE_KEY);
+    if (isTextSize(stored)) wahl = stored;
     setTextSize(wahl);
     applyTextSize(wahl);
   }, []);
 
   // Fahrzeuge: gespeicherte Wahl lesen und Änderungen sofort festhalten.
   useEffect(() => {
-    setVehicles(window.localStorage?.getItem(VEHICLES_KEY) === "1");
+    setVehicles(getStoredItem(VEHICLES_KEY) === "1");
   }, []);
 
   const chooseVehicles = (on: boolean) => {
-    window.localStorage?.setItem(VEHICLES_KEY, on ? "1" : "0");
+    setStoredItem(VEHICLES_KEY, on ? "1" : "0");
     setVehicles(on);
     window.dispatchEvent(new Event(VEHICLES_CHANGE_EVENT));
   };
@@ -709,11 +707,7 @@ export function AppShell({
     */
     setTextSize(size);
     applyTextSize(size);
-    try {
-      window.localStorage?.setItem(TEXT_SIZE_KEY, size);
-    } catch {
-      /* Speicher gesperrt: nicht dauerhaft gemerkt. */
-    }
+    writeTextSize(size);
   };
 
   const settings: SettingsMenuState = {
