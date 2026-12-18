@@ -499,7 +499,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           <SettingsRow
             icon="globe"
             label={t("shell.language")}
-            value={state.locale.toUpperCase()}
+            value={SPRACHNAMEN[state.locale]}
             onOpen={() => state.setSection("language")}
           />
         </>

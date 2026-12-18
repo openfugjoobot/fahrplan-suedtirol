@@ -38,6 +38,29 @@ describe("DetailRail", () => {
     expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
   });
 
+  it("haelt die Preiszeile im Kopf, auch bevor der Preis da ist", () => {
+    /*
+      Der Preis kommt asynchron. Ohne feste Zeile wuchs der Kopf beim
+      Eintreffen und schob den Inhalt nach unten (gemeldet 18.12.).
+    */
+    const { unmount } = render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    expect(screen.getByTestId("detail-fare-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("detail-fare")).toBeNull();
+    unmount();
+
+    render(
+      <DetailRail
+        connection={connection}
+        onClose={vi.fn()}
+        fare={{ value: 1.09, kind: "flex2" }}
+        fareKindLabel="Pass Flex 2"
+        onOpenFares={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("detail-fare-slot")).toBeInTheDocument();
+    expect(screen.getByTestId("detail-fare")).toBeInTheDocument();
+  });
+
   it("Bussteig heisst „Steig“, Bahnsteig „Gleis“", () => {
     /*
       Vorher stand fuer JEDE Gattung „Gleis {platform}" (Detail) — in den

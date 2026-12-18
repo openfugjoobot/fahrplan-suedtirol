@@ -3,6 +3,7 @@ import type * as ml from "maplibre-gl";
 import { LIGHT } from "../styles/palette.generated";
 import { ensureVehicleLayers } from "../vehiclesLayers";
 import {
+  VEHICLE_MIN_ZOOM,
   VEHICLES_DOT_LAYER,
   VEHICLES_HALO_LAYER,
   VEHICLES_LABEL_LAYER,
@@ -62,5 +63,20 @@ describe("ensureVehicleLayers", () => {
     ensureVehicleLayers(map, LIGHT);
     // 3 Layer fuer Einzelfahrzeuge + 2 fuer Sammelpunkte.
     expect(added).toBe(5);
+  });
+
+  it("blendet Fahrzeuge unter z11 aus", () => {
+    const specs: Array<{ id: string; minzoom?: number }> = [];
+    const map = {
+      getSource: () => undefined,
+      addSource: () => {},
+      getLayer: () => undefined,
+      addLayer: (spec: { id: string; minzoom?: number }) => specs.push(spec),
+    } as unknown as ml.Map;
+    ensureVehicleLayers(map, LIGHT);
+    expect(specs.length).toBeGreaterThan(0);
+    for (const spec of specs) {
+      expect(spec.minzoom, spec.id).toBe(VEHICLE_MIN_ZOOM);
+    }
   });
 });

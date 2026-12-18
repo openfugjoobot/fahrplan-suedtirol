@@ -424,7 +424,7 @@ export const it: Messages = {
   "companion.refreshAria": "Aggiorna l'accompagnatore",
   "companion.emptyTitle": "Nessun viaggio attivo",
   "companion.emptyHint":
-    "Avvia l'accompagnatore nei dettagli del collegamento – con il simbolo accanto a „Condividi“.",
+    "Cerca un collegamento e avvia l'accompagnatore nei dettagli – con l'icona del percorso accanto a „Condividi“.",
   "companion.emptyAction": "Alla ricerca",
   "companion.live": "Live",
   "companion.noRealtime": "Nessun dato in tempo reale",
@@ -460,7 +460,7 @@ export const it: Messages = {
   "companion.locationHint":
     "Con la posizione l'accompagnatore riconosce salita e discesa. La posizione resta su questo dispositivo.",
   "companion.pushHint":
-    "Con il browser chiuso il server segnala ritardi, soppressioni e i prossimi passi.",
+    "Anche con il browser chiuso il server segnala ritardi, soppressioni e i prossimi passi.",
   "companion.legs": "Tappe",
   "companion.leg": "Linea {line} · {from} → {to}",
   "companion.noPlan": "Per i tratti a piedi non c'è accompagnatore.",

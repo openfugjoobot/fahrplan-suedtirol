@@ -442,7 +442,7 @@ export const de = {
   "companion.refreshAria": "Fahrtbegleiter aktualisieren",
   "companion.emptyTitle": "Keine Fahrt aktiv",
   "companion.emptyHint":
-    "Starte den Begleiter in den Verbindungsdetails – über das Symbol neben „Teilen“.",
+    "Suche eine Verbindung und starte den Begleiter in den Verbindungsdetails – über das Routensymbol neben „Teilen“.",
   "companion.emptyAction": "Zur Suche",
   "companion.live": "Live",
   "companion.noRealtime": "Keine Echtzeit",
@@ -478,7 +478,7 @@ export const de = {
   "companion.locationHint":
     "Mit Standort erkennt der Begleiter Ein- und Ausstieg. Die Position bleibt auf diesem Gerät.",
   "companion.pushHint":
-    "Bei geschlossenem Browser meldet der Server Verspätungen, Ausfälle und die nächsten Schritte.",
+    "Auch bei geschlossenem Browser meldet der Server Verspätungen, Ausfälle und die nächsten Schritte.",
   "companion.legs": "Abschnitte",
   "companion.leg": "Linie {line} · {from} → {to}",
   "companion.noPlan": "Für Fußwege gibt es keinen Begleiter.",

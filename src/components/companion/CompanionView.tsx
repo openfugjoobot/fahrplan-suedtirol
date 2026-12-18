@@ -539,11 +539,7 @@ export function CompanionView({
             title={t("companion.refreshAria")}
             className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
           >
-            <Icon
-              name="repeat"
-              size={16}
-              className={cn("shrink-0", isFetching && "motion-safe:animate-spin")}
-            />
+            <Icon name="repeat" size={16} className="shrink-0" />
           </button>
           <button
             type="button"
@@ -557,22 +553,8 @@ export function CompanionView({
       </SheetHeader>
 
       <SheetBody className="space-y-3 px-4 pb-6">
-        {/* Aktualitaet wie im Abfahrtsfenster: gruener Punkt + Alter. */}
-        <p className="flex items-center justify-end gap-1.5 pt-1 text-xs text-[var(--ink-muted)]">
-          <span
-            aria-hidden
-            className={cn(
-              "size-1.5 rounded-full",
-              isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
-            )}
-          />
-          {ageSeconds != null
-            ? t("departures.updatedAgo", { seconds: ageSeconds })
-            : t("departures.updatedJustNow")}
-        </p>
-
         {/* ------------------------------------------------------- Uebersicht */}
-        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
               {shortStopName(plan.origin.name)}{" "}
@@ -777,6 +759,20 @@ export function CompanionView({
                   ) : null}
                 </div>
               ) : null}
+
+              {/* Aktualitaet wie im Abfahrtsfenster: gruener Punkt + Alter. */}
+              <p className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
+                  )}
+                />
+                {ageSeconds != null
+                  ? t("departures.updatedAgo", { seconds: ageSeconds })
+                  : t("departures.updatedJustNow")}
+              </p>
             </div>
           </section>
         ) : null}

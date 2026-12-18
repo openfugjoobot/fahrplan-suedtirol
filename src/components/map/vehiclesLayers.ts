@@ -31,6 +31,17 @@ export const VEHICLE_ICON_TRAIN = "vehicle-train";
 /** Praefix je Bildname: `line-313`, `line-10A`. */
 export const LINE_LABEL_PREFIX = "line-label-";
 
+/**
+ * Ab dieser Zoomstufe erscheinen Fahrzeuge auf der Karte.
+ *
+ * Darunter liegen zu viele Busse und Zuege ueber das ganze Land verteilt —
+ * die Karte wird zur Punktwolke, und die Sammelpunkte sagen bei der
+ * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). z11 zeigt Stadt
+ * und naechste Umgebung; ab z16 loesen sich die Cluster in Einzelfahrzeuge
+ * auf (siehe `clusterRadiusForZoom`).
+ */
+export const VEHICLE_MIN_ZOOM = 11;
+
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;
 }
@@ -150,6 +161,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       id: VEHICLES_HALO_LAYER,
       type: "circle",
       source: VEHICLES_SOURCE,
+      minzoom: VEHICLE_MIN_ZOOM,
       paint: {
         /*
           Helle Scheibe mit farbigem Ring unter dem Symbol: hebt das Icon von
@@ -171,6 +183,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       id: VEHICLES_DOT_LAYER,
       type: "symbol",
       source: VEHICLES_SOURCE,
+      minzoom: VEHICLE_MIN_ZOOM,
       layout: {
         "icon-image": ["case", ["get", "train"], VEHICLE_ICON_TRAIN, VEHICLE_ICON_BUS],
         /* Bild ist 32 px, angezeigt werden 16 px. */
@@ -208,6 +221,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       id: VEHICLES_CLUSTER_LAYER,
       type: "circle",
       source: VEHICLES_CLUSTER_SOURCE,
+      minzoom: VEHICLE_MIN_ZOOM,
       paint: {
         // Wächst mit der Wurzel der Anzahl; bleibt unter dem Haltestellen-Cluster.
         "circle-radius": [
@@ -227,6 +241,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       id: VEHICLES_CLUSTER_LABEL_LAYER,
       type: "symbol",
       source: VEHICLES_CLUSTER_SOURCE,
+      minzoom: VEHICLE_MIN_ZOOM,
       layout: {
         "text-field": ["get", "count"],
         "text-font": ["Noto Sans Regular"],
@@ -252,6 +267,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       id: VEHICLES_LABEL_LAYER,
       type: "symbol",
       source: VEHICLES_SOURCE,
+      minzoom: VEHICLE_MIN_ZOOM,
       layout: {
         "icon-image": ["concat", LINE_LABEL_PREFIX, ["get", "line"]],
         /* 2-fach gezeichnet, auf halbe Groesse gezeigt (Retina-scharf). */

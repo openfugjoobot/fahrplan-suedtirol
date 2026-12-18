@@ -596,23 +596,34 @@ export function DetailRail({
             Fahrpreis in einer EIGENEN Zeile (Wunsch 17.12.): neben Dauer und
             Umstiegen war er auf dem Telefon eingeengt (Tarifname fiel raus).
           */}
-          {fare ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]">
-              <button
-                type="button"
-                data-testid="detail-fare"
-                onClick={() => onOpenFares?.()}
-                aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
-                aria-haspopup="dialog"
-                className="-my-1 inline-flex min-h-6 items-center py-1 font-semibold text-[var(--brand)] tabular"
-              >
-                {formatPrice(fare.value, locale)}
-              </button>
-              {fareKindLabel ? (
-                <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
-              ) : null}
-            </p>
-          ) : null}
+          {/*
+            Der Preis kommt erst mit der Tarifabfrage. Die Zeile steht deshalb
+            immer im Baum und haelt ihre Hoehe — sonst wuchs der Kopf beim
+            Eintreffen des Preises und schob den Inhalt nach unten
+            (gemeldet 18.12.).
+          */}
+          <p
+            data-testid="detail-fare-slot"
+            className="mt-1 flex min-h-6 items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]"
+          >
+            {fare ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="detail-fare"
+                  onClick={() => onOpenFares?.()}
+                  aria-label={t("fare.openSheet", { price: formatPrice(fare.value, locale) })}
+                  aria-haspopup="dialog"
+                  className="-my-1 inline-flex min-h-6 items-center py-1 font-semibold text-[var(--brand)] tabular"
+                >
+                  {formatPrice(fare.value, locale)}
+                </button>
+                {fareKindLabel ? (
+                  <span className="min-w-0 truncate text-xs">{fareKindLabel}</span>
+                ) : null}
+              </>
+            ) : null}
+          </p>
         </div>
         {/* Begleiter, Teilen und Schließen nebeneinander, gleiche Höhe wie in
             der Liste (Reload/X) — alle als quadratische Icon-Buttons. */}

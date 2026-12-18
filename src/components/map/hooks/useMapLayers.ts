@@ -15,6 +15,13 @@ import {
   SOURCE_TRIP_RUN,
   SOURCE_TRIP_STOPS,
 } from "./sources";
+import {
+  VEHICLES_CLUSTER_LABEL_LAYER,
+  VEHICLES_CLUSTER_LAYER,
+  VEHICLES_DOT_LAYER,
+  VEHICLES_HALO_LAYER,
+  VEHICLES_LABEL_LAYER,
+} from "../vehiclesLayers";
 
 /**
  * Farbpalette zur aktuellen Karte.
@@ -433,6 +440,16 @@ export function settleAppLayers(map: ml.Map): void {
     */
     "route-stops",
     "stops-label",
+    /*
+      Fahrzeuge ganz nach oben: Busse und Zuege sollen nicht unter der
+      Verbindungslinie liegen (gemeldet 18.12.). Die Layer entstehen erst mit
+      dem Fahrzeug-Schalter — fehlende IDs werden uebersprungen.
+    */
+    VEHICLES_HALO_LAYER,
+    VEHICLES_DOT_LAYER,
+    VEHICLES_LABEL_LAYER,
+    VEHICLES_CLUSTER_LAYER,
+    VEHICLES_CLUSTER_LABEL_LAYER,
   ];
 
   for (const id of UNTEN_NACH_OBEN) {

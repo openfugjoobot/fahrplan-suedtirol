@@ -112,6 +112,8 @@ describe("AppShell", () => {
 
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(knopf);
+    // Uebersicht zeigt den Sprachnamen ausgeschrieben, nicht das Kuerzel „DE".
+    expect(screen.getByRole("menuitem", { name: /Sprache\s*Deutsch/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
     expect(screen.getByRole("menuitem", { name: "Deutsch" })).toBeInTheDocument();
 

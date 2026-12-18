@@ -426,7 +426,7 @@ export const en: Messages = {
   "companion.refreshAria": "Refresh trip companion",
   "companion.emptyTitle": "No active trip",
   "companion.emptyHint":
-    "Start the companion in the connection details – via the icon next to “Share”.",
+    "Search for a connection and start the companion in its details – via the route icon next to “Share”.",
   "companion.emptyAction": "Back to search",
   "companion.live": "Live",
   "companion.noRealtime": "No real-time data",
@@ -462,7 +462,7 @@ export const en: Messages = {
   "companion.locationHint":
     "With location, the companion can tell when you board and alight. The position stays on this device.",
   "companion.pushHint":
-    "With the browser closed, the server reports delays, cancellations and the next steps.",
+    "Even with the browser closed, the server reports delays, cancellations and the next steps.",
   "companion.legs": "Legs",
   "companion.leg": "Line {line} · {from} → {to}",
   "companion.noPlan": "Walking legs have no companion.",

@@ -1293,6 +1293,22 @@ export function TimetableApp() {
                           changeForm(value);
                           runSearch(value, false);
                         }}
+                        /* Verkehrsmittelfilter: mit dem aktuellen Start/Ziel
+                           sofort neu suchen, wie in der Maske. */
+                        onOptionsChange={(suche) => {
+                          if (!form?.from) return;
+                          const value = {
+                            from: form.from,
+                            to: form.to ?? null,
+                            via: form.via ?? null,
+                            date: suche.date,
+                            time: suche.time,
+                            arrival: suche.arrival,
+                            options: suche.options,
+                          };
+                          changeForm(value);
+                          runSearch(value, false);
+                        }}
                       />
                     ) : (
                     <SearchSheet

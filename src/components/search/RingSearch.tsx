@@ -172,6 +172,12 @@ export interface RingSearchProps {
    * Doppeltipp schon die Abfrage.
    */
   onSwitchMode?: () => void;
+  /**
+   * Verkehrsmittelfilter umgeschaltet. Der Aufrufer sucht dann mit dem
+   * aktuellen Start/Ziel neu — wie in der Maske, wo Filter aendern eine
+   * neue Suche ausloest (gemeldet 18.12.).
+   */
+  onOptionsChange?: (meta: RingSearchMeta) => void;
 }
 
 interface DragState {
@@ -352,6 +358,7 @@ export function RingSearch({
   onExpand,
   onTrayOpen,
   onSwitchMode,
+  onOptionsChange,
 }: RingSearchProps) {
   const t = useT();
   const [favorites, setFavorites] = useState<Stop[]>([]);
@@ -1591,13 +1598,14 @@ export function RingSearch({
                     aria-pressed={an}
                     aria-label={t(mode.label)}
                     title={t(mode.label)}
-                    onClick={() =>
-                      setModes((current) =>
-                        current.includes(mode.id)
-                          ? current.filter((entry) => entry !== mode.id)
-                          : [...current, mode.id],
-                      )
-                    }
+                    onClick={() => {
+                      const next = modes.includes(mode.id)
+                        ? modes.filter((entry) => entry !== mode.id)
+                        : [...modes, mode.id];
+                      setModes(next);
+                      // Wie in der Maske: Filter aendern heisst neu suchen.
+                      onOptionsChange?.({ ...searchMeta(), options: { ...filters, modes: next } });
+                    }}
                     className={cn(
                       /* Gleiche Groesse wie in der Maske (Wunsch 17.12.):
                          44 px auf dem Telefon, 36 px ab md — vorher 36 in
