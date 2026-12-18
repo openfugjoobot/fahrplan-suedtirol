@@ -57,11 +57,14 @@ Stop-Ref aus dem Feed geht **unverändert** weiter — keine Ableitung aus
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — Web-Push-Schlüssel
   (ohne sie meldet `/api/push` keinen öffentlichen Schlüssel und die App bietet
   keine Push-Meldungen an)
-- `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für Push-Abos und
-  Meldungsstand (ohne Token lokal `data/push-store.json`)
-- `CRON_SECRET` — Bearer-Secret für `POST /api/push/dispatch`; derselbe Wert
-  liegt in GitHub als Repository-Secret für `.github/workflows/push.yml`
-  (alle 10 Minuten, weil Vercel Hobby nur tägliche Cron-Jobs erlaubt)
+- `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für Push-Abos,
+  Meldungsstand und Fahrtbegleiter (ohne Token lokal `data/push-store.json`
+  und `data/companion-store.json`; Pfad über `COMPANION_STORE_PATH`)
+- `CRON_SECRET` — Bearer-Secret für `POST /api/push/dispatch` und
+  `POST /api/companion/dispatch`; derselbe Wert liegt in GitHub als
+  Repository-Secret für `.github/workflows/push.yml` (alle 10 Minuten, weil
+  Vercel Hobby nur tägliche Cron-Jobs erlaubt). Für den Minutentakt des
+  Fahrtbegleiters ruft ein Host-Cron `scripts/companion-watch.sh` auf.
 
 ## Architektur
 
@@ -109,6 +112,29 @@ Verkehrsmeldungen (`high`/`veryHigh`) auch bei geschlossener App an; ein Tipp
 öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen im
 privaten Vercel-Blob, verschickt wird per `web-push` mit VAPID-Schlüsseln.
 
+**Fahrtbegleiter:** In den Verbindungsdetails startet „Fahrt begleiten“ eine
+Begleitung für die ganze Fahrt (auch mit Umstiegen). Der Browser verfolgt die
+aktive Etappe über `/api/trip-run`, erkennt Ein- und Ausstieg über die
+Haltestellen-Geofence (`watchPosition`, nur bei sichtbarer Seite) und meldet
+Vorlauf, Ausstieg, Umstieg, Anschlussrisiko, Verspätung, Steigwechsel, Ausfall
+und Ankunft. Der Zustand liegt in `fahrplan:companion`; die Position bleibt im
+Gerät und wird nie übertragen. Ein Tipp auf die Leiste öffnet die Details mit
+„Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur.
+
+Für Meldungen bei geschlossenem Browser meldet der Client die Fahrt am
+Push-Abo an (`POST /api/companion`). Der Server wertet sie im Minutentakt aus
+(`POST /api/companion/dispatch`, Bearer `CRON_SECRET`) — ohne Ortung: er nimmt
+den Einstieg nach der Abfahrt an und meldet den Ausstieg aus der
+EFA-Prognose. Ein Eintrag liegt nur am Abo, nicht an einer Person, und wird
+nach dem Ziel (15 Minuten Karenz) bzw. spätestens nach 24 Stunden gelöscht
+(ADR 0007, Nachtrag zu ADR 0003).
+
+Minutentakt auf dem Host (Secret aus der Vercel-Umgebung, nicht ins Repo):
+
+```cron
+* * * * * CRON_SECRET=… /home/ubuntu/projects/fahrplan-suedtirol/scripts/companion-watch.sh >> /tmp/fahrplan-companion.log 2>&1
+```
+
 ## Screenshots der Landing Page
 
 Die Bilder werden nicht von Hand gepflegt, sondern erzeugt. Es gibt sie je
@@ -139,6 +165,10 @@ Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 | `POST /api/push` | Push-Abo (Subscription + Sprache) speichern |
 | `DELETE /api/push` | Push-Abo entfernen |
 | `POST /api/push/dispatch` | neue wichtige Meldungen versenden; mit `?test=1` eine Testnachricht (Bearer `CRON_SECRET`) |
+| `POST /api/companion` | Fahrtbegleiter am Push-Abo anmelden (Plan + Zustand) |
+| `PATCH /api/companion` | Phasenwechsel/Korrektur vom Gerät übernehmen |
+| `DELETE /api/companion` | Fahrtbegleiter beenden |
+| `POST /api/companion/dispatch` | aktive Begleiter prüfen und Ereignisse verschicken (Bearer `CRON_SECRET`) |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
 | `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s, `no-store` zum Client) |

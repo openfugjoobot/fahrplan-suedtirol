@@ -1,0 +1,338 @@
+import { describe, expect, it } from "vitest";
+import type { Connection, TripStop } from "@/domain/connection";
+import {
+  COMPANION,
+  initialCompanionState,
+  planFromConnection,
+  planFromDeparture,
+  reduceCompanion,
+  type CompanionLeg,
+  type CompanionObservation,
+  type CompanionPlan,
+} from "@/domain/companion";
+
+const NOW = 1_700_000_000_000;
+
+function leg(index: number, overrides: Partial<CompanionLeg> = {}): CompanionLeg {
+  return {
+    index,
+    line: "201",
+    direction: "Meran",
+    product: "Bus",
+    mot: "5",
+    tripKey: "1",
+    lineStateless: "apb:01201: :R:26a",
+    date: "2026-12-18",
+    from: { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", platform: "C", coords: "11.358386,46.496637" },
+    to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40", coords: "11.16,46.67" },
+    ...overrides,
+  };
+}
+
+function plan(legs: CompanionLeg[], overrides: Partial<CompanionPlan> = {}): CompanionPlan {
+  return {
+    id: "plan-1",
+    createdAt: NOW,
+    origin: { id: legs[0].from.id, name: legs[0].from.name },
+    destination: { id: legs.at(-1)!.to.id, name: legs.at(-1)!.to.name },
+    legs,
+    leadMinutes: COMPANION.leadMinutes,
+    alightStopsBefore: COMPANION.alightStopsBefore,
+    noticeKeys: [],
+    ...overrides,
+  };
+}
+
+/** Vier Halte: Einstieg 10:05, zwei Zwischenhalte, Ziel 10:40. */
+const STOPS: TripStop[] = [
+  { id: "66000468", name: "Bozen, Bahnhof", time: "10:05", delayMin: 0, platform: "C", coords: "11.358386,46.496637" },
+  { id: "66002084", name: "Bozen, Waltherplatz", time: "10:20", delayMin: 0 },
+  { id: "66000200", name: "Terlan", time: "10:30", delayMin: 0 },
+  { id: "66000210", name: "Meran, Bahnhof", time: "10:40", delayMin: 0, coords: "11.16,46.67" },
+];
+
+function obs(at: string, overrides: Partial<CompanionObservation> = {}): CompanionObservation {
+  const [hour, minute] = at.split(":").map(Number);
+  return {
+    now: NOW,
+    clockMin: hour * 60 + minute,
+    stops: STOPS,
+    ...overrides,
+  };
+}
+
+function kinds(result: ReturnType<typeof reduceCompanion>): string[] {
+  return result.events.map((event) => event.kind);
+}
+
+describe("reduceCompanion: Einstieg", () => {
+  const p = plan([leg(0)]);
+
+  it("meldet den Vorlauf und den Moment der Abfahrt", () => {
+    const start = initialCompanionState(p, NOW);
+    const soon = reduceCompanion(start, p, obs("10:00"));
+    expect(kinds(soon)).toEqual(["board-soon"]);
+    expect(soon.events[0].data.minutes).toBe(5);
+
+    const now = reduceCompanion(soon.state, p, obs("10:04"));
+    expect(kinds(now)).toEqual(["board-now"]);
+  });
+
+  it("nimmt den Einstieg nach der Abfahrt an, wenn niemand widerspricht", () => {
+    const start = initialCompanionState(p, NOW);
+    const result = reduceCompanion(start, p, obs("10:08"));
+    expect(kinds(result)).toEqual(["boarded"]);
+    expect(result.state.phase).toBe("riding");
+  });
+
+  it("meldet einen verpassten Einstieg, wenn die Ortung noch am Halt steht", () => {
+    const start = initialCompanionState(p, NOW);
+    const result = reduceCompanion(
+      start,
+      p,
+      obs("10:09", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    expect(kinds(result)).toEqual(["missed"]);
+    expect(result.state.phase).toBe("before-boarding");
+  });
+
+  it("erkennt den Einstieg, wenn die Ortung den Halt verlässt", () => {
+    const atStop = reduceCompanion(
+      initialCompanionState(p, NOW),
+      p,
+      obs("10:04", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    const away = reduceCompanion(
+      atStop.state,
+      p,
+      obs("10:07", { position: { lat: 46.501, lon: 11.358, accuracy: 10 } }),
+    );
+    expect(kinds(away)).toContain("boarded");
+    expect(away.state.phase).toBe("riding");
+  });
+});
+
+describe("reduceCompanion: Fahrt", () => {
+  const p = plan([leg(0)]);
+  const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+
+  it("meldet den Ausstieg zwei Halte vor dem Ziel", () => {
+    const result = reduceCompanion(riding, p, obs("10:29"));
+    expect(kinds(result)).toEqual(["alight-soon"]);
+    expect(result.events[0].data.stopsRemaining).toBe(2);
+  });
+
+  it("meldet die Ankunft und beendet den Begleiter", () => {
+    const result = reduceCompanion(riding, p, obs("10:40"));
+    expect(kinds(result)).toEqual(["arrived"]);
+    expect(result.state.phase).toBe("done");
+
+    const again = reduceCompanion(result.state, p, obs("10:45"));
+    expect(again.events).toEqual([]);
+  });
+
+  it("meldet eine Verspätung je Stufe genau einmal", () => {
+    const first = reduceCompanion(riding, p, obs("10:10", {
+      stops: STOPS.map((stop, index) => (index === 3 ? { ...stop, delayMin: 6 } : stop)),
+    }));
+    expect(kinds(first)).toEqual(["delay"]);
+    expect(first.events[0].data.delayMin).toBe(6);
+
+    const sameBand = reduceCompanion(first.state, p, obs("10:11", {
+      stops: STOPS.map((stop, index) => (index === 3 ? { ...stop, delayMin: 7 } : stop)),
+    }));
+    expect(sameBand.events).toEqual([]);
+
+    const higher = reduceCompanion(sameBand.state, p, obs("10:12", {
+      stops: STOPS.map((stop, index) => (index === 3 ? { ...stop, delayMin: 11 } : stop)),
+    }));
+    expect(kinds(higher)).toEqual(["delay"]);
+  });
+});
+
+describe("reduceCompanion: Umstieg", () => {
+  const first = leg(0, {
+    to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40", coords: "11.16,46.67" },
+  });
+  const second = leg(1, {
+    from: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40", platform: "1", coords: "11.16,46.67" },
+    to: { id: "66000468", name: "Bozen, Bahnhof", planned: "11:20", coords: "11.358386,46.496637" },
+  });
+  const p = plan([first, second]);
+
+  it("wechselt am Umstiegshalt auf die nächste Etappe und warnt bei knappem Anschluss", () => {
+    const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+    const transfer = reduceCompanion(riding, p, obs("10:40"));
+    expect(kinds(transfer)).toEqual(["transfer", "transfer-risk"]);
+    expect(transfer.state.phase).toBe("waiting-transfer");
+    expect(transfer.state.legIndex).toBe(1);
+    expect(transfer.state.lastArrivalMin).toBe(640);
+  });
+
+  it("nimmt den Einstieg in die nächste Etappe an", () => {
+    const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+    const transfer = reduceCompanion(riding, p, obs("10:40")).state;
+    const nextStops: TripStop[] = [
+      { id: "66000210", name: "Meran, Bahnhof", time: "10:40", delayMin: 0, platform: "1" },
+      { id: "66000200", name: "Terlan", time: "11:00", delayMin: 0 },
+      { id: "66000468", name: "Bozen, Bahnhof", time: "11:20", delayMin: 0 },
+    ];
+    const boarded = reduceCompanion(transfer, p, obs("10:43", { stops: nextStops }));
+    // Zwei Halte bis zum Ziel: der Ausstiegshinweis kommt gleich mit.
+    expect(kinds(boarded)).toEqual(["boarded", "alight-soon"]);
+    expect(boarded.state.phase).toBe("riding");
+  });
+});
+
+describe("reduceCompanion: Störungen und Korrekturen", () => {
+  const p = plan([leg(0)]);
+
+  it("beendet bei Ausfall", () => {
+    const result = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:00", { cancelled: true }));
+    expect(kinds(result)).toEqual(["cancelled"]);
+    expect(result.state.phase).toBe("cancelled");
+    expect(reduceCompanion(result.state, p, obs("10:01")).events).toEqual([]);
+  });
+
+  it("nimmt eine manuelle Ausstiegsmeldung als Ankunft", () => {
+    const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+    const result = reduceCompanion(riding, p, obs("10:20", { manual: "alighted" }));
+    expect(kinds(result)).toEqual(["arrived"]);
+    expect(result.state.phase).toBe("done");
+  });
+
+  it("meldet neue Meldungen, aber nicht die beim Start bekannten", () => {
+    const withNotice = plan([leg(0)], { noticeKeys: ["notice:Alte Meldung|Inhalt"] });
+    const result = reduceCompanion(
+      initialCompanionState(withNotice, NOW),
+      withNotice,
+      obs("09:50", {
+        notices: [
+          { title: "Alte Meldung", html: "Inhalt" },
+          { title: "Neue Sperre", html: "Haltestelle fällt aus" },
+        ],
+      }),
+    );
+    expect(kinds(result)).toEqual(["notice"]);
+    expect(result.events[0].data.title).toBe("Neue Sperre");
+  });
+});
+
+describe("planFromConnection", () => {
+  it("lässt Fußwege weg und übernimmt die Fahrtkennung", () => {
+    const connection: Connection = {
+      depart: "10:00",
+      arrive: "11:20",
+      duration: "01:20",
+      interchange: 0,
+      legs: [
+        {
+          line: "",
+          product: "Fußweg",
+          destination: "Bahnhof",
+          durationMin: 8,
+          modeType: "100",
+          departure: null,
+          arrival: null,
+          intermediateStops: [],
+        },
+        {
+          line: "201",
+          product: "Bus",
+          destination: "Meran",
+          durationMin: 72,
+          modeType: "5",
+          mot: "5",
+          tripKey: "4711",
+          lineStateless: "apb:01201: :R:26a",
+          departure: {
+            id: "66000468",
+            name: "Bozen, Bahnhof",
+            platform: "C",
+            planned: "10:05",
+            realtime: null,
+            date: "2026-12-18",
+            punctuality: { kind: "unknown" },
+            cancelled: false,
+            coords: "11.358386,46.496637",
+          },
+          arrival: {
+            id: "66000210",
+            name: "Meran, Bahnhof",
+            platform: "1",
+            planned: "11:20",
+            realtime: null,
+            date: "2026-12-18",
+            punctuality: { kind: "unknown" },
+            cancelled: false,
+            coords: "11.16,46.67",
+          },
+          intermediateStops: [],
+        },
+      ],
+    };
+
+    const built = planFromConnection(connection, { id: "p1", createdAt: NOW });
+    expect(built?.legs).toHaveLength(1);
+    expect(built?.legs[0]).toMatchObject({
+      line: "201",
+      tripKey: "4711",
+      lineStateless: "apb:01201: :R:26a",
+      date: "2026-12-18",
+    });
+    expect(built?.origin.name).toBe("Bozen, Bahnhof");
+    expect(built?.destination.name).toBe("Meran, Bahnhof");
+  });
+
+  it("gibt ohne Fahrt-Etappe keinen Plan zurück", () => {
+    const connection: Connection = {
+      depart: null,
+      arrive: null,
+      duration: "00:08",
+      interchange: 0,
+      legs: [
+        {
+          line: "",
+          product: "Fußweg",
+          destination: "Bahnhof",
+          durationMin: 8,
+          modeType: "99",
+          departure: null,
+          arrival: null,
+          intermediateStops: [],
+        },
+      ],
+    };
+    expect(planFromConnection(connection, { id: "p1", createdAt: NOW })).toBeNull();
+  });
+
+  it("baut aus einer Abfahrt eine Etappe mit Ziel aus dem Verlauf", () => {
+    const built = planFromDeparture(
+      {
+        stopId: "66000468",
+        stopName: "Bozen, Bahnhof",
+        line: "201",
+        product: "Bus",
+        mot: "5",
+        destination: "Meran",
+        planned: "10:05",
+        realtime: null,
+        punctuality: { kind: "unknown" },
+        countdownMin: 5,
+        platform: "C",
+        date: "2026-12-18",
+        tripKey: "4711",
+        lineStateless: "apb:01201: :R:26a",
+        nextStops: [
+          { id: "66002084", name: "Bozen, Waltherplatz", time: "10:20", delayMin: 0 },
+          { id: "66000210", name: "Meran, Bahnhof", time: "10:40", delayMin: 0, coords: "11.16,46.67" },
+        ],
+      },
+      { id: "p1", createdAt: NOW },
+    );
+    expect(built?.legs).toHaveLength(1);
+    expect(built?.legs[0].from).toMatchObject({ id: "66000468", name: "Bozen, Bahnhof", platform: "C" });
+    expect(built?.legs[0].to).toMatchObject({ id: "66000210", name: "Meran" });
+    expect(built?.destination.name).toBe("Meran");
+  });
+});

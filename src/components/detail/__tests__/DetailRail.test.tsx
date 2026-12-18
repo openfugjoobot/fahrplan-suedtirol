@@ -244,4 +244,18 @@ describe("DetailRail", () => {
     render(<DetailRail connection={withTransfer} onClose={vi.fn()} />);
     expect(screen.getByTestId("timeline-gap")).toBeInTheDocument();
   });
+
+  it("bietet den Fahrtbegleiter an, wenn ein Handler da ist", async () => {
+    const onStart = vi.fn();
+    render(
+      <DetailRail connection={connection} onClose={vi.fn()} onStartCompanion={onStart} />,
+    );
+    await userEvent.click(screen.getByTestId("detail-companion"));
+    expect(onStart).toHaveBeenCalledWith(connection);
+  });
+
+  it("zeigt den Begleiter-Knopf ohne Handler nicht", () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    expect(screen.queryByTestId("detail-companion")).toBeNull();
+  });
 });

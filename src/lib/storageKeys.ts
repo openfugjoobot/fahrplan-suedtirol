@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   alertSeen: `${STORAGE_PREFIX}alert-seen`,
   fareTicket: `${STORAGE_PREFIX}fare-ticket`,
   pushDisabled: `${STORAGE_PREFIX}push-disabled`,
+  companion: `${STORAGE_PREFIX}companion`,
 } as const;
 
 function legacyKeyFor(key: string): string | null {

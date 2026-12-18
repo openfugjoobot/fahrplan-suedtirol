@@ -1,0 +1,653 @@
+import type { Connection, Leg, StopPoint, TripStop } from "./connection";
+import { isRideLeg } from "./connection";
+import type { Departure } from "./departure";
+import type { Notice } from "./notice";
+
+/**
+ * Fahrtbegleiter: ein reiner Zustandsautomat.
+ *
+ * Die Domäne kennt weder EFA noch React noch die Uhr. Sie bekommt einen Plan
+ * (die Fahrt, die jemand fahren will) und eine Beobachtung (Halte mit
+ * Echtzeit, optional die eigene Position, Meldungen). Heraus kommen der neue
+ * Zustand und die Ereignisse, die gemeldet werden müssen.
+ *
+ * Damit ist die gesamte Logik mit Fixtures testbar — auch die Fälle, die man
+ * auf der Straße nur schwer nachstellen kann (verpasster Anschluss, Ausfall
+ * mitten in der Fahrt).
+ */
+export type CompanionPhase =
+  | "before-boarding"
+  | "riding"
+  | "waiting-transfer"
+  | "done"
+  | "cancelled";
+
+export type CompanionEventKind =
+  | "board-soon"
+  | "board-now"
+  | "boarded"
+  | "alight-soon"
+  | "transfer"
+  | "transfer-soon"
+  | "transfer-risk"
+  | "arrived"
+  | "delay"
+  | "cancelled"
+  | "platform-change"
+  | "notice"
+  | "missed";
+
+export interface CompanionStopRef {
+  id?: string;
+  name: string;
+  platform?: string | null;
+  planned?: string | null;
+  coords?: string;
+}
+
+export interface CompanionLeg {
+  /** Position in `plan.legs` — bleibt auch nach Umstiegen stabil. */
+  index: number;
+  line: string;
+  direction: string;
+  product: string;
+  mot?: string;
+  /** EFA `tripCode`; fehlt er, kann der Server diese Etappe nicht verfolgen. */
+  tripKey?: string;
+  /** EFA `stateless` der Linie. */
+  lineStateless?: string;
+  /** Datum der Etappe (YYYY-MM-DD) — EFA braucht es für den Verlauf. */
+  date?: string;
+  from: CompanionStopRef;
+  to: CompanionStopRef;
+}
+
+export interface CompanionPlan {
+  id: string;
+  createdAt: number;
+  origin: { id?: string; name: string };
+  destination: { id?: string; name: string };
+  legs: CompanionLeg[];
+  /** Vorlauf für „in N Minuten einsteigen". */
+  leadMinutes: number;
+  /** Ab wie vielen Halten vor dem Ziel „aussteigen" gemeldet wird. */
+  alightStopsBefore: number;
+  /**
+   * Meldungen, die schon an der Verbindung hingen. Sie gelten beim Start als
+   * gesehen — sonst käme direkt nach dem Start ein Schwall alter Meldungen.
+   */
+  noticeKeys: string[];
+}
+
+export interface CompanionObservation {
+  /** Epoch-Millisekunden. */
+  now: number;
+  /** Uhrzeit in Europe/Rome als Minuten seit Mitternacht. */
+  clockMin: number;
+  /** Halte der aktiven Etappe, mit Echtzeit je Halt. */
+  stops: TripStop[];
+  /** Eigene Position — nur im Browser vorhanden, nie auf dem Server. */
+  position?: { lat: number; lon: number; accuracy?: number | null } | null;
+  /** Fahrt fällt laut EFA aus. */
+  cancelled?: boolean;
+  /** Aktueller Steig am Einstiegshalt (nur vor dem Einsteigen aussagekräftig). */
+  platform?: string | null;
+  /** Neue Meldungen an der Fahrt/Verbindung. */
+  notices?: Notice[];
+  /**
+   * Korrektur durch den Fahrgast. Wird genau einmal angewendet; der Aufrufer
+   * speichert den neuen Zustand, deshalb wiederholt er sich nicht.
+   */
+  manual?: "boarded" | "alighted" | "not-boarded" | null;
+}
+
+export type CompanionEventData = Record<string, string | number | null>;
+
+export interface CompanionEvent {
+  /** Stabiler Schlüssel: dasselbe Ereignis feuert nie zweimal. */
+  key: string;
+  kind: CompanionEventKind;
+  legIndex: number;
+  at: number;
+  data: CompanionEventData;
+}
+
+export interface CompanionState {
+  planId: string;
+  phase: CompanionPhase;
+  legIndex: number;
+  /** Höchster erreichter Halt der aktiven Etappe (Index in der Halteliste). */
+  progressIndex: number;
+  /** Letzte gemessene Entfernung zum Ein-/Ausstiegshalt (Ortung, Meter). */
+  lastFromDistanceM: number | null;
+  lastToDistanceM: number | null;
+  /** Zuletzt gemeldete Verspätung — für die Schwellen. */
+  lastDelayMin: number | null;
+  /** Ankunft am Umstiegshalt (Minuten seit Mitternacht) für das Anschlussrisiko. */
+  lastArrivalMin: number | null;
+  /** Bereits gemeldete Ereignisse (Schlüssel → Zeit). */
+  sent: Record<string, number>;
+  updatedAt: number;
+  revision: number;
+}
+
+/**
+ * Schwellen an EINER Stelle. Sie sind bewusst konservativ: lieber eine
+ * Meldung zu spät als im Minutentakt.
+ */
+export const COMPANION = {
+  /** Vorlauf für „in N Minuten einsteigen". */
+  leadMinutes: 5,
+  /** Ab wie vielen Halten vor dem Ziel „aussteigen" kommt. */
+  alightStopsBefore: 2,
+  /** Nach so vielen Minuten ohne Widerspruch gilt der Einstieg als erfolgt. */
+  boardGraceMin: 2,
+  /** So lange nach dem Einstieg gilt „noch am Halt" als verpasst. */
+  missedAfterMin: 3,
+  /** Radius um einen Halt, in dem man als „dort" gilt. */
+  stopRadiusM: 120,
+  /** Ab dieser Entfernung gilt ein Halt als verlassen (Hysterese). */
+  leaveFactor: 1.6,
+  /** Abstand, ab dem man eindeutig nicht mehr im Fahrzeug sitzt. */
+  vehicleRadiusM: 60,
+  /** Kleinster Umsteigepuffer, unter dem gewarnt wird. */
+  transferMinMin: 1,
+  /** Verspätungsstufen (Minuten) — je Stufe höchstens eine Meldung. */
+  delayBands: [3, 5, 10, 15, 30],
+} as const;
+
+/** "07:35" → 455. */
+export function clockMinutes(clock: string | null | undefined): number | null {
+  if (!clock) return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  return hours * 60 + minutes;
+}
+
+/** Differenz zweier Uhrzeiten mit Mitternachts-Rollover, in Minuten. */
+export function clockDelta(a: number, b: number): number {
+  let delta = a - b;
+  if (delta < -720) delta += 1440;
+  if (delta > 720) delta -= 1440;
+  return delta;
+}
+
+/** Luftlinie in Metern (Haversine, für kurze Strecken ausreichend genau). */
+export function metersBetween(
+  a: { lat: number; lon: number },
+  b: { lat: number; lon: number },
+): number {
+  const toRad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * toRad;
+  const dLon = (b.lon - a.lon) * toRad;
+  const lat = (a.lat + b.lat) / 2;
+  const x = dLon * Math.cos(lat * toRad);
+  return Math.hypot(dLat, x) * 6_371_000;
+}
+
+function coordsOf(value: string | undefined | null): { lat: number; lon: number } | null {
+  if (!value) return null;
+  const [lon, lat] = value.split(",").map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  // EFA liefert "lon,lat". Projektierte Koordinaten aus alten Antworten sind
+  // keine gültigen WGS84-Werte und werden verworfen, statt zu raten.
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { lat, lon };
+}
+
+function stopRefOf(point: StopPoint | null, fallback?: CompanionStopRef): CompanionStopRef | null {
+  if (!point) return fallback ?? null;
+  return {
+    id: point.id,
+    name: point.name,
+    platform: point.platform,
+    planned: point.planned,
+    coords: point.coords,
+  };
+}
+
+/**
+ * Verbindung → Begleiter-Plan. Fußwege fallen heraus: begleitet werden
+ * Fahrten, nicht der Weg zur Haltestelle. Ohne Fahrt-Etappe gibt es keinen
+ * Plan (`null`) — der Aufrufer bietet den Begleiter dann nicht an.
+ */
+export function planFromConnection(
+  connection: Connection,
+  options: { id: string; createdAt: number; leadMinutes?: number; alightStopsBefore?: number },
+): CompanionPlan | null {
+  const rides = connection.legs.filter(
+    (leg): leg is Leg => isRideLeg(leg) && Boolean(leg.departure && leg.arrival),
+  );
+  if (rides.length === 0) return null;
+
+  const legs: CompanionLeg[] = rides.map((leg, index) => {
+    const from = stopRefOf(leg.departure);
+    const to = stopRefOf(leg.arrival);
+    if (!from || !to) throw new Error("Begleiter: Etappe ohne Start oder Ziel");
+    return {
+      index,
+      line: leg.line,
+      direction: leg.destination,
+      product: leg.product,
+      mot: leg.mot,
+      tripKey: leg.tripKey,
+      lineStateless: leg.lineStateless,
+      date: leg.departure?.date ?? undefined,
+      from,
+      to,
+    };
+  });
+
+  const first = legs[0];
+  const last = legs[legs.length - 1];
+  const noticeKeys = connection.legs
+    .flatMap((leg) => leg.notices ?? [])
+    .map(noticeKey);
+
+  return {
+    id: options.id,
+    createdAt: options.createdAt,
+    origin: { id: first.from.id, name: first.from.name },
+    destination: { id: last.to.id, name: last.to.name },
+    legs,
+    leadMinutes: options.leadMinutes ?? COMPANION.leadMinutes,
+    alightStopsBefore: options.alightStopsBefore ?? COMPANION.alightStopsBefore,
+    noticeKeys,
+  };
+}
+
+export function noticeKey(notice: Notice): string {
+  return `notice:${notice.title}|${notice.html.slice(0, 40)}`;
+}
+
+/**
+ * Abfahrt → Begleiter-Plan fuer EINE Fahrt. Fuer den Fahrzeugverlauf einer
+ * Abfahrt gibt es keine Verbindung mit Etappen; das Ziel kommt aus dem
+ * Verlauf (`nextStops`) oder wenigstens dem angezeigten Fahrtziel.
+ */
+export function planFromDeparture(
+  departure: Departure,
+  options: { id: string; createdAt: number; leadMinutes?: number; alightStopsBefore?: number },
+): CompanionPlan | null {
+  if (!departure.stopId || !departure.tripKey || !departure.lineStateless) return null;
+  const next = departure.nextStops ?? [];
+  const last = next[next.length - 1];
+  return {
+    id: options.id,
+    createdAt: options.createdAt,
+    origin: { id: departure.stopId, name: departure.stopName ?? departure.destination },
+    destination: { id: last?.id, name: departure.destination },
+    legs: [
+      {
+        index: 0,
+        line: departure.line,
+        direction: departure.destination,
+        product: departure.product,
+        mot: departure.mot,
+        tripKey: departure.tripKey,
+        lineStateless: departure.lineStateless,
+        date: departure.date ?? undefined,
+        from: {
+          id: departure.stopId,
+          name: departure.stopName ?? departure.destination,
+          platform: departure.platform,
+          planned: departure.planned,
+          coords: departure.stopCoords,
+        },
+        to: {
+          id: last?.id,
+          name: departure.destination,
+          planned: last?.time ?? null,
+          coords: last?.coords,
+        },
+      },
+    ],
+    leadMinutes: options.leadMinutes ?? COMPANION.leadMinutes,
+    alightStopsBefore: options.alightStopsBefore ?? COMPANION.alightStopsBefore,
+    noticeKeys: (departure.notices ?? []).map(noticeKey),
+  };
+}
+
+export function initialCompanionState(plan: CompanionPlan, now: number): CompanionState {
+  const sent: Record<string, number> = {};
+  for (const key of plan.noticeKeys) sent[key] = now;
+  return {
+    planId: plan.id,
+    phase: plan.legs.length > 0 ? "before-boarding" : "done",
+    legIndex: 0,
+    progressIndex: 0,
+    lastFromDistanceM: null,
+    lastToDistanceM: null,
+    lastDelayMin: null,
+    lastArrivalMin: null,
+    sent,
+    updatedAt: now,
+    revision: 0,
+  };
+}
+
+function findStopIndex(stops: TripStop[], ref: CompanionStopRef, from = 0): number {
+  if (stops.length === 0) return -1;
+  if (ref.id) {
+    for (let index = from; index < stops.length; index += 1) {
+      if (stops[index].id === ref.id) return index;
+    }
+  }
+  for (let index = from; index < stops.length; index += 1) {
+    if (stops[index].name === ref.name) return index;
+  }
+  return -1;
+}
+
+/** Planzeit eines Halts plus Verspätung, als Minuten seit Mitternacht. */
+function actualMinutes(stop: TripStop | undefined): number | null {
+  if (!stop) return null;
+  const planned = clockMinutes(stop.time);
+  if (planned == null) return null;
+  return planned + (stop.delayMin ?? 0);
+}
+
+function bandFor(delay: number | null): number {
+  if (delay == null || delay < COMPANION.delayBands[0]) return 0;
+  let band = 0;
+  for (const value of COMPANION.delayBands) if (delay >= value) band = value;
+  return band;
+}
+
+function stopRadius(accuracy: number | null | undefined): number {
+  const measured = typeof accuracy === "number" && Number.isFinite(accuracy) ? accuracy : 0;
+  return Math.max(COMPANION.stopRadiusM, measured * 1.5);
+}
+
+/**
+ * Zustand fortschreiben.
+ *
+ * Der Reducer ist absichtlich frei von Zeit- und Netzaufrufen: `now` und
+ * `clockMin` kommen von außen, damit Tests dieselbe Minute beliebig oft
+ * abspielen können.
+ */
+export function reduceCompanion(
+  state: CompanionState,
+  plan: CompanionPlan,
+  observation: CompanionObservation,
+): { state: CompanionState; events: CompanionEvent[] } {
+  const leg = plan.legs[state.legIndex];
+  if (!leg) return { state, events: [] };
+  if (state.phase === "done" || state.phase === "cancelled") return { state, events: [] };
+
+  const events: CompanionEvent[] = [];
+  const sent = { ...state.sent };
+  const next: CompanionState = {
+    ...state,
+    updatedAt: observation.now,
+    revision: state.revision + 1,
+  };
+
+  const emit = (kind: CompanionEventKind, detail: string, data: CompanionEventData): void => {
+    const key = `${plan.id}:${leg.index}:${kind}:${detail}`;
+    if (sent[key]) return;
+    sent[key] = observation.now;
+    events.push({ key, kind, legIndex: leg.index, at: observation.now, data });
+  };
+
+  const fromIndex = findStopIndex(observation.stops, leg.from);
+  const toIndex = findStopIndex(observation.stops, leg.to, Math.max(0, fromIndex));
+  const fromStop = fromIndex >= 0 ? observation.stops[fromIndex] : undefined;
+  const toStop = toIndex >= 0 ? observation.stops[toIndex] : undefined;
+
+  const position = observation.position ?? null;
+  const fromCoords = coordsOf(leg.from.coords ?? fromStop?.coords);
+  const toCoords = coordsOf(leg.to.coords ?? toStop?.coords);
+  const fromDistance =
+    position && fromCoords ? metersBetween(position, fromCoords) : null;
+  const toDistance = position && toCoords ? metersBetween(position, toCoords) : null;
+  const radius = stopRadius(position?.accuracy);
+  const wasAtFrom =
+    next.lastFromDistanceM != null && next.lastFromDistanceM <= radius;
+  const wasAtTo = next.lastToDistanceM != null && next.lastToDistanceM <= radius;
+
+  // ---------------------------------------------------------- Ausfall
+  if (observation.cancelled) {
+    emit("cancelled", "trip", {
+      line: leg.line,
+      time: leg.from.planned ?? fromStop?.time ?? null,
+      stop: leg.from.name,
+    });
+    next.phase = "cancelled";
+    next.sent = sent;
+    return { state: next, events };
+  }
+
+  // ------------------------------------------------------ manuelle Korrektur
+  if (observation.manual === "not-boarded") {
+    next.phase = "before-boarding";
+    next.lastFromDistanceM = fromDistance;
+    next.sent = sent;
+    return { state: next, events };
+  }
+  if (observation.manual === "boarded") {
+    emit("boarded", "manual", {
+      line: leg.line,
+      to: leg.to.name,
+      time: toStop?.time ?? leg.to.planned ?? null,
+    });
+    next.phase = "riding";
+    next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
+    next.lastArrivalMin = null;
+    next.lastFromDistanceM = fromDistance;
+    next.lastToDistanceM = toDistance;
+    next.sent = sent;
+    return { state: next, events };
+  }
+  if (observation.manual === "alighted") {
+    // „Ich bin ausgestiegen" heißt: die Etappe ist vorbei, egal was die
+    // Echtzeit gerade sagt. Der Fahrende weiß es besser als der Fahrplan.
+    next.phase = "riding";
+  }
+
+  // ------------------------------------------------------------- Fortschritt
+  if (observation.stops.length > 0) {
+    for (let index = 0; index < observation.stops.length; index += 1) {
+      const actual = actualMinutes(observation.stops[index]);
+      if (actual == null) continue;
+      if (clockDelta(observation.clockMin, actual) >= 0) {
+        next.progressIndex = Math.max(next.progressIndex, index);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------- Einsteigen
+  const boardingPhase = state.phase === "before-boarding" || state.phase === "waiting-transfer";
+  if (boardingPhase) {
+    const departure = actualMinutes(fromStop) ?? clockMinutes(leg.from.planned);
+    const remaining = departure == null ? null : clockDelta(departure, observation.clockMin);
+    const platform = observation.platform ?? fromStop?.platform ?? null;
+
+    if (leg.from.platform && platform && platform !== leg.from.platform) {
+      emit("platform-change", "platform", {
+        platform,
+        planned: leg.from.platform,
+        stop: leg.from.name,
+        line: leg.line,
+      });
+    }
+
+    if (remaining != null && remaining > 1 && remaining <= plan.leadMinutes) {
+      emit(state.phase === "waiting-transfer" ? "transfer-soon" : "board-soon", "lead", {
+        line: leg.line,
+        stop: leg.from.name,
+        platform,
+        minutes: Math.max(1, Math.round(remaining)),
+        time: fromStop?.time ?? leg.from.planned ?? null,
+      });
+    }
+
+    if (remaining != null && remaining >= -1 && remaining <= 1) {
+      emit("board-now", "now", {
+        line: leg.line,
+        stop: leg.from.name,
+        platform,
+        time: fromStop?.time ?? leg.from.planned ?? null,
+      });
+    }
+
+    const inside = fromDistance != null && fromDistance <= radius;
+    const leftStop =
+      wasAtFrom && fromDistance != null && fromDistance > radius * COMPANION.leaveFactor;
+    const overdue = remaining != null && remaining <= -COMPANION.boardGraceMin;
+    const missed =
+      remaining != null && remaining <= -COMPANION.missedAfterMin && inside;
+
+    if (leftStop || (overdue && !inside)) {
+      emit("boarded", "auto", {
+        line: leg.line,
+        to: leg.to.name,
+        time: toStop?.time ?? leg.to.planned ?? null,
+      });
+      next.phase = "riding";
+      next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
+      next.lastArrivalMin = null;
+    } else if (missed) {
+      emit("missed", "departed", {
+        line: leg.line,
+        stop: leg.from.name,
+        time: fromStop?.time ?? leg.from.planned ?? null,
+      });
+      next.phase = "before-boarding";
+    }
+
+    // Verspätung auch vor dem Einstieg melden (Band wechselt).
+    const delay = fromStop?.delayMin ?? null;
+    if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
+      emit("delay", `band-${bandFor(delay)}`, {
+        line: leg.line,
+        stop: leg.from.name,
+        delayMin: delay,
+        time: fromStop?.time ?? leg.from.planned ?? null,
+      });
+      next.lastDelayMin = delay;
+    }
+
+    next.lastFromDistanceM = fromDistance;
+    next.lastToDistanceM = toDistance;
+    next.sent = sent;
+  }
+
+  // --------------------------------------------------------------- Fahren
+  if (next.phase === "riding") {
+    const target = toIndex >= 0 ? toIndex : observation.stops.length - 1;
+    const arrival = actualMinutes(observation.stops[target]);
+    const remainingStops = target - next.progressIndex;
+    const arrivedByTime =
+      arrival != null && clockDelta(observation.clockMin, arrival) >= 0;
+    const leftStop =
+      wasAtTo && toDistance != null && toDistance > radius * COMPANION.leaveFactor;
+    const manualAlight = observation.manual === "alighted";
+
+    if (arrivedByTime || leftStop || manualAlight) {
+      const isLast = leg.index >= plan.legs.length - 1;
+      if (isLast) {
+        emit("arrived", "destination", {
+          stop: leg.to.name,
+          line: leg.line,
+          time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+        });
+        next.phase = "done";
+      } else {
+        const following = plan.legs[leg.index + 1];
+        const arrivalAt = arrival ?? observation.clockMin;
+        const nextDeparture =
+          clockMinutes(following.from.planned) ?? null;
+        const wait =
+          nextDeparture == null ? null : clockDelta(nextDeparture, arrivalAt);
+        emit("transfer", "arrive", {
+          stop: leg.to.name,
+          line: leg.line,
+          nextLine: following.line,
+          nextStop: following.to.name,
+          nextTime: following.from.planned ?? null,
+          nextPlatform: following.from.platform ?? null,
+          waitMin: wait,
+        });
+        if (wait != null && wait < COMPANION.transferMinMin) {
+          emit("transfer-risk", "tight", {
+            nextLine: following.line,
+            nextTime: following.from.planned ?? null,
+            arrivalTime: observation.stops[target]?.time ?? leg.to.planned ?? null,
+            waitMin: wait,
+          });
+        }
+        next.phase = "waiting-transfer";
+        next.legIndex = leg.index + 1;
+        next.progressIndex = 0;
+        next.lastDelayMin = null;
+        next.lastArrivalMin = arrivalAt;
+        next.lastFromDistanceM = null;
+        next.lastToDistanceM = null;
+      }
+      next.sent = sent;
+      return { state: next, events };
+    }
+
+    if (target >= 0 && remainingStops <= plan.alightStopsBefore && remainingStops >= 0) {
+      emit("alight-soon", `stops-${remainingStops}`, {
+        stop: leg.to.name,
+        line: leg.line,
+        stopsRemaining: remainingStops,
+        time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+        delayMin: observation.stops[target]?.delayMin ?? null,
+      });
+    }
+
+    const delay = observation.stops[target]?.delayMin ?? null;
+    if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
+      emit("delay", `band-${bandFor(delay)}`, {
+        line: leg.line,
+        stop: leg.to.name,
+        delayMin: delay,
+        time: observation.stops[target]?.time ?? leg.to.planned ?? null,
+      });
+      next.lastDelayMin = delay;
+    }
+
+    next.lastFromDistanceM = fromDistance;
+    next.lastToDistanceM = toDistance;
+    next.sent = sent;
+  }
+
+  // ------------------------------------------------------- Anschlussrisiko
+  if (next.phase === "waiting-transfer") {
+    const following = plan.legs[next.legIndex];
+    if (!following) {
+      next.phase = "done";
+      next.sent = sent;
+      return { state: next, events };
+    }
+    const nextDeparture = actualMinutes(observation.stops[fromIndex]) ?? clockMinutes(following.from.planned);
+    if (nextDeparture != null) {
+      const wait =
+        next.lastArrivalMin == null ? null : clockDelta(nextDeparture, next.lastArrivalMin);
+      if (wait != null && wait < COMPANION.transferMinMin) {
+        emit("transfer-risk", "late", {
+          nextLine: following.line,
+          nextTime: following.from.planned ?? null,
+          arrivalTime: null,
+          waitMin: wait,
+        });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- Meldungen
+  for (const notice of observation.notices ?? []) {
+    const key = noticeKey(notice);
+    if (sent[key] || plan.noticeKeys.includes(key)) continue;
+    emit("notice", key, { title: notice.title, line: leg.line });
+  }
+
+  next.sent = sent;
+  return { state: next, events };
+}

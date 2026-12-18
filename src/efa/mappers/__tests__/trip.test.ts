@@ -10,6 +10,14 @@ describe("mapConnections", () => {
     expect(connections.length).toBe(4);
   });
 
+  it("carries the trip key and line stateless for the companion", () => {
+    const leg = connections[0].legs[0];
+    // EFA legt beides nur unter `mode.diva` ab; ohne sie kann der
+    // Fahrtbegleiter den Verlauf der Etappe nicht nachladen.
+    expect(leg.tripKey).toBe("5");
+    expect(leg.lineStateless).toBe("apb:03200:S:H:26a");
+  });
+
   it("derives departure, arrival and duration", () => {
     const first = connections[0];
     expect(first.depart).toMatch(/^\d{2}:\d{2}$/);

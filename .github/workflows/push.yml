@@ -35,3 +35,15 @@ jobs:
           curl -fsS -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
             "$ZIEL"
+
+      # Der Fahrtbegleiter laeuft im Idealfall jede Minute (Host-Cron). Hier
+      # nur mit, damit auch ohne Host-Waechter Verspaetungen und Ausfaelle
+      # ankommen — dedupliziert ueber den Ereignisschluessel.
+      - name: Fahrtbegleiter pruefen
+        if: inputs.test != true
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://fahrplan-suedtirol.vercel.app/api/companion/dispatch"

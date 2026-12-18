@@ -106,6 +106,19 @@ async function existingSubscription(): Promise<PushSubscription | null> {
   return registration.pushManager.getSubscription();
 }
 
+/**
+ * Endpunkt des bestehenden Push-Abos — der Schluessel, unter dem der
+ * Fahrtbegleiter am Server haengt. `null`, wenn (noch) kein Abo besteht.
+ */
+export async function currentPushEndpoint(): Promise<string | null> {
+  try {
+    const subscription = await existingSubscription();
+    return subscription?.endpoint ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function currentMessagePushState(): Promise<MessagePushState> {
   const support = messagePushSupport();
   if (support !== "supported") return support;

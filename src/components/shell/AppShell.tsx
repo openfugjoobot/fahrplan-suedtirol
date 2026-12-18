@@ -113,6 +113,8 @@ interface AppShellProps {
   onMessagesToggle: () => void;
   /** Warnbanner unter der Kopfzeile (oder nichts). */
   alert?: React.ReactNode;
+  /** Fahrtbegleiter-Leiste unter dem Warnbanner (oder nichts). */
+  companion?: React.ReactNode;
   /** Anzahl wichtiger Meldungen (Badge an der Glocke); 0 = kein Badge. */
   alertCount?: number;
   /** The map fills the stage; panels float above it. */
@@ -623,6 +625,7 @@ export function AppShell({
   searchMode,
   onSearchModeChange,
   alert,
+  companion,
   alertCount = 0,
   map,
   bearing,
@@ -822,6 +825,9 @@ export function AppShell({
         Oeffnen, ohne den Weg in den Fahrplan zu blockieren.
       */}
       {alert}
+
+      {/* Fahrtbegleiter: schmale Leiste, in jeder Ansicht sichtbar. */}
+      {companion}
 
       <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-hidden outline-none">
         {/*

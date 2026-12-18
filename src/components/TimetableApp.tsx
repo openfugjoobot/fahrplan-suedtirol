@@ -20,6 +20,9 @@ import { useFares, priceFor, readFareTicket, writeFareTicket, type FareChoice } 
 import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
+import { useCompanion } from "@/hooks/useCompanion";
+import { CompanionBar } from "@/components/companion/CompanionBar";
+import { CompanionSheet } from "@/components/companion/CompanionSheet";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
@@ -585,6 +588,32 @@ export function TimetableApp() {
   const { run: tripRun } = useTripRun(selectedDeparture);
 
   /*
+    Fahrtbegleiter: ein aktiver Plan, Zustand in `fahrplan:companion`. Der
+    Server bekommt dieselbe Fahrt, damit er bei geschlossenem Tab weitermeldet.
+  */
+  const companion = useCompanion();
+  const [companionOpen, setCompanionOpen] = useState(false);
+
+  // Deep-Link aus der Push-Meldung: `?companion=1` oeffnet die Details.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("companion") === "1") {
+      setCompanionOpen(true);
+    }
+  }, []);
+
+  // Der Service Worker schickt bei einem Tipp auf die Push-Meldung diese
+  // Nachricht, wenn die App schon offen ist.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "push-open-companion") setCompanionOpen(true);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, []);
+
+  /*
     Meldungen fuer das Warnbanner. Dieselbe Query wie im Meldungs-Sheet —
     der Cache teilt sie, es laeuft also keine zweite Anfrage.
   */
@@ -658,6 +687,9 @@ export function TimetableApp() {
         );
       }}
       onFocusLeg={focusLeg}
+      onStartCompanion={(connection) => {
+        companion.start(connection);
+      }}
       focusedLeg={focusedLegIndex}
       shareContext={
         form
@@ -673,7 +705,14 @@ export function TimetableApp() {
       }
     />
   ) : selectedDeparture ? (
-    <TripRail departure={selectedDeparture} run={tripRun} onClose={closeDeparture} />
+    <TripRail
+      departure={selectedDeparture}
+      run={tripRun}
+      onClose={closeDeparture}
+      onStartCompanion={(departure) => {
+        companion.startFromDeparture(departure);
+      }}
+    />
   ) : null;
 
   /** Ein Detail ist offen — Liste macht mobil Platz bzw. weicht am Desktop. */
@@ -764,6 +803,11 @@ export function TimetableApp() {
               setMessagesOpen(true);
             }}
           />
+        ) : null
+      }
+      companion={
+        companion.plan ? (
+          <CompanionBar controller={companion} onOpen={() => setCompanionOpen(true)} />
         ) : null
       }
       map={
@@ -1522,6 +1566,10 @@ export function TimetableApp() {
             </>
 
         </div>
+
+      {companionOpen && companion.plan ? (
+        <CompanionSheet controller={companion} onClose={() => setCompanionOpen(false)} />
+      ) : null}
 
     </AppShell>
   );

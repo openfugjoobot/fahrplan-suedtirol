@@ -55,6 +55,14 @@ export interface Leg {
   durationMin: number;
   departure: StopPoint | null;
   arrival: StopPoint | null;
+  /**
+   * EFA `mode.diva.tripCode` — dieselbe Fahrtkennung, die in der Abfahrt
+   * `servingLine.key` heisst. Der Fahrtbegleiter braucht sie, um den Verlauf
+   * dieser Etappe nachzuladen (`XML_STOPSEQCOORD_REQUEST`).
+   */
+  tripKey?: string;
+  /** EFA `mode.diva.stateless` — Linie samt Richtung und Fahrplanperiode. */
+  lineStateless?: string;
   /** Zwischenhalte MIT Zeit und Verspaetung (fuer die Detailansicht). */
   intermediateStops: TripStop[];
   path?: string;

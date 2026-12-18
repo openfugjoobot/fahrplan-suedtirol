@@ -111,6 +111,7 @@ export function TripRail({
   departure,
   run = null,
   onClose,
+  onStartCompanion,
 }: {
   departure: Departure;
   /**
@@ -119,6 +120,8 @@ export function TripRail({
    */
   run?: TripRun | null;
   onClose: () => void;
+  /** „Fahrt begleiten" fuer genau diese Abfahrt. */
+  onStartCompanion?: (departure: Departure) => void;
 }) {
   const t = useT();
   /*
@@ -234,6 +237,17 @@ export function TripRail({
         `min-h-0` ist noetig, damit ein Flex-Kind ueberhaupt scrollen kann.
       */}
       <SheetBody className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 md:max-h-[calc(var(--sheet-max-desktop)-var(--sheet-bottom-gap))]">
+        {onStartCompanion ? (
+          <button
+            type="button"
+            data-testid="trip-companion"
+            onClick={() => onStartCompanion(departure)}
+            className="mb-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] px-3 text-sm font-semibold text-[var(--on-line)]"
+          >
+            <Icon name="route" size={16} />
+            {t("companion.start")}
+          </button>
+        ) : null}
         {departure.notices?.length ? (
           <div className="-mx-4 -mt-3 mb-3 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={departure.notices} />

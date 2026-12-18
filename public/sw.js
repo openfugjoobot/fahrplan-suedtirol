@@ -49,6 +49,8 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  // Fahrtbegleiter oeffnet seine Details, Meldungen das Meldungs-Sheet.
+  const companion = target.includes("companion=1");
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -62,7 +64,9 @@ self.addEventListener("notificationclick", (event) => {
       });
       if (appWindow) {
         await appWindow.focus();
-        appWindow.postMessage({ type: "push-open-messages" });
+        appWindow.postMessage({
+          type: companion ? "push-open-companion" : "push-open-messages",
+        });
         return;
       }
       await self.clients.openWindow(target);

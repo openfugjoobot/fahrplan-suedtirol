@@ -72,7 +72,8 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Sprachwörterbuch für Orte.
 - **Persistenz:** Favoriten, Verlauf, Filter, Ticketwahl, Fahrzeuge,
   Meldungs-Gelesen und Push-Abmeldung liegen in `localStorage` unter
-  `fahrplan:*` (zentral in `src/lib/storageKeys.ts`); frühere `sta-mbk:*`-Keys
+  `fahrplan:*` (zentral in `src/lib/storageKeys.ts`), dazu der aktive
+  Fahrtbegleiter unter `fahrplan:companion`; frühere `sta-mbk:*`-Keys
   werden beim Lesen automatisch migriert. Ausnahme: die Darstellung steht
   unter `fahrplan-theme`. Keys sind Vertrag mit den Bestandsnutzern
   (ADR 0003) — nicht ohne Migration umbenennen. Keine Accounts einführen.
@@ -80,6 +81,29 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Fehlt sie, sagt die UI „keine Echtzeit" — sie erfindet nichts.
 - **Früher/Später** ist keine EFA-Session, sondern je Seite eine eigene
   Suche mit verschobenem Zeitfenster (`lib/shiftDateTime`, `PAGE_MINUTES`).
+
+## Fahrtbegleiter (ADR 0007)
+
+- Der Kern ist `src/domain/companion.ts`: ein reiner Reducer. **Keine Uhr,
+  kein `fetch`, kein React** — `now` und `clockMin` kommen von außen, sonst
+  sind die Fälle (verpasster Anschluss, Ausfall, Ankunft) nicht testbar.
+- **Position bleibt im Gerät.** Die Geofence läuft nur bei sichtbarer Seite
+  (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
+  Der Server kennt nur Plan und Phasenstand.
+- **Der Server nimmt den Einstieg nach der Abfahrt an.** Bei geschlossener App
+  gibt es keine Ortung; „verpasst" ist dort bewusst keine Aussage.
+- **Eigener Store** (`src/server/companion/store.ts`), nicht der
+  Meldungs-Store: der Begleiter-Lauf (jede Minute) und der Meldungs-Lauf
+  (alle 10 Minuten) würden sich sonst gegenseitig überschreiben. Beim
+  Zurückschreiben frisch lesen und je Fahrt zusammenführen (Client-Stand
+  gewinnt bei neuerem `clientSeenAt`), sonst gehen Starts/Korrekturen verloren.
+- **`tag` = Ereignisschlüssel.** Client und Server dürfen dasselbe Ereignis
+  melden; das Gerät zeigt es nur einmal.
+- **Keine SIRI-Refs mit EFA-IDs verknüpfen** (`it:apb:ScheduledStopPoint:…`
+  gegen `66000468`): zwei Namensräume. Fortschritt nur aus EFA-Verlauf.
+- Aufräumen: 15 Minuten nach dem Ziel, spätestens nach 24 Stunden. Neue
+  Ereignisarten gehören in den Reducer, in `src/lib/companionText.ts` und in
+  **alle drei** Sprachkataloge.
 
 ## Änderungen an der API
 

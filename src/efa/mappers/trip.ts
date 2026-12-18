@@ -106,6 +106,7 @@ function parseLeg(raw: unknown): Leg {
       );
 
   const path = str(leg.path).trim();
+  const diva = asWire(mode.diva);
   return {
     line: str(mode.number).trim(),
     notices: mapNotices(leg.infos, "lineInfo"),
@@ -116,6 +117,13 @@ function parseLeg(raw: unknown): Leg {
     durationMin: num(leg.timeMinute) ?? 0,
     departure,
     arrival,
+    /*
+      Fahrtkennung und Linien-Stateless stehen NUR unter `mode.diva`. Ohne sie
+      kann der Fahrtbegleiter den Verlauf dieser Etappe nicht nachladen — die
+      Punkte in `points[]` tragen sie nicht.
+    */
+    tripKey: str(diva.tripCode).trim() || undefined,
+    lineStateless: str(diva.stateless).trim() || undefined,
     intermediateStops,
     path: path || undefined,
     mot: mode.motType != null ? str(mode.motType) : undefined,

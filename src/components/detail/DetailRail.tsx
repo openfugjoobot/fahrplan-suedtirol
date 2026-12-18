@@ -482,6 +482,7 @@ export function DetailRail({
   fare = null,
   fareKindLabel,
   onOpenFares,
+  onStartCompanion,
 }: {
   connection: Connection;
   onClose: () => void;
@@ -514,6 +515,11 @@ export function DetailRail({
   fareKindLabel?: string;
   /** Preis angetippt: Tarif-Sheet oeffnen. */
   onOpenFares?: () => void;
+  /**
+   * „Fahrt begleiten": Verbindung an den Fahrtbegleiter uebergeben. Fehlt der
+   * Handler (z. B. in Tests), bleibt der Knopf weg.
+   */
+  onStartCompanion?: (connection: Connection) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -638,6 +644,17 @@ export function DetailRail({
       */}
 
       <SheetBody className="px-4 pb-6 pt-2">
+        {onStartCompanion ? (
+          <button
+            type="button"
+            data-testid="detail-companion"
+            onClick={() => onStartCompanion(connection)}
+            className="mb-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] px-3 text-sm font-semibold text-[var(--on-line)]"
+          >
+            <Icon name="route" size={16} />
+            {t("companion.start")}
+          </button>
+        ) : null}
         {/*
           Meldungen ganz oben im Inhalt — innerhalb des scrollbaren Bereichs,
           sonst liessen sich lange Texte nicht lesen (sie standen zwischen Kopf
