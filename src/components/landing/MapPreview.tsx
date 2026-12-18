@@ -10,8 +10,14 @@ import { useLocale, useT } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
 import type { Layer } from "@/components/map/mapLayer";
 import { addStopLayers, paletteFor, stopsSourceSpec } from "@/components/map/stopsLayers";
-import { STOPS_ZOOM } from "@/components/map/mapLayer";
 import { toMapStops } from "@/components/map/toMapStops";
+
+/*
+  Die Vorschau laedt erst ab z11: sie holt nur einen 25-km-Kreis um Bozen, und
+  bei kleinerem Zoom waere das ein einzelner Punkt in der Bildmitte. Die
+  Fahrplanauskunft hat dafuer den festen Ueberblick (siehe `useMapStops`).
+*/
+const PREVIEW_STOPS_ZOOM = 11;
 
 /**
  * Kartenvorschau auf der Landing Page — dieselbe Karte wie in der
@@ -114,7 +120,7 @@ export function MapPreview() {
 
     /** Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen. */
     const nachladen = async () => {
-      if (map.getZoom() < STOPS_ZOOM) return;
+      if (map.getZoom() < PREVIEW_STOPS_ZOOM) return;
       const b = map.getBounds();
       const lat = (b.getSouth() + b.getNorth()) / 2;
       const lon = (b.getWest() + b.getEast()) / 2;

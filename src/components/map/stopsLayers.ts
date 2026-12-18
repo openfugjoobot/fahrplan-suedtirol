@@ -2,7 +2,7 @@ import type * as ml from "maplibre-gl";
 
 import { DARK, LIGHT } from "./styles/palette.generated";
 import { legColors } from "./styles/preview/route";
-import type { Layer } from "./mapLayer";
+import { STOPS_ZOOM, type Layer } from "./mapLayer";
 
 /**
  * Die Haltestellen der Karte — Quelle und Layer an EINER Stelle.
@@ -20,13 +20,6 @@ import type { Layer } from "./mapLayer";
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;
 }
-
-/**
- * Ab dieser Zoomstufe erscheinen Haltestellen auf der Karte — dieselbe
- * Untergrenze wie bei den Fahrzeugen. Darunter ist die Karte so weit weg,
- * dass die Punkte nur noch Rauschen waeren (Wunsch 18.12.).
- */
-export const STOP_MIN_ZOOM = 6;
 
 /** Die Haltestellen-Quelle mit Clustering. */
 export function stopsSourceSpec() {
@@ -58,7 +51,7 @@ export function addStopLayers(map: ml.Map, palette: ReturnType<typeof paletteFor
       id: "stops-cluster",
       type: "circle",
       source: "stops",
-      minzoom: STOP_MIN_ZOOM,
+      minzoom: STOPS_ZOOM,
       filter: ["has", "point_count"],
       paint: {
         "circle-color": palette.stop,
@@ -87,7 +80,7 @@ export function addStopLayers(map: ml.Map, palette: ReturnType<typeof paletteFor
       id: "stops-point",
       type: "circle",
       source: "stops",
-      minzoom: STOP_MIN_ZOOM,
+      minzoom: STOPS_ZOOM,
       filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4, 17, 7],

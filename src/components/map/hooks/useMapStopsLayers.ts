@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
-import { loadStopsInBounds } from "../useMapStops";
+import { loadStopsInBounds, STOPS_OVERVIEW_ZOOM } from "../useMapStops";
 import { PAN_DEBOUNCE_MS, STOPS_ZOOM } from "../mapLayer";
 import { BoundsCache, boundsKey } from "../boundsCache";
 import type { MapStop } from "../toMapStops";
@@ -114,7 +114,16 @@ export function useMapStops(
           maxLon: b.getEast(),
         };
         const cache = stopsCacheRef.current;
-        const key = boundsKey(bounds, langRef.current as "de" | "it" | "en");
+        /*
+          Unter z12 ist die Anfrage immer dieselbe (fester Ueberblick); der
+          Schluessel darf deshalb nicht an den Bounds haengen. Sonst waere
+          jedes Herauszoomen und Verschieben ein Fehltreffer und EFA lieferte
+          erneut den ganzen Satz (gemessen 18.12.: 3.536 Pins, 1,3 s).
+        */
+        const key =
+          zoom < STOPS_OVERVIEW_ZOOM
+            ? `overview:${langRef.current}`
+            : boundsKey(bounds, langRef.current as "de" | "it" | "en");
 
         /*
           Treffer im Client-Cache: sofort zeichnen, ohne EFA. Das ist der

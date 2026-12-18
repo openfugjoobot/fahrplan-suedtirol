@@ -1,9 +1,6 @@
-"use client";
-
-import { useQuery } from "@tanstack/react-query";
 import type { MapPin } from "@/domain/mapPin";
 import { toMapStops, type MapStop } from "./toMapStops";
-import { useLocale } from "@/i18n/provider";
+import { STOPS_ZOOM } from "./mapLayer";
 import type { Locale } from "@/i18n/config";
 
 export interface Bounds {
@@ -17,6 +14,27 @@ const MIN_RADIUS_M = 1500;
 const MAX_RADIUS_M = 25_000;
 /** Sicherheitszuschlag auf die halbe Diagonale des Ausschnitts. */
 const RADIUS_MARGIN = 1.25;
+
+/*
+  Ueberblick unterhalb von z12.
+
+  Bei z6–11 ist der Ausschnitt groesser als Suedtirol; ein Ausschnitts-Radius
+  waere also immer gedeckelt und beim Verschieben jedes Mal neu zu laden. EFA
+  liefert im 120-km-Kreis um Bozen praktisch seinen ganzen Haltestellenbestand
+  (gemessen 18.12.: 3.536 Pins, 1,3 s; bei 250 km nur 3.568). Deshalb wird dort
+  EIN fester Satz geladen und im Client unter `overview:<sprache>` gehalten —
+  Herauszoomen und Verschieben treffen danach denselben Eintrag.
+*/
+export const STOPS_OVERVIEW_ZOOM = 12;
+export const STOPS_OVERVIEW_RADIUS_M = 120_000;
+export const STOPS_OVERVIEW_CENTER = { lat: 46.4983, lon: 11.3548 } as const;
+
+/** Eine EFA-Anfrage: Mittelpunkt und Radius in Metern. */
+export interface StopsQuery {
+  lat: number;
+  lon: number;
+  radius: number;
+}
 /** Der Vorlauf lädt 1,5× Bildschirm, damit ein Pan ohne neue Anfrage trifft. */
 export const PREFETCH_FACTOR = 1.5;
 
@@ -58,26 +76,40 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
 }
 
 /**
- * Haltestellen für den sichtbaren Ausschnitt. Geladen wird mit Vorlauf: der
- * Radius deckt 1,5× Bildschirm ab, damit beim Verschieben alles schon da ist.
- * Unter Zoom 12 wird nichts geladen.
+ * Welche EFA-Anfrage gehoert zu diesem Ausschnitt?
+ *
+ * - unter z6: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
+ * - z6–11: der feste Ueberblick (immer dieselbe Anfrage, siehe oben).
+ * - ab z12: der sichtbare Ausschnitt mit 1,5× Vorlauf, damit ein Pan ohne neue
+ *   Anfrage trifft.
  */
+export function stopsQuery(bounds: Bounds, zoom: number): StopsQuery | null {
+  if (zoom < STOPS_ZOOM) return null;
+  if (zoom < STOPS_OVERVIEW_ZOOM) {
+    return { ...STOPS_OVERVIEW_CENTER, radius: STOPS_OVERVIEW_RADIUS_M };
+  }
+
+  const padded = padBounds(bounds, PREFETCH_FACTOR);
+  return {
+    lat: (padded.minLat + padded.maxLat) / 2,
+    lon: (padded.minLon + padded.maxLon) / 2,
+    radius: radiusForBounds(padded),
+  };
+}
+
+/** Haltestellen fuer den Ausschnitt bzw. den Ueberblick laden. */
 export async function loadStopsInBounds(
   bounds: Bounds,
   zoom: number,
   locale: Locale = "en",
 ): Promise<MapStop[]> {
-  if (zoom < 12) return [];
-
-  const padded = padBounds(bounds, PREFETCH_FACTOR);
-  const lat = (padded.minLat + padded.maxLat) / 2;
-  const lon = (padded.minLon + padded.maxLon) / 2;
-  const radius = radiusForBounds(padded);
+  const query = stopsQuery(bounds, zoom);
+  if (!query) return [];
 
   const params = new URLSearchParams({
-    lat: lat.toFixed(5),
-    lon: lon.toFixed(5),
-    radius: String(radius),
+    lat: query.lat.toFixed(5),
+    lon: query.lon.toFixed(5),
+    radius: String(query.radius),
     // Sprache mitgeben: sonst kommen die Haltestellennamen immer deutsch.
     locale,
   });
@@ -86,24 +118,4 @@ export async function loadStopsInBounds(
   const body = (await response.json()) as { pins: MapPin[] };
 
   return toMapStops(body.pins);
-}
-
-export function useMapStops(bounds: Bounds | null, zoom: number) {
-  const locale = useLocale();
-  const rounded = bounds
-    ? {
-        minLat: Number(bounds.minLat.toFixed(4)),
-        minLon: Number(bounds.minLon.toFixed(4)),
-        maxLat: Number(bounds.maxLat.toFixed(4)),
-        maxLon: Number(bounds.maxLon.toFixed(4)),
-      }
-    : null;
-
-  return useQuery({
-    queryKey: ["map-stops", locale, rounded, zoom >= 15 ? "detail" : "overview"],
-    queryFn: () => loadStopsInBounds(bounds as Bounds, zoom, locale),
-    enabled: Boolean(bounds) && zoom >= 12,
-    staleTime: 30 * 60_000,
-    refetchOnWindowFocus: false,
-  });
 }
