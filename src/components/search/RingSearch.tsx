@@ -211,6 +211,20 @@ interface ThreadState {
  * Bewusst ohne Abfahrtszeit — die Minuten dort brachten keinen Zusatzwert
  * und kosteten je Kreis einen eigenen EFA-Abruf (Wunsch 16.12.).
  */
+/*
+  EIN Satz Klassen fuer alle Kreise der Schnellwahl — Standort, Halte und
+  Plus. Vorher hatte der Standort eine eigene, breitere Umrandung
+  (`ring-4`), waehrend die Halte `ring-2` trugen; jetzt ist die Umrandung
+  ueberall dieselbe (gemeldet 18.12.).
+*/
+const NODE_BUTTON =
+  "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]";
+const NODE_IDLE = "border-[var(--line)] bg-[var(--surface)] text-[var(--brand)]";
+const NODE_HIGHLIGHT = "border-[var(--brand)] ring-2 ring-[var(--brand)]";
+const NODE_GOAL = "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]";
+const NODE_GOAL_HIGHLIGHT =
+  "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--brand-soft)]";
+
 function RingNode({
   stop,
   x,
@@ -281,6 +295,12 @@ function RingNode({
     markierten Start-/Zielkreise legen (Wunsch 17.12.).
   */
   const hervorgehoben = selected || active || source || targeting || snapped || removing;
+  /*
+    Das Ziel sieht schon WAEHREND der Auswahl blau aus: unter dem Finger
+    (targeting) und nach dem Einrasten (snapped), nicht erst wenn `toId`
+    gesetzt ist (gemeldet 18.12.).
+  */
+  const goalLook = Boolean(goal || targeting || snapped);
 
   return (
     <div
@@ -308,22 +328,21 @@ function RingNode({
         onPointerDown={(event) => onDown(event, stop.id)}
         onClick={() => onTap(stop.id)}
         className={cn(
-          "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+          NODE_BUTTON,
           small ? "size-10" : "size-12",
-          goal ? "bg-[var(--brand)]" : "bg-[var(--surface)]",
-          active || source || targeting || snapped || selected
-            ? goal
-              ? "border-[var(--brand)] ring-2 ring-[var(--brand-soft)]"
-              : "border-[var(--brand)] ring-2 ring-[var(--brand)]"
-            : goal
-              ? "border-[var(--brand)]"
-              : "border-[var(--line)]",
+          goalLook
+            ? active || source || targeting || snapped || selected
+              ? NODE_GOAL_HIGHLIGHT
+              : NODE_GOAL
+            : active || source || targeting || snapped || selected
+              ? NODE_HIGHLIGHT
+              : NODE_IDLE,
         )}
       >
         <Icon
           name={stopIcon(stop)}
           size={small ? 16 : 20}
-          className={goal ? "text-[var(--on-line)]" : "text-[var(--brand)]"}
+          className={goalLook ? "text-[var(--on-line)]" : "text-[var(--brand)]"}
         />
       </button>
       {/*
@@ -392,6 +411,14 @@ export function RingSearch({
   */
   const [stageSize, setStageSize] = useState(0);
   /**
+   * Erst nach dem ersten gemessenen Layout die Positions-Transitionen
+   * einschalten. Sonst „faehrt" die Mitte (eigener Standort) beim Wechsel
+   * aus der Suchmaske von ihrer Startposition in den Ring, statt dort zu
+   * erscheinen (gemeldet 18.12.). Die Ring<->Zeile-Animation bleibt danach
+   * unveraendert.
+   */
+  const [layoutReady, setLayoutReady] = useState(false);
+  /**
    * Wurzel-Schriftgroesse in px (16/18/20 je nach Einstellung). Die Kreise
    * sind in rem gross; fuer die Positionsrechnung in der Zeile brauchen wir
    * den tatsaechlichen Durchmesser, sonst ueberlappen sie bei grosser Schrift.
@@ -448,6 +475,11 @@ export function RingSearch({
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
+
+  // Nach dem ersten gemessenen Layout (und einem Paint) Transitionen erlauben.
+  useEffect(() => {
+    if (stageSize > 0) setLayoutReady(true);
+  }, [stageSize]);
 
   // Wurzel-Schriftgroesse lesen und bei Wechsel der Schriftstufe nachziehen.
   useEffect(() => {
@@ -1421,6 +1453,7 @@ export function RingSearch({
         <div
           ref={stageRef}
           data-blurred={addingOpen ? "1" : undefined}
+          data-layout={layoutReady ? "ready" : undefined}
           className={cn(
             "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
             addingOpen && "blur-[3px] opacity-50",
@@ -1464,19 +1497,18 @@ export function RingSearch({
                 onTapClick(HERE_ID);
               }}
               className={cn(
-                "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] disabled:opacity-40",
+                NODE_BUTTON,
+                "disabled:opacity-40",
                 rowSmall ? "size-10" : "size-12",
-                // Eigener Standort hell; nur als Ziel gefuellt blau.
-                isHere(toId)
-                  ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]"
-                  : "border-[var(--line)] bg-[var(--surface)] text-[var(--brand)]",
+                // Eigener Standort hell; als Ziel (auch beim Ziehen) blau.
+                isHere(toId) || hereTargeting || hereSnapped
+                  ? hereHervorgehoben
+                    ? NODE_GOAL_HIGHLIGHT
+                    : NODE_GOAL
+                  : hereHervorgehoben
+                    ? NODE_HIGHLIGHT
+                    : NODE_IDLE,
                 !here && "opacity-60",
-                (hereActive ||
-                  hereSource ||
-                  hereTargeting ||
-                  hereSnapped ||
-                  (isHere(fromId) || isHere(toId))) &&
-                  "ring-4 ring-[var(--brand-soft)]",
               )}
             >
               <Icon name="locate-fixed" size={rowSmall ? 16 : 20} />

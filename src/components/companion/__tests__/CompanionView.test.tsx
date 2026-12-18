@@ -105,6 +105,9 @@ describe("CompanionView", () => {
     expect(screen.getAllByText("Abschnitt 1 von 2").length).toBeGreaterThan(0);
     expect(screen.getByText(/Dauer: 35 min/)).toBeInTheDocument();
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
+    // Perlenkette zeigt Planzeit + Verspaetung, nicht die hochgerechnete Zeit.
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("10:15");
+    expect(screen.getByTestId("companion-stop-current")).not.toHaveTextContent("10:17");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
     // Uhrzeit/Countdown gehoeren zum Ausstieg am Abschnittsende, die
     // Haltestellen-Zeile zeigt den naechsten Halt im Verlauf.

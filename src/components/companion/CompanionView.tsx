@@ -256,7 +256,10 @@ function StopLine({
             row.status === "passed"
               ? "text-[var(--ink-muted)]"
               : "text-[var(--ink)]",
-            (row.status === "current" || row.status === "next") && "font-semibold",
+            // Nur Anfang und Ende des Abschnitts stehen fett; der aktuelle
+            // und der naechste Halt bleiben normal (gemeldet 18.12.).
+            (role === "start" || role === "destination" || role === "interchange") &&
+              "font-semibold",
           )}
         >
           {row.name}
@@ -268,7 +271,7 @@ function StopLine({
         ) : null}
       </div>
       <div className="whitespace-nowrap py-1 text-right text-sm tabular">
-        <span className="font-semibold text-[var(--ink)]">{row.actual ?? row.planned ?? "–"}</span>
+        <span className="font-semibold text-[var(--ink)]">{row.planned ?? row.actual ?? "–"}</span>
         {row.delayMin != null && row.delayMin !== 0 ? (
           <span className="ml-1">
             <DeltaText minutes={row.delayMin} muted={row.status === "passed"} />
@@ -673,6 +676,11 @@ export function CompanionView({
                   <p className="text-4xl font-extrabold leading-none tracking-tight tabular text-[var(--ink)]">
                     {target ?? "–"}
                   </p>
+                  {planned && planned !== target ? (
+                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                      {t("companion.plannedTime", { time: planned })}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="shrink-0 text-right">
                   {/*
@@ -684,11 +692,6 @@ export function CompanionView({
                       <Icon name="clock" size={12} />
                       {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
                     </span>
-                  ) : null}
-                  {planned && planned !== target ? (
-                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                      {t("companion.plannedTime", { time: planned })}
-                    </p>
                   ) : null}
                   {/* Direkt unter der Minuten-Pille: wie frisch die Daten sind. */}
                   <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">

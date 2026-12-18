@@ -218,6 +218,8 @@ export function TimetableApp() {
 
   /** Eingabe der Suchkarte: normale Maske oder Schnellwahl-Ring. */
   const [searchMode, setSearchMode] = useState<SearchMode>("mask");
+  /** Erst nach einem echten Wechsel animieren, nicht beim ersten Laden. */
+  const [modeSwitched, setModeSwitched] = useState(false);
   /**
    * Ring per Tipp auf die Karte zugeklappt. Anders als die Maske klappt der
    * Ring sonst nur bei einer angezeigten Suche zu — ein Tipp auf die Karte
@@ -258,6 +260,7 @@ export function TimetableApp() {
       closeResults();
     }
     setSearchMode(mode);
+    setModeSwitched(true);
     writeSearchMode(mode);
     if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
     // Die neue Karte faengt zugeklappt an: keine ausgeblendeten Sheets erben.
@@ -1251,7 +1254,12 @@ export function TimetableApp() {
                 */}
                 {!messagesOpen ? (
                 <div ref={searchCardRef}>
-                  <div {...{ [MAP_OVERLAY]: "" }} className="pointer-events-auto">
+                  <div
+                    key={searchMode}
+                    data-mode={searchMode}
+                    {...{ [MAP_OVERLAY]: "" }}
+                    className={cn("pointer-events-auto", modeSwitched && "fp-mode-in")}
+                  >
                     {searchMode === "ring" ? (
                       <RingSearch
                         here={ringHere}
