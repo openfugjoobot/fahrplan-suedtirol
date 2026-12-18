@@ -17,6 +17,7 @@ import type {
 import { clockDelta, clockMinutes, stopIndexOf } from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
 import type { MessageKey } from "@/i18n/messages";
+import { ArrivalConfetti } from "./ArrivalConfetti";
 import { useLocale, useT } from "@/i18n/provider";
 import { shortStopName } from "@/lib/efaPlace";
 import { companionText } from "@/lib/companionText";
@@ -200,15 +201,23 @@ type NodeRole =
 */
 function Node({ role, color }: { role: NodeRole; color: string }) {
   const base = "relative z-10 mt-1.5 shrink-0 rounded-full";
-  const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange", "next"]);
-  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
+  /*
+    Gefuellt = hinter uns, offen = vor uns. Vorher war es genau umgekehrt:
+    der zuletzt erreichte Halt ein offener Ring (sah wie der Start aus), der
+    naechste Halt ein gefuellter Punkt (sah wie das Ziel aus) — die Kette
+    las sich vor und nach der aktuellen Position verkehrt (gemeldet 18.12.).
+  */
+  const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange", "current"]);
+  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "next"]);
   const classes: Record<NodeRole, string> = {
     start: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
-    current: "size-3 border-2 bg-[var(--surface)]",
+    current: "size-3 border-0",
     destination: "size-4 border-0 ring-[3px] ring-[var(--surface)]",
     interchange:
       "grid size-4 place-items-center border-0 ring-[3px] ring-[var(--surface)]",
-    next: "size-3 border-0",
+    // Naechster Halt: offener Ring mit Markenfarbe, leicht gefuellt — so
+    // unterscheidet er sich vom leeren Start-Ring und vom grauen Planhalt.
+    next: "size-3 border-2 bg-[var(--brand-soft)]",
     passed: "size-2.5 bg-[var(--ink-muted)] ring-2 ring-[var(--surface)]",
     planned:
       "size-2.5 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
@@ -336,6 +345,9 @@ function journeyProgress(
   return Math.min(1, (state.legIndex + fraction) / plan.legs.length);
 }
 
+/** Fuer welche Fahrt das Konfetti schon lief (pro Seitenaufruf einmal). */
+const confettiGezeigt = new Set<string>();
+
 export function CompanionView({
   controller,
   onClose,
@@ -357,6 +369,13 @@ export function CompanionView({
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
+  /*
+    Ziel erreicht (letzte Etappe, Phase „done"): einmal ein kleines Konfetti.
+    `confettiGezeigt` haelt es je Fahrt fest — wer die Ansicht danach erneut
+    oeffnet, soll nicht wieder einen Regen bekommen. Die Menge lebt im Modul,
+    nicht im Speicher: nach einem Neuladen darf es einmal wieder regnen.
+  */
+  const [confetti, setConfetti] = useState(false);
   const legSectionRef = useRef<HTMLElement | null>(null);
   /*
     Sekundentakt nur fuer den Alterungszaehler im Kopf („vor 12 s"). Der Wert
@@ -368,6 +387,16 @@ export function CompanionView({
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (state?.phase !== "done" || !plan) return;
+    if (confettiGezeigt.has(plan.id)) return;
+    confettiGezeigt.add(plan.id);
+    setConfetti(true);
+    // Nach dem Regen ist die Ebene wieder weg (die Stuecke blenden selbst aus).
+    const timer = window.setTimeout(() => setConfetti(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [state?.phase, plan]);
 
   const activeLegIndex = state?.legIndex ?? null;
   useEffect(() => {
@@ -622,7 +651,13 @@ export function CompanionView({
   ) : null;
 
   return (
-    <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
+    <Sheet
+      role="dialog"
+      ariaLabel={t("companion.title")}
+      onClose={onClose}
+      className="relative h-full"
+    >
+      {confetti ? <ArrivalConfetti /> : null}
       <SheetHeader bordered={false} className="px-4 py-3">
         <div className="min-w-0 flex-1 outline-none" tabIndex={-1} data-dialog-focus>
           <p className="text-base font-semibold leading-tight text-[var(--ink)]">
@@ -697,14 +732,38 @@ export function CompanionView({
               className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-[var(--brand)] opacity-10 blur-2xl"
             />
             <div className="relative">
-              <div className="flex flex-col items-start gap-1.5">
+              {/*
+                Beide Pillen teilen sich EINE Zeile: Schritt links, Echtzeit
+                rechts (gemeldet 18.12.). Damit das auf dem Telefon passt,
+                steht in der Schritt-Pille nur die Handlung („Einstieg");
+                „Naechster Schritt ·" davor kommt erst, wenn die Karte breit
+                genug ist. Vorher brach die Zeile und die Pillen standen
+                untereinander.
+              */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 {/*
-                  Echtzeit oben rechts, Schritt darunter links: zwei ruhige
-                  Zeilen statt zweier Pillen nebeneinander (gemeldet 18.12.).
+                  Am Ziel und bei Ausfall gibt es keinen naechsten Schritt —
+                  dann steht hier nur die Status-Pille. Sonst sagten beide
+                  Pillen dasselbe („Angekommen / Angekommen").
                 */}
+                {state.phase === "done" || state.phase === "cancelled" ? null : (
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
+                    <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
+                    {actionLabel ? (
+                      <>
+                        <span className="hidden min-[460px]:inline">
+                          {t("companion.nextAction")} ·{" "}
+                        </span>
+                        {actionLabel}
+                      </>
+                    ) : (
+                      t("companion.nextAction")
+                    )}
+                  </span>
+                )}
                 <span
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 self-end whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    "ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
                     statusPill.tone === "delay"
                       ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
                       : statusPill.tone === "brand"
@@ -724,11 +783,6 @@ export function CompanionView({
                     )}
                   />
                   {statusPill.label}
-                </span>
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
-                  <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                  {t("companion.nextAction")}
-                  {actionLabel ? ` · ${actionLabel}` : ""}
                 </span>
               </div>
 
@@ -964,11 +1018,7 @@ export function CompanionView({
                           })}
                         </span>
                       ) : null}
-                      {selectedStatus === "active" ? (
-                        <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                          · {t("companion.legNow")}
-                        </span>
-                      ) : selectedStatus === "cancelled" ? (
+                      {selectedStatus === "cancelled" ? (
                         <span className="ml-1 font-semibold text-[var(--delay)]">
                           · {t("companion.phase.cancelled")}
                         </span>

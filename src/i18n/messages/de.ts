@@ -460,7 +460,6 @@ export const de = {
   "companion.legOf": "Abschnitt {index} von {count}",
   "companion.prevLeg": "Vorheriger Abschnitt",
   "companion.nextLeg": "Nächster Abschnitt",
-  "companion.legNow": "Jetzt",
   "companion.duration": "Dauer: {duration}",
   "companion.departure": "Abfahrt",
   "companion.boardStop": "Einstieg",

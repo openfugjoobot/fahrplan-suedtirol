@@ -442,7 +442,6 @@ export const it: Messages = {
   "companion.legOf": "Tappa {index} di {count}",
   "companion.prevLeg": "Tappa precedente",
   "companion.nextLeg": "Tappa successiva",
-  "companion.legNow": "Ora",
   "companion.duration": "Durata: {duration}",
   "companion.departure": "Partenza",
   "companion.boardStop": "Salita",

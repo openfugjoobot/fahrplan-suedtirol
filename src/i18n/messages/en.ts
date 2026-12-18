@@ -444,7 +444,6 @@ export const en: Messages = {
   "companion.legOf": "Leg {index} of {count}",
   "companion.prevLeg": "Previous leg",
   "companion.nextLeg": "Next leg",
-  "companion.legNow": "Now",
   "companion.duration": "Duration: {duration}",
   "companion.departure": "Departure",
   "companion.boardStop": "Boarding",

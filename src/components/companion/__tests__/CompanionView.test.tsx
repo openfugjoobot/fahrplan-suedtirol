@@ -448,6 +448,49 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-node-destination")).toBeInTheDocument();
   });
 
+  it("zeigt am Ziel ein kleines Konfetti", () => {
+    /*
+      Wunsch 18.12.: Wer auf der letzten Etappe ankommt, sieht kurz Konfetti.
+      Nur dann — waehrend der Fahrt bleibt der Kopf ruhig.
+    */
+    const { unmount } = render(
+      withI18n(<CompanionView controller={controller()} onClose={() => {}} />),
+    );
+    expect(screen.queryByTestId("companion-confetti")).toBeNull();
+    unmount();
+
+    const done = {
+      ...initialCompanionState(plan, NOW),
+      phase: "done" as const,
+      legIndex: plan.legs.length - 1,
+    };
+    const zweite = render(
+      withI18n(<CompanionView controller={controller({ state: done })} onClose={() => {}} />),
+    );
+    expect(screen.getByTestId("companion-confetti")).toBeInTheDocument();
+    expect(zweite.container.querySelectorAll(".fp-confetti-piece").length).toBe(12);
+    // Dekoration: fuer Screenreader unsichtbar.
+    expect(screen.getByTestId("companion-confetti")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("Knoten: Erreichtes gefuellt, der naechste Halt offen", () => {
+    /*
+      Vorher war es umgekehrt — der erreichte Halt ein offener Ring (sah wie
+      der Start aus), der naechste ein gefuellter Punkt (sah wie das Ziel
+      aus). Vor und nach der aktuellen Position las sich die Kette damit
+      verkehrt (gemeldet 18.12.).
+    */
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    expect(screen.getByTestId("companion-node-current").className).toContain("border-0");
+    const next = screen.getByTestId("companion-node-next").className;
+    expect(next).toContain("border-2");
+    expect(next).toContain("bg-[var(--brand-soft)]");
+
+    // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
+    expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
+  });
+
   it("zeigt die aktuelle Position auf der Perlenkette", () => {
     const { container } = render(
       withI18n(<CompanionView controller={controller()} onClose={() => {}} />),

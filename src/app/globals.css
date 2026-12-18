@@ -2151,6 +2151,47 @@ button {
   font-size: 9px;
 }
 
+/* ------------------------------------------------------------------------- */
+/* Ziel erreicht: kleines Konfetti im Kopf des Fahrtbegleiters (Wunsch 18.12.) */
+/* ------------------------------------------------------------------------- */
+
+.fp-confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: fp-confetti-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes fp-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fp-drift, 12px), 118px, 0) rotate(var(--fp-spin, 480deg));
+  }
+}
+
+/*
+  „Bewegung reduzieren": gar kein Konfetti. Die globalen 0,01 ms wuerden die
+  Stuecke zwar sofort an ihr Ende springen lassen, aber der Regen als solcher
+  ist genau die Bewegung, die hier stoert.
+*/
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="companion-confetti"] {
+    display: none;
+  }
+}
+
 /*
   Zugeklappt darf der Name hoechstens zwei Zeilen belegen und der Ort eine.
   Bei fuenf grossen Kreisen ist ein Platz nur noch ~65 px breit; ohne Deckel
