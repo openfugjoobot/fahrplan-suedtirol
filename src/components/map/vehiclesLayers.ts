@@ -32,16 +32,16 @@ export const VEHICLE_ICON_TRAIN = "vehicle-train";
 export const LINE_LABEL_PREFIX = "line-label-";
 
 /**
- * Ab dieser Zoomstufe erscheinen Fahrzeuge auf der Karte.
+ * Ab dieser Zoomstufe erscheinen Fahrzeuge auf der Karte — dieselbe
+ * Untergrenze wie bei den Haltestellen (`STOPS_ZOOM`) (Wunsch 19.12.).
  *
  * Darunter liegen zu viele Busse und Zuege ueber das ganze Land verteilt —
  * die Karte wird zur Punktwolke, und die Sammelpunkte sagen bei der
- * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). Ab z6 bleiben
- * sie sichtbar (Versuch 18.12.); erst bei ganz weiter herausgezoomter Karte
- * werden sie ausgeblendet. Ab z17 loesen sich die Cluster in
- * Einzelfahrzeuge auf (siehe `clusterRadiusForZoom`).
+ * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). Ab z15 loesen
+ * sich die Cluster in Einzelfahrzeuge auf (siehe `clusterRadiusForZoom`),
+ * ebenfalls wie bei den Haltestellen.
  */
-export const VEHICLE_MIN_ZOOM = 6;
+export const VEHICLE_MIN_ZOOM = 10;
 
 export function paletteFor(layer: Layer | undefined) {
   return layer === "contrast" ? DARK : LIGHT;

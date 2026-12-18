@@ -28,8 +28,9 @@ describe("clusterRadiusForZoom", () => {
     expect(clusterRadiusForZoom(13)).toBeGreaterThan(clusterRadiusForZoom(16));
   });
 
-  it("gibt erst ab z17 0 zurueck — einzelne Fahrzeuge", () => {
-    expect(clusterRadiusForZoom(16)).toBeGreaterThan(0);
+  it("gibt erst ab z15 0 zurueck — einzelne Fahrzeuge wie bei den Haltestellen", () => {
+    expect(clusterRadiusForZoom(14)).toBeGreaterThan(0);
+    expect(clusterRadiusForZoom(15)).toBe(0);
     expect(clusterRadiusForZoom(17)).toBe(0);
   });
 });

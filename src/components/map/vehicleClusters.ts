@@ -31,12 +31,12 @@ export interface VehicleCluster {
 /**
  * Schwellwert in Pixeln je Zoomstufe.
  *
- * Unter z10 liegt fast alles übereinander; dort lohnt kein Einzelpunkt. Ab
- * z17 stehen die Fahrzeuge einzeln (Wunsch 18.12.: spaeter aufloesen).
+ * Unter z10 liegt fast alles übereinander; dort lohnt kein Einzelpunkt (und
+ * die Layer sind ohnehin unsichtbar). Ab z15 stehen die Fahrzeuge einzeln —
+ * dieselbe Stufe wie bei den Haltestellen (Wunsch 19.12.: angleichen).
  */
 export function clusterRadiusForZoom(zoom: number): number {
-  if (zoom >= 17) return 0;
-  if (zoom >= 15) return 18;
+  if (zoom >= 15) return 0;
   if (zoom >= 13) return 26;
   if (zoom >= 11) return 34;
   return 40;
