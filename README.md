@@ -126,11 +126,13 @@ Ausfall und Ankunft. Der Zustand liegt in `fahrplan:companion`; die Position
 bleibt im Gerät und wird nie übertragen.
 
 Die Kopfzeile hat einen eigenen Eintrag „Fahrtbegleiter“ (mit Punkt, solange
-eine Fahrt läuft). Er öffnet die Vollansicht: aktueller Stand, Etappenwahl mit
-Vor/Zurück, der gesamte farbige Verlauf mit allen Halten und Echtzeit, dazu
-„Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur. Auf dem Desktop tritt die
-Ansicht an die Stelle der Suchspalte (die Karte bleibt sichtbar), mobil füllt
-sie die Fläche unter der Kopfzeile.
+eine Fahrt läuft). Er öffnet die Vollansicht: oben die Reiseübersicht und die
+dominante Karte „Nächster Schritt“ mit großer Zeit, Countdown und „Auf der
+Karte zeigen“, darunter Begleiter-Tipp, Etappenwahl mit Vor/Zurück und der
+gesamte farbige Verlauf mit allen Halten und Echtzeit; dazu „Bin eingestiegen“/
+„Bin ausgestiegen“ als Korrektur. Auf dem Desktop tritt die Ansicht an die
+Stelle der Suchspalte (die Karte bleibt sichtbar), mobil füllt sie die Fläche
+unter der Kopfzeile.
 
 Für Meldungen bei geschlossenem Browser meldet der Client die Fahrt am
 Push-Abo an (`POST /api/companion`). Der Server wertet sie im Minutentakt aus

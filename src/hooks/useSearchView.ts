@@ -1178,6 +1178,17 @@ export function useSearchView() {
     [applySheetInset, runSearch],
   );
 
+  /**
+   * Karte auf einen Punkt schicken (Fahrtbegleiter: „Auf der Karte zeigen").
+   * Setzt den Kartenpunkt und raeumt den alten Standort-Fokus weg, sonst
+   * gewaenne `focusMyLocation` und die Karte bliebe beim eigenen Punkt.
+   */
+  function focusMapPoint(coords: string | null) {
+    if (!coords) return;
+    setFocusMyLocation(null);
+    setMapPoint(coords);
+  }
+
   return {
     form,
     active,
@@ -1212,6 +1223,7 @@ export function useSearchView() {
     myLocation,
     mapPoint,
     focusMyLocation,
+    focusMapPoint,
     consumeFocusMyLocation,
     runSearch,
     goPage,

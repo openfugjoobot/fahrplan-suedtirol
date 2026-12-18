@@ -90,7 +90,7 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
     expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Live");
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Nächster Schritt");
   });
 
   it("blaettert durch die Etappen", async () => {

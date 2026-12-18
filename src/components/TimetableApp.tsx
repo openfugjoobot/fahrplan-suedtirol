@@ -182,6 +182,7 @@ export function TimetableApp() {
     myLocation,
     mapPoint,
     focusMyLocation,
+    focusMapPoint,
     consumeFocusMyLocation,
     departuresMode,
     showStartupNearby,
@@ -1636,6 +1637,10 @@ export function TimetableApp() {
               onReplan={() => {
                 companion.stop();
                 setCompanionOpen(false);
+              }}
+              onShowMap={(coords) => {
+                focusMapPoint(coords);
+                if (isMobile) setCompanionOpen(false);
               }}
             />
           </div>
