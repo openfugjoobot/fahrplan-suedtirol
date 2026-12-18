@@ -630,6 +630,19 @@ export function TimetableApp() {
       companion.state.phase !== "cancelled",
   );
 
+  /*
+    Beim Start der App oeffnet sich der Begleiter, wenn eine Fahrt laeuft.
+    Genau einmal pro Sitzung: wer ihn danach schliesst, soll ihn nicht beim
+    naechsten Rendern wieder offen vorfinden. Der Plan kommt erst nach der
+    Hydration aus `localStorage`, deshalb haengt der Effekt an `companionActive`.
+  */
+  const companionAutoOpened = useRef(false);
+  useEffect(() => {
+    if (companionAutoOpened.current || !companionActive) return;
+    companionAutoOpened.current = true;
+    setCompanionOpen(true);
+  }, [companionActive]);
+
   /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen, andere Sheets weichen. */
   const toggleCompanion = () => {
     const next = !companionOpen;

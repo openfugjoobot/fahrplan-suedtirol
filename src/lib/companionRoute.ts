@@ -190,6 +190,14 @@ export function connectionFromPlan(
       product: leg.product,
       destination: leg.direction,
       mot: leg.mot,
+      /*
+        Gattung mitgeben: sonst kennt die Karte nur `mot` und zeichnet jeden
+        Fussweg als Buslinie — durchgezogen und blau statt punktiert und grau
+        (gemeldet 18.12.).
+      */
+      modeType: leg.modeType,
+      code: leg.code,
+      symbol: leg.symbol,
       tripKey: leg.tripKey,
       lineStateless: leg.lineStateless,
       durationMin: 0,

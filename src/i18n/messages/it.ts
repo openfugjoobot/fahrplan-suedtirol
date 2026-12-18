@@ -378,7 +378,7 @@ export const it: Messages = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Accompagnatore di viaggio",
-  "companion.mapShort": "Mappa",
+  "companion.mapShort": "Mostra mappa",
   "companion.vehicleHere": "Posizione attuale",
   "companion.phase.before-walk": "Prima di partire",
   "companion.phase.walking": "A piedi",

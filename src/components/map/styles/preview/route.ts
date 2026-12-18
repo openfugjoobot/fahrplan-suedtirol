@@ -220,7 +220,14 @@ function footpathLegs(raw: unknown): Array<Array<[number, number]>> {
 export function stopFeaturesOf(connection: unknown): Array<{
   type: "Feature";
   geometry: { type: "Point"; coordinates: [number, number] };
-  properties: { name: string; role: "start" | "stop" | "end" };
+  /*
+    `connection: true` trennt die Halte der GEZEIGTEN Verbindung von denen
+    einer laufenden Fahrt: beide liegen in derselben Quelle. Die Karte darf
+    Start und Ziel der Verbindung nicht zusätzlich als kleine Punkte über die
+    großen Endpunkte malen (gemeldet 18.12.: „über der großen weißen Kugel
+    eine kleine").
+  */
+  properties: { name: string; role: "start" | "stop" | "end"; connection: true };
 }> {
   const legs = legList((connection as { legs?: unknown })?.legs)
     .map((wrapper) => (wrapper as { leg?: unknown })?.leg ?? wrapper)
@@ -246,7 +253,7 @@ export function stopFeaturesOf(connection: unknown): Array<{
   const out: Array<{
     type: "Feature";
     geometry: { type: "Point"; coordinates: [number, number] };
-    properties: { name: string; role: "start" | "stop" | "end" };
+    properties: { name: string; role: "start" | "stop" | "end"; connection: true };
   }> = [];
 
   const push = (
@@ -262,7 +269,7 @@ export function stopFeaturesOf(connection: unknown): Array<{
     out.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: point },
-      properties: { name, role },
+      properties: { name, role, connection: true },
     });
   };
 

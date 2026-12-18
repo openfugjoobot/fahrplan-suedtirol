@@ -103,4 +103,22 @@ describe("connectionFromPlan", () => {
     const connection = connectionFromPlan(withPath, null);
     expect(connection?.legs[0].path).toBe("11.3,46.4 11.35,46.45 11.5,46.6");
   });
+
+  it("gibt Fussweg-Etappen ihre Gattung mit, damit die Karte sie punktiert zeichnet", () => {
+    const walkPlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: true,
+          line: "",
+          product: "Fußweg",
+          modeType: "100",
+          mot: undefined,
+        },
+      ],
+    };
+    const connection = connectionFromPlan(walkPlan, null);
+    expect(connection?.legs[0].modeType).toBe("100");
+  });
 });

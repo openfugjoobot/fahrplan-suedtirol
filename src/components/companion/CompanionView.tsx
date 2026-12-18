@@ -12,6 +12,7 @@ import { clockDelta, clockMinutes, stopIndexOf } from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
 import type { MessageKey } from "@/i18n/messages";
 import { useLocale, useT } from "@/i18n/provider";
+import { shortStopName } from "@/lib/efaPlace";
 import { companionText } from "@/lib/companionText";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
@@ -21,7 +22,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
-import { motColor, motIcon, motKindForLeg } from "@/components/ui/mot";
+import { motColor, motKindForLeg } from "@/components/ui/mot";
 import type { CompanionController, CompanionLive } from "@/hooks/useCompanion";
 
 const PHASE_LABEL: Record<CompanionPhase, MessageKey> = {
@@ -160,23 +161,47 @@ type NodeRole =
   | "passed"
   | "planned";
 
-function nodeClassFor(role: NodeRole): string {
-  switch (role) {
-    case "start":
-      return "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
-    case "current":
-      return "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--brand-soft)]";
-    case "destination":
-      return "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]";
-    case "next":
-      return "size-4 border-0 bg-[var(--brand)] ring-2 ring-[var(--brand-soft)]";
-    case "passed":
-      return "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
-    case "interchange":
-      return "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
-    case "planned":
-      return "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
-  }
+/*
+  Der Start- und der Zielknoten einer Etappe sind strukturell, nicht vom
+  Fortschritt abhaengig: Start bleibt ein offener Ring, das Etappenziel ein
+  gefuellter Knoten (beim Umstieg mit Wechselsymbol). Vorher wurde das Ziel
+  einer Zwischenetappe als kleiner grauer Punkt gezeichnet und ein Fussweg
+  endete als „naechster Halt" — die Kette hatte damit keinen klaren Anfang
+  und kein klares Ende. Die Farbe kommt jetzt von der Etappe selbst.
+*/
+function Node({ role, color }: { role: NodeRole; color: string }) {
+  const base = "relative z-10 mt-1.5 shrink-0 rounded-full";
+  const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange", "next"]);
+  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
+  const classes: Record<NodeRole, string> = {
+    start: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
+    current: "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--brand-soft)]",
+    destination: "size-4 border-0 ring-[3px] ring-[var(--surface)]",
+    interchange:
+      "grid size-4 place-items-center border-0 ring-[3px] ring-[var(--surface)]",
+    next: "size-4 border-0 ring-2 ring-[var(--brand-soft)]",
+    passed: "size-2.5 bg-[var(--ink-muted)] ring-2 ring-[var(--surface)]",
+    planned:
+      "size-2.5 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
+  };
+  return (
+    <span
+      aria-hidden
+      data-testid={`companion-node-${role}`}
+      className={cn(base, classes[role])}
+      style={
+        FILLED.has(role)
+          ? { backgroundColor: color }
+          : OUTLINED.has(role)
+            ? { borderColor: color }
+            : undefined
+      }
+    >
+      {role === "interchange" ? (
+        <Icon name="repeat" size={9} className="text-[var(--on-line)]" />
+      ) : null}
+    </span>
+  );
 }
 
 function roleOfRow(status: RowStatus): NodeRole {
@@ -186,15 +211,6 @@ function roleOfRow(status: RowStatus): NodeRole {
   if (status === "destination") return "destination";
   if (status === "passed") return "passed";
   return "planned";
-}
-
-function Node({ role }: { role: NodeRole }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("relative z-10 mt-1.5 shrink-0 rounded-full", nodeClassFor(role))}
-    />
-  );
 }
 
 /** Ein Halt in der Perlenkette — dieselbe Achse und Knoten wie im Detail. */
@@ -231,7 +247,7 @@ function StopLine({
             ...(bottom ? { bottom: "12px" } : {}),
           }}
         />
-        <Node role={role} />
+        <Node role={role} color={color} />
       </div>
       <div className="min-w-0 py-1">
         <p
@@ -244,11 +260,6 @@ function StopLine({
           )}
         >
           {row.name}
-          {row.status === "current" ? (
-            <span className="ml-1.5 rounded-full bg-[var(--brand-soft)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-strong)]">
-              {t("companion.legNow")}
-            </span>
-          ) : null}
         </p>
         {row.platform ? (
           <p className="text-xs text-[var(--ink-muted)]">
@@ -442,22 +453,13 @@ export function CompanionView({
   const selectedFirst = selectedRows[0];
   const selectedLast = selectedRows[selectedRows.length - 1];
   const selectedIsLast = selected === plan.legs.length - 1;
-  const selectedStartRole: NodeRole = !selectedFirst
-    ? "start"
-    : selectedFirst.status === "start"
-      ? "start"
-      : selectedFirst.status === "current"
-        ? "current"
-        : selectedFirst.status === "next"
-          ? "next"
-          : "passed";
-  const selectedEndRole: NodeRole = selectedIsLast
-    ? "destination"
-    : selectedLast?.status === "current"
-      ? "current"
-      : selectedLast?.status === "next"
-        ? "next"
-        : "interchange";
+  /*
+    Anfang und Ende jeder Etappe bleiben immer erkennbar: der Start als
+    offener Ring, das Ziel als gefuellter Knoten (Umstieg mit Wechselsymbol).
+    Der Fortschritt aendert nur die Zwischenhalte, nie diese beiden Knoten.
+  */
+  const selectedStartRole: NodeRole = "start";
+  const selectedEndRole: NodeRole = selectedIsLast ? "destination" : "interchange";
   const selectedFromMin = clockMinutes(selectedLeg?.from.planned);
   const selectedToMin = clockMinutes(selectedLeg?.to.planned);
   const selectedDuration =
@@ -486,8 +488,12 @@ export function CompanionView({
           className={AXIS_CLASS}
           style={{ ...AXIS_STYLE, background: selectedColor }}
         />
-        <span className="relative z-10 grid size-5 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--surface)]">
-          <Icon name={motIcon(selectedKind)} size={12} />
+        {/* Eigener Standort: derselbe pulsierende Punkt wie auf der Karte. */}
+        <span className="relative z-10 grid size-4 place-items-center">
+          <span className="user-dot scale-75">
+            <span className="user-dot__pulse" aria-hidden="true" />
+            <span className="user-dot__core" aria-hidden="true" />
+          </span>
         </span>
       </div>
       <div className="py-1 text-xs font-semibold text-[var(--brand-strong)]">
@@ -523,8 +529,9 @@ export function CompanionView({
         <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
-              {plan.origin.name} <span className="text-[var(--brand)]">→</span>{" "}
-              {plan.destination.name}
+              {shortStopName(plan.origin.name)}{" "}
+              <span className="text-[var(--brand)]">→</span>{" "}
+              {shortStopName(plan.destination.name)}
             </p>
             <span
               className={cn(
@@ -607,7 +614,7 @@ export function CompanionView({
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
                     {walk
-                      ? t("companion.walkTo", { stop: activeLeg.to.name })
+                      ? t("companion.walkTo", { stop: shortStopName(activeLeg.to.name) })
                       : activeLeg.direction || "–"}
                   </p>
                 </div>
@@ -731,9 +738,9 @@ export function CompanionView({
         {/* -------------------------------------------------------- Reiseverlauf */}
         <section
           ref={legSectionRef}
-          className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] p-3"
+          className="overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)]"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5">
             <h2 className="text-sm font-semibold text-[var(--ink)]">{t("companion.timeline")}</h2>
             <span className="text-xs text-[var(--ink-muted)]">
               {t("companion.sections", { count: plan.legs.length })}
@@ -741,59 +748,57 @@ export function CompanionView({
           </div>
 
           {selectedLeg && selectedFirst && selectedLast ? (
-            <div className="mt-3">
-              <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-                <div className="relative flex justify-center">
-                  <span
-                    aria-hidden
-                    className={AXIS_CLASS}
-                    style={{ ...AXIS_STYLE, background: selectedColor }}
+            <div className="px-3 pb-3 pt-2.5">
+              {/* Fahrtenkopf: eigene Karte, ohne Achse — er ist kein Halt. */}
+              <div className="rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--canvas)] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <LineBadge
+                    line={selectedLeg.line}
+                    product={selectedLeg.product}
+                    mot={selectedLeg.mot}
+                    modeType={selectedLeg.modeType}
+                    code={selectedLeg.code}
+                    symbol={selectedLeg.symbol}
+                    durationMin={selectedDuration ?? undefined}
+                    icon
                   />
-                </div>
-                <div className="mb-1 rounded-[var(--radius-field)] bg-[var(--canvas)] px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <LineBadge
-                      line={selectedLeg.line}
-                      product={selectedLeg.product}
-                      mot={selectedLeg.mot}
-                      modeType={selectedLeg.modeType}
-                      code={selectedLeg.code}
-                      symbol={selectedLeg.symbol}
-                      durationMin={selectedDuration ?? undefined}
-                      icon
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-[var(--ink)]">
-                        {selectedLeg.walk
-                          ? t("companion.walkTo", { stop: selectedLeg.to.name })
-                          : selectedLeg.direction || "–"}
-                      </span>
-                      <span className="block text-xs text-[var(--ink-muted)]">
-                        {selectedDuration != null ? formatDuration(selectedDuration) : ""}
-                        {selectedStatus === "active" ? (
-                          <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                            · {t("companion.legNow")}
-                          </span>
-                        ) : selectedStatus === "next" ? (
-                          <span className="ml-1 font-semibold text-[var(--brand-strong)]">
-                            · {t("companion.legNext")}
-                          </span>
-                        ) : selectedStatus === "cancelled" ? (
-                          <span className="ml-1 font-semibold text-[var(--delay)]">
-                            · {t("companion.phase.cancelled")}
-                          </span>
-                        ) : null}
-                      </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-[var(--ink)]">
+                      {selectedLeg.walk
+                        ? t("companion.walkTo", { stop: shortStopName(selectedLeg.to.name) })
+                        : selectedLeg.direction || "–"}
                     </span>
-                  </div>
+                    <span className="block text-xs text-[var(--ink-muted)]">
+                      {!selectedLeg.walk && selectedDuration != null
+                        ? formatDuration(selectedDuration)
+                        : ""}
+                      {selectedStatus === "active" ? (
+                        <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                          · {t("companion.legNow")}
+                        </span>
+                      ) : selectedStatus === "next" ? (
+                        <span className="ml-1 font-semibold text-[var(--brand-strong)]">
+                          · {t("companion.legNext")}
+                        </span>
+                      ) : selectedStatus === "cancelled" ? (
+                        <span className="ml-1 font-semibold text-[var(--delay)]">
+                          · {t("companion.phase.cancelled")}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
                 </div>
               </div>
+
+              {/* Klare Trennung zwischen Fahrtenkopf und Perlenkette. */}
+              <div aria-hidden className="my-2.5 border-t border-dashed border-[var(--line)]" />
 
               <StopLine
                 row={selectedFirst}
                 role={selectedStartRole}
                 color={selectedColor}
                 platformKey={selectedPlatformKey}
+                top
                 t={t}
               />
 
@@ -844,7 +849,7 @@ export function CompanionView({
         </section>
 
         {/* ------------------------------------------------------------ Fusszeile */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {onReplan ? (
             <button
               type="button"

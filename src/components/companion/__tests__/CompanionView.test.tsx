@@ -168,7 +168,7 @@ describe("CompanionView", () => {
 
   it("zeigt Zielhaltestelle und Umstiegszeit der Etappe", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
-    expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
+    expect(screen.getByTestId("companion-stop-destination")).toHaveTextContent("Meran, Bahnhof");
     expect(screen.getByText(/Umstieg/)).toBeInTheDocument();
   });
 
@@ -308,16 +308,31 @@ describe("CompanionView", () => {
       ),
     );
     expect(screen.getByText("Vor dem Losgehen")).toBeInTheDocument();
-    expect(screen.getAllByText("Fußweg zum Meran, Bahnhof").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Fußweg: Bahnhof").length).toBeGreaterThan(0);
     expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
     expect(screen.getByText("Losgehen")).toBeInTheDocument();
     // Der Fussweg-Badge zeigt die Dauer, sonst bleibt die Kapsel leer.
     expect(screen.getAllByText("10′").length).toBeGreaterThan(0);
   });
 
-  it("zeigt die aktuelle Fahrzeugposition auf der Perlenkette", () => {
+  it("gibt jeder Etappe einen klaren Start- und Endknoten", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+    // Etappe 1 ist unterwegs, endet aber am Umstieg — kein grauer Zwischenhalt.
+    expect(screen.getAllByTestId("companion-node-start").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("companion-node-interchange")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
+    expect(screen.getByTestId("companion-node-destination")).toBeInTheDocument();
+  });
+
+  it("zeigt die aktuelle Position auf der Perlenkette", () => {
+    const { container } = render(
+      withI18n(<CompanionView controller={controller()} onClose={() => {}} />),
+    );
     const marker = screen.getByText(/Aktuelle Position/);
     expect(marker).toHaveTextContent("Terlan");
+    // Der Punkt ist derselbe pulsierende Standortpunkt wie auf der Karte.
+    expect(container.querySelector(".user-dot .user-dot__core")).not.toBeNull();
+    // Der fruehere „JETZT"-Chip am aktuellen Halt ist weg (redundant).
+    expect(screen.getByTestId("companion-stop-current")).not.toHaveTextContent("Jetzt");
   });
 });

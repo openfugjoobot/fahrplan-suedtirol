@@ -167,9 +167,15 @@ test.describe("Fahrtbegleiter", () => {
 
     // Eintrag in der Kopfzeile statt Streifen unter der Kopfzeile.
     await expect(page.getByTestId("companion-bar")).toHaveCount(0);
-    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
 
+    // Eine aktive Fahrt oeffnet den Begleiter beim Start der App von selbst.
     const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toBeVisible();
+
+    // Schliessen und ueber den Kopfzeilen-Eintrag wieder oeffnen.
+    await view.getByRole("button", { name: "Fahrtbegleiter schließen" }).click();
+    await expect(view).toHaveCount(0);
+    await page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ }).click();
     await expect(view).toBeVisible();
 
     // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
@@ -183,15 +189,17 @@ test.describe("Fahrtbegleiter", () => {
       await expect(view).toBeVisible();
     }
     await expect(view).toContainText("Meran");
-    await expect(view).toContainText("Meran, Bahnhof");
     await expect(view).toContainText("Etappe 1 von 2");
-    await expect(view).toContainText("Bozen, Waltherplatz");
+    await expect(view).toContainText("Waltherplatz");
     await expect(view).toContainText("Siebeneich");
+    // In der Perlenkette steht der volle Haltestellenname.
+    await expect(view.getByTestId("companion-stop-destination")).toContainText("Meran, Bahnhof");
+    await expect(view.getByText("Bozen, Waltherplatz")).toBeVisible();
 
     // Etappenwahl: die zweite Etappe waehlen.
     await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
     await expect(view.getByText("Bozen", { exact: true })).toBeVisible();
-    await expect(view.getByText("Bozen, Waltherplatz")).toHaveCount(0);
+    await expect(view.getByText("Waltherplatz")).toHaveCount(0);
 
     // Zurück auf Etappe 1 und den Einstieg bestätigen.
     await view.getByRole("button", { name: /Etappe 1 von 2/ }).click();
@@ -199,10 +207,9 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view).toContainText("Unterwegs");
     await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
 
-    // Neuladen: die Ansicht ist zu, der Zustand bleibt.
+    // Neuladen ist ein App-Start: der Begleiter oeffnet sich wieder, der
+    // Zustand bleibt.
     await page.reload();
-    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toHaveCount(0);
-    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
     await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs");
 
     await page

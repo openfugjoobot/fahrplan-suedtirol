@@ -32,3 +32,15 @@ export function withPlacePrefix(place: string | undefined, name: string): string
   if (!place) return name;
   return name.startsWith(`${place},`) ? name : `${place}, ${name}`;
 }
+
+/**
+ * Kurzer Haltestellenname fuer die Anzeige: EFA schreibt "Ort, Haltestelle".
+ * Der Begleiter zeigt nur den Haltestellenteil — der Ort wiederholt sich in
+ * jeder Zeile und sprengt auf dem Telefon die Etappenkoepfe. Namen ohne Komma
+ * (z. B. "Bahnhof Bozen") bleiben unveraendert.
+ */
+export function shortStopName(name: string | undefined | null): string {
+  const text = (name ?? "").trim();
+  const index = text.indexOf(",");
+  return index > 0 ? text.slice(index + 1).trim() : text;
+}

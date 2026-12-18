@@ -116,7 +116,12 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       type: "circle",
       source: SOURCE_TRIP_STOPS,
       minzoom: 11,
-      filter: ["in", ["get", "role"], ["literal", ["start", "ours", "end"]]],
+      filter: [
+        "all",
+        ["in", ["get", "role"], ["literal", ["start", "ours", "end"]]],
+        // Start/Ziel der gezeigten Verbindung malt schon `route-endpoints`.
+        ["!=", ["get", "connection"], true],
+      ],
       paint: {
         "circle-radius": [
           "interpolate", ["linear"], ["zoom"],

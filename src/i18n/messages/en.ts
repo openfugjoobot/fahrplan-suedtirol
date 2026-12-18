@@ -380,7 +380,7 @@ export const en: Messages = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Trip companion",
-  "companion.mapShort": "Map",
+  "companion.mapShort": "Show map",
   "companion.vehicleHere": "Current position",
   "companion.phase.before-walk": "Before walking",
   "companion.phase.walking": "On foot",

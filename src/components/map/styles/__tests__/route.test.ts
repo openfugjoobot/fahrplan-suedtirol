@@ -100,6 +100,8 @@ describe("stopFeaturesOf", () => {
     ]);
     expect(features[0].properties.role).toBe("start");
     expect(features[features.length - 1].properties.role).toBe("end");
+    // Verbindungs-Halte sind markiert: die Karte malt Start/Ziel nur einmal.
+    expect(features.every((f) => f.properties.connection)).toBe(true);
   });
 
   it("entprellt denselben Halt an einem Umstieg und nimmt nur Halte mit Koordinaten", async () => {
@@ -174,5 +176,7 @@ describe("stopFeaturesOf mit roher EFA-Antwort", () => {
     ]);
     expect(features[0].properties.role).toBe("start");
     expect(features[features.length - 1].properties.role).toBe("end");
+    // Verbindungs-Halte sind markiert: die Karte malt Start/Ziel nur einmal.
+    expect(features.every((f) => f.properties.connection)).toBe(true);
   });
 });
