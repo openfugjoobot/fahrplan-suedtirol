@@ -1416,10 +1416,14 @@ export function RingSearch({
       Faden beim Zielen kaum zu sehen (gemeldet 18.12.).
   */
   const fadenVorne = drag !== null || animating || pickedFrom !== null;
-  /** Suchfeld offen: der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.). */
+  /**
+   * Suchfeld ODER Info-Popover offen: der Rest des Panels tritt geblurrt
+   * zurueck (Wunsch 18.12./19.12.). Das Overlay selbst liegt ausserhalb dieser
+   * Klasse — es bleibt scharf.
+   */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
-    addingOpen && "blur-[3px] opacity-50",
+    (addingOpen || infoOpen) && "blur-[3px] opacity-50",
   );
 
   return (
@@ -1491,7 +1495,9 @@ export function RingSearch({
                 ref={infoRef}
                 id="ring-info"
                 role="note"
-                className="absolute right-0 top-9 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
+                /* Schmaler als zuvor (w-64): das Popover ist eine kurze
+                   Bedienhilfe, kein Lesetext (Wunsch 19.12.). */
+                className="absolute right-0 top-9 w-52 max-w-[calc(100vw-2rem)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
               >
                 {/* Titel + vier kurze Zeilen; der Fliesstext bleibt ohne
                     Fettschrift (Wunsch 17.12.). */}
@@ -1538,11 +1544,11 @@ export function RingSearch({
 
         <div
           ref={stageRef}
-          data-blurred={addingOpen ? "1" : undefined}
+          data-blurred={addingOpen || infoOpen ? "1" : undefined}
           data-layout={layoutReady ? "ready" : undefined}
           className={cn(
             "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
-            addingOpen && "blur-[3px] opacity-50",
+            (addingOpen || infoOpen) && "blur-[3px] opacity-50",
           )}
           style={
             stageSize > 0

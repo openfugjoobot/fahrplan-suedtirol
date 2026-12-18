@@ -537,6 +537,13 @@ describe("RingSearch", () => {
     expect(zeilen[0].className).toContain("font-semibold");
     expect(zeilen.slice(1).every((el) => !el.className.includes("font-semibold"))).toBe(true);
 
+    // Schmaler als zuvor (w-52 statt w-64) und der Ring dahinter geblurrt
+    // (Wunsch 19.12.).
+    expect(screen.getByRole("note").className).toContain("w-52");
+    const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
+    expect(stage).toHaveAttribute("data-blurred", "1");
+    expect(stage?.className).toContain("blur-[3px]");
+
     // Tipp daneben schliesst wieder.
     await userEvent.click(screen.getByTestId("ring-search"));
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
