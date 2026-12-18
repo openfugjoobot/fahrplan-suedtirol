@@ -611,29 +611,6 @@ export function CompanionView({
               <span className="text-[var(--brand)]">→</span>{" "}
               {shortStopName(plan.destination.name)}
             </p>
-            <span
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                statusPill.tone === "brand"
-                  ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                  : statusPill.tone === "delay"
-                    ? "bg-[var(--delay-soft)] text-[var(--delay)]"
-                    : "bg-[var(--canvas)] text-[var(--ink-muted)]",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 rounded-full",
-                  statusPill.tone === "brand"
-                    ? "bg-[var(--brand)]"
-                    : statusPill.tone === "delay"
-                      ? "bg-[var(--delay)]"
-                      : "bg-[var(--ink-muted)]",
-                )}
-              />
-              {statusPill.label}
-            </span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 text-xs">
             <div className="flex min-w-0 items-center gap-2 font-semibold tabular text-[var(--ink)]">
@@ -671,11 +648,41 @@ export function CompanionView({
                   <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
                   {t("companion.nextAction")} · {actionLabel}
                 </span>
-                {platform ? (
-                  <span className="shrink-0 text-[11px] font-semibold text-[var(--brand-strong)]">
-                    {t(platformKey, { platform })}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {platform ? (
+                    <span className="text-[11px] font-semibold text-[var(--brand-strong)]">
+                      {t(platformKey, { platform })}
+                    </span>
+                  ) : null}
+                  {/*
+                    Verspaetung/Puenktlichkeit gehoert zum naechsten Schritt
+                    (rechts auf gleicher Hoehe), nicht in die Uebersicht
+                    (gemeldet 18.12.).
+                  */}
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                      statusPill.tone === "delay"
+                        ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
+                        : statusPill.tone === "brand"
+                          ? "border-[var(--brand)] bg-[var(--surface)] text-[var(--brand-strong)]"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)]",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        statusPill.tone === "brand"
+                          ? "bg-[var(--brand)]"
+                          : statusPill.tone === "delay"
+                            ? "bg-[var(--delay)]"
+                            : "bg-[var(--ink-muted)]",
+                      )}
+                    />
+                    {statusPill.label}
                   </span>
-                ) : null}
+                </div>
               </div>
 
               <div className="mt-3 flex items-center gap-2.5">
