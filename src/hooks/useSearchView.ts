@@ -447,7 +447,11 @@ export function useSearchView() {
    */
   const changeForm = useCallback((value: SearchFormValue) => {
     // Eingabe in der Maske: Start-Ortung abbrechen (siehe Ortungs-Effekt unten).
-    if (value.from || value.to) userActedRef.current = true;
+    if (value.from || value.to) {
+      userActedRef.current = true;
+      // „In der Naehe" gehoert zum App-Start, nicht zu jeder geleerten Maske.
+      setStartupNearbyClosed(true);
+    }
     const hadTarget = Boolean(form?.to);
     setForm(value);
     setSelected(null);
@@ -668,7 +672,6 @@ export function useSearchView() {
       return;
     }
     setFocusMyLocation(hier);
-    setStartupNearbyClosed(false);
     setSearchCompact(true);
     settlePeek();
   }, [form?.to, myLocation, search, settlePeek, applySheetInset]);

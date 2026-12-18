@@ -163,11 +163,11 @@ describe("RingSearch", () => {
     }
   });
 
-  test("Faden liegt vor normalen Kugeln, aber unter den umrandeten", () => {
+  test("Faden liegt hinter allen Kugeln", () => {
     /*
-      Wunsch 17.12.: Der Faden soll beim Ziehen vor den Kugeln liegen, aber
-      unter den beiden umrandeten (Start/Ziel bzw. Quelle/Ziel) bleiben.
-      Faden z-[25], normale Kreise z-20, hervorgehobene Kreise z-[26].
+      Wunsch 18.12.: Der Faden soll nicht quer ueber den eigenen Standort
+      und fremde Namen laufen. Er liegt immer auf z-10, Kreise ab z-20,
+      hervorgehobene Kreise auf z-[26].
     */
     window.localStorage.setItem(
       "fahrplan:favorites",
@@ -180,7 +180,7 @@ describe("RingSearch", () => {
       root.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
     const knoten = (root: HTMLElement, id: string) =>
       root.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
-    expect(svgKlasse(container)).toContain("z-[25]");
+    expect(svgKlasse(container)).toContain("z-10");
     expect(knoten(container, "1")).toContain("z-[26]");
     expect(knoten(container, "2")).toContain("z-[26]");
     // Ein nicht markierter Kreis bleibt hinter dem Faden.
@@ -188,11 +188,11 @@ describe("RingSearch", () => {
 
     unmount();
     const zweite = render(<RingSearch {...base} here={null} />);
-    expect(svgKlasse(zweite.container)).not.toContain("z-[25]");
+    expect(svgKlasse(zweite.container)).toContain("z-10");
 
     const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
     fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
-    expect(svgKlasse(zweite.container)).toContain("z-[25]");
+    expect(svgKlasse(zweite.container)).toContain("z-10");
     // Angefasst = umrandet: der Kreis bleibt ueber dem Faden.
     expect(knoten(zweite.container, "1")).toContain("z-[26]");
     expect(knoten(zweite.container, "2")).toContain("z-20");
@@ -212,7 +212,7 @@ describe("RingSearch", () => {
     const svgKlasse = container.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
     const knoten = (id: string) =>
       container.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
-    expect(svgKlasse).toContain("z-[25]");
+    expect(svgKlasse).toContain("z-10");
     expect(knoten("1")).toContain("z-[26]");
     expect(knoten("2")).toContain("z-[26]");
     await animation();

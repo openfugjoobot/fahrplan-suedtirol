@@ -246,9 +246,16 @@ export function TimetableApp() {
     setSearchMode(mode);
     // Merkmal fuer das CSS (Boot-Skript setzt es schon; hier fuer Client-Wege).
     document.documentElement.dataset.searchMode = mode;
-    // Ring beim Start aufgeklappt zeigen (nicht die schmale Leiste).
-    if (mode === "ring") expandSearch();
-  }, [expandSearch]);
+    /*
+      Beim Start beide Suchflaechen zugeklappt lassen: auf dem Telefon wird
+      der Ring zur Zeile, die Maske bleibt schmal. So hat das automatisch
+      erscheinende „In der Naehe"-Sheet den Platz (Wunsch 18.12.).
+    */
+    if (mode === "ring") {
+      setRingCollapsed(true);
+      collapseAll();
+    }
+  }, [collapseAll]);
   const chooseSearchMode = (mode: SearchMode) => {
     /*
       Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
@@ -278,10 +285,11 @@ export function TimetableApp() {
     ? { id: myLocation, name: t("place.ownLocation"), place: "", coords: myLocation, kind: "location" }
     : null;
   /*
-    Start-Umkreis („In der Naehe") nur in der normalen Maske: der Ring dient
-    dem Verbinden, nicht dem Abfahrten-Stoebern (Wunsch 16.12.).
+    Der Start-Umkreis („In der Naehe") erscheint einmal beim Start bzw. nach
+    dem Neuladen — in beiden Suchflaechen (Maske und Schnellwahl), sobald der
+    Standort ermittelt ist. Danach uebernimmt die normale Suche.
   */
-  const startupNearby = showStartupNearby && searchMode === "mask";
+  const startupNearby = showStartupNearby;
 
   /*
     Fahrpreise: nur fuer die Verbindung, die gerade in den Details offen ist.

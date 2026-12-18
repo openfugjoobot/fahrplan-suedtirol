@@ -1159,7 +1159,29 @@ export function RingSearch({
     */
     const hit = hitTest(event.clientX, event.clientY);
     const targetId = hit === fromRef.current ? null : hit;
-    setDrag((current) => (current ? { ...current, x: point.x, y: point.y, targetId } : current));
+    setDrag((current) => {
+      if (!current) return current;
+      let next = targetId;
+      /*
+        Hysterese an der Kugelkante: `elementFromPoint` springt dort zwischen
+        Kreis und Buehne, dadurch flackerte das blaue Ziel kurz auf
+        (gemeldet 18.12.). Solange der Finger knapp ausserhalb des aktuellen
+        Ziels bleibt, bleibt es ausgewaehlt.
+      */
+      if (!next && current.targetId) {
+        const rect = stageRef.current?.getBoundingClientRect();
+        const center = positionOf(current.targetId);
+        if (rect && center) {
+          const cx = rect.left + (center.x / 100) * rect.width;
+          const cy = rect.top + (center.y / 100) * rect.height;
+          const radius = (rowSmall ? 20 : 24) + 8;
+          if (Math.hypot(event.clientX - cx, event.clientY - cy) <= radius) {
+            next = current.targetId;
+          }
+        }
+      }
+      return { ...current, x: point.x, y: point.y, targetId: next };
+    });
     const targetCenter = targetId ? positionOf(targetId) : null;
     const tx = targetCenter?.x ?? point.x;
     const ty = targetCenter?.y ?? point.y;
@@ -1323,13 +1345,10 @@ export function RingSearch({
   const hereHervorgehoben =
     hereActive || hereSource || hereTargeting || hereSnapped || isHere(fromId) || isHere(toId);
   /*
-    Der Faden soll beim Ziehen VOR den normalen Kugeln liegen (Wunsch 17.12.),
-    aber UNTER den umrandeten Kreisen (Kette wie Ziehen): sonst verdecken
-    Knoten den Faden oder er uebermalt die Markierung. Deshalb `z-[25]` ueber
-    z-20, waehrend hervorgehobene Kreise z-[26] tragen; unter dem offenen
-    Suchfeld samt Vorschlaegen (z-30) bleibt er in jedem Fall.
+    Der Faden liegt IMMER hinter den Kreisen und Beschriftungen (`z-10`,
+    Kreise ab `z-20`). Sonst lief er quer ueber den eigenen Standort und
+    fremde Namen (gemeldet 18.12.). Zwischen den Kreisen bleibt er sichtbar.
   */
-  const fadenVorn = drag !== null || animating || chainActive;
   /** Suchfeld offen: der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.). */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
@@ -1594,10 +1613,7 @@ export function RingSearch({
 
           {/* Faden: vor normalen Kreisen, unter den hervorgehobenen (z-[26]). */}
           <svg
-            className={cn(
-              "pointer-events-none absolute inset-0 h-full w-full",
-              fadenVorn ? "z-[25]" : "z-10",
-            )}
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             aria-hidden="true"
