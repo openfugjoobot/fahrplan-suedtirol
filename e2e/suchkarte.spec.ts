@@ -146,7 +146,10 @@ test.describe("Suchkarte", () => {
       localStorage.setItem("fahrplan:search-mode", "ring");
     });
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("ring-search")).toBeVisible({ timeout: 10_000 });
+    const ring = page.getByTestId("ring-search");
+    await expect(ring).toBeVisible({ timeout: 10_000 });
+    // Mobil startet die Schnellwahl zugeklappt: freie Flaeche tippen.
+    await ring.click({ position: { x: 8, y: 8 } });
     await page.getByRole("button", { name: /^Filter/ }).click();
 
     const info = await page.evaluate(() => {
@@ -172,6 +175,88 @@ test.describe("Suchkarte", () => {
     expect(info!.canScroll).toBe(true);
     expect(info!.scrollTop).toBeGreaterThan(0);
     expect(info!.bottom).toBeLessThanOrEqual(info!.vh);
+  });
+
+  test("Uhrzeit in der Schnellwahl: neue Suche, Feld klappt wieder zu", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Aufklappen/Zuklappen gibt es mobil");
+    await page.addInitScript((favorites) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        localStorage.setItem("fahrplan:search-mode", "ring");
+      } catch {
+        /* privater Modus */
+      }
+    }, FAVS);
+
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    const ring = page.getByTestId("ring-search");
+    await expect(ring).toBeVisible();
+    await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
+    await ring.getByRole("button", { name: /Bahnhof Meran/ }).click();
+
+    const zeilen = page.getByTestId("connection-row");
+    await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });
+
+    // Nach der Suche ist die Schnellwahl zugeklappt: freie Flaeche antippen
+    // klappt sie wieder auf.
+    await ring.click({ position: { x: 8, y: 8 } });
+    const uhr = page.getByRole("button", { name: /Abfahrtszeit wählen/ });
+    await uhr.click();
+    await expect(uhr).toHaveAttribute("aria-expanded", "true");
+    // Feld offen: die Trefferliste tritt weg (Karte braucht den Platz).
+    await expect(zeilen.first()).toBeHidden();
+
+    // Uhrzeit aendern loest eine neue Suche aus ...
+    const anfrage = page.waitForRequest(
+      (request) => request.url().includes("/api/connections") && request.url().includes("time=1830"),
+      { timeout: 45_000 },
+    );
+    await page.locator("input[name=ring-time]").fill("18:30");
+    await anfrage;
+
+    // ... und das Feld klappt wieder zu, damit die Treffer sichtbar werden
+    // (gemeldet 18.12.).
+    await expect(page.locator("input[name=ring-time]")).toHaveCount(0, { timeout: 10_000 });
+    await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });
+  });
+
+  test("Filter in der Schnellwahl: neue Suche mit dem Filter", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Aufklappen/Zuklappen gibt es mobil");
+    await page.addInitScript((favorites) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        localStorage.setItem("fahrplan:search-mode", "ring");
+      } catch {
+        /* privater Modus */
+      }
+    }, FAVS);
+
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    const ring = page.getByTestId("ring-search");
+    await expect(ring).toBeVisible();
+    await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
+    await ring.getByRole("button", { name: /Bahnhof Meran/ }).click();
+
+    const zeilen = page.getByTestId("connection-row");
+    await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });
+
+    await ring.click({ position: { x: 8, y: 8 } });
+    await page.getByRole("button", { name: /^Filter/ }).click();
+    await expect(page.getByText("Verbindungsart")).toBeVisible();
+
+    // Filterwahl sucht sofort neu (gemeldet 18.12.) ...
+    const anfrage = page.waitForRequest(
+      (request) =>
+        request.url().includes("/api/connections") &&
+        request.url().includes("routeType=leastinterchange"),
+      { timeout: 45_000 },
+    );
+    await page.getByRole("button", { name: "wenig Umstiege" }).click();
+    await anfrage;
+
+    // ... und das Feld klappt zu, damit die Treffer wieder sichtbar sind.
+    await expect(page.getByText("Verbindungsart")).toHaveCount(0, { timeout: 10_000 });
+    await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });
   });
 
   test("Wechsel zur Suchmaske laesst das Ergebnis der Schnellwahl stehen", async ({ page }) => {

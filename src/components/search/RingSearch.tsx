@@ -155,6 +155,14 @@ export interface RingSearchProps {
    */
   fromId?: string | null;
   toId?: string | null;
+  /**
+   * Start und Ziel der angezeigten Suche als Halt. Der Ring kennt nur seine
+   * eigenen Kreise — wer in der Maske oder auf der Karte gewaehlt hat, liegt
+   * nicht darauf. Ohne diese Halte fand „Uhrzeit/Filter geaendert" kein Ziel
+   * und loeste keine neue Suche aus (gemeldet 18.12.).
+   */
+  fromStop?: Stop | null;
+  toStop?: Stop | null;
   /** Zugeklappt (wenn eine Suche angezeigt wird): Kreise in einer Zeile. */
   compact: boolean;
   /** Leiste antippen: Ring wieder aufklappen. */
@@ -383,6 +391,8 @@ export function RingSearch({
   locationError = false,
   fromId,
   toId,
+  fromStop = null,
+  toStop = null,
   compact,
   onExpand,
   onTrayOpen,
@@ -666,7 +676,49 @@ export function RingSearch({
   */
   const isHere = (id: string | null | undefined): boolean =>
     id != null && (id === HERE_ID || (here?.id != null && id === here.id));
-  const resolve = (id: string): Stop | null => (isHere(id) ? here : byId.get(id) ?? null);
+  const resolve = (id: string): Stop | null =>
+    isHere(id) ? here : byId.get(id) ?? (fromStop?.id === id ? fromStop : toStop?.id === id ? toStop : null);
+
+  /** Start und Ziel der angezeigten Suche — Grundlage jeder neuen Suche. */
+  const aktuelleSuche = (): { from: Stop; to: Stop } | null => {
+    const from = fromStop ?? (fromId ? resolve(fromId) : null);
+    const to = toStop ?? (toId ? resolve(toId) : null);
+    if (!from || !to || from.id === to.id) return null;
+    return { from, to };
+  };
+
+  /*
+    Aufgeklapptes Feld (Uhrzeit oder Filter) wieder zuklappen, sobald die
+    letzte Aenderung durch ist. Solange es offen bleibt, sind die Blaetter
+    unten ausgeblendet — die neue Suche lief zwar, war aber unsichtbar
+    (gemeldet 18.12.). Die kurze Verzoegerung laesst mehrere Filtertipps und
+    das Tippen der Uhrzeit zu. Ohne angezeigte Suche bleibt alles offen: dort
+    gibt es nichts zu zeigen, und ein zuschnappendes Feld waere nur im Weg.
+  */
+  const trayTimerRef = useRef<number | null>(null);
+  const trayZuklappen = () => {
+    if (!aktuelleSuche()) return;
+    if (trayTimerRef.current != null) window.clearTimeout(trayTimerRef.current);
+    trayTimerRef.current = window.setTimeout(() => {
+      trayTimerRef.current = null;
+      setShowWhen(false);
+      setShowFilters(false);
+    }, 700);
+  };
+  useEffect(() => () => {
+    if (trayTimerRef.current != null) window.clearTimeout(trayTimerRef.current);
+  }, []);
+
+  /*
+    Zugeklappte Schnellwahl (Zeile): dort gibt es kein Feld mehr. Ohne das
+    Zuruecksetzen blieb `onTrayOpen(true)` stehen, obwohl nichts mehr offen
+    war — die Blaetter unten blieben unsichtbar (gemeldet 18.12.).
+  */
+  useEffect(() => {
+    if (!compact) return;
+    setShowWhen(false);
+    setShowFilters(false);
+  }, [compact]);
 
   /*
     Datum, Uhrzeit, „jetzt" oder Abfahrt/Ankunft geaendert: haengt eine
@@ -684,10 +736,9 @@ export function RingSearch({
     }
     if (letzteWhen.current === whenSignatur) return;
     letzteWhen.current = whenSignatur;
-    const from = fromId ? resolve(fromId) : null;
-    const to = toId ? resolve(toId) : null;
-    if (!from || !to || from.id === to.id) return;
-    onSearchRef.current(from, to, searchMeta());
+    const suche = aktuelleSuche();
+    if (!suche) return;
+    onSearchRef.current(suche.from, suche.to, searchMeta());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whenSignatur]);
 
@@ -1669,6 +1720,7 @@ export function RingSearch({
                       setModes(next);
                       // Wie in der Maske: Filter aendern heisst neu suchen.
                       onOptionsChange?.({ ...searchMeta(), options: { ...filters, modes: next } });
+                      trayZuklappen();
                     }}
                     className={cn(
                       /* Gleiche Groesse wie in der Maske (Wunsch 17.12.):
@@ -1739,6 +1791,7 @@ export function RingSearch({
                     onChange={(event) => {
                       setDate(event.target.value);
                       setManualDate(true);
+                      trayZuklappen();
                     }}
                     className="h-9 min-w-0 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
                   />
@@ -1750,6 +1803,7 @@ export function RingSearch({
                     onChange={(event) => {
                       setTime(event.target.value);
                       setManualTime(true);
+                      trayZuklappen();
                     }}
                     className="h-9 w-24 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
                   />
@@ -1769,7 +1823,10 @@ export function RingSearch({
                 <div className="flex gap-1" role="group" aria-label={t("search.depArrAria")}>
                   <button
                     type="button"
-                    onClick={() => setArrival(false)}
+                    onClick={() => {
+                      setArrival(false);
+                      trayZuklappen();
+                    }}
                     aria-pressed={!arrival}
                     className={
                       !arrival
@@ -1781,7 +1838,10 @@ export function RingSearch({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setArrival(true)}
+                    onClick={() => {
+                      setArrival(true);
+                      trayZuklappen();
+                    }}
                     aria-pressed={arrival}
                     className={
                       arrival
@@ -1806,8 +1866,21 @@ export function RingSearch({
                 <FilterControls
                   value={filters}
                   onChange={(next) => {
-                    setFilters(next);
-                    storage.setFilters({ ...next, modes });
+                    const mitModi = { ...next, modes };
+                    setFilters(mitModi);
+                    storage.setFilters(mitModi);
+                    /*
+                      Wie in der Maske: Filter aendern heisst neu suchen. Hier
+                      fehlte der Aufruf — die Wahl galt erst bei der naechsten
+                      Verbindung (gemeldet 18.12.).
+                    */
+                    onOptionsChange?.({
+                      date: manualDate ? date : "",
+                      time: manualTime ? time : "",
+                      arrival,
+                      options: mitModi,
+                    });
+                    trayZuklappen();
                   }}
                 />
               </div>

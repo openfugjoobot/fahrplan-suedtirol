@@ -1338,6 +1338,13 @@ export function TimetableApp() {
                         /* Zugeklappt bleiben Start/Ziel eingekreist und verbunden. */
                         fromId={form?.from?.id ?? null}
                         toId={form?.to?.id ?? null}
+                        /*
+                          Die Halte selbst mitgeben: „Uhrzeit/Filter
+                          geaendert" sucht damit auch dann neu, wenn Start
+                          oder Ziel nicht am Ring liegt (aus Maske/Karte).
+                        */
+                        fromStop={form?.from ?? null}
+                        toStop={form?.to ?? null}
                         onExpand={() => {
                           setRingCollapsed(false);
                           expandSearch();

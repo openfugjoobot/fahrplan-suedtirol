@@ -255,6 +255,87 @@ describe("RingSearch", () => {
     expect(onTrayOpen).toHaveBeenLastCalledWith(false);
   });
 
+  test("Filter geaendert: neue Suche und das Feld klappt wieder zu", async () => {
+    /*
+      Vorher galt die Filterwahl erst bei der naechsten Verbindung — jetzt
+      sucht sie sofort neu (gemeldet 18.12.). Danach zu: solange das Feld
+      offen ist, sind die Blaetter ausgeblendet.
+    */
+    const onOptionsChange = vi.fn();
+    const onTrayOpen = vi.fn();
+    render(
+      <RingSearch
+        {...base}
+        here={null}
+        fromId="1"
+        toId="2"
+        onTrayOpen={onTrayOpen}
+        onOptionsChange={onOptionsChange}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "wenig Umstiege" }));
+
+    expect(onOptionsChange).toHaveBeenCalledTimes(1);
+    expect(onOptionsChange.mock.calls[0][0].options.routeType).toBe("leastinterchange");
+    expect(onTrayOpen).toHaveBeenLastCalledWith(true);
+
+    // Nach der letzten Aenderung zu — die Suche soll sichtbar werden.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    });
+    expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  test("Uhrzeit geaendert: neu suchen, auch wenn Start/Ziel nicht am Ring liegen", async () => {
+    /*
+      Aus der Maske oder von der Karte gewaehlte Halte stehen nicht auf dem
+      Ring. Uhrzeit aendern muss trotzdem neu suchen (gemeldet 18.12.).
+    */
+    const onSearch = vi.fn();
+    const onTrayOpen = vi.fn();
+    const from: Stop = { id: "66000468", name: "Bahnhof Bozen", place: "Bozen" };
+    const to: Stop = { id: "66000469", name: "Waltherplatz", place: "Bozen" };
+    render(
+      <RingSearch
+        {...base}
+        here={null}
+        fromId={from.id}
+        toId={to.id}
+        fromStop={from}
+        toStop={to}
+        onSearch={onSearch}
+        onTrayOpen={onTrayOpen}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Abfahrtszeit wählen/ }));
+    fireEvent.change(screen.getByLabelText("Abfahrtszeit"), { target: { value: "18:30" } });
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][2].time).toBe("18:30");
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    });
+    expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  test("ohne Suche bleibt das aufgeklappte Feld offen", async () => {
+    // Nichts zu suchen: ein zuschnappendes Feld waere beim Einstellen nur im Weg.
+    const onTrayOpen = vi.fn();
+    render(<RingSearch {...base} here={null} onTrayOpen={onTrayOpen} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "wenig Umstiege" }));
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    });
+    expect(onTrayOpen).toHaveBeenLastCalledWith(true);
+  });
+
   test("zurueckgesetzte Suche: kein Kreis bleibt eingerastet", async () => {
     /*
       X im Ergebnisblatt loescht Start und Ziel. Der zuletzt eingerastete
