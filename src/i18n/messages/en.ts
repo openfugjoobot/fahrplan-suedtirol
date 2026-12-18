@@ -424,7 +424,6 @@ export const en: Messages = {
   "companion.tipCancelled": "This trip is cancelled.",
   "companion.close": "Close trip companion",
   "companion.refreshAria": "Refresh trip companion",
-  "companion.updatedAgo": "Updated {seconds} s ago",
   "companion.emptyTitle": "No active trip",
   "companion.emptyHint":
     "Start the companion in the connection details – via the icon next to “Share”.",
@@ -459,6 +458,7 @@ export const en: Messages = {
   "companion.boarded": "I boarded",
   "companion.notBoarded": "Not boarded yet",
   "companion.alighted": "I got off",
+  "companion.arrivedAction": "I arrived",
   "companion.locationHint":
     "With location, the companion can tell when you board and alight. The position stays on this device.",
   "companion.pushHint":

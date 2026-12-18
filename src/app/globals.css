@@ -107,6 +107,16 @@ select:focus-visible {
 }
 
 /*
+  Fokusziel eines Dialogs, das kein Bedienelement ist (z. B. die Ueberschrift
+  des Fahrtbegleiters). Es dient nur als Landestelle fuer Tastatur und
+  Screenreader — ein blauer Rahmen um den Titel waere hier nur Laerm.
+*/
+[data-dialog-focus]:focus,
+[data-dialog-focus]:focus-visible {
+  outline: none;
+}
+
+/*
   Kartenbedienung: MapLibre bringt `outline: none` mit, damit die Knoepfe im
   Kartenbild nicht bluehen — im Tastaturbetrieb war damit aber gar kein Fokus
   sichtbar (gemessen 07.12.: Zoom, Attribution und Kartenfläche ohne Ring).

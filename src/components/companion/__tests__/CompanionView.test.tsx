@@ -102,7 +102,7 @@ describe("CompanionView", () => {
   it("zeigt den aktuellen Halt, den naechsten und den Live-Stand", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
-    expect(screen.getAllByText("Etappe 1 von 2").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Abschnitt 1 von 2").length).toBeGreaterThan(0);
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
     expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
@@ -113,10 +113,10 @@ describe("CompanionView", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
     expect(screen.getByText("Bozen, Waltherplatz")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Abschnitt 2 von 2/ }));
     expect(screen.getByText("Bozen", { exact: true })).toBeInTheDocument();
     expect(screen.queryByText("Bozen, Waltherplatz")).toBeNull();
-    expect(screen.getAllByText("Etappe 2 von 2").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Abschnitt 2 von 2").length).toBeGreaterThan(0);
   });
 
   it("meldet Korrektur und Beenden", async () => {
@@ -171,7 +171,7 @@ describe("CompanionView", () => {
       ),
     );
     const knopf = screen.getByRole("button", { name: "Fahrtbegleiter aktualisieren" });
-    expect(knopf).toHaveTextContent("12 s");
+    expect(screen.getByText("vor 12 s aktualisiert")).toBeInTheDocument();
     await userEvent.click(knopf);
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -193,7 +193,7 @@ describe("CompanionView", () => {
 
   it("blaettert mit den Pfeilen durch die Etappen", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
-    await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
+    await userEvent.click(screen.getByRole("button", { name: "Nächster Abschnitt" }));
     expect(screen.getByText("Bozen", { exact: true })).toBeInTheDocument();
   });
 
@@ -247,7 +247,7 @@ describe("CompanionView", () => {
         <CompanionView controller={controller()} onClose={() => {}} onSelectLeg={onSelectLeg} />,
       ),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Nächste Etappe" }));
+    await userEvent.click(screen.getByRole("button", { name: "Nächster Abschnitt" }));
     expect(onSelectLeg).toHaveBeenCalledWith(1);
   });
 
@@ -327,11 +327,50 @@ describe("CompanionView", () => {
       ),
     );
     expect(screen.getByText("Vor dem Losgehen")).toBeInTheDocument();
-    expect(screen.getAllByText("Fußweg: Bahnhof").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Fußweg nach Bahnhof").length).toBeGreaterThan(0);
     expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
     expect(screen.getByText("Losgehen")).toBeInTheDocument();
     // Der Fussweg-Badge zeigt die Dauer, sonst bleibt die Kapsel leer.
     expect(screen.getAllByText("10′").length).toBeGreaterThan(0);
+  });
+
+  it("nennt den Knopf beim Fussweg Bin angekommen", () => {
+    const walkPlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: true,
+          line: "",
+          product: "Fußweg",
+          modeType: "100",
+          stops: [
+            { id: "a", name: "Neumarkt, Vill", planned: "12:26" },
+            { id: "b", name: "Neumarkt, Fleimstalerstraße", planned: "12:39" },
+          ],
+        },
+      ],
+    };
+    const walkState: CompanionState = {
+      ...initialCompanionState(walkPlan, NOW),
+      phase: "riding",
+      progressIndex: 1,
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            plan: walkPlan,
+            state: walkState,
+            leg: walkPlan.legs[0],
+            live: null,
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Bin angekommen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bin ausgestiegen" })).toBeNull();
   });
 
   it("gibt jeder Etappe einen klaren Start- und Endknoten", async () => {
@@ -339,7 +378,7 @@ describe("CompanionView", () => {
     // Etappe 1 ist unterwegs, endet aber am Umstieg — kein grauer Zwischenhalt.
     expect(screen.getAllByTestId("companion-node-start").length).toBeGreaterThan(0);
     expect(screen.getByTestId("companion-node-interchange")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Abschnitt 2 von 2/ }));
     expect(screen.getByTestId("companion-node-destination")).toBeInTheDocument();
   });
 

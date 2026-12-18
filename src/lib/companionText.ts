@@ -1,6 +1,7 @@
 import { appPath, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import type { CompanionEvent } from "@/domain/companion";
+import { shortStopName } from "@/lib/efaPlace";
 
 export interface CompanionText {
   title: string;
@@ -42,12 +43,14 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
 
   const walk = Boolean(event.data.walk);
   const to = value(event, "to");
+  // Fusswege melden den kurzen Haltestellennamen („Fußweg nach Vill").
+  const walkTo = shortStopName(to);
 
   switch (event.kind) {
     case "board-soon":
       if (walk) {
         title = t("companion.walkSoon.title", { min: value(event, "minutes") });
-        body = t("companion.walkSoon.body", { stop: to });
+        body = t("companion.walkSoon.body", { stop: walkTo });
       } else {
         title = t("companion.boardSoon.title", { min: value(event, "minutes"), line });
         body = `${stop}${platformNote} · ${time}`;
@@ -56,7 +59,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
     case "board-now":
       if (walk) {
         title = t("companion.walkNow.title");
-        body = t("companion.walkNow.body", { stop: to });
+        body = t("companion.walkNow.body", { stop: walkTo });
       } else {
         title = t("companion.boardNow.title", { line });
         body = `${stop}${platformNote}`;
@@ -65,7 +68,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
     case "boarded":
       if (walk) {
         title = t("companion.walkStarted.title");
-        body = t("companion.walkStarted.body", { stop: to });
+        body = t("companion.walkStarted.body", { stop: walkTo });
       } else {
         title = t("companion.boarded.title", { line });
         body = t("companion.boarded.body", { stop: to });

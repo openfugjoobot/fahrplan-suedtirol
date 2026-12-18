@@ -192,7 +192,7 @@ test.describe("Fahrtbegleiter", () => {
       await expect(view).toBeVisible();
     }
     await expect(view).toContainText("Meran");
-    await expect(view).toContainText("Etappe 1 von 2");
+    await expect(view).toContainText("Abschnitt 1 von 2");
     await expect(view).toContainText("Waltherplatz");
     await expect(view).toContainText("Siebeneich");
     // In der Perlenkette steht der volle Haltestellenname.
@@ -200,12 +200,12 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view.getByText("Bozen, Waltherplatz")).toBeVisible();
 
     // Etappenwahl: die zweite Etappe waehlen.
-    await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
+    await view.getByRole("button", { name: /Abschnitt 2 von 2/ }).click();
     await expect(view.getByText("Bozen", { exact: true })).toBeVisible();
     await expect(view.getByText("Waltherplatz")).toHaveCount(0);
 
     // Zurück auf Etappe 1 und den Einstieg bestätigen.
-    await view.getByRole("button", { name: /Etappe 1 von 2/ }).click();
+    await view.getByRole("button", { name: /Abschnitt 1 von 2/ }).click();
     await view.getByRole("button", { name: "Bin eingestiegen" }).click();
     await expect(view).toContainText("Unterwegs");
     await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);

@@ -422,7 +422,6 @@ export const it: Messages = {
   "companion.tipCancelled": "Questa corsa è soppressa.",
   "companion.close": "Chiudi l'accompagnatore",
   "companion.refreshAria": "Aggiorna l'accompagnatore",
-  "companion.updatedAgo": "Aggiornato {seconds} s fa",
   "companion.emptyTitle": "Nessun viaggio attivo",
   "companion.emptyHint":
     "Avvia l'accompagnatore nei dettagli del collegamento – con il simbolo accanto a „Condividi“.",
@@ -457,6 +456,7 @@ export const it: Messages = {
   "companion.boarded": "Sono salito",
   "companion.notBoarded": "Non sono ancora salito",
   "companion.alighted": "Sono sceso",
+  "companion.arrivedAction": "Sono arrivato",
   "companion.locationHint":
     "Con la posizione l'accompagnatore riconosce salita e discesa. La posizione resta su questo dispositivo.",
   "companion.pushHint":

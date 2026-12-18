@@ -347,7 +347,7 @@ export function CompanionView({
     return (
       <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
         <SheetHeader className="px-4 py-3">
-          <div className="min-w-0">
+          <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
             <p className="text-base font-semibold text-[var(--ink)]">{t("companion.title")}</p>
           </div>
           <button
@@ -520,7 +520,7 @@ export function CompanionView({
   return (
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
       <SheetHeader className="px-4 py-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 outline-none" tabIndex={-1} data-dialog-focus>
           <p className="text-base font-semibold leading-tight text-[var(--ink)]">
             {t("companion.title")}
           </p>
@@ -536,19 +536,14 @@ export function CompanionView({
             type="button"
             onClick={refresh}
             aria-label={t("companion.refreshAria")}
-            title={
-              ageSeconds != null
-                ? t("companion.updatedAgo", { seconds: ageSeconds })
-                : t("companion.refreshAria")
-            }
-            className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-pill)] px-2 text-[11px] font-medium tabular text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            title={t("companion.refreshAria")}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
           >
             <Icon
               name="repeat"
-              size={15}
+              size={16}
               className={cn("shrink-0", isFetching && "motion-safe:animate-spin")}
             />
-            <span aria-hidden>{ageSeconds != null ? `${ageSeconds} s` : "–"}</span>
           </button>
           <button
             type="button"
@@ -562,8 +557,22 @@ export function CompanionView({
       </SheetHeader>
 
       <SheetBody className="space-y-3 px-4 pb-6">
+        {/* Aktualitaet wie im Abfahrtsfenster: gruener Punkt + Alter. */}
+        <p className="flex items-center justify-end gap-1.5 pt-1 text-xs text-[var(--ink-muted)]">
+          <span
+            aria-hidden
+            className={cn(
+              "size-1.5 rounded-full",
+              isFetching ? "fp-now-dot bg-[var(--brand)]" : "bg-[var(--ok)]",
+            )}
+          />
+          {ageSeconds != null
+            ? t("departures.updatedAgo", { seconds: ageSeconds })
+            : t("departures.updatedJustNow")}
+        </p>
+
         {/* ------------------------------------------------------- Uebersicht */}
-        <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        <section className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
               {shortStopName(plan.origin.name)}{" "}
@@ -754,7 +763,7 @@ export function CompanionView({
                       className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
                     >
                       <Icon name="circle-check" size={14} className="shrink-0" />
-                      {t("companion.alighted")}
+                      {walk ? t("companion.arrivedAction") : t("companion.alighted")}
                     </button>
                   ) : null}
                   {showBoarded ? (
@@ -786,8 +795,8 @@ export function CompanionView({
 
           {selectedLeg && selectedFirst && selectedLast ? (
             <div className="px-3 pb-3 pt-2.5">
-              {/* Fahrtenkopf: eigene Karte, ohne Achse — er ist kein Halt. */}
-              <div className="rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--canvas)] px-3 py-2">
+              {/* Fahrtenkopf: ohne Karte und ohne Achse — er ist kein Halt. */}
+              <div className="pb-0.5">
                 <div className="flex items-center gap-2">
                   <LineBadge
                     line={selectedLeg.line}
@@ -923,10 +932,11 @@ export function CompanionView({
             <Icon name="arrow-left" size={16} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] md:text-center">
+            <p className="text-xs font-semibold text-[var(--ink-muted)] md:text-center">
               {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
             </p>
-            <div className="mt-1 flex gap-1 overflow-x-auto pb-0.5 md:justify-center">
+            <div className="fav-scroll fav-scroll--quiet mt-1 flex">
+              <div className="mx-auto flex gap-1">
               {plan.legs.map((entry) => (
                 <button
                   key={entry.index}
@@ -966,6 +976,7 @@ export function CompanionView({
                   ) : null}
                 </button>
               ))}
+              </div>
             </div>
           </div>
           <button
