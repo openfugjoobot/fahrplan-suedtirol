@@ -131,8 +131,10 @@ kompakte Vollansicht: oben die Reiseübersicht
 und die dominante Karte „Nächster Schritt“ mit großer Zeit, Countdown und
 „Auf der Karte zeigen“, darunter **nur die gewählte Etappe** als dieselbe
 Perlenkette wie in den Verbindungsdetails (Achse, Start-/Zielknoten,
-Zwischenhalte, Zielhaltestelle und darunter die Umstiegszeit). Die
-Etappenwahl mit Vor/Zurück und Linien-Chips sitzt fest am unteren Rand; beim
+Zwischenhalte, Zielhaltestelle und darunter die Umstiegszeit); der aktive
+Bus/Zug liegt als Marke auf der Kette zwischen letztem und nächstem Halt. Die
+Etappenwahl mit Vor/Zurück und Linien-Chips sitzt fest am unteren Rand; die
+Karte öffnet sich über „Karte“ neben Halt und Haltestellenzahl. Beim
 Öffnen ist die aktive Etappe gewählt. **Fußwege sind eigene Etappen** und
 werden vor dem Start angekündigt; dazu „Bin eingestiegen“/„Bin ausgestiegen“
 als Korrektur. Die Karte zeichnet den **gesamten** Verlauf

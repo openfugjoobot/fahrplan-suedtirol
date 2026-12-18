@@ -396,6 +396,8 @@ export const de = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Fahrtbegleiter",
+  "companion.mapShort": "Karte",
+  "companion.vehicleHere": "Aktuelle Position",
   "companion.phase.before-walk": "Vor dem Losgehen",
   "companion.phase.walking": "Zu Fuß unterwegs",
   "companion.nextWalk": "Fußweg",
@@ -447,7 +449,8 @@ export const de = {
   "companion.arrival": "Ankunft",
   "companion.planned": "Plan",
   "companion.platform": "Steig",
-  "companion.stopsLeft": "Noch {count} Halte",
+  "companion.stopsLeft": "Danach {count} Haltestellen",
+  "companion.stopsLeftOne": "Danach 1 Haltestelle",
   "companion.legOf": "Etappe {index} von {count}",
   "companion.prevLeg": "Vorherige Etappe",
   "companion.nextLeg": "Nächste Etappe",

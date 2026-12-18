@@ -378,6 +378,8 @@ export const it: Messages = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Accompagnatore di viaggio",
+  "companion.mapShort": "Mappa",
+  "companion.vehicleHere": "Posizione attuale",
   "companion.phase.before-walk": "Prima di partire",
   "companion.phase.walking": "A piedi",
   "companion.nextWalk": "A piedi",
@@ -429,7 +431,8 @@ export const it: Messages = {
   "companion.arrival": "Arrivo",
   "companion.planned": "Orario",
   "companion.platform": "Binario",
-  "companion.stopsLeft": "Ancora {count} fermate",
+  "companion.stopsLeft": "Dopo {count} fermate",
+  "companion.stopsLeftOne": "Dopo 1 fermata",
   "companion.legOf": "Tappa {index} di {count}",
   "companion.prevLeg": "Tappa precedente",
   "companion.nextLeg": "Tappa successiva",

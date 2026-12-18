@@ -380,6 +380,8 @@ export const en: Messages = {
 
   // ------------------------------------------------------- Fahrtbegleiter
   "companion.title": "Trip companion",
+  "companion.mapShort": "Map",
+  "companion.vehicleHere": "Current position",
   "companion.phase.before-walk": "Before walking",
   "companion.phase.walking": "On foot",
   "companion.nextWalk": "Walk",
@@ -431,7 +433,8 @@ export const en: Messages = {
   "companion.arrival": "Arrival",
   "companion.planned": "Scheduled",
   "companion.platform": "Platform",
-  "companion.stopsLeft": "{count} stops left",
+  "companion.stopsLeft": "{count} stops after this",
+  "companion.stopsLeftOne": "1 stop after this",
   "companion.legOf": "Leg {index} of {count}",
   "companion.prevLeg": "Previous leg",
   "companion.nextLeg": "Next leg",

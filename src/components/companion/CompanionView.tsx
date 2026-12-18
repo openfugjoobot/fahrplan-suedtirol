@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type {
   CompanionEventKind,
   CompanionLeg,
@@ -21,7 +21,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
-import { motColor, motKindForLeg } from "@/components/ui/mot";
+import { motColor, motIcon, motKindForLeg } from "@/components/ui/mot";
 import type { CompanionController, CompanionLive } from "@/hooks/useCompanion";
 
 const PHASE_LABEL: Record<CompanionPhase, MessageKey> = {
@@ -464,6 +464,34 @@ export function CompanionView({
     nextFromMin != null && selectedToMin != null
       ? clockDelta(nextFromMin, selectedToMin)
       : null;
+  const currentIndex = selectedRows.findIndex((row) => row.status === "current");
+  const showVehicle =
+    selectedLeg != null &&
+    selectedLeg.index === state.legIndex &&
+    state.phase === "riding" &&
+    currentIndex >= 0 &&
+    currentIndex < selectedRows.length - 1;
+  const nextStopName = showVehicle ? (selectedRows[currentIndex + 1]?.name ?? null) : null;
+  const vehicleRow = showVehicle ? (
+    <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
+      <div className="relative flex justify-center self-stretch py-1">
+        <span
+          aria-hidden
+          className={AXIS_CLASS}
+          style={{ ...AXIS_STYLE, background: selectedColor }}
+        />
+        <span className="relative z-10 grid size-5 place-items-center rounded-full bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--surface)]">
+          <Icon name={motIcon(selectedKind)} size={12} />
+        </span>
+      </div>
+      <div className="py-1 text-xs font-semibold text-[var(--brand-strong)]">
+        {t("companion.vehicleHere")}
+        {nextStopName ? (
+          <span className="font-normal text-[var(--ink-muted)]"> · {nextStopName}</span>
+        ) : null}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <Sheet role="dialog" ariaLabel={t("companion.title")} onClose={onClose} className="h-full">
@@ -606,77 +634,91 @@ export function CompanionView({
                 </div>
               </div>
 
-              <div className="mt-3 space-y-1.5 text-sm">
-                <p className="flex items-start gap-2 text-[var(--ink)]">
-                  <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
-                  <span className="min-w-0 font-semibold">
-                    {focusRow?.name ?? activeLeg.to.name}
-                  </span>
-                </p>
-                {!walk && stopsLeft > 0 ? (
-                  <p className="flex items-center gap-2 text-[var(--ink-muted)]">
-                    <Icon name="route" size={16} className="shrink-0" />
-                    {t("companion.stopsLeft", { count: stopsLeft })}
-                  </p>
-                ) : null}
-                {important ? (
-                  <p className="flex items-start gap-2 text-[var(--ink-muted)]">
-                    <Icon
-                      name="triangle-alert"
-                      size={16}
-                      className="mt-0.5 shrink-0 text-[var(--delay)]"
-                    />
-                    <span className="min-w-0">
-                      <span className="font-semibold text-[var(--ink)]">{important.title}</span>
-                      {important.body ? <> · {important.body}</> : null}
+              <div className="mt-3 flex items-start gap-2">
+                <div className="min-w-0 flex-1 space-y-1.5 text-sm">
+                  <p className="flex items-start gap-2 text-[var(--ink)]">
+                    <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+                    <span className="min-w-0 font-semibold">
+                      {focusRow?.name ?? activeLeg.to.name}
                     </span>
                   </p>
+                  {!walk && stopsLeft > 0 ? (
+                    <p className="flex items-center gap-2 text-[var(--ink-muted)]">
+                      <Icon name="route" size={16} className="shrink-0" />
+                      {t(stopsLeft === 1 ? "companion.stopsLeftOne" : "companion.stopsLeft", {
+                        count: stopsLeft,
+                      })}
+                    </p>
+                  ) : null}
+                  {important ? (
+                    <p className="flex items-start gap-2 text-[var(--ink-muted)]">
+                      <Icon
+                        name="triangle-alert"
+                        size={16}
+                        className="mt-0.5 shrink-0 text-[var(--delay)]"
+                      />
+                      <span className="min-w-0">
+                        <span className="font-semibold text-[var(--ink)]">{important.title}</span>
+                        {important.body ? <> · {important.body}</> : null}
+                      </span>
+                    </p>
+                  ) : null}
+                  {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
+                </div>
+                {onShowMap && mapCoords ? (
+                  <button
+                    type="button"
+                    onClick={() => onShowMap(mapCoords)}
+                    aria-label={t("companion.showMap")}
+                    title={t("companion.showMap")}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-2 text-[11px] font-medium text-[var(--ink)]"
+                  >
+                    <Icon name="locate-fixed" size={14} className="shrink-0" />
+                    <span>{t("companion.mapShort")}</span>
+                  </button>
                 ) : null}
-                {error ? <p className="text-xs text-[var(--delay)]">{t("results.failed")}</p> : null}
               </div>
 
-              {onShowMap && mapCoords ? (
-                <button
-                  type="button"
-                  onClick={() => onShowMap(mapCoords)}
-                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-line)]"
+              {showBoarded || showAlighted ? (
+                <div
+                  className={cn(
+                    "mt-3 grid gap-2",
+                    showBoarded ? "grid-cols-2" : "grid-cols-1",
+                  )}
                 >
-                  <Icon name="locate-fixed" size={17} />
-                  {t("companion.showMap")}
-                </button>
+                  {showBoarded ? (
+                    <button
+                      type="button"
+                      onClick={() => controller.correct("boarded")}
+                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
+                    >
+                      <Icon name="circle-check" size={14} className="shrink-0" />
+                      {t("companion.boarded")}
+                    </button>
+                  ) : null}
+                  {showAlighted ? (
+                    <button
+                      type="button"
+                      onClick={() => controller.correct("alighted")}
+                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
+                    >
+                      <Icon name="circle-check" size={14} className="shrink-0" />
+                      {t("companion.alighted")}
+                    </button>
+                  ) : null}
+                  {showBoarded ? (
+                    <button
+                      type="button"
+                      onClick={() => controller.correct("not-boarded")}
+                      className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[11px] font-medium leading-tight text-[var(--ink)]"
+                    >
+                      {t("companion.notBoarded")}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </section>
-        ) : null}
-
-        {/* ----------------------------------------------------------- Korrektur */}
-        {showBoarded ? (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => controller.correct("boarded")}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold text-[var(--on-line)]"
-            >
-              <Icon name="circle-check" size={14} />
-              {t("companion.boarded")}
-            </button>
-            <button
-              type="button"
-              onClick={() => controller.correct("not-boarded")}
-              className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-[11px] font-medium text-[var(--ink)]"
-            >
-              {t("companion.notBoarded")}
-            </button>
-          </div>
-        ) : showAlighted ? (
-          <button
-            type="button"
-            onClick={() => controller.correct("alighted")}
-            className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-line)]"
-          >
-            <Icon name="circle-check" size={14} />
-            {t("companion.alighted")}
-          </button>
         ) : null}
 
         {/* -------------------------------------------------------- Reiseverlauf */}
@@ -693,15 +735,6 @@ export function CompanionView({
 
           {selectedLeg && selectedFirst && selectedLast ? (
             <div className="mt-3">
-              <StopLine
-                row={selectedFirst}
-                role={selectedStartRole}
-                color={selectedColor}
-                platformKey={selectedPlatformKey}
-                top
-                t={t}
-              />
-
               <div className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
                 <div className="relative flex justify-center">
                   <span
@@ -749,15 +782,27 @@ export function CompanionView({
                 </div>
               </div>
 
+              <StopLine
+                row={selectedFirst}
+                role={selectedStartRole}
+                color={selectedColor}
+                platformKey={selectedPlatformKey}
+                t={t}
+              />
+
+              {showVehicle && currentIndex === 0 ? vehicleRow : null}
+
               {selectedRows.slice(1, -1).map((row, index) => (
-                <StopLine
-                  key={`${row.name}-${index}`}
-                  row={row}
-                  role={roleOfRow(row.status)}
-                  color={selectedColor}
-                  platformKey={selectedPlatformKey}
-                  t={t}
-                />
+                <Fragment key={`${row.name}-${index}`}>
+                  <StopLine
+                    row={row}
+                    role={roleOfRow(row.status)}
+                    color={selectedColor}
+                    platformKey={selectedPlatformKey}
+                    t={t}
+                  />
+                  {showVehicle && currentIndex === index + 1 ? vehicleRow : null}
+                </Fragment>
               ))}
 
               <StopLine

@@ -312,4 +312,10 @@ describe("CompanionView", () => {
     expect(screen.getByText("Nächster Schritt · Fußweg")).toBeInTheDocument();
     expect(screen.getByText("Losgehen")).toBeInTheDocument();
   });
+
+  it("zeigt die aktuelle Fahrzeugposition auf der Perlenkette", () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+    const marker = screen.getByText(/Aktuelle Position/);
+    expect(marker).toHaveTextContent("Terlan");
+  });
 });
