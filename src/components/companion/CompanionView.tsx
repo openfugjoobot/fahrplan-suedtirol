@@ -697,47 +697,40 @@ export function CompanionView({
               className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-[var(--brand)] opacity-10 blur-2xl"
             />
             <div className="relative">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
                   <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
                   {t("companion.nextAction")}
                   {actionLabel ? ` · ${actionLabel}` : ""}
                 </span>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {platform ? (
-                    <span className="text-[11px] font-semibold text-[var(--brand-strong)]">
-                      {t(platformKey, { platform })}
-                    </span>
-                  ) : null}
-                  {/*
-                    Verspaetung/Puenktlichkeit gehoert zum naechsten Schritt
-                    (rechts auf gleicher Hoehe), nicht in die Uebersicht
-                    (gemeldet 18.12.).
-                  */}
+                {/*
+                  Verspaetung/Puenktlichkeit gehoert zum naechsten Schritt.
+                  Die Zeile darf umbrechen, damit die Pille nicht in drei
+                  Zeilen gequetscht wird (gemeldet 18.12.).
+                */}
+                <span
+                  className={cn(
+                    "ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    statusPill.tone === "delay"
+                      ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
+                      : statusPill.tone === "brand"
+                        ? "border-[var(--brand)] bg-[var(--surface)] text-[var(--brand-strong)]"
+                        : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)]",
+                  )}
+                >
                   <span
+                    aria-hidden
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                      statusPill.tone === "delay"
-                        ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
-                        : statusPill.tone === "brand"
-                          ? "border-[var(--brand)] bg-[var(--surface)] text-[var(--brand-strong)]"
-                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)]",
+                      "size-1.5 rounded-full",
+                      statusPill.tone === "brand"
+                        ? "bg-[var(--brand)]"
+                        : statusPill.tone === "delay"
+                          ? "bg-[var(--delay)]"
+                          : "bg-[var(--ink-muted)]",
                     )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "size-1.5 rounded-full",
-                        statusPill.tone === "brand"
-                          ? "bg-[var(--brand)]"
-                          : statusPill.tone === "delay"
-                            ? "bg-[var(--delay)]"
-                            : "bg-[var(--ink-muted)]",
-                      )}
-                    />
-                    {statusPill.label}
-                  </span>
-                </div>
+                  />
+                  {statusPill.label}
+                </span>
               </div>
 
               <div className="mt-3 flex items-center gap-2.5">
@@ -751,13 +744,23 @@ export function CompanionView({
                   durationMin={activeDuration ?? undefined}
                   icon
                 />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-semibold text-[var(--ink)]">
                     {walk
                       ? t("companion.walkTo", { stop: shortStopName(activeLeg.to.name) })
                       : activeLeg.direction || "–"}
                   </p>
                 </div>
+                {/*
+                  Gleis/Steig gehoert zur Linie, nicht in die Kopfzeile:
+                  dort standen sonst drei Elemente und die Schritt-Pille
+                  brach um (gemeldet 18.12.).
+                */}
+                {platform ? (
+                  <span className="shrink-0 text-[11px] font-semibold text-[var(--brand-strong)]">
+                    {t(platformKey, { platform })}
+                  </span>
+                ) : null}
               </div>
 
               <div className="mt-3 flex items-end justify-between gap-3 border-b border-[var(--line)] pb-3">
@@ -1070,7 +1073,7 @@ export function CompanionView({
               {t("companion.legOf", { index: selected + 1, count: plan.legs.length })}
             </p>
             <div className="fav-scroll fav-scroll--quiet mt-1 flex">
-              <div className="mx-auto flex gap-1">
+              <div className="mx-auto flex gap-1.5">
               {plan.legs.map((entry) => (
                 <button
                   key={entry.index}
@@ -1078,7 +1081,9 @@ export function CompanionView({
                   aria-pressed={selected === entry.index}
                   onClick={() => go(entry.index)}
                   className={cn(
-                    "flex shrink-0 items-center gap-1 rounded-full px-2 py-1",
+                    // Enger wie die Verbindungsliste: kein breiter Knopf-
+                    // Rand um jedes Badge (gemeldet 18.12.).
+                    "flex shrink-0 items-center gap-1 rounded-full px-1 py-0.5",
                     selected === entry.index
                       ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"
                       : "text-[var(--ink-muted)]",
