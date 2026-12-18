@@ -564,6 +564,8 @@ export function reduceCompanion(
         minutes: Math.max(1, Math.round(remaining)),
         time: actualClock(fromStop, leg.from.planned),
         walk: leg.walk ? 1 : null,
+        // Fuer „Einstieg statt Umstieg", wenn die vorige Etappe ein Fussweg war.
+        fromWalk: plan.legs[next.legIndex - 1]?.walk ? 1 : null,
       });
     }
 

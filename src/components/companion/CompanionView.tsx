@@ -414,12 +414,24 @@ export function CompanionView({
       ? companionText(lastEvent, locale)
       : null;
   const walk = Boolean(activeLeg?.walk);
+  /*
+    Nach einem Fussweg ist der naechste Schritt der EINSTIEG, kein Umstieg:
+    die Karte und die Push-Texte sollen dasselbe sagen.
+  */
+  const afterWalk =
+    state.phase === "waiting-transfer" &&
+    state.legIndex > 0 &&
+    Boolean(plan.legs[state.legIndex - 1]?.walk);
   const phaseLabel = walk
     ? t(state.phase === "riding" ? "companion.phase.walking" : "companion.phase.before-walk")
-    : t(PHASE_LABEL[state.phase]);
+    : afterWalk
+      ? t("companion.phase.before-boarding")
+      : t(PHASE_LABEL[state.phase]);
   const actionLabel = walk
     ? t(state.phase === "riding" ? "companion.nextArrived" : "companion.nextWalk")
-    : t(ACTION_LABEL[state.phase]);
+    : afterWalk
+      ? t("companion.nextBoard")
+      : t(ACTION_LABEL[state.phase]);
   const showBoarded = state.phase === "before-boarding" || state.phase === "waiting-transfer";
   const showAlighted = state.phase === "riding";
 

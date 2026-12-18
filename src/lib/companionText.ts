@@ -16,6 +16,14 @@ function value(event: CompanionEvent, key: string): string {
   return raw == null ? "" : String(raw);
 }
 
+/** "HH:MM" um Minuten verschieben (fuer „statt 17:25" in Verspaetungen). */
+function shiftClock(clock: string, minutes: number): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
+  if (!match) return clock;
+  const total = (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /**
  * Ereignis → kurzer Text für Benachrichtigung und Leiste.
  *
@@ -53,7 +61,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
         body = t("companion.walkSoon.body", { stop: walkTo });
       } else {
         title = t("companion.boardSoon.title", { min: value(event, "minutes"), line });
-        body = `${stop}${platformNote} · ${time}`;
+        body = t("companion.boardSoon.body", { stop, time, platform: platformNote });
       }
       break;
     case "board-now":
@@ -62,7 +70,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
         body = t("companion.walkNow.body", { stop: walkTo });
       } else {
         title = t("companion.boardNow.title", { line });
-        body = `${stop}${platformNote}`;
+        body = t("companion.boardNow.body", { stop, time, platform: platformNote });
       }
       break;
     case "boarded":
@@ -87,13 +95,22 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
     }
     case "transfer": {
       const wait = Number(event.data.waitMin ?? 0);
-      title = t("companion.transfer.title", { stop });
+      const nextPlatform = value(event, "nextPlatform");
+      const nextPlatformNote = nextPlatform
+        ? t("companion.platformNote", { platform: nextPlatform })
+        : "";
+      // Nach einem Fussweg ist es ein Einstieg, kein Umstieg.
+      title = t(
+        event.data.walk ? "companion.transfer.titleWalk" : "companion.transfer.title",
+        { stop },
+      );
       body =
         wait > 0
           ? t("companion.transfer.bodyWait", {
               line: value(event, "nextLine"),
               wait,
-              platform: value(event, "nextPlatform"),
+              time: value(event, "nextTime"),
+              platform: nextPlatformNote,
             })
           : t("companion.transfer.body", {
               line: value(event, "nextLine"),
@@ -101,10 +118,14 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
             });
       break;
     }
-    case "transfer-soon":
-      title = t("companion.transferSoon.title", { min: value(event, "minutes"), line });
-      body = `${stop}${platformNote}`;
+    case "transfer-soon": {
+      title = t(event.data.fromWalk ? "companion.transferSoon.titleWalk" : "companion.transferSoon.title", {
+        min: value(event, "minutes"),
+        line,
+      });
+      body = t("companion.transferSoon.body", { stop, time, platform: platformNote });
       break;
+    }
     case "transfer-risk":
       title = t("companion.transferRisk.title");
       body = t("companion.transferRisk.body", {
@@ -116,10 +137,16 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
       title = t("companion.arrived.title");
       body = t("companion.arrived.body", { stop });
       break;
-    case "delay":
-      title = t("companion.delay.title", { min: value(event, "delayMin") });
-      body = t("companion.delay.body", { line, stop, time });
+    case "delay": {
+      const delayMin = Number(event.data.delayMin ?? 0);
+      title = t("companion.delay.title", { min: delayMin, line });
+      body = t("companion.delay.body", {
+        stop,
+        time,
+        planned: shiftClock(time, -delayMin),
+      });
       break;
+    }
     case "cancelled":
       title = t("companion.cancelled.title");
       body = t("companion.cancelled.body", { line, time });
