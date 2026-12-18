@@ -169,6 +169,7 @@ export const en: Messages = {
  "departures.cancelled": "cancelled",
  "departures.now": "now",
  "departures.inMinutes": "in {min} min",
+ "departures.inDuration": "in {duration}",
  "departures.platform": "Platform {platform}",
  "departures.updatedJustNow": "just updated",
  "departures.updatedAgo": "updated {seconds} s ago",

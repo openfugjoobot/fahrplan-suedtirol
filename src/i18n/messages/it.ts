@@ -167,6 +167,7 @@ export const it: Messages = {
  "departures.cancelled": "soppressa",
  "departures.now": "adesso",
  "departures.inMinutes": "tra {min} min",
+ "departures.inDuration": "tra {duration}",
  "departures.platform": "Binario {platform}",
  "departures.updatedJustNow": "appena aggiornato",
  "departures.updatedAgo": "aggiornato {seconds} s fa",

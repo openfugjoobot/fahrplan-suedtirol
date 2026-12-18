@@ -169,6 +169,17 @@ describe("CompanionView", () => {
     expect(onShowMap).toHaveBeenCalledWith("11.358386,46.496637");
   });
 
+  it("zeigt lange Countdowns in Stunden wie bei Verbindungen", () => {
+    vi.useFakeTimers({ now: new Date(2026, 0, 15, 3, 6) });
+    try {
+      render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+      /* 03:06 bis Ausstieg 10:42 (10:40 + 2) = 456 min -> "7:36 h". */
+      expect(screen.getByText("in 7:36 h")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("zeigt im Kopf den Aktualisieren-Knopf mit Zaehler und laedt sofort", async () => {
     const refresh = vi.fn();
     render(

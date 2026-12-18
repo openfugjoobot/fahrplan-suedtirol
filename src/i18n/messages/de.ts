@@ -177,6 +177,7 @@ export const de = {
  "departures.cancelled": "fällt aus",
  "departures.now": "jetzt",
  "departures.inMinutes": "in {min} min",
+ "departures.inDuration": "in {duration}",
  "departures.platform": "Steig {platform}",
  "departures.updatedJustNow": "gerade aktualisiert",
  "departures.updatedAgo": "vor {seconds} s aktualisiert",

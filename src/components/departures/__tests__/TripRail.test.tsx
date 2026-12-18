@@ -32,6 +32,17 @@ describe("TripRail", () => {
     expect(screen.getAllByTestId("trip-stop-next")).toHaveLength(1);
   });
 
+  it("schreibt lange Countdowns in Stunden wie bei Verbindungen", () => {
+    vi.useFakeTimers({ now: new Date(2026, 0, 15, 8, 0) });
+    try {
+      render(<TripRail departure={departure} onClose={vi.fn()} />);
+      /* 08:00 bis 15:21 = 441 min -> "7:21 h" statt "in 441 min". */
+      expect(screen.getByText("in 7:21 h")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("haengt das Endziel als letzten Punkt an und stellt es als Ziel dar", () => {
     render(<TripRail departure={departure} onClose={vi.fn()} />);
     const ziel = screen.getByTestId("trip-stop-destination");

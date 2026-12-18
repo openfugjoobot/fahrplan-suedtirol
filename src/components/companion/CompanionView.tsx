@@ -1027,7 +1027,9 @@ export function CompanionView({
                       <Icon name="clock" size={12} />
                       {remaining <= 0
                         ? t("departures.now")
-                        : t("departures.inMinutes", { min: remaining })}
+                        : remaining < 60
+                          ? t("departures.inMinutes", { min: remaining })
+                          : t("departures.inDuration", { duration: formatDuration(remaining) })}
                     </span>
                   ) : null}
                 </div>

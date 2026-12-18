@@ -11,6 +11,7 @@ import { DeltaText } from "@/components/ui/PunctualityNote";
 import { NoticeList } from "@/components/departures/NoticeRow";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
 import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
+import { formatDuration } from "@/lib/duration";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 
@@ -203,7 +204,9 @@ export function TripRail({
     departure.punctuality.kind === "known" && typeof bisAbfahrt === "number"
       ? bisAbfahrt <= 0
         ? t("departures.now")
-        : t("departures.inMinutes", { min: bisAbfahrt })
+        : bisAbfahrt < 60
+          ? t("departures.inMinutes", { min: bisAbfahrt })
+          : t("departures.inDuration", { duration: formatDuration(bisAbfahrt) })
       : null;
 
   return (
