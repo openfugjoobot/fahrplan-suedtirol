@@ -35,6 +35,14 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = typeof data.title === "string" && data.title ? data.title : "fahrplan·südtirol";
+  const url = typeof data.url === "string" ? data.url : "/";
+  /*
+    Fahrtbegleiter-Ereignisse (Anschluss, Ausfall, Ankunft) sind die einzigen,
+    die vibrieren sollen — Verkehrsmeldungen bleiben beim Systemstandard
+    (Wunsch 18.12.). Die URL ist der einzige Marker, den der Server mitschickt:
+    `companionText` haengt `?companion=1` an.
+  */
+  const companion = url.includes("companion=1");
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",
@@ -52,7 +60,10 @@ self.addEventListener("push", (event) => {
         zweite Meldung denselben Eintrag erneut mit Ton zeigen.
       */
       tag: typeof data.tag === "string" ? data.tag : undefined,
-      data: { url: typeof data.url === "string" ? data.url : "/" },
+      /* Nur Android (Chrome/Firefox) versteht `vibrate`; iOS und Desktop
+         ignorieren es. Ein stiller Channel schlaegt das Muster trotzdem. */
+      vibrate: companion ? [120, 60, 120] : undefined,
+      data: { url },
     }),
   );
 });

@@ -220,8 +220,14 @@ export function useCompanion(): CompanionController {
               /* Kleines Statusleisten-Symbol: einfarbig, siehe `public/badge-96.svg`. */
               badge: "/badge-96.png",
               tag: text.tag,
+              /*
+                Fahrtbegleiter-Ereignisse vibrieren kurz (Android Chrome/
+                Firefox). `vibrate` fehlt in `lib.dom`, deshalb der Cast; iOS
+                und Desktop ignorieren die Option.
+              */
+              vibrate: [120, 60, 120],
               data: { url: text.url },
-            }),
+            } as NotificationOptions & { vibrate: number[] }),
           )
           .catch(() => undefined);
       }
