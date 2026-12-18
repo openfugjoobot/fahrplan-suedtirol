@@ -656,32 +656,77 @@ export function TimetableApp() {
       companion.state.phase !== "cancelled",
   );
 
-  /*
-    Beim Start der App oeffnet sich der Begleiter, wenn eine Fahrt laeuft.
-    Genau einmal pro Sitzung: wer ihn danach schliesst, soll ihn nicht beim
-    naechsten Rendern wieder offen vorfinden. Der Plan kommt erst nach der
-    Hydration aus `localStorage`, deshalb haengt der Effekt an `companionActive`.
-  */
-  const companionAutoOpened = useRef(false);
-  useEffect(() => {
-    if (companionAutoOpened.current || !companionActive) return;
-    companionAutoOpened.current = true;
+  /** Begleiter oeffnen; andere Sheets weichen der Vollansicht. */
+  const openCompanion = () => {
     setCompanionOpen(true);
-  }, [companionActive]);
+    setCompanionSnap("full");
+    setMessagesOpen(false);
+    collapseAll();
+    backToList();
+    closeDeparture();
+    setFareIndex(null);
+  };
+  const openCompanionRef = useRef(openCompanion);
+  openCompanionRef.current = openCompanion;
 
-  /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen, andere Sheets weichen. */
-  const toggleCompanion = () => {
-    const next = !companionOpen;
-    setCompanionOpen(next);
-    if (next) {
-      setCompanionSnap("full");
-      setMessagesOpen(false);
-      collapseAll();
-      // Detail, Fahrzeugverlauf und Preise weichen der Vollansicht.
-      backToList();
-      closeDeparture();
-      setFareIndex(null);
+  /**
+   * Der Begleiter oeffnet sich automatisch erst, wenn die Fahrt wirklich
+   * begonnen hat — nicht schon beim Planen im Voraus. Verglichen wird der
+   * geplante Start der ERSTEN Etappe (Datum + Uhrzeit, Europe/Rome).
+   * Vorher bleibt die App normal bedienbar; ein 30-s-Takt oeffnet das Blatt,
+   * sobald der Start erreicht ist (auch nach dem Zurueckkehren in den Tab).
+   * Genau einmal pro Fahrt: wer ihn danach schliesst, bekommt ihn nicht
+   * wieder.
+   */
+  const companionAutoOpened = useRef(false);
+  const autoOpenPlanId = useRef<string | null>(null);
+  const autoOpenPlan = companion.plan;
+  const autoOpenPhase = companion.state?.phase ?? null;
+  const autoOpenLeg = companion.state?.legIndex ?? 0;
+  useEffect(() => {
+    if (!companionActive || !autoOpenPlan) return;
+    const plan = autoOpenPlan;
+    if (autoOpenPlanId.current !== plan.id) {
+      autoOpenPlanId.current = plan.id;
+      companionAutoOpened.current = false;
     }
+    const first = plan.legs[0];
+    const startClock = first?.from.planned ?? null;
+    const startDate = first?.date ?? null;
+    const openIfStarted = () => {
+      if (companionAutoOpened.current) return;
+      const now = localNow();
+      const date = startDate ?? now.date;
+      const startedByState =
+        autoOpenPhase === "riding" || autoOpenPhase === "waiting-transfer" || autoOpenLeg > 0;
+      const started =
+        startedByState ||
+        !startClock ||
+        date < now.date ||
+        (date === now.date && startClock <= now.time);
+      if (!started) return;
+      companionAutoOpened.current = true;
+      openCompanionRef.current();
+    };
+    openIfStarted();
+    const timer = window.setInterval(openIfStarted, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") openIfStarted();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [companionActive, autoOpenPlan, autoOpenPhase, autoOpenLeg]);
+
+  /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen. */
+  const toggleCompanion = () => {
+    if (companionOpen) {
+      setCompanionOpen(false);
+      return;
+    }
+    openCompanion();
   };
 
   // Deep-Link aus der Push-Meldung: `?companion=1` oeffnet die Details.

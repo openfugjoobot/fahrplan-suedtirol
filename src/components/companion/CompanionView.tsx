@@ -73,6 +73,26 @@ function addMinutes(clock: string | null, minutes: number | null): string | null
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Uhrzeit fuer die Reiseuebersicht: die effektive Zeit (Plan + Verspaetung),
+ * wenn der Live-Verlauf dieser Etappe vorliegt. Sonst die Planzeit.
+ */
+function summaryClock(
+  leg: CompanionLeg | undefined,
+  stop: CompanionStopRef | undefined,
+  live: CompanionLive | null,
+  last: boolean,
+): string | null {
+  const planned = stop?.planned ?? null;
+  if (!leg || !live || live.legIndex !== leg.index) return planned;
+  const found = stop?.id
+    ? live.run.stops.find((entry) => entry.id === stop.id)
+    : undefined;
+  const target =
+    found ?? (last ? live.run.stops[live.run.stops.length - 1] : live.run.stops[0]);
+  return addMinutes(target?.time ?? planned, target?.delayMin ?? null) ?? planned;
+}
+
 function planStop(stop: CompanionStopRef): Row {
   return {
     id: stop.id,
@@ -447,8 +467,10 @@ export function CompanionView({
 
   const first = plan.legs[0];
   const last = plan.legs[plan.legs.length - 1];
-  const firstMin = clockMinutes(first?.from.planned);
-  const lastMin = clockMinutes(last?.to.planned);
+  const summaryStart = summaryClock(first, first?.from, live, false) ?? first?.from.planned ?? null;
+  const summaryEnd = summaryClock(last, last?.to, live, true) ?? last?.to.planned ?? null;
+  const firstMin = clockMinutes(summaryStart);
+  const lastMin = clockMinutes(summaryEnd);
   const durationMinutes =
     firstMin != null && lastMin != null ? clockDelta(lastMin, firstMin) : null;
   const duration = durationMinutes != null ? formatDuration(durationMinutes) : null;
@@ -582,7 +604,7 @@ export function CompanionView({
 
       <SheetBody className="space-y-3 px-4 pb-6">
         {/* ------------------------------------------------------- Uebersicht */}
-        <section className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        <section className="mt-1 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
               {shortStopName(plan.origin.name)}{" "}
@@ -615,14 +637,14 @@ export function CompanionView({
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 text-xs">
             <div className="flex min-w-0 items-center gap-2 font-semibold tabular text-[var(--ink)]">
-              <span>{first?.from.planned ?? "–"}</span>
+              <span>{summaryStart ?? "–"}</span>
               <span className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-[var(--line)]">
                 <span
                   className="block h-full rounded-full bg-[var(--brand)]"
                   style={{ width: `${Math.round(progress * 100)}%` }}
                 />
               </span>
-              <span>{last?.to.planned ?? "–"}</span>
+              <span>{summaryEnd ?? "–"}</span>
             </div>
             <span className="shrink-0 text-[var(--ink-muted)]">
               {duration ?? ""}

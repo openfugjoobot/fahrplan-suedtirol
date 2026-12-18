@@ -104,6 +104,8 @@ describe("CompanionView", () => {
 
     expect(screen.getAllByText("Abschnitt 1 von 2").length).toBeGreaterThan(0);
     expect(screen.getByText(/Dauer: 35 min/)).toBeInTheDocument();
+    // Reiseuebersicht: effektive Startzeit inkl. Verspaetung (10:05 + 2).
+    expect(screen.getByText("10:07")).toBeInTheDocument();
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     // Perlenkette zeigt Planzeit + Verspaetung, nicht die hochgerechnete Zeit.
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("10:15");

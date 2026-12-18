@@ -168,8 +168,13 @@ test.describe("Fahrtbegleiter", () => {
     // Eintrag in der Kopfzeile statt Streifen unter der Kopfzeile.
     await expect(page.getByTestId("companion-bar")).toHaveCount(0);
 
-    // Eine aktive Fahrt oeffnet den Begleiter beim Start der App von selbst.
+    /*
+      Die Fahrt startet erst in ~30 Min: der Begleiter oeffnet sich NICHT
+      von selbst, die App bleibt normal bedienbar.
+    */
     const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toHaveCount(0);
+    await page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ }).click();
     await expect(view).toBeVisible();
 
     // Schliessen und ueber den Kopfzeilen-Eintrag wieder oeffnen.
@@ -209,11 +214,22 @@ test.describe("Fahrtbegleiter", () => {
     await view.getByRole("button", { name: "Bin eingestiegen" }).click();
     await expect(view).toContainText("Unterwegs");
     await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
+    // Der Zustand muss geschrieben sein, bevor neu geladen wird.
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const stored = window.localStorage.getItem("fahrplan:companion");
+          return stored ? (JSON.parse(stored) as { state?: { phase?: string } }).state?.phase : null;
+        }),
+      )
+      .toBe("riding");
 
-    // Neuladen ist ein App-Start: der Begleiter oeffnet sich wieder, der
-    // Zustand bleibt.
+    // Neuladen: der Einstieg ist bestaetigt, also laeuft die Fahrt und der
+    // Begleiter oeffnet sich wieder.
     await page.reload();
-    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs");
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs", {
+      timeout: 10_000,
+    });
 
     await page
       .getByRole("dialog", { name: "Fahrtbegleiter" })
@@ -226,5 +242,38 @@ test.describe("Fahrtbegleiter", () => {
 
     // Ohne aktive Fahrt verschwindet der Eintrag aus der Kopfzeile.
     await expect(page.getByRole("button", { name: /Fahrtbegleiter/ })).toHaveCount(0);
+  });
+
+  test("oeffnet sich von selbst, sobald die Fahrt begonnen hat", async ({ page }) => {
+    // Beginn vor 2 Minuten: der Plan liegt nicht mehr in der Zukunft.
+    const started = romeNow(-2);
+    const startedPlan = {
+      ...plan,
+      id: "e2e-started",
+      legs: plan.legs.map((leg, index) =>
+        index === 0
+          ? { ...leg, date: started.date, from: { ...leg.from, planned: started.time } }
+          : leg,
+      ),
+    };
+    const startedState = { ...state, planId: startedPlan.id };
+
+    await page.addInitScript(
+      ([storedPlan, storedState]) => {
+        window.localStorage.setItem(
+          "fahrplan:companion",
+          JSON.stringify({ plan: storedPlan, state: storedState }),
+        );
+      },
+      [startedPlan, startedState] as const,
+    );
+    await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: run }));
+    await page.route("**/api/departures?*", (route) =>
+      route.fulfill({ json: { stop: "66000468", departures: [] } }),
+    );
+    await page.route("**/api/companion**", (route) => route.fulfill({ json: { ok: true } }));
+
+    await page.goto(APP_PATH);
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toBeVisible();
   });
 });
