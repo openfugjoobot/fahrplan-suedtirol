@@ -79,11 +79,7 @@ function StopRow({
         <p
           className={cn(
             "break-words text-base",
-            state === "current" || ziel
-              ? "font-bold text-[var(--ink)]"
-              : blass
-                ? "text-[var(--ink-muted)]"
-                : "font-semibold text-[var(--ink)]",
+            blass ? "text-[var(--ink-muted)]" : "text-[var(--ink)]",
           )}
         >
           {stop.name}

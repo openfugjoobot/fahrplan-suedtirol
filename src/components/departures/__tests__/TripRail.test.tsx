@@ -119,6 +119,22 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("16:29");
   });
 
+  it("stellt Haltestellennamen nicht fett dar", () => {
+    render(<TripRail departure={departure} onClose={vi.fn()} />);
+    const zeilen = [
+      ...screen.getAllByTestId("trip-stop-passed"),
+      screen.getByTestId("trip-stop-current"),
+      screen.getByTestId("trip-stop-next"),
+      screen.getByTestId("trip-stop-destination"),
+    ];
+    for (const zeile of zeilen) {
+      const name = zeile.querySelector("p");
+      expect(name).not.toBeNull();
+      expect(name?.className).not.toContain("font-bold");
+      expect(name?.className).not.toContain("font-semibold");
+    }
+  });
+
   it("schliesst ueber das X (kein Zurueck-Knopf mehr)", async () => {
     const onClose = vi.fn();
     render(<TripRail departure={departure} onClose={onClose} />);
