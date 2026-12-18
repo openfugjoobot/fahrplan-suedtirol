@@ -355,6 +355,8 @@ export function CompanionView({
   const locale = useLocale();
   const { plan, state, lastEvent, live, error, updatedAt, isFetching, refresh } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
+  /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
+  const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
   const legSectionRef = useRef<HTMLElement | null>(null);
   /*
     Sekundentakt nur fuer den Alterungszaehler im Kopf („vor 12 s"). Der Wert
@@ -375,6 +377,9 @@ export function CompanionView({
   const go = (index: number) => {
     if (!plan) return;
     const next = Math.max(0, Math.min(plan.legs.length - 1, index));
+    if (next === selected) return;
+    // Naechster Abschnitt kommt von rechts, voriger von links — wie die Geste.
+    setSlideDir(next > selected ? "right" : "left");
     setSelected(next);
     onSelectLeg?.(next);
     const scroll = () =>
@@ -915,7 +920,14 @@ export function CompanionView({
           </div>
 
           {selectedLeg && selectedFirst && selectedLast ? (
-            <div className="px-3 pb-3 pt-2.5">
+            <div
+              key={selected}
+              className={cn(
+                "px-3 pb-3 pt-2.5",
+                slideDir === "right" && "fp-leg-in fp-leg-in-right",
+                slideDir === "left" && "fp-leg-in fp-leg-in-left",
+              )}
+            >
               {/* Fahrtenkopf: ohne Karte und ohne Achse — er ist kein Halt. */}
               <div className="pb-0.5">
                 <div className="flex items-center gap-2">

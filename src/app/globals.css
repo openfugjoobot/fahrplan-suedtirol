@@ -691,6 +691,46 @@ select:focus-visible {
   Maske von oben — so liest sich der Wechsel als Bewegung, nicht als
   harter Austausch. (Wunsch 18.12.)
 */
+/*
+  Etappenwechsel im Reiseverlauf: der neue Abschnitt gleitet kurz aus der
+  Wischrichtung herein. Der Pfeil/Klick nutzt dieselbe Bewegung.
+*/
+@keyframes fp-leg-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fp-leg-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fp-leg-in {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+.fp-leg-in-right {
+  animation-name: fp-leg-in-right;
+}
+
+.fp-leg-in-left {
+  animation-name: fp-leg-in-left;
+}
+
 @keyframes fp-mode-in-up {
   from {
     opacity: 0;
@@ -1121,6 +1161,7 @@ textarea {
   */
   .fp-stagger > *,
   .fp-mode-in,
+  .fp-leg-in,
   [data-animate-row],
   .fp-axis-draw,
   .fp-node-in,
