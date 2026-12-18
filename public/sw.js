@@ -38,8 +38,19 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",
-      icon: "/icon-any-192.png",
-      badge: "/icon-any-192.png",
+      /*
+        `icon` ist das grosse Bild der Benachrichtigung, `badge` das kleine
+        Symbol in der Statusleiste. Android faerbt das Badge ein und nutzt nur
+        die Alpha-Flaeche — deshalb eine eigene, einfarbige Datei statt des
+        farbigen App-Icons (das erschien dort als weisser Fleck).
+      */
+      icon: "/icon-any-512.png",
+      badge: "/badge-96.png",
+      /*
+        `tag` = Ereignisschluessel: Client und Server melden dasselbe Ereignis,
+        das Geraet zeigt es einmal. Bewusst KEIN `renotify` — sonst wuerde die
+        zweite Meldung denselben Eintrag erneut mit Ton zeigen.
+      */
       tag: typeof data.tag === "string" ? data.tag : undefined,
       data: { url: typeof data.url === "string" ? data.url : "/" },
     }),

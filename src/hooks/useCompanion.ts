@@ -216,8 +216,9 @@ export function useCompanion(): CompanionController {
           .then((registration) =>
             registration.showNotification(text.title, {
               body: text.body,
-              icon: "/icon-any-192.png",
-              badge: "/icon-any-192.png",
+              icon: "/icon-any-512.png",
+              /* Kleines Statusleisten-Symbol: einfarbig, siehe `public/badge-96.svg`. */
+              badge: "/badge-96.png",
               tag: text.tag,
               data: { url: text.url },
             }),
