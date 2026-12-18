@@ -699,12 +699,12 @@ export function CompanionView({
             <div className="relative">
               <div className="flex flex-col items-start gap-1.5">
                 {/*
-                  Echtzeit oben, Schritt darunter: zwei ruhige Zeilen statt
-                  zweier Pillen nebeneinander (gemeldet 18.12.).
+                  Echtzeit oben rechts, Schritt darunter links: zwei ruhige
+                  Zeilen statt zweier Pillen nebeneinander (gemeldet 18.12.).
                 */}
                 <span
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    "inline-flex shrink-0 items-center gap-1 self-end whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
                     statusPill.tone === "delay"
                       ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
                       : statusPill.tone === "brand"
@@ -808,7 +808,12 @@ export function CompanionView({
                 </div>
               </div>
 
-              <div className="mt-3 flex items-start gap-2">
+              {/*
+                Halt und Karten-Knopf auf einer Mittellinie: der Knopf ist
+                36 px hoch, der Name nicht — oben ausgerichtet standen sie
+                schief zueinander (gemeldet 18.12.).
+              */}
+              <div className="mt-3 flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-start gap-2 text-sm text-[var(--ink)]">
                     <Icon name="map-pin" size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
