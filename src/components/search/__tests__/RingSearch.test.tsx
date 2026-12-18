@@ -318,6 +318,10 @@ describe("RingSearch", () => {
 
     const menu = screen.getByTestId("ring-add-menu");
     expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
+    // Der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.).
+    const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
+    expect(stage).toHaveAttribute("data-blurred", "1");
+    expect(stage?.className).toContain("blur-[3px]");
     /*
       Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
       schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.

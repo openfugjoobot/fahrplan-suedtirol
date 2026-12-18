@@ -2003,7 +2003,10 @@ button {
   (Wunsch 16.12.).
 */
 .ring-stage {
-  transition: height var(--motion-base) var(--ease-out);
+  transition:
+    height var(--motion-base) var(--ease-out),
+    filter var(--motion-base) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out);
 }
 
 .ring-node {

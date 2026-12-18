@@ -1282,6 +1282,11 @@ export function RingSearch({
     Suchfeld samt Vorschlaegen (z-30) bleibt er in jedem Fall.
   */
   const fadenVorn = drag !== null || animating || chainActive;
+  /** Suchfeld offen: der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.). */
+  const restGeblurrt = cn(
+    "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+    addingOpen && "blur-[3px] opacity-50",
+  );
 
   return (
     <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
@@ -1399,7 +1404,11 @@ export function RingSearch({
 
         <div
           ref={stageRef}
-          className="ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none"
+          data-blurred={addingOpen ? "1" : undefined}
+          className={cn(
+            "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
+            addingOpen && "blur-[3px] opacity-50",
+          )}
           style={
             stageSize > 0
               ? { height: compact ? ROW_STAGE_HEIGHT_CSS : horizontal ? RING_ROW_HEIGHT : ringHeight }
@@ -1555,7 +1564,11 @@ export function RingSearch({
         {compact ? null : (
           <>
             {!here && locationError ? (
-              <p role="status" aria-live="polite" className="mt-1 text-center text-xs text-[var(--cancel)]">
+              <p
+                role="status"
+                aria-live="polite"
+                className={cn("mt-1 text-center text-xs text-[var(--cancel)]", restGeblurrt)}
+              >
                 {t("search.locationFailed")}
               </p>
             ) : null}
@@ -1565,7 +1578,10 @@ export function RingSearch({
               und Filter (inline). Ohne Trennlinie: die Maske hat dort auch
               keine, und der Abstand reicht als Absatz (Wunsch 17.12.).
             */}
-            <div className="mt-3 flex flex-nowrap items-center gap-1">
+            <div
+              className={cn("mt-3 flex flex-nowrap items-center gap-1", restGeblurrt)}
+              data-blurred={addingOpen ? "1" : undefined}
+            >
               {MODES.map((mode) => {
                 const an = modes.includes(mode.id);
                 return (
@@ -1641,7 +1657,7 @@ export function RingSearch({
             </div>
 
             {showWhen ? (
-              <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
+              <div className={cn("mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2", restGeblurrt)}>
                 <div className="flex gap-2">
                   <input
                     type="date"
@@ -1714,7 +1730,7 @@ export function RingSearch({
                 damit der Block auch bei offenem Ring/Ringkarte im sichtbaren
                 Bereich bleibt und in sich scrollt.
               */
-              <div className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]">
+              <div className={cn("mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]", restGeblurrt)}>
                 <FilterControls
                   value={filters}
                   onChange={(next) => {
