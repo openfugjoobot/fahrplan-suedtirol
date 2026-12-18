@@ -220,7 +220,8 @@ interface ThreadState {
 const NODE_BUTTON =
   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]";
 const NODE_IDLE = "border-[var(--line)] bg-[var(--surface)] text-[var(--brand)]";
-const NODE_HIGHLIGHT = "border-[var(--brand)] ring-2 ring-[var(--brand)]";
+const NODE_HIGHLIGHT =
+  "border-[var(--brand)] bg-[var(--surface)] text-[var(--brand)] ring-2 ring-[var(--brand)]";
 const NODE_GOAL = "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]";
 const NODE_GOAL_HIGHLIGHT =
   "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--brand-soft)]";
