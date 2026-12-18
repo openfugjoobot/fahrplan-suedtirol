@@ -168,9 +168,6 @@ function StopNode({
       </div>
       <div className="min-w-0 pb-1">
         <p className="break-words text-base font-semibold text-[var(--ink)]">{name}</p>
-        <div className="flex flex-wrap items-center gap-x-2">
-          <PlatformNote platform={platform} bus={platformBus} />
-        </div>
       </div>
       <div className="whitespace-nowrap text-right">
         {date ? (
@@ -208,6 +205,11 @@ function StopNode({
             </>
           );
         })()}
+        {platform ? (
+          <div className="mt-0.5">
+            <PlatformNote platform={platform} bus={platformBus} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

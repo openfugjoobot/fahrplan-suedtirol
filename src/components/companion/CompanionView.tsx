@@ -300,11 +300,6 @@ function StopLine({
             </span>
           ) : null}
         </p>
-        {row.platform ? (
-          <p className="text-xs text-[var(--ink-muted)]">
-            {t(platformKey, { platform: row.platform })}
-          </p>
-        ) : null}
       </div>
       <div className="whitespace-nowrap py-1 text-right text-sm tabular">
         <span className={cn("font-semibold text-[var(--ink)]", row.skipped && "line-through")}>
@@ -314,6 +309,11 @@ function StopLine({
           <span className="ml-1">
             <DeltaText minutes={row.delayMin} muted={row.status === "passed"} />
           </span>
+        ) : null}
+        {row.platform ? (
+          <p className="text-xs text-[var(--ink-muted)]">
+            {t(platformKey, { platform: row.platform })}
+          </p>
         ) : null}
       </div>
     </div>
@@ -697,20 +697,14 @@ export function CompanionView({
               className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-[var(--brand)] opacity-10 blur-2xl"
             />
             <div className="relative">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
-                  <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
-                  {t("companion.nextAction")}
-                  {actionLabel ? ` · ${actionLabel}` : ""}
-                </span>
+              <div className="flex flex-col items-start gap-1.5">
                 {/*
-                  Verspaetung/Puenktlichkeit gehoert zum naechsten Schritt.
-                  Die Zeile darf umbrechen, damit die Pille nicht in drei
-                  Zeilen gequetscht wird (gemeldet 18.12.).
+                  Echtzeit oben, Schritt darunter: zwei ruhige Zeilen statt
+                  zweier Pillen nebeneinander (gemeldet 18.12.).
                 */}
                 <span
                   className={cn(
-                    "ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
                     statusPill.tone === "delay"
                       ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
                       : statusPill.tone === "brand"
@@ -730,6 +724,11 @@ export function CompanionView({
                     )}
                   />
                   {statusPill.label}
+                </span>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
+                  <span className="size-1.5 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
+                  {t("companion.nextAction")}
+                  {actionLabel ? ` · ${actionLabel}` : ""}
                 </span>
               </div>
 
@@ -763,37 +762,38 @@ export function CompanionView({
                 ) : null}
               </div>
 
-              <div className="mt-3 flex items-end justify-between gap-3 border-b border-[var(--line)] pb-3">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                    {boardingPhase
-                      ? walk
-                        ? t("companion.startWalk")
-                        : t("companion.departure")
-                      : t("companion.arrival")}
-                  </p>
-                  <p className="text-4xl font-extrabold leading-none tracking-tight tabular text-[var(--ink)]">
+              <div className="mt-3 border-b border-[var(--line)] pb-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                  {boardingPhase
+                    ? walk
+                      ? t("companion.startWalk")
+                      : t("companion.departure")
+                    : t("companion.arrival")}
+                </p>
+                {/*
+                  Grosse Uhrzeit und Countdown-Pille auf EINER Mittellinie;
+                  Planzeit und Aktualitaet darunter (gemeldet 18.12.).
+                */}
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <p className="min-w-0 text-4xl font-extrabold leading-none tracking-tight tabular text-[var(--ink)]">
                     {target ?? "–"}
                   </p>
-                  {planned && planned !== target ? (
-                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                      {t("companion.plannedTime", { time: planned })}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="shrink-0 text-right">
-                  {/*
-                    Reihenfolge: Countdown-Pille, Planzeit darunter, dann die
-                    Aktualitaet (gemeldet 18.12.).
-                  */}
                   {remaining != null ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
                       {remaining <= 0 ? t("departures.now") : t("departures.inMinutes", { min: remaining })}
                     </span>
                   ) : null}
-                  {/* Direkt unter der Minuten-Pille: wie frisch die Daten sind. */}
-                  <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    {planned && planned !== target ? (
+                      <p className="text-[11px] text-[var(--ink-muted)]">
+                        {t("companion.plannedTime", { time: planned })}
+                      </p>
+                    ) : null}
+                  </div>
+                  <p className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
                     <span
                       aria-hidden
                       className={cn(
