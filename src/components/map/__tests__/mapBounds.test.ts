@@ -22,7 +22,7 @@ describe("radiusForBounds", () => {
 
   test("riesige Ausschnitte werden gedeckelt, damit EFA antwortet", () => {
     const huge: Bounds = { minLat: 45, minLon: 10, maxLat: 47.5, maxLon: 13 };
-    expect(radiusForBounds(huge)).toBe(25_000);
+    expect(radiusForBounds(huge)).toBe(120_000);
   });
 });
 

@@ -10,8 +10,11 @@ const Query = z.object({
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
   lat: z.coerce.number().min(-90).max(90),
   lon: z.coerce.number().min(-180).max(180),
-  /* 25 km deckt den Ausschnitt ab z12; groessere Kreise fragt niemand an. */
-  radius: z.coerce.number().int().min(100).max(25000).default(2000),
+  /*
+    120 km: der Ausschnitt ab z11 braucht mit Vorlauf bis zu ~115 km Radius.
+    EFA beantwortet den Kreis in ~1,3 s mit dem gesamten Haltestellenbestand.
+  */
+  radius: z.coerce.number().int().min(100).max(120000).default(2000),
 });
 
 export async function GET(request: NextRequest) {

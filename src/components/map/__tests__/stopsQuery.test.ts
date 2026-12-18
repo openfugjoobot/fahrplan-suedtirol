@@ -8,13 +8,13 @@ afterEach(() => {
 });
 
 describe("stopsQuery", () => {
-  test("laedt unter z12 gar nichts", () => {
-    expect(stopsQuery(bozen, 11)).toBeNull();
-    expect(stopsQuery(bozen, 11.9)).toBeNull();
+  test("laedt unter z11 gar nichts", () => {
+    expect(stopsQuery(bozen, 10)).toBeNull();
+    expect(stopsQuery(bozen, 10.9)).toBeNull();
   });
 
-  test("laedt ab z12 den sichtbaren Ausschnitt", () => {
-    const query = stopsQuery(bozen, 12);
+  test("laedt ab z11 den sichtbaren Ausschnitt", () => {
+    const query = stopsQuery(bozen, 11);
     expect(query).not.toBeNull();
     expect(query?.radius).toBeGreaterThan(0);
     const latMid = (bozen.minLat + bozen.maxLat) / 2;
@@ -25,7 +25,7 @@ describe("stopsQuery", () => {
 });
 
 describe("loadStopsInBounds", () => {
-  test("fragt ab z12 den Ausschnitt mit Vorlauf", async () => {
+  test("fragt ab z11 den Ausschnitt mit Vorlauf", async () => {
     let angefragt = "";
     const fetchMock = vi.fn(async (url: string) => {
       angefragt = url;
@@ -33,20 +33,21 @@ describe("loadStopsInBounds", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await loadStopsInBounds(bozen, 12, "de");
+    await loadStopsInBounds(bozen, 11, "de");
 
     const url = new URL(angefragt, "http://localhost");
     expect(url.pathname).toBe("/api/map-pins");
     expect(Number(url.searchParams.get("radius"))).toBeGreaterThan(0);
-    expect(Number(url.searchParams.get("radius"))).toBeLessThanOrEqual(25_000);
+    /* Der Deckel liegt bei 120 km — die API nimmt keinen groesseren Kreis an. */
+    expect(Number(url.searchParams.get("radius"))).toBeLessThanOrEqual(120_000);
     expect(url.searchParams.get("locale")).toBe("de");
   });
 
-  test("fragt unter z12 nicht an", async () => {
+  test("fragt unter z11 nicht an", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await loadStopsInBounds(bozen, 11, "de")).toEqual([]);
+    expect(await loadStopsInBounds(bozen, 10, "de")).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

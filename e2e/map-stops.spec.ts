@@ -29,20 +29,20 @@ test("Karte zeigt Haltestellen in Bozen", async ({ page }) => {
 });
 
 /**
- * Haltestellen sind ab z12 sichtbar und clustern bis z14 (Wunsch 19.12.:
- * „frueher ausblenden, erst bei kleinerem Zoom clustern"). Unter z12 sind
- * Punkte und Layer weg.
+ * Haltestellen sind ab z11 sichtbar und clustern bis z14 (Wunsch 19.12.:
+ * „frueher ausblenden, erst bei kleinerem Zoom clustern", dann „ab 11").
+ * Unter z11 sind Punkte und Layer weg.
  */
-test("Haltestellen bleiben bis z12 sichtbar", async ({ page }) => {
+test("Haltestellen bleiben bis z11 sichtbar", async ({ page }) => {
   await page.goto(APP_PATH);
   await warteAufKarte(page);
 
   await page.evaluate(() => {
     const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
-    map?.zoomTo(12, { duration: 0 });
+    map?.zoomTo(11, { duration: 0 });
   });
 
-  /* Ab z12 weiter clustern (Cluster-Bereich 12–14). */
+  /* Ab z11 weiter clustern (Cluster-Bereich 11–14). */
   await page.waitForFunction(
     () => {
       const map = (window as unknown as {
@@ -59,7 +59,7 @@ test("Haltestellen bleiben bis z12 sichtbar", async ({ page }) => {
   /* Eine Stufe weiter heraus: keine Haltestellen mehr. */
   await page.evaluate(() => {
     const map = (window as unknown as { __map?: { zoomTo: (zoom: number, options?: { duration?: number }) => void } }).__map;
-    map?.zoomTo(11, { duration: 0 });
+    map?.zoomTo(10, { duration: 0 });
   });
   await page.waitForFunction(
     () => ((window as unknown as { __stops?: unknown[] }).__stops?.length ?? -1) === 0,
