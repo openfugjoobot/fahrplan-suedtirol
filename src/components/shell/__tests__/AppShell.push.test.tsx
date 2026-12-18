@@ -34,6 +34,8 @@ function renderShell() {
         map={<div />}
         bearing={0}
         onBearingReset={() => {}}
+        onZoomIn={() => {}}
+        onZoomOut={() => {}}
       >
         Panel
       </AppShell>,

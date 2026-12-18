@@ -145,6 +145,14 @@ interface AppShellProps {
    */
   bearing: number;
   onBearingReset: () => void;
+  /** Karte vergroessern bzw. verkleinern (Knoepfe ueber dem Massstab). */
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  /**
+   * Mobil ist unten ein Sheet sichtbar: dann weichen Zoom und Nord-Knopf dem
+   * Blatt. Auf dem Desktop stehen sie immer unten rechts (`md:flex`).
+   */
+  bottomSheetVisible?: boolean;
   children: React.ReactNode;
 }
 
@@ -777,6 +785,9 @@ export function AppShell({
   map,
   bearing,
   onBearingReset,
+  onZoomIn,
+  onZoomOut,
+  bottomSheetVisible = false,
   children,
 }: AppShellProps) {
   const t = useT();
@@ -1021,18 +1032,12 @@ export function AppShell({
             {children}
           </div>
           {/*
-            Nach Norden ausrichten: fest unten rechts auf der Karte, auf
-            Desktop und Mobil an derselben Stelle (gemeldet 30.10.).
+            Kartennavigation: hinein, heraus, nach Norden — senkrecht ueber
+            dem Massstab unten rechts (Wunsch 19.12.).
 
-            Vorher hing der Knopf unter der Suchkarte (`mt-2` in der
-            Spalte) — mobil an die Maske gebunden, die sich ein- und
-            ausklappt, und auf dem Desktop ueber dem Blatt. Hier liegt er
-            in der Overlay-Ebene der Karte: absolut, `pointer-events-none`
-            aussen, nur der Knopf selbst klickbar.
-          */}
-          {/*
-            Ueber beiden Karten-Bedienelementen, mit demselben Abstand, den
-            Massstab und Attributionsleiste zueinander haben.
+            Auf dem Desktop stehen die drei Knoepfe immer da. Mobil weichen
+            sie, sobald unten ein Sheet sichtbar ist (`hidden md:flex`), und
+            kommen zurueck, sobald die Karte unten wieder frei liegt.
 
             Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846 —
             20 px zwischen Oberkante Attribut und Unterkante Massstab. Der
@@ -1040,11 +1045,38 @@ export function AppShell({
             10 unten), damit die Luecke zwischen Knopf und Massstab dieselben
             20 px hat. `10` statt `12`: der Kartenrand rechts liegt bei 12,
             der Knopf soll buendig mit dem Massstab abschliessen.
+
+            `z-20`: ueber der Karte (`z-0`) und der Overlay-Ebene (`z-10`),
+            unter Kopfzeile (`z-30`) und Meldungen (`z-40`). Vorher lag der
+            Nord-Knopf mit `z-0` hinter der Kartenfläche.
           */}
           <div
-            className="pointer-events-none absolute z-0 flex justify-end"
+            data-testid="map-nav"
+            data-bottom-sheet-visible={bottomSheetVisible ? "1" : undefined}
+            className={cn(
+              "pointer-events-none absolute z-20 flex-col items-end gap-2",
+              bottomSheetVisible ? "hidden md:flex" : "flex",
+            )}
             style={{ right: 12, bottom: 96 }}
           >
+            <button
+              type="button"
+              onClick={onZoomIn}
+              aria-label={t("map.zoomIn")}
+              title={t("map.zoomIn")}
+              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+            >
+              <Icon name="plus" size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={onZoomOut}
+              aria-label={t("map.zoomOut")}
+              title={t("map.zoomOut")}
+              className="pointer-events-auto flex size-11 md:size-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+            >
+              <Icon name="minus" size={18} />
+            </button>
             <button
               type="button"
               onClick={onBearingReset}

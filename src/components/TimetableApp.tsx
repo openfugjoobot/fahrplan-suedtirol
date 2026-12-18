@@ -893,6 +893,25 @@ export function TimetableApp() {
   const railImBaum = rail ?? letztesRail.current;
 
   /*
+    Mobil: liegt unten ein Sheet ueber der Karte? Dann weichen Zoom- und
+    Nord-Knoepfe, denn sie wuerden im Blatt stehen (Wunsch 19.12.). Die
+    Bedingung spiegelt die Render-Bedingungen der Blaetter darunter: Liste,
+    Detail, Tarife, Begleiter und Meldungen. Der Desktop ignoriert das (dort
+    stehen die Knoepfe immer unten rechts).
+  */
+  const bottomSheetVisible =
+    isMobile &&
+    (messagesOpen ||
+      companionOpen ||
+      (fareIndex !== null && Boolean(fareConnections[0])) ||
+      ((detailOpen || sheetPraesent) && !messagesOpen && fareIndex === null && !trayOpen) ||
+      (!messagesOpen &&
+        (showResult || startupNearby) &&
+        Boolean(search.data || departuresShown || search.isPending) &&
+        !detailOpen &&
+        !trayOpen));
+
+  /*
     Eine Route braucht Start und Ziel. Fehlt eines der Felder (z. B. beide per X
     geleert), darf die alte Verbindung nicht weiter gezeichnet und eingepasst
     werden — sonst zieht die Karte beim Leeren wieder zur alten Strecke
@@ -990,6 +1009,13 @@ export function TimetableApp() {
       onNearbyOnStartChange={chooseNearbyOnStart}
       bearing={bearing}
       onBearingReset={() => setBearing(0)}
+      onZoomIn={() => {
+        mapInstance?.zoomIn();
+      }}
+      onZoomOut={() => {
+        mapInstance?.zoomOut();
+      }}
+      bottomSheetVisible={bottomSheetVisible}
       alertCount={alertCount}
       alert={
         /*

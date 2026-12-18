@@ -193,6 +193,8 @@ export const en: Messages = {
  "map.modes": "Modes: {modes}",
  "map.ownLocation": "Your location",
   "map.north": "Face north",
+ "map.zoomIn": "Zoom in",
+ "map.zoomOut": "Zoom out",
  "map.start": "Start",
  "map.end": "Destination",
  "map.departuresHere": "Departures …",

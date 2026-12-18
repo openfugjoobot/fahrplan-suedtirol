@@ -105,7 +105,12 @@ export function useMapInstance(
     });
     onMapReadyRef.current?.(map);
 
-    map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+    /*
+      Nur der Massstab bleibt bei MapLibre. Die Zoom- und Nord-Knoepfe sitzen
+      als eigene Reihe ueber dem Massstab (`AppShell`), damit sie mobil mit
+      dem unteren Sheet verschwinden koennen und auf dem Desktop immer unten
+      rechts stehen (Wunsch 19.12.).
+    */
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
 
     /*

@@ -29,6 +29,8 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
         map={<div />}
         bearing={0}
         onBearingReset={() => {}}
+        onZoomIn={() => {}}
+        onZoomOut={() => {}}
         {...props}
       >
         Panel
@@ -273,5 +275,46 @@ describe("AppShell", () => {
 
     await userEvent.click(schnellwahl);
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
+  });
+
+  test("Kartenbedienung zoomt und richtet nach Norden aus", async () => {
+    const onZoomIn = vi.fn();
+    const onZoomOut = vi.fn();
+    const onBearingReset = vi.fn();
+    renderShell({ onZoomIn, onZoomOut, onBearingReset, bearing: 35 });
+
+    const nav = screen.getByTestId("map-nav");
+    expect(nav).toBeInTheDocument();
+    expect(nav).not.toHaveAttribute("data-bottom-sheet-visible");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hineinzoomen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Herauszoomen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Nach Norden ausrichten" }));
+
+    expect(onZoomIn).toHaveBeenCalledOnce();
+    expect(onZoomOut).toHaveBeenCalledOnce();
+    expect(onBearingReset).toHaveBeenCalledOnce();
+  });
+
+  test("Kartenbedienung weicht mobil dem unteren Sheet, bleibt aber auf dem Desktop", async () => {
+    renderShell({ bottomSheetVisible: true });
+
+    const nav = screen.getByTestId("map-nav");
+    expect(nav).toHaveAttribute("data-bottom-sheet-visible", "1");
+    /*
+      `hidden md:flex`: auf schmalen Bildschirmen weg, sobald ein Sheet unten
+      steht; ab `md` (Desktop) trotzdem sichtbar.
+    */
+    expect(nav).toHaveClass("hidden");
+    expect(nav).toHaveClass("md:flex");
+    expect(nav).not.toHaveClass("flex");
+  });
+
+  test("Kartenbedienung spricht Englisch", () => {
+    renderShell({}, "en");
+
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Face north" })).toBeInTheDocument();
   });
 });
