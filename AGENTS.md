@@ -90,6 +90,11 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
 - **Position bleibt im Gerät.** Die Geofence läuft nur bei sichtbarer Seite
   (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
   Der Server kennt nur Plan und Phasenstand.
+- **Einstieg in der UI:** Symbol neben „Teilen“ in den Verbindungsdetails
+  (und im Fahrzeugverlauf), Eintrag „Fahrtbegleiter“ in der Kopfzeile. Die
+  Vollansicht (`components/companion/CompanionView`) ersetzt die Suchspalte
+  bzw. mobil das Sheet und zeigt Status, Etappenwahl und den farbigen Verlauf
+  mit allen Halten. Keine Leiste unter der Kopfzeile, kein Riesenknopf.
 - **Der Server nimmt den Einstieg nach der Abfahrt an.** Bei geschlossener App
   gibt es keine Ortung; „verpasst" ist dort bewusst keine Aussage.
 - **Eigener Store** (`src/server/companion/store.ts`), nicht der

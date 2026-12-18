@@ -113,8 +113,11 @@ interface AppShellProps {
   onMessagesToggle: () => void;
   /** Warnbanner unter der Kopfzeile (oder nichts). */
   alert?: React.ReactNode;
-  /** Fahrtbegleiter-Leiste unter dem Warnbanner (oder nichts). */
-  companion?: React.ReactNode;
+  /** Laeuft ein Begleiter? Steuert den Punkt im Kopfzeilen-Eintrag. */
+  companionActive?: boolean;
+  /** Ist die Begleiter-Ansicht offen? */
+  companionOpen: boolean;
+  onCompanionToggle: () => void;
   /** Anzahl wichtiger Meldungen (Badge an der Glocke); 0 = kein Badge. */
   alertCount?: number;
   /** The map fills the stage; panels float above it. */
@@ -135,13 +138,26 @@ interface AppShellProps {
  * aber die Grundansicht, und ohne Tab braucht sie keinen Eintrag. Kein eigener
  * Farbwert: alles läuft über Tokens.
  */
-export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, settings }: {
+export function TopBar({
+  messagesOpen,
+  alertCount = 0,
+  onMessagesToggle,
+  settings,
+  companionActive = false,
+  companionOpen,
+  onCompanionToggle,
+}: {
   messagesOpen: boolean;
   /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
   alertCount?: number;
   onMessagesToggle: () => void;
   /** Einstellungsmenue: offen? welcher Bereich? und die Umschalter. */
   settings: SettingsMenuState;
+  /** Laeuft ein Begleiter? */
+  companionActive?: boolean;
+  /** Begleiter-Ansicht offen? */
+  companionOpen: boolean;
+  onCompanionToggle: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -161,6 +177,29 @@ export function TopBar({ messagesOpen, alertCount = 0, onMessagesToggle, setting
       <BrandLink href={`/${appPath(locale)}`} className="pl-4 pr-4 md:pl-6" />
 
       <div className="ml-auto flex shrink-0 items-center gap-1 pr-3 md:pr-6">
+        <button
+          type="button"
+          aria-expanded={companionOpen}
+          onClick={onCompanionToggle}
+          className={cn(
+            "flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] md:h-9",
+            companionOpen && "bg-[var(--brand-soft)] font-semibold text-[var(--brand-strong)]",
+          )}
+        >
+          <span className="relative shrink-0">
+            <Icon name="route" size={16} />
+            {companionActive ? (
+              <span
+                aria-hidden
+                className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--brand)] ring-2 ring-[var(--surface)]"
+              />
+            ) : null}
+          </span>
+          <span className="hidden md:inline">{t("companion.title")}</span>
+          <span className="sr-only md:hidden">{t("companion.title")}</span>
+          {companionActive ? <span className="sr-only">, {t("companion.active")}</span> : null}
+        </button>
+
         <button
           type="button"
           aria-expanded={messagesOpen}
@@ -625,7 +664,9 @@ export function AppShell({
   searchMode,
   onSearchModeChange,
   alert,
-  companion,
+  companionActive = false,
+  companionOpen,
+  onCompanionToggle,
   alertCount = 0,
   map,
   bearing,
@@ -812,6 +853,9 @@ export function AppShell({
           alertCount={alertCount}
           onMessagesToggle={onMessagesToggle}
           settings={settings}
+          companionActive={companionActive}
+          companionOpen={companionOpen}
+          onCompanionToggle={onCompanionToggle}
         />
         <SettingsMenu state={settings} />
       </div>
@@ -825,9 +869,6 @@ export function AppShell({
         Oeffnen, ohne den Weg in den Fahrplan zu blockieren.
       */}
       {alert}
-
-      {/* Fahrtbegleiter: schmale Leiste, in jeder Ansicht sichtbar. */}
-      {companion}
 
       <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-hidden outline-none">
         {/*

@@ -124,6 +124,7 @@ export function TripRail({
   onStartCompanion?: (departure: Departure) => void;
 }) {
   const t = useT();
+  const canCompanion = Boolean(departure.stopId && departure.tripKey && departure.lineStateless);
   /*
     Die Liste ist lang (der halbe Fahrplan liegt davor). Beim Oeffnen soll der
     aktuelle Stand sichtbar sein — sonst sieht man nur vergangene Halte und
@@ -220,14 +221,28 @@ export function TripRail({
             {departure.platform ? <span>· {t("departures.platform", { platform: departure.platform })}</span> : null}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("departures.runClose")}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {onStartCompanion && canCompanion ? (
+            <button
+              type="button"
+              data-testid="trip-companion"
+              onClick={() => onStartCompanion(departure)}
+              aria-label={t("companion.start")}
+              title={t("companion.start")}
+              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            >
+              <Icon name="route" size={17} />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("departures.runClose")}
+            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </div>
       </SheetHeader>
 
       {/*
@@ -237,17 +252,6 @@ export function TripRail({
         `min-h-0` ist noetig, damit ein Flex-Kind ueberhaupt scrollen kann.
       */}
       <SheetBody className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 md:max-h-[calc(var(--sheet-max-desktop)-var(--sheet-bottom-gap))]">
-        {onStartCompanion ? (
-          <button
-            type="button"
-            data-testid="trip-companion"
-            onClick={() => onStartCompanion(departure)}
-            className="mb-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] px-3 text-sm font-semibold text-[var(--on-line)]"
-          >
-            <Icon name="route" size={16} />
-            {t("companion.start")}
-          </button>
-        ) : null}
         {departure.notices?.length ? (
           <div className="-mx-4 -mt-3 mb-3 border-b border-[var(--line)] bg-[var(--canvas)] px-4">
             <NoticeList notices={departure.notices} />

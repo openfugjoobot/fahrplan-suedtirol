@@ -31,13 +31,23 @@ const POLL_MS = 25_000;
 
 export type CompanionCorrection = "boarded" | "alighted" | "not-boarded";
 
+/** Live-Verlauf der aktiven Etappe (nur solange `legIndex` passt). */
+export interface CompanionLive {
+  legIndex: number;
+  run: TripRun;
+  platform: string | null;
+  cancelled: boolean;
+}
+
 export interface CompanionController {
   plan: CompanionPlan | null;
   state: CompanionState | null;
   /** Aktive Etappe (oder die letzte, wenn die Fahrt beendet ist). */
   leg: CompanionLeg | null;
-  /** Zuletzt ausgeloestes Ereignis — Text fuer die Leiste. */
+  /** Zuletzt ausgeloestes Ereignis — Text fuer den aktuellen Stand. */
   lastEvent: CompanionEvent | null;
+  /** Verlauf und Steig der aktiven Etappe, wie zuletzt abgerufen. */
+  live: CompanionLive | null;
   /** EFA war beim letzten Versuch nicht erreichbar. */
   error: boolean;
   start: (connection: Connection) => CompanionPlan | null;
@@ -82,6 +92,7 @@ export function useCompanion(): CompanionController {
   const locale = useLocale();
   const [value, setValue] = useState<StoredCompanion | null>(null);
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
+  const [live, setLive] = useState<CompanionLive | null>(null);
   const [error, setError] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -267,6 +278,8 @@ export function useCompanion(): CompanionController {
       }
     }
 
+    setLive({ legIndex: current.state.legIndex, run, platform, cancelled });
+
     const clockMin = clockNow();
     if (clockMin == null) return;
     const now = Date.now();
@@ -300,6 +313,7 @@ export function useCompanion(): CompanionController {
     valueRef.current = next;
     setValue(next);
     setLastEvent(null);
+    setLive(null);
     setError(false);
     serverPhaseRef.current = `${nextState.phase}:${nextState.legIndex}`;
     void currentPushEndpoint().then((endpoint) => {
@@ -346,6 +360,7 @@ export function useCompanion(): CompanionController {
     valueRef.current = null;
     setValue(null);
     setLastEvent(null);
+    setLive(null);
     setError(false);
     serverPhaseRef.current = "";
     if (!current) return;
@@ -381,6 +396,7 @@ export function useCompanion(): CompanionController {
     state,
     leg: plan && state ? (plan.legs[state.legIndex] ?? null) : null,
     lastEvent,
+    live,
     error,
     start,
     startFromDeparture,

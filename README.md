@@ -117,14 +117,20 @@ Verkehrsmeldungen (`high`/`veryHigh`) auch bei geschlossener App an; ein Tipp
 öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen im
 privaten Vercel-Blob, verschickt wird per `web-push` mit VAPID-Schlüsseln.
 
-**Fahrtbegleiter:** In den Verbindungsdetails startet „Fahrt begleiten“ eine
-Begleitung für die ganze Fahrt (auch mit Umstiegen). Der Browser verfolgt die
-aktive Etappe über `/api/trip-run`, erkennt Ein- und Ausstieg über die
-Haltestellen-Geofence (`watchPosition`, nur bei sichtbarer Seite) und meldet
-Vorlauf, Ausstieg, Umstieg, Anschlussrisiko, Verspätung, Steigwechsel, Ausfall
-und Ankunft. Der Zustand liegt in `fahrplan:companion`; die Position bleibt im
-Gerät und wird nie übertragen. Ein Tipp auf die Leiste öffnet die Details mit
-„Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur.
+**Fahrtbegleiter:** In den Verbindungsdetails startet das Symbol neben
+„Teilen“ eine Begleitung für die ganze Fahrt (auch mit Umstiegen). Der Browser
+verfolgt die aktive Etappe über `/api/trip-run`, erkennt Ein- und Ausstieg über
+die Haltestellen-Geofence (`watchPosition`, nur bei sichtbarer Seite) und
+meldet Vorlauf, Ausstieg, Umstieg, Anschlussrisiko, Verspätung, Steigwechsel,
+Ausfall und Ankunft. Der Zustand liegt in `fahrplan:companion`; die Position
+bleibt im Gerät und wird nie übertragen.
+
+Die Kopfzeile hat einen eigenen Eintrag „Fahrtbegleiter“ (mit Punkt, solange
+eine Fahrt läuft). Er öffnet die Vollansicht: aktueller Stand, Etappenwahl mit
+Vor/Zurück, der gesamte farbige Verlauf mit allen Halten und Echtzeit, dazu
+„Bin eingestiegen“/„Bin ausgestiegen“ als Korrektur. Auf dem Desktop tritt die
+Ansicht an die Stelle der Suchspalte (die Karte bleibt sichtbar), mobil füllt
+sie die Fläche unter der Kopfzeile.
 
 Für Meldungen bei geschlossenem Browser meldet der Client die Fahrt am
 Push-Abo an (`POST /api/companion`). Der Server wertet sie im Minutentakt aus

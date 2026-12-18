@@ -16,6 +16,8 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
   return render(
     withI18n(
       <AppShell
+      companionOpen={false}
+      onCompanionToggle={() => {}}
         messagesOpen={false}
         onMessagesToggle={() => {}}
         layer="standard"

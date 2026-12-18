@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
 
 /**
- * Fahrtbegleiter ohne echte EFA: der Plan liegt wie nach einem Neustart in
- * localStorage, Verlauf und Abfahrten sind gemockt. Geprueft wird die Leiste,
- * die Korrektur, das Fortbestehen nach dem Neuladen und das Beenden.
+ * Fahrtbegleiter als eigene Vollansicht: Eintrag in der Kopfzeile, Status,
+ * Etappenwahl, Korrektur, Neuladen und Beenden. EFA ist gemockt, der Plan liegt
+ * wie nach einem Neustart in localStorage.
  */
 
 function romeNow(offsetMinutes: number): { date: string; time: string } {
@@ -27,12 +27,50 @@ function romeNow(offsetMinutes: number): { date: string; time: string } {
 
 const start = romeNow(30);
 const end = romeNow(90);
+const secondEnd = romeNow(120);
+
+const bozen = {
+  id: "66000468",
+  name: "Bozen, Bahnhof",
+  planned: start.time,
+  platform: "C",
+  coords: "11.358386,46.496637",
+};
+const meran = {
+  id: "66000210",
+  name: "Meran, Bahnhof",
+  planned: end.time,
+  platform: "1",
+  coords: "11.16,46.67",
+};
+const bozenBack = {
+  id: "66000468",
+  name: "Bozen, Bahnhof",
+  planned: secondEnd.time,
+  platform: "D",
+  coords: "11.358386,46.496637",
+};
+
+const stopsOne = [
+  bozen,
+  { id: "66002084", name: "Bozen, Waltherplatz", planned: romeNow(40).time },
+  { id: "66000200", name: "Terlan", planned: romeNow(50).time },
+  { id: "66000201", name: "Terlan, Kirche", planned: romeNow(60).time },
+  { id: "66000202", name: "Siebeneich", planned: romeNow(70).time },
+  meran,
+];
+const stopsTwo = [
+  meran,
+  { id: "66000200", name: "Terlan", planned: romeNow(100).time },
+  { id: "66000202", name: "Siebeneich", planned: romeNow(110).time },
+  bozenBack,
+];
 
 const plan = {
   id: "e2e-plan",
   createdAt: Date.now(),
-  origin: { id: "66000468", name: "Bozen, Bahnhof" },
-  destination: { id: "66000210", name: "Meran, Bahnhof" },
+  origin: { id: bozen.id, name: bozen.name },
+  destination: { id: bozenBack.id, name: bozenBack.name },
   legs: [
     {
       index: 0,
@@ -43,14 +81,22 @@ const plan = {
       tripKey: "4711",
       lineStateless: "apb:01201: :R:26a",
       date: start.date,
-      from: {
-        id: "66000468",
-        name: "Bozen, Bahnhof",
-        planned: start.time,
-        platform: "C",
-        coords: "11.358386,46.496637",
-      },
-      to: { id: "66000210", name: "Meran, Bahnhof", planned: end.time, coords: "11.16,46.67" },
+      from: bozen,
+      to: meran,
+      stops: stopsOne,
+    },
+    {
+      index: 1,
+      line: "202",
+      direction: "Bozen",
+      product: "Bus",
+      mot: "5",
+      tripKey: "4712",
+      lineStateless: "apb:01202: :R:26a",
+      date: start.date,
+      from: meran,
+      to: bozenBack,
+      stops: stopsTwo,
     },
   ],
   leadMinutes: 5,
@@ -76,14 +122,13 @@ const run = {
   destination: "Meran",
   lineName: "201",
   path: null,
-  stops: [
-    { id: "66000468", name: "Bozen, Bahnhof", time: start.time, delayMin: 0, platform: "C" },
-    { id: "66002084", name: "Bozen, Waltherplatz", time: romeNow(40).time, delayMin: 0 },
-    { id: "66000200", name: "Terlan", time: romeNow(50).time, delayMin: 0 },
-    { id: "66000201", name: "Terlan, Kirche", time: romeNow(60).time, delayMin: 0 },
-    { id: "66000202", name: "Siebeneich", time: romeNow(70).time, delayMin: 0 },
-    { id: "66000210", name: "Meran, Bahnhof", time: end.time, delayMin: 0, coords: "11.16,46.67" },
-  ],
+  stops: stopsOne.map((stop) => ({
+    id: stop.id,
+    name: stop.name,
+    time: stop.planned,
+    delayMin: 0,
+    platform: "platform" in stop ? stop.platform : null,
+  })),
 };
 
 test.describe("Fahrtbegleiter", () => {
@@ -92,13 +137,11 @@ test.describe("Fahrtbegleiter", () => {
     geolocation: { latitude: 46.496637, longitude: 11.358386 },
   });
 
-  test("zeigt die Leiste, korrigiert, bleibt nach dem Neuladen und laesst sich beenden", async ({
+  test("oeffnet die Vollansicht, korrigiert, navigiert, bleibt nach dem Neuladen und laesst sich beenden", async ({
     page,
   }) => {
     await page.addInitScript(
       ([storedPlan, storedState]) => {
-        // Nur beim ersten Aufruf setzen: beim Neuladen soll der vom Begleiter
-        // fortgeschriebene Zustand stehen bleiben.
         if (window.localStorage.getItem("fahrplan:companion")) return;
         window.localStorage.setItem(
           "fahrplan:companion",
@@ -116,31 +159,48 @@ test.describe("Fahrtbegleiter", () => {
 
     await page.goto(APP_PATH);
 
-    const bar = page.getByTestId("companion-bar");
-    await expect(bar).toBeVisible();
-    await expect(bar).toContainText("Vor dem Einstieg");
+    // Eintrag in der Kopfzeile statt Streifen unter der Kopfzeile.
+    await expect(page.getByTestId("companion-bar")).toHaveCount(0);
+    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
 
-    await page.getByRole("button", { name: /Fahrtbegleiter öffnen/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Fahrtbegleiter" });
-    await expect(sheet).toBeVisible();
-    await expect(sheet).toContainText("Bozen, Bahnhof");
-    await expect(sheet).toContainText("Meran, Bahnhof");
+    const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toBeVisible();
+    await expect(view).toContainText("Bozen, Bahnhof → Meran, Bahnhof");
+    await expect(view).toContainText("Etappe 1 von 2");
+    await expect(view).toContainText("Bozen, Waltherplatz");
+    await expect(view).toContainText("Siebeneich");
 
-    await sheet.getByRole("button", { name: "Bin eingestiegen" }).click();
-    await expect(bar).toContainText("Eingestiegen: 201");
+    // Etappenwahl: die zweite Etappe aufklappen.
+    await view.getByRole("button", { name: /Etappe 2 von 2/ }).click();
+    await expect(
+      view.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ }),
+    ).toHaveAttribute("aria-expanded", "true");
 
-    // Neuladen: der Plan kommt aus localStorage, die Phase aus dem Zustand.
+    // Zurück auf Etappe 1 und den Einstieg bestätigen.
+    await view.getByRole("button", { name: /Etappe 1 von 2/ }).click();
+    await view.getByRole("button", { name: "Bin eingestiegen" }).click();
+    await expect(view).toContainText("Unterwegs");
+    await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
+
+    // Neuladen: die Ansicht ist zu, der Zustand bleibt.
     await page.reload();
-    await expect(page.getByTestId("companion-bar")).toContainText("Unterwegs");
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toHaveCount(0);
+    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs");
 
-    await page.getByRole("button", { name: /Fahrtbegleiter öffnen/ }).click();
     await page
       .getByRole("dialog", { name: "Fahrtbegleiter" })
       .getByRole("button", { name: "Begleiter beenden" })
       .click();
-    await expect(page.getByTestId("companion-bar")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toHaveCount(0);
     expect(
       await page.evaluate(() => window.localStorage.getItem("fahrplan:companion")),
     ).toBeNull();
+
+    // Ohne aktive Fahrt zeigt der Eintrag den leeren Zustand.
+    await page.getByRole("button", { name: /Fahrtbegleiter/ }).click();
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText(
+      "Keine Fahrt aktiv",
+    );
   });
 });

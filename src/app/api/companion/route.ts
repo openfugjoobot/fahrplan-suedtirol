@@ -29,6 +29,8 @@ const Leg = z.object({
   date: z.string().optional(),
   from: StopRef,
   to: StopRef,
+  /** Alle Halte der Etappe (optional; aeltere Plaene haben sie nicht). */
+  stops: z.array(StopRef).max(200).optional(),
 });
 
 const Plan = z.object({

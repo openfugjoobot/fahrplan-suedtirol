@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { CompanionPlan, CompanionState } from "@/domain/companion";
+import { initialCompanionState } from "@/domain/companion";
+import { withI18n } from "@/i18n/testing";
+import type { CompanionController } from "@/hooks/useCompanion";
+import { CompanionView } from "../CompanionView";
+
+const NOW = 1_700_000_000_000;
+
+const plan: CompanionPlan = {
+  id: "plan-1",
+  createdAt: NOW,
+  origin: { id: "66000468", name: "Bozen, Bahnhof" },
+  destination: { id: "66000468", name: "Bozen, Bahnhof" },
+  legs: [
+    {
+      index: 0,
+      line: "201",
+      direction: "Meran",
+      product: "Bus",
+      mot: "5",
+      from: { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", platform: "C" },
+      to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40" },
+      stops: [
+        { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", platform: "C" },
+        { id: "66002084", name: "Bozen, Waltherplatz", planned: "10:15" },
+        { id: "66000200", name: "Terlan", planned: "10:25" },
+        { id: "66000210", name: "Meran, Bahnhof", planned: "10:40" },
+      ],
+    },
+    {
+      index: 1,
+      line: "202",
+      direction: "Bozen",
+      product: "Bus",
+      mot: "5",
+      from: { id: "66000210", name: "Meran, Bahnhof", planned: "10:45", platform: "1" },
+      to: { id: "66000468", name: "Bozen, Bahnhof", planned: "11:20" },
+      stops: [
+        { id: "66000210", name: "Meran, Bahnhof", planned: "10:45", platform: "1" },
+        { id: "66000468", name: "Bozen, Bahnhof", planned: "11:20" },
+      ],
+    },
+  ],
+  leadMinutes: 5,
+  alightStopsBefore: 2,
+  noticeKeys: [],
+};
+
+const run = {
+  destination: "Meran",
+  lineName: "201",
+  path: null,
+  stops: [
+    { id: "66000468", name: "Bozen, Bahnhof", time: "10:05", delayMin: 2, platform: "C" },
+    { id: "66002084", name: "Bozen, Waltherplatz", time: "10:15", delayMin: 2 },
+    { id: "66000200", name: "Terlan", time: "10:25", delayMin: 2 },
+    { id: "66000210", name: "Meran, Bahnhof", time: "10:40", delayMin: 2 },
+  ],
+};
+
+function controller(overrides: Partial<CompanionController> = {}): CompanionController {
+  const state: CompanionState = {
+    ...initialCompanionState(plan, NOW),
+    phase: "riding",
+    progressIndex: 1,
+  };
+  return {
+    plan,
+    state,
+    leg: plan.legs[0],
+    lastEvent: null,
+    live: { legIndex: 0, run, platform: "C", cancelled: false },
+    error: false,
+    start: vi.fn(),
+    startFromDeparture: vi.fn(),
+    stop: vi.fn(),
+    correct: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe("CompanionView", () => {
+  it("zeigt den aktuellen Halt, den naechsten und den Live-Stand", () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    expect(screen.getAllByText("Etappe 1 von 2").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
+    expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
+    expect(screen.getByTestId("companion-status")).toHaveTextContent("Live");
+  });
+
+  it("blaettert durch die Etappen", async () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    await userEvent.click(screen.getByRole("button", { name: /Etappe 2 von 2/ }));
+    const second = screen.getByRole("button", { name: /Meran, Bahnhof → Bozen, Bahnhof/ });
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByText("Etappe 2 von 2").length).toBeGreaterThan(0);
+  });
+
+  it("meldet Korrektur und Beenden", async () => {
+    const correct = vi.fn();
+    const stop = vi.fn();
+    const onClose = vi.fn();
+    render(
+      withI18n(
+        <CompanionView controller={controller({ correct, stop })} onClose={onClose} />,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Bin ausgestiegen" }));
+    expect(correct).toHaveBeenCalledWith("alighted");
+
+    await userEvent.click(screen.getByRole("button", { name: "Begleiter beenden" }));
+    expect(stop).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt ohne Fahrt den leeren Zustand", () => {
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ plan: null, state: null, leg: null, live: null })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.getByText("Keine Fahrt aktiv")).toBeInTheDocument();
+  });
+});

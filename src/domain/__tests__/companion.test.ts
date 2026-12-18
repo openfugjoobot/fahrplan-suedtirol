@@ -274,6 +274,7 @@ describe("planFromConnection", () => {
 
     const built = planFromConnection(connection, { id: "p1", createdAt: NOW });
     expect(built?.legs).toHaveLength(1);
+    expect(built?.legs[0].stops?.length).toBe(2);
     expect(built?.legs[0]).toMatchObject({
       line: "201",
       tripKey: "4711",
@@ -332,7 +333,9 @@ describe("planFromConnection", () => {
     );
     expect(built?.legs).toHaveLength(1);
     expect(built?.legs[0].from).toMatchObject({ id: "66000468", name: "Bozen, Bahnhof", platform: "C" });
-    expect(built?.legs[0].to).toMatchObject({ id: "66000210", name: "Meran" });
+    expect(built?.legs[0].to).toMatchObject({ id: "66000210", name: "Meran, Bahnhof" });
+    expect(built?.legs[0].stops).toHaveLength(3);
+    expect(built?.legs[0].stops?.at(-1)?.name).toBe("Meran, Bahnhof");
     expect(built?.destination.name).toBe("Meran");
   });
 });

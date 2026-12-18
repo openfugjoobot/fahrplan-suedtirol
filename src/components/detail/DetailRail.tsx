@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
+import { isRideLeg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -538,6 +539,7 @@ export function DetailRail({
   }
 
   const timeline = buildTimeline(connection);
+  const canCompanion = connection.legs.some(isRideLeg);
 
   /*
     Alle Meldungen der Verbindung an EINER Stelle: sie haengen in EFA an
@@ -612,9 +614,21 @@ export function DetailRail({
             </p>
           ) : null}
         </div>
-        {/* Teilen und Schließen nebeneinander, gleiche Höhe wie in der Liste
-            (Reload/X) — beide als quadratische Icon-Buttons. */}
+        {/* Begleiter, Teilen und Schließen nebeneinander, gleiche Höhe wie in
+            der Liste (Reload/X) — alle als quadratische Icon-Buttons. */}
         <div className="flex shrink-0 items-center gap-1">
+          {onStartCompanion && canCompanion ? (
+            <button
+              type="button"
+              data-testid="detail-companion"
+              onClick={() => onStartCompanion(connection)}
+              aria-label={t("companion.start")}
+              title={t("companion.start")}
+              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+            >
+              <Icon name="route" size={17} />
+            </button>
+          ) : null}
           <ShareButton connection={connection} context={shareContext} />
           <button
             type="button"
@@ -644,17 +658,6 @@ export function DetailRail({
       */}
 
       <SheetBody className="px-4 pb-6 pt-2">
-        {onStartCompanion ? (
-          <button
-            type="button"
-            data-testid="detail-companion"
-            onClick={() => onStartCompanion(connection)}
-            className="mb-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--brand)] px-3 text-sm font-semibold text-[var(--on-line)]"
-          >
-            <Icon name="route" size={16} />
-            {t("companion.start")}
-          </button>
-        ) : null}
         {/*
           Meldungen ganz oben im Inhalt — innerhalb des scrollbaren Bereichs,
           sonst liessen sich lange Texte nicht lesen (sie standen zwischen Kopf

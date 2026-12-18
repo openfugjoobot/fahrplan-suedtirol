@@ -69,7 +69,7 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         bleibt es unter 360 px bei 0,95 rem — die Knoepfe rechts wachsen mit,
         sonst kuerzt der Titel erneut. Unter 340 px bleibt nur das Icon.
       */}
-      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[1.15rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[360px]:text-[1.05rem] max-[361px]:[[data-text-size=large]_&]:text-[0.95rem] max-[340px]:hidden">
+      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[1.15rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[420px]:text-[1.05rem] max-[361px]:[[data-text-size=large]_&]:text-[0.95rem] max-[340px]:hidden">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>

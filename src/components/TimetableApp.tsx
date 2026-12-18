@@ -21,8 +21,8 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
-import { CompanionBar } from "@/components/companion/CompanionBar";
-import { CompanionSheet } from "@/components/companion/CompanionSheet";
+import { CompanionView } from "@/components/companion/CompanionView";
+import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
@@ -593,6 +593,26 @@ export function TimetableApp() {
   */
   const companion = useCompanion();
   const [companionOpen, setCompanionOpen] = useState(false);
+  const companionActive = Boolean(
+    companion.plan &&
+      companion.state &&
+      companion.state.phase !== "done" &&
+      companion.state.phase !== "cancelled",
+  );
+
+  /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen, andere Sheets weichen. */
+  const toggleCompanion = () => {
+    const next = !companionOpen;
+    setCompanionOpen(next);
+    if (next) {
+      setMessagesOpen(false);
+      collapseAll();
+      // Detail, Fahrzeugverlauf und Preise weichen der Vollansicht.
+      backToList();
+      closeDeparture();
+      setFareIndex(null);
+    }
+  };
 
   // Deep-Link aus der Push-Meldung: `?companion=1` oeffnet die Details.
   useEffect(() => {
@@ -688,7 +708,11 @@ export function TimetableApp() {
       }}
       onFocusLeg={focusLeg}
       onStartCompanion={(connection) => {
-        companion.start(connection);
+        if (!companion.start(connection)) return;
+        setCompanionOpen(true);
+        setMessagesOpen(false);
+        backToList();
+        setFareIndex(null);
       }}
       focusedLeg={focusedLegIndex}
       shareContext={
@@ -710,7 +734,10 @@ export function TimetableApp() {
       run={tripRun}
       onClose={closeDeparture}
       onStartCompanion={(departure) => {
-        companion.startFromDeparture(departure);
+        if (!companion.startFromDeparture(departure)) return;
+        setCompanionOpen(true);
+        setMessagesOpen(false);
+        closeDeparture();
       }}
     />
   ) : null;
@@ -766,7 +793,25 @@ export function TimetableApp() {
     Verbindung gehören die Haltestellen der (noch) gefüllten Felder ins Bild —
     auch nach dem Schließen des Fensters ist dann keine mehr abgeblendet.
   */
-  const activeIds = route ? [form?.from?.id, form?.to?.id, form?.via?.id] : [];
+  /*
+    Fahrtbegleiter: die Karte zeigt die aktive Etappe. Die synthetische
+    Verbindung hat immer genau eine Etappe, damit `fitRoute` beim Etappenwechsel
+    einmal neu einpasst und bei jedem Poll (neue Halte) nicht erneut springt.
+  */
+  const companionMapRoute = useMemo(() => {
+    if (!companionOpen || !companion.plan || !companion.state) return null;
+    return connectionFromPlan(companion.plan, companion.state, companion.live);
+  }, [companionOpen, companion.plan, companion.state, companion.live]);
+
+  const activeIds =
+    companionOpen && companion.plan && companion.state
+      ? [
+          companion.plan.legs[companion.state.legIndex]?.from.id,
+          companion.plan.legs[companion.state.legIndex]?.to.id,
+        ]
+      : route
+        ? [form?.from?.id, form?.to?.id, form?.via?.id]
+        : [];
 
   return (
     <AppShell
@@ -778,7 +823,10 @@ export function TimetableApp() {
           und der Blattkopf lag darunter — auf dem Telefon war der X-Knopf
           dadurch verdeckt.
         */
-        if (!messagesOpen) collapseAll();
+        if (!messagesOpen) {
+          collapseAll();
+          setCompanionOpen(false);
+        }
         setMessagesOpen((open) => !open);
       }}
       layer={layer}
@@ -805,11 +853,9 @@ export function TimetableApp() {
           />
         ) : null
       }
-      companion={
-        companion.plan ? (
-          <CompanionBar controller={companion} onOpen={() => setCompanionOpen(true)} />
-        ) : null
-      }
+      companionActive={companionActive}
+      companionOpen={companionOpen}
+      onCompanionToggle={toggleCompanion}
       map={
         <MapView
           /*
@@ -835,7 +881,7 @@ export function TimetableApp() {
           }
           activeStops={activeStops}
           activeIds={activeIds}
-          connection={route}
+          connection={companionOpen ? companionMapRoute : route}
           // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
           // der Punkt selbst folgt jedem Update (`userLocation`).
           /*
@@ -945,7 +991,7 @@ export function TimetableApp() {
             (window as unknown as { __hit?: unknown }).__hit = hit;
           }}
           // Detail offen (peek) -> Route einmal neu einpassen.
-          sheetState={selected ? "detail" : "list"}
+          sheetState={selected || companionOpen ? "detail" : "list"}
           // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
           focusedLegIndex={focusedLegIndex}
           /*
@@ -1567,8 +1613,33 @@ export function TimetableApp() {
 
         </div>
 
-      {companionOpen && companion.plan ? (
-        <CompanionSheet controller={companion} onClose={() => setCompanionOpen(false)} />
+      {/*
+        Fahrtbegleiter: eigene Vollansicht statt Leiste. Auf dem Desktop nimmt
+        sie die Stelle der Suchspalte ein (die Karte bleibt rechts sichtbar),
+        mobil die ganze Flaeche unter der Kopfzeile. Der Eintrag in der
+        Kopfzeile oeffnet und schliesst sie.
+      */}
+      {companionOpen ? (
+        <div className="pointer-events-none absolute inset-0 z-40">
+          <div
+            {...{ [MAP_OVERLAY]: "" }}
+            className={cn(
+              "pointer-events-auto absolute flex min-h-0 min-w-0 flex-col",
+              isMobile
+                ? "inset-0"
+                : "bottom-4 left-6 top-4 w-[520px] max-w-[calc(100vw-540px)]",
+            )}
+          >
+            <CompanionView
+              controller={companion}
+              onClose={() => setCompanionOpen(false)}
+              onReplan={() => {
+                companion.stop();
+                setCompanionOpen(false);
+              }}
+            />
+          </div>
+        </div>
       ) : null}
 
     </AppShell>

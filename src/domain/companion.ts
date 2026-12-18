@@ -60,6 +60,12 @@ export interface CompanionLeg {
   date?: string;
   from: CompanionStopRef;
   to: CompanionStopRef;
+  /**
+   * Alle Halte der Etappe von Start bis Ziel. Bei der aktiven Etappe ersetzt
+   * der Live-Verlauf diese Liste; fuer die anderen Etappen ist sie die einzige
+   * Quelle (der Server laedt nicht jede Etappe vorab nach).
+   */
+  stops?: CompanionStopRef[];
 }
 
 export interface CompanionPlan {
@@ -227,6 +233,13 @@ export function planFromConnection(
     const from = stopRefOf(leg.departure);
     const to = stopRefOf(leg.arrival);
     if (!from || !to) throw new Error("Begleiter: Etappe ohne Start oder Ziel");
+    const intermediate: CompanionStopRef[] = leg.intermediateStops.map((stop) => ({
+      id: stop.id,
+      name: stop.name,
+      planned: stop.time,
+      platform: stop.platform ?? null,
+      coords: stop.coords,
+    }));
     return {
       index,
       line: leg.line,
@@ -238,6 +251,7 @@ export function planFromConnection(
       date: leg.departure?.date ?? undefined,
       from,
       to,
+      stops: [from, ...intermediate, to],
     };
   });
 
@@ -275,6 +289,33 @@ export function planFromDeparture(
   if (!departure.stopId || !departure.tripKey || !departure.lineStateless) return null;
   const next = departure.nextStops ?? [];
   const last = next[next.length - 1];
+  const from: CompanionStopRef = {
+    id: departure.stopId,
+    name: departure.stopName ?? departure.destination,
+    platform: departure.platform,
+    planned: departure.planned,
+    coords: departure.stopCoords,
+  };
+  const to: CompanionStopRef = {
+    id: last?.id,
+    name: last?.name ?? departure.destination,
+    platform: last?.platform ?? null,
+    planned: last?.time ?? null,
+    coords: last?.coords,
+  };
+  const stops: CompanionStopRef[] = [
+    from,
+    ...next
+      .slice(0, last ? next.length - 1 : 0)
+      .map((stop) => ({
+        id: stop.id,
+        name: stop.name,
+        planned: stop.time,
+        platform: stop.platform ?? null,
+        coords: stop.coords,
+      })),
+    to,
+  ];
   return {
     id: options.id,
     createdAt: options.createdAt,
@@ -290,19 +331,9 @@ export function planFromDeparture(
         tripKey: departure.tripKey,
         lineStateless: departure.lineStateless,
         date: departure.date ?? undefined,
-        from: {
-          id: departure.stopId,
-          name: departure.stopName ?? departure.destination,
-          platform: departure.platform,
-          planned: departure.planned,
-          coords: departure.stopCoords,
-        },
-        to: {
-          id: last?.id,
-          name: departure.destination,
-          planned: last?.time ?? null,
-          coords: last?.coords,
-        },
+        from,
+        to,
+        stops,
       },
     ],
     leadMinutes: options.leadMinutes ?? COMPANION.leadMinutes,
@@ -329,7 +360,8 @@ export function initialCompanionState(plan: CompanionPlan, now: number): Compani
   };
 }
 
-function findStopIndex(stops: TripStop[], ref: CompanionStopRef, from = 0): number {
+/** Index eines Halts im Verlauf, zuerst ueber die ID, dann ueber den Namen. */
+export function stopIndexOf(stops: TripStop[], ref: CompanionStopRef, from = 0): number {
   if (stops.length === 0) return -1;
   if (ref.id) {
     for (let index = from; index < stops.length; index += 1) {
@@ -393,8 +425,8 @@ export function reduceCompanion(
     events.push({ key, kind, legIndex: leg.index, at: observation.now, data });
   };
 
-  const fromIndex = findStopIndex(observation.stops, leg.from);
-  const toIndex = findStopIndex(observation.stops, leg.to, Math.max(0, fromIndex));
+  const fromIndex = stopIndexOf(observation.stops, leg.from);
+  const toIndex = stopIndexOf(observation.stops, leg.to, Math.max(0, fromIndex));
   const fromStop = fromIndex >= 0 ? observation.stops[fromIndex] : undefined;
   const toStop = toIndex >= 0 ? observation.stops[toIndex] : undefined;
 
