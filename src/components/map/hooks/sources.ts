@@ -92,11 +92,14 @@ export function applyConnection(map: ml.Map, connection: Connection | null) {
     lineSrc?.setData?.({ type: "FeatureCollection", features: [] });
     endSrc?.setData?.({ type: "FeatureCollection", features: [] });
     /*
-      Die Halte-Ebene wird hier NICHT geleert: `route-stops` ist auch die
-      Ebene der laufenden Fahrt (`route-run-stops`, `route-ours`), und die
-      steht im Abfahrtsmodus ohne Verbindung da. Sie zu leeren ist Aufgabe von
-      `applyRunStops` — genau eine Stelle schreibt die Quelle.
+      Die Halte-Ebene wird mit geleert — aber nur hier, wo die Verbindung
+      verschwindet. `route-stops` ist auch die Ebene der laufenden Fahrt
+      (`route-run-stops`, `route-ours`); hat die Vorrang, schreibt
+      `writeRunStops` sie im selben Durchlauf neu (der Effekt haengt an
+      `connection`). Ohne das Leeren blieben die Halte des Fahrtbegleiters
+      nach dem Schliessen auf der Karte stehen (gemeldet 18.12.).
     */
+    stopsSrc?.setData?.({ type: "FeatureCollection", features: [] });
     return;
   }
 

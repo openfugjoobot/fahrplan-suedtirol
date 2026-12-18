@@ -180,6 +180,35 @@ test.describe("Fahrtbegleiter", () => {
     // Schliessen und ueber den Kopfzeilen-Eintrag wieder oeffnen.
     await view.getByRole("button", { name: "Fahrtbegleiter schließen" }).click();
     await expect(view).toHaveCount(0);
+
+    /*
+      Nach dem Schliessen gehoert die Karte wieder der App: die Halte des
+      Begleiters duerfen nicht als Verlauf stehen bleiben (gemeldet 18.12.).
+    */
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const map = (window as unknown as {
+            __map?: {
+              getSource: (id: string) => { serialize?: () => { data?: { features?: unknown[] } } } | undefined;
+            };
+          }).__map;
+          const data = map?.getSource("route-stops")?.serialize?.().data;
+          return data?.features?.length ?? -1;
+        }),
+      )
+      .toBe(0);
+
+    /*
+      Mobil bleibt „In der Naehe" nach dem Schliessen auf `peek`. Vorher zogen
+      `backToList`/`closeDeparture` die Liste auf `full`; nach dem Oeffnen und
+      Schliessen des Begleiters stand sie deshalb aufgezogen (gemeldet 18.12.).
+    */
+    if (testInfo.project.name === "mobile") {
+      const sheet = page.getByTestId("drag-sheet").filter({ visible: true });
+      await expect(sheet.first()).toHaveAttribute("data-snap", "peek");
+    }
+
     await page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ }).click();
     await expect(view).toBeVisible();
 

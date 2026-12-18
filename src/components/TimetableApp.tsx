@@ -656,15 +656,22 @@ export function TimetableApp() {
       companion.state.phase !== "cancelled",
   );
 
-  /** Begleiter oeffnen; andere Sheets weichen der Vollansicht. */
+  /**
+   * Begleiter oeffnen; andere Sheets weichen der Vollansicht.
+   *
+   * `collapseAll` steht bewusst ZULETZT: `backToList` und `closeDeparture`
+   * ziehen die Liste jeweils auf `full` (sie ist ihr normales Ziel). Stand
+   * `collapseAll` davor, blieb „In der Naehe" nach dem Schliessen des
+   * Begleiters aufgezogen statt auf `peek` (gemeldet 18.12.).
+   */
   const openCompanion = () => {
     setCompanionOpen(true);
     setCompanionSnap("full");
     setMessagesOpen(false);
-    collapseAll();
     backToList();
     closeDeparture();
     setFareIndex(null);
+    collapseAll();
   };
   const openCompanionRef = useRef(openCompanion);
   openCompanionRef.current = openCompanion;
