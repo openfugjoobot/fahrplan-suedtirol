@@ -35,6 +35,9 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
       <button
         type="button"
         aria-expanded={offen}
+        /* Der breite Streifen ist zugleich Ziehflaeche fuer das Sheet: ein Tipp
+           klappt die Meldung auf, Ziehen bewegt das Blatt (siehe DragSheet). */
+        data-sheet-drag=""
         onClick={() => setOffen((wert) => !wert)}
         /* Mindestens 24 px hoch: die Zeile ist ein Schalter (WCAG 2.5.8). */
         className="flex min-h-6 w-full items-center gap-1.5 py-1 text-left text-xs text-[var(--delay)] hover:underline"

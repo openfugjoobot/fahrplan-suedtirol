@@ -101,6 +101,32 @@ describe("DragSheet", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  test("ausdruecklich als Ziehflaeche markierte Knoepfe (Meldungs-Streifen) ziehen das Blatt", async () => {
+    const onSnapSettled = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <DragSheet snap="peek" onSnapSettled={onSnapSettled}>
+        <button type="button" data-sheet-drag="" onClick={onClick}>
+          Meldung
+        </button>
+      </DragSheet>,
+    );
+    const sheet = sheetWithHeight(300);
+    const button = screen.getByRole("button", { name: "Meldung" });
+    drag(sheet, { x: 100, y: 600 }, { x: 100, y: 200 }, button);
+    expect(onSnapSettled).toHaveBeenCalledWith("full");
+
+    // Nach der Zieh-Geste ist der nachlaufende Klick geschluckt; ein neuer
+    // Tipp (keine Bewegung) bleibt ein normaler Klick.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    onSnapSettled.mockClear();
+    fireEvent.pointerDown(button, { button: 0, pointerId: 2, clientX: 100, clientY: 600 });
+    fireEvent.pointerUp(button, { pointerId: 2, clientX: 100, clientY: 600 });
+    fireEvent.click(button);
+    expect(onSnapSettled).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   test("Tipp auf die Lasche schaltet weiterhin zwischen peek und full", () => {
     const onSnapSettled = vi.fn();
     render(

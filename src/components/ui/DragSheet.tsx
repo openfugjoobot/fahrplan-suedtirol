@@ -67,19 +67,38 @@ interface DragState {
   fromHandle: boolean;
   pointerId: number | null;
   touchId: number | null;
+  /** Element mit Pointer-Capture (nicht das Blatt): so bleibt ein Tipp ein Klick. */
+  captureTarget: Element | null;
   scroller: HTMLElement | null;
   scrollable: boolean;
 }
 
-function interactiveTarget(target: EventTarget | null): boolean {
-  const el =
-    target instanceof Element
-      ? target
-      : target && typeof (target as Node).parentElement !== "undefined"
-        ? (target as Node).parentElement
-        : null;
+function elementOf(target: EventTarget | null): Element | null {
+  return target instanceof Element
+    ? target
+    : target && typeof (target as Node).parentElement !== "undefined"
+      ? (target as Node).parentElement
+      : null;
+}
+
+/**
+ * Darf auf diesem Ziel eine Zieh-Geste beginnen?
+ *
+ * Bedienelemente sind ausgenommen — ausser sie sind ausdruecklich als
+ * Ziehflaeche markiert (`data-sheet-drag`, z. B. der Meldungs-Streifen im
+ * Detail): dort zieht die Geste das Blatt, ein Tipp schaltet weiter um.
+ */
+function dragStartAllowed(target: EventTarget | null): boolean {
+  const el = elementOf(target);
   if (!el) return false;
-  return Boolean(el.closest(INTERACTIVE_SELECTOR));
+  const interactive = el.closest(INTERACTIVE_SELECTOR);
+  if (!interactive) return true;
+  return interactive.hasAttribute("data-sheet-drag");
+}
+
+function interactiveTarget(target: EventTarget | null): boolean {
+  const el = elementOf(target);
+  return Boolean(el?.closest(INTERACTIVE_SELECTOR));
 }
 
 /**
@@ -147,7 +166,7 @@ export function DragSheet({
 
     const canStart = (target: EventTarget | null) => {
       if (drag.current) return false;
-      return !interactiveTarget(target);
+      return dragStartAllowed(target);
     };
 
     const startDrag = (
@@ -188,6 +207,7 @@ export function DragSheet({
         fromHandle: Boolean(target.closest(SEL.dragHandle)),
         pointerId: ids.pointerId,
         touchId: ids.touchId,
+        captureTarget: ids.pointerId != null ? target : null,
         scroller: scroller ?? null,
         scrollable,
       };
@@ -199,7 +219,7 @@ export function DragSheet({
       if (!d) return;
       drag.current = null;
       if (d.frame !== null) cancelAnimationFrame(d.frame);
-      if (d.pointerId != null) el.releasePointerCapture?.(d.pointerId);
+      if (d.pointerId != null) d.captureTarget?.releasePointerCapture?.(d.pointerId);
       setDragHeight(null);
     };
 
@@ -284,7 +304,7 @@ export function DragSheet({
       if (!d) return;
       drag.current = null;
       if (d.frame !== null) cancelAnimationFrame(d.frame);
-      if (d.pointerId != null) el.releasePointerCapture?.(d.pointerId);
+      if (d.pointerId != null) d.captureTarget?.releasePointerCapture?.(d.pointerId);
       setDragHeight(null);
 
       if (abgebrochen) return;
@@ -341,12 +361,15 @@ export function DragSheet({
           touchId: null,
         })
       ) {
-        el.setPointerCapture?.(event.pointerId);
+        target.setPointerCapture?.(event.pointerId);
         /*
           Textauswahl und natives Drag-and-Drop verhindern — sonst schickt
           der Browser mitten in der Zieh-Geste ein `pointercancel`.
+          Auf Knöpfen mit eigener Aktion (Meldungs-Streifen) NICHT: dort muss
+          der Klick nach einem Tipp erhalten bleiben; erst eine echte Zieh-Geste
+          schluckt ihn.
         */
-        if (event.cancelable) event.preventDefault();
+        if (!interactiveTarget(target) && event.cancelable) event.preventDefault();
       }
     };
 
