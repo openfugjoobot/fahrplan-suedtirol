@@ -32,6 +32,13 @@ import { useLocale } from "@/i18n/provider";
 /** Abstand zwischen zwei Auswertungen, solange die Seite sichtbar ist. */
 const POLL_MS = 25_000;
 
+/**
+ * Abstand zwischen zwei frischen GPS-Abfragen, solange die Seite sichtbar ist.
+ * `watchPosition` liefert je nach Geraet nur sporadisch neue Werte; der Takt
+ * holt die Position deshalb regelmaessig aktiv nach (Bewegung auf der Karte).
+ */
+const POSITION_REFRESH_MS = 5_000;
+
 export type CompanionCorrection = "boarded" | "alighted" | "not-boarded";
 
 /** Aktuelle Ortung des Geraets — bleibt im Browser, geht nie an den Server. */
@@ -175,41 +182,73 @@ export function useCompanion(): CompanionController {
   useEffect(() => {
     if (!active) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const geolocation = navigator.geolocation;
     let watchId: number | null = null;
+    let refreshing = false;
+
+    const applyFix = (result: GeolocationPosition) => {
+      const next: CompanionPosition = {
+        lat: result.coords.latitude,
+        lon: result.coords.longitude,
+        accuracy: Number.isFinite(result.coords.accuracy) ? result.coords.accuracy : null,
+      };
+      positionRef.current = next;
+      setPosition(next);
+    };
+    const clearFix = () => {
+      positionRef.current = null;
+      setPosition(null);
+    };
 
     const begin = () => {
       if (watchId != null || document.visibilityState !== "visible") return;
-      watchId = navigator.geolocation.watchPosition(
-        (result) => {
-          const next: CompanionPosition = {
-            lat: result.coords.latitude,
-            lon: result.coords.longitude,
-            accuracy: Number.isFinite(result.coords.accuracy) ? result.coords.accuracy : null,
-          };
-          positionRef.current = next;
-          setPosition(next);
-        },
-        () => {
-          positionRef.current = null;
-          setPosition(null);
-        },
-        { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 },
+      watchId = geolocation.watchPosition(
+        applyFix,
+        clearFix,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
       );
     };
     const end = () => {
-      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      if (watchId != null) geolocation.clearWatch(watchId);
       watchId = null;
-      positionRef.current = null;
-      setPosition(null);
+      clearFix();
     };
     const onVisibility = () => {
       if (document.visibilityState === "visible") begin();
       else end();
     };
+    /*
+      Regelmaessiges Nachfassen: der Watch allein liefert je nach Geraet erst
+      nach vielen Sekunden einen neuen Fix. Der Takt holt eine frische Position
+      (maximumAge 0) und uebernimmt sie sofort — fuer Karte, Geofence und Kette.
+      Fehler beim Nachfassen loeschen den letzten Stand nicht.
+    */
+    const refreshPosition = () => {
+      if (
+        document.visibilityState !== "visible" ||
+        watchId == null ||
+        refreshing
+      ) {
+        return;
+      }
+      refreshing = true;
+      geolocation.getCurrentPosition(
+        (result) => {
+          refreshing = false;
+          applyFix(result);
+        },
+        () => {
+          refreshing = false;
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: POSITION_REFRESH_MS },
+      );
+    };
 
     begin();
+    const timer = window.setInterval(refreshPosition, POSITION_REFRESH_MS);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.clearInterval(timer);
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };

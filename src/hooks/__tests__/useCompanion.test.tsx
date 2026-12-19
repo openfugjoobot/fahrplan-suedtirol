@@ -1,0 +1,115 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { initialCompanionState, type CompanionPlan } from "@/domain/companion";
+import { writeCompanion } from "@/lib/companionStorage";
+import { withI18n } from "@/i18n/testing";
+import { useCompanion } from "../useCompanion";
+
+const NOW = 1_700_000_000_000;
+const POSITION_REFRESH_MS = 5_000;
+
+const plan: CompanionPlan = {
+  id: "plan-position",
+  createdAt: NOW,
+  origin: { id: "a", name: "Start" },
+  destination: { id: "b", name: "Ziel" },
+  legs: [
+    {
+      index: 0,
+      line: "",
+      direction: "Ziel",
+      product: "Foot",
+      walk: true,
+      from: { id: "a", name: "Start", planned: "23:59" },
+      to: { id: "b", name: "Ziel", planned: "23:59" },
+    },
+  ],
+  leadMinutes: 5,
+  alightStopsBefore: 2,
+  noticeKeys: [],
+};
+
+const wrapper = ({ children }: { children: React.ReactNode }) =>
+  withI18n(children);
+
+const fix = (longitude: number, latitude: number) =>
+  ({
+    coords: {
+      longitude,
+      latitude,
+      accuracy: 8,
+    },
+  }) as GeolocationPosition;
+
+describe("useCompanion Ortung", () => {
+  const watchPosition = vi.fn();
+  const clearWatch = vi.fn();
+  const getCurrentPosition = vi.fn();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.localStorage.clear();
+    watchPosition.mockReset();
+    clearWatch.mockReset();
+    getCurrentPosition.mockReset();
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { watchPosition, clearWatch, getCurrentPosition },
+    });
+    writeCompanion({
+      plan,
+      state: initialCompanionState(plan, NOW),
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "geolocation");
+    window.localStorage.clear();
+  });
+
+  it("holt die GPS-Position regelmaessig frisch nach", async () => {
+    let watchCallback: PositionCallback | null = null;
+    watchPosition.mockImplementation((ok: PositionCallback) => {
+      watchCallback = ok;
+      return 1;
+    });
+    getCurrentPosition.mockImplementation((ok: PositionCallback) => {
+      ok(fix(11.2, 46.2));
+    });
+
+    const { result, unmount } = renderHook(() => useCompanion(), {
+      wrapper,
+    });
+    await act(async () => {});
+
+    expect(watchPosition).toHaveBeenCalledTimes(1);
+    expect(watchPosition.mock.calls[0][2]).toMatchObject({
+      enableHighAccuracy: true,
+      maximumAge: 0,
+    });
+
+    act(() => {
+      watchCallback?.(fix(11.1, 46.1));
+    });
+    expect(result.current.position).toMatchObject({ lon: 11.1, lat: 46.1 });
+
+    act(() => {
+      vi.advanceTimersByTime(POSITION_REFRESH_MS);
+    });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition.mock.calls[0][2]).toMatchObject({
+      enableHighAccuracy: true,
+      maximumAge: 0,
+    });
+    expect(result.current.position).toMatchObject({ lon: 11.2, lat: 46.2 });
+
+    unmount();
+    expect(clearWatch).toHaveBeenCalledWith(1);
+  });
+});

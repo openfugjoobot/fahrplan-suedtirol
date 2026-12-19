@@ -957,6 +957,14 @@ export function TimetableApp() {
     () => companionGeofence(companion.plan, companion.state, companion.position),
     [companion.plan, companion.state, companion.position],
   );
+  /*
+    Der eigene Standortpunkt auf der Karte folgt beim aktiven Begleiter dessen
+    frischer Ortung. Vorher hing er nur an `myLocation` (ein Fix beim Start
+    bzw. manueller Ortungs-Knopf) und blieb waehrend der Bewegung stehen.
+  */
+  const companionPositionCoords = companion.position
+    ? `${companion.position.lon.toFixed(6)},${companion.position.lat.toFixed(6)}`
+    : null;
 
   const companionView = (
     <CompanionView
@@ -1149,7 +1157,11 @@ export function TimetableApp() {
           sucheLaeuft={sucheLaeuft}
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
-          userLocation={myLocation}
+          userLocation={
+            companionActive
+              ? (companionPositionCoords ?? myLocation)
+              : myLocation
+          }
           // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
           // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
           // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
