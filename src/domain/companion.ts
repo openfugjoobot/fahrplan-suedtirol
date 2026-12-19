@@ -181,7 +181,7 @@ export const COMPANION = {
   /** So lange nach dem Einstieg gilt „noch am Halt" als verpasst. */
   missedAfterMin: 3,
   /** Radius um einen Halt, in dem man als „dort" gilt. */
-  stopRadiusM: 120,
+  stopRadiusM: 60,
   /** Ab dieser Entfernung gilt ein Halt als verlassen (Hysterese). */
   leaveFactor: 1.6,
   /** Abstand, ab dem man eindeutig nicht mehr im Fahrzeug sitzt. */
@@ -448,7 +448,7 @@ function bandFor(delay: number | null): number {
 }
 
 /**
- * Fangbereich um einen Halt: mindestens 120 m, bei ungenauer Ortung groesser
+ * Fangbereich um einen Halt: mindestens 60 m, bei ungenauer Ortung groesser
  * (1,5-fache Genauigkeit). Dieselbe Grenze nutzt der Reducer fuers Ein- und
  * Aussteigen — die Karte zeichnet sie nur sichtbar nach.
  */

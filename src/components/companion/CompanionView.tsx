@@ -155,7 +155,7 @@ function planStop(stop: CompanionStopRef): Row {
 
 /**
  * Halt, an dem das Geraet laut Ortung gerade steht: naechster Halt im
- * Fangbereich (120 m, bei ungenauer Ortung groesser). Frueher lag der
+ * Fangbereich (60 m, bei ungenauer Ortung groesser). Frueher lag der
  * Umkreis bei 500 m — dadurch sprang die Kette schon Hunderte Meter vor dem
  * Halt auf den naechsten und zeigte Standort und Folghalt zu frueh
  * (gemeldet 19.12.). Ausserhalb des Fangbereichs bleibt die Zeitrechnung

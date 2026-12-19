@@ -537,7 +537,7 @@ describe("companionGeofence", () => {
     expect(from).toMatchObject({
       target: "from",
       stopName: "Bozen, Bahnhof",
-      radiusM: 120,
+      radiusM: 60,
       inside: false,
     });
     expect(from?.lat).toBeCloseTo(46.496637, 5);
@@ -548,7 +548,7 @@ describe("companionGeofence", () => {
     expect(to).toMatchObject({
       target: "to",
       stopName: "Meran, Bahnhof",
-      radiusM: 120,
+      radiusM: 60,
     });
     expect(to?.lat).toBeCloseTo(46.67, 2);
   });
@@ -556,7 +556,7 @@ describe("companionGeofence", () => {
   it("springt an, sobald die Position im Fangbereich liegt", () => {
     const before = initialCompanionState(p, NOW);
     const drin = companionGeofence(p, before, {
-      lat: 46.4972,
+      lat: 46.497,
       lon: 11.358386,
       accuracy: 10,
     });
@@ -572,12 +572,12 @@ describe("companionGeofence", () => {
 
   it("nutzt den groesseren Radius bei ungenauer Ortung", () => {
     const before = initialCompanionState(p, NOW);
-    // ~222 m entfernt: bei 120 m draussen, bei 300 m Fangradius (accuracy 200) drin.
+    // ~222 m entfernt: bei 60 m draussen, bei 300 m Fangradius (accuracy 200) drin.
     const position = { lat: 46.498637, lon: 11.358386, accuracy: 200 };
     const geo = companionGeofence(p, before, position);
     expect(geo?.radiusM).toBe(300);
     expect(geo?.inside).toBe(true);
-    expect(companionStopRadius(null)).toBe(120);
+    expect(companionStopRadius(null)).toBe(60);
     expect(companionStopRadius(200)).toBe(300);
   });
 
@@ -615,7 +615,7 @@ describe("companionStopRadii", () => {
     const position = { lat: 46.497, lon: 11.358386, accuracy: 10 };
     const radii = companionStopRadii(p, before, position);
     expect(radii.map((entry) => entry.stopName)).toEqual(stops.map((stop) => stop.name));
-    expect(radii.every((entry) => entry.radiusM === 120)).toBe(true);
+    expect(radii.every((entry) => entry.radiusM === 60)).toBe(true);
     expect(radii[0]).toMatchObject({ target: "from", inside: true });
     expect(radii[1]).toMatchObject({ target: "stop", inside: false });
 

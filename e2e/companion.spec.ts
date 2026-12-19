@@ -246,7 +246,7 @@ test.describe("Fahrtbegleiter", () => {
       });
     await expect
       .poll(geofenceSource, { timeout: 15_000 })
-      .toMatchObject({ type: "Polygon", active: true, radiusM: 120 });
+      .toMatchObject({ type: "Polygon", active: true, radiusM: 60 });
     expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
 
     const geofenceToggle = view.getByRole("button", { name: "Geofence ausblenden" });

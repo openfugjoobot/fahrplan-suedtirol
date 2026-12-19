@@ -801,7 +801,7 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     far.unmount();
 
-    // 55 m vor Terlan: im Fangbereich (120 m), jetzt ist Terlan aktuell.
+    // 55 m vor Terlan: im Fangbereich (60 m), jetzt ist Terlan aktuell.
     view(46.6005, 11.25);
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Terlan");
   });
