@@ -49,6 +49,8 @@ export interface CompanionController {
   leg: CompanionLeg | null;
   /** Zuletzt ausgeloestes Ereignis — Text fuer den aktuellen Stand. */
   lastEvent: CompanionEvent | null;
+  /** Erste Benachrichtigung dieser Fahrt (loest das einmalige Auto-Oeffnen aus). */
+  firstNotification: CompanionEvent | null;
   /** Verlauf und Steig der aktiven Etappe, wie zuletzt abgerufen. */
   live: CompanionLive | null;
   /** EFA war beim letzten Versuch nicht erreichbar. */
@@ -101,6 +103,7 @@ export function useCompanion(): CompanionController {
   const locale = useLocale();
   const [value, setValue] = useState<StoredCompanion | null>(null);
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
+  const [firstNotification, setFirstNotification] = useState<CompanionEvent | null>(null);
   const [live, setLive] = useState<CompanionLive | null>(null);
   const [error, setError] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
@@ -209,6 +212,22 @@ export function useCompanion(): CompanionController {
       manuelle Ankunft.
     */
     const previous = valueRef.current;
+    /*
+      Erste Benachrichtigung dieser Fahrt? Ereignisschluessel sind mit der
+      Plan-Kennung praefixiert; `noticeKeys` vom Start tragen keinen Praefix.
+      Nur dann darf die Vollansicht einmal von selbst aufgehen — ein Neustart
+      nach dieser Meldung findet die Schluessel in `state.sent` und oeffnet
+      nichts mehr.
+    */
+    const planPrefix = `${next.plan.id}:`;
+    const schonGemeldet = Boolean(
+      previous &&
+        previous.plan.id === next.plan.id &&
+        Object.keys(previous.state.sent ?? {}).some((key) => key.startsWith(planPrefix)),
+    );
+    if (!schonGemeldet && events.length > 0) {
+      setFirstNotification(events[0]);
+    }
     if (
       next.state.phase === "done" &&
       !(previous && previous.plan.id === next.plan.id && previous.state.phase === "done") &&
@@ -380,6 +399,7 @@ export function useCompanion(): CompanionController {
     valueRef.current = next;
     setValue(next);
     setLastEvent(null);
+    setFirstNotification(null);
     setLive(null);
     setError(false);
     serverPhaseRef.current = `${nextState.phase}:${nextState.legIndex}`;
@@ -427,6 +447,7 @@ export function useCompanion(): CompanionController {
     valueRef.current = null;
     setValue(null);
     setLastEvent(null);
+    setFirstNotification(null);
     setLive(null);
     setError(false);
     serverPhaseRef.current = "";
@@ -464,6 +485,7 @@ export function useCompanion(): CompanionController {
     state,
     leg: plan && state ? (plan.legs[state.legIndex] ?? null) : null,
     lastEvent,
+    firstNotification,
     live,
     error,
     updatedAt,

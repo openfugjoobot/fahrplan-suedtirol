@@ -20,6 +20,21 @@ import { cn } from "@/lib/cn";
 import { useLocale, useT } from "@/i18n/provider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { localNow } from "@/lib/zone";
+import {
+  PEARL_AXIS,
+  PEARL_AXIS_STYLE,
+  PEARL_NAME_MAIN,
+  PEARL_NAME_SMALL,
+  PEARL_NODE_BASE,
+  PEARL_NODE_CENTER,
+  PEARL_NODE_INTERCHANGE,
+  PEARL_NODE_MAIN_FILLED,
+  PEARL_NODE_MAIN_OPEN,
+  PEARL_NODE_SMALL_OPEN,
+  PEARL_ROW,
+  PEARL_TIME_MAIN,
+  PEARL_TIME_SMALL,
+} from "@/components/ui/pearlChain";
 
 function PlatformNote({ platform, bus = false }: { platform: string | null; bus?: boolean }) {
   const t = useT();
@@ -37,18 +52,9 @@ function PlatformNote({ platform, bus = false }: { platform: string | null; bus?
   );
 }
 
-/** Eine Achse für alle Blöcke: senkrechte Linie, exakt in der Mitte der 18-px-Spalte. */
-export const AXIS_CLASS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
-export const AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
-
-/**
- * Knoten-Geometrie an EINER Stelle. Vorher standen `mt-1` am Knoten und
- * `top: 10px` an der Achse getrennt im Code — sie passten nicht zusammen, und
- * oben lugte ein Stummel über den Startpunkt. Knoten sitzen mittig auf ihrer
- * Zeile, die Achse beginnt/endet exakt in der Knotenmitte.
- */
-const NODE_BOX = 16; // size-4
-const NODE_CENTER = NODE_BOX / 2; // 8 px unterhalb der Blockkante
+const AXIS_CLASS = PEARL_AXIS;
+const AXIS_STYLE = PEARL_AXIS_STYLE;
+const NODE_CENTER = PEARL_NODE_CENTER;
 
 /**
  * Linien-Hintergrund einer Etappe — dieselbe Regel wie im Fahrtabschnitt:
@@ -110,13 +116,15 @@ function StopNode({
   */
   const nodeClass =
     role === "start"
-      ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
+      ? `${PEARL_NODE_MAIN_OPEN} border-[var(--brand)]`
       : role === "end"
-        ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
-        : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
+        ? `${PEARL_NODE_MAIN_FILLED} bg-[var(--brand)]`
+        : PEARL_NODE_INTERCHANGE;
+  const interchangeFill =
+    outBackground && !outBackground.includes("gradient") ? outBackground : "var(--brand)";
 
   return (
-    <div className="relative grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3">
+    <div className={PEARL_ROW}>
       {/* Knoten sitzt auf der Achse; die Linie läuft vor und hinter ihm weiter,
           damit keine Lücke zwischen den Schritten entsteht. */}
       <div className="relative flex justify-center self-stretch">
@@ -162,12 +170,22 @@ function StopNode({
             Halo. Im Screenshot war der Start-Punkt deshalb zur Hälfte
             abgeschnitten.
           */
-          className={`fp-node-in relative z-10 shrink-0 rounded-full ${nodeClass}`}
-          style={{ zIndex: 1, "--i": index } as React.CSSProperties}
-        />
+          className={cn(PEARL_NODE_BASE, nodeClass)}
+          style={
+            {
+              zIndex: 1,
+              "--i": index,
+              ...(role === "interchange" ? { backgroundColor: interchangeFill } : {}),
+            } as React.CSSProperties
+          }
+        >
+          {role === "interchange" ? (
+            <Icon name="repeat" size={9} className="text-[var(--on-line)]" />
+          ) : null}
+        </span>
       </div>
       <div className="min-w-0 pb-1">
-        <p className="break-words text-base font-semibold text-[var(--ink)]">{name}</p>
+        <p className={PEARL_NAME_MAIN}>{name}</p>
       </div>
       <div className="whitespace-nowrap text-right">
         {date ? (
@@ -198,7 +216,7 @@ function StopNode({
               : "none";
           return (
             <>
-              <p className="text-base font-bold tabular text-[var(--ink)]">
+              <p className={PEARL_TIME_MAIN}>
                 {hasForecast ? (clock ?? planned ?? "–") : (planned ?? clock ?? "–")}
               </p>
               <PunctualityNote sub={sub} planned={planned} delayMin={delta} alignEnd />
@@ -394,15 +412,15 @@ function RideSegment({
           {leg.intermediateStops.map((stop, index) => {
             const skipped = stop.skipped === true;
             return (
-            <li key={`${stop.name}-${index}`} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3">
+            <li key={`${stop.name}-${index}`} className={PEARL_ROW}>
               <div className="relative flex justify-center self-stretch">
                 <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
                 <span
-                  className="fp-node-in relative my-1.5 size-1.5 rounded-full border border-[var(--ink-muted)] bg-[var(--surface)]"
+                  className={cn(PEARL_NODE_BASE, PEARL_NODE_SMALL_OPEN)}
                   style={{ zIndex: 1, "--i": index } as React.CSSProperties}
                 />
               </div>
-              <span className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">
+              <span className={PEARL_NAME_SMALL}>
                 <span className={cn(skipped && "line-through")}>{stop.name}</span>
                 {skipped ? (
                   <span className="ml-1 text-[11px] font-semibold text-[var(--delay)]">
@@ -415,12 +433,7 @@ function RideSegment({
                 heisst „keine Prognose" (nichts hinschreiben), `0` heisst
                 puenktlich — dann steht nur die Zeit.
               */}
-              <span
-                className={cn(
-                  "whitespace-nowrap py-1 text-right text-sm tabular text-[var(--ink-muted)]",
-                  skipped && "line-through",
-                )}
-              >
+              <span className={cn(PEARL_TIME_SMALL, skipped && "line-through")}>
                 {stop.time ?? ""}
                 {stop.delayMin != null && stop.delayMin !== 0 ? (
                   <span className="ml-1">

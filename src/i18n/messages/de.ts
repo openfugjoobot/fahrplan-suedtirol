@@ -491,6 +491,7 @@ export const de = {
  "companion.notWalked": "Noch nicht losgegangen",
   "companion.notBoarded": "Noch nicht eingestiegen",
  "companion.notices": "Meldungen zu dieser Fahrt",
+ "companion.noticesHide": "Meldungen ausblenden",
   "companion.alighted": "Bin ausgestiegen",
   "companion.arrivedAction": "Bin angekommen",
   "companion.locationHint":

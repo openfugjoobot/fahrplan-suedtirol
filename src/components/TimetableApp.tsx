@@ -11,6 +11,7 @@ import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
 import { readSearchMode, writeSearchMode, type SearchMode } from "@/components/search/searchMode";
 import { useSearchModeSwipe } from "@/components/search/useSearchModeSwipe";
+import { SearchModeIndicator } from "@/components/search/SearchModeIndicator";
 
 /** `useLayoutEffect` im Browser, `useEffect` beim Server-Rendern (kein Warnhinweis). */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -705,55 +706,19 @@ export function TimetableApp() {
   openCompanionRef.current = openCompanion;
 
   /**
-   * Der Begleiter oeffnet sich automatisch erst, wenn die Fahrt wirklich
-   * begonnen hat — nicht schon beim Planen im Voraus. Verglichen wird der
-   * geplante Start der ERSTEN Etappe (Datum + Uhrzeit, Europe/Rome).
-   * Vorher bleibt die App normal bedienbar; ein 30-s-Takt oeffnet das Blatt,
-   * sobald der Start erreicht ist (auch nach dem Zurueckkehren in den Tab).
-   * Genau einmal pro Fahrt: wer ihn danach schliesst, bekommt ihn nicht
-   * wieder.
+   * Der Begleiter oeffnet sich automatisch NUR beim Versand der ersten
+   * Benachrichtigung dieser Fahrt — nicht mehr, weil die Startzeit erreicht
+   * ist. Ein Neustart nach dieser ersten Meldung findet sie in `state.sent`
+   * und oeffnet deshalb nichts; wer ihn schliesst, bekommt ihn nicht wieder.
    */
-  const companionAutoOpened = useRef(false);
-  const autoOpenPlanId = useRef<string | null>(null);
-  const autoOpenPlan = companion.plan;
-  const autoOpenPhase = companion.state?.phase ?? null;
-  const autoOpenLeg = companion.state?.legIndex ?? 0;
+  const autoOpenedNotification = useRef<string | null>(null);
   useEffect(() => {
-    if (!companionActive || !autoOpenPlan) return;
-    const plan = autoOpenPlan;
-    if (autoOpenPlanId.current !== plan.id) {
-      autoOpenPlanId.current = plan.id;
-      companionAutoOpened.current = false;
-    }
-    const first = plan.legs[0];
-    const startClock = first?.from.planned ?? null;
-    const startDate = first?.date ?? null;
-    const openIfStarted = () => {
-      if (companionAutoOpened.current) return;
-      const now = localNow();
-      const date = startDate ?? now.date;
-      const startedByState =
-        autoOpenPhase === "riding" || autoOpenPhase === "waiting-transfer" || autoOpenLeg > 0;
-      const started =
-        startedByState ||
-        !startClock ||
-        date < now.date ||
-        (date === now.date && startClock <= now.time);
-      if (!started) return;
-      companionAutoOpened.current = true;
-      openCompanionRef.current();
-    };
-    openIfStarted();
-    const timer = window.setInterval(openIfStarted, 30_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") openIfStarted();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [companionActive, autoOpenPlan, autoOpenPhase, autoOpenLeg]);
+    const event = companion.firstNotification;
+    if (!event || !companionActive) return;
+    if (autoOpenedNotification.current === event.key) return;
+    autoOpenedNotification.current = event.key;
+    openCompanionRef.current();
+  }, [companion.firstNotification, companionActive]);
 
   /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen. */
   const toggleCompanion = () => {
@@ -1540,6 +1505,19 @@ export function TimetableApp() {
                     />
                     )}
                     </div>
+                    {/*
+                      Der Indikator liegt ausserhalb des gewischten Inhalts im
+                      festen Panel: er bleibt stehen, waehrend die Maske
+                      darueber hin und her gleitet.
+                    */}
+                    {searchExpanded ? (
+                      <SearchModeIndicator
+                        mode={searchMode}
+                        onSwitch={() =>
+                          chooseSearchMode(searchMode === "ring" ? "mask" : "ring")
+                        }
+                      />
+                    ) : null}
                   </div>
                 </div>
                 ) : null}

@@ -35,7 +35,22 @@ import { DeltaText } from "@/components/ui/PunctualityNote";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
-import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
+import {
+  PEARL_AXIS,
+  PEARL_AXIS_STYLE,
+  PEARL_NAME_MAIN,
+  PEARL_NAME_SMALL,
+  PEARL_NODE_BASE,
+  PEARL_NODE_CENTER,
+  PEARL_NODE_INTERCHANGE,
+  PEARL_NODE_MAIN_FILLED,
+  PEARL_NODE_MAIN_OPEN,
+  PEARL_NODE_SMALL_FILLED,
+  PEARL_NODE_SMALL_OPEN,
+  PEARL_ROW,
+  PEARL_TIME_MAIN,
+  PEARL_TIME_SMALL,
+} from "@/components/ui/pearlChain";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
 import type { CompanionController, CompanionLive } from "@/hooks/useCompanion";
 
@@ -225,38 +240,27 @@ type NodeRole =
   und kein klares Ende. Die Farbe kommt jetzt von der Etappe selbst.
 */
 function Node({ role, color }: { role: NodeRole; color: string }) {
-  const base = "relative z-10 mt-1.5 shrink-0 rounded-full";
   /*
-    Gefuellt = hinter uns, offen = vor uns. Vorher war es genau umgekehrt:
-    der zuletzt erreichte Halt ein offener Ring (sah wie der Start aus), der
-    naechste Halt ein gefuellter Punkt (sah wie das Ziel aus) — die Kette
-    las sich vor und nach der aktuellen Position verkehrt (gemeldet 18.12.).
+    Gefuellt = hinter uns bzw. Ziel/Umstieg, offen = vor uns bzw. Start und
+    aktueller Halt. Dieselben Groessen und Ringe wie in den Verbindungsdetails
+    und der Haltestellenfolge.
   */
-  const FILLED: ReadonlySet<NodeRole> = new Set([
-    "destination",
-    "interchange",
-    "current",
-  ]);
-  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "next"]);
+  const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange"]);
+  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
   const classes: Record<NodeRole, string> = {
-    start:
-      "size-4 border-[3px] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
-    current: "size-3 border-0",
-    destination: "size-4 border-0 ring-[3px] ring-[var(--surface)]",
-    interchange:
-      "grid size-4 place-items-center border-0 ring-[3px] ring-[var(--surface)]",
-    // Naechster Halt: offener Ring mit Markenfarbe, leicht gefuellt — so
-    // unterscheidet er sich vom leeren Start-Ring und vom grauen Planhalt.
-    next: "size-3 border-2 bg-[var(--brand-soft)]",
-    passed: "size-2.5 bg-[var(--ink-muted)] ring-2 ring-[var(--surface)]",
-    planned:
-      "size-2.5 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]",
+    start: PEARL_NODE_MAIN_OPEN,
+    current: PEARL_NODE_MAIN_OPEN,
+    destination: PEARL_NODE_MAIN_FILLED,
+    interchange: PEARL_NODE_INTERCHANGE,
+    next: PEARL_NODE_SMALL_OPEN,
+    passed: PEARL_NODE_SMALL_FILLED,
+    planned: PEARL_NODE_SMALL_OPEN,
   };
   return (
     <span
       aria-hidden
       data-testid={`companion-node-${role}`}
-      className={cn(base, classes[role])}
+      className={cn(PEARL_NODE_BASE, classes[role])}
       style={
         FILLED.has(role)
           ? { backgroundColor: color }
@@ -337,39 +341,28 @@ function StopLine({
   bottom?: boolean;
   t: ReturnType<typeof useT>;
 }) {
+  const mainRole =
+    role === "start" ||
+    role === "destination" ||
+    role === "interchange" ||
+    role === "current";
   return (
-    <div
-      data-testid={`companion-stop-${row.status}`}
-      className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3"
-    >
+    <div data-testid={`companion-stop-${row.status}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">
         <span
           aria-hidden
-          className={AXIS_CLASS}
+          className={PEARL_AXIS}
           style={{
-            ...AXIS_STYLE,
+            ...PEARL_AXIS_STYLE,
             background: color,
-            ...(top ? { top: "12px" } : {}),
-            ...(bottom ? { bottom: "12px" } : {}),
+            ...(top ? { top: `${PEARL_NODE_CENTER}px` } : {}),
+            ...(bottom ? { bottom: `${PEARL_NODE_CENTER}px` } : {}),
           }}
         />
         <Node role={role} color={color} />
       </div>
-      <div className="min-w-0 py-1">
-        <p
-          className={cn(
-            "break-words text-sm",
-            row.status === "passed"
-              ? "text-[var(--ink-muted)]"
-              : "text-[var(--ink)]",
-            // Nur Anfang und Ende des Abschnitts stehen fett; der aktuelle
-            // und der naechste Halt bleiben normal (gemeldet 18.12.).
-            (role === "start" ||
-              role === "destination" ||
-              role === "interchange") &&
-              "font-semibold",
-          )}
-        >
+      <div className={cn("min-w-0", mainRole ? "pb-1" : undefined)}>
+        <p className={mainRole ? PEARL_NAME_MAIN : PEARL_NAME_SMALL}>
           <span
             className={cn(
               row.skipped && "line-through decoration-[var(--delay)]",
@@ -384,13 +377,13 @@ function StopLine({
           ) : null}
         </p>
       </div>
-      <div className="whitespace-nowrap py-1 text-right text-sm tabular">
-        <span
-          className={cn(
-            "font-semibold text-[var(--ink)]",
-            row.skipped && "line-through",
-          )}
-        >
+      <div
+        className={cn(
+          mainRole ? PEARL_TIME_MAIN : PEARL_TIME_SMALL,
+          "whitespace-nowrap text-right",
+        )}
+      >
+        <span className={cn(row.skipped && "line-through")}>
           {row.planned ?? row.actual ?? "–"}
         </span>
         {row.delayMin != null && row.delayMin !== 0 ? (
@@ -469,12 +462,7 @@ function CompanionNotice({ notice }: { notice: Notice }) {
           className="mt-1 inline-flex min-h-6 items-center gap-1 text-xs font-semibold text-[var(--brand-strong)] hover:underline"
         >
           {offen ? t("notice.less") : t("notice.more")}
-          <Icon
-            name="chevron-down"
-            size={14}
-            className="fp-chevron"
-            data-open={offen ? "true" : "false"}
-          />
+          <Icon name={offen ? "chevron-up" : "chevron-down"} size={14} />
         </button>
       ) : null}
     </li>
@@ -512,6 +500,14 @@ export function CompanionView({
     refresh,
   } = controller;
   const [selected, setSelected] = useState(state?.legIndex ?? 0);
+  /**
+   * Meldungsblock weggeklickt — gilt nur fuer diese geoeffnete Ansicht.
+   * Beim naechsten Oeffnen (Komponente wird neu eingehängt) ist er wieder da.
+   */
+  const [noticesHidden, setNoticesHidden] = useState(false);
+  useEffect(() => {
+    setNoticesHidden(false);
+  }, [plan?.id]);
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
   /*
@@ -606,11 +602,11 @@ export function CompanionView({
         onClose={onClose}
         className="h-full"
       >
-        <SheetHeader bordered={false} className="px-4 py-3">
+        <SheetHeader bordered={false} className="px-4 pt-3 pb-2.5">
           <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
-            <p className="text-base font-semibold text-[var(--ink)]">
+            <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
               {t("companion.title")}
-            </p>
+            </h1>
           </div>
           <button
             type="button"
@@ -861,8 +857,8 @@ export function CompanionView({
       <div className="relative flex justify-center self-stretch py-1">
         <span
           aria-hidden
-          className={AXIS_CLASS}
-          style={{ ...AXIS_STYLE, background: selectedColor }}
+          className={PEARL_AXIS}
+          style={{ ...PEARL_AXIS_STYLE, background: selectedColor }}
         />
         {/* Eigener Standort: derselbe pulsierende Punkt wie auf der Karte. */}
         <span className="relative z-10 grid size-4 place-items-center">
@@ -886,15 +882,15 @@ export function CompanionView({
       className="relative h-full"
     >
       {confetti ? <ArrivalConfetti /> : null}
-      <SheetHeader bordered={false} className="px-4 py-3">
+      <SheetHeader bordered={false} className="px-4 pt-3 pb-2.5">
         <div
           className="min-w-0 flex-1 outline-none"
           tabIndex={-1}
           data-dialog-focus
         >
-          <p className="text-base font-semibold leading-tight text-[var(--ink)]">
+          <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
             {t("companion.title")}
-          </p>
+          </h1>
           <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
             {phaseLabel}
           </p>
@@ -1294,20 +1290,32 @@ export function CompanionView({
         {state.phase === "done" ? <JourneyDoneCard planId={plan.id} /> : null}
 
         {/* ---------------------------------------------------------- Meldungen */}
-        {notices.length > 0 ? (
+        {notices.length > 0 && !noticesHidden ? (
           <section
             data-testid="companion-notices"
             aria-label={t("companion.notices")}
             className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
           >
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink)]">
-              <Icon
-                name="triangle-alert"
-                size={15}
-                className="shrink-0 text-[var(--delay)]"
-              />
-              {t("companion.notices")}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[var(--ink)]">
+                <Icon
+                  name="triangle-alert"
+                  size={15}
+                  className="shrink-0 text-[var(--delay)]"
+                />
+                {t("companion.notices")}
+              </h2>
+              <button
+                type="button"
+                data-testid="companion-notices-hide"
+                onClick={() => setNoticesHidden(true)}
+                aria-label={t("companion.noticesHide")}
+                title={t("companion.noticesHide")}
+                className="-mr-1 grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </div>
             <ul className="mt-1.5 space-y-2">
               {notices.map((notice) => (
                 <CompanionNotice key={noticeKey(notice)} notice={notice} />

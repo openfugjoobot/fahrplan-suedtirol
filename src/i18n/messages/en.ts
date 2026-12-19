@@ -475,6 +475,7 @@ export const en: Messages = {
  "companion.notWalked": "Not started yet",
   "companion.notBoarded": "Not boarded yet",
  "companion.notices": "Notices for this trip",
+ "companion.noticesHide": "Hide notices",
   "companion.alighted": "I got off",
   "companion.arrivedAction": "I arrived",
   "companion.locationHint":

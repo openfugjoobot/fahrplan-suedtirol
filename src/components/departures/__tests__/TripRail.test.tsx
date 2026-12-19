@@ -49,8 +49,8 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("Branzoll");
     // Zielknoten = gefuellter Punkt (gleiche Sprache wie Details und Karte).
     const knoten = ziel.querySelector("span.rounded-full[style]");
-    expect(knoten?.className).toContain("bg-[var(--brand)]");
     expect(knoten?.className).toContain("border-0");
+    expect(knoten?.getAttribute("style")).toContain("background-color: var(--brand)");
   });
 
   it("verdoppelt das Ziel nicht, wenn EFA es schon als letzten Halt liefert", () => {
@@ -130,20 +130,22 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("16:29");
   });
 
-  it("nutzt fuer Haltestellennamen dasselbe CSS wie Zwischenhalte", () => {
+  it("nutzt dieselben Ketten-Klassen wie Details und Fahrtbegleiter", () => {
     render(<TripRail departure={departure} onClose={vi.fn()} />);
-    const zeilen = [
+    const klein = "min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]";
+    const gross = "break-words text-base font-semibold text-[var(--ink)]";
+
+    for (const zeile of [
       ...screen.getAllByTestId("trip-stop-passed"),
-      screen.getByTestId("trip-stop-current"),
       screen.getByTestId("trip-stop-next"),
+    ]) {
+      expect(zeile.querySelector("p")?.className).toBe(klein);
+    }
+    for (const zeile of [
+      screen.getByTestId("trip-stop-current"),
       screen.getByTestId("trip-stop-destination"),
-    ];
-    for (const zeile of zeilen) {
-      const name = zeile.querySelector("p");
-      expect(name).not.toBeNull();
-      expect(name?.className).toBe(
-        "min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]",
-      );
+    ]) {
+      expect(zeile.querySelector("p")?.className).toBe(gross);
     }
   });
 

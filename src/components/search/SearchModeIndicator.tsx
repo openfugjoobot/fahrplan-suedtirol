@@ -30,12 +30,12 @@ export function SearchModeIndicator({
           }}
           aria-label={t(target === "mask" ? "shell.searchMask" : "ring.title")}
           aria-pressed={mode === target}
-          className="grid h-4 place-items-center px-1.5"
+          className="pointer-events-auto grid h-4 place-items-center px-1.5"
         >
           <span
             aria-hidden="true"
             className={cn(
-              "block h-1 rounded-full transition-[width,background-color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+              "block h-1 rounded-full",
               mode === target ? "w-4 bg-[var(--brand)]" : "w-1 bg-[var(--line)]",
             )}
           />

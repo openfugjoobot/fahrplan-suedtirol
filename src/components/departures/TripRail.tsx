@@ -9,7 +9,21 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SEL, SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DeltaText } from "@/components/ui/PunctualityNote";
 import { NoticeList } from "@/components/departures/NoticeRow";
-import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
+import {
+  PEARL_AXIS,
+  PEARL_AXIS_STYLE,
+  PEARL_NAME_MAIN,
+  PEARL_NAME_SMALL,
+  PEARL_NODE_BASE,
+  PEARL_NODE_CENTER,
+  PEARL_NODE_MAIN_FILLED,
+  PEARL_NODE_MAIN_OPEN,
+  PEARL_NODE_SMALL_FILLED,
+  PEARL_NODE_SMALL_OPEN,
+  PEARL_ROW,
+  PEARL_TIME_MAIN,
+  PEARL_TIME_SMALL,
+} from "@/components/ui/pearlChain";
 import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { formatDuration } from "@/lib/duration";
 import { cn } from "@/lib/cn";
@@ -48,17 +62,16 @@ function StopRow({
     Standort = offener Marken-Ring, Endziel = gefuellter Punkt,
     Zwischenhalte = kleine gedaempfte Punkte.
   */
+  const main = ziel || state === "current";
   const knoten = ziel
-    ? "size-4 border-0 bg-[var(--brand)] ring-[3px] ring-[var(--surface)]"
+    ? PEARL_NODE_MAIN_FILLED
     : state === "current"
-      ? "size-4 border-[3px] border-[var(--brand)] bg-[var(--surface)] ring-2 ring-[var(--surface)]"
-      : "size-3 border-2 border-[var(--ink-muted)] bg-[var(--surface)] ring-2 ring-[var(--surface)]";
+      ? PEARL_NODE_MAIN_OPEN
+      : state === "passed"
+        ? PEARL_NODE_SMALL_FILLED
+        : PEARL_NODE_SMALL_OPEN;
   return (
-    <li
-      ref={ref}
-      data-testid={`trip-stop-${state}`}
-      className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-3"
-    >
+    <li ref={ref} data-testid={`trip-stop-${state}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">
         {/*
           Achse: laeuft ueber die ganzen Halte in Fahrtrichtung. Am Endziel
@@ -66,20 +79,39 @@ function StopRow({
         */}
         <span
           aria-hidden
-          className={AXIS_CLASS}
+          className={PEARL_AXIS}
           style={
             ziel
-              ? { ...AXIS_STYLE, bottom: "auto", height: "8px", background: "var(--brand)" }
-              : { ...AXIS_STYLE, background: blass ? "var(--line)" : "var(--brand)" }
+              ? {
+                  ...PEARL_AXIS_STYLE,
+                  bottom: "auto",
+                  height: `${PEARL_NODE_CENTER}px`,
+                  background: "var(--brand)",
+                }
+              : {
+                  ...PEARL_AXIS_STYLE,
+                  ...(index === 0 ? { top: `${PEARL_NODE_CENTER}px` } : {}),
+                  background: blass ? "var(--line)" : "var(--brand)",
+                }
           }
         />
         <span
-          className={cn("fp-node-in relative z-10 shrink-0 rounded-full", knoten)}
-          style={{ zIndex: 1, "--i": index } as React.CSSProperties}
+          className={cn(PEARL_NODE_BASE, knoten)}
+          style={
+            {
+              zIndex: 1,
+              "--i": index,
+              ...(ziel
+                ? { backgroundColor: "var(--brand)" }
+                : state === "current"
+                  ? { borderColor: "var(--brand)" }
+                  : {}),
+            } as unknown as React.CSSProperties
+          }
         />
       </div>
       <div className="min-w-0 pb-1">
-        <p className="min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]">
+        <p className={main ? PEARL_NAME_MAIN : PEARL_NAME_SMALL}>
           <span className={cn(skipped && "line-through")}>{stop.name}</span>
           {skipped ? (
             <span className="ml-1 text-[11px] font-semibold text-[var(--delay)]">
@@ -90,7 +122,8 @@ function StopRow({
       </div>
       <div
         className={cn(
-          "whitespace-nowrap py-0.5 text-right text-sm tabular text-[var(--ink-muted)]",
+          main ? PEARL_TIME_MAIN : PEARL_TIME_SMALL,
+          "whitespace-nowrap text-right",
           skipped && "line-through",
         )}
       >

@@ -86,6 +86,7 @@ function controller(overrides: Partial<CompanionController> = {}): CompanionCont
     state,
     leg: plan.legs[0],
     lastEvent: null,
+    firstNotification: null,
     live: { legIndex: 0, run, platform: "C", cancelled: false },
     error: false,
     updatedAt: null,
@@ -560,7 +561,7 @@ describe("CompanionView", () => {
           : leg,
       ),
     };
-    render(
+    const view = render(
       withI18n(<CompanionView controller={controller({ plan: mitMeldung })} onClose={() => {}} />),
     );
     const sektion = screen.getByTestId("companion-notices");
@@ -574,8 +575,19 @@ describe("CompanionView", () => {
     await userEvent.click(mehr);
     const weniger = screen.getByRole("button", { name: "Weniger anzeigen" });
     expect(weniger).toHaveAttribute("aria-expanded", "true");
+    // Bei „Weniger anzeigen" zeigt der Pfeil nach oben.
+    expect(weniger.querySelector('path[d^="m18 15"]')).not.toBeNull();
     // Der kurze Hinweis bekommt keinen Knopf: nur EIN „Mehr anzeigen".
     expect(screen.getAllByRole("button", { name: /anzeigen/ })).toHaveLength(1);
+
+    // Meldungsblock mit X ausblenden — beim naechsten Oeffnen ist er wieder da.
+    await userEvent.click(screen.getByRole("button", { name: "Meldungen ausblenden" }));
+    expect(screen.queryByTestId("companion-notices")).toBeNull();
+    view.unmount();
+    render(
+      withI18n(<CompanionView controller={controller({ plan: mitMeldung })} onClose={() => {}} />),
+    );
+    expect(screen.getByTestId("companion-notices")).toBeInTheDocument();
   });
 
   it("zeigt am Ziel den Ankunftstext und beide Wege in der Karte", () => {
@@ -652,10 +664,12 @@ describe("CompanionView", () => {
     */
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
-    expect(screen.getByTestId("companion-node-current").className).toContain("border-0");
+    const current = screen.getByTestId("companion-node-current").className;
+    expect(current).toContain("border-[3px]");
+    expect(current).toContain("size-4");
     const next = screen.getByTestId("companion-node-next").className;
     expect(next).toContain("border-2");
-    expect(next).toContain("bg-[var(--brand-soft)]");
+    expect(next).toContain("border-[var(--ink-muted)]");
 
     // Auch der erste Halt ist nach dem Anfahren voll und grau — kein offener
     // Start-Ring mehr vor der aktuellen Position.

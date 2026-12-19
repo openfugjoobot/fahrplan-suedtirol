@@ -473,6 +473,7 @@ export const it: Messages = {
  "companion.notWalked": "Non ancora partito",
   "companion.notBoarded": "Non sono ancora salito",
  "companion.notices": "Avvisi su questa corsa",
+ "companion.noticesHide": "Nascondi avvisi",
   "companion.alighted": "Sono sceso",
   "companion.arrivedAction": "Sono arrivato",
   "companion.locationHint":

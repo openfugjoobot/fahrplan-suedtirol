@@ -27,7 +27,6 @@ import {
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
-import { SearchModeIndicator } from "./SearchModeIndicator";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
 
@@ -1941,8 +1940,6 @@ export function RingSearch({
                 ) : null}
               </button>
             </div>
-
-            <SearchModeIndicator mode="ring" onSwitch={onSwitchMode} />
 
             {showWhen ? (
               <div className={cn("mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2", restGeblurrt)}>

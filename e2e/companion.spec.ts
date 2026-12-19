@@ -253,12 +253,16 @@ test.describe("Fahrtbegleiter", () => {
       )
       .toBe("riding");
 
-    // Neuladen: der Einstieg ist bestaetigt, also laeuft die Fahrt und der
-    // Begleiter oeffnet sich wieder.
+    /*
+      Neuladen: der Zustand bleibt erhalten, aber der Begleiter oeffnet sich
+      NICHT mehr von selbst — die erste Meldung ist bereits verschickt.
+    */
     await page.reload();
-    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs", {
-      timeout: 10_000,
-    });
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toHaveCount(0);
+    const eintrag = page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ });
+    await expect(eintrag).toBeVisible();
+    await eintrag.click();
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toContainText("Unterwegs");
 
     await page
       .getByRole("dialog", { name: "Fahrtbegleiter" })
@@ -273,36 +277,70 @@ test.describe("Fahrtbegleiter", () => {
     await expect(page.getByRole("button", { name: /Fahrtbegleiter/ })).toHaveCount(0);
   });
 
-  test("oeffnet sich von selbst, sobald die Fahrt begonnen hat", async ({ page }) => {
-    // Beginn vor 2 Minuten: der Plan liegt nicht mehr in der Zukunft.
-    const started = romeNow(-2);
-    const startedPlan = {
+  test("oeffnet sich nur bei der ersten Benachrichtigung, nicht bei jedem Neustart", async ({
+    page,
+  }) => {
+    // Abfahrt in 3 Minuten: der Reducer loest „gleich einsteigen“ (board-soon)
+    // aus — die erste Benachrichtigung dieser Fahrt.
+    const soon = romeNow(3);
+    const soonPlan = {
       ...plan,
-      id: "e2e-started",
+      id: "e2e-soon",
       legs: plan.legs.map((leg, index) =>
         index === 0
-          ? { ...leg, date: started.date, from: { ...leg.from, planned: started.time } }
+          ? { ...leg, date: soon.date, from: { ...leg.from, planned: soon.time } }
           : leg,
       ),
     };
-    const startedState = { ...state, planId: startedPlan.id };
+    const soonState = { ...state, planId: soonPlan.id };
+    const soonRun = {
+      ...run,
+      stops: run.stops.map((stop, index) =>
+        index === 0 ? { ...stop, time: soon.time } : stop,
+      ),
+    };
 
     await page.addInitScript(
       ([storedPlan, storedState]) => {
+        if (window.localStorage.getItem("fahrplan:companion")) return;
         window.localStorage.setItem(
           "fahrplan:companion",
           JSON.stringify({ plan: storedPlan, state: storedState }),
         );
       },
-      [startedPlan, startedState] as const,
+      [soonPlan, soonState] as const,
     );
-    await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: run }));
+    await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: soonRun }));
     await page.route("**/api/departures?*", (route) =>
       route.fulfill({ json: { stop: "66000468", departures: [] } }),
     );
     await page.route("**/api/companion**", (route) => route.fulfill({ json: { ok: true } }));
 
     await page.goto(APP_PATH);
-    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+
+    // Die erste Meldung steht im Zustand — ein Neustart oeffnet nichts mehr.
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const raw = window.localStorage.getItem("fahrplan:companion");
+          if (!raw) return false;
+          const stored = JSON.parse(raw) as { state?: { sent?: Record<string, number> } };
+          return Object.keys(stored.state?.sent ?? {}).some((key) =>
+            key.startsWith("e2e-soon:"),
+          );
+        }),
+      )
+      .toBe(true);
+
+    await dialog.getByRole("button", { name: "Fahrtbegleiter schließen" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("dialog", { name: "Fahrtbegleiter" })).toHaveCount(0);
+    // Der Eintrag in der Kopfzeile bleibt: die Fahrt laeuft weiter.
+    await expect(page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ })).toBeVisible();
   });
 });

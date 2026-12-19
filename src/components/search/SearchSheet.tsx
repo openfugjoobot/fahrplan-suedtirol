@@ -9,7 +9,6 @@ import { Chip } from "./ChipRow";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
-import { SearchModeIndicator } from "./SearchModeIndicator";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 
@@ -784,8 +783,6 @@ const TRIGGER_DELAY_MS = 650;
               ) : null}
             </button>
           </div>
-
-          {!compact && <SearchModeIndicator mode="mask" onSwitch={onSwitchMode} />}
 
           {showFilters && (
             /*
