@@ -9,6 +9,7 @@ import { Chip } from "./ChipRow";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
+import { SearchModeIndicator } from "./SearchModeIndicator";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 
@@ -219,6 +220,15 @@ export function SearchSheet({
     trayRef.current?.(trayOpen);
   }, [trayOpen]);
   useEffect(() => () => trayRef.current?.(false), []);
+  /*
+    Zugeklappt (auf dem Telefon: schmale Maske) gibt es keine Felder mehr —
+    Uhrzeit/Filter duerfen den Sheet-Platz nicht weiter blockieren.
+  */
+  useEffect(() => {
+    if (!compact) return;
+    setShowWhen(false);
+    setShowFilters(false);
+  }, [compact]);
 
   /*
     Doppelklick auf eine leere Stelle der Maske wechselt zur Schnellwahl
@@ -374,6 +384,13 @@ const TRIGGER_DELAY_MS = 650;
       still = false,
     ) => {
       if (!current.from) return;
+      /*
+        Vor jeder Suche Uhrzeit- und Filterfeld schliessen: solange sie offen
+        sind, blendet die App die Ergebnis-Sheets unten aus — sie kaemen sonst
+        gar nicht zum Vorschein.
+      */
+      setShowWhen(false);
+      setShowFilters(false);
       if (current.to) setHistory(storage.pushHistory(current.from, current.to));
       onSubmit(current, still);
       if (!still) onTriggered?.(Boolean(current.to));
@@ -474,6 +491,8 @@ const TRIGGER_DELAY_MS = 650;
     /* Direktes Suchen: `auswahlRef` bleibt false, sonst feuert der Effekt
        gleich noch einmal. */
     auswahlRef.current = false;
+    setShowWhen(false);
+    setShowFilters(false);
     onChange({ ...value, from: entry.from, to: entry.to });
     onSubmit({
       from: entry.from,
@@ -713,6 +732,8 @@ const TRIGGER_DELAY_MS = 650;
               )}
             </div>
           )}
+
+          {!compact && <SearchModeIndicator mode="mask" onSwitch={onSwitchMode} />}
 
           <div className={cn("mt-3 flex flex-nowrap items-center gap-1", compact && "hidden")}>
             <ModeButtons modes={modes} onChange={(next) => setModes(next)} />

@@ -51,6 +51,42 @@ test("Verbindungsdetail oeffnet klein, Karte bleibt sichtbar", async ({ page, is
   }
 });
 
+test("Erneutes Aufklappen der Suche: Ergebniswahl klappt die Maske zu und das Blatt laesst sich ganz aufziehen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Die aufgeklappte Suchmaske gibt es nur auf dem Telefon");
+  await suche(page);
+
+  // Suchkarte wieder aufklappen (zuvor nach der Suche zugeklappt).
+  const maske = page.locator("form[data-search-form]");
+  const zugeklappt = await maske.boundingBox();
+  expect(zugeklappt!.height).toBeLessThan(140);
+  await maske.dispatchEvent("pointerdown");
+  await expect
+    .poll(async () => (await maske.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(150);
+
+  // Erneut ein Ergebnis antippen: die Maske muss von selbst zuklappen.
+  await page.locator("[data-sheet-row]").first().click();
+  const dialog = page.getByRole("dialog", { name: "Verbindungsdetails" }).last();
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(async () => (await maske.boundingBox())?.height ?? 999)
+    .toBeLessThan(140);
+
+  // Und das Detail-Blatt laesst sich bis ganz nach oben ziehen.
+  const blatt = page.locator("[data-testid='drag-sheet']").filter({ has: dialog }).last();
+  await expect(blatt).toHaveAttribute("data-snap", "peek");
+  const griff = blatt.getByTestId("drag-handle");
+  const box = (await griff.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 650, { steps: 18 });
+  await page.mouse.up();
+  await expect(blatt).toHaveAttribute("data-snap", "full");
+});
+
 test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Stufen sind mobil relevant");
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });

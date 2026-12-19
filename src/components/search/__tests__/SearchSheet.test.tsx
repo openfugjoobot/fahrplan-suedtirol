@@ -134,6 +134,45 @@ describe("SearchSheet", () => {
     expect(block?.className).toContain("max-h-[25vh]");
   });
 
+  test("vor einer Suche schliesst das offene Filterfeld", async () => {
+    /*
+      Bleibt das Inline-Feld offen, blendet die App die Ergebnis-Sheets unten
+      aus — die Suche liefe ins Leere. Ein Verlaufseintrag startet die Suche
+      direkt und muss Uhrzeit/Filter vorher zumachen.
+    */
+    window.localStorage.setItem(
+      "fahrplan:history",
+      JSON.stringify([
+        {
+          from: { id: "1", name: "Bozen, Bahnhof", place: "Bozen" },
+          to: { id: "2", name: "Meran, Bahnhof", place: "Meran" },
+          at: 1,
+        },
+      ]),
+    );
+    const onSubmit = vi.fn();
+    const onTrayOpen = vi.fn();
+    render(
+      wrap(
+        <SearchSheet
+          onChange={() => {}}
+          onSubmit={onSubmit}
+          onTrayOpen={onTrayOpen}
+        />,
+      ),
+    );
+
+    await screen.findByText("Zuletzt gesucht");
+    await userEvent.click(screen.getByRole("button", { name: /Filter/ }));
+    expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
+    expect(onTrayOpen).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(screen.getByText("Bozen, Bahnhof → Meran, Bahnhof"));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Verbindungsart")).not.toBeInTheDocument();
+    expect(onTrayOpen).toHaveBeenLastCalledWith(false);
+  });
+
   test("Doppelklick auf eine leere Stelle wechselt zur Schnellwahl", () => {
     const onSwitchMode = vi.fn();
     const { container } = render(

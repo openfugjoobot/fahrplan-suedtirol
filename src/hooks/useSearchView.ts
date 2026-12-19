@@ -496,6 +496,12 @@ export function useSearchView() {
    * je nachdem, was man angetippt hatte.
    */
   const selectDeparture = useCallback((departure: Departure) => {
+    /*
+      Maske zu, bevor das Blatt aufgeht: war die Suchkarte wieder aufgeklappt,
+      verdeckte sie sonst den oberen Teil und das Blatt hatte wegen des
+      grossen `--chrome-top` keinen Platz mehr zum Aufziehen.
+    */
+    setSearchCompact(true);
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
@@ -540,6 +546,12 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   const selectConnection = useCallback((connection: Connection, index: number) => {
+    /*
+      Suchkarte einklappen: wer erneut auf ein Ergebnis tippt, will das Detail
+      sehen — nicht die aufgeklappte Maske darueber, die dem Blatt unten die
+      Hoehe nimmt.
+    */
+    setSearchCompact(true);
     // Eine Ansicht zur Zeit: der Fahrzeugverlauf weicht der Verbindung.
     setSelectedDeparture(null);
     // Neue Verbindung: erst die ganze Route zeigen, nicht die alte Etappe.
