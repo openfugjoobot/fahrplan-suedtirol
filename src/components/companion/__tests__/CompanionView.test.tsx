@@ -701,8 +701,8 @@ describe("CompanionView", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
     const current = screen.getByTestId("companion-node-current").className;
-    expect(current).toContain("border-[3px]");
-    expect(current).toContain("size-4");
+    expect(current).toContain("border-2");
+    expect(current).toContain("size-3");
     const next = screen.getByTestId("companion-node-next").className;
     expect(next).toContain("border-2");
     expect(next).toContain("border-[var(--ink-muted)]");

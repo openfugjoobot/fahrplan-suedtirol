@@ -277,14 +277,15 @@ type NodeRole =
 function Node({ role, color }: { role: NodeRole; color: string }) {
   /*
     Gefuellt = hinter uns bzw. Ziel/Umstieg, offen = vor uns bzw. Start und
-    aktueller Halt. Dieselben Groessen und Ringe wie in den Verbindungsdetails
-    und der Haltestellenfolge.
+    aktueller Halt. Nur Start und Ziel sind grosse Knoten (Etappengrenzen);
+    der aktuelle Halt bleibt ein kleiner offener Ring in Linienfarbe, sonst
+    wirkt er wie eine weitere Grenze (gemeldet 18.12. und 19.12.).
   */
   const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange"]);
   const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
   const classes: Record<NodeRole, string> = {
     start: PEARL_NODE_MAIN_OPEN,
-    current: PEARL_NODE_MAIN_OPEN,
+    current: PEARL_NODE_SMALL_OPEN,
     destination: PEARL_NODE_MAIN_FILLED,
     interchange: PEARL_NODE_INTERCHANGE,
     next: PEARL_NODE_SMALL_OPEN,
