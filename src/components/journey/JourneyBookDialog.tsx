@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
+import { DragSheet } from "@/components/ui/DragSheet";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
 import { BADGE_IDS, currentStreak } from "@/domain/journeyLog";
 import { localNow } from "@/lib/zone";
+import { SHEET_HEAD } from "@/lib/sheetMarkers";
+import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
 import { BADGE_META } from "./badgeMeta";
 
@@ -17,7 +21,8 @@ function formatDay(day: string): string {
 }
 
 /**
- * Fahrtenbuch als Dialog: Bilanz, Abzeichen und die letzten Fahrten.
+ * Fahrtenbuch als Sheet wie Meldungen und Fahrtbegleiter: mobil dasselbe
+ * ziehbare Bottom-Sheet, auf dem Desktop die Karte in der linken Spalte.
  * Alles lokal aus `fahrplan:journey`; die Anzeige erfindet nichts, wenn noch
  * keine Fahrt abgeschlossen wurde.
  */
@@ -26,10 +31,11 @@ export function JourneyBookDialog({
   onPlan,
 }: {
   onClose: () => void;
-  /** „Jetzt planen“: Dialog schliessen und zur Verbindungssuche zurueck. */
+  /** „Jetzt planen“: Blatt schliessen und zur Verbindungssuche zurueck. */
   onPlan: () => void;
 }) {
   const t = useT();
+  const [snap, setSnap] = useState<SheetSnap>("full");
   const log = useJourneyLog();
   const streak = currentStreak(log.days, localNow().date);
   const earned = new Set(log.badges);
@@ -43,38 +49,43 @@ export function JourneyBookDialog({
   return (
     <div
       data-testid="journey-dialog"
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[var(--scrim)] md:top-[var(--bar-height)] md:items-center md:p-6"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      className="flex h-full flex-col md:absolute md:bottom-4 md:left-6 md:top-4 md:h-auto md:w-[420px] md:p-0"
     >
-      <div data-map-overlay className="h-full w-full md:h-auto md:max-h-full md:w-[540px]">
-        <Sheet
-          role="dialog"
-          ariaLabel={t("journey.title")}
-          onClose={onClose}
-          className="max-h-full"
-        >
-          <SheetHeader className="px-4 py-3">
-            <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
-              <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
-                {t("journey.title")}
-              </h1>
-              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                {t("journey.subtitle")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("journey.close")}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-            >
-              <Icon name="x" size={18} />
-            </button>
-          </SheetHeader>
+      <DragSheet
+        snap={snap}
+        onSnapSettled={setSnap}
+        className="md:static md:h-auto"
+        handle
+        noMask
+        onInteract={() => setSnap("full")}
+      >
+        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <Sheet
+            role="dialog"
+            ariaLabel={t("journey.title")}
+            onClose={onClose}
+            className="max-h-full md:w-full"
+          >
+            <SheetHeader {...{ [SHEET_HEAD]: "" }} className="px-4 pt-3 pb-2.5">
+              <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
+                <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
+                  {t("journey.title")}
+                </h1>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {t("journey.subtitle")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("journey.close")}
+                className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+              >
+                <Icon name="x" size={18} />
+              </button>
+            </SheetHeader>
 
-          <SheetBody className="px-4 pb-6 pt-3">
+            <SheetBody className="px-4 pb-6 pt-3">
             {log.totalTrips === 0 ? (
               <div className="rounded-[var(--radius-sheet)] border border-dashed border-[var(--line)] bg-[var(--canvas)] px-4 py-5 text-center">
                 <span
@@ -226,9 +237,10 @@ export function JourneyBookDialog({
                 ) : null}
               </>
             )}
-          </SheetBody>
-        </Sheet>
-      </div>
+            </SheetBody>
+          </Sheet>
+        </div>
+      </DragSheet>
     </div>
   );
 }

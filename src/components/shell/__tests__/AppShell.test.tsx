@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
@@ -328,6 +328,8 @@ describe("AppShell", () => {
     const eintrag = screen.getByRole("menuitem", { name: /Fahrtenbuch/ });
     expect(eintrag).toHaveTextContent("Noch leer");
     expect(eintrag).toHaveAttribute("aria-haspopup", "dialog");
+    // Menuepunkt traegt das Buch-Symbol.
+    expect(eintrag.querySelector('svg path[d^="M4 19.5"]')).not.toBeNull();
 
     await userEvent.click(eintrag);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -335,8 +337,11 @@ describe("AppShell", () => {
     expect(dialog).toHaveTextContent("Noch keine Fahrt eingetragen");
 
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(trigger);
+    // Das Blatt bleibt fuer die Austrittsanimation kurz im Baum (SheetStage).
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   test("Fahrtenbuch 'Jetzt planen' schliesst den Dialog und meldet Planen", async () => {
@@ -349,7 +354,9 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Jetzt planen" }));
 
     expect(onPlanJourney).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument(),
+    );
   });
 
   test("Fahrtenbuch zeigt die Anzahl in der Uebersicht", async () => {

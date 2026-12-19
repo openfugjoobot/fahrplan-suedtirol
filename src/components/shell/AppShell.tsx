@@ -29,6 +29,7 @@ import {
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
 import { JourneyBookDialog } from "@/components/journey/JourneyBookDialog";
+import { SheetStage } from "@/components/ui/useSheetPresence";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 import type { SearchMode } from "@/components/search/searchMode";
@@ -567,7 +568,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             onOpen={() => state.setSection("nearby")}
           />
           <SettingsRow
-            icon="star"
+            icon="book"
             label={t("shell.journeyBook")}
             value={
               state.journeyCount === 0
@@ -1094,10 +1095,10 @@ export function AppShell({
           */}
           <div
             data-testid="map-nav"
-            data-bottom-sheet-visible={bottomSheetVisible ? "1" : undefined}
+            data-bottom-sheet-visible={bottomSheetVisible || journeyOpen ? "1" : undefined}
             className={cn(
               "pointer-events-none absolute z-20 flex-col items-end gap-2",
-              bottomSheetVisible ? "hidden md:flex" : "flex",
+              bottomSheetVisible || journeyOpen ? "hidden md:flex" : "flex",
             )}
             style={{ right: 12, bottom: 96 }}
           >
@@ -1154,15 +1155,28 @@ export function AppShell({
         </main>
       </div>
 
-      {journeyOpen ? (
-        <JourneyBookDialog
-          onClose={() => setJourneyOpen(false)}
-          onPlan={() => {
-            setJourneyOpen(false);
-            onPlanJourney?.();
-          }}
-        />
-      ) : null}
+      {/*
+        Fahrtenbuch im selben Blatt-Aufbau wie Meldungen und Fahrtbegleiter:
+        Ebene ueber der Karte, mobil ziehbares Bottom-Sheet, auf dem Desktop
+        die Karte in der linken Spalte.
+      */}
+      <div className="pointer-events-none fixed inset-0 z-40 md:top-[var(--bar-height)]">
+        <SheetStage offen={journeyOpen}>
+          {({ state }) =>
+            state && (
+              <div data-sheet-state={state}>
+                <JourneyBookDialog
+                  onClose={() => setJourneyOpen(false)}
+                  onPlan={() => {
+                    setJourneyOpen(false);
+                    onPlanJourney?.();
+                  }}
+                />
+              </div>
+            )
+          }
+        </SheetStage>
+      </div>
     </div>
   );
 }

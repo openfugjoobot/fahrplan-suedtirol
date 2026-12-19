@@ -14,6 +14,9 @@ describe("JourneyBookDialog", () => {
     render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={onPlan} />));
 
     expect(screen.getByRole("dialog", { name: "Fahrtenbuch" })).toBeInTheDocument();
+    // Wie Meldungen und Fahrtbegleiter: Blatt mit Ziehgriff statt Modal-Maske.
+    expect(screen.getByTestId("drag-sheet")).toBeInTheDocument();
+    expect(screen.getByRole("separator", { name: "Sheet-Höhe ändern" })).toBeInTheDocument();
     expect(screen.getByText("Noch keine Fahrt eingetragen")).toBeInTheDocument();
     expect(screen.getByText(/Plane eine Verbindung und öffne sie/)).toBeInTheDocument();
     expect(screen.getByText(/Sobald du mit dem Fahrtbegleiter am Ziel ankommst/)).toBeInTheDocument();

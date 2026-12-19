@@ -177,7 +177,10 @@ async function seedRidingCompanion(
 }
 
 test.describe("Fahrtenbuch", () => {
-  test("leerer Zustand, Schliessen mit Escape und Fokus zurueck", async ({ page }) => {
+  test("leerer Zustand, Schliessen mit Escape und Fokus zurueck", async ({
+    page,
+    isMobile,
+  }) => {
     await page.addInitScript((empty) => {
       try {
         localStorage.clear();
@@ -203,6 +206,26 @@ test.describe("Fahrtenbuch", () => {
     await expect(dialog.getByRole("button", { name: "Jetzt planen" })).toBeVisible();
     // Ohne Fahrten keine erfundenen Zahlen.
     await expect(page.getByTestId("journey-stat-trips")).toHaveCount(0);
+
+    // Wie Meldungen und Fahrtbegleiter liegt das Fahrtenbuch in einem DragSheet.
+    const sheet = page.getByTestId("drag-sheet").filter({ has: dialog });
+    await expect(sheet).toBeVisible();
+    if (isMobile) {
+      const handle = sheet.getByTestId("drag-handle");
+      await expect(handle).toBeVisible();
+      // Ziehen/Tippen am Griff wechselt die Stufe: erst peek, nochmal full.
+      await handle.click();
+      await expect(sheet).toHaveAttribute("data-snap", "peek");
+      await handle.click();
+      await expect(sheet).toHaveAttribute("data-snap", "full");
+    } else {
+      // Desktop: Karte in der linken Spalte (420 px), nicht zentriert.
+      const box = await sheet.boundingBox();
+      expect(box?.width).toBeCloseTo(420, 0);
+      // Links in der Spalte (24 px Rand, kleine Rundungs-/Skalierungsabweichung).
+      expect(box?.x).toBeGreaterThanOrEqual(20);
+      expect(box?.x).toBeLessThan(40);
+    }
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);

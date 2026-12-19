@@ -30,7 +30,7 @@ const ICON_NAMES = [
   "info", "external-link",
   // Karte & Shell
   "layers", "locate-fixed", "map", "menu", "star", "star-filled", "history", "heart", "phone", "globe",
-  "a-large-small",
+  "book", "a-large-small",
 ];
 
 const dir = process.argv[2];
