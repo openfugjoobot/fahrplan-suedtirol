@@ -9,18 +9,95 @@ import { motKindForLeg } from "./motKind";
 export type JourneyKind = "train" | "bus" | "cableway" | "walk";
 
 export const BADGE_IDS = [
-  "first",
-  "five",
-  "ten",
+  "trips",
+  "lines",
+  "streak",
+  "weekend",
   "transfer",
   "train",
   "bus",
   "cableway",
-  "explorer",
-  "streak3",
+  "allModes",
+  "roundTrip",
 ] as const;
 
 export type BadgeId = (typeof BADGE_IDS)[number];
+
+/** Abzeichen mit aufsteigenden Levels und ihren Schwellen. */
+export const BADGE_LEVELS = {
+  trips: [1, 5, 10, 25, 50],
+  lines: [5, 10, 25, 50],
+  streak: [3, 7, 14, 30],
+  weekend: [1, 3, 5, 10],
+} as const satisfies Partial<Record<BadgeId, readonly number[]>>;
+
+export type LevelBadgeId = keyof typeof BADGE_LEVELS;
+export const LEVEL_BADGE_IDS = Object.keys(BADGE_LEVELS) as LevelBadgeId[];
+
+export function isLevelBadge(id: BadgeId): id is LevelBadgeId {
+  return id in BADGE_LEVELS;
+}
+
+/** Alte Einzel-Abzeichen → jeweiliges Level-Abzeichen. */
+export const LEGACY_BADGE_MAP: Readonly<Record<string, BadgeId>> = {
+  first: "trips",
+  five: "trips",
+  ten: "trips",
+  explorer: "lines",
+  explorer10: "lines",
+  streak3: "streak",
+  streak7: "streak",
+};
+
+export type BadgeMetrics = Pick<
+  JourneyLog,
+  "totalTrips" | "lines" | "kinds" | "days" | "hasTransfer" | "entries"
+>;
+
+function levelMetric(id: LevelBadgeId, log: BadgeMetrics): number {
+  switch (id) {
+    case "trips":
+      return log.totalTrips;
+    case "lines":
+      return log.lines.length;
+    case "streak":
+      return longestStreak(log.days);
+    case "weekend":
+      return weekendDays(log.days);
+  }
+}
+
+function levelForThresholds(metric: number, thresholds: readonly number[]): number {
+  let level = 0;
+  for (const threshold of thresholds) {
+    if (metric >= threshold) level += 1;
+  }
+  return level;
+}
+
+/** Aktuelle Stufe eines Level-Abzeichens (0 = noch nicht erreicht). */
+export function badgeLevel(id: LevelBadgeId, log: BadgeMetrics): number {
+  return levelForThresholds(levelMetric(id, log), BADGE_LEVELS[id]);
+}
+
+/** Naechste Schwelle eines Level-Abzeichens oder null auf der Maximalstufe. */
+export function nextBadgeLevel(id: LevelBadgeId, log: BadgeMetrics): number | null {
+  const metric = levelMetric(id, log);
+  return BADGE_LEVELS[id].find((threshold) => metric < threshold) ?? null;
+}
+
+/** Stufen des Fahrten-Abzeichens: 1 → 5 → 10 → 25 → 50 Fahrten. */
+export const TRIP_LEVELS = BADGE_LEVELS.trips;
+
+/** Aktuelle Stufe des Fahrten-Abzeichens (0 = noch keine Fahrt). */
+export function tripLevel(totalTrips: number): number {
+  return levelForThresholds(totalTrips, TRIP_LEVELS);
+}
+
+/** Naechste Fahrten-Schwelle oder null, wenn die hoechste Stufe erreicht ist. */
+export function nextTripLevel(totalTrips: number): number | null {
+  return TRIP_LEVELS.find((threshold) => totalTrips < threshold) ?? null;
+}
 
 export interface JourneyEntry {
   /** EFA-Plan-Kennung: dieselbe Fahrt wird nur einmal eingetragen. */
@@ -212,18 +289,24 @@ export function currentStreak(days: readonly string[], today: string): number {
   return count;
 }
 
+/** Samstag oder Sonntag (Datumsteil "YYYY-MM-DD")? */
+function isWeekendDay(day: string): boolean {
+  const number = dayNumber(day);
+  if (number === null) return false;
+  // Tag 0 = 01.01.1970 (Donnerstag) → 4; 0 = Sonntag, 6 = Samstag.
+  const weekday = (((number + 4) % 7) + 7) % 7;
+  return weekday === 0 || weekday === 6;
+}
+
+function weekendDays(days: readonly string[]): number {
+  return days.filter(isWeekendDay).length;
+}
+
 /** Alle Abzeichen, deren Bedingung die Bilanz erfuellt. */
-export function earnedBadges(
-  log: Pick<JourneyLog, "totalTrips" | "lines" | "kinds" | "days" | "hasTransfer">,
-): BadgeId[] {
+export function earnedBadges(log: BadgeMetrics): BadgeId[] {
   const has = (id: BadgeId): boolean => {
+    if (isLevelBadge(id)) return badgeLevel(id, log) >= 1;
     switch (id) {
-      case "first":
-        return log.totalTrips >= 1;
-      case "five":
-        return log.totalTrips >= 5;
-      case "ten":
-        return log.totalTrips >= 10;
       case "transfer":
         return log.hasTransfer;
       case "train":
@@ -232,10 +315,22 @@ export function earnedBadges(
         return log.kinds.includes("bus");
       case "cableway":
         return log.kinds.includes("cableway");
-      case "explorer":
-        return log.lines.length >= 5;
-      case "streak3":
-        return longestStreak(log.days) >= 3;
+      case "allModes":
+        return (
+          log.kinds.includes("train") &&
+          log.kinds.includes("bus") &&
+          log.kinds.includes("cableway")
+        );
+      case "roundTrip":
+        return log.entries.some((entry) =>
+          log.entries.some(
+            (other) =>
+              other.id !== entry.id &&
+              other.day === entry.day &&
+              other.origin === entry.destination &&
+              other.destination === entry.origin,
+          ),
+        );
     }
   };
   return BADGE_IDS.filter(has);
@@ -271,7 +366,13 @@ export function recordJourney(
     lastUnlocked: null,
   };
 
-  const unlocked = earnedBadges(base).filter((id) => !log.badges.includes(id));
+  const newlyEarned = earnedBadges(base).filter((id) => !log.badges.includes(id));
+  const levelUp = (id: LevelBadgeId) =>
+    badgeLevel(id, base) > badgeLevel(id, log);
+  const unlocked = BADGE_IDS.filter(
+    (id) =>
+      newlyEarned.includes(id) || (isLevelBadge(id) && levelUp(id)),
+  );
   const badgeSet = new Set<BadgeId>([...log.badges, ...unlocked]);
   const badges = BADGE_IDS.filter((id) => badgeSet.has(id));
   const next: JourneyLog = {

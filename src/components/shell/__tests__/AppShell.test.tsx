@@ -377,7 +377,7 @@ describe("AppShell", () => {
       lines: ["201"],
       kinds: ["bus"],
       hasTransfer: false,
-      badges: ["first", "bus"],
+      badges: ["trips", "bus"],
       lastUnlocked: null,
     });
     try {

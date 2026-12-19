@@ -9,8 +9,10 @@ import {
   journeyEntryFromPlan,
   journeyKindForLeg,
   longestStreak,
+  nextTripLevel,
   recordJourney,
   removeJourneyEntry,
+  tripLevel,
 } from "@/domain/journeyLog";
 
 const NOW = 1_700_000_000_000;
@@ -97,9 +99,12 @@ describe("recordJourney", () => {
     const result = recordJourney(emptyJourneyLog(), entry);
     expect(result.log.totalTrips).toBe(1);
     expect(result.log.entries).toHaveLength(1);
-    expect(result.log.badges).toEqual(["first", "bus"]);
-    expect(result.unlocked).toEqual(["first", "bus"]);
-    expect(result.log.lastUnlocked).toEqual({ planId: "plan-1", badges: ["first", "bus"] });
+    expect(result.log.badges).toEqual(["trips", "weekend", "bus"]);
+    expect(result.unlocked).toEqual(["trips", "weekend", "bus"]);
+    expect(result.log.lastUnlocked).toEqual({
+      planId: "plan-1",
+      badges: ["trips", "weekend", "bus"],
+    });
   });
 
   it("traegt dieselbe Fahrt kein zweites Mal ein", () => {
@@ -110,19 +115,35 @@ describe("recordJourney", () => {
     expect(second.log.totalTrips).toBe(1);
   });
 
-  it("feiert Meilensteine genau beim Erreichen", () => {
+  it("steigert das Fahrten-Level Stufe fuer Stufe", () => {
+    expect(tripLevel(0)).toBe(0);
+    expect(tripLevel(1)).toBe(1);
+    expect(tripLevel(4)).toBe(1);
+    expect(tripLevel(5)).toBe(2);
+    expect(tripLevel(10)).toBe(3);
+    expect(tripLevel(25)).toBe(4);
+    expect(tripLevel(50)).toBe(5);
+    expect(tripLevel(99)).toBe(5);
+    expect(nextTripLevel(1)).toBe(5);
+    expect(nextTripLevel(25)).toBe(50);
+    expect(nextTripLevel(50)).toBeNull();
+
     let log = emptyJourneyLog();
-    for (let index = 1; index <= 5; index += 1) {
+    for (let index = 1; index <= 10; index += 1) {
       const result = recordJourney(
         log,
-        { ...entry, id: `plan-${index}`, day: `2026-12-${String(10 + index).padStart(2, "0")}` },
+        { ...entry, id: `plan-${index}`, day: "2026-12-14" },
       );
-      if (index === 5) expect(result.unlocked).toEqual(["five"]);
+      if (index === 1) expect(result.unlocked).toContain("trips");
+      if (index === 5) expect(result.unlocked).toEqual(["trips"]);
+      if (index === 10) expect(result.unlocked).toEqual(["trips"]);
       log = result.log;
     }
-    expect(log.totalTrips).toBe(5);
-    expect(log.badges).toContain("first");
-    expect(log.badges).toContain("five");
+    expect(log.totalTrips).toBe(10);
+    expect(tripLevel(log.totalTrips)).toBe(3);
+    expect(log.badges).toContain("trips");
+    expect(log.badges).not.toContain("first");
+    expect(log.badges).not.toContain("five");
     expect(log.badges).not.toContain("ten");
   });
 
@@ -142,7 +163,7 @@ describe("recordJourney", () => {
         { completedAt: NOW, day: "2026-12-17" },
       ),
     );
-    expect(transfer.unlocked).toEqual(["first", "transfer", "train", "bus"]);
+    expect(transfer.unlocked).toEqual(["trips", "transfer", "train", "bus"]);
     log = transfer.log;
 
     const cable = recordJourney(
@@ -152,7 +173,7 @@ describe("recordJourney", () => {
         day: "2026-12-18",
       }),
     );
-    expect(cable.unlocked).toEqual(["cableway"]);
+    expect(cable.unlocked).toEqual(["cableway", "allModes"]);
     log = cable.log;
 
     const day3 = recordJourney(
@@ -170,7 +191,7 @@ describe("recordJourney", () => {
       ),
     );
     // 201, 202, R1, 301, 302, 303: fuenf Linien und drei Tage in Folge.
-    expect(day3.unlocked).toEqual(["explorer", "streak3"]);
+    expect(day3.unlocked).toEqual(["lines", "streak", "weekend"]);
     expect(day3.log.lines).toHaveLength(6);
   });
 
@@ -233,14 +254,57 @@ describe("Serien", () => {
   });
 
   it("erkennt die Abzeichen aus einer Bilanz deterministisch", () => {
+    expect(BADGE_IDS).toHaveLength(10);
+    const roundTripEntries = [
+      {
+        id: "a",
+        completedAt: 1,
+        day: "2026-12-16",
+        origin: "A",
+        destination: "B",
+        lines: ["1"],
+        kinds: ["bus" as const],
+        rides: 1,
+      },
+      {
+        id: "b",
+        completedAt: 2,
+        day: "2026-12-16",
+        origin: "B",
+        destination: "A",
+        lines: ["1"],
+        kinds: ["bus" as const],
+        rides: 1,
+      },
+    ];
     const badges = earnedBadges({
       totalTrips: 10,
-      lines: ["1", "2", "3", "4", "5"],
+      lines: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
       kinds: ["train", "bus", "cableway"],
-      days: ["2026-12-17", "2026-12-18", "2026-12-19"],
+      days: [
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+      ],
       hasTransfer: true,
+      entries: roundTripEntries,
     });
     expect(badges).toEqual([...BADGE_IDS]);
+    // Ein einzelner Mittwoch reicht nicht fuer das Wochenend-Abzeichen.
+    expect(
+      earnedBadges({
+        totalTrips: 1,
+        lines: [],
+        kinds: ["bus"],
+        days: ["2026-12-16"],
+        hasTransfer: false,
+        entries: [roundTripEntries[0]],
+      }),
+    ).not.toContain("weekend");
   });
 });
 

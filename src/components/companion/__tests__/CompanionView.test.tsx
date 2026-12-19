@@ -858,7 +858,7 @@ describe("CompanionView", () => {
       lines: ["201", "202"],
       kinds: ["bus"],
       hasTransfer: true,
-      badges: ["first", "transfer", "bus"],
+      badges: ["trips", "transfer", "bus"],
       lastUnlocked: { planId: donePlan.id, badges: ["transfer"] },
     });
     try {

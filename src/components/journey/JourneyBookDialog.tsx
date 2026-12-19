@@ -7,7 +7,13 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
-import { BADGE_IDS, currentStreak } from "@/domain/journeyLog";
+import {
+  BADGE_IDS,
+  badgeLevel,
+  currentStreak,
+  isLevelBadge,
+  nextBadgeLevel,
+} from "@/domain/journeyLog";
 import { removeJourneyPlan } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
@@ -41,6 +47,17 @@ export function JourneyBookDialog({
   const log = useJourneyLog();
   const streak = currentStreak(log.days, localNow().date);
   const earned = new Set(log.badges);
+  const badgeStatus = (id: (typeof BADGE_IDS)[number], met: boolean): string => {
+    if (isLevelBadge(id)) {
+      const level = badgeLevel(id, log);
+      if (level <= 0) return t("journey.badgeLocked");
+      const nextLevel = nextBadgeLevel(id, log);
+      return nextLevel == null
+        ? t("journey.badgeLevelMax", { level })
+        : t("journey.badgeLevelNext", { level, count: nextLevel });
+    }
+    return t(met ? "journey.badgeEarned" : "journey.badgeLocked");
+  };
 
   const stats = [
     { key: "trips", label: t("journey.trips"), value: log.totalTrips },
@@ -163,11 +180,7 @@ export function JourneyBookDialog({
                                   : "text-[var(--ink-muted)]",
                               )}
                             >
-                              {t(
-                                met
-                                  ? "journey.badgeEarned"
-                                  : "journey.badgeLocked",
-                              )}
+                              {badgeStatus(id, met)}
                             </span>
                           </span>
                         </li>

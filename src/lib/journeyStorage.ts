@@ -2,6 +2,7 @@ import type { CompanionPlan } from "@/domain/companion";
 import {
   BADGE_IDS,
   JOURNEY_LIMITS,
+  LEGACY_BADGE_MAP,
   emptyJourneyLog,
   journeyEntryFromPlan,
   recordJourney,
@@ -76,10 +77,16 @@ function normalise(value: unknown): JourneyLog {
   const kinds = Array.isArray(raw.kinds)
     ? [...new Set(raw.kinds.filter((kind): kind is JourneyKind => KINDS.has(kind as JourneyKind)))]
     : [];
-  const badgeList = Array.isArray(raw.badges)
-    ? raw.badges.filter((id): id is BadgeId => BADGES.has(id as BadgeId))
-    : [];
-  const badgeSet = new Set(badgeList);
+  const rawBadges = Array.isArray(raw.badges) ? raw.badges : [];
+  const migrated = rawBadges.map((id) =>
+    typeof id === "string" && id in LEGACY_BADGE_MAP
+      ? LEGACY_BADGE_MAP[id]
+      : id,
+  );
+  const badgeSet = new Set(
+    migrated.filter((id): id is BadgeId => BADGES.has(id as BadgeId)),
+  );
+  // Die konkrete Stufe ergibt sich aus der Bilanz (badgeLevel).
   const badges = BADGE_IDS.filter((id) => badgeSet.has(id));
 
   let lastUnlocked: JourneyLog["lastUnlocked"] = null;
@@ -88,7 +95,13 @@ function normalise(value: unknown): JourneyLog {
     const list = (raw.lastUnlocked as { badges?: unknown }).badges;
     if (typeof planId === "string" && Array.isArray(list)) {
       const unlocked = BADGE_IDS.filter((id) =>
-        list.some((entry) => entry === id),
+        list.some((entry) => {
+          const mapped =
+            typeof entry === "string" && entry in LEGACY_BADGE_MAP
+              ? LEGACY_BADGE_MAP[entry]
+              : entry;
+          return mapped === id;
+        }),
       );
       if (unlocked.length > 0) lastUnlocked = { planId, badges: unlocked };
     }

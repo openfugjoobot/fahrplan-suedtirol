@@ -48,7 +48,7 @@ const FILLED = {
   lines: ["201", "251", "R1"],
   kinds: ["bus", "train"],
   hasTransfer: true,
-  badges: ["first", "five", "transfer", "train", "bus"],
+  badges: ["trips", "transfer", "train", "bus"],
   lastUnlocked: null,
 };
 
@@ -273,12 +273,12 @@ test.describe("Fahrtenbuch", () => {
     await expect(page.getByTestId("journey-stat-trips")).toContainText("6");
     await expect(page.getByTestId("journey-stat-lines")).toContainText("3");
 
-    const first = dialog.locator('[data-badge="first"]');
-    const ten = dialog.locator('[data-badge="ten"]');
-    await expect(first).toHaveAttribute("data-earned", "true");
-    await expect(first).toContainText("Erreicht");
-    await expect(ten).toHaveAttribute("data-earned", "false");
-    await expect(ten).toContainText("Noch offen");
+    const trips = dialog.locator('[data-badge="trips"]');
+    const roundTrip = dialog.locator('[data-badge="roundTrip"]');
+    await expect(trips).toHaveAttribute("data-earned", "true");
+    await expect(trips).toContainText("Level 2 · nächstes Ziel: 10");
+    await expect(roundTrip).toHaveAttribute("data-earned", "false");
+    await expect(roundTrip).toContainText("Noch offen");
 
     await expect(dialog).toContainText("Bozen, Bahnhof");
     await expect(dialog).toContainText("Mals, Bahnhof");
@@ -301,7 +301,7 @@ test.describe("Fahrtenbuch", () => {
       { timeout: 10_000 },
     );
     await expect(page.getByTestId("companion-journey")).toContainText("1 Fahrt");
-    await expect(page.getByTestId("companion-journey")).toContainText("Erste Fahrt");
+    await expect(page.getByTestId("companion-journey")).toContainText("Fahrten-Level");
 
     // Derselbe Eintrag liegt lokal unter fahrplan:journey — mit Ortsnamen aus EFA.
     const stored = await page.evaluate(() => {

@@ -52,13 +52,16 @@ describe("journeyStorage", () => {
         entries: [{ id: "x" }, "quatsch"],
         days: ["2026-12-19", "kein-datum"],
         badges: ["first", "erfunden"],
+        lastUnlocked: { planId: "fremd", badges: ["five"] },
       }),
     );
     const log = readJourneyLog();
     expect(log.totalTrips).toBe(0);
     expect(log.entries).toEqual([]);
     expect(log.days).toEqual(["2026-12-19"]);
-    expect(log.badges).toEqual(["first"]);
+    // Altes Einzel-Abzeichen wird auf das Fahrten-Level migriert.
+    expect(log.badges).toEqual(["trips"]);
+    expect(log.lastUnlocked).toEqual({ planId: "fremd", badges: ["trips"] });
   });
 
   it("legt eine Fahrt unter fahrplan:journey ab und meldet die Aenderung", () => {
@@ -71,7 +74,7 @@ describe("journeyStorage", () => {
       expect(result.log.totalTrips).toBe(1);
       expect(result.log.entries[0].day).toBe("2026-12-19");
       expect(result.log.entries[0].origin).toBe("Bozen, Bahnhof");
-      expect(result.unlocked).toEqual(["first", "bus"]);
+      expect(result.unlocked).toEqual(["trips", "weekend", "bus"]);
       expect(listener).toHaveBeenCalledTimes(1);
 
       const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.journey) ?? "null");
@@ -116,12 +119,12 @@ describe("journeyStorage", () => {
       lines: ["201"],
       kinds: ["bus"],
       hasTransfer: false,
-      badges: ["first"],
-      lastUnlocked: { planId: "fremd", badges: ["first"] },
+      badges: ["trips"],
+      lastUnlocked: { planId: "fremd", badges: ["trips"] },
     });
     const log = readJourneyLog();
     // Ein eingetragener Eintrag hebt totalTrips mindestens auf die Anzahl.
     expect(log.totalTrips).toBe(1);
-    expect(log.lastUnlocked).toEqual({ planId: "fremd", badges: ["first"] });
+    expect(log.lastUnlocked).toEqual({ planId: "fremd", badges: ["trips"] });
   });
 });

@@ -62,7 +62,7 @@ describe("JourneyBookDialog", () => {
       lines: ["201", "202"],
       kinds: ["bus"],
       hasTransfer: true,
-      badges: ["first", "transfer", "bus"],
+      badges: ["trips", "transfer", "bus"],
       lastUnlocked: null,
     });
 
@@ -73,12 +73,12 @@ describe("JourneyBookDialog", () => {
     expect(screen.getByTestId("journey-stat-streak")).toHaveTextContent("1");
 
     const badges = screen.getByRole("heading", { name: "Abzeichen" }).parentElement!;
-    const first = badges.querySelector<HTMLElement>('[data-badge="first"]');
-    const five = badges.querySelector<HTMLElement>('[data-badge="five"]');
-    expect(first).toHaveAttribute("data-earned", "true");
-    expect(first).toHaveTextContent("Erreicht");
-    expect(five).toHaveAttribute("data-earned", "false");
-    expect(five).toHaveTextContent("Noch offen");
+    const trips = badges.querySelector<HTMLElement>('[data-badge="trips"]');
+    const roundTrip = badges.querySelector<HTMLElement>('[data-badge="roundTrip"]');
+    expect(trips).toHaveAttribute("data-earned", "true");
+    expect(trips).toHaveTextContent("Level 1 · nächstes Ziel: 5");
+    expect(roundTrip).toHaveAttribute("data-earned", "false");
+    expect(roundTrip).toHaveTextContent("Noch offen");
 
     expect(screen.getByText(/Bozen, Bahnhof/)).toBeInTheDocument();
     expect(screen.getByText(/Meran, Bahnhof/)).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("JourneyBookDialog", () => {
       lines: ["120", "122", "130", "131"],
       kinds: ["bus"],
       hasTransfer: true,
-      badges: ["first", "transfer", "bus"],
+      badges: ["trips", "transfer", "bus"],
       lastUnlocked: null,
     });
 
