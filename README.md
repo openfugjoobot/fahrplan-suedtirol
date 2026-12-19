@@ -155,6 +155,15 @@ EFA-Prognose. Ein Eintrag liegt nur am Abo, nicht an einer Person, und wird
 nach dem Ziel (15 Minuten Karenz) bzw. spätestens nach 24 Stunden gelöscht
 (ADR 0007, Nachtrag zu ADR 0003).
 
+**Fahrtenbuch:** Jede am Ziel angekommene Fahrt des Fahrtbegleiters landet
+einmalig (je `plan.id`) lokal unter `fahrplan:journey` — mit Start und Ziel
+aus EFA, Linien, Datum (Europe/Rome) und Verkehrsmitteln. Daraus entstehen
+Bilanz und Abzeichen (Erste Fahrt, Fünf/Zehn Fahrten, Umstieg, Zug/Bus/Seilbahn,
+Fünf Linien, Drei Tage in Folge). Bei Ankunft bestätigt eine kleine Karte in der
+Vollansicht den Eintrag und nennt neue Abzeichen; das vollständige Fahrtenbuch
+öffnet sich über das Einstellungsmenü. Alles bleibt auf dem Gerät, ohne Konto
+und ohne Server.
+
 Minutentakt auf dem Host (Secret aus der Vercel-Umgebung, nicht ins Repo):
 
 ```cron

@@ -24,6 +24,7 @@ import {
   type StoredCompanion,
 } from "@/lib/companionStorage";
 import { currentPushEndpoint } from "@/lib/messagePush";
+import { recordJourneyPlan } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { useLocale } from "@/i18n/provider";
 
@@ -198,6 +199,18 @@ export function useCompanion(): CompanionController {
 
   // ------------------------------------------------------------ Uebernehmen
   const apply = useCallback((next: StoredCompanion, events: CompanionEvent[]) => {
+    /*
+      Fahrt im Fahrtenbuch aufnehmen, genau einmal beim Uebergang auf „done".
+      Ausfaelle und wiederholte Auswertungen einer schon beendeten Fahrt
+      zaehlen nicht (doppelte Plan-Kennungen faengt zusaetzlich die Ablage ab).
+    */
+    const previous = valueRef.current;
+    if (
+      next.state.phase === "done" &&
+      !(previous && previous.plan.id === next.plan.id && previous.state.phase === "done")
+    ) {
+      recordJourneyPlan(next.plan);
+    }
     valueRef.current = next;
     setValue(next);
     setError(false);

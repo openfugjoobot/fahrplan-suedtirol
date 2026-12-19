@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import type { Locale } from "@/i18n/config";
 import { AppShell } from "../AppShell";
 import { withI18n } from "@/i18n/testing";
+import { writeJourneyLog } from "@/lib/journeyStorage";
 
 type ShellProps = ComponentProps<typeof AppShell>;
 
@@ -316,5 +317,53 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Face north" })).toBeInTheDocument();
+  });
+
+  test("Fahrtenbuch im Einstellungsmenue: leerer Zustand, Dialog und Fokus zurueck", async () => {
+    window.localStorage.clear();
+    renderShell();
+
+    const trigger = screen.getByRole("button", { name: "Einstellungen" });
+    await userEvent.click(trigger);
+    const eintrag = screen.getByRole("menuitem", { name: /Fahrtenbuch/ });
+    expect(eintrag).toHaveTextContent("Noch leer");
+    expect(eintrag).toHaveAttribute("aria-haspopup", "dialog");
+
+    await userEvent.click(eintrag);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Fahrtenbuch" });
+    expect(dialog).toHaveTextContent("Noch keine Fahrt eingetragen");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  test("Fahrtenbuch zeigt die Anzahl in der Uebersicht", async () => {
+    window.localStorage.clear();
+    writeJourneyLog({
+      version: 1,
+      totalTrips: 3,
+      entries: [],
+      days: ["2026-12-19"],
+      lines: ["201"],
+      kinds: ["bus"],
+      hasTransfer: false,
+      badges: ["first", "bus"],
+      lastUnlocked: null,
+    });
+    try {
+      renderShell();
+
+      await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+      const eintrag = screen.getByRole("menuitem", { name: /Fahrtenbuch/ });
+      expect(eintrag).toHaveTextContent("3 Fahrten");
+
+      await userEvent.click(eintrag);
+      expect(screen.getByTestId("journey-stat-trips")).toHaveTextContent("3");
+      expect(screen.getByRole("dialog", { name: "Fahrtenbuch" })).toBeInTheDocument();
+    } finally {
+      window.localStorage.clear();
+    }
   });
 });

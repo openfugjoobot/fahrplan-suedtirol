@@ -1,0 +1,208 @@
+"use client";
+
+import { useT } from "@/i18n/provider";
+import { Icon } from "@/components/ui/Icon";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { useJourneyLog } from "@/hooks/useJourneyLog";
+import { BADGE_IDS, currentStreak } from "@/domain/journeyLog";
+import { localNow } from "@/lib/zone";
+import { cn } from "@/lib/cn";
+import { BADGE_META } from "./badgeMeta";
+
+/** "2026-12-19" → "19.12.2026" (Sprache egal: reines Zahlenformat). */
+function formatDay(day: string): string {
+  const [year, month, date] = day.split("-");
+  if (!year || !month || !date) return day;
+  return `${date}.${month}.${year}`;
+}
+
+/**
+ * Fahrtenbuch als Dialog: Bilanz, Abzeichen und die letzten Fahrten.
+ * Alles lokal aus `fahrplan:journey`; die Anzeige erfindet nichts, wenn noch
+ * keine Fahrt abgeschlossen wurde.
+ */
+export function JourneyBookDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const log = useJourneyLog();
+  const streak = currentStreak(log.days, localNow().date);
+  const earned = new Set(log.badges);
+
+  const stats = [
+    { key: "trips", label: t("journey.trips"), value: log.totalTrips },
+    { key: "lines", label: t("journey.lines"), value: log.lines.length },
+    { key: "streak", label: t("journey.streak"), value: streak },
+  ];
+
+  return (
+    <div
+      data-testid="journey-dialog"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-[var(--scrim)] md:top-[var(--bar-height)] md:items-center md:p-6"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div data-map-overlay className="h-full w-full md:h-auto md:max-h-full md:w-[540px]">
+        <Sheet
+          role="dialog"
+          ariaLabel={t("journey.title")}
+          onClose={onClose}
+          className="max-h-full"
+        >
+          <SheetHeader className="px-4 py-3">
+            <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
+              <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
+                {t("journey.title")}
+              </h1>
+              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                {t("journey.subtitle")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("journey.close")}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
+            >
+              <Icon name="x" size={18} />
+            </button>
+          </SheetHeader>
+
+          <SheetBody className="px-4 pb-6 pt-3">
+            {log.totalTrips === 0 ? (
+              <div className="rounded-[var(--radius-sheet)] border border-dashed border-[var(--line)] bg-[var(--canvas)] px-4 py-5 text-center">
+                <p className="text-sm font-semibold text-[var(--ink)]">
+                  {t("journey.emptyTitle")}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
+                  {t("journey.emptyBody")}
+                </p>
+              </div>
+            ) : (
+              <>
+                <dl className="grid grid-cols-3 gap-2">
+                  {stats.map((stat) => (
+                    <div
+                      key={stat.key}
+                      data-testid={`journey-stat-${stat.key}`}
+                      className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 py-2.5 text-center"
+                    >
+                      <dt className="text-[11px] font-semibold leading-tight text-[var(--ink-muted)]">
+                        {stat.label}
+                      </dt>
+                      <dd className="mt-1 text-xl font-bold tabular text-[var(--ink)]">
+                        {stat.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <section
+                  aria-labelledby="journey-badges-title"
+                  className="mt-5"
+                >
+                  <h2
+                    id="journey-badges-title"
+                    className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
+                  >
+                    {t("journey.badge")}
+                  </h2>
+                  <ul className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
+                    {BADGE_IDS.map((id) => {
+                      const met = earned.has(id);
+                      const meta = BADGE_META[id];
+                      return (
+                        <li
+                          key={id}
+                          data-badge={id}
+                          data-earned={met ? "true" : "false"}
+                          className={cn(
+                            "flex min-w-0 items-center gap-2 rounded-[var(--radius-card)] border px-2.5 py-2",
+                            met
+                              ? "border-[var(--brand)] bg-[var(--brand-soft)]"
+                              : "border-dashed border-[var(--line)] bg-[var(--surface)]",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "grid size-7 shrink-0 place-items-center rounded-full",
+                              met
+                                ? "bg-[var(--brand)] text-[var(--on-line)]"
+                                : "bg-[var(--canvas)] text-[var(--ink-muted)]",
+                            )}
+                          >
+                            <Icon name={meta.icon} size={15} />
+                          </span>
+                          <span className="min-w-0">
+                            <span
+                              className={cn(
+                                "block text-xs font-semibold leading-tight",
+                                met
+                                  ? "text-[var(--ink)]"
+                                  : "text-[var(--ink-muted)]",
+                              )}
+                            >
+                              {t(meta.label)}
+                            </span>
+                            <span
+                              className={cn(
+                                "mt-0.5 block text-[10px] leading-tight",
+                                met
+                                  ? "font-semibold text-[var(--brand-strong)]"
+                                  : "text-[var(--ink-muted)]",
+                              )}
+                            >
+                              {t(
+                                met
+                                  ? "journey.badgeEarned"
+                                  : "journey.badgeLocked",
+                              )}
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+
+                {log.entries.length > 0 ? (
+                  <section className="mt-5">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                      {t("journey.recent")}
+                    </h2>
+                    <ul className="mt-2 divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)]">
+                      {log.entries.slice(0, 5).map((entry) => (
+                        <li
+                          key={entry.id}
+                          className="flex items-center gap-2 px-3 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-sm font-medium leading-snug text-[var(--ink)]">
+                              {entry.origin}{" "}
+                              <span aria-hidden className="text-[var(--brand)]">
+                                →
+                              </span>{" "}
+                              {entry.destination}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                              <span className="inline-flex items-center gap-1">
+                                <Icon name="calendar" size={11} />
+                                {formatDay(entry.day)}
+                              </span>
+                              {entry.lines.length > 0 ? (
+                                <span>· {entry.lines.join(" · ")}</span>
+                              ) : null}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+              </>
+            )}
+          </SheetBody>
+        </Sheet>
+      </div>
+    </div>
+  );
+}

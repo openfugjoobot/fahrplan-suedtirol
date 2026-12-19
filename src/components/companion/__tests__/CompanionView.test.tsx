@@ -6,6 +6,7 @@ import { initialCompanionState } from "@/domain/companion";
 import { withI18n } from "@/i18n/testing";
 import type { CompanionController } from "@/hooks/useCompanion";
 import { CompanionView } from "../CompanionView";
+import { writeJourneyLog } from "@/lib/journeyStorage";
 
 const NOW = 1_700_000_000_000;
 
@@ -600,5 +601,67 @@ describe("CompanionView", () => {
     expect(container.querySelector(".user-dot .user-dot__core")).not.toBeNull();
     // Der fruehere „JETZT"-Chip am aktuellen Halt ist weg (redundant).
     expect(screen.getByTestId("companion-stop-current")).not.toHaveTextContent("Jetzt");
+  });
+
+  it("zeigt am Ziel den Fahrtenbuch-Eintrag und neue Abzeichen", () => {
+    window.localStorage.clear();
+    const donePlan = { ...plan, id: "plan-fahrtenbuch" };
+    const done = {
+      ...initialCompanionState(donePlan, NOW),
+      phase: "done" as const,
+      legIndex: donePlan.legs.length - 1,
+    };
+    writeJourneyLog({
+      version: 1,
+      totalTrips: 2,
+      entries: [
+        {
+          id: donePlan.id,
+          completedAt: NOW,
+          day: "2026-12-19",
+          origin: "Bozen, Bahnhof",
+          destination: "Bozen, Bahnhof",
+          lines: ["201", "202"],
+          kinds: ["bus"],
+          rides: 2,
+        },
+      ],
+      days: ["2026-12-19"],
+      lines: ["201", "202"],
+      kinds: ["bus"],
+      hasTransfer: true,
+      badges: ["first", "transfer", "bus"],
+      lastUnlocked: { planId: donePlan.id, badges: ["transfer"] },
+    });
+    try {
+      render(
+        withI18n(
+          <CompanionView controller={controller({ plan: donePlan, state: done })} onClose={() => {}} />,
+        ),
+      );
+      const karte = screen.getByTestId("companion-journey");
+      expect(karte).toHaveTextContent("Im Fahrtenbuch gespeichert");
+      expect(karte).toHaveTextContent("2 Fahrten");
+      expect(karte).toHaveTextContent("Neues Abzeichen");
+      expect(karte).toHaveTextContent("Umgestiegen");
+    } finally {
+      window.localStorage.clear();
+    }
+  });
+
+  it("zeigt ohne Fahrtenbuch-Eintrag keine Fahrtenbuch-Karte am Ziel", () => {
+    window.localStorage.clear();
+    const donePlan = { ...plan, id: "plan-ohne-buch" };
+    const done = {
+      ...initialCompanionState(donePlan, NOW),
+      phase: "done" as const,
+      legIndex: donePlan.legs.length - 1,
+    };
+    render(
+      withI18n(
+        <CompanionView controller={controller({ plan: donePlan, state: done })} onClose={() => {}} />,
+      ),
+    );
+    expect(screen.queryByTestId("companion-journey")).toBeNull();
   });
 });

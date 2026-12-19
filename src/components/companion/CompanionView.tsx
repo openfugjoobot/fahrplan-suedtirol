@@ -24,6 +24,7 @@ import type { TripStop } from "@/domain/connection";
 import type { Notice } from "@/domain/notice";
 import type { MessageKey } from "@/i18n/messages";
 import { ArrivalConfetti } from "./ArrivalConfetti";
+import { JourneyDoneCard } from "@/components/journey/JourneyDoneCard";
 import { useLocale, useT } from "@/i18n/provider";
 import { shortStopName } from "@/lib/efaPlace";
 import { companionText } from "@/lib/companionText";
@@ -1220,6 +1221,9 @@ export function CompanionView({
             </div>
           </section>
         ) : null}
+
+        {/* Am Ziel: Fahrt steht im Fahrtenbuch (und ggf. neues Abzeichen). */}
+        {state.phase === "done" ? <JourneyDoneCard planId={plan.id} /> : null}
 
         {/* ---------------------------------------------------------- Meldungen */}
         {notices.length > 0 ? (

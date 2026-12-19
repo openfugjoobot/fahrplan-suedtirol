@@ -27,6 +27,8 @@ import {
   type TextSize,
 } from "@/components/shell/textSize";
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
+import { useJourneyLog } from "@/hooks/useJourneyLog";
+import { JourneyBookDialog } from "@/components/journey/JourneyBookDialog";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
 import type { SearchMode } from "@/components/search/searchMode";
@@ -354,6 +356,9 @@ interface SettingsMenuState {
   onVehiclesChange: (on: boolean) => void;
   /** Aktuelle Sprache — markiert den Eintrag im Sprachmenue. */
   locale: Locale;
+  /** Fahrtenbuch: Anzahl und Oeffnen des Dialogs. */
+  journeyCount: number;
+  onOpenJourneyBook: () => void;
 }
 
 /** Eigenname je Sprache: „Deutsch" findet man auch, wenn die App italienisch ist. */
@@ -374,6 +379,7 @@ function SettingsRow({
   value,
   onOpen,
   first = false,
+  haspopup = "menu",
 }: {
   icon: IconName;
   label: string;
@@ -381,12 +387,14 @@ function SettingsRow({
   onOpen: () => void;
   /** Erste Zeile: keine Trennlinie oben. */
   first?: boolean;
+  /** Menuepunkt mit Unterseite oder Ausloeser fuer einen Dialog. */
+  haspopup?: "menu" | "dialog";
 }) {
   return (
     <button
       type="button"
       role="menuitem"
-      aria-haspopup="menu"
+      aria-haspopup={haspopup}
       onClick={onOpen}
       className={cn(
         "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]",
@@ -555,6 +563,22 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               state.nearbyOnStart ? "shell.nearbyOn" : "shell.nearbyOff",
             )}
             onOpen={() => state.setSection("nearby")}
+          />
+          <SettingsRow
+            icon="star"
+            label={t("shell.journeyBook")}
+            value={
+              state.journeyCount === 0
+                ? t("shell.journeyEmpty")
+                : t(
+                    state.journeyCount === 1
+                      ? "journey.tripsOne"
+                      : "journey.tripsMany",
+                    { count: state.journeyCount },
+                  )
+            }
+            haspopup="dialog"
+            onOpen={state.onOpenJourneyBook}
           />
           {/*
             Sprache zuletzt: Wer die Auskunft auf Italienisch braucht, will sie
@@ -804,6 +828,8 @@ export function AppShell({
   const [vehicles, setVehicles] = useState(false);
   const [pushState, setPushState] = useState<MessagePushState>("off");
   const [pushError, setPushError] = useState("");
+  const [journeyOpen, setJourneyOpen] = useState(false);
+  const journeyLog = useJourneyLog();
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {
@@ -902,6 +928,20 @@ export function AppShell({
     pushError,
     onPushToggle: choosePush,
     locale: locale as Locale,
+    journeyCount: journeyLog.totalTrips,
+    onOpenJourneyBook: () => {
+      setSettingsOpen(false);
+      setSection(null);
+      /*
+        Der Menuepunkt verschwindet gleich; den Fokus vor dem Oeffnen auf den
+        Einstellungen-Knopf setzen, damit `useDialog` ihn beim Schliessen
+        wiederherstellt.
+      */
+      document
+        .querySelector<HTMLElement>("[data-settings-trigger]")
+        ?.focus();
+      setJourneyOpen(true);
+    },
   };
 
   /*
@@ -1110,6 +1150,10 @@ export function AppShell({
           <div className="absolute inset-0 z-0">{map}</div>
         </main>
       </div>
+
+      {journeyOpen ? (
+        <JourneyBookDialog onClose={() => setJourneyOpen(false)} />
+      ) : null}
     </div>
   );
 }

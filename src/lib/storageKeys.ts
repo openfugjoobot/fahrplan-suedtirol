@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   pushDisabled: `${STORAGE_PREFIX}push-disabled`,
   nearbyOnStart: `${STORAGE_PREFIX}nearby-on-start`,
   companion: `${STORAGE_PREFIX}companion`,
+  journey: `${STORAGE_PREFIX}journey`,
 } as const;
 
 function legacyKeyFor(key: string): string | null {

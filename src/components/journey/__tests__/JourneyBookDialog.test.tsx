@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { withI18n } from "@/i18n/testing";
+import { writeJourneyLog } from "@/lib/journeyStorage";
+import { localNow } from "@/lib/zone";
+import { JourneyBookDialog } from "../JourneyBookDialog";
+
+describe("JourneyBookDialog", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("zeigt den leeren Zustand erklaerend an", () => {
+    render(withI18n(<JourneyBookDialog onClose={() => {}} />));
+
+    expect(screen.getByRole("dialog", { name: "Fahrtenbuch" })).toBeInTheDocument();
+    expect(screen.getByText("Noch keine Fahrt eingetragen")).toBeInTheDocument();
+    expect(screen.getByText(/Fahrtbegleiter bei einer Verbindung/)).toBeInTheDocument();
+    // Ohne Fahrt keine erfundenen Zahlen oder Abzeichen.
+    expect(screen.queryByTestId("journey-stat-trips")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Abzeichen" })).toBeNull();
+  });
+
+  it("zeigt Bilanz, Abzeichen und letzte Fahrten aus dem Speicher", () => {
+    const today = localNow().date;
+    writeJourneyLog({
+      version: 1,
+      totalTrips: 3,
+      entries: [
+        {
+          id: "plan-3",
+          completedAt: 1_700_000_000_000,
+          day: today,
+          origin: "Bozen, Bahnhof",
+          destination: "Meran, Bahnhof",
+          lines: ["201", "202"],
+          kinds: ["bus"],
+          rides: 2,
+        },
+      ],
+      days: [today],
+      lines: ["201", "202"],
+      kinds: ["bus"],
+      hasTransfer: true,
+      badges: ["first", "transfer", "bus"],
+      lastUnlocked: null,
+    });
+
+    render(withI18n(<JourneyBookDialog onClose={() => {}} />));
+
+    expect(screen.getByTestId("journey-stat-trips")).toHaveTextContent("3");
+    expect(screen.getByTestId("journey-stat-lines")).toHaveTextContent("2");
+    expect(screen.getByTestId("journey-stat-streak")).toHaveTextContent("1");
+
+    const badges = screen.getByRole("heading", { name: "Abzeichen" }).parentElement!;
+    const first = badges.querySelector<HTMLElement>('[data-badge="first"]');
+    const five = badges.querySelector<HTMLElement>('[data-badge="five"]');
+    expect(first).toHaveAttribute("data-earned", "true");
+    expect(first).toHaveTextContent("Erreicht");
+    expect(five).toHaveAttribute("data-earned", "false");
+    expect(five).toHaveTextContent("Noch offen");
+
+    expect(screen.getByText(/Bozen, Bahnhof/)).toBeInTheDocument();
+    expect(screen.getByText(/Meran, Bahnhof/)).toBeInTheDocument();
+    expect(screen.getByText(/201 · 202/)).toBeInTheDocument();
+  });
+
+  it("schliesst per Knopf und Escape", async () => {
+    const onClose = vi.fn();
+    render(withI18n(<JourneyBookDialog onClose={onClose} />));
+
+    await userEvent.click(screen.getByRole("button", { name: "Fahrtenbuch schließen" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("spricht Englisch", () => {
+    render(withI18n(<JourneyBookDialog onClose={() => {}} />, "en"));
+    const dialog = screen.getByRole("dialog", { name: "Journey log" });
+    expect(within(dialog).getByText("No journeys recorded yet")).toBeInTheDocument();
+  });
+});
