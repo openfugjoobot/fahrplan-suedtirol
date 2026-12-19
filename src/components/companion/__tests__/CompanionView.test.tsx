@@ -514,8 +514,17 @@ describe("CompanionView", () => {
   });
 
   it("gibt jeder Etappe einen klaren Start- und Endknoten", async () => {
-    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
-    // Etappe 1 ist unterwegs, endet aber am Umstieg — kein grauer Zwischenhalt.
+    const before = initialCompanionState(plan, NOW);
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ state: before })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    // Vor dem Start ist der erste Halt ein offener Start-Ring; das Etappenende
+    // bleibt der Umstiegsknoten.
     expect(screen.getAllByTestId("companion-node-start").length).toBeGreaterThan(0);
     expect(screen.getByTestId("companion-node-interchange")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Abschnitt 2 von 2/ }));
@@ -647,6 +656,13 @@ describe("CompanionView", () => {
     const next = screen.getByTestId("companion-node-next").className;
     expect(next).toContain("border-2");
     expect(next).toContain("bg-[var(--brand-soft)]");
+
+    // Auch der erste Halt ist nach dem Anfahren voll und grau — kein offener
+    // Start-Ring mehr vor der aktuellen Position.
+    const passed = screen.getAllByTestId("companion-node-passed");
+    expect(passed).toHaveLength(1);
+    expect(passed[0].className).toContain("bg-[var(--ink-muted)]");
+    expect(screen.queryByTestId("companion-node-start")).toBeNull();
 
     // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
