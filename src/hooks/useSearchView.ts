@@ -11,31 +11,6 @@ import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
 
 /**
- * Ein Tipp, der das Listen-Sheet gerade aufgezogen hat, gilt dem Sheet — nicht
- * der Zeile darunter. Das Fenster muss kurz sein: der Klick kommt wenige
- * Millisekunden nach dem Aufziehen, der naechste bewusste Tipp liegt weit
- * darueber.
- *
- * Warum ueberhaupt eine Uhr? React verarbeitet das Aufziehen in der
- * Capture-Phase und flusht es, bevor der Klick-Handler der Zeile laeuft.
- * Beim Klick ist der Zustand also schon „offen" — ein Blick auf den Zustand
- * kann den urspruenglichen Tipp nicht mehr von einem zweiten unterscheiden.
- */
-/*
-  700 statt 350 ms: Unter Last (voller E2E-Lauf, langsamer Dev-Server) kam der
-  Pointerdown des Oeffnungs-Tipps erst nach ueber 350 ms beim frisch
-  eingehaengten Blatt an — dann zog es sich selbst auf `full`, und der Test
-  „Verlauf oeffnet auf peek" kippte. Ein bewusster zweiter Tipp liegt deutlich
-  spaeter; die Grenze ist nur gegen den EINEN Tipp gedacht.
-*/
-export const TAP_RAISE_GRACE_MS = 700;
-
-/** Wahr, wenn der Tipp nur das Sheet aufgezogen hat (dann: Zeile ignorieren). */
-export function tapOnlyRaisedSheet(raisedAt: number, now: number): boolean {
-  return raisedAt > 0 && now - raisedAt < TAP_RAISE_GRACE_MS;
-}
-
-/**
  * Ein Standort-Fix dieser Guete gilt als aktuell: der naechste Tipp auf den
  * Ortungs-Knopf verwendet ihn direkt, statt GPS erneut zu starten. Laenger
  * zurueckliegende Fixes werden immer neu ermittelt (gemeldet 02.12.).
@@ -123,8 +98,6 @@ export function useSearchView() {
   const [listSnap, setListSnap] = useState<SheetSnap>("peek");
   const [detailSnap, setDetailSnap] = useState<SheetSnap>("peek");
   const [sheetInset, setSheetInset] = useState(0);
-  /** Wann ein Tipp das Listen-Sheet aufgezogen hat (siehe `tapOnlyRaisedSheet`). */
-  const raisedAtRef = useRef(0);
 
   /**
    * Noch laufende Nachmessung. Ohne diesen Griff blieb der alte Timer stehen:
@@ -523,10 +496,6 @@ export function useSearchView() {
    * je nachdem, was man angetippt hatte.
    */
   const selectDeparture = useCallback((departure: Departure) => {
-    // Nur das Aufziehen: die Zeile war nicht gemeint.
-    if (tapOnlyRaisedSheet(raisedAtRef.current, Date.now())) return;
-    // Marker setzen: der Tipp oeffnet den Verlauf, er darf ihn nicht aufziehen.
-    raisedAtRef.current = Date.now();
     setSelected(null);
     setActive(null);
     setSelectedDeparture(departure);
@@ -571,8 +540,6 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   const selectConnection = useCallback((connection: Connection, index: number) => {
-    // Der Tipp oeffnet das Detail — er darf es nicht gleich wieder aufziehen.
-    raisedAtRef.current = Date.now();
     // Eine Ansicht zur Zeit: der Fahrzeugverlauf weicht der Verbindung.
     setSelectedDeparture(null);
     // Neue Verbindung: erst die ganze Route zeigen, nicht die alte Etappe.
@@ -583,7 +550,7 @@ export function useSearchView() {
       Mobil öffnet das Detail KLEIN (`peek`): Die Route und der Linienverlauf
       auf der Karte sind der Grund, warum man eine Verbindung antippt — bei
       `full` lagen sie komplett hinter dem Blatt. Wer mehr lesen will, zieht
-      am Griff oder tippt hinein; beides ist eingerichtet.
+      das Blatt an der Flaeche nach oben.
     */
     setDetailSnap("peek");
     setListSnap("peek");
@@ -755,40 +722,13 @@ export function useSearchView() {
     setDetailSnap("peek");
   }, []);
 
-  /**
-   * Tipp auf ein kleines Sheet: ganz auf, Suche zu.
-   * Gibt zurück, ob das Sheet dabei aufgezogen wurde.
-   */
-  const raiseList = useCallback(() => {
-    if (listSnap !== "peek") return false;
-    raisedAtRef.current = Date.now();
-    setSearchCompact(true);
-    setListSnap("full");
-    applySheetInset("full");
-    return true;
-  }, [listSnap, applySheetInset]);
-
-  const raiseDetail = useCallback(() => {
-    if (detailSnap !== "peek") return false;
-    /*
-      Nicht, wenn das Detail gerade durch einen Tipp auf eine Listenzeile
-      aufgegangen ist: derselbe Tipp erreicht den frisch eingehängten Inhalt,
-      und das Blatt sprang sofort auf `full`. `selectDeparture`/
-      `selectConnection` setzen `raisedAtRef` beim Anlegen.
-    */
-    if (tapOnlyRaisedSheet(raisedAtRef.current, Date.now())) return false;
-    setSearchCompact(true);
-    setDetailSnap("full");
-    return true;
-  }, [detailSnap]);
-
   /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
   const onSnapChange = useCallback((snap: SheetSnap) => {
     applySheetInset(snap);
   }, [applySheetInset]);
 
   /**
-   * Nutzer hat am Griff gezogen: Stufe übernehmen und Inset nachziehen.
+   * Nutzer hat am Blatt gezogen: Stufe übernehmen und Inset nachziehen.
    * Die Liste ist das Sheet, das die Karte unten begrenzt — auch wenn das
    * Detail darüber liegt, ist ihre Kante die untere für die Karte.
    */
@@ -1252,8 +1192,6 @@ export function useSearchView() {
     merkeFeld,
     backToMyLocation,
     expandSearch,
-    raiseList,
-    raiseDetail,
     locate,
     refreshLocation,
     onSnapChange,

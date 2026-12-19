@@ -179,7 +179,6 @@ export function MessageList({ onClose }: { onClose: () => void }) {
           zu tief (gemeldet 31.10.: „so hoch wie die Suchmaske sonst wäre").
         */
         noMask
-        onInteract={() => setSnap("full")}
         // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.
       >
       <div className="flex w-full min-h-0 flex-1 flex-col overflow-hidden">

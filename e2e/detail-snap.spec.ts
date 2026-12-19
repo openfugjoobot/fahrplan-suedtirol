@@ -62,23 +62,16 @@ test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
   await page.waitForTimeout(2500);
 
   /*
-    Abfahrtszeilen tragen bewusst KEIN `data-sheet-row` (bei kleiner Liste
-    zieht der erste Tipp das Sheet auf). Angesprochen werden sie ueber ihr
-    Merkmal `data-animate-row="departure"`.
-  */
-  /*
-    Im Abfahrtsmodus liegt die Liste bei `full`; ein Tipp auf eine Zeile zieht
-    zuerst das Sheet (peek) und oeffnet beim ZWEITEN Tipp den Verlauf. Genau
-    wie ein Nutzer es tut: erst antippen, dann noch einmal.
+    Abfahrtszeilen sind normale Schaltflaechen: ein Tipp oeffnet direkt den
+    Verlauf (das Sheet laesst sich jetzt an der ganzen Flaeche ziehen; ein
+    Tipp auf einen Knopf zieht nicht mehr zuerst auf). Angesprochen werden sie
+    ueber ihr Merkmal `data-animate-row="departure"`.
   */
   const zeile = page.locator("[data-animate-row='departure']").first();
   await expect(zeile).toBeVisible({ timeout: 30_000 });
   await zeile.click();
-  await page.waitForTimeout(700);
-  await zeile.click();
 
   await expect(page.getByRole("dialog", { name: /Verlauf|Fahrt/ }).last()).toBeVisible({ timeout: 15_000 });
-  // Nach dem Oeffnen: der Tipp darf das Blatt nicht gleich aufziehen.
   await page.waitForTimeout(900);
   /*
     Genau das Blatt, das den Verlauf traegt — nicht `.last()`. Im Abfahrtsmodus

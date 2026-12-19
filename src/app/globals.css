@@ -900,6 +900,21 @@ select:focus-visible {
   /* Während des Ziehens keine Beschleunigungskurve — der Finger führt. */
   .fp-sheet[data-dragging="true"] {
     transition: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /*
+    Erst auf `full` wird im Blatt gescrollt. Auf `peek` zieht jede senkrechte
+    Geste das ganze Blatt — der Inhalt scrollt nicht mit.
+  */
+  .fp-sheet[data-snap="peek"] [data-sheet-body] {
+    overflow-y: hidden;
+    touch-action: none;
+  }
+  /* Kopf und Griff: die senkrechte Geste gehört von Anfang an dem Blatt. */
+  .fp-sheet [data-sheet-head],
+  .fp-sheet [data-testid="drag-handle"] {
+    touch-action: none;
   }
   .fp-sheet-handle {
     transition:

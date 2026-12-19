@@ -204,8 +204,6 @@ export function TimetableApp() {
     merkeFeld,
     backToMyLocation,
     expandSearch,
-    raiseList,
-    raiseDetail,
     locate,
     refreshLocation,
     onSnapChange,
@@ -1565,17 +1563,6 @@ export function TimetableApp() {
                   // Am Griff gezogen: Stufe übernehmen (Liste + Karten-Inset),
                   // Sheet schließt und die Suche bleibt zu.
                   onSnapSettled={settleList}
-                  // Mit offener Maske: Tipp auf das kleine Sheet holt es auf full
-                  // und klappt die Maske zu (sonst würden sich beide überdecken).
-                  // Tipp auf ein gepeektes Sheet holt es immer auf full —
-                  // egal ob die Maske offen oder zu ist.
-                  /*
-                    Tipp auf die Tabelle bei kleinem Sheet: ganz aufziehen.
-                    Zeilen mit eigener Aktion sind über `data-sheet-row`
-                    ausgenommen; den Rückgabewert von `onInteract` wertet
-                    DragSheet derzeit nicht aus.
-                  */
-                  onInteract={() => (isMobile ? raiseList() : false)}
                   className={cn(
                     "z-30 gap-3 p-0 md:max-h-min md:p-0",
                     /*
@@ -1853,14 +1840,6 @@ export function TimetableApp() {
                       {...{ [MAP_OVERLAY]: "" }}
                       snap={detailSnap}
                       onSnapChange={onSnapChange}
-                      /*
-                        Tipp oder Scrollen im Detail hebt es auf full — wie die
-                        Liste. Ausgenommen bleiben der Kopf (X) und Knöpfe mit
-                        eigener Aktion („Zwischenhalte anzeigen“, `data-sheet-row`);
-                        gezogen wird weiterhin am Griff, Zuklappen heißt „zurück zur
-                        Liste".
-                      */
-                      onInteract={() => (isMobile ? raiseDetail() : false)}
                       onSnapSettled={settleDetail}
                     >
                       {railImBaum}
@@ -1884,7 +1863,6 @@ export function TimetableApp() {
             snap={companionSnap}
             onSnapChange={setCompanionSnap}
             onSnapSettled={setCompanionSnap}
-            onInteract={() => setCompanionSnap("full")}
             noMask
             handle
             className="z-40"

@@ -224,11 +224,8 @@ export function DepartureRow({
       type="button"
       data-animate-row="departure"
       /*
-        Bewusst KEIN `data-sheet-row`: bei kleiner Liste soll der Tipp zuerst
-        das Sheet aufziehen. Ob der Tipp danach auch den Verlauf oeffnen darf,
-        entscheidet die Suchlogik anhand des Aufzieh-Zeitpunkts
-        (`selectDeparture`). Ein Zustandsvergleich hier reicht nicht — React
-        hat das Aufziehen beim Klick bereits verarbeitet.
+        Normale Schaltflaeche: der Tipp oeffnet direkt den Verlauf. Gezogen
+        wird das Sheet an der Flaeche drumherum (siehe DragSheet).
       */
       onClick={
         onSelect

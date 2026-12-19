@@ -6,7 +6,6 @@ import { withI18n } from "@/i18n/testing";
 const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import userEvent from "@testing-library/user-event";
 import { DepartureRow } from "../NearbyDepartures";
-import { tapOnlyRaisedSheet, TAP_RAISE_GRACE_MS } from "@/hooks/useSearchView";
 import type { Departure } from "@/domain/departure";
 
 const departure: Departure = {
@@ -21,19 +20,15 @@ const departure: Departure = {
   stopName: "Bozen, Bahnhof Bozen",
 };
 
-describe("DepartureRow — erst aufklappen, dann antippen", () => {
-  it("laesst das Sheet den Tipp zuerst aufziehen (kein data-sheet-row)", () => {
+describe("DepartureRow", () => {
+  it("bleibt eine normale Zeile ohne Sheet-Marker", () => {
     const { container } = render(<DepartureRow departure={departure} index={0} onSelect={vi.fn()} />);
-    /*
-      Ohne `data-sheet-row` zaehlt der Tipp fuer DragSheet als Inhalt und zieht
-      das Sheet auf. Nur so kommt man aus „peek" heraus; die Zeilenaktion
-      entscheidet danach die Suchlogik.
-    */
+    // Knöpfe sind vom Ziehen des Sheets ausgenommen (siehe DragSheet).
     expect(container.querySelector("[data-sheet-row]")).toBeNull();
     expect(container.querySelector('[data-animate-row="departure"]')).not.toBeNull();
   });
 
-  it("meldet den Tipp an den Aufrufer (Oeffnen entscheidet die Suchlogik)", async () => {
+  it("meldet den Tipp an den Aufrufer", async () => {
     const onSelect = vi.fn();
     render(<DepartureRow departure={departure} index={0} onSelect={onSelect} />);
     await userEvent.click(screen.getByText("Branzoll"));
@@ -56,17 +51,5 @@ describe("DepartureRow — erst aufklappen, dann antippen", () => {
     const chip = screen.getByText("fällt aus");
     expect(chip.className).not.toContain("uppercase");
     expect(chip.className).toContain("font-bold");
-  });
-});
-
-describe("tapOnlyRaisedSheet", () => {
-  it("gilt fuer den Tipp, der gerade aufgezogen hat", () => {
-    expect(tapOnlyRaisedSheet(1000, 1000)).toBe(true);
-    expect(tapOnlyRaisedSheet(1000, 1000 + TAP_RAISE_GRACE_MS - 1)).toBe(true);
-  });
-
-  it("gilt nicht ohne Aufziehen und nicht nach dem Fenster", () => {
-    expect(tapOnlyRaisedSheet(0, 5000)).toBe(false);
-    expect(tapOnlyRaisedSheet(1000, 1000 + TAP_RAISE_GRACE_MS)).toBe(false);
   });
 });

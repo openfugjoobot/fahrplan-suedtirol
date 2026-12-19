@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
@@ -15,21 +15,91 @@ const MIN_SHEET_HEIGHT = 80;
  */
 const VELOCITY_SNAP = 0.11;
 
+/** Erst ab dieser Bewegung wird aus einem Tipp eine Zieh-Geste (px). */
+const DRAG_THRESHOLD = 6;
+
+/** Überwiegend waagerechte Geste: horizontale Leisten im Blatt sollen wischen. */
+const HORIZONTAL_RATIO = 1.2;
+
+/**
+ * Elemente, auf denen ein Tipp seine eigene Aktion hat. Dort beginnt keine
+ * Zieh-Geste — Knöpfe, Links, Eingabefelder und Zeilen mit eigener Aktion
+ * bleiben vollständig bedienbar.
+ */
+const INTERACTIVE_SELECTOR = [
+  "button",
+  "a",
+  "input",
+  "textarea",
+  "select",
+  "option",
+  "label",
+  "summary",
+  "[contenteditable='true']",
+  "[role='button']",
+  "[role='link']",
+  "[role='checkbox']",
+  "[role='radio']",
+  "[role='switch']",
+  "[role='tab']",
+  "[role='menuitem']",
+  "[role='option']",
+  "[data-sheet-row]",
+  "[data-no-sheet-drag]",
+].join(", ");
+
+type DragMode = "pending" | "sheet" | "cancelled";
+
+interface DragState {
+  startX: number;
+  startY: number;
+  startHeight: number;
+  /** Zuletzt berechnete Höhe — ohne den rAF-Umweg, damit das Einrasten stimmt. */
+  current: number;
+  lastY: number;
+  lastTime: number;
+  /** px/ms, positiv = nach oben gezogen (Blatt wächst). */
+  velocity: number;
+  bewegt: boolean;
+  pending: number | null;
+  frame: number | null;
+  mode: DragMode;
+  fromHandle: boolean;
+  pointerId: number | null;
+  touchId: number | null;
+  scroller: HTMLElement | null;
+  scrollable: boolean;
+}
+
+function interactiveTarget(target: EventTarget | null): boolean {
+  const el =
+    target instanceof Element
+      ? target
+      : target && typeof (target as Node).parentElement !== "undefined"
+        ? (target as Node).parentElement
+        : null;
+  if (!el) return false;
+  return Boolean(el.closest(INTERACTIVE_SELECTOR));
+}
+
 /**
  * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
  * Höhe) oder ganz (`full`, 100 %).
  *
- * Die Stufe kommt normalerweise von außen (`snap`); der Griff lässt sich nun
- * zusätzlich ziehen. Während der Geste hängt die Höhe direkt am Finger, beim
- * Loslassen rastet sie in die nächste Stufe ein — und meldet das nach außen,
- * damit das Overlay dieselbe Stufe kennt.
+ * Die ganze Fläche lässt sich nach oben oder unten ziehen — nicht mehr nur die
+ * Lasche. Ein Tipp auf Inhalt hebt das Blatt nicht mehr schlagartig an: die
+ * Höhe folgt dem Finger, und erst nach dem Loslassen (bzw. über einen Wisch)
+ * rastet es ein. Knöpfe, Links und Eingabefelder bleiben ausgenommen und
+ * behalten ihre normale Tipp-Aktion.
+ *
+ * Gescrollt wird im Inhalt erst, wenn das Blatt auf `full` steht; auf `peek`
+ * zieht jede senkrechte Geste das Blatt.
  */
 export function DragSheet({
   children,
   className,
   snap,
   onSnapChange,
-  onInteract,
   onSnapSettled,
   handle = true,
   noMask = false,
@@ -40,14 +110,9 @@ export function DragSheet({
   snap: SheetSnap;
   /** Meldet die aktuelle Stufe (für Karten-Inset o. ä.). */
   onSnapChange?: (snap: SheetSnap) => void;
-  /**
-   * Erste Interaktion im Inhalt (Tippen oder Scrollen). Der Rückgabewert wird
-   * derzeit nicht ausgewertet — der Klick läuft normal weiter.
-   */
-  onInteract?: () => boolean | void;
-  /** Nutzer hat am Griff gezogen: neue Stufe nach dem Einrasten. */
+  /** Nutzer hat gezogen: neue Stufe nach dem Einrasten. */
   onSnapSettled?: (snap: SheetSnap) => void;
-    /** Griff-Linie oben (nur wo sie gebraucht wird). */
+  /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
   /**
    * Flaeche ohne Suchmaske (Meldungen): bei `full` bis unter die Kopfzeile,
@@ -57,27 +122,327 @@ export function DragSheet({
   noMask?: boolean;
 }) {
   const t = useT();
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const drag = useRef<{
-    startY: number;
-    startHeight: number;
-    target: HTMLElement;
-    bewegt: boolean;
-    /** Zuletzt berechnete Höhe — ohne den rAF-Umweg, damit das Einrasten stimmt. */
-    current: number;
-    lastY: number;
-    lastTime: number;
-    /** px/ms, positiv = nach oben gezogen (Blatt wächst). */
-    velocity: number;
-    pending: number | null;
-    frame: number | null;
-  } | null>(null);
+  const drag = useRef<DragState | null>(null);
+
+  /* Aktuelle Werte für die nativen Listener (werden einmal angehängt). */
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const settledRef = useRef(onSnapSettled);
+  settledRef.current = onSnapSettled;
+  /** Nach einer echten Zieh-Geste den nachlaufenden Klick schlucken. */
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     onSnapChange?.(snap);
   }, [snap, onSnapChange]);
+
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+
+    const canStart = (target: EventTarget | null) => {
+      if (drag.current) return false;
+      return !interactiveTarget(target);
+    };
+
+    const startDrag = (
+      target: Element,
+      clientX: number,
+      clientY: number,
+      ids: { pointerId: number | null; touchId: number | null },
+    ): boolean => {
+      const rect = el.getBoundingClientRect();
+      const scroller = target.closest<HTMLElement>(SEL.sheetBody);
+      const scrollable = Boolean(scroller && scroller.scrollHeight > scroller.clientHeight + 1);
+
+      /*
+        Auf `full` mit scrollbarem Inhalt, der nicht ganz oben steht: die
+        Geste gehört dem Scrollen, nicht dem Blatt.
+      */
+      if (
+        snapRef.current === "full" &&
+        scroller &&
+        scrollable &&
+        scroller.scrollTop > 1
+      ) {
+        return false;
+      }
+
+      drag.current = {
+        startX: clientX,
+        startY: clientY,
+        startHeight: rect.height,
+        current: rect.height,
+        lastY: clientY,
+        lastTime: performance.now(),
+        velocity: 0,
+        bewegt: false,
+        pending: null,
+        frame: null,
+        mode: "pending",
+        fromHandle: Boolean(target.closest(SEL.dragHandle)),
+        pointerId: ids.pointerId,
+        touchId: ids.touchId,
+        scroller: scroller ?? null,
+        scrollable,
+      };
+      return true;
+    };
+
+    const cancelDrag = () => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      if (d.frame !== null) cancelAnimationFrame(d.frame);
+      if (d.pointerId != null) el.releasePointerCapture?.(d.pointerId);
+      setDragHeight(null);
+    };
+
+    const moveDrag = (
+      clientX: number,
+      clientY: number,
+      prevent: () => void,
+    ) => {
+      const d = drag.current;
+      if (!d || d.mode === "cancelled") return;
+
+      const dx = clientX - d.startX;
+      const dy = clientY - d.startY;
+
+      if (d.mode === "pending") {
+        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+
+        // Waagerechte Geste (z. B. Chips-Leiste): dem Inhalt überlassen.
+        if (Math.abs(dx) > Math.abs(dy) * HORIZONTAL_RATIO) {
+          d.mode = "cancelled";
+          return;
+        }
+
+        /*
+          Auf `full` in einem scrollbaren Inhalt: nach oben gleitet der Inhalt
+          (natives Scrollen), nach unten am oberen Rand zieht es das Blatt zu.
+        */
+        if (d.scroller && d.scrollable && snapRef.current === "full" && dy < 0) {
+          d.mode = "cancelled";
+          return;
+        }
+
+        d.mode = "sheet";
+        // Ab hier gehört die Geste dem Blatt: natives Scrollen verhindern.
+        prevent();
+      } else {
+        prevent();
+      }
+
+      const now = performance.now();
+      const dt = Math.max(1, now - d.lastTime);
+      d.velocity = (d.lastY - clientY) / dt;
+      d.lastY = clientY;
+      d.lastTime = now;
+
+      if (Math.abs(dy) > 4) d.bewegt = true;
+
+      /*
+        Über die Grenzen hinaus mit Widerstand statt harter Klemme: der Finger
+        läuft weiter, das Blatt folgt gedämpft und höchstens 28 px mit. Beim
+        Loslassen rastet es zurück — eine unsichtbare Wand fühlt sich kaputt an.
+      */
+      const max = sheetDragLimit();
+      const raw = d.startHeight + (d.startY - clientY);
+      const next =
+        raw > max
+          ? max + Math.min(28, (raw - max) * 0.25)
+          : raw < MIN_SHEET_HEIGHT
+            ? MIN_SHEET_HEIGHT - Math.min(28, (MIN_SHEET_HEIGHT - raw) * 0.25)
+            : raw;
+
+      d.current = next;
+      d.pending = next;
+
+      /*
+        Ein React-Render pro `pointermove`/`touchmove` ist bei 120–240 Hz
+        Layout-Arbeit pro Event. rAF sammelt alles ein, was in einem Frame
+        ankommt, und schreibt die Höhe einmal.
+      */
+      if (d.frame === null) {
+        d.frame = requestAnimationFrame(() => {
+          const aktiv = drag.current;
+          if (!aktiv) return;
+          aktiv.frame = null;
+          if (aktiv.pending != null) setDragHeight(aktiv.pending);
+        });
+      }
+    };
+
+    const finishDrag = (abgebrochen: boolean) => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      if (d.frame !== null) cancelAnimationFrame(d.frame);
+      if (d.pointerId != null) el.releasePointerCapture?.(d.pointerId);
+      setDragHeight(null);
+
+      if (abgebrochen) return;
+
+      /*
+        Ein TIPP auf die Lasche (keine Bewegung) schaltet zwischen den Stufen.
+        Ein Tipp irgendwo sonst hebt nichts mehr schlagartig an — genau das
+        wirkte wie ein Sprung.
+      */
+      if (d.mode === "pending") {
+        if (d.fromHandle) {
+          settledRef.current?.(snapRef.current === "full" ? "peek" : "full");
+        }
+        return;
+      }
+
+      if (d.mode === "cancelled") return;
+
+      if (d.bewegt) {
+        suppressClickRef.current = true;
+        if (suppressTimerRef.current != null) window.clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = window.setTimeout(() => {
+          suppressClickRef.current = false;
+          suppressTimerRef.current = null;
+        }, 250);
+      }
+
+      /*
+        Ein Wisch zählt über die Geschwindigkeit, nicht über die Strecke: ein
+        kurzer, schneller Flick muss einrasten. 0,11 px/ms ist die Schwelle, die
+        Sonner und Vaul für Momentum-Dismiss nutzen. Wer den Finger vor dem
+        Loslassen stehen lässt, hat keinen Schwung mehr — dann entscheidet die
+        Strecke (62 % der Zieh-Obergrenze, siehe `sheetSnap`).
+      */
+      const steht = performance.now() - d.lastTime > 80;
+      const schnell = !steht && Math.abs(d.velocity) >= VELOCITY_SNAP;
+      const ziel: SheetSnap = schnell
+        ? d.velocity > 0
+          ? "full"
+          : "peek"
+        : nearestSnap(d.current);
+
+      if (ziel !== snapRef.current) settledRef.current?.(ziel);
+    };
+
+    /* --- Maus/Stift: Pointer Events -------------------------------------- */
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      const target = event.target as Element | null;
+      if (!target || !canStart(target)) return;
+      if (
+        startDrag(target, event.clientX, event.clientY, {
+          pointerId: event.pointerId,
+          touchId: null,
+        })
+      ) {
+        el.setPointerCapture?.(event.pointerId);
+        /*
+          Textauswahl und natives Drag-and-Drop verhindern — sonst schickt
+          der Browser mitten in der Zieh-Geste ein `pointercancel`.
+        */
+        if (event.cancelable) event.preventDefault();
+      }
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const d = drag.current;
+      if (!d || d.pointerId !== event.pointerId) return;
+      moveDrag(event.clientX, event.clientY, () => {
+        if (event.cancelable) event.preventDefault();
+      });
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const d = drag.current;
+      if (!d || d.pointerId !== event.pointerId) return;
+      finishDrag(false);
+    };
+
+    const onPointerCancel = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const d = drag.current;
+      if (!d || d.pointerId !== event.pointerId) return;
+      finishDrag(true);
+    };
+
+    /* --- Touch: eigene Events, damit `preventDefault` vor dem Scrollen greift --- */
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const target = event.target as Element | null;
+      if (!target || !canStart(target)) return;
+      const touch = event.touches[0];
+      startDrag(target, touch.clientX, touch.clientY, {
+        pointerId: null,
+        touchId: touch.identifier,
+      });
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const d = drag.current;
+      if (!d || d.touchId == null) return;
+      const touch = [...event.touches].find((item) => item.identifier === d.touchId);
+      if (!touch) return;
+      moveDrag(touch.clientX, touch.clientY, () => {
+        if (event.cancelable) event.preventDefault();
+      });
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      const d = drag.current;
+      if (!d || d.touchId == null) return;
+      const ended = [...event.changedTouches].some((item) => item.identifier === d.touchId);
+      if (!ended) return;
+      finishDrag(false);
+    };
+
+    const onTouchCancel = (event: TouchEvent) => {
+      const d = drag.current;
+      if (!d || d.touchId == null) return;
+      const ended = [...event.changedTouches].some((item) => item.identifier === d.touchId);
+      if (!ended) return;
+      finishDrag(true);
+    };
+
+    /* Nach einer Zieh-Geste soll kein Klick auf darunterliegende Ziele durchgehen. */
+    const onClickCapture = (event: MouseEvent) => {
+      if (!suppressClickRef.current) return;
+      suppressClickRef.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    el.addEventListener("pointerdown", onPointerDown);
+    el.addEventListener("pointermove", onPointerMove);
+    el.addEventListener("pointerup", onPointerUp);
+    el.addEventListener("pointercancel", onPointerCancel);
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchCancel);
+    el.addEventListener("click", onClickCapture, true);
+
+    return () => {
+      cancelDrag();
+      if (suppressTimerRef.current != null) window.clearTimeout(suppressTimerRef.current);
+      el.removeEventListener("pointerdown", onPointerDown);
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerup", onPointerUp);
+      el.removeEventListener("pointercancel", onPointerCancel);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove, true);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchCancel);
+      el.removeEventListener("click", onClickCapture, true);
+    };
+  }, []);
 
   const dragging = dragHeight !== null;
   const height = dragging
@@ -90,142 +455,18 @@ export function DragSheet({
           Topbarhoehe und Maske — vorher stand hier nur `--bar-height-mobile`,
           damit deckte das Blatt die Suchmaske zu.
         */
-        /*
-          Ohne Suchmaske (Meldungen): oben derselbe Abstand wie die Maske ihn
-          unten zur Liste hat — 8 px plus die gemessene Unterkante von Topbar
-          und Banner. `--chrome-top` gibt es dort nicht, weil keine Maske
-          gemessen wird; deshalb Topbar + 8 px.
-        */
         noMask
-          ? /*
-              Ohne Maske: Oberkante auf die der Suchmaske (8 px unter der
-              Kopfzeile). Das ist der Abstand, den auch die Suchkarte zur
-              Kopfzeile hat — das Blatt beginnt also dort, wo sonst das
-              Formular anfaengt, mit derselben Luft nach oben (Wunsch 31.10.:
-              „auf dieselbe Hoehe wie der obere Rand der Suchmaske, ohne
-              kleben").
-            */
-            "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 16px)"
+          ? "calc(100dvh - var(--bar-height-mobile) - var(--banner-h, 0px) - 16px)"
           : "calc(100dvh - var(--chrome-top, calc(var(--bar-height-mobile) + 56px)) - 8px)"
       : `calc(var(--sheet-max-mobile) * ${SHEET_SNAP[snap]})`;
 
-  // Pointer-Events am Griff: mousedown/touchstart deckt auch Browser ab, in
-  // denen Pointer Events auf Leaflet-Overlays zickig sind. `setPointerCapture`
-  // hält die Geste, wenn der Finger den Griff verlässt.
-  function onHandlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    // Zweiter Finger während einer laufenden Geste: ignorieren. Sonst
-    // überschreibt er den Startpunkt und das Blatt macht einen Satz.
-    if (drag.current) return;
-    const target = event.currentTarget;
-    target.setPointerCapture?.(event.pointerId);
-    const startHeight = target.closest<HTMLElement>(SEL.dragSheet)?.getBoundingClientRect().height ?? 0;
-    drag.current = {
-      startY: event.clientY,
-      startHeight,
-      target,
-      bewegt: false,
-      current: startHeight,
-      lastY: event.clientY,
-      lastTime: performance.now(),
-      velocity: 0,
-      pending: null,
-      frame: null,
-    };
-  }
-
-  function onHandlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const d = drag.current;
-    if (!d) return;
-
-    const now = performance.now();
-    const dt = Math.max(1, now - d.lastTime);
-    d.velocity = (d.lastY - event.clientY) / dt;
-    d.lastY = event.clientY;
-    d.lastTime = now;
-
-    // Erst ab ein paar Pixeln ist es eine Zieh-Geste, nicht ein Tipp.
-    if (Math.abs(event.clientY - d.startY) > 4) d.bewegt = true;
-
-    /*
-      Über die Grenzen hinaus mit Widerstand statt harter Klemme: der Finger
-      läuft weiter, das Blatt folgt gedämpft und höchstens 28 px mit. Beim
-      Loslassen rastet es zurück — eine unsichtbare Wand fühlt sich kaputt an.
-    */
-    const max = sheetDragLimit();
-    const raw = d.startHeight + (d.startY - event.clientY);
-    const next =
-      raw > max
-        ? max + Math.min(28, (raw - max) * 0.25)
-        : raw < MIN_SHEET_HEIGHT
-          ? MIN_SHEET_HEIGHT - Math.min(28, (MIN_SHEET_HEIGHT - raw) * 0.25)
-          : raw;
-
-    d.current = next;
-    d.pending = next;
-
-    /*
-      Ein React-Render pro `pointermove` ist bei 120–240 Hz Layout-Arbeit pro
-      Event. rAF sammelt alles ein, was in einem Frame ankommt, und schreibt
-      die Höhe einmal.
-    */
-    if (d.frame === null) {
-      d.frame = requestAnimationFrame(() => {
-        const aktiv = drag.current;
-        if (!aktiv) return;
-        aktiv.frame = null;
-        if (aktiv.pending != null) setDragHeight(aktiv.pending);
-      });
-    }
-  }
-
-  function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    if (d.frame !== null) cancelAnimationFrame(d.frame);
-    d.target.releasePointerCapture?.(event.pointerId);
-    setDragHeight(null);
-
-    /*
-      Ein TIPP auf den Griff (keine Bewegung) schaltet zwischen den Stufen.
-      Vorher tat er nichts: Der Griff sah bedienbar aus, war es aber nur beim
-      Ziehen. Gemessen 07.12. — das Verbindungsdetail oeffnet jetzt ganz, und
-      ohne Tipp kommt man mobil nur mit einer Zieh-Geste wieder auf `peek`.
-    */
-    if (!d.bewegt) {
-      onSnapSettled?.(snap === "full" ? "peek" : "full");
-      return;
-    }
-
-    /*
-      Ein Wisch zählt über die Geschwindigkeit, nicht über die Strecke: ein
-      kurzer, schneller Flick muss einrasten. 0,11 px/ms ist die Schwelle, die
-      Sonner und Vaul für Momentum-Dismiss nutzen. Wer den Finger vor dem
-      Loslassen stehen lässt, hat keinen Schwung mehr — dann entscheidet die
-      Strecke.
-    */
-    const steht = performance.now() - d.lastTime > 80;
-    const schnell = !steht && Math.abs(d.velocity) >= VELOCITY_SNAP;
-    const ziel: SheetSnap = schnell
-      ? d.velocity > 0
-        ? "full"
-        : "peek"
-      : nearestSnap(d.current);
-
-    if (ziel !== snap) onSnapSettled?.(ziel);
-  }
-
   return (
     <div
+      ref={sheetRef}
       // Marker für die Overlay-Ebene: dieses Sheet fängt Klicks, alles andere
       // darüber bleibt für die Karte durchlässig.
       {...{ [MAP_OVERLAY]: "" }}
       className={cn(
-        // Mobil: Bottom-Sheet mit Stufen, Desktop: unverändert (statisch im Layout)
-        // `pointer-events-auto`: die Overlay-Ebene schaltet nur auf Klickdurchlass,
-        // die Fläche selbst muss weiter bedienbar sein.
-        // Gleiche Breite und Kanten wie die Suchkarte oben: 8 px Luft zum
-        // Bildschirmrand, alle vier Ecken gerundet.
         /*
           `z-30`: alle Blätter liegen in einer Ebene. Es gibt keine eigene
           Maske mehr — früher lag hier ein `Overlay` bei `z-40`, und einzelne
@@ -235,7 +476,7 @@ export function DragSheet({
         "fp-sheet pointer-events-auto fixed inset-x-2 bottom-2 z-30 flex flex-col overflow-hidden rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
         /*
           Desktop: statisch im Spaltenfluss. `md:w-full` + `md:min-w-0`:
-          die Breite kommt vom Container, und die Huelle darf schrumpfen —
+          die Breite kommt vom Container, die Huelle darf schrumpfen —
           sonst zwang ihre Min-Content-Breite die Karte breiter als die
           Spalte (abgeschnittene Preise bei schmalen Fenstern, 07.12.).
         */
@@ -246,55 +487,20 @@ export function DragSheet({
       data-snap={snap}
       data-dragging={dragging ? "true" : undefined}
       data-testid={DRAG_SHEET_TESTID}
-      // Interaktion an der Hülle abfangen: dort läuft jedes pointerdown durch,
-      // egal welches Kind den Event sonst behandelt (Buttons, Zeilen, Scroller).
-      onPointerDownCapture={(event) => {
-        const target = event.target as HTMLElement;
-        // Geste am Griff gehört dem Ziehen — nicht dem Aufziehen per Tipp.
-        // Sonst würde jedes Anfassen des Griffs das Sheet per Tipp aufziehen und
-        // die Ziehbewegung wäre schon nach dem ersten Pixel beendet.
-        if (target.closest(SEL.dragHandle)) return;
-        /*
-          Aufziehen aus dem Inhalt: jeder Tipp unterhalb des Kopfes zählt, nicht
-          nur auf markierten Zeilen. Vorher brauchte es ein `[data-sheet-lift]` —
-          ein Tipp zwischen zwei Zeilen oder auf eine Überschrift tat dann
-          nichts. Der Kopf (Titel, X, Aktualisieren) bleibt ausgenommen, dort
-          liegt nichts zum Öffnen. Markierte Zeilen ziehen weiterhin zuerst.
-        */
-        /*
-          Zeilen mit eigener Aktion (`data-sheet-row`) ziehen nicht auf. Sonst
-          öffnet der Tipp das Sheet und die Zeilenaktion setzt es im selben
-          Moment auf peek zurück — man sieht ein kurzes Aufblitzen.
-        */
-        if (target.closest(SEL.sheetRow)) return;
-        const inBody = !target.closest(SEL.sheetHead);
-        if (!target.closest(SEL.sheetLift) && !inBody) return;
-        onInteract?.();
-      }}
-      onWheelCapture={() => onInteract?.()}
     >
-      {/* Griff: Zierlinie, zugleich die Ziehfläche (nur mobil und nur wo gesetzt). */}
+      {/* Griff: Zierlinie, zugleich die sichtbare Einladung zum Ziehen. */}
       {handle && (
         <div
           role="separator"
           aria-label={t("state.dragHandle")}
           aria-orientation="horizontal"
-          className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center pt-1 active:cursor-grabbing md:hidden"
+          className="flex h-5 shrink-0 cursor-grab touch-none select-none items-center justify-center pt-1 active:cursor-grabbing md:hidden"
           data-testid={DRAG_HANDLE_TESTID}
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
         >
           <span className="fp-sheet-handle h-1 w-10 rounded-full bg-[var(--line)]" />
         </div>
       )}
-      {/*
-        Erste Interaktion im Inhalt (Tippen oder Scrollen) meldet das Sheet nach
-        außen. Capture-Phase, weil Knöpfe/Zeilen im Inhalt den pointerdown sonst
-        selbst abfangen und das Sheet nichts merkt.
-      */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" onScrollCapture={onInteract}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {children}
       </div>
     </div>

@@ -89,7 +89,6 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
     <DragSheet
       snap={snap}
       onSnapSettled={setSnap}
-      onInteract={() => setSnap("full")}
       /*
         UEBER dem Verbindungsdetail, auch mobil.
 

@@ -57,7 +57,6 @@ export function JourneyBookDialog({
         className="md:static md:h-auto"
         handle
         noMask
-        onInteract={() => setSnap("full")}
       >
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           <Sheet
