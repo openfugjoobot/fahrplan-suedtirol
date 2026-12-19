@@ -518,11 +518,14 @@ export const it: Messages = {
 
  // ------------------------------------------------------------- Fahrtenbuch
  "journey.title": "Diario di viaggio",
- "journey.subtitle": "Le tue corse completate — solo su questo dispositivo.",
+ "journey.subtitle": "Le tue corse completate.",
  "journey.close": "Chiudi diario di viaggio",
  "journey.emptyTitle": "Nessuna corsa registrata",
+ "journey.emptyHow":
+  "Pianifica un collegamento e aprilo. Nei dettagli tocca accanto a «Condividi» su",
  "journey.emptyBody":
-  "Avvia l'accompagnamento per un collegamento. Quando arrivi a destinazione, la corsa viene salvata qui automaticamente.",
+  "Appena arrivi a destinazione con l'accompagnatore, la corsa viene salvata qui automaticamente.",
+ "journey.emptyPlan": "Pianifica ora",
  "journey.trips": "Corse",
  "journey.lines": "Linee",
  "journey.streak": "Giorni di fila",

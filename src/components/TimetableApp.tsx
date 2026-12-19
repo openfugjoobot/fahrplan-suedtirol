@@ -1016,6 +1016,29 @@ export function TimetableApp() {
         mapInstance?.zoomOut();
       }}
       bottomSheetVisible={bottomSheetVisible}
+      onPlanJourney={() => {
+        /*
+          „Jetzt planen“ im Fahrtenbuch: Dialog und offene Overlays zu, dann
+          die Suchflaeche aufklappen und den Fokus ins erste Feld setzen.
+        */
+        setCompanionOpen(false);
+        setMessagesOpen(false);
+        setTrayOpen(false);
+        if (searchMode === "ring") setRingCollapsed(false);
+        dismissResults();
+        expandSearch();
+        /*
+          Kurz warten, bis der Dialog unmountet ist und `useDialog` seinen
+          Fokus zurueckgegeben hat; erst dann ins Suchfeld springen.
+        */
+        window.setTimeout(() => {
+          document
+            .querySelector<HTMLElement>(
+              'form[data-search-form] input, [data-testid="ring-search"] button',
+            )
+            ?.focus();
+        }, 50);
+      }}
       alertCount={alertCount}
       alert={
         /*

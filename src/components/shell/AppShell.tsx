@@ -155,6 +155,8 @@ interface AppShellProps {
    * Blatt. Auf dem Desktop stehen sie immer unten rechts (`md:flex`).
    */
   bottomSheetVisible?: boolean;
+  /** „Jetzt planen“ im Fahrtenbuch: zurueck in die Verbindungssuche. */
+  onPlanJourney?: () => void;
   children: React.ReactNode;
 }
 
@@ -812,6 +814,7 @@ export function AppShell({
   onZoomIn,
   onZoomOut,
   bottomSheetVisible = false,
+  onPlanJourney,
   children,
 }: AppShellProps) {
   const t = useT();
@@ -1152,7 +1155,13 @@ export function AppShell({
       </div>
 
       {journeyOpen ? (
-        <JourneyBookDialog onClose={() => setJourneyOpen(false)} />
+        <JourneyBookDialog
+          onClose={() => setJourneyOpen(false)}
+          onPlan={() => {
+            setJourneyOpen(false);
+            onPlanJourney?.();
+          }}
+        />
       ) : null}
     </div>
   );

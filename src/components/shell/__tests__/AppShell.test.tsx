@@ -339,6 +339,19 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  test("Fahrtenbuch 'Jetzt planen' schliesst den Dialog und meldet Planen", async () => {
+    window.localStorage.clear();
+    const onPlanJourney = vi.fn();
+    renderShell({ onPlanJourney });
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Fahrtenbuch/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Jetzt planen" }));
+
+    expect(onPlanJourney).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument();
+  });
+
   test("Fahrtenbuch zeigt die Anzahl in der Uebersicht", async () => {
     window.localStorage.clear();
     writeJourneyLog({

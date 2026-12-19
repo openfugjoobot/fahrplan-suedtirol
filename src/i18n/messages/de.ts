@@ -536,11 +536,14 @@ export const de = {
 
  // ------------------------------------------------------------- Fahrtenbuch
  "journey.title": "Fahrtenbuch",
- "journey.subtitle": "Deine abgeschlossenen Fahrten — nur auf diesem Gerät.",
+ "journey.subtitle": "Deine abgeschlossenen Fahrten.",
  "journey.close": "Fahrtenbuch schließen",
  "journey.emptyTitle": "Noch keine Fahrt eingetragen",
+ "journey.emptyHow":
+  "Plane eine Verbindung und öffne sie. Tippe in den Details neben „Teilen“ auf",
  "journey.emptyBody":
-  "Starte den Fahrtbegleiter bei einer Verbindung. Wenn du am Ziel ankommst, landet die Fahrt automatisch hier.",
+  "Sobald du mit dem Fahrtbegleiter am Ziel ankommst, landet die Fahrt automatisch hier.",
+ "journey.emptyPlan": "Jetzt planen",
  "journey.trips": "Fahrten",
  "journey.lines": "Linien",
  "journey.streak": "Tage in Folge",

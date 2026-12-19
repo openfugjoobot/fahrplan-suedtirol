@@ -21,7 +21,14 @@ function formatDay(day: string): string {
  * Alles lokal aus `fahrplan:journey`; die Anzeige erfindet nichts, wenn noch
  * keine Fahrt abgeschlossen wurde.
  */
-export function JourneyBookDialog({ onClose }: { onClose: () => void }) {
+export function JourneyBookDialog({
+  onClose,
+  onPlan,
+}: {
+  onClose: () => void;
+  /** „Jetzt planen“: Dialog schliessen und zur Verbindungssuche zurueck. */
+  onPlan: () => void;
+}) {
   const t = useT();
   const log = useJourneyLog();
   const streak = currentStreak(log.days, localNow().date);
@@ -70,12 +77,31 @@ export function JourneyBookDialog({ onClose }: { onClose: () => void }) {
           <SheetBody className="px-4 pb-6 pt-3">
             {log.totalTrips === 0 ? (
               <div className="rounded-[var(--radius-sheet)] border border-dashed border-[var(--line)] bg-[var(--canvas)] px-4 py-5 text-center">
-                <p className="text-sm font-semibold text-[var(--ink)]">
+                <span
+                  aria-hidden
+                  className="mx-auto grid size-10 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                >
+                  <Icon name="route" size={20} />
+                </span>
+                <p className="mt-2.5 text-sm font-semibold text-[var(--ink)]">
                   {t("journey.emptyTitle")}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
-                  {t("journey.emptyBody")}
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+                  {t("journey.emptyHow")}{" "}
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--brand-soft)] px-2 py-0.5 align-middle text-xs font-semibold text-[var(--brand-strong)]">
+                    <Icon name="route" size={13} className="shrink-0" />
+                    {t("companion.start")}
+                  </span>
+                  . {t("journey.emptyBody")}
                 </p>
+                <button
+                  type="button"
+                  onClick={onPlan}
+                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-line)] hover:bg-[var(--brand-strong)]"
+                >
+                  <Icon name="search" size={16} />
+                  {t("journey.emptyPlan")}
+                </button>
               </div>
             ) : (
               <>

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
 
 /**
@@ -70,6 +70,112 @@ function romeNow(offsetMinutes: number): { date: string; time: string } {
   };
 }
 
+/** Eine laufende Fahrt mit Ziel Meran, Zeiten in der Zukunft. */
+function ridingCompanion() {
+  const start = romeNow(30);
+  const end = romeNow(90);
+  const from = {
+    id: "66000468",
+    name: "Bozen, Bahnhof",
+    planned: start.time,
+    platform: "C",
+    coords: "11.358386,46.496637",
+  };
+  const to = {
+    id: "66000210",
+    name: "Meran, Bahnhof",
+    planned: end.time,
+    platform: "1",
+    coords: "11.16,46.67",
+  };
+  const plan = {
+    id: "e2e-journey",
+    createdAt: Date.now(),
+    origin: { id: from.id, name: from.name },
+    destination: { id: to.id, name: to.name },
+    legs: [
+      {
+        index: 0,
+        line: "201",
+        direction: "Meran",
+        product: "Bus",
+        mot: "5",
+        tripKey: "4801",
+        lineStateless: "apb:01201: :R:26a",
+        date: start.date,
+        from,
+        to,
+        stops: [
+          from,
+          {
+            id: "66002084",
+            name: "Bozen, Waltherplatz",
+            planned: romeNow(40).time,
+            coords: "11.354139,46.497877",
+          },
+          to,
+        ],
+      },
+    ],
+    leadMinutes: 5,
+    alightStopsBefore: 2,
+    noticeKeys: [],
+  };
+  const state = {
+    planId: plan.id,
+    phase: "riding",
+    legIndex: 0,
+    progressIndex: 1,
+    lastFromDistanceM: null,
+    lastToDistanceM: null,
+    lastDelayMin: null,
+    lastArrivalMin: null,
+    sent: {},
+    updatedAt: Date.now(),
+    revision: 0,
+  };
+  const run = {
+    destination: "Meran",
+    lineName: "201",
+    path: null,
+    stops: plan.legs[0].stops.map((stop) => ({
+      id: stop.id,
+      name: stop.name,
+      time: stop.planned,
+      delayMin: 0,
+      platform: "platform" in stop ? stop.platform : null,
+      coords: "coords" in stop ? stop.coords : undefined,
+    })),
+  };
+  return { plan, state, run };
+}
+
+async function seedRidingCompanion(
+  page: Page,
+  fixture: ReturnType<typeof ridingCompanion>,
+) {
+  await page.addInitScript(
+    ([storedPlan, storedState, empty]) => {
+      try {
+        localStorage.clear();
+        localStorage.setItem("fahrplan:journey", JSON.stringify(empty));
+        localStorage.setItem(
+          "fahrplan:companion",
+          JSON.stringify({ plan: storedPlan, state: storedState }),
+        );
+      } catch {
+        /* privater Modus */
+      }
+    },
+    [fixture.plan, fixture.state, EMPTY] as const,
+  );
+  await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: fixture.run }));
+  await page.route("**/api/departures?*", (route) =>
+    route.fulfill({ json: { stop: "66000468", departures: [] } }),
+  );
+  await page.route("**/api/companion**", (route) => route.fulfill({ json: { ok: true } }));
+}
+
 test.describe("Fahrtenbuch", () => {
   test("leerer Zustand, Schliessen mit Escape und Fokus zurueck", async ({ page }) => {
     await page.addInitScript((empty) => {
@@ -92,12 +198,27 @@ test.describe("Fahrtenbuch", () => {
 
     const dialog = page.getByRole("dialog", { name: "Fahrtenbuch" });
     await expect(dialog).toContainText("Noch keine Fahrt eingetragen");
+    await expect(dialog).toContainText("Plane eine Verbindung und öffne sie");
+    await expect(dialog).toContainText("Fahrt begleiten");
+    await expect(dialog.getByRole("button", { name: "Jetzt planen" })).toBeVisible();
     // Ohne Fahrten keine erfundenen Zahlen.
     await expect(page.getByTestId("journey-stat-trips")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Einstellungen" })).toBeFocused();
+
+    // „Jetzt planen“ schliesst den Dialog und bringt die Suche mit Fokus.
+    await page.getByRole("button", { name: "Einstellungen" }).click();
+    await page.getByRole("menuitem", { name: /Fahrtenbuch/ }).click();
+    await page
+      .getByRole("dialog", { name: "Fahrtenbuch" })
+      .getByRole("button", { name: "Jetzt planen" })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    const searchField = page.locator("form[data-search-form] input").first();
+    await expect(searchField).toBeVisible();
+    await expect(searchField).toBeFocused();
   });
 
   test("zeigt Bilanz, Abzeichen und letzte Fahrten", async ({ page }) => {
@@ -136,102 +257,8 @@ test.describe("Fahrtenbuch", () => {
   });
 
   test("traegt eine am Ziel angekommene Fahrt automatisch ein", async ({ page }) => {
-    const start = romeNow(30);
-    const end = romeNow(90);
-    const from = {
-      id: "66000468",
-      name: "Bozen, Bahnhof",
-      planned: start.time,
-      platform: "C",
-      coords: "11.358386,46.496637",
-    };
-    const to = {
-      id: "66000210",
-      name: "Meran, Bahnhof",
-      planned: end.time,
-      platform: "1",
-      coords: "11.16,46.67",
-    };
-    const plan = {
-      id: "e2e-journey",
-      createdAt: Date.now(),
-      origin: { id: from.id, name: from.name },
-      destination: { id: to.id, name: to.name },
-      legs: [
-        {
-          index: 0,
-          line: "201",
-          direction: "Meran",
-          product: "Bus",
-          mot: "5",
-          tripKey: "4801",
-          lineStateless: "apb:01201: :R:26a",
-          date: start.date,
-          from,
-          to,
-          stops: [
-            from,
-            {
-              id: "66002084",
-              name: "Bozen, Waltherplatz",
-              planned: romeNow(40).time,
-              coords: "11.354139,46.497877",
-            },
-            to,
-          ],
-        },
-      ],
-      leadMinutes: 5,
-      alightStopsBefore: 2,
-      noticeKeys: [],
-    };
-    const state = {
-      planId: plan.id,
-      phase: "riding",
-      legIndex: 0,
-      progressIndex: 1,
-      lastFromDistanceM: null,
-      lastToDistanceM: null,
-      lastDelayMin: null,
-      lastArrivalMin: null,
-      sent: {},
-      updatedAt: Date.now(),
-      revision: 0,
-    };
-    const run = {
-      destination: "Meran",
-      lineName: "201",
-      path: null,
-      stops: plan.legs[0].stops.map((stop) => ({
-        id: stop.id,
-        name: stop.name,
-        time: stop.planned,
-        delayMin: 0,
-        platform: "platform" in stop ? stop.platform : null,
-        coords: "coords" in stop ? stop.coords : undefined,
-      })),
-    };
-
-    await page.addInitScript(
-      ([storedPlan, storedState, empty]) => {
-        try {
-          localStorage.clear();
-          localStorage.setItem("fahrplan:journey", JSON.stringify(empty));
-          localStorage.setItem(
-            "fahrplan:companion",
-            JSON.stringify({ plan: storedPlan, state: storedState }),
-          );
-        } catch {
-          /* privater Modus */
-        }
-      },
-      [plan, state, EMPTY] as const,
-    );
-    await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: run }));
-    await page.route("**/api/departures?*", (route) =>
-      route.fulfill({ json: { stop: "66000468", departures: [] } }),
-    );
-    await page.route("**/api/companion**", (route) => route.fulfill({ json: { ok: true } }));
+    const fixture = ridingCompanion();
+    await seedRidingCompanion(page, fixture);
 
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
@@ -259,9 +286,85 @@ test.describe("Fahrtenbuch", () => {
       lines: ["201"],
     });
 
-    // Und im Einstellungsmenue steht die Fahrt.
+    await recognizeJourneyInSettings(page);
+  });
+});
+
+async function recognizeJourneyInSettings(page: Page) {
+  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await expect(page.getByRole("menuitem", { name: /Fahrtenbuch/ })).toContainText("1 Fahrt");
+}
+
+async function waitForGpsFix(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!navigator.geolocation) {
+          resolve();
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          () => resolve(),
+          () => resolve(),
+          { timeout: 3000 },
+        );
+      }),
+  );
+  await page.waitForTimeout(300);
+}
+
+test.describe("Fahrtenbuch GPS-first", () => {
+  test.use({ permissions: ["geolocation"] });
+
+  test("GPS vorhanden, aber weit weg vom Ziel: manueller Ausstieg zaehlt nicht", async ({
+    page,
+  }) => {
+    await page.context().setGeolocation({ latitude: 46.496637, longitude: 11.358386 });
+    const fixture = ridingCompanion();
+    await seedRidingCompanion(page, fixture);
+
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toBeVisible({ timeout: 15_000 });
+    await waitForGpsFix(page);
+
+    await view.getByRole("button", { name: "Bin ausgestiegen" }).click();
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("fahrplan:companion");
+          return raw
+            ? (JSON.parse(raw) as { state?: { phase?: string } }).state?.phase ?? null
+            : null;
+        }),
+      )
+      .toBe("done");
+
+    // Kein Fahrtenbuch-Eintrag und keine Bestaetigung am Ziel.
+    await expect(page.getByTestId("companion-journey")).toHaveCount(0);
+    const totalTrips = await page.evaluate(() => {
+      const raw = localStorage.getItem("fahrplan:journey");
+      return raw ? (JSON.parse(raw) as { totalTrips: number }).totalTrips : 0;
+    });
+    expect(totalTrips).toBe(0);
+  });
+
+  test("GPS am Ziel: manueller Ausstieg wird als Ankunft bestaetigt", async ({ page }) => {
+    await page.context().setGeolocation({ latitude: 46.67, longitude: 11.16 });
+    const fixture = ridingCompanion();
+    await seedRidingCompanion(page, fixture);
+
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toBeVisible({ timeout: 15_000 });
+    await waitForGpsFix(page);
+
+    await view.getByRole("button", { name: "Bin ausgestiegen" }).click();
+    await expect(page.getByTestId("companion-journey")).toContainText(
+      "Im Fahrtenbuch gespeichert",
+      { timeout: 10_000 },
+    );
     await view.getByRole("button", { name: "Fahrtbegleiter schließen" }).click();
-    await page.getByRole("button", { name: "Einstellungen" }).click();
-    await expect(page.getByRole("menuitem", { name: /Fahrtenbuch/ })).toContainText("1 Fahrt");
+    await recognizeJourneyInSettings(page);
   });
 });

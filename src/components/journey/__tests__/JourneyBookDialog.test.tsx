@@ -9,12 +9,24 @@ import { JourneyBookDialog } from "../JourneyBookDialog";
 describe("JourneyBookDialog", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("zeigt den leeren Zustand erklaerend an", () => {
-    render(withI18n(<JourneyBookDialog onClose={() => {}} />));
+  it("zeigt den leeren Zustand mit Anleitung, Icon und 'Jetzt planen'", async () => {
+    const onPlan = vi.fn();
+    render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={onPlan} />));
 
     expect(screen.getByRole("dialog", { name: "Fahrtenbuch" })).toBeInTheDocument();
     expect(screen.getByText("Noch keine Fahrt eingetragen")).toBeInTheDocument();
-    expect(screen.getByText(/Fahrtbegleiter bei einer Verbindung/)).toBeInTheDocument();
+    expect(screen.getByText(/Plane eine Verbindung und öffne sie/)).toBeInTheDocument();
+    expect(screen.getByText(/Sobald du mit dem Fahrtbegleiter am Ziel ankommst/)).toBeInTheDocument();
+
+    // Der Hinweis zeigt das Symbol des Begleiter-Knopfs direkt neben dem Label.
+    const hinweis = screen.getByText("Fahrt begleiten").closest("span");
+    expect(hinweis?.querySelector("svg")).not.toBeNull();
+
+    const planButton = screen.getByRole("button", { name: "Jetzt planen" });
+    expect(planButton).toBeInTheDocument();
+    await userEvent.click(planButton);
+    expect(onPlan).toHaveBeenCalledOnce();
+
     // Ohne Fahrt keine erfundenen Zahlen oder Abzeichen.
     expect(screen.queryByTestId("journey-stat-trips")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Abzeichen" })).toBeNull();
@@ -45,7 +57,7 @@ describe("JourneyBookDialog", () => {
       lastUnlocked: null,
     });
 
-    render(withI18n(<JourneyBookDialog onClose={() => {}} />));
+    render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={() => {}} />));
 
     expect(screen.getByTestId("journey-stat-trips")).toHaveTextContent("3");
     expect(screen.getByTestId("journey-stat-lines")).toHaveTextContent("2");
@@ -66,7 +78,7 @@ describe("JourneyBookDialog", () => {
 
   it("schliesst per Knopf und Escape", async () => {
     const onClose = vi.fn();
-    render(withI18n(<JourneyBookDialog onClose={onClose} />));
+    render(withI18n(<JourneyBookDialog onClose={onClose} onPlan={() => {}} />));
 
     await userEvent.click(screen.getByRole("button", { name: "Fahrtenbuch schließen" }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -76,8 +88,9 @@ describe("JourneyBookDialog", () => {
   });
 
   it("spricht Englisch", () => {
-    render(withI18n(<JourneyBookDialog onClose={() => {}} />, "en"));
+    render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={() => {}} />, "en"));
     const dialog = screen.getByRole("dialog", { name: "Journey log" });
     expect(within(dialog).getByText("No journeys recorded yet")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Plan now" })).toBeInTheDocument();
   });
 });

@@ -520,11 +520,14 @@ export const en: Messages = {
 
  // ------------------------------------------------------------- Fahrtenbuch
  "journey.title": "Journey log",
- "journey.subtitle": "Your completed journeys — on this device only.",
+ "journey.subtitle": "Your completed journeys.",
  "journey.close": "Close journey log",
  "journey.emptyTitle": "No journeys recorded yet",
+ "journey.emptyHow":
+  "Plan a connection and open it. In the details, tap next to “Share” on",
  "journey.emptyBody":
-  "Start the companion on a connection. When you arrive, the journey is saved here automatically.",
+  "As soon as you arrive at your destination with the trip companion, the journey is saved here automatically.",
+ "journey.emptyPlan": "Plan now",
  "journey.trips": "Trips",
  "journey.lines": "Lines",
  "journey.streak": "Days in a row",
