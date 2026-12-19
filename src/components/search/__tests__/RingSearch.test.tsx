@@ -703,10 +703,11 @@ describe("RingSearch", () => {
     expect(onShowMask).toHaveBeenCalled();
   });
 
-  test("Bewegungssensor wird bei der ersten Geste freigegeben", () => {
+  test("DeviceMotion wird bei der ersten Geste freigegeben, DeviceOrientation nicht", () => {
     /*
       iOS verlangt `requestPermission` aus einer Nutzergeste; die Anfrage
-      laeuft genau einmal, damit nicht jeder Tipp erneut fragt.
+      laeuft genau einmal, damit nicht jeder Tipp erneut fragt. Da der Faden
+      nur auf Bewegung reagiert, wird DeviceOrientation nicht angefragt.
     */
     const orientationPermission = vi.fn(async () => "granted");
     const motionPermission = vi.fn(async () => "granted");
@@ -727,7 +728,7 @@ describe("RingSearch", () => {
       clientY: 20,
     });
 
-    expect(orientationPermission).toHaveBeenCalledTimes(1);
     expect(motionPermission).toHaveBeenCalledTimes(1);
+    expect(orientationPermission).not.toHaveBeenCalled();
   });
 });

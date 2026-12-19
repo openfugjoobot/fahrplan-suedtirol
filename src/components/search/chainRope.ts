@@ -4,9 +4,11 @@
  * Der Faden ist ein echtes Seil aus mehreren Massenpunkten (Verlet-Integration
  * mit Abstands-Nebenbedingungen), an Start- und Zielkreis festgenagelt. Die
  * Schwerkraft zieht ihn nach unten, die Laenge ist laenger als der direkte Weg
- * (dadurch haengt er durch), und der Bewegungssensor des Telefons schiebt bzw.
- * schuettelt die Massenpunkte. Alles hier ist reine Mathematik ohne DOM —
- * dadurch sind die Faelle (Hang, Schwingung, Sensor, Ausklingen) testbar.
+ * (dadurch haengt er durch), und echte Bewegung des Telefons (Schuetteln bzw.
+ * Drehen, DeviceMotion) schiebt die Massenpunkte. Eine blosse Schraeglage
+ * (DeviceOrientation) aendert den Faden dagegen nicht. Alles hier ist reine
+ * Mathematik ohne DOM — dadurch sind die Faelle (Hang, Schwingung, Sensor,
+ * Ausklingen) testbar.
  */
 
 export interface Vec2 {
@@ -25,12 +27,8 @@ export interface RopeState {
   totalLength: number;
 }
 
-/** Eingaben des Bewegungssensors (alle optional, fehlende Werte = 0). */
+/** Eingaben des Bewegungssensors (DeviceMotion; alle optional, fehlende Werte = 0). */
 export interface RopeSensor {
-  /** DeviceOrientation: Neigung links/rechts in Grad. */
-  gamma?: number | null;
-  /** DeviceOrientation: Neigung vor/zurueck in Grad (aufrecht ≈ 90). */
-  beta?: number | null;
   /** DeviceMotion rotationRate: Drehung um die Achsen in Grad/s. */
   rotationGamma?: number | null;
   rotationBeta?: number | null;
@@ -54,8 +52,6 @@ export const ROPE_DAMPING = 0.9;
 const ROPE_ITERATIONS = 9;
 const MAX_SUBSTEP = 1 / 120;
 const MAX_FRAME_DT = 0.05;
-/** Sehr empfindlich: schon wenige Grad Neigung geben eine starke Kraft. */
-export const ROPE_TILT_GAIN = 10;
 const ROPE_SHAKE_GAIN = 1.8;
 const ROPE_LINEAR_GAIN = 150;
 export const ROPE_MAX_ACCELERATION = 16000;
@@ -69,10 +65,8 @@ function finite(value: number | null | undefined, fallback: number): number {
 }
 
 /**
- * Seil anlegen. Die Endpunkte sind in Buehnen-Pixeln. `initialVelocity` ist
- * die Wurfrichtung beim Loslassen (px/s) und laesst den Faden nach dem
- * Erscheinen noch nachschwingen; ohne sie faellt er aus der flacheren
- * Startform in seinen Durchhang.
+ * Seil anlegen. Die Endpunkte sind in Buehnen-Pixeln. Ohne Wurfimpuls
+ * faellt der Faden aus der flacheren Startform in seinen Durchhang.
  */
 export function createRope(
   ax: number,
@@ -82,7 +76,6 @@ export function createRope(
   options: {
     segments?: number;
     slack?: number;
-    initialVelocity?: Vec2 | null;
     /** Start-Durchhang als Anteil des Gleichgewichts (0 = gerade). */
     initialSag?: number;
   } = {},
@@ -98,8 +91,6 @@ export function createRope(
   */
   const equilibriumSag = chord * Math.sqrt((slack * 3) / 8);
   const sag = Math.max(0, (options.initialSag ?? 0.35) * equilibriumSag);
-  const velocity = options.initialVelocity ?? { x: 0, y: 0 };
-  const refStep = 1 / 120;
   const points: Vec2[] = [];
   const previous: Vec2[] = [];
   for (let index = 0; index <= segments; index += 1) {
@@ -107,12 +98,7 @@ export function createRope(
     const x = ax + (bx - ax) * t;
     const y = ay + (by - ay) * t + sag * 4 * t * (1 - t);
     points.push({ x, y });
-    // Enden sind fest; die Wurfgeschwindigkeit wirkt am staerksten in der Mitte.
-    const scale = Math.sin(Math.PI * t);
-    previous.push({
-      x: x - clamp(velocity.x, -2400, 2400) * refStep * scale,
-      y: y - clamp(velocity.y, -2400, 2400) * refStep * scale,
-    });
+    previous.push({ x, y });
   }
   return {
     points,
@@ -201,17 +187,14 @@ export function stepRope(rope: RopeState, dtSeconds: number, acceleration: Vec2)
 /**
  * Sensorwerte in eine Beschleunigung der Seilpunkte umrechnen (px/s²).
  *
- * Die Neigung wirkt sehr empfindlich: 5° kippen den Faden deutlich. Drehung
- * und lineare Beschleunigung (Schuetteln) kommen als zusaetzliche Stoesse
- * dazu; alles wird begrenzt, damit ein Ausreisser das Seil nicht zerreisst.
+ * Nur echte Bewegung wirkt: Drehung und lineare Beschleunigung (Schuetteln)
+ * erzeugen Stoesse; eine Schraeglage allein (DeviceOrientation) bleibt ohne
+ * Kraft (Wunsch 19.12.). Alles wird begrenzt, damit ein Ausreisser das Seil
+ * nicht zerreisst.
  */
 export function ropeAcceleration(sensor?: RopeSensor | null): Vec2 {
-  const gamma = clamp(finite(sensor?.gamma, 0), -60, 60);
-  const beta = clamp(finite(sensor?.beta, 90), -60, 150);
-  const tilt = Math.sin((gamma * Math.PI) / 180);
-  const pitch = Math.sin(((beta - 90) * Math.PI) / 180);
-  let x = -tilt * ROPE_GRAVITY * ROPE_TILT_GAIN;
-  let y = ROPE_GRAVITY + pitch * ROPE_GRAVITY * 0.8;
+  let x = 0;
+  let y = ROPE_GRAVITY;
 
   const rotationGamma = clamp(finite(sensor?.rotationGamma, 0), -360, 360);
   const rotationBeta = clamp(finite(sensor?.rotationBeta, 0), -360, 360);

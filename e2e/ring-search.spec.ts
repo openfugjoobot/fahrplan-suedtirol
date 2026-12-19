@@ -251,14 +251,15 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
 });
 
-test("Faden haengt laenger, reagiert auf Bewegungssensor, graut animiert aus und federt beim Loslassen", async ({
+test("Faden haengt laenger, reagiert nur auf Motion und graut animiert aus", async ({
   page,
 }) => {
   /*
     Wunsch 19.12.: Der Verbindungsfaden ist ein laengeres, physikalisches Seil
-    (Verlet), reagiert empfindlich auf Neigung/Schuetteln des Telefons und
-    schwingt beim Loslassen nach. Die uebrigen Kugeln grauen nicht schlagartig,
-    sondern sichtbar animiert aus.
+    (Verlet), reagiert empfindlich auf echtes Schuetteln/Drehen (DeviceMotion,
+    nicht auf blosse Neigung) und die uebrigen Kugeln grauen nicht schlagartig,
+    sondern sichtbar animiert aus. Beim Loslassen bleibt es wie vorher: ohne
+    gueltiges Ziel verschwindet der Faden sofort.
   */
   const DRITTER = { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers", modes: "0,6,7" };
   await page.addInitScript(
@@ -283,7 +284,8 @@ test("Faden haengt laenger, reagiert auf Bewegungssensor, graut animiert aus und
   const stageBox = await stage.boundingBox();
   if (!stageBox) throw new Error("Buehne nicht gefunden");
 
-  // Ziehen und daneben loslassen: der Faden federt animiert zum Start zurueck.
+  // Ziehen und daneben loslassen: der Faden verschwindet wie vorhin sofort,
+  // ohne Auswahl und ohne Zurueckfedern.
   const loslassen = ring.locator(".ring-stage > svg path.ring-line:not([data-chain])");
   const start = await ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }).boundingBox();
   if (!start) throw new Error("Kreis nicht gefunden");
@@ -292,10 +294,10 @@ test("Faden haengt laenger, reagiert auf Bewegungssensor, graut animiert aus und
   await page.mouse.move(stageBox.x + 24, stageBox.y + 24, {
     steps: 6,
   });
+  await expect(loslassen).toHaveAttribute("d", /.+/);
   await page.mouse.up();
-  expect(await loslassen.getAttribute("d")).toBeTruthy();
   await expect
-    .poll(async () => (await loslassen.getAttribute("d")) ?? "", { timeout: 3000 })
+    .poll(async () => (await loslassen.getAttribute("d")) ?? "", { timeout: 1000 })
     .toBe("");
   // Nach dem Loslassen darf keine Auswahl haengen geblieben sein.
   await expect(ring).not.toHaveAttribute("data-picked", /.+/);
@@ -332,9 +334,14 @@ test("Faden haengt laenger, reagiert auf Bewegungssensor, graut animiert aus und
   expect(ruhe.length).toBeGreaterThan(ruhe.direct + 1);
   expect(ruhe.midY).toBeGreaterThan((ruhe.startY + ruhe.endY) / 2 + 0.3);
 
-  // Der Faden haengt und reagiert auf den Bewegungssensor (Neigung).
+  // Der Faden haengt und reagiert nur auf DeviceMotion (Schuetteln/Drehen),
+  // nicht auf eine blosse Neigung ueber deviceorientation.
   await page.evaluate(() => {
-    const event = Object.assign(new Event("deviceorientation"), { gamma: 26, beta: 90 });
+    const event = Object.assign(new Event("devicemotion"), {
+      acceleration: { x: 8, y: 0, z: 0 },
+      rotationRate: { alpha: 0, beta: 0, gamma: 180 },
+      interval: 16,
+    });
     window.dispatchEvent(event);
   });
   await expect

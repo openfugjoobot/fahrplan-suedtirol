@@ -6,6 +6,7 @@ import {
   ropeAcceleration,
   ropePath,
   stepRope,
+  type RopeSensor,
   type RopeState,
 } from "../chainRope";
 
@@ -38,28 +39,30 @@ describe("chainRope", () => {
     }
   });
 
-  test("der Bewegungssensor reagiert empfindlich und begrenzt Ausreisser", () => {
+  test("der Bewegungssensor reagiert auf Motion und begrenzt Ausreisser", () => {
     const ruhe = ropeAcceleration(null);
     expect(ruhe.x).toBe(0);
     expect(ruhe.y).toBe(ROPE_GRAVITY);
 
-    // Schon 5° Neigung erzeugen eine kraeftige Seitenkraft.
-    const rechts = ropeAcceleration({ gamma: 5, beta: 90 });
+    // Drehung (rotationRate) und lineare Beschleunigung erzeugen Kraefte.
+    const rechts = ropeAcceleration({ rotationGamma: 80 });
     expect(Math.abs(rechts.x)).toBeGreaterThan(500);
-    const links = ropeAcceleration({ gamma: -5, beta: 90 });
+    const links = ropeAcceleration({ rotationGamma: -80 });
     expect(Math.sign(links.x)).toBe(-Math.sign(rechts.x));
 
-    // Schuetteln (Drehung/beschleunigung) wirkt zusaetzlich.
     const schuetteln = ropeAcceleration({
-      gamma: 0,
-      beta: 90,
-      rotationGamma: 80,
+      rotationBeta: 45,
       accelX: 4,
+      accelY: -3,
     });
     expect(Math.abs(schuetteln.x)).toBeGreaterThan(Math.abs(ruhe.x));
+    expect(schuetteln.y).toBeGreaterThan(ROPE_GRAVITY);
+
+    // Eine Schraeglage (DeviceOrientation) allein erzeugt keine Kraft.
+    const geneigt = { gamma: 35, beta: 120 } as unknown as RopeSensor;
+    expect(ropeAcceleration(geneigt)).toEqual(ruhe);
 
     const extrem = ropeAcceleration({
-      gamma: 70,
       rotationGamma: 900,
       rotationBeta: -900,
       accelX: 50,
@@ -68,11 +71,11 @@ describe("chainRope", () => {
     expect(Math.hypot(extrem.x, extrem.y)).toBeLessThanOrEqual(ROPE_MAX_ACCELERATION + 1e-6);
   });
 
-  test("Sensorneigung laesst den Faden seitlich ausschwingen", () => {
+  test("Motion laesst den Faden seitlich ausschwingen", () => {
     const ruhig = createRope(0, 100, 200, 100);
     const bewegt = createRope(0, 100, 200, 100);
     simulate(ruhig, ropeAcceleration(null), 45);
-    simulate(bewegt, ropeAcceleration({ gamma: 10, beta: 90 }), 45);
+    simulate(bewegt, ropeAcceleration({ rotationGamma: 90 }), 45);
 
     const ruhigeMitte = mid(ruhig);
     const bewegteMitte = mid(bewegt);
@@ -80,18 +83,13 @@ describe("chainRope", () => {
     expect(Number.isFinite(bewegteMitte.y)).toBe(true);
   });
 
-  test("Wurfgeschwindigkeit beim Loslassen bewegt den Faden und klingt ab", () => {
-    const ohne = createRope(0, 100, 200, 100);
-    const mit = createRope(0, 100, 200, 100, { initialVelocity: { x: 700, y: 0 } });
-    stepRope(ohne, 1 / 60, ropeAcceleration(null));
-    stepRope(mit, 1 / 60, ropeAcceleration(null));
-    expect(Math.abs(mid(mit).x - mid(ohne).x)).toBeGreaterThan(0.5);
-
+  test("der Faden schwingt aus und klingt ab", () => {
+    const rope = createRope(0, 100, 200, 100);
     // Nach einigen Sekunden ist die Schwingung durch die Daempfung fast weg.
-    simulate(mit, ropeAcceleration(null), 360);
-    const vorher = { ...mid(mit) };
-    simulate(mit, ropeAcceleration(null), 30);
-    const nachher = mid(mit);
+    simulate(rope, ropeAcceleration(null), 360);
+    const vorher = { ...mid(rope) };
+    simulate(rope, ropeAcceleration(null), 30);
+    const nachher = mid(rope);
     expect(Math.hypot(nachher.x - vorher.x, nachher.y - vorher.y)).toBeLessThan(1);
   });
 

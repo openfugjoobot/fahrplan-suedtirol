@@ -481,11 +481,6 @@ export function RingSearch({
   const chainHaloRef = useRef<SVGPathElement | null>(null);
   /** Endpunkte der Kette in Prozent — der Physik-Effekt liest sie hier. */
   const chainEndpointsRef = useRef<{ a: Vec2; b: Vec2 } | null>(null);
-  /** Wurfrichtung beim Loslassen (px/s), die das Seil beim Erscheinen uebernimmt. */
-  const releaseVelocityRef = useRef<Vec2 | null>(null);
-  /** Letzter Punkt der Fingerbewegung, um die Wurfgeschwindigkeit zu schaetzen. */
-  const pointerSampleRef = useRef<{ x: number; y: number; at: number } | null>(null);
-  const dragVelocityRef = useRef<Vec2>({ x: 0, y: 0 });
   /** Auf iOS darf der Sensor nur nach einer Nutzergeste angefragt werden. */
   const motionAskedRef = useRef(false);
   const threadRef = useRef<ThreadState | null>(null);
@@ -1101,7 +1096,7 @@ export function RingSearch({
     s.bendVel += 16 + Math.min(34, dist);
   }
 
-  const finalize = (fromId: string, toId: string, releaseVelocity: Vec2 | null = null) => {
+  const finalize = (fromId: string, toId: string) => {
     const from = resolve(fromId);
     const to = resolve(toId);
     const a = positionOf(fromId);
@@ -1119,17 +1114,10 @@ export function RingSearch({
     };
     // „Bewegung reduzieren": kein Federspiel, sofort suchen.
     if (prefersReducedMotion()) {
-      releaseVelocityRef.current = null;
       stopThread();
       onDone();
       return;
     }
-    /*
-      Die Wurfrichtung beim Loslassen an das Seil weitergeben: sobald die
-      Suche steht und die Kette erscheint, schwingt sie in dieselbe Richtung
-      nach („beim Loslassen animieren").
-    */
-    releaseVelocityRef.current = releaseVelocity;
     if (threadRef.current) {
       lockThread(b.x, b.y, onDone);
     } else {
@@ -1185,7 +1173,8 @@ export function RingSearch({
   /**
    * iOS verlangt die Sensor-Freigabe aus einer Nutzergeste heraus. Android
    * und Desktop kennen `requestPermission` nicht — dort ist das ein No-op und
-   * die Listener im Seil-Effekt laufen sofort.
+   * die Listener im Seil-Effekt laufen sofort. DeviceOrientation wird bewusst
+   * nicht gefragt: der Faden reagiert nur auf DeviceMotion, nicht auf Neigung.
    */
   const enableMotionSensors = () => {
     if (motionAskedRef.current || typeof window === "undefined") return;
@@ -1201,15 +1190,12 @@ export function RingSearch({
         /* manche Browser werfen ohne direkte Geste */
       }
     };
-    ask((window as unknown as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent);
     ask((window as unknown as { DeviceMotionEvent?: unknown }).DeviceMotionEvent);
   };
 
   const onDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0) return;
     enableMotionSensors();
-    pointerSampleRef.current = { x: event.clientX, y: event.clientY, at: performance.now() };
-    dragVelocityRef.current = { x: 0, y: 0 };
     /*
       Der markierte Kreis selbst: der Tipp hebt das Entfernen wieder auf
       (statt eine Auswahl zu starten).
@@ -1254,16 +1240,6 @@ export function RingSearch({
 
   const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!fromRef.current || !startRef.current) return;
-    const now = performance.now();
-    const sample = pointerSampleRef.current;
-    if (sample) {
-      const dt = Math.max(0.001, (now - sample.at) / 1000);
-      dragVelocityRef.current = {
-        x: Math.max(-2400, Math.min(2400, (event.clientX - sample.x) / dt)),
-        y: Math.max(-2400, Math.min(2400, (event.clientY - sample.y) / dt)),
-      };
-    }
-    pointerSampleRef.current = { x: event.clientX, y: event.clientY, at: now };
     const dx = event.clientX - startRef.current.x;
     const dy = event.clientY - startRef.current.y;
     if (!movedRef.current && Math.hypot(dx, dy) > 6) {
@@ -1315,21 +1291,6 @@ export function RingSearch({
     else aimThread(tx, ty);
   };
 
-  /** Beim Loslassen ohne gueltiges Ziel: der Faden federt zum Start zurueck. */
-  const releaseBack = (source: string) => {
-    if (prefersReducedMotion()) {
-      stopThread();
-      return;
-    }
-    const a = positionOf(source);
-    if (!a || !threadRef.current) {
-      stopThread();
-      return;
-    }
-    setAnimating(true);
-    lockThread(a.x, a.y, () => setAnimating(false));
-  };
-
   const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     window.clearTimeout(pressTimerRef.current);
     const source = fromRef.current;
@@ -1338,7 +1299,6 @@ export function RingSearch({
     if (moved) stageRef.current?.releasePointerCapture?.(event.pointerId);
     fromRef.current = null;
     startRef.current = null;
-    pointerSampleRef.current = null;
 
     if (!moved) {
       setDrag(null);
@@ -1366,10 +1326,10 @@ export function RingSearch({
     }
     if (!targetId || targetId === source) {
       setDrag(null);
-      releaseBack(source);
+      stopThread();
       return;
     }
-    finalize(source, targetId, dragVelocityRef.current);
+    finalize(source, targetId);
   };
 
   /**
@@ -1533,17 +1493,11 @@ export function RingSearch({
     });
     const a = toPx(endpoints.a);
     const b = toPx(endpoints.b);
-    const initialVelocity = releaseVelocityRef.current;
-    releaseVelocityRef.current = null;
-    const rope = createRope(a.x, a.y, b.x, b.y, { initialVelocity });
+    const rope = createRope(a.x, a.y, b.x, b.y);
 
     const sensor: RopeSensor = {};
     const numberOrNull = (value: unknown): number | null =>
       typeof value === "number" && Number.isFinite(value) ? value : null;
-    const onOrientation = (event: DeviceOrientationEvent) => {
-      sensor.gamma = numberOrNull(event.gamma);
-      sensor.beta = numberOrNull(event.beta);
-    };
     let lastIncluded: { x: number; y: number } | null = null;
     const onMotion = (event: DeviceMotionEvent) => {
       const linear = event.acceleration;
@@ -1570,7 +1524,7 @@ export function RingSearch({
       sensor.rotationGamma = numberOrNull(rotation?.gamma);
       sensor.rotationBeta = numberOrNull(rotation?.beta);
     };
-    window.addEventListener("deviceorientation", onOrientation);
+    // Nur DeviceMotion: eine blosse Neigung (deviceorientation) bleibt ohne Wirkung.
     window.addEventListener("devicemotion", onMotion);
 
     let last = performance.now();
@@ -1588,7 +1542,6 @@ export function RingSearch({
 
     return () => {
       cancelFrame(raf);
-      window.removeEventListener("deviceorientation", onOrientation);
       window.removeEventListener("devicemotion", onMotion);
     };
   }, [chainKey]);
