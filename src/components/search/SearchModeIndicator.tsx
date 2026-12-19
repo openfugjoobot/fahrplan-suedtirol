@@ -19,7 +19,7 @@ export function SearchModeIndicator({
   return (
     <div
       data-testid="search-mode-indicator"
-      className="mt-2 flex items-center justify-center gap-1"
+      className="my-0.5 flex items-center justify-center gap-1"
     >
       {(["mask", "ring"] as const).map((target) => (
         <button
@@ -30,13 +30,13 @@ export function SearchModeIndicator({
           }}
           aria-label={t(target === "mask" ? "shell.searchMask" : "ring.title")}
           aria-pressed={mode === target}
-          className="grid h-6 place-items-center px-1.5"
+          className="grid h-4 place-items-center px-1.5"
         >
           <span
             aria-hidden="true"
             className={cn(
-              "block h-1.5 rounded-full transition-[width,background-color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-              mode === target ? "w-4 bg-[var(--brand)]" : "w-1.5 bg-[var(--line)]",
+              "block h-1 rounded-full transition-[width,background-color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+              mode === target ? "w-4 bg-[var(--brand)]" : "w-1 bg-[var(--line)]",
             )}
           />
         </button>
