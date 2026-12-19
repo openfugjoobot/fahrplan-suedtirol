@@ -155,3 +155,83 @@ describe("useSearchView.locate", () => {
     expect(result.current.locationError).toBe(true);
   });
 });
+
+describe("useSearchView.runSearch vom eigenen Standort", () => {
+  /*
+    Suche vom eigenen Standort holt vor der Abfrage eine frische GPS-Position.
+    Vorher blieb das alte Koordinatenpaar aus dem Formular stehen, auch wenn
+    man sich inzwischen bewegt hatte (gemeldet 19.12.).
+  */
+  const getCurrentPosition = vi.fn();
+  const fix = (longitude: number, latitude: number) =>
+    ({
+      coords: { longitude, latitude, accuracy: 5 },
+    }) as GeolocationPosition;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?stop=skip-start-fix");
+    getCurrentPosition.mockReset();
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) =>
+        new Response(
+          JSON.stringify(
+            String(url).includes("/api/connections")
+              ? { connections: [] }
+              : { departures: [], meta: { stopName: "", updatedAt: 0 } },
+          ),
+          { status: 200 },
+        ),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "geolocation");
+    window.history.replaceState({}, "", "/");
+  });
+
+  test("verwendet eine frisch ermittelte Position fuer die Verbindungssuche", async () => {
+    getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+      ok(fix(11.2, 46.2)),
+    );
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+
+    act(() => {
+      result.current.changeForm({
+        from: {
+          id: "11.1,46.1",
+          name: "Dein Standort",
+          coords: "11.1,46.1",
+          kind: "location",
+        },
+        to: { id: "66000210", name: "Meran, Bahnhof", kind: "stop" },
+        via: null,
+        date: "",
+        time: "",
+        arrival: false,
+        options: {},
+      });
+    });
+
+    await act(async () => {
+      await result.current.runSearch(result.current.form!);
+    });
+
+    expect(getCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({ maximumAge: 0, enableHighAccuracy: true }),
+    );
+    expect(result.current.form?.from?.id).toBe("11.200000,46.200000");
+    expect(result.current.form?.from?.coords).toBe("11.200000,46.200000");
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining("from=11.200000%2C46.200000"),
+    );
+  });
+});

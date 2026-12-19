@@ -239,6 +239,30 @@ export function useSearchView() {
 
   const search = useConnectionSearch();
 
+  /**
+   * Frische Position vom Browser. `maximumAge: 0` schliesst den Cache aus —
+   * sonst liefert der Browser beim zweiten Tipp dieselbe alte Koordinate.
+   * Eine laufende Abfrage wird geteilt (siehe `positionRef`).
+   */
+  const requestPosition = useCallback((): Promise<GeolocationPosition | null> => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      return Promise.resolve(null);
+    }
+    if (positionRef.current) return positionRef.current;
+    const request = new Promise<GeolocationPosition | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(pos),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+      );
+    });
+    positionRef.current = request;
+    void request.finally(() => {
+      if (positionRef.current === request) positionRef.current = null;
+    });
+    return request;
+  }, []);
+
   /*
     Auto-Reload der Abfahrtsliste (Schalter im Kopf des Abfahrtsfensters).
     Standard AN: die Liste folgt alle 30 s. Aus heißt wirklich aus — dann
@@ -330,14 +354,47 @@ export function useSearchView() {
       `still`: Liste bleibt klein (peek). Fuer Kartenpunkt und Standort —
       dort ist die Suche ein Einstieg, kein fertiges Ergebnis.
     */
-    (value: SearchFormValue, still = false) => {
+    async (value: SearchFormValue, still = false) => {
       if (!value.from || !value.to) return;
+      let from = value.from;
+      const to = value.to;
+      /*
+        Suche vom eigenen Standort: vor der Abfrage frisch orten. Sonst
+        hielt die Suche an der Koordinate vom Seitenstart bzw. vom letzten
+        Ortungs-Tipp fest, obwohl man sich inzwischen bewegt hat (gemeldet
+        19.12.). Der Kartenpunkt ist kein Standort und bleibt unangetastet.
+      */
+      const istEigenerStandort =
+        from.kind === "location" &&
+        (from.name === t("place.ownLocation") || from.id === myLocation);
+      if (istEigenerStandort) {
+        const position = await requestPosition();
+        if (position) {
+          const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+          const here: Stop = {
+            id: coords,
+            name: t("place.ownLocation"),
+            place: "",
+            coords,
+            kind: "location",
+          };
+          from = here;
+          setMyLocation(coords);
+          myLocationAtRef.current = Date.now();
+          setMapPoint(null);
+          setFocusMyLocation(coords);
+          setForm((current) => {
+            if (!current || current.from?.id !== value.from?.id) return current;
+            return { ...current, from: here };
+          });
+        }
+      }
       /*
         Jede gestartete Verbindungssuche landet in „Zuletzt gesucht“ — auch
         die aus der Schnellwahl. Bisher schrieb nur die Suchmaske den
         Verlauf, deshalb fehlten Suchen ueber den Ring dort (gemeldet 19.12.).
       */
-      storage.pushHistory(value.from, value.to);
+      storage.pushHistory(from, to);
       // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
       userActedRef.current = true;
       /*
@@ -370,8 +427,8 @@ export function useSearchView() {
       shiftMinutes.current = 0;
       const when = resolveWhen(value.date, value.time);
       search.mutate({
-        from: value.from.id,
-        to: value.to.id,
+        from: from.id,
+        to: to.id,
         via: value.via?.id ?? null,
         date: when.date,
         time: when.time,
@@ -379,7 +436,7 @@ export function useSearchView() {
         options: value.options,
       });
     },
-    [search, applySheetInset],
+    [search, applySheetInset, requestPosition, t, myLocation],
   );
 
   /**
@@ -825,32 +882,6 @@ export function useSearchView() {
     setListSnap("peek");
     applySheetInset("peek");
   }, [applySheetInset]);
-
-  /**
-   * Frische Position vom Browser. `maximumAge: 0` schliesst den Cache aus —
-   * sonst liefert der Browser beim zweiten Tipp dieselbe alte Koordinate.
-   * Eine laufende Abfrage wird geteilt (siehe `positionRef`).
-   */
-  const requestPosition = useCallback((): Promise<GeolocationPosition | null> => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      return Promise.resolve(null);
-    }
-    if (positionRef.current) return positionRef.current;
-    const request = new Promise<GeolocationPosition | null>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve(pos),
-        () => resolve(null),
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-      );
-    });
-    positionRef.current = request;
-    void request.finally(() => {
-      if (positionRef.current === request) positionRef.current = null;
-    });
-    return request;
-
-
-  }, []);
 
   /**
    * Nur orten, ohne Formular oder Suche: fuer die Schnellwahl, wenn die Mitte
