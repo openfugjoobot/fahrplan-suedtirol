@@ -578,13 +578,9 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
   expect(ring).not.toBeNull();
   if (!ring) return;
 
-  /*
-    Der Ring ist so hoch wie die Maske — bei langen Haltestellennamen etwas
-    hoeher, weil die gemessene Beschriftung Platz braucht. Nie kleiner, und
-    die Namen bleiben oberhalb der Filterknoepfe (gemeldet 19.12.).
-  */
-  expect(ring.height).toBeGreaterThanOrEqual(maske.height - 0.5);
-  expect(ring.height - maske.height).toBeLessThan(24);
+  // Beide Suchmasken sind gleich hoch; die Namen bleiben oberhalb der
+  // Filterknoepfe (gemeldet 19.12.).
+  expect(Math.abs(maske.height - ring.height)).toBeLessThan(0.5);
   const labelLage = await page.evaluate(() => {
     const ringEl = document.querySelector("[data-testid='ring-search']");
     if (!ringEl) return null;

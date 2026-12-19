@@ -2221,12 +2221,12 @@ button {
 }
 
 /*
-  Zugeklappt darf der Name hoechstens zwei Zeilen belegen und der Ort eine.
-  Bei fuenf grossen Kreisen ist ein Platz nur noch ~65 px breit; ohne Deckel
-  liefen lange Namen wie „G. Rossini-Straße 12 / Leifers“ unten aus der Karte
-  heraus (gemessen 18.12.).
+  Der Name belegt hoechstens zwei Zeilen, der Ort eine — in der zugeklappten
+  Zeile wie im offenen Ring. Sonst waechst die Buehne bei langen Namen wie
+  „Kaltern an der Weinstraße, Maria-Theresien-Straße“ unterschiedlich hoch
+  und die beiden Suchmasken waeren nicht mehr gleich hoch (gemeldet 19.12.).
 */
-[data-compact="1"] .ring-label p {
+.ring-label p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2234,7 +2234,7 @@ button {
   overflow-wrap: break-word;
   hyphens: auto;
 }
-[data-compact="1"] .ring-label .ring-place {
+.ring-label .ring-place {
   -webkit-line-clamp: 1;
 }
 

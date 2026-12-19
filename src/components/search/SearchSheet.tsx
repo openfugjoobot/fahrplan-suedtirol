@@ -575,7 +575,11 @@ const TRIGGER_DELAY_MS = 650;
               Platz. Aufgeklappt bleibt das grosszuegige p-3, damit der
               Zusatzinhalt (Favoriten, Verlauf) nicht an den Kanten klebt.
             */
-            compact ? "px-3 py-1.5" : "p-3",
+            /*
+              Aufgeklappt dieselbe Mindesthoehe wie die Schnellwahl, damit
+              beide Suchmasken beim Wechsel nicht die Hoehe wechseln.
+            */
+            compact ? "px-3 py-1.5" : "min-h-[23rem] p-3",
           )}
         >
           <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">

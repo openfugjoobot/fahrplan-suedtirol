@@ -833,13 +833,14 @@ export function RingSearch({
   */
   const radiusPx = 1.5 * remPx;
   /*
-    Der Ringradius bleibt am alten Festplatz ausgerichtet (grosse Kreise wie
-    gewohnt). Fuer die tatsaechliche Buehnenhoehe zaehlt aber die gemessene
-    Texthoehe: Abstand Kreis -> Text (top-7 = 1,75 rem) plus Textblock. So
-    waechst die Buehne bei langen Namen nach unten, statt den Ring zu
-    schrumpfen oder den Text in die Filterleiste laufen zu lassen.
+    Der Ringradius nutzt etwas mehr von der Buehne als der alte Festplatz
+    (2,5 statt 3,75 rem reserviert) — die Kugeln sitzen dadurch ein Stueck
+    weiter aussen. Fuer die tatsaechliche Buehnenhoehe zaehlt weiterhin die
+    gemessene Texthoehe: Abstand Kreis -> Text (top-7 = 1,75 rem) plus
+    Textblock. So waechst die Buehne bei langen Namen nach unten, statt den
+    Ring zu schrumpfen oder den Text in die Filterleiste laufen zu lassen.
   */
-  const radiusLabelRoom = RING_LABEL_ROOM_REM * remPx;
+  const radiusLabelRoom = 2.5 * remPx;
   const fallbackRingLabelHeight =
     RING_LABEL_ROOM_REM * remPx - ROW_LABEL_OFFSET_BIG_REM * remPx;
   const labelRoom =
@@ -1630,7 +1631,12 @@ export function RingSearch({
         aria-label={t("ring.title")}
         className={cn(
           "relative w-full",
-          compact ? "px-2 py-1.5" : "p-2",
+          /*
+            Aufgeklappt dieselbe Mindesthoehe wie die Suchmaske (23 rem),
+            damit der Wechsel Maske <-> Schnellwahl die Panelhoehe nicht
+            veraendert.
+          */
+          compact ? "px-2 py-1.5" : "min-h-[23rem] p-2",
         )}
         data-compact={compact ? "1" : ""}
         data-small={rowSmall ? "1" : ""}
