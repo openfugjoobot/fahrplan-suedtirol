@@ -8,17 +8,23 @@ import { motKindForLeg } from "./motKind";
  */
 export type JourneyKind = "train" | "bus" | "cableway" | "walk";
 
+/*
+  Reihenfolge der Anzeige — nach Logik gruppiert:
+  1. Level-Abzeichen (Fahrten, Linien, Serie, Wochenende)
+  2. Fahrverhalten (Umstieg, Hin- und Rueckfahrt)
+  3. Verkehrsmittel (Zug, Bus, Seilbahn, alle zusammen)
+*/
 export const BADGE_IDS = [
   "trips",
   "lines",
   "streak",
   "weekend",
   "transfer",
+  "roundTrip",
   "train",
   "bus",
   "cableway",
   "allModes",
-  "roundTrip",
 ] as const;
 
 export type BadgeId = (typeof BADGE_IDS)[number];
