@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import { useStops } from "@/hooks/useStops";
 import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
-import { storage } from "@/lib/storage";
+import { MAX_FAVORITES, storage } from "@/lib/storage";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { groupStops, type StopGroup } from "./groupStops";
 import { cn } from "@/lib/cn";
@@ -374,30 +374,39 @@ export function StopCombobox({
                             {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
                           </span>
                         </button>
-                        {showFavoriteToggle ? (
-                          <button
-                            type="button"
-                            tabIndex={0}
-                            aria-label={
-                              favoriteIds.has(stop.id) ? t("search.removeFavorite") : t("search.addFavorite")
-                            }
-                            title={
-                              favoriteIds.has(stop.id) ? t("search.removeFavorite") : t("search.addFavorite")
-                            }
-                            className={
-                              favoriteIds.has(stop.id)
-                                ? "grid size-8 shrink-0 place-items-center rounded-full text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]"
-                                : "grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-                            }
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                              const next = storage.toggleFavorite(stop);
-                              setFavoriteIds(new Set(next.map((entry) => entry.id)));
-                            }}
-                          >
-                            <Icon name={favoriteIds.has(stop.id) ? "star-filled" : "star"} size={16} />
-                          </button>
-                        ) : null}
+                        {showFavoriteToggle ? (() => {
+                          const istFavorit = favoriteIds.has(stop.id);
+                          const voll = !istFavorit && favoriteIds.size >= MAX_FAVORITES;
+                          const name = voll
+                            ? t("search.favoriteLimit", { count: MAX_FAVORITES })
+                            : istFavorit
+                              ? t("search.removeFavorite")
+                              : t("search.addFavorite");
+                          return (
+                            <button
+                              type="button"
+                              tabIndex={0}
+                              disabled={voll}
+                              aria-label={name}
+                              title={name}
+                              className={
+                                istFavorit
+                                  ? "grid size-8 shrink-0 place-items-center rounded-full text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]"
+                                  : voll
+                                    ? "grid size-8 shrink-0 cursor-not-allowed place-items-center rounded-full text-[var(--ink-muted)] opacity-40"
+                                    : "grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
+                              }
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => {
+                                if (voll) return;
+                                const next = storage.toggleFavorite(stop);
+                                setFavoriteIds(new Set(next.map((entry) => entry.id)));
+                              }}
+                            >
+                              <Icon name={istFavorit ? "star-filled" : "star"} size={16} />
+                            </button>
+                          );
+                        })() : null}
                       </div>
                     </li>
                   );

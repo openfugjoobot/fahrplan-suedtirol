@@ -24,11 +24,31 @@ describe("storage favorites", () => {
     expect(storage.favorites().map((s) => s.id)).toEqual(["2"]);
   });
 
-  test("behält höchstens zwölf Favoriten, der neueste steht vorn", () => {
+  test("behält höchstens zehn Favoriten, der neueste steht vorn", () => {
     for (let i = 0; i < 15; i += 1) storage.toggleFavorite(stop(String(i)));
     const list = storage.favorites();
-    expect(list).toHaveLength(12);
+    expect(list).toHaveLength(10);
     expect(list[0].id).toBe("14");
+  });
+
+  test("kappt aeltere Staende mit mehr als zehn Favoriten beim Lesen", () => {
+    window.localStorage.setItem(
+      "fahrplan:favorites",
+      JSON.stringify(Array.from({ length: 14 }, (_, i) => stop(String(i)))),
+    );
+    expect(storage.favorites()).toHaveLength(10);
+  });
+
+  test("speichert eine neue Reihenfolge (Drag and Drop)", () => {
+    storage.toggleFavorite(stop("1"));
+    storage.toggleFavorite(stop("2"));
+    storage.toggleFavorite(stop("3"));
+    expect(storage.setFavorites([stop("1"), stop("3"), stop("2")]).map((s) => s.id)).toEqual([
+      "1",
+      "3",
+      "2",
+    ]);
+    expect(storage.favorites().map((s) => s.id)).toEqual(["1", "3", "2"]);
   });
 
   test("doppeltes Hinzufügen erzeugt keinen zweiten Eintrag", () => {

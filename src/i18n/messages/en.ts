@@ -68,6 +68,7 @@ export const en: Messages = {
  "search.locationFailed": "Could not update your location.",
  "search.addFavorite": "Add to favourites",
  "search.removeFavorite": "Remove from favourites",
+ "search.favoriteLimit": "Maximum of {count} favourites",
  "search.groupRecent": "Recently searched",
  "search.groupStop": "Stops",
  "search.groupAddress": "Addresses",

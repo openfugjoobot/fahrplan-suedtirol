@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { Stop } from "@/domain/stop";
-import { storage } from "@/lib/storage";
+import { MAX_FAVORITES, storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
 import { stopIcon } from "@/components/ui/stopIcon";
@@ -574,7 +574,7 @@ export function RingSearch({
    * grossen Ansicht wie in der Zeile, damit beide gleich aussehen (Wunsch
    * 17.12.).
    */
-  const canAdd = nodes.length < RING_MAX;
+  const canAdd = nodes.length < RING_MAX && favorites.length < MAX_FAVORITES;
   /** Ziehen auf das Plus: von diesem Halt aus nach einem Ziel suchen. */
   const [addSourceId, setAddSourceId] = useState<string | null>(null);
   const addPanelRef = useRef<HTMLDivElement | null>(null);
@@ -1347,7 +1347,9 @@ export function RingSearch({
    */
   const addFavorite = (stop: Stop) => {
     const schonFavorit = favorites.some((entry) => entry.id === stop.id);
-    if (!schonFavorit) setFavorites(storage.toggleFavorite(stop));
+    if (!schonFavorit && favorites.length < MAX_FAVORITES) {
+      setFavorites(storage.toggleFavorite(stop));
+    }
     setAddingOpen(false);
     const source = addSourceId ? resolve(addSourceId) : null;
     setAddSourceId(null);

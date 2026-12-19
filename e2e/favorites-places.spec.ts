@@ -57,6 +57,73 @@ test("Suchmaske: Adresse und Strasse per Stern als Favorit speichern", async ({ 
     .toEqual(expect.arrayContaining(["address", "street"]));
 });
 
+test("Suchmaske: kompakte Favoriten, Drag and Drop und Hoechstgrenze zehn", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Die aufgeklappte Favoritenliste wird mobil geprueft");
+  const favorites = Array.from({ length: 10 }, (_, i) => ({
+    id: `halt-${i}`,
+    name: `Halt ${i}`,
+    place: "Bozen",
+  }));
+  await page.addInitScript((liste) => {
+    try {
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(liste));
+    } catch {
+      /* privater Modus */
+    }
+  }, favorites);
+  await mockPlaces(page);
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2000);
+  await page.locator("form[data-search-form]").dispatchEvent("pointerdown");
+  await page.getByRole("button", { name: "alle 10 Favoriten anzeigen" }).click();
+
+  const items = page.locator("[data-favorite-id]");
+  await expect(items).toHaveCount(10);
+  // Kompakte Pillen stehen je nach Platz nebeneinander (mindestens zwei in einer Zeile).
+  const tops = await items.evaluateAll((els) =>
+    els.map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  const proZeile = new Map<number, number>();
+  for (const top of tops) proZeile.set(top, (proZeile.get(top) ?? 0) + 1);
+  expect(Math.max(...proZeile.values())).toBeGreaterThanOrEqual(2);
+
+  // Ziehen: erster Favorit wandert auf den dritten Platz.
+  const erste = (await items.nth(0).boundingBox())!;
+  const dritte = (await items.nth(2).boundingBox())!;
+  await page.mouse.move(erste.x + 20, erste.y + erste.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dritte.x + 20, dritte.y + dritte.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const list = JSON.parse(localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
+          id: string;
+        }>;
+        return { first: list[0]?.id, length: list.length };
+      }),
+    )
+    .toMatchObject({ length: 10 });
+  const ersterNachher = await page.evaluate(
+    () =>
+      (JSON.parse(localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{ id: string }>)[0]
+        ?.id,
+  );
+  expect(ersterNachher).not.toBe("halt-0");
+
+  // Elf geht nicht: bei zehn Favoriten ist der Stern gesperrt.
+  const feld = page.getByRole("combobox", { name: "Start" });
+  await feld.fill("Hauptplatz");
+  const adresse = page.getByRole("option").filter({ hasText: "Neumarkt" }).first();
+  await expect(adresse).toBeVisible({ timeout: 10_000 });
+  await expect(
+    adresse.getByRole("button", { name: "Höchstens 10 Favoriten speicherbar" }),
+  ).toBeDisabled();
+});
+
 test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", async ({ page }) => {
   await page.addInitScript((favorites) => {
     try {

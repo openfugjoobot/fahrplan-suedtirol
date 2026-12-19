@@ -69,6 +69,7 @@ export const de = {
  "search.locationFailed": "Standort konnte nicht aktualisiert werden.",
  "search.addFavorite": "Zu Favoriten hinzufügen",
  "search.removeFavorite": "Aus Favoriten entfernen",
+ "search.favoriteLimit": "Höchstens {count} Favoriten speicherbar",
  "search.groupRecent": "Zuletzt gesucht",
  "search.groupStop": "Haltestellen",
  "search.groupAddress": "Adressen",

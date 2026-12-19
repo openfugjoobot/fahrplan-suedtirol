@@ -6,6 +6,9 @@ import { STORAGE_KEYS, getStoredItem, setStoredItem } from "./storageKeys";
 
 const FAVORITES_KEY = STORAGE_KEYS.favorites;
 const HISTORY_KEY = STORAGE_KEYS.history;
+
+/** Mehr Favoriten werden nicht gespeichert — aeltere Staende werden gekappt. */
+export const MAX_FAVORITES = 10;
 const FILTERS_KEY = STORAGE_KEYS.filters;
 const MODES_KEY = STORAGE_KEYS.modes;
 const STOP_HISTORY_KEY = STORAGE_KEYS.stops;
@@ -31,14 +34,20 @@ function write(key: string, value: unknown): void {
 }
 
 export const storage = {
-  favorites: (): Stop[] => read<Stop[]>(FAVORITES_KEY, []),
+  favorites: (): Stop[] => read<Stop[]>(FAVORITES_KEY, []).slice(0, MAX_FAVORITES),
+  /** Reihenfolge speichern (Drag and Drop) — gekappt auf das Limit. */
+  setFavorites(list: Stop[]): Stop[] {
+    const next = list.slice(0, MAX_FAVORITES);
+    write(FAVORITES_KEY, next);
+    return next;
+  },
   toggleFavorite(stop: Stop): Stop[] {
-    const list = read<Stop[]>(FAVORITES_KEY, []);
+    const list = read<Stop[]>(FAVORITES_KEY, []).slice(0, MAX_FAVORITES);
     // Gespeichert wird der vollständige Name mit Ort („Bozen, Busbahnhof“).
     const stored = withStoredName(stop);
     const next = list.some((s) => s.id === stop.id)
       ? list.filter((s) => s.id !== stop.id)
-      : [stored, ...list].slice(0, 12);
+      : [stored, ...list].slice(0, MAX_FAVORITES);
     write(FAVORITES_KEY, next);
     return next;
   },

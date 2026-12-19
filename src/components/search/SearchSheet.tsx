@@ -667,6 +667,7 @@ const TRIGGER_DELAY_MS = 650;
                     return (
                       <div key={`${entry.from.id}-${entry.to.id}`} className="min-w-0 max-w-full">
                         <Chip
+                          dense
                           label={caption}
                           title={caption}
                           onPick={() => pickHistory(entry)}

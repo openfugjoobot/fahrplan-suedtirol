@@ -119,6 +119,24 @@ describe("StopCombobox", () => {
     ).toBeInTheDocument();
   });
 
+  test("bei zehn Favoriten ist der Stern gesperrt", async () => {
+    window.localStorage.setItem(
+      "fahrplan:favorites",
+      JSON.stringify(
+        Array.from({ length: 10 }, (_, i) => ({
+          id: `fav-${i}`,
+          name: `Halt ${i}`,
+          place: "Bozen",
+        })),
+      ),
+    );
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
+    await userEvent.type(screen.getByRole("combobox", { name: "Start" }), "Bahnhof Bo");
+    const option = (await screen.findAllByRole("option"))[0];
+    const stern = within(option).getByRole("button", { name: "Höchstens 10 Favoriten speicherbar" });
+    expect(stern).toBeDisabled();
+  });
+
   test("Escape schließt die Liste, ohne eine Auswahl zu treffen", async () => {
     const onSelect = vi.fn();
     render(wrap(<StopCombobox label="Ziel" placeholder="Wohin?" value={null} onChange={onSelect} />));
