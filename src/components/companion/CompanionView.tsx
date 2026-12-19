@@ -230,9 +230,19 @@ function rowsFor(
   return rows.map((row, index) => {
     let status: RowStatus;
     if (isActive && state.phase === "riding") {
+      const near = gpsStopIndex(rows, position);
+      /*
+        Im Fangbereich eines Halts bleibt dieser noch der naechste Halt: auf
+        der Kette ruecken wir erst vor, wenn der Radius wieder verlassen ist
+        (gemeldet 19.12.). Fuer das Endziel gilt die Sonderregel nicht, dort
+        bleibt die Zielmarkierung wie bisher.
+      */
       const current =
-        gpsStopIndex(rows, position) ??
-        Math.max(0, Math.min(last, state.progressIndex - offset));
+        near != null
+          ? near < last
+            ? Math.max(0, near - 1)
+            : near
+          : Math.max(0, Math.min(last, state.progressIndex - offset));
       if (current >= last) {
         status = index === last ? "destination" : "passed";
       } else if (index < current) {

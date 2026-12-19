@@ -772,7 +772,7 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
   });
 
-  it("springt erst im Fangbereich auf den naechsten Halt", () => {
+  it("rückt erst nach dem Verlassen des Fangbereichs auf den naechsten Halt vor", () => {
     const runWithCoords = {
       ...run,
       stops: [
@@ -782,11 +782,16 @@ describe("CompanionView", () => {
         { ...run.stops[3], coords: "11.16,46.67" },
       ],
     };
-    const view = (lat: number, lon: number) =>
+    const view = (lat: number, lon: number, progressIndex = 1) =>
       render(
         withI18n(
           <CompanionView
             controller={controller({
+              state: {
+                ...controller().state!,
+                phase: "riding",
+                progressIndex,
+              },
               live: { legIndex: 0, run: runWithCoords, platform: "C", cancelled: false },
               position: { lat, lon, accuracy: 10 },
             })}
@@ -795,14 +800,21 @@ describe("CompanionView", () => {
         ),
       );
 
-    // 300 m vor Terlan: noch nicht am Halt, die Kette bleibt beim Zeitsprung
-    // (hier Waltherplatz aus dem Fahrplanstand).
+    // 300 m vor Terlan: ausserhalb des Fangbereichs, die Kette bleibt beim
+    // Fahrplanstand (Waltherplatz).
     const far = view(46.6027, 11.25);
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
     far.unmount();
 
-    // 55 m vor Terlan: im Fangbereich (60 m), jetzt ist Terlan aktuell.
-    view(46.6005, 11.25);
+    // 55 m vor Terlan: im Fangbereich (60 m) — Terlan bleibt noch der naechste
+    // Halt, auch wenn die Zeitrechnung schon bei Terlan steht.
+    const inside = view(46.6005, 11.25, 2);
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
+    expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
+    inside.unmount();
+
+    // 150 m hinter Terlan: Radius verlassen — jetzt rueckt die Kette vor.
+    view(46.6014, 11.25, 2);
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Terlan");
   });
 
