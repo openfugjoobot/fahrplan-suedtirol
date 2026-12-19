@@ -265,7 +265,10 @@ describe("AppShell", () => {
     renderShell({ onSearchModeChange });
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Suche/ }));
+    const suche = screen.getByRole("menuitem", { name: /Suche/ });
+    // Der Eintrag „Suche“ traegt die Lupe.
+    expect(suche.querySelector('svg path[d^="m21 21-4.34-4.34"]')).not.toBeNull();
+    await userEvent.click(suche);
 
     const schnellwahl = screen.getByRole("menuitemradio", { name: "Schnellwahl" });
     expect(schnellwahl).toHaveAttribute("aria-checked", "false");
@@ -331,16 +334,21 @@ describe("AppShell", () => {
     // Menuepunkt traegt das Buch-Symbol.
     expect(eintrag.querySelector('svg path[d^="M4 19.5"]')).not.toBeNull();
 
+    const layer = document.querySelector("[data-search-layer]");
+    expect(layer).not.toHaveAttribute("hidden");
     await userEvent.click(eintrag);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     const dialog = screen.getByRole("dialog", { name: "Fahrtenbuch" });
     expect(dialog).toHaveTextContent("Noch keine Fahrt eingetragen");
+    // Suchmaske und alle anderen Sheets im Hintergrund weichen dem Fahrtenbuch.
+    expect(layer).toHaveAttribute("hidden");
 
     await userEvent.keyboard("{Escape}");
     // Das Blatt bleibt fuer die Austrittsanimation kurz im Baum (SheetStage).
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Fahrtenbuch" })).not.toBeInTheDocument(),
     );
+    expect(layer).not.toHaveAttribute("hidden");
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 

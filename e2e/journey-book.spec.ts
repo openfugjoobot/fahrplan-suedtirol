@@ -201,6 +201,9 @@ test.describe("Fahrtenbuch", () => {
 
     const dialog = page.getByRole("dialog", { name: "Fahrtenbuch" });
     await expect(dialog).toContainText("Noch keine Fahrt eingetragen");
+    // Solange das Blatt offen ist, sind Suchmaske und Sheets im Hintergrund aus.
+    await expect(page.locator("[data-search-layer]")).toBeHidden();
+    await expect(page.locator("form[data-search-form]")).toBeHidden();
     await expect(dialog).toContainText("Plane eine Verbindung und öffne sie");
     await expect(dialog.getByRole("img", { name: "Fahrt begleiten" })).toBeVisible();
     await expect(dialog).not.toContainText("Fahrt begleiten");
@@ -230,6 +233,8 @@ test.describe("Fahrtenbuch", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+    await expect(page.locator("[data-search-layer]")).toBeVisible();
+    await expect(page.locator("form[data-search-form]")).toBeVisible();
     await expect(page.getByRole("button", { name: "Einstellungen" })).toBeFocused();
 
     // „Jetzt planen“ schliesst den Dialog und bringt die Suche mit Fokus.

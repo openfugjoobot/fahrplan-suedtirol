@@ -552,7 +552,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             Unterseite, damit er wie die anderen aussieht.
           */}
           <SettingsRow
-            icon="circle-dot"
+            icon="search"
             label={t("shell.search")}
             value={t(
               state.searchMode === "ring" ? "ring.title" : "shell.searchMask",
@@ -1071,6 +1071,13 @@ export function AppShell({
         */}
           <div
             data-search-layer=""
+            /*
+              Fahrtenbuch offen: die Karte bleibt (wie beim Fahrtbegleiter)
+              frei, aber Suchmaske und alle anderen Sheets im Hintergrund
+              weichen, solange das Blatt steht. `hidden` nimmt sie auch aus
+              Fokus und Screenreader — nach dem Schliessen ist alles zurueck.
+            */
+            hidden={journeyOpen}
             className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto"
           >
             {children}
