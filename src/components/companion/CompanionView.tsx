@@ -376,11 +376,13 @@ function StopLine({
   bottom?: boolean;
   t: ReturnType<typeof useT>;
 }) {
-  const mainRole =
-    role === "start" ||
-    role === "destination" ||
-    role === "interchange" ||
-    role === "current";
+  /*
+    Fett und gross sind nur der erste Halt oben und das Etappenziel ganz
+    unten — unabhaengig vom Fortschritt. Vorher wurde stattdessen der
+    aktuelle Halt („hinter meiner Position") hervorgehoben, sobald der
+    Start schon gefahren war (gemeldet 19.12.).
+  */
+  const mainRole = top || bottom;
   return (
     <div data-testid={`companion-stop-${row.status}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">

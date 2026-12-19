@@ -718,6 +718,30 @@ describe("CompanionView", () => {
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
   });
 
+  it("hebt in der Perlenkette nur den ersten und den letzten Halt hervor", () => {
+    /*
+      Fett und gross sind der erste Halt oben und das Etappenziel ganz unten,
+      nicht der Halt hinter der aktuellen Position (gemeldet 19.12.).
+    */
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    const first = within(screen.getByTestId("companion-stop-passed"));
+    expect(first.getByText("Bozen, Bahnhof").closest("p")).toHaveClass(
+      "text-base",
+      "font-semibold",
+    );
+    const current = within(screen.getByTestId("companion-stop-current"));
+    expect(current.getByText("Bozen, Waltherplatz").closest("p")).not.toHaveClass(
+      "text-base",
+      "font-semibold",
+    );
+    const last = within(screen.getByTestId("companion-stop-destination"));
+    expect(last.getByText("Meran, Bahnhof").closest("p")).toHaveClass(
+      "text-base",
+      "font-semibold",
+    );
+  });
+
   it("richtet den hervorgehobenen Halt an der Ortung aus", () => {
     const { unmount } = render(
       withI18n(
