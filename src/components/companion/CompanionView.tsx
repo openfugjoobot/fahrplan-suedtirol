@@ -17,6 +17,7 @@ import type {
 import {
   clockDelta,
   clockMinutes,
+  metersBetween,
   noticeKey,
   stopIndexOf,
 } from "@/domain/companion";
@@ -53,7 +54,12 @@ import {
   PEARL_TIME_SMALL,
 } from "@/components/ui/pearlChain";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
-import type { CompanionController, CompanionLive } from "@/hooks/useCompanion";
+import type {
+  CompanionController,
+  CompanionLive,
+  CompanionPosition,
+} from "@/hooks/useCompanion";
+import { parseCoords } from "@/lib/coords";
 
 const PHASE_LABEL: Record<CompanionPhase, MessageKey> = {
   "before-boarding": "companion.phase.before-boarding",
@@ -147,6 +153,31 @@ function planStop(stop: CompanionStopRef): Row {
 }
 
 /**
+ * Halt, an dem das Geraet laut Ortung gerade steht: naechster Halt im
+ * Umkreis von 500 m. Ohne Ortung oder weit abseits der Strecke bleibt die
+ * Zeitrechnung. So zeigt die Kette den tatsaechlichen Stand statt einen
+ * veralteten Fahrplan-Halt (gemeldet 19.12.).
+ */
+function gpsStopIndex(
+  rows: Row[],
+  position: CompanionPosition | null,
+): number | null {
+  if (!position) return null;
+  let best = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  rows.forEach((row, index) => {
+    const coords = parseCoords(row.coords);
+    if (!coords) return;
+    const distance = metersBetween(position, coords);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = index;
+    }
+  });
+  return best >= 0 && bestDistance <= 500 ? best : null;
+}
+
+/**
  * Halte einer Etappe: live, sobald der Verlauf der aktiven Etappe da ist,
  * sonst aus dem Plan. Die Statuswerte (gefahren/aktuell/naechster/Ziel)
  * kommen aus dem Zustand — dieselbe Quelle wie die Meldungen.
@@ -155,6 +186,7 @@ function rowsFor(
   leg: CompanionLeg,
   state: CompanionState,
   live: CompanionLive | null,
+  position: CompanionPosition | null = null,
 ): Row[] {
   const isActive = leg.index === state.legIndex;
   let rows: Row[] = [];
@@ -194,7 +226,9 @@ function rowsFor(
   return rows.map((row, index) => {
     let status: RowStatus;
     if (isActive && state.phase === "riding") {
-      const current = Math.max(0, Math.min(last, state.progressIndex - offset));
+      const current =
+        gpsStopIndex(rows, position) ??
+        Math.max(0, Math.min(last, state.progressIndex - offset));
       if (current >= last) {
         status = index === last ? "destination" : "passed";
       } else if (index < current) {
@@ -407,12 +441,13 @@ function journeyProgress(
   plan: NonNullable<CompanionController["plan"]>,
   state: CompanionState,
   live: CompanionLive | null,
+  position: CompanionPosition | null = null,
 ): number {
   if (plan.legs.length === 0) return 0;
   if (state.phase === "done") return 1;
   const leg = plan.legs[state.legIndex];
   if (!leg) return 0;
-  const rows = rowsFor(leg, state, live);
+  const rows = rowsFor(leg, state, live, position);
   const reached = rows.filter(
     (row) => row.status === "passed" || row.status === "current",
   ).length;
@@ -501,6 +536,7 @@ export function CompanionView({
     state,
     lastEvent,
     live,
+    position,
     error,
     updatedAt,
     isFetching,
@@ -636,7 +672,7 @@ export function CompanionView({
     : null;
 
   const activeLeg = plan.legs[state.legIndex] ?? null;
-  const activeRows = activeLeg ? rowsFor(activeLeg, state, live) : [];
+  const activeRows = activeLeg ? rowsFor(activeLeg, state, live, position) : [];
   const boardingPhase =
     state.phase === "before-boarding" || state.phase === "waiting-transfer";
   /*
@@ -741,7 +777,7 @@ export function CompanionView({
   const duration =
     durationMinutes != null ? formatDuration(durationMinutes) : null;
   const transfers = Math.max(0, plan.legs.length - 1);
-  const progress = journeyProgress(plan, state, live);
+  const progress = journeyProgress(plan, state, live, position);
   /*
     Anzahl der Halte bis zum Abschnittsende — inklusive Ziel, aber ohne den
     aktuellen Halt. Am Ziel ist es 0, dann entfaellt die Zeile. Vorher zaehlte
@@ -796,7 +832,7 @@ export function CompanionView({
     stopRow?.coords ?? activeLeg?.from.coords ?? activeLeg?.to.coords ?? null;
 
   const selectedLeg = plan.legs[selected];
-  const selectedRows = selectedLeg ? rowsFor(selectedLeg, state, live) : [];
+  const selectedRows = selectedLeg ? rowsFor(selectedLeg, state, live, position) : [];
   const selectedKind = selectedLeg ? motKindForLeg(selectedLeg) : "bus";
   const selectedColor = motColor(selectedKind);
   const selectedPlatformKey: MessageKey =

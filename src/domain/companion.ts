@@ -574,7 +574,8 @@ export function reduceCompanion(
       walk: leg.walk ? 1 : null,
     });
     next.phase = "riding";
-    next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
+    // Einstiegshalt ist der Ausgangspunkt — kein vorher hochgezaehlter Stand.
+    next.progressIndex = Math.max(0, fromIndex);
     next.lastArrivalMin = null;
     next.lastFromDistanceM = fromDistance;
     next.lastToDistanceM = toDistance;
@@ -588,7 +589,13 @@ export function reduceCompanion(
   }
 
   // ------------------------------------------------------------- Fortschritt
-  if (observation.stops.length > 0) {
+  /*
+    Nur waehrend der Fahrt fortschreiben. Vor dem Einstieg (und beim Warten
+    auf den Umstieg) darf die Uhr den Stand nicht schon bis hinter den
+    Einstiegshalt hochzaehlen — sonst steht nach dem Einsteigen ein spaeterer
+    Halt als "aktuell" in der Kette (gemeldet 19.12.).
+  */
+  if (state.phase === "riding" && observation.stops.length > 0) {
     for (let index = 0; index < observation.stops.length; index += 1) {
       const actual = actualMinutes(observation.stops[index]);
       if (actual == null) continue;
@@ -654,7 +661,7 @@ export function reduceCompanion(
         walk: leg.walk ? 1 : null,
       });
       next.phase = "riding";
-      next.progressIndex = Math.max(next.progressIndex, fromIndex, 0);
+      next.progressIndex = Math.max(0, fromIndex);
       next.lastArrivalMin = null;
     } else if (missed) {
       emit("missed", "departed", {

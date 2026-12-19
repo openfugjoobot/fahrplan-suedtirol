@@ -718,6 +718,36 @@ describe("CompanionView", () => {
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
   });
 
+  it("richtet den hervorgehobenen Halt an der Ortung aus", () => {
+    const { unmount } = render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            position: { lat: 46.496637, lon: 11.358386, accuracy: 10 },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    // Ortung am Bahnhof: der Bahnhof ist der aktuelle Halt, nicht der
+    // Fahrplan-Stand (Waltherplatz).
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Bahnhof");
+    unmount();
+
+    // Weit abseits der Strecke: keine Ortungs-Uebersteuerung.
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            position: { lat: 46.8, lon: 11.8, accuracy: 10 },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
+  });
+
   it("zeigt die aktuelle Position auf der Perlenkette", () => {
     const { container } = render(
       withI18n(<CompanionView controller={controller()} onClose={() => {}} />),

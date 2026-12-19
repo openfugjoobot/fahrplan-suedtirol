@@ -584,3 +584,26 @@ describe("companionGeofence", () => {
     expect(companionGeofence(ohne, initialCompanionState(ohne, NOW), null)).toBeNull();
   });
 });
+
+describe("reduceCompanion: Fortschritt vor dem Einstieg", () => {
+  const p = plan([leg(0)]);
+
+  it("zaehlt waehrend der Wartezeit nicht bis zum spaeteren Halt hoch", () => {
+    const start = initialCompanionState(p, NOW);
+    const boarded = reduceCompanion(start, p, obs("10:39"));
+    // Auto-Einstieg am Anfang: Stand bleibt am Einstiegshalt, nicht bei Terlan.
+    expect(boarded.events.map((event) => event.kind)).toContain("boarded");
+    expect(boarded.state.phase).toBe("riding");
+    expect(boarded.state.progressIndex).toBe(0);
+  });
+
+  it("setzt den Stand beim manuellen Einstieg auf den Einstiegshalt zurueck", () => {
+    const start = {
+      ...initialCompanionState(p, NOW),
+      phase: "riding" as const,
+      progressIndex: 2,
+    };
+    const result = reduceCompanion(start, p, obs("10:39", { manual: "boarded", stops: [] }));
+    expect(result.state.progressIndex).toBe(0);
+  });
+});
