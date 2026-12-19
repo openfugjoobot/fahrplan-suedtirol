@@ -1,9 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { BlobNotFoundError, get, put } from "@vercel/blob";
 import type { Locale } from "@/i18n/config";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
+import {
+  createRedis,
+  parseRedisJson,
+  redisConfigured,
+  type RedisLike,
+} from "@/server/storage/redis";
 
 /**
  * Aktive Fahrtbegleiter, getrennt vom Meldungs-Store.
@@ -22,7 +27,8 @@ export const COMPANION_DONE_LINGER_MS = 15 * 60 * 1000;
 /** Ein Lauf darf hoechstens so lange die Lease halten. */
 export const COMPANION_LEASE_MS = 60 * 1000;
 
-const BLOB_PATH = "companion/store.json";
+const REDIS_KEY = "fahrplan:companion:store";
+const REDIS_LEASE_KEY = "fahrplan:companion:lease";
 
 export interface StoredCompanion {
   plan: CompanionPlan;
@@ -179,34 +185,49 @@ export class FileCompanionStore extends BaseCompanionStore {
   }
 }
 
-/** Vercel: ein privater Blob, ein Lesevorgang je Lauf. */
-export class BlobCompanionStore extends BaseCompanionStore {
+/**
+ * Vercel: ein JSON-Wert in Upstash Redis. Die Lease liegt in einem eigenen
+ * Schluessel, damit sie atomar mit SET NX PX gesetzt und per Lua nur vom
+ * Besitzer freigegeben wird — statt zweier Lese-/Schreibvorgaenge je Lauf.
+ */
+export class RedisCompanionStore extends BaseCompanionStore {
+  constructor(private readonly redis: RedisLike = createRedis()) {
+    super();
+  }
+
   async read(): Promise<CompanionStoreData> {
-    try {
-      const result = await get(BLOB_PATH, { access: "private", useCache: false });
-      if (!result || result.statusCode !== 200 || !result.stream) return emptyCompanionStore();
-      const text = await new Response(result.stream as ReadableStream<Uint8Array>).text();
-      return normalise(JSON.parse(text));
-    } catch (error) {
-      if (error instanceof BlobNotFoundError) return emptyCompanionStore();
-      if (error instanceof SyntaxError) return emptyCompanionStore();
-      throw error;
-    }
+    const raw = parseRedisJson<unknown>(await this.redis.get(REDIS_KEY));
+    return normalise(raw);
   }
 
   async write(data: CompanionStoreData): Promise<void> {
-    await put(BLOB_PATH, JSON.stringify(data), {
-      access: "private",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
+    await this.redis.set(
+      REDIS_KEY,
+      JSON.stringify({ journeys: data.journeys }),
+    );
+  }
+
+  override async acquire(owner: string, now: number): Promise<boolean> {
+    // Die TTL setzt Redis selbst; `now` bleibt Teil der Schnittstelle.
+    void now;
+    const result = await this.redis.set(REDIS_LEASE_KEY, owner, {
+      nx: true,
+      px: COMPANION_LEASE_MS,
     });
+    return result === "OK";
+  }
+
+  override async release(owner: string): Promise<void> {
+    await this.redis.eval(
+      'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end',
+      [REDIS_LEASE_KEY],
+      [owner],
+    );
   }
 }
 
 export function createCompanionStore(): CompanionStore {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return new BlobCompanionStore();
+  if (redisConfigured()) return new RedisCompanionStore();
   return new FileCompanionStore();
 }
 

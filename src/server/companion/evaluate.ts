@@ -14,7 +14,7 @@ import { companionText } from "@/lib/companionText";
 import { localNow } from "@/lib/zone";
 import type { PushSendResult } from "@/server/push/dispatch";
 import { PUSH_PRIORITIES } from "@/server/push/dispatch";
-import type { PushStore, PushSubscriptionRecord } from "@/server/push/store";
+import type { PushStore, PushStoreData, PushSubscriptionRecord } from "@/server/push/store";
 import {
   COMPANION_DONE_LINGER_MS,
   COMPANION_RETENTION_MS,
@@ -127,11 +127,23 @@ export async function dispatchCompanions(deps: CompanionDeps): Promise<Companion
 
   try {
     const data = await deps.store.read();
-    const pushData = await deps.pushStore.read();
+    /*
+      Ohne aktive Fahrt wird nichts geschrieben und der Push-Store gar nicht
+      erst gelesen. Der Minutentakt kostet so in Redis nur Lesen + Lease,
+      statt die Abo-Datenbank jede Minute zu belasten.
+    */
+    if (Object.keys(data.journeys).length === 0) {
+      await deps.store.release(owner);
+      return result;
+    }
+    let pushData: PushStoreData | null = null;
     const deleted = new Set<string>();
     const clock = localNow(new Date(now));
     const clockMin = clockMinutes(clock.time);
-    if (clockMin == null) return result;
+    if (clockMin == null) {
+      await deps.store.release(owner);
+      return result;
+    }
 
     for (const [key, journey] of Object.entries(data.journeys)) {
       // Aufraeumen: nach dem Ziel kurz stehen lassen, sonst hart nach 24 h.
@@ -223,6 +235,7 @@ export async function dispatchCompanions(deps: CompanionDeps): Promise<Companion
       result.evaluated += 1;
 
       if (events.length === 0) continue;
+      pushData ??= await deps.pushStore.read();
       const target = pushData.subscriptions[key];
       if (!target) continue;
 

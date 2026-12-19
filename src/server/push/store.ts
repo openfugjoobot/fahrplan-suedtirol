@@ -1,8 +1,13 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { BlobNotFoundError, get, put } from "@vercel/blob";
 import type { Locale } from "@/i18n/config";
+import {
+  createRedis,
+  parseRedisJson,
+  redisConfigured,
+  type RedisLike,
+} from "@/server/storage/redis";
 
 /**
  * Wie lange eine bereits gemeldete Meldungs-ID noch bekannt bleibt. EFA
@@ -10,7 +15,7 @@ import type { Locale } from "@/i18n/config";
  */
 export const PUSH_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
 
-const BLOB_PATH = "push/store.json";
+const REDIS_KEY = "fahrplan:push:store";
 
 export interface PushSubscriptionRecord {
   endpoint: string;
@@ -100,36 +105,23 @@ export class FilePushStore implements PushStore {
 
 /**
  * Vercel hat keine gemeinsame Platte. Alle Abos und der Meldungsstand liegen
- * deshalb in EINEM privaten Blob: ein Lesevorgang je Prueflauf, geschrieben
- * wird nur bei Aenderungen.
+ * deshalb als EIN JSON-Wert in Upstash Redis: ein Lesevorgang je Prueflauf,
+ * geschrieben wird nur bei Aenderungen.
  */
-export class BlobPushStore implements PushStore {
+export class RedisPushStore implements PushStore {
+  constructor(private readonly redis: RedisLike = createRedis()) {}
+
   async read(): Promise<PushStoreData> {
-    try {
-      const result = await get(BLOB_PATH, { access: "private", useCache: false });
-      if (!result || result.statusCode !== 200 || !result.stream) return emptyPushStore();
-      const text = await new Response(result.stream as ReadableStream<Uint8Array>).text();
-      return normalise(JSON.parse(text));
-    } catch (error) {
-      if (error instanceof BlobNotFoundError) return emptyPushStore();
-      if (error instanceof SyntaxError) return emptyPushStore();
-      throw error;
-    }
+    const raw = parseRedisJson<unknown>(await this.redis.get(REDIS_KEY));
+    return normalise(raw);
   }
 
   async write(data: PushStoreData): Promise<void> {
-    await put(BLOB_PATH, JSON.stringify(data), {
-      access: "private",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-      // Kein langes Edge-Caching: Abos und Versandstand muessen aktuell sein.
-      cacheControlMaxAge: 60,
-    });
+    await this.redis.set(REDIS_KEY, JSON.stringify(data));
   }
 }
 
 export function createPushStore(): PushStore {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return new BlobPushStore();
+  if (redisConfigured()) return new RedisPushStore();
   return new FilePushStore();
 }

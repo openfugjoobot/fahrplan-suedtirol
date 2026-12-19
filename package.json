@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.4",
-    "@vercel/blob": "^2.9.0",
+    "@upstash/redis": "^1.41.1",
     "better-sqlite3": "^13.0.3",
     "drizzle-orm": "^0.45.4",
     "maplibre-gl": "^6.16.0",

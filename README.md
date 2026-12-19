@@ -57,8 +57,10 @@ Stop-Ref aus dem Feed geht **unverändert** weiter — keine Ableitung aus
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — Web-Push-Schlüssel
   (ohne sie meldet `/api/push` keinen öffentlichen Schlüssel und die App bietet
   keine Push-Meldungen an)
-- `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für Push-Abos,
-  Meldungsstand und Fahrtbegleiter (ohne Token lokal `data/push-store.json`
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (bzw. die
+  Vercel-Namen `KV_REST_API_URL` / `KV_REST_API_TOKEN` aus der
+  Upstash-Redis-Integration) — gemeinsamer Store für Push-Abos,
+  Meldungsstand und Fahrtbegleiter (ohne Redis lokal `data/push-store.json`
   und `data/companion-store.json`; Pfad über `COMPANION_STORE_PATH`)
 - `CRON_SECRET` — Bearer-Secret für `POST /api/push/dispatch` und
   `POST /api/companion/dispatch`; derselbe Wert liegt in GitHub als
@@ -114,8 +116,8 @@ Push-Berechtigung angefragt; wer zustimmt, bekommt automatisch ein Abo. In den
 Einstellungen unter „Push-Meldungen“ lässt sich das jederzeit ausschalten
 (`fahrplan:push-disabled`). Der Service Worker zeigt neue wichtige
 Verkehrsmeldungen (`high`/`veryHigh`) auch bei geschlossener App an; ein Tipp
-öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen im
-privaten Vercel-Blob, verschickt wird per `web-push` mit VAPID-Schlüsseln.
+öffnet das Meldungs-Sheet (`?messages=1`). Zustellung und Stand liegen in
+Upstash Redis, verschickt wird per `web-push` mit VAPID-Schlüsseln.
 
 **Fahrtbegleiter:** In den Verbindungsdetails startet das Symbol neben
 „Teilen“ eine Begleitung für die ganze Fahrt (auch mit Umstiegen). Der Browser
