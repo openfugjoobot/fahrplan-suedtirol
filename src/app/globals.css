@@ -757,6 +757,12 @@ select:focus-visible {
 .fp-mode-in[data-dir="right"] {
   animation: fp-mode-in-right var(--motion-slow) var(--ease-out) both;
 }
+/* Waehrend die Karte hereingleitet, duerfen die Ring-Kreise (besonders die
+   Mitte „Dein Standort") nicht zusaetzlich ihre Position nachziehen. */
+.fp-mode-in .ring-node,
+.fp-mode-in .ring-stage {
+  transition: none !important;
+}
 
 @keyframes fp-fade-up {
   from {

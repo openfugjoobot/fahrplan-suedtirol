@@ -47,6 +47,8 @@ interface Props {
   onChoice: (choice: FareChoice) => void;
   /** Verbindung als Kopfzeile, z. B. "05:45 – 06:31". */
   title?: string;
+  /** Beim Beruehren des Blattes: z. B. die Suchkarte schliessen. */
+  onSheetTouch?: () => void;
 }
 
 /**
@@ -56,7 +58,7 @@ interface Props {
  * steht — wie die Favoriten bei den Haltestellen. Gespeichert wird die
  * Kombination aus Art und Stufe, damit „Pass Flex 3" auch die 3 meint.
  */
-export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) {
+export function FareSheet({ onClose, tickets, choice, onChoice, title, onSheetTouch }: Props) {
   const t = useT();
   const locale = useLocale();
   const [snap, setSnap] = useState<SheetSnap>("full");
@@ -89,6 +91,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title }: Props) 
     <DragSheet
       snap={snap}
       onSnapSettled={setSnap}
+      onSheetTouch={onSheetTouch}
       /*
         UEBER dem Verbindungsdetail, auch mobil.
 

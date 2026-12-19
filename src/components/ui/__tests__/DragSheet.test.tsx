@@ -127,6 +127,17 @@ describe("DragSheet", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  test("Beruehren des Blattes meldet onSheetTouch (Suchkarte schliessen)", () => {
+    const onSheetTouch = vi.fn();
+    render(
+      <DragSheet snap="peek" onSheetTouch={onSheetTouch}>
+        <p>Inhalt</p>
+      </DragSheet>,
+    );
+    fireEvent.pointerDown(screen.getByText("Inhalt"));
+    expect(onSheetTouch).toHaveBeenCalledTimes(1);
+  });
+
   test("Tipp auf die Lasche schaltet weiterhin zwischen peek und full", () => {
     const onSnapSettled = vi.fn();
     render(

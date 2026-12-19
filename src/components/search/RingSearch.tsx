@@ -506,10 +506,17 @@ export function RingSearch({
     return () => observer.disconnect();
   }, []);
 
-  // Nach dem ersten gemessenen Layout (und einem Paint) Transitionen erlauben.
+  /*
+    Nach dem ersten gemessenen Layout (und einem Frame) Transitionen erlauben.
+    Erst wenn Buehnenbreite UND Schriftgroesse stehen: sonst faehrt die Mitte
+    („Dein Standort") beim Einblenden noch einmal von der Vorschau- in die
+    endgueltige Position — genau die zusaetzliche Animation neben der Karte.
+  */
   useEffect(() => {
-    if (stageSize > 0) setLayoutReady(true);
-  }, [stageSize]);
+    if (stageSize <= 0) return;
+    const frame = scheduleFrame(() => setLayoutReady(true));
+    return () => cancelFrame(frame);
+  }, [stageSize, remPx]);
 
   // Wurzel-Schriftgroesse lesen und bei Wechsel der Schriftstufe nachziehen.
   useEffect(() => {

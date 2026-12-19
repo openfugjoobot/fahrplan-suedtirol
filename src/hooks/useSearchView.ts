@@ -734,6 +734,15 @@ export function useSearchView() {
     setDetailSnap("peek");
   }, []);
 
+  /**
+   * Nur die Suchkarte einklappen (Sheets bleiben, wie sie sind). Sobald ein
+   * Sheet beruehrt wird, soll die Suchkarte weichen — ohne das Blatt dabei
+   * zurueckzusetzen.
+   */
+  const collapseSearch = useCallback(() => {
+    setSearchCompact(true);
+  }, []);
+
   /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
   const onSnapChange = useCallback((snap: SheetSnap) => {
     applySheetInset(snap);
@@ -1204,6 +1213,7 @@ export function useSearchView() {
     merkeFeld,
     backToMyLocation,
     expandSearch,
+    collapseSearch,
     locate,
     refreshLocation,
     onSnapChange,

@@ -120,6 +120,7 @@ export function DragSheet({
   snap,
   onSnapChange,
   onSnapSettled,
+  onSheetTouch,
   handle = true,
   noMask = false,
 }: {
@@ -131,6 +132,8 @@ export function DragSheet({
   onSnapChange?: (snap: SheetSnap) => void;
   /** Nutzer hat gezogen: neue Stufe nach dem Einrasten. */
   onSnapSettled?: (snap: SheetSnap) => void;
+  /** Das Blatt wurde beruehrt oder gescrollt — Aufrufer kann die Suchkarte schliessen. */
+  onSheetTouch?: () => void;
   /** Griff-Linie oben (nur wo sie gebraucht wird). */
   handle?: boolean;
   /**
@@ -510,6 +513,8 @@ export function DragSheet({
       data-snap={snap}
       data-dragging={dragging ? "true" : undefined}
       data-testid={DRAG_SHEET_TESTID}
+      onPointerDownCapture={() => onSheetTouch?.()}
+      onWheelCapture={() => onSheetTouch?.()}
     >
       {/* Griff: Zierlinie, zugleich die sichtbare Einladung zum Ziehen. */}
       {handle && (

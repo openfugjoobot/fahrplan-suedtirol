@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
@@ -205,6 +205,7 @@ export function TimetableApp() {
     merkeFeld,
     backToMyLocation,
     expandSearch,
+    collapseSearch,
     locate,
     refreshLocation,
     onSnapChange,
@@ -310,6 +311,16 @@ export function TimetableApp() {
     onSwipe: (direction) =>
       chooseSearchMode(searchMode === "ring" ? "mask" : "ring", direction),
   });
+
+  /**
+   * Sobald ein Sheet beruehrt wird, weicht die Suchkarte — immer. Im Ring
+   * wird zusaetzlich die kompakte Zeile erzwungen, auch wenn gerade keine
+   * Suche angezeigt wird.
+   */
+  const collapseSearchForSheet = useCallback(() => {
+    collapseSearch();
+    if (searchMode === "ring") setRingCollapsed(true);
+  }, [collapseSearch, searchMode]);
 
   /** Eigener Standort als Ort fuer die Mitte des Rings. */
   const ringHere: Stop | null = myLocation
@@ -1403,6 +1414,9 @@ export function TimetableApp() {
                     {...{ [MAP_OVERLAY]: "" }}
                     {...modeSwipe.bind}
                     style={modeSwipe.style}
+                    onAnimationEnd={(event) => {
+                      if (event.target === event.currentTarget) setModeSwitched(false);
+                    }}
                     className={cn(
                       "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
                       modeSwitched && "fp-mode-in",
@@ -1546,6 +1560,7 @@ export function TimetableApp() {
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}
+                      onSheetTouch={collapseSearchForSheet}
                       onChoice={(next) => {
                         setFareChoice(next);
                         writeFareTicket(next);
@@ -1579,6 +1594,7 @@ export function TimetableApp() {
                 <DragSheet
                   {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
+                  onSheetTouch={collapseSearchForSheet}
                   // Griff wie in den Details: die Lasche ist auch die Ziehfläche
                   // und die sichtbare Einladung, das Sheet aufzuziehen.
                   handle
@@ -1835,6 +1851,7 @@ export function TimetableApp() {
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}
+                      onSheetTouch={collapseSearchForSheet}
                       onChoice={(next) => {
                         setFareChoice(next);
                         writeFareTicket(next);
@@ -1865,6 +1882,7 @@ export function TimetableApp() {
                     <DragSheet
                       {...{ [MAP_OVERLAY]: "" }}
                       snap={detailSnap}
+                      onSheetTouch={collapseSearchForSheet}
                       onSnapChange={onSnapChange}
                       onSnapSettled={settleDetail}
                     >
@@ -1887,6 +1905,7 @@ export function TimetableApp() {
         isMobile ? (
           <DragSheet
             snap={companionSnap}
+            onSheetTouch={collapseSearchForSheet}
             onSnapChange={setCompanionSnap}
             onSnapSettled={setCompanionSnap}
             noMask

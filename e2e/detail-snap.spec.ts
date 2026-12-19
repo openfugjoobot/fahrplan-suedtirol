@@ -87,6 +87,24 @@ test("Erneutes Aufklappen der Suche: Ergebniswahl klappt die Maske zu und das Bl
   await expect(blatt).toHaveAttribute("data-snap", "full");
 });
 
+test("jede Beruehrung eines Sheets klappt die Suchmaske zu", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Die aufgeklappte Suchmaske gibt es nur auf dem Telefon");
+  await suche(page);
+  const maske = page.locator("form[data-search-form]");
+
+  // Suchkarte wieder aufklappen.
+  await maske.dispatchEvent("pointerdown");
+  await expect
+    .poll(async () => (await maske.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(150);
+
+  // Sheet beruehren (auch ohne Zeile zu treffen): Maske klappt zu.
+  await page.locator("[data-testid='drag-sheet']").last().dispatchEvent("pointerdown");
+  await expect
+    .poll(async () => (await maske.boundingBox())?.height ?? 999)
+    .toBeLessThan(140);
+});
+
 test("Fahrzeugverlauf oeffnet auf peek", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Stufen sind mobil relevant");
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
