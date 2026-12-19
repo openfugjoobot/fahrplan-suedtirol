@@ -112,11 +112,59 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("10:15");
     expect(screen.getByTestId("companion-stop-current")).not.toHaveTextContent("10:17");
     expect(screen.getByTestId("companion-stop-next")).toHaveTextContent("Terlan");
-    // Uhrzeit/Countdown gehoeren zum Ausstieg am Abschnittsende, die
-    // Haltestellen-Zeile zeigt den naechsten Halt im Verlauf.
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Terlan");
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("Ausstieg");
-    expect(screen.getByTestId("companion-status")).toHaveTextContent("10:42");
+    // Uhrzeit/Countdown und die Haltestellen-Zeile gehoeren zum Ausstieg am
+    // Abschnittsende — nicht zum naechsten Zwischenhalt.
+    const status = screen.getByTestId("companion-status");
+    expect(status).toHaveTextContent("Ausstieg");
+    expect(status).toHaveTextContent("Meran, Bahnhof");
+    expect(status).toHaveTextContent("Noch 2 Haltestellen bis zum Umstieg");
+    expect(status).toHaveTextContent("10:42");
+  });
+
+  it("benennt vor dem Einstieg den Einstiegshalt und die Halte bis zum Umstieg", () => {
+    const state = initialCompanionState(plan, NOW);
+    render(withI18n(<CompanionView controller={controller({ state })} onClose={() => {}} />));
+
+    const status = screen.getByTestId("companion-status");
+    expect(status).toHaveTextContent("Einstieg");
+    expect(status).toHaveTextContent("Bozen, Bahnhof");
+    expect(status).toHaveTextContent("Noch 3 Haltestellen bis zum Umstieg");
+  });
+
+  it("zeigt auf der letzten Etappe den Ausstieg und die Halte bis zum Ziel", () => {
+    const lastLeg = plan.legs[1];
+    const state = {
+      ...initialCompanionState(plan, NOW),
+      phase: "riding" as const,
+      legIndex: 1,
+      progressIndex: 0,
+    };
+    const lastRun = {
+      ...run,
+      destination: "Bozen",
+      lineName: "202",
+      stops: [
+        { id: "66000210", name: "Meran, Bahnhof", time: "10:45", delayMin: 0, platform: "1" },
+        { id: "66000468", name: "Bozen, Bahnhof", time: "11:20", delayMin: 0 },
+      ],
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            leg: lastLeg,
+            state,
+            live: { legIndex: 1, run: lastRun, platform: "1", cancelled: false },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+
+    const status = screen.getByTestId("companion-status");
+    expect(status).toHaveTextContent("Ausstieg");
+    expect(status).toHaveTextContent("Bozen, Bahnhof");
+    expect(status).toHaveTextContent("Noch 1 Haltestelle bis zum Ziel");
   });
 
   it("blaettert durch die Etappen und zeigt nur die gewaehlte", async () => {
@@ -209,7 +257,7 @@ describe("CompanionView", () => {
   it("zeigt Zielhaltestelle und Umstiegszeit der Etappe", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
     expect(screen.getByTestId("companion-stop-destination")).toHaveTextContent("Meran, Bahnhof");
-    expect(screen.getByText(/Umstieg/)).toBeInTheDocument();
+    expect(screen.getByText("Umstieg · 5 min Zeit")).toBeInTheDocument();
   });
 
   it("blaettert mit den Pfeilen durch die Etappen", async () => {

@@ -619,19 +619,25 @@ export function CompanionView({
   /*
     Zwei Bezugspunkte:
       - Uhrzeit/Countdown zeigen unterwegs den AUSSTIEG am Abschnittsende.
-      - Die Haltestellen-Zeile darunter zeigt den NAECHSTEN Halt im Verlauf
-        (nicht das Ende) — dort steht, wo es als Naechstes hingeht.
-    Beim Einstieg fallen beide auf den Einstiegshalt zusammen.
+      - Die Haltestellen-Zeile darunter zeigt denselben Halt wie das grosse
+        Versprechen („Ausstieg"/„Einstieg") — also nicht mehr den naechsten
+        Zwischenhalt, sondern wo man tatsaechlich ein- oder aussteigen muss.
+        Beim Einstieg fallen beide auf den Einstiegshalt zusammen.
   */
-  const nextRow =
-    activeRows.find((row) => row.status === "next") ??
-    activeRows.find((row) => row.status === "destination") ??
-    activeRows[0] ??
-    null;
   const focusRow = boardingPhase
     ? (activeRows[0] ?? null)
     : (activeRows[activeRows.length - 1] ?? activeRows[0] ?? null);
-  const stopRow = boardingPhase ? (activeRows[0] ?? null) : nextRow;
+  const stopRow = focusRow;
+  const isLastLeg = Boolean(
+    activeLeg && activeLeg.index >= plan.legs.length - 1,
+  );
+  const walk = Boolean(activeLeg?.walk);
+  const stopLabel =
+    walk || state.phase === "done" || state.phase === "cancelled"
+      ? null
+      : boardingPhase
+        ? t("companion.boardStop")
+        : t("companion.nextAlight");
   const target = focusRow?.actual ?? focusRow?.planned ?? null;
   const planned = focusRow?.planned ?? null;
   const remaining = minutesUntil(target);
@@ -639,7 +645,6 @@ export function CompanionView({
     lastEvent && IMPORTANT_EVENTS.has(lastEvent.kind)
       ? companionText(lastEvent, locale)
       : null;
-  const walk = Boolean(activeLeg?.walk);
   /*
     Nach einem Fussweg ist der naechste Schritt der EINSTIEG, kein Umstieg:
     die Karte und die Push-Texte sollen dasselbe sagen.
@@ -1072,8 +1077,15 @@ export function CompanionView({
                       size={16}
                       className="mt-0.5 shrink-0 text-[var(--brand)]"
                     />
-                    <span className="min-w-0 font-semibold">
-                      {stopRow?.name ?? activeLeg.to.name}
+                    <span className="min-w-0">
+                      {stopLabel ? (
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                          {stopLabel}
+                        </span>
+                      ) : null}
+                      <span className="block font-semibold">
+                        {stopRow?.name ?? activeLeg.to.name}
+                      </span>
                     </span>
                   </p>
                 </div>
@@ -1097,14 +1109,18 @@ export function CompanionView({
                 {state.phase === "done" ? null : !walk && stopsLeft > 0 ? (
                   <p className="flex items-center gap-2 text-[var(--ink-muted)]">
                     <Icon name="route" size={16} className="shrink-0" />
-                    {t(
-                      stopsLeft === 1
-                        ? "companion.stopsLeftOne"
-                        : "companion.stopsLeft",
-                      {
-                        count: stopsLeft,
-                      },
-                    )}
+                    {stopsLeft === 1
+                      ? t(
+                          isLastLeg
+                            ? "companion.stopsLeftGoalOne"
+                            : "companion.stopsLeftTransferOne",
+                        )
+                      : t(
+                          isLastLeg
+                            ? "companion.stopsLeftGoal"
+                            : "companion.stopsLeftTransfer",
+                          { count: stopsLeft },
+                        )}
                   </p>
                 ) : null}
                 {important ? (
