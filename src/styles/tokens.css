@@ -77,6 +77,9 @@
   */
   --map-stop: #0D7AAC;
   --map-stop-muted: #9BA9B1;
+  /* Fangbereich (Geofence) des Fahrtbegleiters: ueblich und aktiv (gruen). */
+  --map-geofence: #0D7AAC;
+  --map-geofence-active: #1D7A4C;
   /*
     Farbe fuer die Browser-Leiste (Chrome faerbt damit Toolbar und Statuszeile,
     `theme-color`). Im Hellmodus die Markenfarbe, im Dunkelmodus die dunkle
@@ -251,6 +254,8 @@
   */
   --map-stop: #58B4E0;
   --map-stop-muted: #6F7D85;
+  --map-geofence: #58AEDA;
+  --map-geofence-active: #5FC58F;
   --brand: #58AEDA;
   --brand-strong: #8FD0F0;
   --brand-soft: #16323F;

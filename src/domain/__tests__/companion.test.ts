@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Connection, TripStop } from "@/domain/connection";
 import {
   COMPANION,
+  companionGeofence,
+  companionStopRadius,
   initialCompanionState,
   planFromConnection,
   planFromDeparture,
@@ -513,5 +515,72 @@ describe("reduceCompanion: Fußweg", () => {
     const arrived = reduceCompanion(boarded.state, p, obs("10:11", { stops: walkStops }));
     expect(kinds(arrived)).toEqual(["arrived"]);
     expect(arrived.state.phase).toBe("done");
+  });
+});
+
+describe("companionGeofence", () => {
+  const p = plan([leg(0)]);
+
+  it("liegt vor dem Einsteigen am Einstiegshalt und beim Fahren am Ausstiegshalt", () => {
+    const before = initialCompanionState(p, NOW);
+    const from = companionGeofence(p, before, null);
+    expect(from).toMatchObject({
+      target: "from",
+      stopName: "Bozen, Bahnhof",
+      radiusM: 120,
+      inside: false,
+    });
+    expect(from?.lat).toBeCloseTo(46.496637, 5);
+    expect(from?.lon).toBeCloseTo(11.358386, 5);
+
+    const riding = { ...before, phase: "riding" as const };
+    const to = companionGeofence(p, riding, null);
+    expect(to).toMatchObject({
+      target: "to",
+      stopName: "Meran, Bahnhof",
+      radiusM: 120,
+    });
+    expect(to?.lat).toBeCloseTo(46.67, 2);
+  });
+
+  it("springt an, sobald die Position im Fangbereich liegt", () => {
+    const before = initialCompanionState(p, NOW);
+    const drin = companionGeofence(p, before, {
+      lat: 46.4972,
+      lon: 11.358386,
+      accuracy: 10,
+    });
+    expect(drin?.inside).toBe(true);
+
+    const knappDraussen = companionGeofence(p, before, {
+      lat: 46.5,
+      lon: 11.358386,
+      accuracy: 10,
+    });
+    expect(knappDraussen?.inside).toBe(false);
+  });
+
+  it("nutzt den groesseren Radius bei ungenauer Ortung", () => {
+    const before = initialCompanionState(p, NOW);
+    // ~222 m entfernt: bei 120 m draussen, bei 300 m Fangradius (accuracy 200) drin.
+    const position = { lat: 46.498637, lon: 11.358386, accuracy: 200 };
+    const geo = companionGeofence(p, before, position);
+    expect(geo?.radiusM).toBe(300);
+    expect(geo?.inside).toBe(true);
+    expect(companionStopRadius(null)).toBe(120);
+    expect(companionStopRadius(200)).toBe(300);
+  });
+
+  it("zeigt am Ziel, bei Ausfall und ohne Koordinaten keinen Fangbereich", () => {
+    const state = initialCompanionState(p, NOW);
+    expect(companionGeofence(p, { ...state, phase: "done" }, null)).toBeNull();
+    expect(companionGeofence(p, { ...state, phase: "cancelled" }, null)).toBeNull();
+    expect(companionGeofence(null, state, null)).toBeNull();
+    const ohne = plan([
+      leg(0, {
+        from: { id: "1", name: "Ohne Koordinaten", planned: "10:05" },
+      }),
+    ]);
+    expect(companionGeofence(ohne, initialCompanionState(ohne, NOW), null)).toBeNull();
   });
 });

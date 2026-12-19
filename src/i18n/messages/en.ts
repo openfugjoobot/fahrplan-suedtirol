@@ -438,6 +438,8 @@ export const en: Messages = {
   "companion.tipCancelled": "This trip is cancelled.",
   "companion.close": "Close trip companion",
   "companion.refreshAria": "Refresh trip companion",
+  "companion.geofenceShow": "Show geofence",
+  "companion.geofenceHide": "Hide geofence",
   "companion.live": "Live",
   "companion.noRealtime": "No real-time data",
   "companion.nextStop": "Next stop",

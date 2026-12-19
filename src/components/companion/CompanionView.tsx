@@ -479,6 +479,8 @@ export function CompanionView({
   onReplan,
   onShowMap,
   onSelectLeg,
+  geofenceVisible = true,
+  onGeofenceToggle,
 }: {
   controller: CompanionController;
   onClose: () => void;
@@ -487,6 +489,10 @@ export function CompanionView({
   onShowMap?: (coords: string | null) => void;
   /** Gewaehlte Etappe melden — die Karte zoomt dann auf genau diese. */
   onSelectLeg?: (index: number) => void;
+  /** Fangbereich (Geofence) auf der Karte sichtbar? */
+  geofenceVisible?: boolean;
+  /** Fangbereich ein-/ausblenden (Knopf im Titel neben dem Aktualisieren). */
+  onGeofenceToggle?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -879,6 +885,36 @@ export function CompanionView({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
+          {/*
+            Fangbereich (Geofence) auf der Karte ein-/ausblenden. Direkt neben
+            dem Aktualisieren-Knopf, damit man im Begleiter bleibt.
+          */}
+          {onGeofenceToggle ? (
+            <button
+              type="button"
+              data-testid="companion-geofence-toggle"
+              onClick={onGeofenceToggle}
+              aria-label={t(
+                geofenceVisible
+                  ? "companion.geofenceHide"
+                  : "companion.geofenceShow",
+              )}
+              aria-pressed={geofenceVisible}
+              title={t(
+                geofenceVisible
+                  ? "companion.geofenceHide"
+                  : "companion.geofenceShow",
+              )}
+              className={cn(
+                "grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--brand-soft)]",
+                geofenceVisible
+                  ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                  : "text-[var(--ink-muted)]",
+              )}
+            >
+              <Icon name="radar" size={16} className="shrink-0" />
+            </button>
+          ) : null}
           {/*
             Automatische Aktualisierung: derselbe Dreh-Knopf wie im
             Abfahrtsfenster, hier mit dem Alter der letzten Auswertung. Ein

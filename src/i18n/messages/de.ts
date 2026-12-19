@@ -454,6 +454,8 @@ export const de = {
   "companion.tipCancelled": "Diese Fahrt fällt aus.",
   "companion.close": "Fahrtbegleiter schließen",
   "companion.refreshAria": "Fahrtbegleiter aktualisieren",
+  "companion.geofenceShow": "Geofence einblenden",
+  "companion.geofenceHide": "Geofence ausblenden",
   "companion.live": "Live",
   "companion.noRealtime": "Keine Echtzeit",
   "companion.nextStop": "Nächster Halt",

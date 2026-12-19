@@ -436,6 +436,8 @@ export const it: Messages = {
   "companion.tipCancelled": "Questa corsa è soppressa.",
   "companion.close": "Chiudi l'accompagnatore",
   "companion.refreshAria": "Aggiorna l'accompagnatore",
+  "companion.geofenceShow": "Mostra geofence",
+  "companion.geofenceHide": "Nascondi geofence",
   "companion.live": "Live",
   "companion.noRealtime": "Nessun dato in tempo reale",
   "companion.nextStop": "Prossima fermata",

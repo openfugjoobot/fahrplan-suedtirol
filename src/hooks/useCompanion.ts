@@ -34,6 +34,13 @@ const POLL_MS = 25_000;
 
 export type CompanionCorrection = "boarded" | "alighted" | "not-boarded";
 
+/** Aktuelle Ortung des Geraets — bleibt im Browser, geht nie an den Server. */
+export interface CompanionPosition {
+  lat: number;
+  lon: number;
+  accuracy: number | null;
+}
+
 /** Live-Verlauf der aktiven Etappe (nur solange `legIndex` passt). */
 export interface CompanionLive {
   legIndex: number;
@@ -53,6 +60,8 @@ export interface CompanionController {
   firstNotification: CompanionEvent | null;
   /** Verlauf und Steig der aktiven Etappe, wie zuletzt abgerufen. */
   live: CompanionLive | null;
+  /** Letzte Ortung (nur bei sichtbarer Seite, nur im Browser) — fuer den Geofence. */
+  position: CompanionPosition | null;
   /** EFA war beim letzten Versuch nicht erreichbar. */
   error: boolean;
   /** Zeitpunkt der letzten Auswertung (ms) — Counter im Kopf. */
@@ -105,6 +114,7 @@ export function useCompanion(): CompanionController {
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
   const [firstNotification, setFirstNotification] = useState<CompanionEvent | null>(null);
   const [live, setLive] = useState<CompanionLive | null>(null);
+  const [position, setPosition] = useState<CompanionPosition | null>(null);
   const [error, setError] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [isFetching, setIsFetching] = useState(false);
@@ -171,14 +181,17 @@ export function useCompanion(): CompanionController {
       if (watchId != null || document.visibilityState !== "visible") return;
       watchId = navigator.geolocation.watchPosition(
         (result) => {
-          positionRef.current = {
+          const next: CompanionPosition = {
             lat: result.coords.latitude,
             lon: result.coords.longitude,
             accuracy: Number.isFinite(result.coords.accuracy) ? result.coords.accuracy : null,
           };
+          positionRef.current = next;
+          setPosition(next);
         },
         () => {
           positionRef.current = null;
+          setPosition(null);
         },
         { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 },
       );
@@ -187,6 +200,7 @@ export function useCompanion(): CompanionController {
       if (watchId != null) navigator.geolocation.clearWatch(watchId);
       watchId = null;
       positionRef.current = null;
+      setPosition(null);
     };
     const onVisibility = () => {
       if (document.visibilityState === "visible") begin();
@@ -487,6 +501,7 @@ export function useCompanion(): CompanionController {
     lastEvent,
     firstNotification,
     live,
+    position,
     error,
     updatedAt,
     isFetching,

@@ -23,6 +23,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
+import { companionGeofence } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
 import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
@@ -654,6 +655,8 @@ export function TimetableApp() {
   */
   const companion = useCompanion();
   const [companionOpen, setCompanionOpen] = useState(false);
+  /** Fangbereich (Geofence) des Begleiters auf der Karte — Knopf im Titel. */
+  const [geofenceVisible, setGeofenceVisible] = useState(true);
   /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
   const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
   /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */
@@ -950,9 +953,16 @@ export function TimetableApp() {
         ? [form?.from?.id, form?.to?.id, form?.via?.id]
         : [];
 
+  const companionGeofenceValue = useMemo(
+    () => companionGeofence(companion.plan, companion.state, companion.position),
+    [companion.plan, companion.state, companion.position],
+  );
+
   const companionView = (
     <CompanionView
       controller={companion}
+      geofenceVisible={geofenceVisible}
+      onGeofenceToggle={() => setGeofenceVisible((visible) => !visible)}
       onSelectLeg={setCompanionLeg}
       onClose={() => {
         setCompanionOpen(false);
@@ -1079,6 +1089,7 @@ export function TimetableApp() {
           activeStops={activeStops}
           activeIds={activeIds}
           connection={showCompanionMap ? companionMapRoute : route}
+          geofence={geofenceVisible ? companionGeofenceValue : null}
           // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
           // der Punkt selbst folgt jedem Update (`userLocation`).
           /*

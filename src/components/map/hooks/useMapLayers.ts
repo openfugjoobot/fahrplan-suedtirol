@@ -9,6 +9,7 @@ import { legColors, LEG_OUTLINE_COLOR } from "../styles/preview/route";
 import {
   SOURCE_ACTIVE,
   SOURCE_ENDPOINTS,
+  SOURCE_GEOFENCE,
   SOURCE_PLATFORMS,
   SOURCE_ROUTE,
   SOURCE_STOPS,
@@ -51,6 +52,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     [SOURCE_ACTIVE, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
     [SOURCE_PLATFORMS, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
     [SOURCE_TRIP_RUN, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
+    [SOURCE_GEOFENCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } }],
   ];
   for (const [id, spec] of quellen) {
     if (!map.getSource(id)) map.addSource(id, spec);
@@ -376,6 +378,67 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       },
     });
   }
+
+  /*
+    Fangbereich (Geofence) des Fahrtbegleiters: ein in Metern gezeichneter
+    Kreis aus `geofence.ts` — gestrichelte Linie plus dezente Fuellung. Liegt
+    die eigene Position im Fangbereich (`active`), springen Linie und
+    Fuellung auf Gruen und der weiche Glow-Layer darunter schaltet sich ein.
+  */
+  const geofenceActive: ml.ExpressionSpecification = [
+    "boolean",
+    ["get", "active"],
+    false,
+  ];
+  if (!map.getLayer("geofence-fill")) {
+    map.addLayer({
+      id: "geofence-fill",
+      type: "fill",
+      source: SOURCE_GEOFENCE,
+      paint: {
+        "fill-color": [
+          "case",
+          geofenceActive,
+          palette.geofenceActive,
+          palette.geofence,
+        ],
+        "fill-opacity": ["case", geofenceActive, 0.16, 0.05],
+      },
+    });
+  }
+  if (!map.getLayer("geofence-glow")) {
+    map.addLayer({
+      id: "geofence-glow",
+      type: "line",
+      source: SOURCE_GEOFENCE,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": palette.geofenceActive,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 7, 16, 14],
+        "line-blur": 6,
+        "line-opacity": ["case", geofenceActive, 0.75, 0],
+      },
+    });
+  }
+  if (!map.getLayer("geofence-line")) {
+    map.addLayer({
+      id: "geofence-line",
+      type: "line",
+      source: SOURCE_GEOFENCE,
+      layout: { "line-join": "round", "line-cap": "butt" },
+      paint: {
+        "line-color": [
+          "case",
+          geofenceActive,
+          palette.geofenceActive,
+          palette.geofence,
+        ],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 16, 3.5],
+        "line-opacity": 0.95,
+        "line-dasharray": ["literal", [2, 1.5]],
+      },
+    });
+  }
 }
 
 /**
@@ -425,6 +488,10 @@ export function settleAppLayers(map: ml.Map): void {
     "platform-label",
     "stops-cluster",
     "stops-point",
+    /* Fangbereich unter die Route und die Haltestellen-Beschriftung. */
+    "geofence-fill",
+    "geofence-glow",
+    "geofence-line",
     "route-outline",
     "route-line",
     "route-endpoints",

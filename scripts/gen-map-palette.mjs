@@ -35,6 +35,8 @@ const REQUIRED = [
   "waterway-label",
   "stop",
   "stop-muted",
+  "geofence",
+  "geofence-active",
 ];
 
 /**

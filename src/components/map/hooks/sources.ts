@@ -32,6 +32,7 @@ export const SOURCE_ENDPOINTS = "route-endpoints";
 export const SOURCE_TRIP_STOPS = "route-stops";
 export const SOURCE_PLATFORMS = "platforms";
 export const SOURCE_TRIP_RUN = "trip-run";
+export const SOURCE_GEOFENCE = "companion-geofence";
 
 export function applyStops(
   map: ml.Map,

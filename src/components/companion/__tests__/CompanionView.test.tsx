@@ -88,6 +88,7 @@ function controller(overrides: Partial<CompanionController> = {}): CompanionCont
     lastEvent: null,
     firstNotification: null,
     live: { legIndex: 0, run, platform: "C", cancelled: false },
+    position: null,
     error: false,
     updatedAt: null,
     isFetching: false,
@@ -261,6 +262,38 @@ describe("CompanionView", () => {
     expect(screen.getByText("vor 12 s aktualisiert")).toBeInTheDocument();
     await userEvent.click(knopf);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt den Geofence-Knopf neben dem Aktualisieren und schaltet ihn um", async () => {
+    const onGeofenceToggle = vi.fn();
+    const { rerender } = render(
+      withI18n(
+        <CompanionView
+          controller={controller()}
+          onClose={() => {}}
+          geofenceVisible
+          onGeofenceToggle={onGeofenceToggle}
+        />,
+      ),
+    );
+    const knopf = screen.getByRole("button", { name: "Geofence ausblenden" });
+    expect(knopf).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(knopf);
+    expect(onGeofenceToggle).toHaveBeenCalledOnce();
+
+    rerender(
+      withI18n(
+        <CompanionView
+          controller={controller()}
+          onClose={() => {}}
+          geofenceVisible={false}
+          onGeofenceToggle={onGeofenceToggle}
+        />,
+      ),
+    );
+    expect(
+      screen.getByRole("button", { name: "Geofence einblenden" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
   it("schliesst ueber das X", async () => {

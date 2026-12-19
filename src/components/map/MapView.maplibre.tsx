@@ -15,10 +15,12 @@ import { centerOnTarget, type CenterOn, useMapFocus } from "./hooks/useMapFocus"
 import { useMapUserLocation } from "./hooks/useMapUserLocation";
 import { useMapTripRun } from "./hooks/useMapTripRun";
 import { useMapPlatforms } from "./hooks/useMapPlatforms";
+import { useMapGeofence } from "./hooks/useMapGeofence";
 import { createCameraController, type CameraController } from "./camera/controller";
 import type { MapHit } from "./mapHit";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
+import type { CompanionGeofence } from "@/domain/companion";
 import type { MapStop } from "./toMapStops";
 import type { Layer } from "./mapLayer";
 import type { MapLang } from "./styles";
@@ -132,6 +134,8 @@ export interface MapViewProps {
   onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
   onMapReady?: (map: ml.Map) => void;
+  /** Fangbereich des Fahrtbegleiters (null = aus): gestrichelter Kreis in Metern. */
+  geofence?: CompanionGeofence | null;
 
   /**
    * Fahrzeugschicht — `TimetableApp` gibt hier `VehicleOverlay` herein; es
@@ -186,6 +190,7 @@ export function MapView({
   vehicleSlot = null,
   focusedLegIndex = null,
   tripRun = null,
+  geofence = null,
   bottomInset,
   topInset = 0,
   className,
@@ -263,6 +268,7 @@ export function MapView({
       boxes.route.applyDimming(Boolean(conn) || Boolean(runData));
       boxes.run.apply(runData, stopId, stopCoordsFromRun(runData?.stops, stopId), conn);
       boxes.applyMe();
+      boxes.applyGeofence();
     },
     centerOn: (target: CenterOn) => {
       const map = mapCurrentRef.current;
@@ -336,6 +342,8 @@ export function MapView({
 
   useMapPlatforms(map, platformStop, { lang });
 
+  const geofenceControl = useMapGeofence(map, geofence);
+
   /*
     Kartenausrichtung. `rotateTo` animiert nur bei tatsaechlicher Aenderung —
     ein Aufruf mit demselben Wert kostet nichts.
@@ -351,8 +359,20 @@ export function MapView({
     erneut setzen — sonst ist die Karte nach einem Stilwechsel leer. Die
     Startwerte setzt der `load`-Handler des Aufbaus.
   */
-  const styleStateRef = useRef({ stops, route, run, applyMe: me.apply });
-  styleStateRef.current = { stops, route, run, applyMe: me.apply };
+  const styleStateRef = useRef({
+    stops,
+    route,
+    run,
+    applyMe: me.apply,
+    applyGeofence: geofenceControl.apply,
+  });
+  styleStateRef.current = {
+    stops,
+    route,
+    run,
+    applyMe: me.apply,
+    applyGeofence: geofenceControl.apply,
+  };
   useMapStyleSwitch(map, layer, lang, (theMap) => {
     const { connection: conn, tripRun: runData, tripStopId: stopId } = stateRef.current;
     const boxes = styleStateRef.current;
@@ -387,6 +407,8 @@ export function MapView({
     // Der Marker haengt an der Karte, nicht am Stil; beim Neuaufbau fehlt er
     // sonst (der `load`-Handler des Aufbaus laeuft nie wieder).
     boxes.applyMe();
+    // Fangbereich-Quelle wurde durch `setStyle` geleert — aktuellen Stand neu setzen.
+    boxes.applyGeofence();
   });
 
   /*

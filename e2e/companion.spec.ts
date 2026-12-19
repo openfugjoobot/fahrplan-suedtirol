@@ -215,6 +215,51 @@ test.describe("Fahrtbegleiter", () => {
     // Aktualisieren im Kopf, mit Zaehler („vor X s").
     await expect(view.getByRole("button", { name: "Fahrtbegleiter aktualisieren" })).toBeVisible();
 
+    /*
+      Geofence (Fangbereich) auf der Karte: vor dem Einsteigen ein Kreis um
+      den Einstiegshalt, hier genau an der Ortung — also gruen/aktiv. Der
+      Knopf im Titel blendet ihn aus und wieder ein.
+    */
+    const geofenceSource = () =>
+      page.evaluate(() => {
+        const map = (window as unknown as {
+          __map?: {
+            getSource: (id: string) =>
+              | { serialize?: () => { data?: { features?: Array<Record<string, unknown>> } } }
+              | undefined;
+          };
+        }).__map;
+        const data = map?.getSource("companion-geofence")?.serialize?.().data;
+        const feature = data?.features?.[0];
+        if (!feature) return null;
+        const geometry = feature.geometry as { type?: string; coordinates?: unknown };
+        return {
+          type: geometry.type,
+          ringPoints:
+            Array.isArray(geometry.coordinates) &&
+            Array.isArray(geometry.coordinates[0])
+              ? geometry.coordinates[0].length
+              : 0,
+          active: (feature.properties as Record<string, unknown> | undefined)?.active,
+          radiusM: (feature.properties as Record<string, unknown> | undefined)?.radiusM,
+        };
+      });
+    await expect
+      .poll(geofenceSource, { timeout: 15_000 })
+      .toMatchObject({ type: "Polygon", active: true, radiusM: 120 });
+    expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
+
+    const geofenceToggle = view.getByRole("button", { name: "Geofence ausblenden" });
+    await expect(geofenceToggle).toHaveAttribute("aria-pressed", "true");
+    await geofenceToggle.click();
+    await expect(view.getByRole("button", { name: "Geofence einblenden" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect.poll(geofenceSource, { timeout: 5_000 }).toBeNull();
+    await view.getByRole("button", { name: "Geofence einblenden" }).click();
+    await expect.poll(geofenceSource, { timeout: 5_000 }).toMatchObject({ active: true });
+
     // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
     await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
 

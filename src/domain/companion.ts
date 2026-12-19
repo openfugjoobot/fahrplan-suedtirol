@@ -447,9 +447,57 @@ function bandFor(delay: number | null): number {
   return band;
 }
 
-function stopRadius(accuracy: number | null | undefined): number {
+/**
+ * Fangbereich um einen Halt: mindestens 120 m, bei ungenauer Ortung groesser
+ * (1,5-fache Genauigkeit). Dieselbe Grenze nutzt der Reducer fuers Ein- und
+ * Aussteigen — die Karte zeichnet sie nur sichtbar nach.
+ */
+export function companionStopRadius(accuracy: number | null | undefined): number {
   const measured = typeof accuracy === "number" && Number.isFinite(accuracy) ? accuracy : 0;
   return Math.max(COMPANION.stopRadiusM, measured * 1.5);
+}
+
+/**
+ * Sichtbarer Fangbereich des Fahrtbegleiters fuer die Karte.
+ *
+ * Vor dem Einsteigen liegt der Fangbereich am Einstiegshalt (aus dem der
+ * Reducer den Einstieg erkennt), beim Fahren am Ausstiegshalt (Ankunft am
+ * Ziel/Umstieg). Er nutzt denselben Radius wie der Reducer, damit man auf der
+ * Karte sieht, ob die Ortung gross genug ist. `inside` ist wahr, sobald die
+ * eigene Position im Fangbereich liegt.
+ */
+export interface CompanionGeofence {
+  /** Welcher Halt gerade faengt: Einstieg vor dem Einsteigen, Ausstieg beim Fahren. */
+  target: "from" | "to";
+  stopName: string;
+  lat: number;
+  lon: number;
+  radiusM: number;
+  inside: boolean;
+}
+
+export function companionGeofence(
+  plan: CompanionPlan | null | undefined,
+  state: CompanionState | null | undefined,
+  position?: { lat: number; lon: number; accuracy?: number | null } | null,
+): CompanionGeofence | null {
+  if (!plan || !state) return null;
+  if (state.phase === "done" || state.phase === "cancelled") return null;
+  const leg = plan.legs[state.legIndex];
+  if (!leg) return null;
+  const target = state.phase === "riding" ? "to" : "from";
+  const stop = target === "from" ? leg.from : leg.to;
+  const coords = coordsOf(stop.coords);
+  if (!coords) return null;
+  const radiusM = companionStopRadius(position?.accuracy);
+  return {
+    target,
+    stopName: stop.name,
+    lat: coords.lat,
+    lon: coords.lon,
+    radiusM,
+    inside: position ? metersBetween(position, coords) <= radiusM : false,
+  };
 }
 
 /**
@@ -494,7 +542,7 @@ export function reduceCompanion(
   const fromDistance =
     position && fromCoords ? metersBetween(position, fromCoords) : null;
   const toDistance = position && toCoords ? metersBetween(position, toCoords) : null;
-  const radius = stopRadius(position?.accuracy);
+  const radius = companionStopRadius(position?.accuracy);
   const wasAtFrom =
     next.lastFromDistanceM != null && next.lastFromDistanceM <= radius;
   const wasAtTo = next.lastToDistanceM != null && next.lastToDistanceM <= radius;
