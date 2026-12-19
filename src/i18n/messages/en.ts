@@ -444,7 +444,6 @@ export const en: Messages = {
   "companion.live": "Live",
   "companion.noRealtime": "No real-time data",
   "companion.currentStop": "Current stop",
-  "companion.nextStop": "Next stop",
   "companion.arrival": "Arrival",
   "companion.planned": "Scheduled",
   "companion.platform": "Platform",

@@ -460,7 +460,6 @@ export const de = {
   "companion.live": "Live",
   "companion.noRealtime": "Keine Echtzeit",
   "companion.currentStop": "Aktueller Halt",
-  "companion.nextStop": "Nächster Halt",
   "companion.arrival": "Ankunft",
   "companion.planned": "Plan",
   "companion.platform": "Steig",
