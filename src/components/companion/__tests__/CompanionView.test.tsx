@@ -119,16 +119,16 @@ describe("CompanionView", () => {
     expect(status).toHaveTextContent("Meran, Bahnhof");
     expect(status).toHaveTextContent("Noch 2 Haltestellen bis zum Umstieg");
     expect(status).toHaveTextContent("10:42");
-    // Aktueller Halt und Ausstieg stehen auf derselben Ebene: Icon, Label
-    // oben, Haltestelle darunter. Der naechste Halt ist aus der Box raus.
-    const aktuell = screen.getByTestId("companion-current-stop");
-    expect(aktuell).toHaveTextContent("Aktueller Halt");
-    expect(aktuell).toHaveTextContent("Bozen, Waltherplatz");
+    // Naechster Halt und Ausstieg stehen auf derselben Ebene: Icon, Label
+    // oben, Haltestelle darunter. Der aktuelle Halt ist aus der Box raus.
+    const naechster = screen.getByTestId("companion-next-stop");
+    expect(naechster).toHaveTextContent("Nächster Halt");
+    expect(naechster).toHaveTextContent("Terlan");
     const ausstieg = screen.getByTestId("companion-focus-stop");
-    expect(ausstieg.className).toBe(aktuell.className);
-    expect(screen.queryByTestId("companion-next-stop")).toBeNull();
-    // Reihenfolge in der Box: aktuell, Ausstieg.
-    expect(aktuell.compareDocumentPosition(ausstieg)).toBe(
+    expect(ausstieg.className).toBe(naechster.className);
+    expect(screen.queryByTestId("companion-current-stop")).toBeNull();
+    // Reihenfolge in der Box: naechster Halt, Ausstieg.
+    expect(naechster.compareDocumentPosition(ausstieg)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(status).toHaveTextContent("Ausstieg");

@@ -659,18 +659,27 @@ export function CompanionView({
       - Uhrzeit/Countdown und die grosse Haltestellen-Zeile zeigen unterwegs
         den AUSSTIEG am Abschnittsende („Ausstieg"/„Einstieg") — also wo man
         tatsaechlich ein- oder aussteigen muss.
-      - Zusaetzlich bleibt der aktuelle Halt sichtbar, wie er vorher allein in
-        der Box stand. Der naechste Halt steht weiter in der Perlenkette.
+      - Zusaetzlich bleibt der naechste Halt sichtbar, wie er vorher allein in
+        der Box stand. Der aktuelle Halt steht weiter in der Perlenkette.
   */
   const focusRow = boardingPhase
     ? (activeRows[0] ?? null)
     : (activeRows[activeRows.length - 1] ?? activeRows[0] ?? null);
   const stopRow = focusRow;
-  const currentRow =
-    activeRows.find((row) => row.status === "current") ?? null;
+  const nextRow =
+    activeRows.find((row) => row.status === "next") ??
+    activeRows.find((row) => row.status === "destination") ??
+    activeRows[0] ??
+    null;
   const walk = Boolean(activeLeg?.walk);
-  const currentStop =
-    state.phase === "riding" && !walk ? currentRow : null;
+  const nextStop =
+    state.phase === "riding" &&
+    !walk &&
+    nextRow &&
+    nextRow.status === "next" &&
+    nextRow !== focusRow
+      ? nextRow
+      : null;
   const isLastLeg = Boolean(
     activeLeg && activeLeg.index >= plan.legs.length - 1,
   );
@@ -1107,18 +1116,18 @@ export function CompanionView({
               </div>
 
               {/*
-                Aktueller Halt und Ausstieg/Einstieg samt Karten-Knopf: die
+                Naechster Halt und Ausstieg/Einstieg samt Karten-Knopf: die
                 Zeilen stehen auf einer Ebene (Icon links, Label oben,
                 Haltestelle darunter). Der Karten-Knopf bleibt rechts daneben.
               */}
               <div className="mt-3 flex items-start gap-2">
                 <div className="min-w-0 flex-1 space-y-2">
-                  {currentStop ? (
+                  {nextStop ? (
                     <StopBoxRow
-                      icon="locate-fixed"
-                      label={t("companion.currentStop")}
-                      name={currentStop.name}
-                      testId="companion-current-stop"
+                      icon="arrow-right"
+                      label={t("companion.nextStop")}
+                      name={nextStop.name}
+                      testId="companion-next-stop"
                     />
                   ) : null}
                   <StopBoxRow
