@@ -27,6 +27,7 @@ import {
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
+import { SearchModeIndicator } from "./SearchModeIndicator";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
 
@@ -1877,6 +1878,8 @@ export function RingSearch({
               und Filter (inline). Ohne Trennlinie: die Maske hat dort auch
               keine, und der Abstand reicht als Absatz (Wunsch 17.12.).
             */}
+            <SearchModeIndicator mode="ring" onSwitch={onSwitchMode} />
+
             <div
               className={cn("mt-3 flex flex-nowrap items-center gap-1", restGeblurrt)}
               data-blurred={addingOpen ? "1" : undefined}

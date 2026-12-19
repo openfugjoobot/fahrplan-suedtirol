@@ -1512,36 +1512,6 @@ export function TimetableApp() {
                     />
                     )}
                   </div>
-                  {searchExpanded ? (
-                    <div
-                      data-testid="search-mode-indicator"
-                      className="mt-1.5 flex items-center justify-center gap-1"
-                    >
-                      {(["mask", "ring"] as const).map((mode) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          {...{ [MAP_OVERLAY]: "" }}
-                          onClick={() =>
-                            chooseSearchMode(mode, mode === "ring" ? "left" : "right")
-                          }
-                          aria-label={t(mode === "mask" ? "shell.searchMask" : "ring.title")}
-                          aria-pressed={searchMode === mode}
-                          className="pointer-events-auto grid h-6 place-items-center px-1.5"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "block h-1.5 rounded-full transition-[width,background-color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-                              searchMode === mode
-                                ? "w-5 bg-[var(--brand)]"
-                                : "w-1.5 border border-[var(--line)] bg-[var(--surface)]",
-                            )}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
                 </div>
                 ) : null}
 

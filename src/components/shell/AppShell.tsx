@@ -1096,15 +1096,17 @@ export function AppShell({
             Massstab. Die Knoepfe sind minimal kleiner (mobil 40 px, Desktop
             32 px), die Unterkante bleibt gleich.
 
-            `z-20`: ueber der Karte (`z-0`) und der Overlay-Ebene (`z-10`),
-            unter Kopfzeile (`z-30`) und Meldungen (`z-40`). Vorher lag der
-            Nord-Knopf mit `z-0` hinter der Kartenfläche.
+            `z-[5]`: ueber der Karte (`z-0`), aber UNTER der Such-/Overlay-Ebene
+            (`z-10`, mit Karte und Sheets) — sonst liegen die Kartenknoepfe
+            ueber einer aufgeklappten Suchmaske. Unter Kopfzeile (`z-30`) und
+            Meldungen (`z-40`). Vorher lag der Nord-Knopf mit `z-0` hinter der
+            Kartenfläche.
           */}
           <div
             data-testid="map-nav"
             data-bottom-sheet-visible={bottomSheetVisible || journeyOpen ? "1" : undefined}
             className={cn(
-              "pointer-events-none absolute z-20 flex-col items-end gap-2",
+              "pointer-events-none absolute z-[5] flex-col items-end gap-2",
               bottomSheetVisible || journeyOpen ? "hidden md:flex" : "flex",
             )}
             style={{ right: 12, bottom: 96 }}
