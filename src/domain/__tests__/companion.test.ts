@@ -238,6 +238,45 @@ describe("reduceCompanion: Umstieg", () => {
     expect(transfer.state.lastArrivalMin).toBe(640);
   });
 
+  it("erkennt den Einstieg in den naechsten Bus beim Verlassen des Fangbereichs", () => {
+    const p2 = plan([
+      first,
+      leg(1, {
+        from: { ...second.from, planned: "10:50" },
+        to: second.to,
+      }),
+    ]);
+    const riding = reduceCompanion(initialCompanionState(p2, NOW), p2, obs("10:08")).state;
+    const atTransferStop = {
+      lat: 46.67,
+      lon: 11.16,
+      accuracy: 10,
+    };
+    const transfer = reduceCompanion(
+      riding,
+      p2,
+      obs("10:40", { position: atTransferStop }),
+    );
+    expect(transfer.state.phase).toBe("waiting-transfer");
+    // Im Fangbereich am Umstiegshalt: der neue Einstiegshalt ist bekannt.
+    expect(transfer.state.lastFromDistanceM).toBeLessThanOrEqual(COMPANION.stopRadiusM);
+
+    const nextStops: TripStop[] = [
+      { id: "66000210", name: "Meran, Bahnhof", time: "10:50", delayMin: 0, platform: "1", coords: "11.16,46.67" },
+      { id: "66000468", name: "Bozen, Bahnhof", time: "11:20", delayMin: 0, coords: "11.358386,46.496637" },
+    ];
+    const left = reduceCompanion(
+      transfer.state,
+      p2,
+      obs("10:42", {
+        stops: nextStops,
+        position: { lat: 46.673, lon: 11.16, accuracy: 10 },
+      }),
+    );
+    expect(kinds(left)).toContain("boarded");
+    expect(left.state.phase).toBe("riding");
+  });
+
   it("nimmt den Einstieg in die nächste Etappe an", () => {
     const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
     const transfer = reduceCompanion(riding, p, obs("10:40")).state;

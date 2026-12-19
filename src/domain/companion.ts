@@ -808,7 +808,14 @@ export function reduceCompanion(
         next.progressIndex = 0;
         next.lastDelayMin = null;
         next.lastArrivalMin = arrivalAt;
-        next.lastFromDistanceM = null;
+        /*
+          Der Umstiegshalt ist zugleich der Einstiegshalt der naechsten Etappe.
+          Die bisherige Entfernung dorthin (`toDistance`) als Ausgangswert
+          uebernehmen: sonst geht das Wissen „wir waren im Fangbereich" beim
+          Wechsel verloren und das Verlassen erkannte den Einstieg nicht
+          (gemeldet 19.12.).
+        */
+        next.lastFromDistanceM = toDistance;
         next.lastToDistanceM = null;
       }
       next.sent = sent;
