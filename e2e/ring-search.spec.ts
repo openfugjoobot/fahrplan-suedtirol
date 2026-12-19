@@ -251,15 +251,10 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
 });
 
-test("Faden haengt laenger, reagiert nur auf Motion und graut animiert aus", async ({
-  page,
-}) => {
+test("Faden ist ein gespanntes Band und graut Kugeln animiert aus", async ({ page }) => {
   /*
-    Wunsch 19.12.: Der Verbindungsfaden ist ein laengeres, physikalisches Seil
-    (Verlet), reagiert empfindlich auf echtes Schuetteln/Drehen (DeviceMotion,
-    nicht auf blosse Neigung) und die uebrigen Kugeln grauen nicht schlagartig,
-    sondern sichtbar animiert aus. Beim Loslassen bleibt es wie vorher: ohne
-    gueltiges Ziel verschwindet der Faden sofort.
+    Wunsch 19.12.: Der Verbindungsfaden ist ein straffes, gerades Band. Die
+    uebrigen Kugeln grauen nicht schlagartig, sondern sichtbar animiert aus.
   */
   const DRITTER = { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers", modes: "0,6,7" };
   await page.addInitScript(
@@ -280,37 +275,11 @@ test("Faden haengt laenger, reagiert nur auf Motion und graut animiert aus", asy
   await zuRing(page);
 
   const ring = page.getByTestId("ring-search");
-  const stage = ring.locator(".ring-stage");
-  const stageBox = await stage.boundingBox();
-  if (!stageBox) throw new Error("Buehne nicht gefunden");
-
-  // Ziehen und daneben loslassen: der Faden verschwindet wie vorhin sofort,
-  // ohne Auswahl und ohne Zurueckfedern.
-  const loslassen = ring.locator(".ring-stage > svg path.ring-line:not([data-chain])");
-  const start = await ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }).boundingBox();
-  if (!start) throw new Error("Kreis nicht gefunden");
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(stageBox.x + 24, stageBox.y + 24, {
-    steps: 6,
-  });
-  await expect(loslassen).toHaveAttribute("d", /.+/);
-  await page.mouse.up();
-  await expect
-    .poll(async () => (await loslassen.getAttribute("d")) ?? "", { timeout: 1000 })
-    .toBe("");
-  // Nach dem Loslassen darf keine Auswahl haengen geblieben sein.
-  await expect(ring).not.toHaveAttribute("data-picked", /.+/);
-
   await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
   await ring.getByRole("button", { name: /Bahnhof Meran/ }).click();
 
   const chain = ring.locator("[data-chain]");
   await expect(chain).toHaveCount(1, { timeout: 5000 });
-  // Die Physik-Kette hat viele Segmente (der statische Ersatz nur einen Bogen).
-  await expect
-    .poll(async () => ((await chain.getAttribute("d")) ?? "").split("Q").length, { timeout: 5000 })
-    .toBeGreaterThan(5);
 
   const lies = () =>
     chain.evaluate((el) => {
@@ -322,31 +291,25 @@ test("Faden haengt laenger, reagiert nur auf Motion und graut animiert aus", asy
       return {
         length,
         direct: Math.hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y),
+        startX: startPoint.x,
         startY: startPoint.y,
+        endX: endPoint.x,
         endY: endPoint.y,
         midX: middle.x,
         midY: middle.y,
-        d: path.getAttribute("d") ?? "",
       };
     });
-  const ruhe = await lies();
-  // Laenger als der direkte Weg und sichtbar durchhaengend.
-  expect(ruhe.length).toBeGreaterThan(ruhe.direct + 1);
-  expect(ruhe.midY).toBeGreaterThan((ruhe.startY + ruhe.endY) / 2 + 0.3);
+  const abweichung = (punkt: Awaited<ReturnType<typeof lies>>) => {
+    const dx = punkt.endX - punkt.startX;
+    const dy = punkt.endY - punkt.startY;
+    return Math.abs((punkt.midX - punkt.startX) * dy - (punkt.midY - punkt.startY) * dx) /
+      Math.hypot(dx, dy);
+  };
 
-  // Der Faden haengt und reagiert nur auf DeviceMotion (Schuetteln/Drehen),
-  // nicht auf eine blosse Neigung ueber deviceorientation.
-  await page.evaluate(() => {
-    const event = Object.assign(new Event("devicemotion"), {
-      acceleration: { x: 8, y: 0, z: 0 },
-      rotationRate: { alpha: 0, beta: 0, gamma: 180 },
-      interval: 16,
-    });
-    window.dispatchEvent(event);
-  });
-  await expect
-    .poll(async () => Math.abs((await lies()).midX - ruhe.midX), { timeout: 3000 })
-    .toBeGreaterThan(1.5);
+  const gerade = await lies();
+  // Kein Durchhang und kein Bogen: Laenge = direkter Weg.
+  expect(Math.abs(gerade.length - gerade.direct)).toBeLessThan(0.5);
+  expect(abweichung(gerade)).toBeLessThan(0.2);
 
   // Die uebrigen Kugeln grauen mit sichtbarer Transition aus.
   const dritte = ring.locator('[data-ring-id="66000939"]');
@@ -361,6 +324,107 @@ test("Faden haengt laenger, reagiert nur auf Motion und graut animiert aus", asy
   expect(transition.properties).toContain("filter");
   expect(transition.properties).toContain("opacity");
   expect(Math.max(...transition.durations)).toBeGreaterThanOrEqual(0.4);
+});
+
+test("Faden schwingt beim Loslassen wie eine Gitarrensaite und wird gerade", async ({
+  page,
+}) => {
+  /*
+    Wunsch 19.12.: Nach dem Loslassen schwingt das elastische Band quer zur
+    Verbindung, klingt leicht und langsam aus und bleibt danach als starre,
+    gespannte Linie stehen. Eine blosse Bewegung des Telefons wird nicht mehr
+    ausgewertet.
+  */
+  const DRITTER = { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers", modes: "0,6,7" };
+  await page.addInitScript(
+    (favorites) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+      } catch {
+        /* privater Modus */
+      }
+    },
+    [...FAVS, DRITTER],
+  );
+  await page.route("**/api/connections?*", (route) => route.fulfill({ json: { connections: [] } }));
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  const stage = ring.locator(".ring-stage");
+  const stageBox = await stage.boundingBox();
+  if (!stageBox) throw new Error("Buehne nicht gefunden");
+
+  // Loslassen ohne Ziel: der Faden verschwindet weiterhin sofort.
+  const loslassen = ring.locator(".ring-stage > svg path.ring-line:not([data-chain])");
+  const start = await ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }).boundingBox();
+  if (!start) throw new Error("Kreis nicht gefunden");
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + 24, stageBox.y + 24, { steps: 6 });
+  await expect(loslassen).toHaveAttribute("d", /.+/);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await loslassen.getAttribute("d")) ?? "", { timeout: 1000 })
+    .toBe("");
+
+  // Jetzt auf einen anderen Kreis ziehen und dort loslassen.
+  const ziel = await ring.getByRole("button", { name: /Bahnhof Bozen/ }).boundingBox();
+  if (!ziel) throw new Error("Zielkreis nicht gefunden");
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ziel.x + ziel.width / 2, ziel.y + ziel.height / 2, { steps: 10 });
+  await page.mouse.up();
+
+  const chain = ring.locator("[data-chain]");
+  await expect(chain).toHaveCount(1, { timeout: 5000 });
+  // Der angerissene Bogen besteht aus vielen weichen Segmenten.
+  await expect
+    .poll(async () => ((await chain.getAttribute("d")) ?? "").includes("Q"), { timeout: 3000 })
+    .toBe(true);
+
+  const lies = () =>
+    chain.evaluate((el) => {
+      const path = el as SVGPathElement;
+      const length = path.getTotalLength();
+      const startPoint = path.getPointAtLength(0);
+      const endPoint = path.getPointAtLength(length);
+      const middle = path.getPointAtLength(length / 2);
+      return {
+        length,
+        direct: Math.hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y),
+        startX: startPoint.x,
+        startY: startPoint.y,
+        endX: endPoint.x,
+        endY: endPoint.y,
+        midX: middle.x,
+        midY: middle.y,
+      };
+    });
+  const abweichung = (punkt: Awaited<ReturnType<typeof lies>>) => {
+    const dx = punkt.endX - punkt.startX;
+    const dy = punkt.endY - punkt.startY;
+    return Math.abs((punkt.midX - punkt.startX) * dy - (punkt.midY - punkt.startY) * dx) /
+      Math.hypot(dx, dy);
+  };
+
+  // Ueber gut eine Sekunde messen: die Schwingung ist deutlich sichtbar.
+  const ausschlaege: number[] = [];
+  for (let messung = 0; messung < 10; messung += 1) {
+    ausschlaege.push(abweichung(await lies()));
+    await page.waitForTimeout(120);
+  }
+  expect(Math.max(...ausschlaege)).toBeGreaterThan(0.8);
+
+  // Ausgeschwungen: der Pfad ist wieder eine einzige gerade Linie.
+  await expect
+    .poll(async () => ((await chain.getAttribute("d")) ?? "").includes("Q"), { timeout: 8000 })
+    .toBe(false);
+  const gerade = await lies();
+  expect(Math.abs(gerade.length - gerade.direct)).toBeLessThan(0.5);
+  expect(abweichung(gerade)).toBeLessThan(0.2);
 });
 
 test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {

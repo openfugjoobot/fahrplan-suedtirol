@@ -18,13 +18,12 @@ import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
 import {
-  createRope,
-  ropeAcceleration,
-  ropePath,
-  stepRope,
-  type RopeSensor,
+  bandPath,
+  createBand,
+  stepBand,
+  straightBandPath,
   type Vec2,
-} from "./chainRope";
+} from "./chainBand";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
@@ -75,8 +74,6 @@ const RING_ROW_PAD = 24;
 const RING_ROW_HEIGHT = RING_ROW_PAD * 2 + 48 + 28 + 28;
 /** Kreismitte in dieser Zeile: Abstand oben plus halber Kreis. */
 const RING_ROW_Y = ((RING_ROW_PAD + 24) / RING_ROW_HEIGHT) * 100;
-/** Durchhang der statischen Kette (ohne rAF) in Prozent der Buehnenhoehe. */
-const CHAIN_SAG = 13;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
 const RING_MAX = 5;
 /** So lange muss man einen Kreis halten, um ihn zu entfernen (ms). */
@@ -481,8 +478,8 @@ export function RingSearch({
   const chainHaloRef = useRef<SVGPathElement | null>(null);
   /** Endpunkte der Kette in Prozent — der Physik-Effekt liest sie hier. */
   const chainEndpointsRef = useRef<{ a: Vec2; b: Vec2 } | null>(null);
-  /** Auf iOS darf der Sensor nur nach einer Nutzergeste angefragt werden. */
-  const motionAskedRef = useRef(false);
+  /** Die naechste angezeigte Kette beim Erscheinen anreissen (Loslassen). */
+  const pluckRef = useRef(false);
   const threadRef = useRef<ThreadState | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const fromRef = useRef<string | null>(null);
@@ -1096,12 +1093,13 @@ export function RingSearch({
     s.bendVel += 16 + Math.min(34, dist);
   }
 
-  const finalize = (fromId: string, toId: string) => {
+  const finalize = (fromId: string, toId: string, pluck = false) => {
     const from = resolve(fromId);
     const to = resolve(toId);
     const a = positionOf(fromId);
     const b = positionOf(toId);
     if (!from || !to || from.id === to.id || !a || !b) return;
+    pluckRef.current = pluck;
     setPickedFrom(null);
     setDrag(null);
     // Neue Suche: eine offene Loesch-Markierung gehoert zur alten Ansicht.
@@ -1170,32 +1168,8 @@ export function RingSearch({
     return el?.closest("[data-ring-id]")?.getAttribute("data-ring-id") ?? null;
   };
 
-  /**
-   * iOS verlangt die Sensor-Freigabe aus einer Nutzergeste heraus. Android
-   * und Desktop kennen `requestPermission` nicht — dort ist das ein No-op und
-   * die Listener im Seil-Effekt laufen sofort. DeviceOrientation wird bewusst
-   * nicht gefragt: der Faden reagiert nur auf DeviceMotion, nicht auf Neigung.
-   */
-  const enableMotionSensors = () => {
-    if (motionAskedRef.current || typeof window === "undefined") return;
-    motionAskedRef.current = true;
-    const ask = (ctor: unknown) => {
-      const request = (ctor as { requestPermission?: () => Promise<unknown> } | undefined)
-        ?.requestPermission;
-      if (typeof request !== "function") return;
-      try {
-        const result = request.call(ctor);
-        if (result && typeof result.catch === "function") result.catch(() => {});
-      } catch {
-        /* manche Browser werfen ohne direkte Geste */
-      }
-    };
-    ask((window as unknown as { DeviceMotionEvent?: unknown }).DeviceMotionEvent);
-  };
-
   const onDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0) return;
-    enableMotionSensors();
     /*
       Der markierte Kreis selbst: der Tipp hebt das Entfernen wieder auf
       (statt eine Auswahl zu starten).
@@ -1329,7 +1303,7 @@ export function RingSearch({
       stopThread();
       return;
     }
-    finalize(source, targetId);
+    finalize(source, targetId, true);
   };
 
   /**
@@ -1411,15 +1385,13 @@ export function RingSearch({
     const b = positionOf(toId);
     if (!a || !b) return null;
     /*
-      Mittelpunkt zu Mittelpunkt: der Faden startet in der Mitte der Kugel
+      Mittelpunkt zu Mittelpunkt: das Band startet in der Mitte der Kugel
       (Wunsch 17.12.) und liegt unter den umrandeten Kreisen, sodass nur der
-      Bogen dazwischen sichtbar wird. Der statische Ersatz-Pfad (reduzierte
-      Bewegung, vor der Messung) haengt etwas laenger durch als zuvor; im
-      Browser uebernimmt die Seil-Physik darunter.
+      gerade Abschnitt dazwischen sichtbar wird. Im Browser uebernimmt die
+      Schwingungs-Physik darunter; ohne Messung und bei reduzierter Bewegung
+      steht sofort das starre, gespannte Band.
     */
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2 + CHAIN_SAG;
-    return { a, b, d: `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}` };
+    return { a, b, d: `M ${a.x} ${a.y} L ${b.x} ${b.y}` };
   })();
 
   const chainPath = chainGeometry?.d ?? null;
@@ -1485,7 +1457,11 @@ export function RingSearch({
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     // Ohne gemessene Buehne (z. B. jsdom) bleibt der statische Pfad stehen.
-    if (width <= 0 || height <= 0 || prefersReducedMotion()) return;
+    if (width <= 0 || height <= 0) return;
+    if (prefersReducedMotion()) {
+      pluckRef.current = false;
+      return;
+    }
 
     const toPx = (point: Vec2) => ({
       x: (point.x / 100) * width,
@@ -1493,57 +1469,43 @@ export function RingSearch({
     });
     const a = toPx(endpoints.a);
     const b = toPx(endpoints.b);
-    const rope = createRope(a.x, a.y, b.x, b.y);
-
-    const sensor: RopeSensor = {};
-    const numberOrNull = (value: unknown): number | null =>
-      typeof value === "number" && Number.isFinite(value) ? value : null;
-    let lastIncluded: { x: number; y: number } | null = null;
-    const onMotion = (event: DeviceMotionEvent) => {
-      const linear = event.acceleration;
-      const linearX = numberOrNull(linear?.x);
-      const linearY = numberOrNull(linear?.y);
-      if (linearX !== null || linearY !== null) {
-        sensor.accelX = linearX;
-        sensor.accelY = linearY;
-      } else {
-        // Viele Geraete liefern nur accelerationIncludingGravity: dessen
-        // Aenderung zwischen zwei Ereignissen ist die eigentliche Bewegung.
-        const included = event.accelerationIncludingGravity;
-        const includedX = numberOrNull(included?.x);
-        const includedY = numberOrNull(included?.y);
-        if (lastIncluded && includedX !== null && includedY !== null) {
-          sensor.accelX = includedX - lastIncluded.x;
-          sensor.accelY = includedY - lastIncluded.y;
-        }
-        if (includedX !== null && includedY !== null) {
-          lastIncluded = { x: includedX, y: includedY };
-        }
-      }
-      const rotation = event.rotationRate;
-      sensor.rotationGamma = numberOrNull(rotation?.gamma);
-      sensor.rotationBeta = numberOrNull(rotation?.beta);
+    /*
+      Nur nach einem Loslassen anreissen. Eine per Tipp gewaehlte Verbindung
+      erscheint sofort als gerades, gespanntes Band.
+    */
+    const shouldPluck = pluckRef.current;
+    const band = createBand(a.x, a.y, b.x, b.y, {
+      amplitude: shouldPluck ? undefined : 0,
+    });
+    const paint = (d: string) => {
+      line.setAttribute("d", d);
+      halo.setAttribute("d", d);
     };
-    // Nur DeviceMotion: eine blosse Neigung (deviceorientation) bleibt ohne Wirkung.
-    window.addEventListener("devicemotion", onMotion);
+    if (!shouldPluck) {
+      paint(straightBandPath(a.x, a.y, b.x, b.y, width, height));
+      return;
+    }
 
+    // Erster Frame zeigt bereits den angerissenen Bogen, dann schwingt es aus.
+    paint(bandPath(band, width, height));
     let last = performance.now();
     let raf = 0;
     const frame = (now: number) => {
       const dt = Math.max(0.001, (now - last) / 1000);
       last = now;
-      stepRope(rope, dt, ropeAcceleration(sensor));
-      const d = ropePath(rope, width, height);
-      line.setAttribute("d", d);
-      halo.setAttribute("d", d);
-      raf = scheduleFrame(frame);
+      const schwingt = stepBand(band, dt);
+      paint(bandPath(band, width, height));
+      if (schwingt) {
+        raf = scheduleFrame(frame);
+        return;
+      }
+      // Ausgeschwungen: ab jetzt steht das starre, gerade Band.
+      pluckRef.current = false;
+      paint(straightBandPath(a.x, a.y, b.x, b.y, width, height));
     };
     raf = scheduleFrame(frame);
 
-    return () => {
-      cancelFrame(raf);
-      window.removeEventListener("devicemotion", onMotion);
-    };
+    return () => cancelFrame(raf);
   }, [chainKey]);
   const hereDimmed = chainActive && !isHere(markFrom) && !isHere(markTo);
   const hereHervorgehoben =
@@ -1579,7 +1541,6 @@ export function RingSearch({
         data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
-        onPointerDownCapture={enableMotionSensors}
         onDoubleClick={wechsleBeiDoppelklick}
         onClick={(event) => {
           /*

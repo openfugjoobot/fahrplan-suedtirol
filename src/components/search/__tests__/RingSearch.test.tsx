@@ -127,7 +127,7 @@ describe("RingSearch", () => {
     expect(onExpand).toHaveBeenCalled();
   });
 
-  test("zugeklappt: Start und Ziel bleiben eingekreist und haengen an einer Kette", () => {
+  test("zugeklappt: Start und Ziel bleiben eingekreist und haengen an einem Band", () => {
     const { container } = render(
       <RingSearch {...base} here={null} compact fromId="1" toId="2" />,
     );
@@ -135,17 +135,15 @@ describe("RingSearch", () => {
     const kette = container.querySelector("[data-chain]");
     expect(kette).toBeInTheDocument();
     /*
-      Der Faden haengt durch: der Kontrollpunkt der Quadratur liegt unter der
-      Verbindungslinie der beiden Kreise („wie eine Kette").
+      Das Band ist gespannt und gerade: es verbindet die beiden Kreismitten
+      ohne Durchhang (Wunsch 19.12.).
     */
     const d = kette?.getAttribute("d") ?? "";
-    const [, ax, ay, mx, my, bx, by] = d.match(
-      /M ([\d.]+) ([\d.]+) Q ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/,
+    const [, ax, ay, bx, by] = d.match(
+      /M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)/,
     ) as RegExpMatchArray;
-    expect(Number(my)).toBeGreaterThan((Number(ay) + Number(by)) / 2);
     expect(Number(ax)).toBeLessThan(Number(bx));
-    expect(Number(mx)).toBeGreaterThan(Number(ax));
-    expect(Number(mx)).toBeLessThan(Number(bx));
+    expect(Number(ay)).toBeCloseTo(Number(by), 5);
 
     // Der Faden startet und endet in der Mitte der Kugeln (Wunsch 17.12.).
     const mitte = (id: string) => {
@@ -701,34 +699,5 @@ describe("RingSearch", () => {
     render(<RingSearch {...base} here={null} onShowMask={onShowMask} />);
     await userEvent.keyboard("{Escape}");
     expect(onShowMask).toHaveBeenCalled();
-  });
-
-  test("DeviceMotion wird bei der ersten Geste freigegeben, DeviceOrientation nicht", () => {
-    /*
-      iOS verlangt `requestPermission` aus einer Nutzergeste; die Anfrage
-      laeuft genau einmal, damit nicht jeder Tipp erneut fragt. Da der Faden
-      nur auf Bewegung reagiert, wird DeviceOrientation nicht angefragt.
-    */
-    const orientationPermission = vi.fn(async () => "granted");
-    const motionPermission = vi.fn(async () => "granted");
-    vi.stubGlobal("DeviceOrientationEvent", { requestPermission: orientationPermission });
-    vi.stubGlobal("DeviceMotionEvent", { requestPermission: motionPermission });
-    render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
-
-    fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
-      button: 0,
-      pointerId: 1,
-      clientX: 10,
-      clientY: 10,
-    });
-    fireEvent.pointerDown(screen.getByRole("button", { name: /Therme Meran/ }), {
-      button: 0,
-      pointerId: 2,
-      clientX: 20,
-      clientY: 20,
-    });
-
-    expect(motionPermission).toHaveBeenCalledTimes(1);
-    expect(orientationPermission).not.toHaveBeenCalled();
   });
 });
