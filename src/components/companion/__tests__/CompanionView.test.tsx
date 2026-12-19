@@ -772,6 +772,40 @@ describe("CompanionView", () => {
     expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
   });
 
+  it("springt erst im Fangbereich auf den naechsten Halt", () => {
+    const runWithCoords = {
+      ...run,
+      stops: [
+        { ...run.stops[0], coords: "11.358386,46.496637" },
+        { ...run.stops[1], coords: "11.35,46.50" },
+        { ...run.stops[2], coords: "11.25,46.60" },
+        { ...run.stops[3], coords: "11.16,46.67" },
+      ],
+    };
+    const view = (lat: number, lon: number) =>
+      render(
+        withI18n(
+          <CompanionView
+            controller={controller({
+              live: { legIndex: 0, run: runWithCoords, platform: "C", cancelled: false },
+              position: { lat, lon, accuracy: 10 },
+            })}
+            onClose={() => {}}
+          />,
+        ),
+      );
+
+    // 300 m vor Terlan: noch nicht am Halt, die Kette bleibt beim Zeitsprung
+    // (hier Waltherplatz aus dem Fahrplanstand).
+    const far = view(46.6027, 11.25);
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Bozen, Waltherplatz");
+    far.unmount();
+
+    // 55 m vor Terlan: im Fangbereich (120 m), jetzt ist Terlan aktuell.
+    view(46.6005, 11.25);
+    expect(screen.getByTestId("companion-stop-current")).toHaveTextContent("Terlan");
+  });
+
   it("zeigt die aktuelle Position auf der Perlenkette", () => {
     const { container } = render(
       withI18n(<CompanionView controller={controller()} onClose={() => {}} />),

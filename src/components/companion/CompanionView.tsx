@@ -17,6 +17,7 @@ import type {
 import {
   clockDelta,
   clockMinutes,
+  companionStopRadius,
   metersBetween,
   noticeKey,
   stopIndexOf,
@@ -154,9 +155,11 @@ function planStop(stop: CompanionStopRef): Row {
 
 /**
  * Halt, an dem das Geraet laut Ortung gerade steht: naechster Halt im
- * Umkreis von 500 m. Ohne Ortung oder weit abseits der Strecke bleibt die
- * Zeitrechnung. So zeigt die Kette den tatsaechlichen Stand statt einen
- * veralteten Fahrplan-Halt (gemeldet 19.12.).
+ * Fangbereich (120 m, bei ungenauer Ortung groesser). Frueher lag der
+ * Umkreis bei 500 m — dadurch sprang die Kette schon Hunderte Meter vor dem
+ * Halt auf den naechsten und zeigte Standort und Folghalt zu frueh
+ * (gemeldet 19.12.). Ausserhalb des Fangbereichs bleibt die Zeitrechnung
+ * (Planzeit plus Verspaetung) ueber `state.progressIndex`.
  */
 function gpsStopIndex(
   rows: Row[],
@@ -174,7 +177,8 @@ function gpsStopIndex(
       best = index;
     }
   });
-  return best >= 0 && bestDistance <= 500 ? best : null;
+  const radius = companionStopRadius(position.accuracy);
+  return best >= 0 && bestDistance <= radius ? best : null;
 }
 
 /**
