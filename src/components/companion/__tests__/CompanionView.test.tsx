@@ -707,12 +707,12 @@ describe("CompanionView", () => {
     expect(next).toContain("border-2");
     expect(next).toContain("border-[var(--ink-muted)]");
 
-    // Auch der erste Halt ist nach dem Anfahren voll und grau — kein offener
-    // Start-Ring mehr vor der aktuellen Position.
-    const passed = screen.getAllByTestId("companion-node-passed");
-    expect(passed).toHaveLength(1);
-    expect(passed[0].className).toContain("bg-[var(--ink-muted)]");
-    expect(screen.queryByTestId("companion-node-start")).toBeNull();
+    // Der Start bleibt auch nach dem Anfahren der offene Ring mit heller
+    // Mitte — wie in den Verbindungsdetails (gemeldet 19.12.).
+    const start = screen.getByTestId("companion-node-start");
+    expect(start.className).toContain("border-[3px]");
+    expect(start.className).toContain("bg-[var(--surface)]");
+    expect(screen.queryByTestId("companion-node-passed")).toBeNull();
 
     // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();

@@ -846,15 +846,12 @@ export function CompanionView({
   const selectedLast = selectedRows[selectedRows.length - 1];
   const selectedIsLast = selected === plan.legs.length - 1;
   /*
-    Anfang und Ende jeder Etappe bleiben erkennbar: der Start als offener
-    Ring, das Ziel als gefuellter Knoten (Umstieg mit Wechselsymbol).
-    Sobald der erste Halt schon angefahren wurde, zeigt ihn die Kette wie
-    jeden anderen bereits erreichten Halt: voll und grau — kein offener Ring
-    vor der aktuellen Position (gemeldet 19.12.).
+    Anfang und Ende jeder Etappe bleiben immer erkennbar: der Start als
+    offener Ring mit heller Mitte, das Ziel als gefuellter Knoten (Umstieg
+    mit Wechselsymbol) — wie in den Verbindungsdetails. Der Fortschritt
+    aendert nur die Zwischenhalte, nie diese beiden Knoten (gemeldet 19.12.).
   */
-  const selectedStartRole: NodeRole = selectedFirst
-    ? roleOfRow(selectedFirst.status)
-    : "start";
+  const selectedStartRole: NodeRole = "start";
   const selectedEndRole: NodeRole = selectedIsLast
     ? "destination"
     : "interchange";
