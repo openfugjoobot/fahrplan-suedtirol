@@ -19,7 +19,7 @@ export function SearchModeIndicator({
   return (
     <div
       data-testid="search-mode-indicator"
-      className="my-0.5 flex items-center justify-center gap-1"
+      className="flex h-5 items-center justify-center gap-1 py-0.5"
     >
       {(["mask", "ring"] as const).map((target) => (
         <button

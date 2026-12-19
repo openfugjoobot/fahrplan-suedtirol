@@ -86,6 +86,9 @@ const RING_ROW_HEIGHT = RING_ROW_PAD * 2 + 48 + 28 + 28;
 const RING_ROW_Y = ((RING_ROW_PAD + 24) / RING_ROW_HEIGHT) * 100;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
 const RING_MAX = 5;
+/* Favoriten sofort beim erneuten Einhaengen (Wechsel von der Maske) — sonst
+   fehlen die Ring-Kreise im ersten Frame und die Karte springt in der Hoehe. */
+let ringFavoritesCache: Stop[] | null = null;
 /** So lange muss man einen Kreis halten, um ihn zu entfernen (ms). */
 const LONG_PRESS_MS = 550;
 /** Zwei Tipps auf denselben Kreis innerhalb dieser Zeit = Doppeltipp (ms). */
@@ -412,7 +415,9 @@ export function RingSearch({
   onOptionsChange,
 }: RingSearchProps) {
   const t = useT();
-  const [favorites, setFavorites] = useState<Stop[]>([]);
+  const [favorites, setFavorites] = useState<Stop[]>(
+    () => ringFavoritesCache ?? (typeof window === "undefined" ? [] : storage.favorites()),
+  );
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
   /** Dropdown der „+"-Kugel offen? Wird nach der Auswahl wieder geschlossen. */
   const [addingOpen, setAddingOpen] = useState(false);
@@ -446,7 +451,11 @@ export function RingSearch({
    * sind in rem gross; fuer die Positionsrechnung in der Zeile brauchen wir
    * den tatsaechlichen Durchmesser, sonst ueberlappen sie bei grosser Schrift.
    */
-  const [remPx, setRemPx] = useState(16);
+  const [remPx, setRemPx] = useState(() => {
+    if (typeof window === "undefined" || typeof getComputedStyle !== "function") return 16;
+    const wert = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(wert) && wert > 0 ? wert : 16;
+  });
   /**
    * Tatsaechlich gemessene Hoehe der hoechsten Beschriftung in der
    * zugeklappten Zeile. Manche Halte zeigen keinen Ort, andere schon — mit
@@ -497,9 +506,14 @@ export function RingSearch({
   const lastTapRef = useRef<{ id: string; at: number } | null>(null);
 
   // Buehnenbreite messen: der Ring ist quadratisch, die Zeile ist flach.
-  useEffect(() => {
+  // Die erste Messung passiert vor dem ersten Paint, sonst waechst die Karte
+  // beim Einhaengen sichtbar von der Fallback- auf die Ringhoehe.
+  useIsoLayoutEffect(() => {
     const stage = stageRef.current;
-    if (!stage || typeof ResizeObserver === "undefined") return;
+    if (!stage) return;
+    const messen = () => setStageSize(stage.getBoundingClientRect().width);
+    messen();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => setStageSize(entry.contentRect.width));
     observer.observe(stage);
     return () => observer.disconnect();
@@ -570,6 +584,10 @@ export function RingSearch({
     arrival,
     options: { ...filters, modes },
   });
+
+  useEffect(() => {
+    ringFavoritesCache = favorites;
+  }, [favorites]);
 
   // Halte frisch aus dem Speicher lesen — nur Favoriten, nicht der Verlauf.
   useEffect(() => {
@@ -1699,11 +1717,20 @@ export function RingSearch({
             "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
             (addingOpen || infoOpen) && "blur-[3px] opacity-50",
           )}
-          style={
-            stageSize > 0
-              ? { height: compact ? ROW_STAGE_HEIGHT_CSS : horizontal ? RING_ROW_HEIGHT : ringHeight }
-              : undefined
-          }
+          /*
+            Hoehe ab dem ersten Frame fest: aufgeklappt die Zielhoehe in rem,
+            damit der Wechsel von der Maske nicht erst nach der Messung die
+            Unterkante des Panels verschiebt.
+          */
+          style={{
+            height: compact
+              ? ROW_STAGE_HEIGHT_CSS
+              : horizontal
+                ? RING_ROW_HEIGHT
+                : stageSize > 0 && ringHeight > 0
+                  ? ringHeight
+                  : `${EXPANDED_STAGE_HEIGHT_REM}rem`,
+          }}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}

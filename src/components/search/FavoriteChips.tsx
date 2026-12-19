@@ -27,9 +27,11 @@ interface DragState {
  * je nach Platz) und lassen sich per Ziehen umsortieren; die neue Reihenfolge
  * landet in `fahrplan:favorites` und bestimmt auch die Plaetze im Ring.
  */
+let favoritesCache: Stop[] | null = null;
+
 export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   const t = useT();
-  const [favorites, setFavorites] = useState<Stop[]>([]);
+  const [favorites, setFavorites] = useState<Stop[]>(() => favoritesCache ?? []);
   const [expanded, setExpanded] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -38,6 +40,10 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   favoritesRef.current = favorites;
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    favoritesCache = favorites;
+  }, [favorites]);
 
   // Erst nach dem Mounten lesen und bei Fenster-Fokus auffrischen:
   // der Stern im Autocomplete schreibt direkt in den Speicher.

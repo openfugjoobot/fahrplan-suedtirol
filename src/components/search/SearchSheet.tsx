@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
@@ -24,6 +24,16 @@ export interface SearchFormValue {
   arrival: boolean;
   options: SearchOptions;
 }
+
+/*
+  Letzter Stand aus dem Speicher: beim erneuten Einhaengen (Wechsel von der
+  Schnellwahl) stehen Favoriten und Verlauf sofort da. Ohne diesen Zwischenspeicher
+  fehlten sie im ersten Frame und die Karte wuchs erst nach dem Einblenden.
+*/
+let historyCache: ReturnType<typeof storage.history> | null = null;
+let maskMountedBefore = false;
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function nowParts() {
   const now = new Date();
@@ -114,7 +124,13 @@ export function SearchSheet({
     Client-Render zu. Mit Transition war das ein sichtbares Auf-und-Zu —
     ohne Transition ist es ein einzelner Frame.
   */
-  const [animiert, setAnimiert] = useState(false);
+  const [animiert, setAnimiert] = useState(() => maskMountedBefore);
+  // Schon beim ersten Commit merken (vor dem paint), ob die Maske einmal da war;
+  // data-ready bleibt bis nach dem ersten Paint aus, damit der erste Aufbau
+  // nicht aufklappt. Jedes spaetere Einhaengen startet direkt fertig.
+  useIsoLayoutEffect(() => {
+    maskMountedBefore = true;
+  }, []);
   useEffect(() => setAnimiert(true), []);
   // Kein eigener State mehr: die Felder spiegeln immer den Wert von außen.
   // Dadurch kann die Karte (Popup, Verlauf) sie setzen, ohne dass ein
@@ -201,8 +217,13 @@ export function SearchSheet({
   const [showWhen, setShowWhen] = useState(false);
   /** Filter liegen in der Maske und klappen unter den Verkehrsmitteln auf. */
   const [showFilters, setShowFilters] = useState(false);
-  const [history, setHistory] = useState<ReturnType<typeof storage.history>>([]);
+  const [history, setHistory] = useState<ReturnType<typeof storage.history>>(
+    () => historyCache ?? [],
+  );
   const [showAllHistory, setShowAllHistory] = useState(false);
+  useEffect(() => {
+    historyCache = history;
+  }, [history]);
 
   // Label der Zeit-Pille: live „jetzt", manuell die gewählte Uhrzeit.
   const displayLabel = manualTime ? time : t("search.now");
