@@ -119,6 +119,9 @@ describe("CompanionView", () => {
     expect(status).toHaveTextContent("Meran, Bahnhof");
     expect(status).toHaveTextContent("Noch 2 Haltestellen bis zum Umstieg");
     expect(status).toHaveTextContent("10:42");
+    // Aktueller und naechster Halt bleiben wie frueher in der Box sichtbar.
+    expect(status).toHaveTextContent("Aktueller Halt: Bozen, Waltherplatz");
+    expect(status).toHaveTextContent("Nächster Halt: Terlan");
   });
 
   it("benennt vor dem Einstieg den Einstiegshalt und die Halte bis zum Umstieg", () => {
@@ -170,10 +173,11 @@ describe("CompanionView", () => {
   it("blaettert durch die Etappen und zeigt nur die gewaehlte", async () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
-    expect(screen.getByText("Bozen, Waltherplatz")).toBeInTheDocument();
+    const verlauf = screen.getByTestId("companion-timeline");
+    expect(within(verlauf).getByText("Bozen, Waltherplatz")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Abschnitt 2 von 2/ }));
-    expect(screen.getByText("Bozen", { exact: true })).toBeInTheDocument();
-    expect(screen.queryByText("Bozen, Waltherplatz")).toBeNull();
+    expect(within(verlauf).getByText("Bozen", { exact: true })).toBeInTheDocument();
+    expect(within(verlauf).queryByText("Bozen, Waltherplatz")).toBeNull();
     expect(screen.getAllByText("Abschnitt 2 von 2").length).toBeGreaterThan(0);
   });
 

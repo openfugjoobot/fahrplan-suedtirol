@@ -618,20 +618,42 @@ export function CompanionView({
     state.phase === "before-boarding" || state.phase === "waiting-transfer";
   /*
     Zwei Bezugspunkte:
-      - Uhrzeit/Countdown zeigen unterwegs den AUSSTIEG am Abschnittsende.
-      - Die Haltestellen-Zeile darunter zeigt denselben Halt wie das grosse
-        Versprechen („Ausstieg"/„Einstieg") — also nicht mehr den naechsten
-        Zwischenhalt, sondern wo man tatsaechlich ein- oder aussteigen muss.
-        Beim Einstieg fallen beide auf den Einstiegshalt zusammen.
+      - Uhrzeit/Countdown und die grosse Haltestellen-Zeile zeigen unterwegs
+        den AUSSTIEG am Abschnittsende („Ausstieg"/„Einstieg") — also wo man
+        tatsaechlich ein- oder aussteigen muss.
+      - Zusaetzlich bleibt der aktuelle bzw. naechste Halt sichtbar, wie er
+        vorher allein in der Box stand.
   */
   const focusRow = boardingPhase
     ? (activeRows[0] ?? null)
     : (activeRows[activeRows.length - 1] ?? activeRows[0] ?? null);
   const stopRow = focusRow;
+  /*
+    Der Halt, an dem der Bus gerade steht und der als Naechstes kommt —
+    stand bis vorhin allein in der Box. Bleibt unter dem Ein-/Ausstieg
+    zusaetzlich sichtbar.
+  */
+  const nextRow =
+    activeRows.find((row) => row.status === "next") ??
+    activeRows.find((row) => row.status === "destination") ??
+    activeRows[0] ??
+    null;
+  const currentRow =
+    activeRows.find((row) => row.status === "current") ?? null;
+  const walk = Boolean(activeLeg?.walk);
+  const currentStop =
+    state.phase === "riding" && !walk ? currentRow : null;
+  const nextStop =
+    state.phase === "riding" &&
+    !walk &&
+    nextRow &&
+    nextRow.status === "next" &&
+    nextRow !== focusRow
+      ? nextRow
+      : null;
   const isLastLeg = Boolean(
     activeLeg && activeLeg.index >= plan.legs.length - 1,
   );
-  const walk = Boolean(activeLeg?.walk);
   const stopLabel =
     walk || state.phase === "done" || state.phase === "cancelled"
       ? null
@@ -1101,6 +1123,38 @@ export function CompanionView({
                   </button>
                 ) : null}
               </div>
+
+              {/*
+                Der aktuelle bzw. naechste Halt bleibt wie frueher in der Box
+                sichtbar — zusaetzlich zum Ein-/Ausstieg darueber. Ohne diese
+                Zeile verschwand waehrend der Fahrt, wo der Bus gerade steht.
+              */}
+              {currentStop || nextStop ? (
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 pl-6 text-xs text-[var(--ink-muted)]">
+                  {currentStop ? (
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <Icon name="locate-fixed" size={12} className="shrink-0" />
+                      <span className="min-w-0">
+                        {t("companion.currentStop")}:{" "}
+                        <span className="font-semibold text-[var(--ink)]">
+                          {currentStop.name}
+                        </span>
+                      </span>
+                    </span>
+                  ) : null}
+                  {nextStop ? (
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <Icon name="arrow-right" size={12} className="shrink-0" />
+                      <span className="min-w-0">
+                        {t("companion.nextStop")}:{" "}
+                        <span className="font-semibold text-[var(--ink)]">
+                          {nextStop.name}
+                        </span>
+                      </span>
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
 
               {/* Meldung und Haltezahl unter der Zeile: ueber die volle Breite,
                   nicht in der schmalen Spalte neben „Karte anzeigen". */}

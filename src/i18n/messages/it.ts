@@ -441,6 +441,7 @@ export const it: Messages = {
   "companion.emptyAction": "Alla ricerca",
   "companion.live": "Live",
   "companion.noRealtime": "Nessun dato in tempo reale",
+  "companion.currentStop": "Fermata attuale",
   "companion.nextStop": "Prossima fermata",
   "companion.arrival": "Arrivo",
   "companion.planned": "Orario",
