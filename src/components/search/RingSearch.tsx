@@ -14,6 +14,7 @@ import { MAX_FAVORITES, storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
 import { stopIcon } from "@/components/ui/stopIcon";
+import { STOP_NODE_BASE, STOP_NODE_HIGHLIGHT, STOP_NODE_IDLE } from "./stopNode";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
@@ -41,12 +42,12 @@ const ADD_ID = "__add__";
 const RING_CENTER = { x: 50, y: 45 };
 /**
  * Offene Schnellwahl: dieselbe Hoehe wie die aufgeklappte Suchmaske mit
- * Favoriten und zuletzt gesuchten Eintraegen (21,07 rem) — abzueglich der
+ * Favoriten (Kugeln mit Label) und zuletzt gesuchten Eintraegen (20,82 rem) — abzueglich der
  * festen Teile des Schnellwahl-Panels (2× p-2, Abstand, Knopfreihe = 4,5 rem).
  * Der Ringradius wird daraus berechnet, statt die Karte mit leerem Rand
  * darunter stehen zu lassen.
  */
-const EXPANDED_STAGE_HEIGHT_REM = 16.57;
+const EXPANDED_STAGE_HEIGHT_REM = 16.319;
 /** Platz unter dem tiefsten Kreismittelpunkt fuer Name/Ort (rem). */
 const RING_LABEL_ROOM_REM = 3.75;
 
@@ -238,11 +239,9 @@ interface ThreadState {
   (`ring-4`), waehrend die Halte `ring-2` trugen; jetzt ist die Umrandung
   ueberall dieselbe (gemeldet 18.12.).
 */
-const NODE_BUTTON =
-  "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-[var(--shadow-panel)] transition-[width,height,border-color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)]";
-const NODE_IDLE = "border-[var(--line)] bg-[var(--surface)] text-[var(--brand)]";
-const NODE_HIGHLIGHT =
-  "border-[var(--brand)] bg-[var(--surface)] text-[var(--brand)] ring-2 ring-[var(--brand)]";
+const NODE_BUTTON = `absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-1/2 ${STOP_NODE_BASE}`;
+const NODE_IDLE = STOP_NODE_IDLE;
+const NODE_HIGHLIGHT = STOP_NODE_HIGHLIGHT;
 const NODE_GOAL = "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]";
 const NODE_GOAL_HIGHLIGHT =
   "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--brand-soft)]";
@@ -462,6 +461,12 @@ export function RingSearch({
    * einem festen Schaetzwert waere die Gruppe mal zu hoch, mal zu tief.
    */
   const [rowLabelHeightPx, setRowLabelHeightPx] = useState(0);
+  /**
+   * Tatsaechliche Hoehe der hoechsten Beschriftung im aufgeklappten Ring.
+   * Lange Namen belegen dort mehr als zwei Zeilen; ohne Messung rueckten
+   * Kreis und Text in die Filterleiste darunter (gemeldet 19.12.).
+   */
+  const [ringLabelHeightPx, setRingLabelHeightPx] = useState(0);
   /*
     Dieselben Suchoptionen wie die Maske, direkt in der Karte unter dem
     Hinweis (Wunsch 17.12.): Verkehrsmittel, Uhrzeit, Abfahrt/Ankunft, Filter.
@@ -827,7 +832,16 @@ export function RingSearch({
     waere der Ring bei vier Halten hoeher als bei fuenf.
   */
   const radiusPx = 1.5 * remPx;
-  const labelRoom = RING_LABEL_ROOM_REM * remPx;
+  /*
+    Platz unter dem tiefsten Kreismittelpunkt fuer Name und Ort: Abstand
+    Kreis -> Text (top-7 = 1,75 rem) plus gemessene Texthoehe. Faellt auf den
+    alten Festwert zurueck, solange noch nichts gemessen wurde.
+  */
+  const fallbackRingLabelHeight =
+    RING_LABEL_ROOM_REM * remPx - ROW_LABEL_OFFSET_BIG_REM * remPx;
+  const labelRoom =
+    ROW_LABEL_OFFSET_BIG_REM * remPx +
+    (ringLabelHeightPx > 0 ? ringLabelHeightPx : fallbackRingLabelHeight);
   const targetStageHeight = EXPANDED_STAGE_HEIGHT_REM * remPx;
   const maxSin = Math.max(
     0,
@@ -996,6 +1010,19 @@ export function RingSearch({
       setRowLabelHeightPx((vorher) => (Math.abs(vorher - max) < 0.25 ? vorher : max));
     }
   }, [compact, rowSmall, laneWidth, remPx, nodes, t]);
+  useIsoLayoutEffect(() => {
+    if (compact) {
+      setRingLabelHeightPx(0);
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage) return;
+    const labels = [...stage.querySelectorAll<HTMLElement>(".ring-label")];
+    const max = labels.reduce((hoehe, el) => Math.max(hoehe, el.getBoundingClientRect().height), 0);
+    if (max > 0) {
+      setRingLabelHeightPx((vorher) => (Math.abs(vorher - max) < 0.25 ? vorher : max));
+    }
+  }, [compact, horizontal, remPx, nodes, t]);
 
   const positionOf = (id: string): { x: number; y: number } | null => {
     if (isHere(id))

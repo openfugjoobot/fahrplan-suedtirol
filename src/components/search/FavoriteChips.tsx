@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useT } from "@/i18n/provider";
 import type { Stop } from "@/domain/stop";
+import { placePrefix, stripPlacePrefix } from "@/lib/efaPlace";
 import { storage } from "@/lib/storage";
-import { Chip } from "./ChipRow";
 import { Icon } from "@/components/ui/Icon";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { cn } from "@/lib/cn";
+import { STOP_NODE_BASE, STOP_NODE_IDLE } from "./stopNode";
 
 interface DragState {
   id: string;
@@ -20,18 +21,30 @@ interface DragState {
 }
 
 /**
- * Favoriten als Pills auf der Suchkarte — gleiche Zeile und Bedienung wie
- * „Zuletzt gesucht". Alles lokal: kein Konto, keine Synchronisierung.
+ * Favoriten auf der Suchkarte — dieselben runden Kugeln wie in der
+ * Schnellwahl, hier aber mit dem Textlabel rechts daneben. Alles lokal:
+ * kein Konto, keine Synchronisierung.
  *
- * Aufgeklappt stehen die Pillen kompakt umbrechend (ein bis zwei je Zeile,
- * je nach Platz) und lassen sich per Ziehen umsortieren; die neue Reihenfolge
- * landet in `fahrplan:favorites` und bestimmt auch die Plaetze im Ring.
+ * Zugeklappt stehen die Kugeln mit Label in EINER scrollbaren Zeile und
+ * lassen sich per „…“ umbrechend aufklappen; dort lassen sie sich per Ziehen
+ * umsortieren. Die neue Reihenfolge landet in `fahrplan:favorites` und
+ * bestimmt auch die Plaetze im Ring.
  */
 let favoritesCache: Stop[] | null = null;
+let favoritesMountedBefore = false;
+
+function favoriteText(stop: Stop): { name: string; place: string } {
+  const place = stop.place ?? placePrefix(stop.name) ?? "";
+  return { name: stripPlacePrefix(stop.name, place), place };
+}
 
 export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   const t = useT();
-  const [favorites, setFavorites] = useState<Stop[]>(() => favoritesCache ?? []);
+  const [favorites, setFavorites] = useState<Stop[]>(() =>
+    favoritesMountedBefore && typeof window !== "undefined"
+      ? storage.favorites()
+      : (favoritesCache ?? []),
+  );
   const [expanded, setExpanded] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -42,6 +55,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
   const suppressTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    favoritesMountedBefore = true;
     favoritesCache = favorites;
   }, [favorites]);
 
@@ -147,17 +161,48 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
 
   if (favorites.length === 0) return null;
 
-  const pill = (stop: Stop, dense = false) => (
-    <Chip
-      dense={dense}
-      icon={<Icon name={stopIcon(stop)} size={13} className="shrink-0" />}
-      label={stop.name}
-      title={stop.name}
-      onPick={() => onPick(stop)}
-      removeLabel={t("search.favoritesRemove", { name: stop.name })}
-      onRemove={() => setFavorites(storage.toggleFavorite(stop))}
-    />
-  );
+  const favorite = (stop: Stop) => {
+    const { name, place } = favoriteText(stop);
+    return (
+      <div className="inline-flex min-w-0 max-w-full items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onPick(stop)}
+          title={stop.name}
+          className="group inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-full text-left"
+        >
+          <span
+            className={cn(
+              STOP_NODE_BASE,
+              STOP_NODE_IDLE,
+              "size-10 shrink-0 group-hover:border-[var(--brand)] group-hover:ring-2 group-hover:ring-[var(--brand-soft)] group-active:scale-95",
+            )}
+          >
+            <Icon name={stopIcon(stop)} size={16} className="shrink-0" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-semibold leading-tight text-[var(--ink)]">
+              {name}
+            </span>
+            {place ? (
+              <span className="block truncate text-[11px] leading-tight text-[var(--ink-muted)]">
+                {place}
+              </span>
+            ) : null}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label={t("search.favoritesRemove", { name: stop.name })}
+          title={t("search.favoritesRemove", { name: stop.name })}
+          onClick={() => setFavorites(storage.toggleFavorite(stop))}
+          className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+        >
+          <Icon name="x" size={13} />
+        </button>
+      </div>
+    );
+  };
 
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>, id: string) => {
     if (dragRef.current || event.button !== 0) return;
@@ -184,18 +229,18 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     event.stopPropagation();
   };
 
-  // Zugeklappt: alle Favoriten als Pills mit vollem Text in EINER scrollbaren
-  // Zeile. Der „…"-Button ist Teil der Kette und taucht erst am Ende auf; ein
-  // Klick klappt die ganze Liste umbrechend auf.
+  // Zugeklappt: alle Favoriten als Kugel mit Label rechts in EINER
+  // scrollbaren Zeile. Der „…“-Knopf ist Teil der Kette und taucht erst am
+  // Ende auf; ein Klick klappt die ganze Liste umbrechend auf.
   if (!expanded) {
     return (
       <div className="mt-3">
         <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
         <div className="flex items-center gap-1.5">
-          <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+          <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-3 overflow-x-auto pb-0.5">
             {favorites.map((stop) => (
               <li key={stop.id} className="shrink-0">
-                {pill(stop)}
+                {favorite(stop)}
               </li>
             ))}
             {favorites.length > 3 && (
@@ -205,9 +250,12 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
                   aria-label={t("search.favoritesShowAll", { count: favorites.length })}
                   aria-expanded={false}
                   onClick={() => setExpanded(true)}
-                  className="inline-flex h-[30px] items-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 text-xs leading-none text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+                  className={cn(
+                    STOP_NODE_BASE,
+                    "size-10 shrink-0 border-dashed border-[var(--line)] bg-[var(--surface)] text-sm leading-none text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
+                  )}
                 >
-                  …
+                  <span aria-hidden="true">…</span>
                 </button>
               </li>
             )}
@@ -217,14 +265,14 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
     );
   }
 
-  // Aufgeklappt: kompakte Pillen, umbrechend (ein bis zwei je Zeile) und
-  // per Ziehen umsortierbar.
+  // Aufgeklappt: dieselben Kugeln mit Label rechts, umbrechend und per
+  // Ziehen umsortierbar.
   return (
     <div className="mt-3">
       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
       <div
         ref={listRef}
-        className="flex flex-wrap items-start gap-1.5"
+        className="flex flex-wrap items-start gap-x-4 gap-y-2"
         onClickCapture={stopClickAfterDrag}
       >
         {favorites.map((stop) => (
@@ -238,7 +286,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
               dragId === stop.id && "relative z-10 scale-[1.03] opacity-80",
             )}
           >
-            {pill(stop, true)}
+            {favorite(stop)}
           </div>
         ))}
       </div>

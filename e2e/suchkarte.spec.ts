@@ -358,5 +358,15 @@ test.describe("Suchkarte", () => {
     const boxes = page.locator("input[role=combobox]");
     await expect(boxes.first()).toHaveValue(/Bahnhof Bozen/);
     await expect(boxes.nth(1)).toHaveValue(/Bahnhof Meran/);
+
+    // Die ueber die Schnellwahl gestartete Verbindung steht in „Zuletzt gesucht".
+    await page.locator("form[data-search-form]").dispatchEvent("pointerdown");
+    await expect(page.getByText("Zuletzt gesucht")).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Bozen, Bahnhof Bozen → Meran, Bahnhof Meran",
+        exact: true,
+      }),
+    ).toBeVisible();
   });
 });

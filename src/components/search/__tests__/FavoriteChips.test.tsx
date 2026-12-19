@@ -25,15 +25,25 @@ function storedIds() {
 }
 
 describe("FavoriteChips", () => {
-  test("aufgeklappt: kompakte Pillen, die sich per Drag and Drop umsortieren lassen", async () => {
+  test("aufgeklappt: Kugeln mit Label rechts, die sich per Drag and Drop umsortieren lassen", async () => {
     window.localStorage.setItem("fahrplan:favorites", JSON.stringify(STOPS));
     const { container } = render(<FavoriteChips onPick={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "alle 4 Favoriten anzeigen" }));
 
     const items = [...container.querySelectorAll<HTMLElement>("[data-favorite-id]")];
     expect(items).toHaveLength(4);
-    // Kompakte Hoehe (h-9) fuer mehr Pillen je Zeile.
-    expect(items[0].firstElementChild).toHaveClass("h-9");
+    // Kugel wie in der zugeklappten Schnellwahl mit vielen Kreisen (size-10).
+    const kugel = items[0].querySelector<HTMLElement>(".size-10");
+    expect(kugel).not.toBeNull();
+    expect(kugel).toHaveClass("rounded-full");
+    expect(items[0]).toHaveTextContent("Bahnhof Brixen");
+    expect(items[0]).toHaveTextContent("Brixen");
+    // Label steht rechts neben der Kugel, nicht darunter.
+    const text = items[0].querySelector<HTMLElement>(".truncate");
+    expect(text).not.toBeNull();
+    expect(
+      kugel!.compareDocumentPosition(text!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     // Zwei Zeilen: a links oben, b rechts oben, c/d unten.
     const rects = [

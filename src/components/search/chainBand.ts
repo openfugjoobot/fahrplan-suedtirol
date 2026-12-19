@@ -46,7 +46,7 @@ export const BAND_DECAY_SECONDS = 1;
 /** Unter dieser Auslenkung gilt das Band als gerade. */
 export const BAND_STOP_AMPLITUDE = 0.2;
 /** Startauslenkung als Anteil der Bandlaenge, mit Grenzen in px. */
-export const BAND_AMPLITUDE_RATIO = 0.05;
+export const BAND_AMPLITUDE_RATIO = 0.06;
 export const BAND_MIN_AMPLITUDE = 6;
 export const BAND_MAX_AMPLITUDE = 11;
 const BAND_SEGMENTS = 32;

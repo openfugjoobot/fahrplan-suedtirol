@@ -218,7 +218,10 @@ export function SearchSheet({
   /** Filter liegen in der Maske und klappen unter den Verkehrsmitteln auf. */
   const [showFilters, setShowFilters] = useState(false);
   const [history, setHistory] = useState<ReturnType<typeof storage.history>>(
-    () => historyCache ?? [],
+    () =>
+      maskMountedBefore && typeof window !== "undefined"
+        ? storage.history()
+        : (historyCache ?? []),
   );
   const [showAllHistory, setShowAllHistory] = useState(false);
   useEffect(() => {
@@ -411,8 +414,9 @@ const TRIGGER_DELAY_MS = 650;
       */
       setShowWhen(false);
       setShowFilters(false);
-      if (current.to) setHistory(storage.pushHistory(current.from, current.to));
       onSubmit(current, still);
+      // `runSearch` schreibt den Verlauf; hier nur die eigene Liste nachziehen.
+      if (current.to) setHistory(storage.history());
       if (!still) onTriggered?.(Boolean(current.to));
       else onTriggeredStill?.();
     },
@@ -523,6 +527,7 @@ const TRIGGER_DELAY_MS = 650;
       arrival,
       options: { ...options, modes },
     });
+    setHistory(storage.history());
   };
 
   const filterCount = activeFilterCount({ ...options, modes });

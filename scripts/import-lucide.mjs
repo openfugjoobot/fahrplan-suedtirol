@@ -29,7 +29,7 @@ const ICON_NAMES = [
   "megaphone", "construction", "traffic-cone", "arrow-down-up", "wrench", "cloud-rain", "snowflake",
   "info", "external-link",
   // Karte & Shell
-  "layers", "locate-fixed", "map", "menu", "star", "star-filled", "history", "heart", "phone", "globe", "radar",
+  "layers", "locate-fixed", "map", "menu", "star", "star-filled", "history", "heart", "phone", "globe", "radar", "house",
   "book", "a-large-small",
 ];
 

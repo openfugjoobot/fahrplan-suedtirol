@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/i18n/provider";
 import { requestMessagePushOnStart } from "@/lib/messagePush";
 import { STORAGE_KEYS, getStoredItem } from "@/lib/storageKeys";
+import { storage } from "@/lib/storage";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
@@ -331,6 +332,12 @@ export function useSearchView() {
     */
     (value: SearchFormValue, still = false) => {
       if (!value.from || !value.to) return;
+      /*
+        Jede gestartete Verbindungssuche landet in „Zuletzt gesucht“ — auch
+        die aus der Schnellwahl. Bisher schrieb nur die Suchmaske den
+        Verlauf, deshalb fehlten Suchen ueber den Ring dort (gemeldet 19.12.).
+      */
+      storage.pushHistory(value.from, value.to);
       // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
       userActedRef.current = true;
       /*
