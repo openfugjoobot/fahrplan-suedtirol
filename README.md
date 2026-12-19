@@ -161,8 +161,10 @@ aus EFA, Linien, Datum (Europe/Rome) und Verkehrsmitteln. Daraus entstehen
 Bilanz und Abzeichen (Erste Fahrt, Fünf/Zehn Fahrten, Umstieg, Zug/Bus/Seilbahn,
 Fünf Linien, Drei Tage in Folge). Bei Ankunft bestätigt eine kleine Karte in der
 Vollansicht den Eintrag und nennt neue Abzeichen; das vollständige Fahrtenbuch
-öffnet sich über das Einstellungsmenü. Alles bleibt auf dem Gerät, ohne Konto
-und ohne Server.
+öffnet sich über das Einstellungsmenü. **GPS-first:** Liegt eine Position und
+sind die Zielkoordinaten bekannt, zählt nur eine per Geofence/Nähe bestätigte
+Ankunft; ohne GPS-Fix bleiben Zeitankunft und „Bin ausgestiegen“ als Fallback.
+Alles bleibt auf dem Gerät, ohne Konto und ohne Server.
 
 Minutentakt auf dem Host (Secret aus der Vercel-Umgebung, nicht ins Repo):
 

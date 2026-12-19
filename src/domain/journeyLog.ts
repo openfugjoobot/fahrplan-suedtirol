@@ -1,4 +1,4 @@
-import type { CompanionLeg, CompanionPlan } from "./companion";
+import type { CompanionEvent, CompanionLeg, CompanionPlan } from "./companion";
 import { motKindForLeg } from "./motKind";
 
 /**
@@ -89,6 +89,22 @@ export function journeyKindForLeg(leg: CompanionLeg): JourneyKind {
 
 function unique<T>(items: readonly T[]): T[] {
   return [...new Set(items)];
+}
+
+/**
+ * Darf diese Ankunft ins Fahrtenbuch? GPS-first: Lag eine Position vor und
+ * sind die Zielkoordinaten bekannt, muss die Ankunft per Naehe zum Zielhalt
+ * bestaetigt sein (`verified`). Fehlt GPS oder die Koordinaten, bleibt der
+ * Zeit-/manuelle Weg als Fallback — sonst waere das Fahrtenbuch ohne Ortung
+ * unbenutzbar.
+ */
+export function arrivalAllowsJourney(events: readonly CompanionEvent[]): boolean {
+  const arrival = [...events].reverse().find((event) => event.kind === "arrived");
+  if (!arrival) return true;
+  const gps = arrival.data.gps === 1;
+  const coords = arrival.data.coords === 1;
+  if (!gps || !coords) return true;
+  return arrival.data.verified === 1;
 }
 
 /** Abgeschlossene Fahrt → Fahrtenbuch-Eintrag. */

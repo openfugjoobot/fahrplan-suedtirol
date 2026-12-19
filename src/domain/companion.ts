@@ -648,11 +648,30 @@ export function reduceCompanion(
     if (arrivedByTime || leftStop || manualAlight) {
       const isLast = leg.index >= plan.legs.length - 1;
       if (isLast) {
+        /*
+          GPS-first fuers Fahrtenbuch: Lag beim Abschluss eine Position vor und
+          sind die Zielkoordinaten bekannt, muss die Ankunft durch die Naehe
+          zum Zielhalt bestaetigt sein. `wasAtTo` deckt den Geofence-Weg ab,
+          `toDistance` den Fall, dass die Zielzeit genau beim Eintreffen
+          erreicht wird. Ohne Position oder ohne Koordinaten bleibt der
+          Zeit-/manuelle Weg als Fallback (siehe `arrivalAllowsJourney`).
+        */
+        const gps = position != null ? 1 : 0;
+        const coords = toCoords != null ? 1 : 0;
+        const verified =
+          gps === 1 &&
+          coords === 1 &&
+          (wasAtTo || (toDistance != null && toDistance <= radius))
+            ? 1
+            : 0;
         emit("arrived", "destination", {
           stop: leg.to.name,
           line: leg.line,
           time: actualClock(observation.stops[target], leg.to.planned),
           walk: leg.walk ? 1 : null,
+          gps,
+          coords,
+          verified,
         });
         next.phase = "done";
       } else {

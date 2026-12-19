@@ -25,6 +25,7 @@ import {
 } from "@/lib/companionStorage";
 import { currentPushEndpoint } from "@/lib/messagePush";
 import { recordJourneyPlan } from "@/lib/journeyStorage";
+import { arrivalAllowsJourney } from "@/domain/journeyLog";
 import { localNow } from "@/lib/zone";
 import { useLocale } from "@/i18n/provider";
 
@@ -203,11 +204,15 @@ export function useCompanion(): CompanionController {
       Fahrt im Fahrtenbuch aufnehmen, genau einmal beim Uebergang auf „done".
       Ausfaelle und wiederholte Auswertungen einer schon beendeten Fahrt
       zaehlen nicht (doppelte Plan-Kennungen faengt zusaetzlich die Ablage ab).
+      GPS-first: Lag eine Position vor, muss die Ankunft am Zielhalt per
+      Geofence/Abstand bestaetigt sein; ohne Ortung gilt die Zeit- oder
+      manuelle Ankunft.
     */
     const previous = valueRef.current;
     if (
       next.state.phase === "done" &&
-      !(previous && previous.plan.id === next.plan.id && previous.state.phase === "done")
+      !(previous && previous.plan.id === next.plan.id && previous.state.phase === "done") &&
+      arrivalAllowsJourney(events)
     ) {
       recordJourneyPlan(next.plan);
     }
@@ -446,6 +451,7 @@ export function useCompanion(): CompanionController {
         now: Date.now(),
         clockMin,
         stops: [],
+        position: positionRef.current,
         manual: action,
       });
       apply({ plan: current.plan, state: reduced.state }, reduced.events);

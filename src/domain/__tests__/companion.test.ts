@@ -131,6 +131,61 @@ describe("reduceCompanion: Fahrt", () => {
     expect(again.events).toEqual([]);
   });
 
+  it("bestaetigt die Ankunft per GPS nur in Naehe des Zielhalts", () => {
+    const atDestination = reduceCompanion(
+      riding,
+      p,
+      obs("10:40", { position: { lat: 46.67, lon: 11.16, accuracy: 10 } }),
+    );
+    expect(atDestination.events[0].data).toMatchObject({
+      gps: 1,
+      coords: 1,
+      verified: 1,
+    });
+
+    const farAway = reduceCompanion(
+      riding,
+      p,
+      obs("10:40", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    expect(farAway.events[0].data).toMatchObject({
+      gps: 1,
+      coords: 1,
+      verified: 0,
+    });
+
+    // Ohne Position bleibt der Zeit-Fallback offen.
+    const withoutGps = reduceCompanion(riding, p, obs("10:40"));
+    expect(withoutGps.events[0].data).toMatchObject({
+      gps: 0,
+      coords: 1,
+      verified: 0,
+    });
+  });
+
+  it("bestaetigt auch den manuellen Ausstieg per GPS, wenn eine Position vorliegt", () => {
+    const atDestination = reduceCompanion(
+      riding,
+      p,
+      obs("10:20", {
+        manual: "alighted",
+        position: { lat: 46.67, lon: 11.16, accuracy: 10 },
+      }),
+    );
+    expect(kinds(atDestination)).toEqual(["arrived"]);
+    expect(atDestination.events[0].data.verified).toBe(1);
+
+    const farAway = reduceCompanion(
+      riding,
+      p,
+      obs("10:20", {
+        manual: "alighted",
+        position: { lat: 46.496637, lon: 11.358386, accuracy: 10 },
+      }),
+    );
+    expect(farAway.events[0].data.verified).toBe(0);
+  });
+
   it("meldet eine Verspätung je Stufe genau einmal", () => {
     const first = reduceCompanion(riding, p, obs("10:10", {
       stops: STOPS.map((stop, index) => (index === 3 ? { ...stop, delayMin: 6 } : stop)),

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CompanionLeg, CompanionPlan } from "@/domain/companion";
+import type { CompanionEvent, CompanionLeg, CompanionPlan } from "@/domain/companion";
 import {
   BADGE_IDS,
+  arrivalAllowsJourney,
   currentStreak,
   earnedBadges,
   emptyJourneyLog,
@@ -213,5 +214,35 @@ describe("Serien", () => {
       hasTransfer: true,
     });
     expect(badges).toEqual([...BADGE_IDS]);
+  });
+});
+
+describe("arrivalAllowsJourney", () => {
+  function arrived(data: CompanionEvent["data"]): CompanionEvent {
+    return {
+      key: "plan-1:0:arrived:destination",
+      kind: "arrived",
+      legIndex: 0,
+      at: NOW,
+      data,
+    };
+  }
+
+  it("blockiert ohne GPS-Bestaetigung, wenn Position und Koordinaten vorlagen", () => {
+    expect(
+      arrivalAllowsJourney([arrived({ gps: 1, coords: 1, verified: 0 })]),
+    ).toBe(false);
+    expect(
+      arrivalAllowsJourney([arrived({ gps: 1, coords: 1, verified: 1 })]),
+    ).toBe(true);
+  });
+
+  it("laesst den Fallback ohne GPS oder ohne Zielkoordinaten zu", () => {
+    expect(arrivalAllowsJourney([arrived({ gps: 0, coords: 1, verified: 0 })])).toBe(true);
+    expect(arrivalAllowsJourney([arrived({ gps: 1, coords: 0, verified: 0 })])).toBe(true);
+  });
+
+  it("blockiert nicht, wenn kein Ankunftsereignis dabei ist", () => {
+    expect(arrivalAllowsJourney([])).toBe(true);
   });
 });
