@@ -167,12 +167,7 @@ export function useSearchModeSwipe({
     erreicht wurde.
   */
   const style: CSSProperties | undefined =
-    dragging || offset !== 0
-      ? {
-          transform: `translateX(${offset}px)`,
-          opacity: Math.max(0.55, 1 - Math.abs(offset) / 420),
-        }
-      : undefined;
+    dragging || offset !== 0 ? { transform: `translateX(${offset}px)` } : undefined;
 
   return {
     bind: { onPointerDown },

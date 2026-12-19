@@ -1878,8 +1878,6 @@ export function RingSearch({
               und Filter (inline). Ohne Trennlinie: die Maske hat dort auch
               keine, und der Abstand reicht als Absatz (Wunsch 17.12.).
             */}
-            <SearchModeIndicator mode="ring" onSwitch={onSwitchMode} />
-
             <div
               className={cn("mt-3 flex flex-nowrap items-center gap-1", restGeblurrt)}
               data-blurred={addingOpen ? "1" : undefined}
@@ -1903,7 +1901,7 @@ export function RingSearch({
                 aria-expanded={showWhen}
                 className={cn(
                   "ml-auto flex h-11 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] md:h-9",
-                  manualTime && time
+                  time
                     ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
                     : "border border-[var(--line)] text-[var(--ink-muted)]",
                 )}
@@ -1936,6 +1934,8 @@ export function RingSearch({
                 ) : null}
               </button>
             </div>
+
+            <SearchModeIndicator mode="ring" onSwitch={onSwitchMode} />
 
             {showWhen ? (
               <div className={cn("mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2", restGeblurrt)}>

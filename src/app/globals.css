@@ -733,33 +733,29 @@ select:focus-visible {
 
 @keyframes fp-mode-in-left {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(100%);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
 @keyframes fp-mode-in-right {
   from {
-    opacity: 0;
-    transform: translateX(-28px);
+    transform: translateX(-100%);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
-/* Neue Karte kommt aus der Richtung, in die gewischt wurde (bzw. beim
-   Doppelklick/Klick auf den Indikator aus der Gegenrichtung). */
+/* Die ganze Karte gleitet aus der Gegenrichtung herein — deckend, ohne
+   Ausblenden, damit sie als ein Stueck mitwandert. */
 .fp-mode-in[data-dir="left"] {
-  animation: fp-mode-in-left var(--motion-base) var(--ease-out) both;
+  animation: fp-mode-in-left var(--motion-slow) var(--ease-out) both;
 }
 .fp-mode-in[data-dir="right"] {
-  animation: fp-mode-in-right var(--motion-base) var(--ease-out) both;
+  animation: fp-mode-in-right var(--motion-slow) var(--ease-out) both;
 }
 
 @keyframes fp-fade-up {

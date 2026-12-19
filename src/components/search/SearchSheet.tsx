@@ -733,8 +733,6 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          {!compact && <SearchModeIndicator mode="mask" onSwitch={onSwitchMode} />}
-
           <div className={cn("mt-3 flex flex-nowrap items-center gap-1", compact && "hidden")}>
             <ModeButtons modes={modes} onChange={(next) => setModes(next)} />
             <button
@@ -786,6 +784,8 @@ const TRIGGER_DELAY_MS = 650;
               ) : null}
             </button>
           </div>
+
+          {!compact && <SearchModeIndicator mode="mask" onSwitch={onSwitchMode} />}
 
           {showFilters && (
             /*

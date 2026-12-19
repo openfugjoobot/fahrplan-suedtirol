@@ -1404,7 +1404,7 @@ export function TimetableApp() {
                     {...modeSwipe.bind}
                     style={modeSwipe.style}
                     className={cn(
-                      "pointer-events-auto touch-pan-y transition-[transform,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+                      "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
                       modeSwitched && "fp-mode-in",
                       modeSwipe.dragging && "transition-none",
                     )}
