@@ -28,10 +28,14 @@ function controlPoints(path: string) {
 }
 
 describe("chainBand", () => {
-  test("beim Anreissen ist die Mitte ausgelenkt, die Enden bleiben fest", () => {
+  test("beim Anreissen startet das Band in der Ruhelage und schwingt aus", () => {
     const band = createBand(0, 100, 200, 100);
-    expect(band.amplitude).toBeGreaterThan(6);
-    expect(bandDisplacement(band)).toBeCloseTo(band.amplitude, 5);
+    expect(band.amplitude).toBeGreaterThan(5);
+    // Kein Sprung am Anfang: erst die Ruhelage, dann der Bogen.
+    expect(bandDisplacement(band)).toBeCloseTo(0, 5);
+
+    simulate(band, 1 / (4 * band.frequency), 1 / 240);
+    expect(bandDisplacement(band)).toBeGreaterThan(band.amplitude * 0.7);
 
     const pfad = bandPath(band, 200, 200);
     expect(pfad.startsWith("M 0 50 Q ")).toBe(true);
@@ -45,14 +49,16 @@ describe("chainBand", () => {
 
   test("das Band schwingt zurueck und klingt langsam bis zur geraden Linie aus", () => {
     const band = createBand(0, 100, 200, 100);
-    const start = bandDisplacement(band);
+    const amplitude = band.amplitude;
 
-    // Nach einer halben Periode steht der Ausschlag auf der anderen Seite.
-    simulate(band, 1 / (2 * band.frequency));
-    expect(bandDisplacement(band)).toBeLessThan(-Math.abs(start) * 0.4);
+    // Nach einer Viertelperiode maximal nach unten, nach drei Vierteln oben.
+    simulate(band, 1 / (4 * band.frequency), 1 / 240);
+    expect(bandDisplacement(band)).toBeGreaterThan(amplitude * 0.7);
+    simulate(band, 1 / (2 * band.frequency), 1 / 240);
+    expect(bandDisplacement(band)).toBeLessThan(-Math.abs(amplitude) * 0.4);
 
     const dauer = simulateUntilStill(band);
-    // Leicht und langsam: einige Sekunden, aber kein Dauerzustand.
+    // Straff, aber nicht schlagartig: einige Sekunden bis zum Stillstand.
     expect(dauer).toBeGreaterThan(3.5);
     expect(dauer).toBeLessThan(7);
     expect(Math.abs(bandDisplacement(band))).toBeLessThan(BAND_STOP_AMPLITUDE);
@@ -68,7 +74,7 @@ describe("chainBand", () => {
   });
 
   test("die Startauslenkung bleibt zwischen den Grenzen", () => {
-    expect(createBand(0, 0, 50, 0).amplitude).toBe(7);
-    expect(createBand(0, 0, 1000, 0).amplitude).toBe(13);
+    expect(createBand(0, 0, 50, 0).amplitude).toBe(6);
+    expect(createBand(0, 0, 1000, 0).amplitude).toBe(11);
   });
 });

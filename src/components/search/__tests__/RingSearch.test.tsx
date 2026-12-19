@@ -96,6 +96,46 @@ describe("RingSearch", () => {
     expect(onSearch.mock.calls[0][1].id).toBe("2");
   });
 
+  test("Ziehen und loslassen startet die Suche sofort ohne Zwischen-Einrasten", () => {
+    /*
+      Beim Ziehen auf einen Kreis wird das Band direkt beim Loslassen
+      angerissen. Vorher schob sich ein ~520 ms langes Einrast-Federn
+      dazwischen und ruckte kurz vor der Schwingung (gemeldet 19.12.).
+    */
+    const onSearch = vi.fn();
+    const { container } = render(<RingSearch {...base} here={null} onSearch={onSearch} />);
+    const stage = container.querySelector(".ring-stage") as HTMLElement;
+    const ziel = container.querySelector('[data-ring-id="2"]') as HTMLElement;
+    const original = document.elementFromPoint;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => ziel,
+    });
+    try {
+      fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      fireEvent.pointerMove(stage, { pointerId: 1, clientX: 200, clientY: 200 });
+      fireEvent.pointerUp(stage, { pointerId: 1, clientX: 200, clientY: 200 });
+
+      expect(onSearch).toHaveBeenCalledTimes(1);
+      expect(onSearch.mock.calls[0][0].id).toBe("1");
+      expect(onSearch.mock.calls[0][1].id).toBe("2");
+    } finally {
+      if (original) {
+        Object.defineProperty(document, "elementFromPoint", {
+          configurable: true,
+          value: original,
+        });
+      } else {
+        delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
+      }
+    }
+  });
+
   test("Mein Standort nach Halt: der eigene Standort ist der Start", async () => {
     const onSearch = vi.fn();
     const here: Stop = {

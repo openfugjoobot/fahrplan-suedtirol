@@ -39,16 +39,16 @@ export interface BandOptions {
   decay?: number;
 }
 
-/** Langsame, gut sichtbare Grundschwingung. */
-export const BAND_FREQUENCY_HZ = 1.3;
-/** Leichtes Ausklingen: nach gut vier Sekunden steht das Band still. */
-export const BAND_DECAY_SECONDS = 1.15;
+/** Straff gespannte Grundschwingung: schnell und mit richtig Zug drauf. */
+export const BAND_FREQUENCY_HZ = 2.8;
+/** Klingt trotzdem weich und gut sichtbar aus (rund vier Sekunden). */
+export const BAND_DECAY_SECONDS = 1;
 /** Unter dieser Auslenkung gilt das Band als gerade. */
 export const BAND_STOP_AMPLITUDE = 0.2;
 /** Startauslenkung als Anteil der Bandlaenge, mit Grenzen in px. */
-export const BAND_AMPLITUDE_RATIO = 0.06;
-export const BAND_MIN_AMPLITUDE = 7;
-export const BAND_MAX_AMPLITUDE = 13;
+export const BAND_AMPLITUDE_RATIO = 0.05;
+export const BAND_MIN_AMPLITUDE = 6;
+export const BAND_MAX_AMPLITUDE = 11;
 const BAND_SEGMENTS = 32;
 const MAX_FRAME_DT = 0.05;
 
@@ -107,7 +107,12 @@ export function createBand(
 export function bandDisplacement(band: BandState): number {
   if (band.amplitude === 0) return 0;
   const phase = 2 * Math.PI * band.frequency * band.elapsed;
-  return band.amplitude * Math.cos(phase) * Math.exp(-band.elapsed / band.decay);
+  /*
+    Sinus statt Kosinus: beim Uebergeben aus dem geraden Faden startet das
+    Band in der Ruhelage (0) und schwingt erst aus, statt schlagartig auf den
+    maximalen Bogen zu springen (Ruck beim Loslassen, gemeldet 19.12.).
+  */
+  return band.amplitude * Math.sin(phase) * Math.exp(-band.elapsed / band.decay);
 }
 
 /** Huellkurve der Schwingung: entscheidet, wann das Band stillsteht. */

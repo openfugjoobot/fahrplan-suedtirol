@@ -1105,7 +1105,6 @@ export function RingSearch({
     // Neue Suche: eine offene Loesch-Markierung gehoert zur alten Ansicht.
     setRemovingId(null);
     setLocked({ fromId, toId });
-    setAnimating(true);
     const onDone = () => {
       setAnimating(false);
       onSearchRef.current(from, to, searchMeta());
@@ -1117,8 +1116,21 @@ export function RingSearch({
       return;
     }
     if (threadRef.current) {
+      if (pluck) {
+        /*
+          Ziehen und auf einem Kreis loslassen: den Faden sofort an das
+          elastische Band uebergeben. Das frueher dazwischengeschaltete
+          Einrast-Federn ruckte sichtbar, kurz bevor die Schwingung begann
+          (gemeldet 19.12.). Das Band wird im Effekt direkt angerissen.
+        */
+        stopThread();
+        onDone();
+        return;
+      }
+      setAnimating(true);
       lockThread(b.x, b.y, onDone);
     } else {
+      setAnimating(true);
       // Tipp → Tipp: den Faden von A nach B „werfen".
       startThread(a.x, a.y, b.x, b.y);
       lockThread(b.x, b.y, onDone);
@@ -1486,7 +1498,7 @@ export function RingSearch({
       return;
     }
 
-    // Erster Frame zeigt bereits den angerissenen Bogen, dann schwingt es aus.
+    // Start in der Ruhelage; die ersten Frames schwingen bereits aus.
     paint(bandPath(band, width, height));
     let last = performance.now();
     let raf = 0;
