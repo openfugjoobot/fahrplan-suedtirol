@@ -21,9 +21,14 @@ describe("JourneyBookDialog", () => {
     expect(screen.getByText(/Plane eine Verbindung und öffne sie/)).toBeInTheDocument();
     expect(screen.getByText(/Sobald du mit dem Fahrtbegleiter am Ziel ankommst/)).toBeInTheDocument();
 
-    // Der Hinweis zeigt das Symbol des Begleiter-Knopfs direkt neben dem Label.
-    const hinweis = screen.getByText("Fahrt begleiten").closest("span");
-    expect(hinweis?.querySelector("svg")).not.toBeNull();
+    // Kein Titel-Symbol ueber der Ueberschrift; im Text steht nur das
+    // Begleiter-Symbol ohne Beschriftung.
+    const titel = screen.getByText("Noch keine Fahrt eingetragen");
+    expect(titel.previousElementSibling).toBeNull();
+    const hinweis = screen.getByText(/Plane eine Verbindung und öffne sie/).closest("p")!;
+    const symbol = within(hinweis).getByRole("img", { name: "Fahrt begleiten" });
+    expect(symbol.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByText("Fahrt begleiten")).toBeNull();
 
     const planButton = screen.getByRole("button", { name: "Jetzt planen" });
     expect(planButton).toBeInTheDocument();

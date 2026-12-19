@@ -202,7 +202,8 @@ test.describe("Fahrtenbuch", () => {
     const dialog = page.getByRole("dialog", { name: "Fahrtenbuch" });
     await expect(dialog).toContainText("Noch keine Fahrt eingetragen");
     await expect(dialog).toContainText("Plane eine Verbindung und öffne sie");
-    await expect(dialog).toContainText("Fahrt begleiten");
+    await expect(dialog.getByRole("img", { name: "Fahrt begleiten" })).toBeVisible();
+    await expect(dialog).not.toContainText("Fahrt begleiten");
     await expect(dialog.getByRole("button", { name: "Jetzt planen" })).toBeVisible();
     // Ohne Fahrten keine erfundenen Zahlen.
     await expect(page.getByTestId("journey-stat-trips")).toHaveCount(0);

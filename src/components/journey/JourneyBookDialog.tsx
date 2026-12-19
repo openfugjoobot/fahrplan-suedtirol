@@ -88,20 +88,17 @@ export function JourneyBookDialog({
             <SheetBody className="px-4 pb-6 pt-3">
             {log.totalTrips === 0 ? (
               <div className="rounded-[var(--radius-sheet)] border border-dashed border-[var(--line)] bg-[var(--canvas)] px-4 py-5 text-center">
-                <span
-                  aria-hidden
-                  className="mx-auto grid size-10 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                >
-                  <Icon name="route" size={20} />
-                </span>
-                <p className="mt-2.5 text-sm font-semibold text-[var(--ink)]">
+                <p className="text-sm font-semibold text-[var(--ink)]">
                   {t("journey.emptyTitle")}
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
                   {t("journey.emptyHow")}{" "}
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--brand-soft)] px-2 py-0.5 align-middle text-xs font-semibold text-[var(--brand-strong)]">
+                  <span
+                    role="img"
+                    aria-label={t("companion.start")}
+                    className="inline-flex items-center rounded-full bg-[var(--brand-soft)] px-1.5 py-0.5 align-middle text-[var(--brand-strong)]"
+                  >
                     <Icon name="route" size={13} className="shrink-0" />
-                    {t("companion.start")}
                   </span>
                   . {t("journey.emptyBody")}
                 </p>
