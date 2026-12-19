@@ -553,6 +553,7 @@ export const de = {
  "journey.badgeEarned": "Erreicht",
  "journey.badgeLocked": "Noch offen",
  "journey.recent": "Letzte Fahrten",
+ "journey.remove": "Fahrt entfernen",
  "journey.doneTitle": "Im Fahrtenbuch",
  "journey.doneAdded": "Im Fahrtenbuch gespeichert",
  "journey.doneNew": "Neues Abzeichen",

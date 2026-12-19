@@ -8,6 +8,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
 import { BADGE_IDS, currentStreak } from "@/domain/journeyLog";
+import { removeJourneyPlan } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import type { SheetSnap } from "@/lib/sheetGeometry";
@@ -204,6 +205,15 @@ export function JourneyBookDialog({
                               ) : null}
                             </p>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => removeJourneyPlan(entry.id)}
+                            aria-label={t("journey.remove")}
+                            title={t("journey.remove")}
+                            className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] hover:text-[var(--delay)]"
+                          >
+                            <Icon name="x" size={15} />
+                          </button>
                         </li>
                       ))}
                     </ul>

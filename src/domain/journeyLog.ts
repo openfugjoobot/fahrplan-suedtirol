@@ -127,6 +127,36 @@ export function journeyEntryFromPlan(
   };
 }
 
+/**
+ * Einen falsch eingetragenen Eintrag entfernen und die Bilanz daraus neu
+ * aufbauen: Summen, Linien, Verkehrsmittel, Tage und Abzeichen (gemeldet
+ * 19.12.: zwei Fahrten eingetragen, obwohl nur eine gefahren).
+ */
+export function removeJourneyEntry(
+  log: JourneyLog,
+  entryId: string,
+): JourneyLog {
+  if (!log.entries.some((entry) => entry.id === entryId)) return log;
+  const entries = log.entries.filter((entry) => entry.id !== entryId);
+  const totalTrips = Math.max(0, log.totalTrips - 1);
+  const days = unique(entries.map((entry) => entry.day)).sort();
+  const lines = unique(entries.flatMap((entry) => entry.lines));
+  const kinds = unique(entries.flatMap((entry) => entry.kinds));
+  const hasTransfer = entries.some((entry) => entry.rides > 1);
+  const base: JourneyLog = {
+    version: 1,
+    totalTrips,
+    entries,
+    days,
+    lines,
+    kinds,
+    hasTransfer,
+    badges: log.badges,
+    lastUnlocked: null,
+  };
+  return { ...base, badges: earnedBadges(base) };
+}
+
 /** "YYYY-MM-DD" → Tagesnummer (UTC-basiert, frei von Zeitzonenverschiebung). */
 function dayNumber(day: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);

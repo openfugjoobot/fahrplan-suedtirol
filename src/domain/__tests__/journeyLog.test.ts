@@ -10,6 +10,7 @@ import {
   journeyKindForLeg,
   longestStreak,
   recordJourney,
+  removeJourneyEntry,
 } from "@/domain/journeyLog";
 
 const NOW = 1_700_000_000_000;
@@ -171,6 +172,32 @@ describe("recordJourney", () => {
     // 201, 202, R1, 301, 302, 303: fuenf Linien und drei Tage in Folge.
     expect(day3.unlocked).toEqual(["explorer", "streak3"]);
     expect(day3.log.lines).toHaveLength(6);
+  });
+
+  it("entfernt einen Eintrag und berechnet die Bilanz neu", () => {
+    const first = recordJourney(
+      emptyJourneyLog(),
+      journeyEntryFromPlan(plan([leg(0, { line: "120", modeType: "3" })], "plan-a"), {
+        completedAt: NOW,
+        day: "2026-12-19",
+      }),
+    ).log;
+    const both = recordJourney(
+      first,
+      journeyEntryFromPlan(
+        plan([leg(0, { line: "122", modeType: "3" }), leg(1, { line: "130", modeType: "3" })], "plan-b"),
+        { completedAt: NOW + 60_000, day: "2026-12-19" },
+      ),
+    ).log;
+    expect(both.totalTrips).toBe(2);
+    expect(both.hasTransfer).toBe(true);
+
+    const cleaned = removeJourneyEntry(both, "plan-b");
+    expect(cleaned.totalTrips).toBe(1);
+    expect(cleaned.entries.map((entry) => entry.id)).toEqual(["plan-a"]);
+    expect(cleaned.lines).toEqual(["120"]);
+    expect(cleaned.hasTransfer).toBe(false);
+    expect(cleaned.badges).not.toContain("transfer");
   });
 
   it("behaelt Summen, wenn der Eintrags-Puffer voll ist", () => {

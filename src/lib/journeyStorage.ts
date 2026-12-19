@@ -5,6 +5,7 @@ import {
   emptyJourneyLog,
   journeyEntryFromPlan,
   recordJourney,
+  removeJourneyEntry,
   type BadgeId,
   type JourneyEntry,
   type JourneyKind,
@@ -147,4 +148,17 @@ export function recordJourneyPlan(
     }
   }
   return result;
+}
+
+/** Einen Eintrag aus dem Fahrtenbuch entfernen (Bilanz wird neu berechnet). */
+export function removeJourneyPlan(entryId: string): JourneyLog {
+  const current = readJourneyLog();
+  const next = removeJourneyEntry(current, entryId);
+  if (next !== current) {
+    writeJourneyLog(next);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(JOURNEY_CHANGE_EVENT));
+    }
+  }
+  return next;
 }

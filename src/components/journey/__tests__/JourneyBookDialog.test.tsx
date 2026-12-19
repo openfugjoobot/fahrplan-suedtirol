@@ -85,6 +85,50 @@ describe("JourneyBookDialog", () => {
     expect(screen.getByText(/201 · 202/)).toBeInTheDocument();
   });
 
+  it("entfernt einen falsch eingetragenen Eintrag", async () => {
+    writeJourneyLog({
+      version: 1,
+      totalTrips: 2,
+      entries: [
+        {
+          id: "plan-falsch",
+          completedAt: 1_700_000_000_000,
+          day: "2026-12-19",
+          origin: "Neumarkt, Fleimstalstraße",
+          destination: "Kaltern, Maria-Theresien-Straße",
+          lines: ["122", "130", "131"],
+          kinds: ["bus"],
+          rides: 3,
+        },
+        {
+          id: "plan-echt",
+          completedAt: 1_699_999_000_000,
+          day: "2026-12-19",
+          origin: "Neumarkt, Fleimstalstraße",
+          destination: "Bozen, Rittner Seilbahn",
+          lines: ["120"],
+          kinds: ["bus"],
+          rides: 1,
+        },
+      ],
+      days: ["2026-12-19"],
+      lines: ["120", "122", "130", "131"],
+      kinds: ["bus"],
+      hasTransfer: true,
+      badges: ["first", "transfer", "bus"],
+      lastUnlocked: null,
+    });
+
+    render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={() => {}} />));
+    const buttons = screen.getAllByRole("button", { name: "Fahrt entfernen" });
+    expect(buttons).toHaveLength(2);
+    await userEvent.click(buttons[0]);
+
+    expect(screen.getByTestId("journey-stat-trips")).toHaveTextContent("1");
+    expect(screen.getByText(/Bozen, Rittner Seilbahn/)).toBeInTheDocument();
+    expect(screen.queryByText(/Kaltern, Maria-Theresien-Straße/)).toBeNull();
+  });
+
   it("schliesst per Knopf und Escape", async () => {
     const onClose = vi.fn();
     render(withI18n(<JourneyBookDialog onClose={onClose} onPlan={() => {}} />));

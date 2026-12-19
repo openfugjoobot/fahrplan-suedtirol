@@ -537,6 +537,7 @@ export const en: Messages = {
  "journey.badgeEarned": "Earned",
  "journey.badgeLocked": "Not yet",
  "journey.recent": "Recent journeys",
+ "journey.remove": "Remove journey",
  "journey.doneTitle": "Journey log",
  "journey.doneAdded": "Saved to your journey log",
  "journey.doneNew": "New badge",
