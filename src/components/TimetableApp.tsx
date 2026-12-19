@@ -10,6 +10,7 @@ import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
 import { readSearchMode, writeSearchMode, type SearchMode } from "@/components/search/searchMode";
+import { useSearchModeSwipe } from "@/components/search/useSearchModeSwipe";
 
 /** `useLayoutEffect` im Browser, `useEffect` beim Server-Rendern (kein Warnhinweis). */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -227,6 +228,8 @@ export function TimetableApp() {
   };
   /** Erst nach einem echten Wechsel animieren, nicht beim ersten Laden. */
   const [modeSwitched, setModeSwitched] = useState(false);
+  /** Richtung der Wechsel-Animation: neue Karte kommt von rechts oder links. */
+  const [modeDirection, setModeDirection] = useState<"left" | "right">("left");
   /**
    * Ring per Tipp auf die Karte zugeklappt. Anders als die Maske klappt der
    * Ring sonst nur bei einer angezeigten Suche zu — ein Tipp auf die Karte
@@ -268,7 +271,7 @@ export function TimetableApp() {
       }
     }
   }, [collapseAll, expandSearch]);
-  const chooseSearchMode = (mode: SearchMode) => {
+  const chooseSearchMode = (mode: SearchMode, direction?: "left" | "right") => {
     /*
       Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
       zurueckgesetzt und geschlossen (Wunsch 17.12.). Umgekehrt (Schnellwahl
@@ -279,6 +282,7 @@ export function TimetableApp() {
       closeResults();
     }
     setSearchMode(mode);
+    setModeDirection(direction ?? (mode === "ring" ? "left" : "right"));
     setModeSwitched(true);
     writeSearchMode(mode);
     if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
@@ -292,6 +296,21 @@ export function TimetableApp() {
       expandSearch();
     }
   };
+
+  /*
+    Nur die aufgeklappte Karte laesst sich per Wischen umschalten; zugeklappt
+    ist die schmale Leiste kein Ort dafuer. Derselbe Zustand steuert den
+    kleinen Indikator unter der Karte (zwei Punkte fuer die zwei Masken).
+  */
+  const ringCompact = isMobile && (ringCollapsed || (searchCompact && showResult));
+  const maskCompact = isMobile && searchCompact;
+  const searchExpanded = searchMode === "ring" ? !ringCompact : !maskCompact;
+  const modeSwipe = useSearchModeSwipe({
+    enabled: searchExpanded,
+    onSwipe: (direction) =>
+      chooseSearchMode(searchMode === "ring" ? "mask" : "ring", direction),
+  });
+
   /** Eigener Standort als Ort fuer die Mitte des Rings. */
   const ringHere: Stop | null = myLocation
     ? { id: myLocation, name: t("place.ownLocation"), place: "", coords: myLocation, kind: "location" }
@@ -355,10 +374,10 @@ export function TimetableApp() {
       Geometrie noch nicht geschrieben.
     */
     const measure = () => {
-      // Die sichtbare Suchkarte: Formular ODER Schnellwahl-Ring.
-      const card = document.querySelector<HTMLElement>("form[data-search-form], [data-search-card]");
-      if (!card) return;
-      const bottom = Math.max(0, Math.round(card.getBoundingClientRect().bottom + 8));
+      // Die ganze Suchflaeche samt Indikator darunter (Formular ODER Ring).
+      const shell = searchCardRef.current;
+      if (!shell) return;
+      const bottom = Math.max(0, Math.round(shell.getBoundingClientRect().bottom + 8));
       setChromeTop(bottom);
       // Dieselbe Zahl als CSS-Variable: Sheets enden beim Aufziehen unter der
       // Maske (--sheet-max-mobile-full).
@@ -368,8 +387,8 @@ export function TimetableApp() {
     const frame = window.requestAnimationFrame(measure);
     const lateMeasure = window.setTimeout(measure, 300);
     const observer = new ResizeObserver(measure);
-    const card = document.querySelector<HTMLElement>("form[data-search-form], [data-search-card]");
-    if (card) observer.observe(card);
+    const shell = searchCardRef.current;
+    if (shell) observer.observe(shell);
     window.addEventListener("resize", measure);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -1380,15 +1399,22 @@ export function TimetableApp() {
                   <div
                     key={searchMode}
                     data-mode={searchMode}
+                    data-dir={modeDirection}
                     {...{ [MAP_OVERLAY]: "" }}
-                    className={cn("pointer-events-auto", modeSwitched && "fp-mode-in")}
+                    {...modeSwipe.bind}
+                    style={modeSwipe.style}
+                    className={cn(
+                      "pointer-events-auto touch-pan-y transition-[transform,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+                      modeSwitched && "fp-mode-in",
+                      modeSwipe.dragging && "transition-none",
+                    )}
                   >
                     {searchMode === "ring" ? (
                       <RingSearch
                         here={ringHere}
                         /* Zuklappen NUR wenn eine Suche angezeigt wird — nicht beim
                            Start-Ortungs-Collapse (der den Ring sonst sofort zuklappt). */
-                        compact={isMobile && (ringCollapsed || (searchCompact && showResult))}
+                        compact={ringCompact}
                         /* Zugeklappt bleiben Start/Ziel eingekreist und verbunden. */
                         fromId={form?.from?.id ?? null}
                         toId={form?.to?.id ?? null}
@@ -1479,13 +1505,43 @@ export function TimetableApp() {
                     onFeldWechsel={(feld) => merkeFeld(feld)}
                     locating={locating}
                     locationError={locationError}
-                    compact={isMobile && searchCompact}
+                    compact={maskCompact}
                     // Tipp auf die Maske: aufklappen, Sheets auf peek.
                     // Zuklappen laeuft ueber den Tipp auf die Karte.
                       onExpandRequest={expandSearch}
                     />
                     )}
                   </div>
+                  {searchExpanded ? (
+                    <div
+                      data-testid="search-mode-indicator"
+                      className="mt-1.5 flex items-center justify-center gap-1"
+                    >
+                      {(["mask", "ring"] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          {...{ [MAP_OVERLAY]: "" }}
+                          onClick={() =>
+                            chooseSearchMode(mode, mode === "ring" ? "left" : "right")
+                          }
+                          aria-label={t(mode === "mask" ? "shell.searchMask" : "ring.title")}
+                          aria-pressed={searchMode === mode}
+                          className="pointer-events-auto grid h-6 place-items-center px-1.5"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "block h-1.5 rounded-full transition-[width,background-color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                              searchMode === mode
+                                ? "w-5 bg-[var(--brand)]"
+                                : "w-1.5 border border-[var(--line)] bg-[var(--surface)]",
+                            )}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
                 ) : null}
 

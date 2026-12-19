@@ -1566,7 +1566,7 @@ export function RingSearch({
   );
 
   return (
-    <div className="absolute inset-x-0 top-0 z-40 flex justify-start p-2 md:static md:z-auto md:w-full md:p-0">
+    <div className="relative z-40 flex w-full justify-start p-2 md:static md:z-auto md:w-full md:p-0">
       <div
         data-search-card=""
         data-testid="ring-search"

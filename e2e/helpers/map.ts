@@ -249,8 +249,10 @@ export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null>
       [breite - 30, hoehe - 120],
       [480, 150],
     ];
+    // Auch schmale (mobile) Fenster absuchen — vorher begann das Raster erst
+    // bei 460 px und liess auf dem Telefon nur die fuenf festen Punkte uebrig.
     for (let y = 140; y < hoehe - 80; y += 48) {
-      for (let x = 460; x < breite - 20; x += 48) kandidaten.push([x, y]);
+      for (let x = 20; x < breite - 20; x += 48) kandidaten.push([x, y]);
     }
     for (const [x, y] of kandidaten) {
       if (frei(x, y)) return { x, y };

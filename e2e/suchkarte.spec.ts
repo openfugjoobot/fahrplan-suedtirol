@@ -1,5 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
+import { warteAufKarte } from "./helpers/map";
+
+async function wischen(page: Page, from: { x: number; y: number }, dx: number) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx, from.y, { steps: 10 });
+  await page.mouse.up();
+}
 
 const FAVS = [
   { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", modes: "0,6,7" },
@@ -52,6 +60,72 @@ test.describe("Suchkarte", () => {
 
     await filter.click();
     await expect(zeilen.first()).toBeVisible();
+  });
+
+  test("Swipe und Indikator wechseln die aufgeklappten Suchmasken", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Swipe gibt es auf dem Telefon");
+    await page.addInitScript((favorites) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        // Kein „In der Nähe“-Sheet beim Start: die Karte bleibt unten frei.
+        localStorage.setItem("fahrplan:nearby-on-start", "0");
+      } catch {
+        /* privater Modus */
+      }
+    }, [
+      { id: "66000468", name: "Bahnhof Bozen", place: "Bozen" },
+      { id: "66000210", name: "Bahnhof Meran", place: "Meran" },
+    ]);
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    await warteAufKarte(page);
+
+    const maske = page.locator("form[data-search-form]");
+    const ring = page.getByTestId("ring-search");
+    const indicator = page.getByTestId("search-mode-indicator");
+
+    // Aufgeklappt: Indikator mit zwei Punkten ist da.
+    await maske.dispatchEvent("pointerdown");
+    await expect(indicator).toBeVisible();
+    await expect(indicator.getByRole("button")).toHaveCount(2);
+    await expect(indicator.getByRole("button", { name: "Suchmaske" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // Swipe nach links auf leerer Flaeche: weiter zur Schnellwahl.
+    const ueberschrift = maske.locator("p", { hasText: /Favoriten/i }).first();
+    const kopf = (await ueberschrift.boundingBox())!;
+    await wischen(page, { x: kopf.x + kopf.width - 8, y: kopf.y + kopf.height / 2 }, -120);
+    await expect(ring).toBeVisible();
+    await expect(page.locator('[data-mode="ring"]')).toHaveAttribute("data-dir", "left");
+    await expect(indicator.getByRole("button", { name: "Schnellwahl" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // Swipe nach rechts auf leerer Flaeche der Schnellwahl: zurueck zur Maske.
+    const ringBox = (await page.locator("[data-search-card]").boundingBox())!;
+    await wischen(page, { x: ringBox.x + 14, y: ringBox.y + 12 }, 120);
+    await expect(maske).toBeVisible();
+    await expect(page.locator('[data-mode="mask"]')).toHaveAttribute("data-dir", "right");
+
+    // Indikatorpunkt anklicken wechselt ebenfalls.
+    await indicator.getByRole("button", { name: "Schnellwahl" }).click();
+    await expect(ring).toBeVisible();
+
+    // Doppelklick auf leere Flaeche wechselt weiterhin zurueck.
+    const ringBox2 = (await page.locator("[data-search-card]").boundingBox())!;
+    await page.mouse.dblclick(ringBox2.x + 14, ringBox2.y + 12);
+    await expect(maske).toBeVisible();
+
+    // Zugeklappt: kein Indikator und kein Swipe-Wechsel.
+    await page.mouse.click(180, 700);
+    await page.waitForTimeout(400);
+    await expect(indicator).toBeHidden();
+    const box = (await maske.boundingBox())!;
+    await wischen(page, { x: box.x + box.width - 8, y: box.y + 8 }, -120);
+    await expect(maske).toBeVisible();
+    await expect(ring).toBeHidden();
   });
 
   test("Wechsel zur Schnellwahl setzt die laufende Suche zurueck", async ({ page }) => {

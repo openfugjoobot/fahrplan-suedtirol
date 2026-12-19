@@ -731,10 +731,10 @@ select:focus-visible {
   animation-name: fp-leg-in-left;
 }
 
-@keyframes fp-mode-in-up {
+@keyframes fp-mode-in-left {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
@@ -742,10 +742,10 @@ select:focus-visible {
   }
 }
 
-@keyframes fp-mode-in-down {
+@keyframes fp-mode-in-right {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateX(-28px);
   }
   to {
     opacity: 1;
@@ -753,11 +753,13 @@ select:focus-visible {
   }
 }
 
-.fp-mode-in[data-mode="ring"] {
-  animation: fp-mode-in-up var(--motion-base) var(--ease-out) both;
+/* Neue Karte kommt aus der Richtung, in die gewischt wurde (bzw. beim
+   Doppelklick/Klick auf den Indikator aus der Gegenrichtung). */
+.fp-mode-in[data-dir="left"] {
+  animation: fp-mode-in-left var(--motion-base) var(--ease-out) both;
 }
-.fp-mode-in[data-mode="mask"] {
-  animation: fp-mode-in-down var(--motion-base) var(--ease-out) both;
+.fp-mode-in[data-dir="right"] {
+  animation: fp-mode-in-right var(--motion-base) var(--ease-out) both;
 }
 
 @keyframes fp-fade-up {
