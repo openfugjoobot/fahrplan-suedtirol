@@ -32,7 +32,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
 import { minutesUntil } from "@/lib/timeLabel";
 import { DeltaText } from "@/components/ui/PunctualityNote";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { AXIS_CLASS, AXIS_STYLE } from "@/components/detail/DetailRail";
@@ -279,6 +279,44 @@ function roleOfRow(status: RowStatus): NodeRole {
   if (status === "destination") return "destination";
   if (status === "passed") return "passed";
   return "planned";
+}
+
+/**
+ * Halt in der Status-Box: Icon links, Label oben, Haltestelle darunter.
+ * Ausstieg/Einstieg, aktueller und naechster Halt nutzen dieselbe Zeile,
+ * damit sie auf einer Ebene und im selben Design stehen.
+ */
+function StopBoxRow({
+  icon,
+  label,
+  name,
+  testId,
+}: {
+  icon: IconName;
+  label: string | null;
+  name: string;
+  testId?: string;
+}) {
+  return (
+    <p
+      data-testid={testId}
+      className="flex items-start gap-2 text-sm text-[var(--ink)]"
+    >
+      <Icon
+        name={icon}
+        size={16}
+        className="mt-0.5 shrink-0 text-[var(--brand)]"
+      />
+      <span className="min-w-0">
+        {label ? (
+          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            {label}
+          </span>
+        ) : null}
+        <span className="block font-semibold">{name}</span>
+      </span>
+    </p>
+  );
 }
 
 /** Ein Halt in der Perlenkette — dieselbe Achse und Knoten wie im Detail. */
@@ -1087,29 +1125,35 @@ export function CompanionView({
               </div>
 
               {/*
-                Halt und Karten-Knopf auf einer Mittellinie: der Knopf ist
-                36 px hoch, der Name nicht — oben ausgerichtet standen sie
-                schief zueinander (gemeldet 18.12.).
+                Halt, aktueller/naechster Halt und Karten-Knopf: die Zeilen
+                stehen auf einer Ebene (Icon links, Label oben, Haltestelle
+                darunter) in der Reihenfolge aktuell, naechster, Ausstieg.
+                Der Karten-Knopf bleibt rechts daneben.
               */}
-              <div className="mt-3 flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-start gap-2 text-sm text-[var(--ink)]">
-                    <Icon
-                      name="map-pin"
-                      size={16}
-                      className="mt-0.5 shrink-0 text-[var(--brand)]"
+              <div className="mt-3 flex items-start gap-2">
+                <div className="min-w-0 flex-1 space-y-2">
+                  {currentStop ? (
+                    <StopBoxRow
+                      icon="locate-fixed"
+                      label={t("companion.currentStop")}
+                      name={currentStop.name}
+                      testId="companion-current-stop"
                     />
-                    <span className="min-w-0">
-                      {stopLabel ? (
-                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                          {stopLabel}
-                        </span>
-                      ) : null}
-                      <span className="block font-semibold">
-                        {stopRow?.name ?? activeLeg.to.name}
-                      </span>
-                    </span>
-                  </p>
+                  ) : null}
+                  {nextStop ? (
+                    <StopBoxRow
+                      icon="arrow-right"
+                      label={t("companion.nextStop")}
+                      name={nextStop.name}
+                      testId="companion-next-stop"
+                    />
+                  ) : null}
+                  <StopBoxRow
+                    icon="map-pin"
+                    label={stopLabel}
+                    name={stopRow?.name ?? activeLeg.to.name}
+                    testId="companion-focus-stop"
+                  />
                 </div>
                 {onShowMap && mapCoords ? (
                   <button
@@ -1123,38 +1167,6 @@ export function CompanionView({
                   </button>
                 ) : null}
               </div>
-
-              {/*
-                Der aktuelle bzw. naechste Halt bleibt wie frueher in der Box
-                sichtbar — zusaetzlich zum Ein-/Ausstieg darueber. Ohne diese
-                Zeile verschwand waehrend der Fahrt, wo der Bus gerade steht.
-              */}
-              {currentStop || nextStop ? (
-                <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 pl-6 text-xs text-[var(--ink-muted)]">
-                  {currentStop ? (
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <Icon name="locate-fixed" size={12} className="shrink-0" />
-                      <span className="min-w-0">
-                        {t("companion.currentStop")}:{" "}
-                        <span className="font-semibold text-[var(--ink)]">
-                          {currentStop.name}
-                        </span>
-                      </span>
-                    </span>
-                  ) : null}
-                  {nextStop ? (
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <Icon name="arrow-right" size={12} className="shrink-0" />
-                      <span className="min-w-0">
-                        {t("companion.nextStop")}:{" "}
-                        <span className="font-semibold text-[var(--ink)]">
-                          {nextStop.name}
-                        </span>
-                      </span>
-                    </span>
-                  ) : null}
-                </p>
-              ) : null}
 
               {/* Meldung und Haltezahl unter der Zeile: ueber die volle Breite,
                   nicht in der schmalen Spalte neben „Karte anzeigen". */}

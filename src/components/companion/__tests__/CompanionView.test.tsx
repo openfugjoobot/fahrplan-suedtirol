@@ -119,9 +119,29 @@ describe("CompanionView", () => {
     expect(status).toHaveTextContent("Meran, Bahnhof");
     expect(status).toHaveTextContent("Noch 2 Haltestellen bis zum Umstieg");
     expect(status).toHaveTextContent("10:42");
-    // Aktueller und naechster Halt bleiben wie frueher in der Box sichtbar.
-    expect(status).toHaveTextContent("Aktueller Halt: Bozen, Waltherplatz");
-    expect(status).toHaveTextContent("Nächster Halt: Terlan");
+    // Aktueller und naechster Halt stehen wie der Ausstieg auf derselben
+    // Ebene: Icon, Label oben, Haltestelle darunter.
+    const aktuell = screen.getByTestId("companion-current-stop");
+    expect(aktuell).toHaveTextContent("Aktueller Halt");
+    expect(aktuell).toHaveTextContent("Bozen, Waltherplatz");
+    const naechster = screen.getByTestId("companion-next-stop");
+    expect(naechster).toHaveTextContent("Nächster Halt");
+    expect(naechster).toHaveTextContent("Terlan");
+    expect(aktuell.className).toBe(naechster.className);
+    expect(aktuell.className).toBe(
+      screen.getByTestId("companion-focus-stop").className,
+    );
+    // Reihenfolge in der Box: aktuell, naechster, Ausstieg.
+    const box = screen.getByTestId("companion-status");
+    expect(aktuell.compareDocumentPosition(naechster)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      naechster.compareDocumentPosition(
+        screen.getByTestId("companion-focus-stop"),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(box).toHaveTextContent("Ausstieg");
   });
 
   it("benennt vor dem Einstieg den Einstiegshalt und die Halte bis zum Umstieg", () => {
