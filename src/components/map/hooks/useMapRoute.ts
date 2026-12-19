@@ -26,6 +26,8 @@ export interface UseMapRouteOptions {
   insets: CameraInsets;
   /** Zentraler Kamera-Controller. */
   camera?: CameraController | null;
+  /** Route automatisch einpassen; aus, solange der Standort verfolgt wird. */
+  fit?: boolean;
 }
 
 export interface MapRouteControls {
@@ -122,7 +124,7 @@ export function useMapRoute(
   }, [map, connection, options.tripRunActive, options.layer]);
 
   useEffect(() => {
-    if (!map || !connection) return;
+    if (!map || !connection || options.fit === false) return;
     // Der Fokus laeuft nur im Detail: die Liste zeigt die Route als Vorschau.
     if (sheetState !== "detail") return;
 
@@ -138,7 +140,7 @@ export function useMapRoute(
     } else {
       fitRoute(map, points, insetsRef.current, zoomCap);
     }
-  }, [map, connection, focusedLegIndex, sheetState]);
+  }, [map, connection, focusedLegIndex, sheetState, options.fit]);
 
   return {
     apply: (next) => {

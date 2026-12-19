@@ -12,6 +12,7 @@ import { useMapRoute } from "./hooks/useMapRoute";
 import { useMapClick } from "./hooks/useMapClick";
 import { useMapPopup } from "./hooks/useMapPopup";
 import { centerOnTarget, type CenterOn, useMapFocus } from "./hooks/useMapFocus";
+import { useMapFollow } from "./hooks/useMapFollow";
 import { useMapUserLocation } from "./hooks/useMapUserLocation";
 import { useMapTripRun } from "./hooks/useMapTripRun";
 import { useMapPlatforms } from "./hooks/useMapPlatforms";
@@ -76,6 +77,11 @@ export interface MapViewProps {
   /** Eigener Standort als "lon,lat". */
   userLocation?: string | null;
   /**
+   * Karte folgt dem eigenen Standort (Fahrtbegleiter aktiv): zentriert bei
+   * jeder Positionsaenderung und nach Klick/Ziehen auf der Standort-Mitte neu.
+   */
+  followUserLocation?: boolean;
+  /**
    * Punkt, auf den die Karte schaut, wenn keine Verbindung gezeichnet wird
    * (Abfahrtsmodus: Start Haltestelle oder eigener Standort), "lon,lat".
    */
@@ -134,8 +140,8 @@ export interface MapViewProps {
   onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
   onMapReady?: (map: ml.Map) => void;
-  /** Fangbereich des Fahrtbegleiters (null = aus): gestrichelter Kreis in Metern. */
-  geofence?: CompanionGeofence | null;
+  /** Fangbereiche des Fahrtbegleiters (null = aus): gestrichelte Kreise in Metern. */
+  geofence?: CompanionGeofence[] | null;
 
   /**
    * Fahrzeugschicht — `TimetableApp` gibt hier `VehicleOverlay` herein; es
@@ -171,6 +177,7 @@ export function MapView({
   onStopClick,
   onSetStop,
   userLocation = null,
+  followUserLocation = false,
   focusPoint = null,
   onCameraChange,
   onPointClick,
@@ -314,6 +321,7 @@ export function MapView({
     tripRunActive: Boolean(tripRun),
     insets,
     camera,
+    fit: !followUserLocation,
   });
 
   useMapClick(map, {
@@ -325,9 +333,19 @@ export function MapView({
     camera,
   });
 
-  useMapFocus(map, focusPoint, focusToken, {
-    focusZoom,
-    onFocusDone,
+  useMapFocus(
+    map,
+    followUserLocation ? null : focusPoint,
+    followUserLocation ? null : focusToken,
+    {
+      focusZoom,
+      onFocusDone,
+      insets,
+      camera,
+    },
+  );
+
+  useMapFollow(map, followUserLocation ? userLocation : null, {
     insets,
     camera,
   });
@@ -338,6 +356,7 @@ export function MapView({
     connection,
     insets,
     camera,
+    fit: !followUserLocation,
   });
 
   useMapPlatforms(map, platformStop, { lang });

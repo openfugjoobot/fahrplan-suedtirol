@@ -27,6 +27,8 @@ export interface UseMapTripRunOptions {
   insets: CameraInsets;
   /** Zentraler Kamera-Controller. */
   camera?: CameraController | null;
+  /** Fahrspur automatisch einpassen; aus, solange der Standort verfolgt wird. */
+  fit?: boolean;
 }
 
 export interface MapTripRunControls {
@@ -174,7 +176,7 @@ export function useMapTripRun(
       Nicht die ganze Linie: fuer eine Abfahrt zaehlt das Stueck um unsere
       Haltestelle (zwei Halte davor, fuenf danach), nicht die halbe Provinz.
     */
-    if (line.length > 1 && !options.connection) {
+    if (line.length > 1 && !options.connection && options.fit !== false) {
       const windowPoints = tripRunWindowPoints(tripRun, tripStopId);
       if (windowPoints.length > 0) {
         if (cameraRef.current) {
@@ -190,7 +192,7 @@ export function useMapTripRun(
       }
     }
      
-  }, [map, tripRun, tripStopId, options.connection]);
+  }, [map, tripRun, tripStopId, options.connection, options.fit]);
 
   return {
     apply: (run, stopId, oursCoords, connection) => {
