@@ -210,7 +210,7 @@ describe("CompanionView", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("zeigt ohne Fahrt den leeren Zustand", () => {
+  it("zeigt ohne Fahrt denselben leeren Zustand wie das Fahrtenbuch", () => {
     render(
       withI18n(
         <CompanionView
@@ -219,7 +219,10 @@ describe("CompanionView", () => {
         />,
       ),
     );
-    expect(screen.getByText("Keine Fahrt aktiv")).toBeInTheDocument();
+    expect(screen.getByText("Noch keine Fahrt eingetragen")).toBeInTheDocument();
+    expect(screen.getByText(/Plane eine Verbindung und öffne sie/)).toBeInTheDocument();
+    expect(screen.getByText(/Mit Standort erkennt der Begleiter/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jetzt planen" })).toBeInTheDocument();
   });
 
   it("schickt die Karte auf den aktuellen Halt", async () => {
@@ -292,7 +295,7 @@ describe("CompanionView", () => {
     expect(onReplan).toHaveBeenCalledOnce();
   });
 
-  it("schliesst den leeren Zustand ueber Zur Suche", async () => {
+  it("schliesst den leeren Zustand ueber Jetzt planen", async () => {
     const onClose = vi.fn();
     render(
       withI18n(
@@ -302,7 +305,7 @@ describe("CompanionView", () => {
         />,
       ),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Zur Suche" }));
+    await userEvent.click(screen.getByRole("button", { name: "Jetzt planen" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 

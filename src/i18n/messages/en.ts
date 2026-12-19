@@ -438,10 +438,6 @@ export const en: Messages = {
   "companion.tipCancelled": "This trip is cancelled.",
   "companion.close": "Close trip companion",
   "companion.refreshAria": "Refresh trip companion",
-  "companion.emptyTitle": "No active trip",
-  "companion.emptyHint":
-    "Search for a connection and start the companion in its details – via the route icon next to “Share”.",
-  "companion.emptyAction": "Back to search",
   "companion.live": "Live",
   "companion.noRealtime": "No real-time data",
   "companion.nextStop": "Next stop",

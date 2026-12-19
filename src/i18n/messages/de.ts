@@ -454,10 +454,6 @@ export const de = {
   "companion.tipCancelled": "Diese Fahrt fällt aus.",
   "companion.close": "Fahrtbegleiter schließen",
   "companion.refreshAria": "Fahrtbegleiter aktualisieren",
-  "companion.emptyTitle": "Keine Fahrt aktiv",
-  "companion.emptyHint":
-    "Suche eine Verbindung und starte den Begleiter in den Verbindungsdetails – über das Routensymbol neben „Teilen“.",
-  "companion.emptyAction": "Zur Suche",
   "companion.live": "Live",
   "companion.noRealtime": "Keine Echtzeit",
   "companion.nextStop": "Nächster Halt",

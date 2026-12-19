@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
 import { BADGE_IDS, currentStreak } from "@/domain/journeyLog";
 import { localNow } from "@/lib/zone";
@@ -86,30 +87,7 @@ export function JourneyBookDialog({
 
             <SheetBody className="px-4 pb-6 pt-3">
             {log.totalTrips === 0 ? (
-              <div className="rounded-[var(--radius-sheet)] border border-dashed border-[var(--line)] bg-[var(--canvas)] px-4 py-5 text-center">
-                <p className="text-sm font-semibold text-[var(--ink)]">
-                  {t("journey.emptyTitle")}
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
-                  {t("journey.emptyHow")}{" "}
-                  <span
-                    role="img"
-                    aria-label={t("companion.start")}
-                    className="inline-flex items-center rounded-full bg-[var(--brand-soft)] px-1.5 py-0.5 align-middle text-[var(--brand-strong)]"
-                  >
-                    <Icon name="route" size={13} className="shrink-0" />
-                  </span>
-                  . {t("journey.emptyBody")}
-                </p>
-                <button
-                  type="button"
-                  onClick={onPlan}
-                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-line)] hover:bg-[var(--brand-strong)]"
-                >
-                  <Icon name="search" size={16} />
-                  {t("journey.emptyPlan")}
-                </button>
-              </div>
+              <EmptyTripCard onPlan={onPlan} />
             ) : (
               <>
                 <dl className="grid grid-cols-3 gap-2">

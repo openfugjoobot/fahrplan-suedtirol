@@ -35,6 +35,7 @@ import { DeltaText } from "@/components/ui/PunctualityNote";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
 import {
   PEARL_AXIS,
   PEARL_AXIS_STYLE,
@@ -618,25 +619,7 @@ export function CompanionView({
           </button>
         </SheetHeader>
         <SheetBody className="px-4 py-6">
-          <p className="text-base font-semibold text-[var(--ink)]">
-            {t("companion.emptyTitle")}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
-            {t("companion.emptyHint")}
-          </p>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-            {t("companion.locationHint")}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-            {t("companion.pushHint")}
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-4 inline-flex min-h-10 items-center rounded-[var(--radius-pill)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-line)]"
-          >
-            {t("companion.emptyAction")}
-          </button>
+          <EmptyTripCard onPlan={onClose} />
         </SheetBody>
       </Sheet>
     );

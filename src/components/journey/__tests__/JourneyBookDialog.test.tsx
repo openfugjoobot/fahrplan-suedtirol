@@ -20,6 +20,7 @@ describe("JourneyBookDialog", () => {
     expect(screen.getByText("Noch keine Fahrt eingetragen")).toBeInTheDocument();
     expect(screen.getByText(/Plane eine Verbindung und öffne sie/)).toBeInTheDocument();
     expect(screen.getByText(/Sobald du mit dem Fahrtbegleiter am Ziel ankommst/)).toBeInTheDocument();
+    expect(screen.getByText(/Mit Standort erkennt der Begleiter/)).toBeInTheDocument();
 
     // Kein Titel-Symbol ueber der Ueberschrift; im Text steht nur das
     // Begleiter-Symbol ohne Beschriftung.
