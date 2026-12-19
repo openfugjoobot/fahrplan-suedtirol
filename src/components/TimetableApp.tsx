@@ -23,7 +23,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
-import { companionGeofence } from "@/domain/companion";
+import { companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
 import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
@@ -954,7 +954,7 @@ export function TimetableApp() {
         : [];
 
   const companionGeofenceValue = useMemo(
-    () => companionGeofence(companion.plan, companion.state, companion.position),
+    () => companionStopRadii(companion.plan, companion.state, companion.position),
     [companion.plan, companion.state, companion.position],
   );
   /*
@@ -1162,6 +1162,7 @@ export function TimetableApp() {
               ? (companionPositionCoords ?? myLocation)
               : myLocation
           }
+          followUserLocation={companionActive}
           // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
           // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
           // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.

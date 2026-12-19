@@ -43,6 +43,18 @@ describe("geofenceFeatureCollection", () => {
     expect(collection.features[0].properties?.active).toBe(true);
   });
 
+  test("zeichnet fuer jeden Halt einen eigenen Kreis", () => {
+    const collection = geofenceFeatureCollection([
+      { lat: 46.496637, lon: 11.358386, radiusM: 120, inside: true },
+      { lat: 46.5, lon: 11.35, radiusM: 120, inside: false },
+    ]);
+    expect(collection.features).toHaveLength(2);
+    expect(collection.features.map((feature) => feature.properties?.active)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   test("ist ohne Fangbereich leer", () => {
     expect(geofenceFeatureCollection(null).features).toEqual([]);
     expect(

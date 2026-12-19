@@ -467,8 +467,8 @@ export function companionStopRadius(accuracy: number | null | undefined): number
  * eigene Position im Fangbereich liegt.
  */
 export interface CompanionGeofence {
-  /** Welcher Halt gerade faengt: Einstieg vor dem Einsteigen, Ausstieg beim Fahren. */
-  target: "from" | "to";
+  /** Aktiver Fanghalt (Einstieg/Ausstieg) oder jeder andere Halt der Route. */
+  target: "from" | "to" | "stop";
   stopName: string;
   lat: number;
   lon: number;
@@ -498,6 +498,55 @@ export function companionGeofence(
     radiusM,
     inside: position ? metersBetween(position, coords) <= radiusM : false,
   };
+}
+
+/**
+ * Fangbereiche ALLER Halte der Begleiter-Route — fuer die Karten-Ebene.
+ * Jeder Halt mit Koordinaten bekommt denselben Radius wie die Erkennung
+ * (`companionStopRadius`); der aktive Ein-/Ausstiegshalt bleibt als `from`
+ * bzw. `to` markiert, alle anderen als `stop`. Doppelte Halte (Umstieg)
+ * erscheinen nur einmal (gemeldet 19.12.).
+ */
+export function companionStopRadii(
+  plan: CompanionPlan | null | undefined,
+  state: CompanionState | null | undefined,
+  position?: { lat: number; lon: number; accuracy?: number | null } | null,
+): CompanionGeofence[] {
+  if (!plan || !state) return [];
+  if (state.phase === "done" || state.phase === "cancelled") return [];
+  const activeLeg = plan.legs[state.legIndex];
+  if (!activeLeg) return [];
+  const activeTarget = state.phase === "riding" ? "to" : "from";
+  const targetStop = activeTarget === "to" ? activeLeg.to : activeLeg.from;
+  const radiusM = companionStopRadius(position?.accuracy);
+  const byKey = new Map<string, CompanionGeofence>();
+
+  const add = (stop: CompanionStopRef, legIndex: number) => {
+    const coords = coordsOf(stop.coords);
+    if (!coords) return;
+    const key = stop.id ? `id:${stop.id}` : `xy:${coords.lat.toFixed(5)},${coords.lon.toFixed(5)}`;
+    const isTarget =
+      legIndex === activeLeg.index &&
+      ((targetStop.id != null && stop.id === targetStop.id) ||
+        stop.name === targetStop.name);
+    const existing = byKey.get(key);
+    if (existing && !isTarget) return;
+    byKey.set(key, {
+      target: isTarget ? activeTarget : "stop",
+      stopName: stop.name,
+      lat: coords.lat,
+      lon: coords.lon,
+      radiusM,
+      inside: position ? metersBetween(position, coords) <= radiusM : false,
+    });
+  };
+
+  for (const leg of plan.legs) {
+    const stops = leg.stops?.length ? leg.stops : [leg.from, leg.to];
+    for (const stop of stops) add(stop, leg.index);
+  }
+  add(targetStop, activeLeg.index);
+  return [...byKey.values()];
 }
 
 /**

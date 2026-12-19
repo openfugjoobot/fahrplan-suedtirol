@@ -3,6 +3,7 @@ import type { Connection, TripStop } from "@/domain/connection";
 import {
   COMPANION,
   companionGeofence,
+  companionStopRadii,
   companionStopRadius,
   initialCompanionState,
   planFromConnection,
@@ -186,6 +187,15 @@ describe("reduceCompanion: Fahrt", () => {
       }),
     );
     expect(farAway.events[0].data.verified).toBe(0);
+  });
+
+  it("schreibt den Fortschritt gegen Planzeit plus Verspaetung fort", () => {
+    const delayed = STOPS.map((stop) => ({ ...stop, delayMin: 2 }));
+    // Terlan plant 10:30, mit +2 erst 10:32: um 10:30 noch nicht erreicht.
+    const early = reduceCompanion(riding, p, obs("10:30", { stops: delayed }));
+    expect(early.state.progressIndex).toBe(1);
+    const onTime = reduceCompanion(riding, p, obs("10:32", { stops: delayed }));
+    expect(onTime.state.progressIndex).toBe(2);
   });
 
   it("meldet eine Verspätung je Stufe genau einmal", () => {
@@ -582,6 +592,53 @@ describe("companionGeofence", () => {
       }),
     ]);
     expect(companionGeofence(ohne, initialCompanionState(ohne, NOW), null)).toBeNull();
+  });
+});
+
+describe("companionStopRadii", () => {
+  const stops = [
+    { id: "66000468", name: "Bozen, Bahnhof", planned: "10:05", coords: "11.358386,46.496637" },
+    { id: "66002084", name: "Bozen, Waltherplatz", planned: "10:20", coords: "11.354139,46.497877" },
+    { id: "66000200", name: "Terlan", planned: "10:30", coords: "11.25,46.54" },
+    { id: "66000210", name: "Meran, Bahnhof", planned: "10:40", coords: "11.16,46.67" },
+  ];
+  const p = plan([
+    leg(0, {
+      from: stops[0],
+      to: stops[3],
+      stops,
+    }),
+  ]);
+
+  it("zeichnet alle Halte mit demselben Fangradius und markiert Einstieg und Ausstieg", () => {
+    const before = initialCompanionState(p, NOW);
+    const position = { lat: 46.497, lon: 11.358386, accuracy: 10 };
+    const radii = companionStopRadii(p, before, position);
+    expect(radii.map((entry) => entry.stopName)).toEqual(stops.map((stop) => stop.name));
+    expect(radii.every((entry) => entry.radiusM === 120)).toBe(true);
+    expect(radii[0]).toMatchObject({ target: "from", inside: true });
+    expect(radii[1]).toMatchObject({ target: "stop", inside: false });
+
+    const riding = { ...before, phase: "riding" as const };
+    const during = companionStopRadii(p, riding, position);
+    expect(during[0]).toMatchObject({ target: "stop", inside: true });
+    expect(during[3]).toMatchObject({ target: "to", inside: false });
+  });
+
+  it("laesst doppelte Umstiegshalte nur einmal erscheinen", () => {
+    const second = leg(1, {
+      from: stops[3],
+      to: stops[0],
+      stops: [stops[3], stops[0]],
+    });
+    const two = plan([
+      leg(0, { from: stops[0], to: stops[3], stops }),
+      second,
+    ]);
+    const before = initialCompanionState(two, NOW);
+    const radii = companionStopRadii(two, before, null);
+    expect(radii.map((entry) => entry.stopName)).toEqual(stops.map((stop) => stop.name));
+    expect(companionStopRadii(two, { ...before, phase: "done" }, null)).toEqual([]);
   });
 });
 

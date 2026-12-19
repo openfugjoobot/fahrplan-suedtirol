@@ -4,22 +4,18 @@ const EARTH_RADIUS_M = 6_371_000;
 /** Genug Stuetzpunkte, damit der Kreis auch stark gezoomt rund wirkt. */
 const CIRCLE_STEPS = 72;
 
-/**
- * Fangbereich als GeoJSON-Polygon. MapLibre kann Kreise nur in Pixeln
- * (`circle-radius`), nicht in Metern — ein Kreis in Metern muss deshalb ein
- * Polygon in WGS84 sein, damit er mit der Karte mitzoomt.
- */
-export function geofenceFeatureCollection(
-  geofence: Pick<CompanionGeofence, "lat" | "lon" | "radiusM" | "inside"> | null,
-): GeoJSON.FeatureCollection {
+type GeofenceCircle = Pick<CompanionGeofence, "lat" | "lon" | "radiusM" | "inside">;
+
+function circleFeature(
+  geofence: GeofenceCircle,
+): GeoJSON.Feature | null {
   if (
-    !geofence ||
     !Number.isFinite(geofence.lat) ||
     !Number.isFinite(geofence.lon) ||
     !Number.isFinite(geofence.radiusM) ||
     geofence.radiusM <= 0
   ) {
-    return { type: "FeatureCollection", features: [] };
+    return null;
   }
 
   const toRad = Math.PI / 180;
@@ -46,16 +42,28 @@ export function geofenceFeatureCollection(
   ring.push([ring[0][0], ring[0][1]]);
 
   return {
+    type: "Feature",
+    geometry: { type: "Polygon", coordinates: [ring] },
+    properties: {
+      active: geofence.inside,
+      radiusM: geofence.radiusM,
+    },
+  };
+}
+
+/**
+ * Fangbereiche als GeoJSON-Polygone. MapLibre kann Kreise nur in Pixeln
+ * (`circle-radius`), nicht in Metern — ein Kreis in Metern muss deshalb ein
+ * Polygon in WGS84 sein, damit er mit der Karte mitzoomt.
+ */
+export function geofenceFeatureCollection(
+  geofence: GeofenceCircle | GeofenceCircle[] | null,
+): GeoJSON.FeatureCollection {
+  const items = geofence == null ? [] : Array.isArray(geofence) ? geofence : [geofence];
+  return {
     type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        geometry: { type: "Polygon", coordinates: [ring] },
-        properties: {
-          active: geofence.inside,
-          radiusM: geofence.radiusM,
-        },
-      },
-    ],
+    features: items
+      .map(circleFeature)
+      .filter((feature): feature is GeoJSON.Feature => feature != null),
   };
 }

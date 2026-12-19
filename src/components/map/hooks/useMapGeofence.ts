@@ -11,7 +11,7 @@ import { SOURCE_GEOFENCE } from "./sources";
  */
 export function useMapGeofence(
   map: ml.Map | null,
-  geofence: CompanionGeofence | null,
+  geofence: CompanionGeofence[] | null,
 ): { apply: () => void } {
   const geofenceRef = useRef(geofence);
   geofenceRef.current = geofence;
@@ -24,10 +24,10 @@ export function useMapGeofence(
 
   useEffect(() => {
     apply();
-    // Der Kreis wird nur neu geschrieben, wenn sich Mittelpunkt, Radius oder
-    // der Fangzustand aendern — nicht bei jedem Render der App.
+    // Die Kreise werden nur neu geschrieben, wenn sich Stand oder Ortung
+    // aendern — nicht bei jedem Render der App.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, geofence?.lat, geofence?.lon, geofence?.radiusM, geofence?.inside]);
+  }, [map, geofence]);
 
   return { apply };
 }
