@@ -26,6 +26,7 @@ import {
 } from "./chainBand";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
+import { ModeButtons } from "./ModeButtons";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
 import { StopCombobox } from "./StopCombobox";
 
@@ -36,21 +37,30 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 const HERE_ID = "__here__";
 /** Kennung des Plus-Platzes: dort beginnt die Suche nach einem neuen Halt. */
 const ADD_ID = "__add__";
-/** Mittelpunkt und Radius des Rings in Prozent der (quadratischen) Buehne. */
+/** Mittelpunkt des Rings in Prozent der (quadratischen) Buehne. */
 const RING_CENTER = { x: 50, y: 45 };
-const RING_RADIUS = 35;
+/**
+ * Offene Schnellwahl: dieselbe Hoehe wie die aufgeklappte Suchmaske mit
+ * Favoriten und zuletzt gesuchten Eintraegen (21,07 rem) — abzueglich der
+ * festen Teile des Schnellwahl-Panels (2× p-2, Abstand, Knopfreihe = 4,5 rem).
+ * Der Ringradius wird daraus berechnet, statt die Karte mit leerem Rand
+ * darunter stehen zu lassen.
+ */
+const EXPANDED_STAGE_HEIGHT_REM = 16.57;
+/** Platz unter dem tiefsten Kreismittelpunkt fuer Name/Ort (rem). */
+const RING_LABEL_ROOM_REM = 3.75;
 
 /** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
 const SNAP_MS = 520;
 /**
  * Zugeklappte Zeile: dieselbe Hoehe wie die zugeklappte Suchmaske.
  *
- * Die Maske ist 7,375rem hoch (zwei 2,75rem-Felder, 0,375rem Abstand,
- * 2×0,75rem Polster). Die Karte hat oben und unten 0,5rem Polster, also bleibt
- * fuer die Buehne 6,375rem. In rem, damit die Hoehe mit der Schriftgroesse
- * mitwaechst wie bei der Maske.
+ * Die Maske ist jetzt 6,625rem hoch (zwei 2,75rem-Felder, 0,375rem Abstand,
+ * oben/unten je 0,375rem Polster). Die Karte hat oben/unten ebenfalls
+ * 0,375rem Polster, also bleibt fuer die Buehne 5,875rem. In rem, damit die
+ * Hoehe mit der Schriftgroesse mitwaechst wie bei der Maske.
  */
-const ROW_STAGE_HEIGHT = 6.375;
+const ROW_STAGE_HEIGHT = 5.875;
 const ROW_STAGE_HEIGHT_CSS = `${ROW_STAGE_HEIGHT}rem`;
 /** Mindestabstand der Zeile zum Panel-Innenrand (rem, skaliert mit der Schrift). */
 const ROW_INSET_REM = 0.2;
@@ -81,13 +91,10 @@ const LONG_PRESS_MS = 550;
 /** Zwei Tipps auf denselben Kreis innerhalb dieser Zeit = Doppeltipp (ms). */
 const DOUBLE_TAP_MS = 450;
 /**
- * Luft ueber dem obersten Kreis, wenn die Buehne zugeschnitten wird (px).
- * Bewusst groesser als ein Rand: die Namen haengen unter den Kreisen, dadurch
- * wirkte der Ring zu hoch (gemeldet 17.12.).
+ * Die Buehne wird oben buendig am obersten Kreis zugeschnitten — zusaetzliche
+ * Luft oben kostete nur Hoehe.
  */
-const RING_PAD_TOP = 34;
-/** Radius eines Kreises im Ring (size-12 → 48 px Durchmesser). */
-const RING_RADIUS_PX = 24;
+const RING_PAD_TOP = 0;
 /**
  * Kreis einer NICHT angezeigten Suche: er tritt hinter den Faden zurueck.
  * Dieselbe Optik wie die ausgegrauten Haltestellen auf der Karte, sobald eine
@@ -121,16 +128,6 @@ function prefersReducedMotion(): boolean {
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
   );
 }
-
-/*
-  Verkehrsmittel-Knoepfe: nur Symbol, der Name kommt aus aria-label/title
-  (uebersetzt, nicht fest deutsch).
-*/
-const MODES = [
-  { id: "bus", label: "search.modeBus", icon: "bus" },
-  { id: "train", label: "search.modeTrain", icon: "train-front" },
-  { id: "cable", label: "search.modeCable", icon: "cable-car" },
-] as const;
 
 /** Was die Schnellwahl an Suchoptionen mitgibt (wie die Maske). */
 export interface RingSearchMeta {
@@ -798,11 +795,30 @@ export function RingSearch({
   );
   const stopAngle = (index: number) => slotAngle(stopSlots[index] ?? index);
 
+  /*
+    Radius so waehlen, dass der Ring samt Beschriftung in dieselbe Hoehe passt
+    wie die aufgeklappte Suchmaske. Der tiefste Platz liegt je nach Anzahl der
+    Halte unterschiedlich weit unten (sin des Winkels); ohne diese Rechnung
+    waere der Ring bei vier Halten hoeher als bei fuenf.
+  */
+  const radiusPx = 1.5 * remPx;
+  const labelRoom = RING_LABEL_ROOM_REM * remPx;
+  const targetStageHeight = EXPANDED_STAGE_HEIGHT_REM * remPx;
+  const maxSin = Math.max(
+    0,
+    ...Array.from({ length: slotCount }, (_, slot) => Math.sin((slotAngle(slot) * Math.PI) / 180)),
+  );
+  const rawRadius =
+    stageSize > 0
+      ? ((targetStageHeight - radiusPx - labelRoom) * 100) / (stageSize * (1 + maxSin))
+      : 32;
+  const ringRadius = Math.max(18, Math.min(40, rawRadius));
+
   const pointAt = (angleDeg: number) => {
     const angle = (angleDeg * Math.PI) / 180;
     return {
-      x: RING_CENTER.x + RING_RADIUS * Math.cos(angle),
-      y: RING_CENTER.y + RING_RADIUS * Math.sin(angle),
+      x: RING_CENTER.x + ringRadius * Math.cos(angle),
+      y: RING_CENTER.y + ringRadius * Math.sin(angle),
     };
   };
 
@@ -821,18 +837,24 @@ export function RingSearch({
     tiefste bei 62 %, darunter war nichts). Gerechnet wird in Pixeln, weil der
     Platz fuer den Namen darunter fest ist (Wunsch 17.12.).
   */
-  const LABEL_ROOM = 86; // Kreisradius (24) + Name (zwei Zeilen) + Ort + Luft
   const ringYs = [
     (ringSquare(null).y / 100) * stageSize,
     ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
     ...(canAdd ? [(ringSquare(nodes.length).y / 100) * stageSize] : []),
   ];
-  /* Der oberste Kreis braucht seinen Radius plus Luft — sonst steht er oben ueber. */
+  /*
+    Der oberste Kreis braucht seinen Radius — sonst steht er oben ueber.
+    Ein negativer Versatz schiebt ihn gerade so weit nach unten in die Buehne
+    (bei wenigen Halten mit kleinerem Winkel).
+  */
   const ringShift =
-    stageSize > 0 ? Math.max(0, Math.min(...ringYs) - RING_RADIUS_PX - RING_PAD_TOP) : 0;
+    stageSize > 0 ? Math.min(...ringYs) - radiusPx - RING_PAD_TOP : 0;
   const ringHeight =
     stageSize > 0
-      ? Math.max(160, Math.round(Math.max(...ringYs) + LABEL_ROOM - ringShift))
+      ? Math.max(
+          160,
+          Math.round((Math.max(...ringYs) + labelRoom - ringShift) * 100) / 100,
+        )
       : 0;
   /** Ringkoordinaten (Prozent des Quadrats) auf die zugeschnittene Buehne legen. */
   const toStage = (point: { x: number; y: number }) => {
@@ -1548,7 +1570,10 @@ export function RingSearch({
         data-testid="ring-search"
         role="region"
         aria-label={t("ring.title")}
-        className="relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]"
+        className={cn(
+          "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
+          compact ? "px-2 py-1.5" : "p-2",
+        )}
         data-compact={compact ? "1" : ""}
         data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
@@ -1854,38 +1879,15 @@ export function RingSearch({
               className={cn("mt-3 flex flex-nowrap items-center gap-1", restGeblurrt)}
               data-blurred={addingOpen ? "1" : undefined}
             >
-              {MODES.map((mode) => {
-                const an = modes.includes(mode.id);
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    aria-pressed={an}
-                    aria-label={t(mode.label)}
-                    title={t(mode.label)}
-                    onClick={() => {
-                      const next = modes.includes(mode.id)
-                        ? modes.filter((entry) => entry !== mode.id)
-                        : [...modes, mode.id];
-                      setModes(next);
-                      // Wie in der Maske: Filter aendern heisst neu suchen.
-                      onOptionsChange?.({ ...searchMeta(), options: { ...filters, modes: next } });
-                      trayZuklappen();
-                    }}
-                    className={cn(
-                      /* Gleiche Groesse wie in der Maske (Wunsch 17.12.):
-                         44 px auf dem Telefon, 36 px ab md — vorher 36 in
-                         beiden Karten, die Leisten standen unterschiedlich hoch. */
-                      "grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--ease-out)]",
-                      an
-                        ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                        : "border-[var(--line)] text-[var(--ink-muted)]",
-                    )}
-                  >
-                    <Icon name={mode.icon} size={17} />
-                  </button>
-                );
-              })}
+              <ModeButtons
+                modes={modes}
+                onChange={(next) => {
+                  setModes(next);
+                  // Wie in der Maske: Filter aendern heisst neu suchen.
+                  onOptionsChange?.({ ...searchMeta(), options: { ...filters, modes: next } });
+                  trayZuklappen();
+                }}
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -1895,7 +1897,7 @@ export function RingSearch({
                 }}
                 aria-expanded={showWhen}
                 className={cn(
-                  "ml-auto flex h-9 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
+                  "ml-auto flex h-11 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] md:h-9",
                   manualTime && time
                     ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
                     : "border border-[var(--line)] text-[var(--ink-muted)]",

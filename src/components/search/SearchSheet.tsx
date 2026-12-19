@@ -8,8 +8,9 @@ import { FavoriteChips } from "./FavoriteChips";
 import { Chip } from "./ChipRow";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
 import { FilterControls } from "./FilterControls";
+import { ModeButtons } from "./ModeButtons";
 import { useT } from "@/i18n/provider";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/cn";
@@ -23,21 +24,6 @@ export interface SearchFormValue {
   arrival: boolean;
   options: SearchOptions;
 }
-
-/*
-  Beschriftung als Katalogschluessel, nicht als deutscher Text: Die Knoepfe
-  tragen nur ein Symbol, ihr Name kommt aus `aria-label`/`title`. Fest
-  „Zug"/„Seilbahn" hiess: Screenreader hoerten auf `/it/orari` Deutsch.
-*/
-const MODES = [
-  { id: "bus", label: "search.modeBus", icon: "bus" },
-  { id: "train", label: "search.modeTrain", icon: "train-front" },
-  { id: "cable", label: "search.modeCable", icon: "cable-car" },
-] as const satisfies ReadonlyArray<{
-  id: "train" | "bus" | "cable";
-  label: "search.modeBus" | "search.modeTrain" | "search.modeCable";
-  icon: IconName;
-}>;
 
 function nowParts() {
   const now = new Date();
@@ -500,16 +486,6 @@ const TRIGGER_DELAY_MS = 650;
     });
   };
 
-  const toggleMode = (id: "train" | "bus" | "cable") => {
-    setModes((current) =>
-      current.includes(id)
-        ? current.length > 1
-          ? current.filter((mode) => mode !== id)
-          : current
-        : [...current, id],
-    );
-  };
-
   const filterCount = activeFilterCount({ ...options, modes });
 
   return (
@@ -549,10 +525,13 @@ const TRIGGER_DELAY_MS = 650;
           onDoubleClick={compact ? undefined : wechsleBeiDoppelklick}
           className={cn(
             "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
-            // Rand, Felder und Abstände sind in BEIDEN Zuständen gleich; nur
-            // der Zusatzinhalt kommt dazu. Sonst springen Felder und Tausch
-            // beim Auf- und Zuklappen.
-            "p-3",
+            /*
+              Zugeklappt nur noch schmale Polster oben/unten — die Felder
+              bringen ihre eigene Hoehe mit, die weissen Raender kosteten nur
+              Platz. Aufgeklappt bleibt das grosszuegige p-3, damit der
+              Zusatzinhalt (Favoriten, Verlauf) nicht an den Kanten klebt.
+            */
+            compact ? "px-3 py-1.5" : "p-3",
           )}
         >
           <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
@@ -569,7 +548,7 @@ const TRIGGER_DELAY_MS = 650;
                   backgroundImage: "repeating-linear-gradient(to bottom, var(--line) 0 3px, transparent 3px 6px)",
                 }}
               />
-              <span className="mb-[17px] size-2.5 shrink-0 rounded-[3px] bg-[var(--brand)]" />
+              <span className="mb-[17px] size-2.5 shrink-0 rounded-full bg-[var(--brand)]" />
             </div>
 
             <div className="flex min-w-0 flex-col gap-1.5">
@@ -735,27 +714,7 @@ const TRIGGER_DELAY_MS = 650;
           )}
 
           <div className={cn("mt-3 flex flex-nowrap items-center gap-1", compact && "hidden")}>
-            {MODES.map((mode) => {
-              const on = modes.includes(mode.id);
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggleMode(mode.id)}
-                  aria-label={t(mode.label)}
-                  title={t(mode.label)}
-                  className={cn(
-                    "grid size-11 shrink-0 md:size-9 place-items-center rounded-[var(--radius-pill)] border transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.96]",
-                    on
-                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                      : "border-[var(--line)] text-[var(--ink-muted)]",
-                  )}
-                >
-                  <Icon name={mode.icon} size={17} />
-                </button>
-              );
-            })}
+            <ModeButtons modes={modes} onChange={(next) => setModes(next)} />
             <button
               type="button"
               onClick={() =>
@@ -768,7 +727,7 @@ const TRIGGER_DELAY_MS = 650;
               }
               aria-expanded={showWhen}
               className={cn(
-                "ml-auto flex h-9 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97]",
+                "ml-auto flex h-11 min-w-0 shrink items-center gap-1 rounded-[var(--radius-pill)] px-1.5 text-sm transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-[0.97] md:h-9",
                 timeReady && time
                   ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-strong)]"
                   : "border border-[var(--line)] text-[var(--ink-muted)]",

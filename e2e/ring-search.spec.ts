@@ -501,6 +501,104 @@ test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben g
   expect(lage.imPanel).toBe(true);
 });
 
+test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Die Karten sind mobil");
+  await page.addInitScript(
+    ({ favorites, history }) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        localStorage.setItem("fahrplan:history", JSON.stringify(history));
+      } catch {
+        /* privater Modus */
+      }
+    },
+    {
+      favorites: [...FAVS, { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers" }],
+      history: [
+        {
+          from: { id: "1", name: "Marienklink", place: "Bozen" },
+          to: { id: "2", name: "Laas, Pfarrkirche", place: "Laas" },
+          at: 1,
+        },
+      ],
+    },
+  );
+
+  const messeKarte = (selector: string) =>
+    page.evaluate((sel) => {
+      const card = document.querySelector(sel) as HTMLElement | null;
+      if (!card) return null;
+      const rect = (el: Element | undefined) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      };
+      const buttons = [...card.querySelectorAll("button")];
+      const byLabel = (label: string) =>
+        buttons.find((b) => {
+          const aria = b.getAttribute("aria-label") ?? "";
+          return aria === label || aria.startsWith(label);
+        });
+      const zeit = buttons.find(
+        (b) =>
+          b.getAttribute("aria-expanded") !== null &&
+          (b.textContent ?? "").includes("jetzt"),
+      );
+      return {
+        height: card.getBoundingClientRect().height,
+        bus: rect(byLabel("Bus")),
+        zug: rect(byLabel("Zug")),
+        seilbahn: rect(byLabel("Seilbahn")),
+        filter: rect(byLabel("Filter")),
+        zeit: rect(zeit),
+      };
+    }, selector);
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+  // Normale Maske aufklappen.
+  await page.locator("form[data-search-form]").dispatchEvent("pointerdown");
+  await page.waitForTimeout(500);
+  const maske = await messeKarte("form[data-search-form]");
+  expect(maske).not.toBeNull();
+  if (!maske) return;
+
+  // Uhrzeit-Pille so hoch wie der Filterknopf; alle Verkehrsmittel gleich.
+  expect(maske.zeit!.h).toBeCloseTo(maske.filter!.h, 1);
+  expect(maske.bus!.w).toBeCloseTo(maske.filter!.w, 1);
+  expect(maske.zug!.w).toBeCloseTo(maske.bus!.w, 1);
+  expect(maske.seilbahn!.h).toBeCloseTo(maske.bus!.h, 1);
+
+  await zuRing(page);
+  await page.waitForTimeout(500);
+  const ring = await messeKarte("[data-testid='ring-search']");
+  expect(ring).not.toBeNull();
+  if (!ring) return;
+
+  // Gleiche Hoehe wie die aufgeklappte Maske mit Favoriten und Verlauf.
+  expect(Math.abs(maske.height - ring.height)).toBeLessThan(0.5);
+  expect(ring.zeit!.h).toBeCloseTo(ring.filter!.h, 1);
+  expect(ring.bus!.w).toBeCloseTo(ring.filter!.w, 1);
+  expect(ring.zug!.w).toBeCloseTo(ring.bus!.w, 1);
+  expect(ring.seilbahn!.h).toBeCloseTo(ring.bus!.h, 1);
+
+  // Identische Schaltregel: das letzte Verkehrsmittel bleibt an.
+  const card = page.getByTestId("ring-search");
+  const bus = card.getByRole("button", { name: "Bus" });
+  const zug = card.getByRole("button", { name: "Zug" });
+  const seilbahn = card.getByRole("button", { name: "Seilbahn" });
+  await bus.click();
+  await zug.click();
+  await expect(bus).toHaveAttribute("aria-pressed", "false");
+  await expect(zug).toHaveAttribute("aria-pressed", "false");
+  await expect(seilbahn).toHaveAttribute("aria-pressed", "true");
+  await seilbahn.click();
+  await expect(seilbahn).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Haltestelle auf der Karte antippen klappt den Ring zur Zeile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "der Ring klappt nur mobil zur Zeile");
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
