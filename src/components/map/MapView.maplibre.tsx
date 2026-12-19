@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT, useLocale } from "@/i18n/provider";
 import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -15,6 +15,7 @@ import { centerOnTarget, type CenterOn, useMapFocus } from "./hooks/useMapFocus"
 import { useMapUserLocation } from "./hooks/useMapUserLocation";
 import { useMapTripRun } from "./hooks/useMapTripRun";
 import { useMapPlatforms } from "./hooks/useMapPlatforms";
+import { createCameraController, type CameraController } from "./camera/controller";
 import type { MapHit } from "./mapHit";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
@@ -225,6 +226,8 @@ export function MapView({
 
   /** Aktuelle Karte fuer den `centerOn`-Rueckruf des Aufbaus. */
   const mapCurrentRef = useRef<ml.Map | null>(null);
+  /** Zentraler Kamera-Controller (wird unten erzeugt, sobald die Karte steht). */
+  const cameraControllerRef = useRef<CameraController | null>(null);
   /** Letzter Stand der Props — der `load`-Handler des Aufbaus laeuft spaeter. */
   const stateRef = useRef({
     connection,
@@ -263,11 +266,25 @@ export function MapView({
     },
     centerOn: (target: CenterOn) => {
       const map = mapCurrentRef.current;
-      if (map) centerOnTarget(map, target, insetsRef.current);
+      if (map) centerOnTarget(map, target, insetsRef.current, cameraControllerRef.current);
     },
   });
   const { containerRef, map } = instance;
   mapCurrentRef.current = map;
+
+  /*
+    EIN Kamera-Controller pro Karte: alle Hooks melden nur Absichten, der
+    Controller wartet auf stabile Raender und fuehrt genau eine Bewegung aus.
+  */
+  const camera = useMemo(
+    () => (map ? createCameraController(map, () => insetsRef.current) : null),
+    [map],
+  );
+  cameraControllerRef.current = camera;
+  useEffect(() => () => camera?.dispose(), [camera]);
+  useEffect(() => {
+    camera?.setInsets({ left: leftInset, top: topInset, bottom: bottomInset });
+  }, [camera, leftInset, topInset, bottomInset]);
 
   /*
     Karte ist beim ersten Render noch nicht da (der Aufbau laeuft in einem
@@ -290,6 +307,7 @@ export function MapView({
     layer,
     tripRunActive: Boolean(tripRun),
     insets,
+    camera,
   });
 
   useMapClick(map, {
@@ -298,13 +316,14 @@ export function MapView({
     onStopClick,
     onPointClick,
     popup,
-    insets,
+    camera,
   });
 
   useMapFocus(map, focusPoint, focusToken, {
     focusZoom,
     onFocusDone,
     insets,
+    camera,
   });
 
   const me = useMapUserLocation(map, userLocation, t("place.ownLocation"));
@@ -312,6 +331,7 @@ export function MapView({
   const run = useMapTripRun(map, tripRun, tripStopId, {
     connection,
     insets,
+    camera,
   });
 
   useMapPlatforms(map, platformStop, { lang });

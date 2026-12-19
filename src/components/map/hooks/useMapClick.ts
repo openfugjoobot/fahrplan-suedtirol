@@ -1,13 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
 import { stopAtPoint } from "../librePopup";
 import { movedTooFar, type LongPressState } from "../longPress";
 import type { MapHit } from "../mapHit";
-import { shouldRefitOnInsets, type CameraInsets } from "../libreCamera";
-import type { MapStop } from "../toMapStops";
+import type { CameraController } from "../camera/controller";
+import { focusCamera } from "../libreCamera";
 import { SOURCE_STOPS } from "./sources";
-import { centerStop, type MapPopupControls } from "./useMapPopup";
+import type { MapPopupControls } from "./useMapPopup";
 
 /**
  * Trefferradius um den Klickpunkt in Pixeln.
@@ -32,7 +32,8 @@ export interface UseMapClickOptions {
    */
   onMapTap?: () => void;
   popup: MapPopupControls;
-  insets: CameraInsets;
+  /** Zentraler Kamera-Controller — Klicks melden nur Absichten. */
+  camera?: CameraController | null;
 }
 
 /**
@@ -60,37 +61,20 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
   tapRef.current = options.onMapTap;
   const popupRef = useRef(options.popup);
   popupRef.current = options.popup;
-  const insetsRef = useRef(options.insets);
-  insetsRef.current = options.insets;
-  /*
-    Halt, der gerade angetippt wurde und dessen Popup offen ist. Klappt die
-    App dabei die Suchmaske zu, aendern sich die Kartenraender erst nach dem
-    Klick — dann soll der Halt noch einmal in das (groessere) freie Feld
-    zentriert werden, statt an der alten Stelle stehenzubleiben (Wunsch
-    17.12.). Ein neuer Klick oder ein Ablauf nach kurzer Zeit raeumt den
-    Merker weg.
-  */
-  const pendingCenterRef = useRef<{
-    stop: MapStop & { lat: number; lon: number };
-    insets: CameraInsets;
-    until: number;
-  } | null>(null);
-  const insetTop = options.insets.top ?? 0;
-  const insetBottom = options.insets.bottom ?? 0;
-  const insetLeft = options.insets.left ?? 0;
+  const cameraRef = useRef(options.camera);
+  cameraRef.current = options.camera;
 
-  useEffect(() => {
-    const pending = pendingCenterRef.current;
-    if (!map || !pending) return;
-    const jetzt = insetsRef.current;
-    if (!shouldRefitOnInsets(pending.insets, jetzt)) return;
-    if (Date.now() > pending.until) {
-      pendingCenterRef.current = null;
-      return;
-    }
-    pending.insets = { ...jetzt };
-    centerStop(map, pending.stop, jetzt);
-  }, [map, insetTop, insetBottom, insetLeft]);
+  /** Punkt-Fokus ueber den Controller, mit Rueckfallebene ohne Controller. */
+  const requestPoint = useCallback(
+    (lon: number, lat: number, zoom: number | null) => {
+      if (cameraRef.current) {
+        cameraRef.current.request({ source: "focus", kind: "point", lon, lat, zoom });
+      } else if (map) {
+        focusCamera(map, { lon, lat }, zoom ?? map.getZoom(), { left: 0, top: 0, bottom: 0 }, 350);
+      }
+    },
+    [map],
+  );
 
   useEffect(() => {
     if (!map) return;
@@ -104,8 +88,6 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       deshalb hier das Rechteck um den Finger.
     */
     const onClick = (e: ml.MapMouseEvent) => {
-      // Jeder neue Kartenklick raeumt einen alten Nachzentrier-Merker weg.
-      pendingCenterRef.current = null;
       const t = TREFFER_TOLERANZ;
       const box: [ml.PointLike, ml.PointLike] = [
         [e.point.x - t, e.point.y - t],
@@ -163,23 +145,23 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
                 Math.max(zoom, map.getZoom() + 1),
                 Number.isFinite(maxZoom) ? maxZoom : zoom,
               );
-              map.easeTo({ center: e.lngLat, zoom: target, duration: 400 });
+              requestPoint(e.lngLat.lng, e.lngLat.lat, target);
             },
             () => {
               // Quelle ohne Cluster-Unterstuetzung: wenigstens eine Stufe hinein.
-              map.easeTo({
-                center: e.lngLat,
-                zoom: Math.min(map.getZoom() + 2, map.getMaxZoom()),
-                duration: 400,
-              });
+              requestPoint(
+                e.lngLat.lng,
+                e.lngLat.lat,
+                Math.min(map.getZoom() + 2, map.getMaxZoom()),
+              );
             },
           );
         } else {
-          map.easeTo({
-            center: e.lngLat,
-            zoom: Math.min(map.getZoom() + 2, map.getMaxZoom()),
-            duration: 400,
-          });
+          requestPoint(
+            e.lngLat.lng,
+            e.lngLat.lat,
+            Math.min(map.getZoom() + 2, map.getMaxZoom()),
+          );
         }
         return;
       }
@@ -224,13 +206,13 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
           — dieselbe Rechnung wie beim Fokus (`focusX` in `fitPadding`), damit
           die Haltestelle im SICHTBAREN Feld landet, nicht hinter dem Panel.
         */
-        const jetzt = insetsRef.current;
-        pendingCenterRef.current = {
-          stop: treffer,
-          insets: { ...jetzt },
-          until: Date.now() + 900,
-        };
-        centerStop(map, treffer, jetzt);
+        /*
+          Der Controller rechnet mit dem sichtbaren Streifen (Suchspalte,
+          Maske, Blatt) und bricht eine laufende Fahrt ab. Weil er die Raender
+          erst nach dem Einklappen der Maske uebernimmt, landet der Halt im
+          endgueltigen Feld — kein zweiter Nachflug noetig.
+        */
+        requestPoint(treffer.lon, treffer.lat, null);
         popupRef.current.openAt(map, treffer);
         return;
       }
@@ -336,5 +318,5 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       canvasElement.removeEventListener("pointercancel", onPointerUp);
       canvasElement.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, [map]);
+  }, [map, requestPoint]);
 }

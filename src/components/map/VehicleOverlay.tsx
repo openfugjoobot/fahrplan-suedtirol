@@ -23,6 +23,7 @@ import { useT } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
 import { resolveOpenVehicle } from "./openVehicle";
 import { useVehicles } from "@/hooks/useVehicles";
+import { reducedMotion } from "./libreCamera";
 import type { Layer } from "./mapLayer";
 
 /**
@@ -267,14 +268,27 @@ export function VehicleOverlay({
           auseinanderfallen — wie bei den Haltestellen-Clustern. Zielzoom nach
           Anzahl gestaffelt, damit man mit einem Tipp beim Einzelpunkt landet.
         */
-        const target = Number.isFinite(count)
-          ? count > 8 ? zoom + 1 : count > 3 ? zoom + 2 : zoom + 3
-          : zoom + 2;
-        map.easeTo({
-          center: event.lngLat,
-          zoom: Math.min(target, map.getMaxZoom()),
-          duration: 400,
-        });
+        const target = Math.min(
+          Number.isFinite(count)
+            ? count > 8 ? zoom + 1 : count > 3 ? zoom + 2 : zoom + 3
+            : zoom + 2,
+          map.getMaxZoom(),
+        );
+        /*
+          Ueber denselben Controller wie jeder andere Fokus (auf der Karte als
+          `map.centerOn`): eine Bewegung, stabile Raender, kein Konflikt mit
+          einer laufenden Fahrt.
+        */
+        const centerOn = (
+          map as unknown as {
+            centerOn?: (target: { lat: number; lon: number; zoom?: number }) => void;
+          }
+        ).centerOn;
+        if (centerOn) {
+          centerOn({ lat: event.lngLat.lat, lon: event.lngLat.lng, zoom: target });
+        } else {
+          map.easeTo({ center: event.lngLat, zoom: target, duration: 400 });
+        }
         lastOpenRef.current = null;
         setOpenIdState(null);
         return;
@@ -412,6 +426,8 @@ export function VehicleOverlay({
   */
   useEffect(() => {
     if (!map || !following) return;
+    /* Keine laufende Fahrt unterbrechen (z. B. der Flug zum Fahrzeug-Popup). */
+    if (typeof map.isMoving === "function" && map.isMoving()) return;
     const verfolgt = vehicles.find((v) => v.id === followIdRef.current);
     if (!verfolgt) return;
     const bild = map.project([verfolgt.lon, verfolgt.lat]);
@@ -419,7 +435,7 @@ export function VehicleOverlay({
     if (!needsRecenter(bild.x - mitte.x, bild.y - mitte.y, FOLLOW_DEFAULTS.tolerancePx)) return;
     map.easeTo({
       center: [verfolgt.lon, verfolgt.lat],
-      duration: FOLLOW_DEFAULTS.durationMs,
+      duration: reducedMotion() ? 0 : FOLLOW_DEFAULTS.durationMs,
     });
   }, [map, vehicles, following]);
 

@@ -2,16 +2,15 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 import { useMapFocus } from "../useMapFocus";
+import { createCameraController } from "../../camera/controller";
+import { projectPixel } from "../../camera/geometry";
 
 /**
- * Der Haltestellen-Fokus darf sich nicht merken, WO er war, sondern muss
- * jedes Mal fliegen, wenn die Ansicht ihn neu anfordert.
+ * Der Haltestellen-Fokus laeuft ueber den Kamera-Controller.
  *
- * Gemessen (12.12.): Start gewaehlt (Kamera faehrt zur Haltestelle), Ziel
- * gesucht (Route verdrängt den Fokus), Ziel wieder entfernt — die Kamera blieb
- * auf der Route stehen. `lastFocusRef` hielt den Schluessel `stop:<id>` von der
- * ersten Wahl, und der Effekt stieg beim Zurueckkommen auf denselben Schluessel
- * aus. Statt `z15` auf der Start-Haltestelle blieb `z10.8` auf der Route.
+ * Belegt: derselbe Fokus wird nicht doppelt gefahren, solange er gesetzt
+ * bleibt; nach Layoutwechsel wird nur nachgezogen, wenn das Ziel wirklich
+ * aus dem sichtbaren Streifen faellt — und dann ohne Zoom.
  */
 
 const WIDTH = 900;
@@ -42,53 +41,110 @@ beforeAll(() => {
 });
 
 function fakeMap() {
+  const state = { center: [11.0, 46.5] as [number, number], zoom: 12 };
+  const apply = (options: {
+    center: [number, number] | { lng: number; lat: number };
+    zoom?: number;
+  }) => {
+    const c = options.center;
+    state.center = Array.isArray(c) ? [c[0], c[1]] : [c.lng, c.lat];
+    if (typeof options.zoom === "number") state.zoom = options.zoom;
+  };
   return {
+    state,
     getCanvas: () => ({ clientWidth: WIDTH, clientHeight: HEIGHT }),
     getContainer: () => ({ clientWidth: WIDTH }),
-    getZoom: () => 12,
+    getZoom: () => state.zoom,
+    getCenter: () => ({ lng: state.center[0], lat: state.center[1] }),
+    getMinZoom: () => 0,
+    getMaxZoom: () => 22,
+    isMoving: () => false,
+    stop: vi.fn(),
     setPadding: vi.fn(),
-    project: vi.fn(() => ({ x: 100, y: 100 })),
-    unproject: vi.fn(() => ({ lng: 11.35, lat: 46.5 })),
-    easeTo: vi.fn(),
+    easeTo: vi.fn(apply),
+    flyTo: vi.fn(apply),
   };
 }
 
 /** Anzahl der Kamerafahrten, die der Fokus ausgeloest hat. */
-const flights = (map: ReturnType<typeof fakeMap>) => map.easeTo.mock.calls.length;
+const flights = (map: ReturnType<typeof fakeMap>) =>
+  map.easeTo.mock.calls.length + map.flyTo.mock.calls.length;
+
+/** Letzte Kamerafahrt als Optionen. */
+function lastMove(map: ReturnType<typeof fakeMap>) {
+  const eases = map.easeTo.mock.calls as unknown as Array<[Record<string, unknown>]>;
+  const flies = map.flyTo.mock.calls as unknown as Array<[Record<string, unknown>]>;
+  const alle = [...eases, ...flies];
+  return alle[alle.length - 1]?.[0] as
+    | { center: [number, number]; zoom: number; duration?: number }
+    | undefined;
+}
 
 function renderFocus(
   map: ReturnType<typeof fakeMap>,
   initialProps: FocusProps = erstmals,
   options: { insets: typeof insets; onFocusDone?: () => void } = { insets },
 ) {
-  return renderHook(
-    (props: FocusProps) => useMapFocus(map as never, props.point, props.token, options),
+  const liveInsets = { ...options.insets };
+  const camera = createCameraController(map as never, () => liveInsets);
+  const rendered = renderHook(
+    (props: FocusProps) =>
+      useMapFocus(map as never, props.point, props.token, {
+        camera,
+        insets: liveInsets,
+        onFocusDone: options.onFocusDone,
+      }),
     { initialProps },
   );
+  return { ...rendered, camera, liveInsets };
+}
+
+function settle(ms = 500) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 }
 
 describe("useMapFocus", () => {
   test("fliegt zurueck zur Haltestelle, wenn der Fokus zwischendurch aufgehoben war", () => {
-    const map = fakeMap();
-    const { rerender } = renderFocus(map);
-    expect(flights(map)).toBe(1);
+    vi.useFakeTimers();
+    try {
+      const map = fakeMap();
+      const { rerender } = renderFocus(map);
+      settle();
+      expect(flights(map)).toBe(1);
 
-    // Verbindungssuche: kein Haltestellen-Fokus mehr (die Route hat Vorrang).
-    rerender({ point: null, token: null });
-    expect(flights(map)).toBe(1);
+      // Verbindungssuche: kein Haltestellen-Fokus mehr (die Route hat Vorrang).
+      rerender({ point: null, token: null });
+      settle();
+      expect(flights(map)).toBe(1);
 
-    // Ziel entfernt: dieselbe Haltestelle wie zuvor — die Kamera muss hin.
-    rerender(erstmals);
-    expect(flights(map)).toBe(2);
+      // Die Karte steht inzwischen woanders (Route). Ziel entfernt: dieselbe
+      // Haltestelle wie zuvor — der Fokus muss wieder fahren.
+      map.state.center = [11.0, 46.5];
+      map.state.zoom = 11;
+      rerender(erstmals);
+      settle();
+      expect(flights(map)).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("wiederholt den Fokus nicht, solange dieselbe Haltestelle gesetzt bleibt", () => {
-    const map = fakeMap();
-    const { rerender } = renderFocus(map);
-    // Reines Neu-Rendern (Prop-Update, Sheet zieht auf) darf nicht erneut fliegen.
-    rerender(erstmals);
-    rerender(erstmals);
-    expect(flights(map)).toBe(1);
+    vi.useFakeTimers();
+    try {
+      const map = fakeMap();
+      const { rerender } = renderFocus(map);
+      settle();
+      // Reines Neu-Rendern (Prop-Update, Sheet zieht auf) darf nicht erneut fliegen.
+      rerender(erstmals);
+      rerender(erstmals);
+      settle();
+      expect(flights(map)).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("meldet den verbrauchten Fokus an den Aufrufer", () => {
@@ -98,58 +154,54 @@ describe("useMapFocus", () => {
     expect(onFocusDone).toHaveBeenCalledTimes(1);
   });
 
-  test("zieht nach, wenn die Suchkarte nach dem Fokus einklappt", () => {
-    /*
-      Gemeldet 17.12.: Abfahrten aus der aufgeklappten Maske oder Schnellwahl
-      zentrierten die Haltestelle auf den hohen Rand der noch offenen Karte.
-      Nach dem Einklappen stand sie zu tief. Der erste Lauf rechnet mit dem
-      alten Rand; sobald der neue gemessen ist, faehrt die Kamera einmal nach.
-    */
+  test("zieht nach, wenn das Blatt den Halt verdeckt — ohne Zoom", () => {
     vi.useFakeTimers();
     try {
       const map = fakeMap();
-      const insetsLive = { left: 0, top: 320, bottom: 0 };
-      const { rerender } = renderFocus(map, erstmals, { insets: insetsLive });
+      const { camera, liveInsets } = renderFocus(map);
+      settle();
       expect(flights(map)).toBe(1);
+      const zoomVorher = map.state.zoom;
 
-      // Maske klappt ein: der sichtbare Streifen beginnt 260 px hoeher.
-      insetsLive.top = 60;
-      rerender(erstmals);
-      // Nicht sofort — erst wenn die Hoehe gemessen ist.
-      expect(flights(map)).toBe(1);
+      // Blatt klappt hoch und verdeckt die untere Haelfte der Karte.
+      liveInsets.bottom = 350;
+      act(() => {
+        camera.setInsets(liveInsets);
+      });
+      settle(400);
 
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
       expect(flights(map)).toBe(2);
-      // Und nur einmal: derselbe Rand loest kein weiteres Nachziehen aus.
-      rerender(erstmals);
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(flights(map)).toBe(2);
+      const move = lastMove(map);
+      expect(move?.zoom).toBe(zoomVorher);
+
+      // Punkt liegt jetzt im sichtbaren Streifen (oben, ueber dem Blatt).
+      const p = projectPixel(
+        11.358386,
+        46.496637,
+        { center: map.state.center, zoom: map.state.zoom },
+        { width: WIDTH, height: HEIGHT },
+      );
+      expect(p.y).toBeGreaterThan(0);
+      expect(p.y).toBeLessThan(HEIGHT - 350);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  test("holt die Kamera nicht zurueck, wenn das Blatt spaeter gezogen wird", () => {
+  test("holt die Kamera nicht zurueck, solange das Ziel sichtbar bleibt", () => {
     vi.useFakeTimers();
     try {
       const map = fakeMap();
-      const insetsLive = { left: 0, top: 320, bottom: 0 };
-      const { rerender } = renderFocus(map, erstmals, { insets: insetsLive });
+      const { camera, liveInsets } = renderFocus(map);
+      settle();
       expect(flights(map)).toBe(1);
 
-      // Weit nach dem Fokus: der Nutzer zieht selbst am Blatt.
+      // Kleines Sheet unten: der fokussierte Punkt bleibt sichtbar.
+      liveInsets.bottom = 200;
       act(() => {
-        vi.advanceTimersByTime(3000);
+        camera.setInsets(liveInsets);
       });
-      insetsLive.bottom = 400;
-      rerender(erstmals);
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      settle(400);
       expect(flights(map)).toBe(1);
     } finally {
       vi.useRealTimers();

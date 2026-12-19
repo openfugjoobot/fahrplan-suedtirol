@@ -36,20 +36,34 @@ function fakeMap() {
     getCanvas: () => ({ clientWidth: box.width, clientHeight: box.height }),
     fitBounds: vi.fn(),
     getZoom: () => 12,
+    getCenter: () => ({ lng: 11.0, lat: 46.5 }),
+    getMinZoom: () => 0,
+    getMaxZoom: () => 22,
+    stop: vi.fn(),
+    setPadding: vi.fn(),
     project: vi.fn(),
     unproject: vi.fn(),
     easeTo: vi.fn(),
+    flyTo: vi.fn(),
   };
 }
 
+/** Alle Kamerafahrten (easeTo oder flyTo) in Aufrufreihenfolge. */
+function moveCalls(map: ReturnType<typeof fakeMap>) {
+  const eases = (map.easeTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls.map(
+    (call) => call[0],
+  );
+  const flies = (map.flyTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls.map(
+    (call) => call[0],
+  );
+  return [...eases, ...flies] as Array<{ center: [number, number]; zoom: number }>;
+}
+
 describe("fitRoute", () => {
-  /** Die Kamera, die `fitRoute` setzt (seit 29.10. `easeTo` statt `fitBounds`). */
+  /** Die Kamera, die `fitRoute` setzt (eine Bewegung: easeTo oder flyTo). */
   const camera = (map: ReturnType<typeof fakeMap>) => {
-    const calls = (map.easeTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls;
-    return calls[calls.length - 1][0] as {
-      center: [number, number];
-      zoom: number;
-    };
+    const calls = moveCalls(map);
+    return calls[calls.length - 1];
   };
 
   /** Rechnet einen Punkt bei `zoom` in Kartenpixel um (Ursprung: Kartenmitte). */
@@ -117,14 +131,14 @@ describe("fitRoute", () => {
     map.unproject.mockReturnValue({ lat: 46.5, lng: 11.35 });
     fitRoute(map as never, [[11.35, 46.5]], { left: 0, top: 200, bottom: 300 });
     expect(map.fitBounds).not.toHaveBeenCalled();
-    expect(map.easeTo).toHaveBeenCalled();
+    expect(moveCalls(map).length).toBeGreaterThan(0);
   });
 
   test("ohne Punkte bewegt sich nichts", () => {
     const map = fakeMap();
     fitRoute(map as never, [], { left: 0, top: 0, bottom: 0 });
     expect(map.fitBounds).not.toHaveBeenCalled();
-    expect(map.easeTo).not.toHaveBeenCalled();
+    expect(moveCalls(map)).toHaveLength(0);
   });
 });
 
@@ -211,10 +225,10 @@ describe("fitRoute mit Mindestzoom der Karte", () => {
     fitRoute(map as never, [[11.146, 46.472], [11.357, 46.673]], { left: 0, top: 352, bottom: 271 });
 
     expect(map.fitBounds).not.toHaveBeenCalled();
-    expect(map.easeTo).toHaveBeenCalledTimes(1);
-    const opt = map.easeTo.mock.calls[0][0] as { zoom: number; center: [number, number] };
-    expect(opt.zoom).toBe(13);
-    expect(opt.center[0]).toBeGreaterThan(11.2);
+    const calls = moveCalls(map);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].zoom).toBe(13);
+    expect(calls[0].center[0]).toBeGreaterThan(11.2);
   });
 });
 
@@ -257,19 +271,26 @@ describe("Fokusflug (focusCamera/flyToPoint)", () => {
       };
     };
 
+    const apply = (options: { center: [number, number] | { lng: number; lat: number }; zoom?: number }) => {
+      const c = options.center;
+      state.center = Array.isArray(c) ? [c[0], c[1]] : [c.lng, c.lat];
+      if (typeof options.zoom === "number") state.zoom = options.zoom;
+    };
+
     return {
       map: {
         getCanvas: () => ({ clientWidth: W, clientHeight: H }),
         getContainer: () => ({ clientWidth: W }),
         getZoom: () => state.zoom,
+        getCenter: () => ({ lng: state.center[0], lat: state.center[1] }),
+        getMinZoom: () => 0,
+        getMaxZoom: () => 22,
+        stop: vi.fn(),
         setPadding: vi.fn(),
         project,
         unproject,
-        easeTo: (options: { center: [number, number] | { lng: number; lat: number }; zoom?: number }) => {
-          const c = options.center;
-          state.center = Array.isArray(c) ? [c[0], c[1]] : [c.lng, c.lat];
-          if (typeof options.zoom === "number") state.zoom = options.zoom;
-        },
+        easeTo: apply,
+        flyTo: apply,
       },
       screenOf: (lng: number, lat: number) => project([lng, lat]),
     };

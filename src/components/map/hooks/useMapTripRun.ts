@@ -3,7 +3,9 @@ import * as ml from "maplibre-gl";
 
 import { runStopFeatures, stopCoordsFromRun } from "../runStops";
 import { legsToFeatures, parsePathToGeoJson } from "../styles/preview/route";
-import { fitRoute, nearestPathIndex, type CameraInsets } from "../libreCamera";
+import { fitRoute, nearestPathIndex, ROUTE_MAX_ZOOM, type CameraInsets } from "../libreCamera";
+import type { CameraController } from "../camera/controller";
+import { tripRunWindowPoints } from "../tripWindow";
 import type { Connection } from "@/domain/connection";
 import type { TripRun } from "@/domain/departure";
 import {
@@ -23,6 +25,8 @@ export interface UseMapTripRunOptions {
   /** Die gezeigte Verbindung — sie hat Vorrang vor der Fahrt. */
   connection: Connection | null;
   insets: CameraInsets;
+  /** Zentraler Kamera-Controller. */
+  camera?: CameraController | null;
 }
 
 export interface MapTripRunControls {
@@ -102,6 +106,8 @@ export function useMapTripRun(
   connectionRef.current = options.connection;
   const insetsRef = useRef(options.insets);
   insetsRef.current = options.insets;
+  const cameraRef = useRef(options.camera);
+  cameraRef.current = options.camera;
 
   /*
     Laufende Fahrt: die Halte der Sequenz in dieselbe Quelle wie die Halte der
@@ -164,13 +170,24 @@ export function useMapTripRun(
     /*
       Fahrspur einpassen, sobald sie da ist — aber nur, wenn keine Verbindung
       gezeichnet wird: die hat Vorrang und passt sich selbst ein.
+
+      Nicht die ganze Linie: fuer eine Abfahrt zaehlt das Stueck um unsere
+      Haltestelle (zwei Halte davor, fuenf danach), nicht die halbe Provinz.
     */
     if (line.length > 1 && !options.connection) {
-      fitRoute(map, line, {
-        left: insetsRef.current.left,
-        top: insetsRef.current.top,
-        bottom: insetsRef.current.bottom,
-      });
+      const windowPoints = tripRunWindowPoints(tripRun, tripStopId);
+      if (windowPoints.length > 0) {
+        if (cameraRef.current) {
+          cameraRef.current.request({
+            source: "tripRun",
+            kind: "points",
+            points: windowPoints,
+            zoomCap: ROUTE_MAX_ZOOM,
+          });
+        } else {
+          fitRoute(map, windowPoints, insetsRef.current, ROUTE_MAX_ZOOM);
+        }
+      }
     }
      
   }, [map, tripRun, tripStopId, options.connection]);
