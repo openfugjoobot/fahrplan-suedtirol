@@ -2072,6 +2072,7 @@ button {
   stroke-width: 3.6;
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .ring-halo {
   fill: none;
@@ -2109,9 +2110,11 @@ button {
   transition:
     left var(--motion-base) var(--ease-out),
     top var(--motion-base) var(--ease-out),
-    /* Zuruecktreten hinter den Faden (ausgegraut) und wieder zurueck. */
-    opacity var(--motion-base) var(--ease-out),
-    filter var(--motion-base) var(--ease-out);
+    /* Zuruecktreten hinter den Faden (ausgegraut) und wieder zurueck:
+       sichtbar laenger animiert, damit die Kugeln nicht schlagartig
+       ausgrauen (Wunsch 19.12.). */
+    opacity 460ms var(--ease-out),
+    filter 620ms var(--ease-in-out);
 }
 
 /*

@@ -702,4 +702,32 @@ describe("RingSearch", () => {
     await userEvent.keyboard("{Escape}");
     expect(onShowMask).toHaveBeenCalled();
   });
+
+  test("Bewegungssensor wird bei der ersten Geste freigegeben", () => {
+    /*
+      iOS verlangt `requestPermission` aus einer Nutzergeste; die Anfrage
+      laeuft genau einmal, damit nicht jeder Tipp erneut fragt.
+    */
+    const orientationPermission = vi.fn(async () => "granted");
+    const motionPermission = vi.fn(async () => "granted");
+    vi.stubGlobal("DeviceOrientationEvent", { requestPermission: orientationPermission });
+    vi.stubGlobal("DeviceMotionEvent", { requestPermission: motionPermission });
+    render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+      button: 0,
+      pointerId: 1,
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Therme Meran/ }), {
+      button: 0,
+      pointerId: 2,
+      clientX: 20,
+      clientY: 20,
+    });
+
+    expect(orientationPermission).toHaveBeenCalledTimes(1);
+    expect(motionPermission).toHaveBeenCalledTimes(1);
+  });
 });

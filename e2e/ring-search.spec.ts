@@ -251,6 +251,111 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
 });
 
+test("Faden haengt laenger, reagiert auf Bewegungssensor, graut animiert aus und federt beim Loslassen", async ({
+  page,
+}) => {
+  /*
+    Wunsch 19.12.: Der Verbindungsfaden ist ein laengeres, physikalisches Seil
+    (Verlet), reagiert empfindlich auf Neigung/Schuetteln des Telefons und
+    schwingt beim Loslassen nach. Die uebrigen Kugeln grauen nicht schlagartig,
+    sondern sichtbar animiert aus.
+  */
+  const DRITTER = { id: "66000939", name: "G. Rossini-Straße 12", place: "Leifers", modes: "0,6,7" };
+  await page.addInitScript(
+    (favorites) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+      } catch {
+        /* privater Modus */
+      }
+    },
+    [...FAVS, DRITTER],
+  );
+  // Keine echte EFA-Antwort noetig: die Kette haengt schon am gesetzten Formular.
+  await page.route("**/api/connections?*", (route) => route.fulfill({ json: { connections: [] } }));
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  const stage = ring.locator(".ring-stage");
+  const stageBox = await stage.boundingBox();
+  if (!stageBox) throw new Error("Buehne nicht gefunden");
+
+  // Ziehen und daneben loslassen: der Faden federt animiert zum Start zurueck.
+  const loslassen = ring.locator(".ring-stage > svg path.ring-line:not([data-chain])");
+  const start = await ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }).boundingBox();
+  if (!start) throw new Error("Kreis nicht gefunden");
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + 24, stageBox.y + 24, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  expect(await loslassen.getAttribute("d")).toBeTruthy();
+  await expect
+    .poll(async () => (await loslassen.getAttribute("d")) ?? "", { timeout: 3000 })
+    .toBe("");
+  // Nach dem Loslassen darf keine Auswahl haengen geblieben sein.
+  await expect(ring).not.toHaveAttribute("data-picked", /.+/);
+
+  await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
+  await ring.getByRole("button", { name: /Bahnhof Meran/ }).click();
+
+  const chain = ring.locator("[data-chain]");
+  await expect(chain).toHaveCount(1, { timeout: 5000 });
+  // Die Physik-Kette hat viele Segmente (der statische Ersatz nur einen Bogen).
+  await expect
+    .poll(async () => ((await chain.getAttribute("d")) ?? "").split("Q").length, { timeout: 5000 })
+    .toBeGreaterThan(5);
+
+  const lies = () =>
+    chain.evaluate((el) => {
+      const path = el as SVGPathElement;
+      const length = path.getTotalLength();
+      const startPoint = path.getPointAtLength(0);
+      const endPoint = path.getPointAtLength(length);
+      const middle = path.getPointAtLength(length / 2);
+      return {
+        length,
+        direct: Math.hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y),
+        startY: startPoint.y,
+        endY: endPoint.y,
+        midX: middle.x,
+        midY: middle.y,
+        d: path.getAttribute("d") ?? "",
+      };
+    });
+  const ruhe = await lies();
+  // Laenger als der direkte Weg und sichtbar durchhaengend.
+  expect(ruhe.length).toBeGreaterThan(ruhe.direct + 1);
+  expect(ruhe.midY).toBeGreaterThan((ruhe.startY + ruhe.endY) / 2 + 0.3);
+
+  // Der Faden haengt und reagiert auf den Bewegungssensor (Neigung).
+  await page.evaluate(() => {
+    const event = Object.assign(new Event("deviceorientation"), { gamma: 26, beta: 90 });
+    window.dispatchEvent(event);
+  });
+  await expect
+    .poll(async () => Math.abs((await lies()).midX - ruhe.midX), { timeout: 3000 })
+    .toBeGreaterThan(1.5);
+
+  // Die uebrigen Kugeln grauen mit sichtbarer Transition aus.
+  const dritte = ring.locator('[data-ring-id="66000939"]');
+  await expect(dritte).toHaveAttribute("data-dim", "1");
+  const transition = await dritte.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      properties: style.transitionProperty,
+      durations: style.transitionDuration.split(",").map((value) => parseFloat(value)),
+    };
+  });
+  expect(transition.properties).toContain("filter");
+  expect(transition.properties).toContain("opacity");
+  expect(Math.max(...transition.durations)).toBeGreaterThanOrEqual(0.4);
+});
+
 test("Schnellwahl-Zustand bleibt nach Neuladen", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2000);

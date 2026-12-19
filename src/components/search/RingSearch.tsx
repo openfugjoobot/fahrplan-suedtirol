@@ -17,6 +17,14 @@ import { stopIcon } from "@/components/ui/stopIcon";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
+import {
+  createRope,
+  ropeAcceleration,
+  ropePath,
+  stepRope,
+  type RopeSensor,
+  type Vec2,
+} from "./chainRope";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { DEFAULT_FILTERS, activeFilterCount } from "./filters";
@@ -67,8 +75,8 @@ const RING_ROW_PAD = 24;
 const RING_ROW_HEIGHT = RING_ROW_PAD * 2 + 48 + 28 + 28;
 /** Kreismitte in dieser Zeile: Abstand oben plus halber Kreis. */
 const RING_ROW_Y = ((RING_ROW_PAD + 24) / RING_ROW_HEIGHT) * 100;
-/** Durchhang der Kette in Prozent der Buehnenhoehe — „wie eine Kette". */
-const CHAIN_SAG = 9;
+/** Durchhang der statischen Kette (ohne rAF) in Prozent der Buehnenhoehe. */
+const CHAIN_SAG = 13;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
 const RING_MAX = 5;
 /** So lange muss man einen Kreis halten, um ihn zu entfernen (ms). */
@@ -107,6 +115,14 @@ function cancelFrame(id: number): void {
   const c = typeof window !== "undefined" ? window.cancelAnimationFrame : undefined;
   if (typeof c === "function") c.call(window, id);
   else clearTimeout(id);
+}
+
+/** „Bewegung reduzieren": dann bleibt der Faden statisch. */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
+  );
 }
 
 /*
@@ -461,6 +477,17 @@ export function RingSearch({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const haloRef = useRef<SVGPathElement | null>(null);
+  const chainLineRef = useRef<SVGPathElement | null>(null);
+  const chainHaloRef = useRef<SVGPathElement | null>(null);
+  /** Endpunkte der Kette in Prozent — der Physik-Effekt liest sie hier. */
+  const chainEndpointsRef = useRef<{ a: Vec2; b: Vec2 } | null>(null);
+  /** Wurfrichtung beim Loslassen (px/s), die das Seil beim Erscheinen uebernimmt. */
+  const releaseVelocityRef = useRef<Vec2 | null>(null);
+  /** Letzter Punkt der Fingerbewegung, um die Wurfgeschwindigkeit zu schaetzen. */
+  const pointerSampleRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const dragVelocityRef = useRef<Vec2>({ x: 0, y: 0 });
+  /** Auf iOS darf der Sensor nur nach einer Nutzergeste angefragt werden. */
+  const motionAskedRef = useRef(false);
   const threadRef = useRef<ThreadState | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const fromRef = useRef<string | null>(null);
@@ -1074,7 +1101,7 @@ export function RingSearch({
     s.bendVel += 16 + Math.min(34, dist);
   }
 
-  const finalize = (fromId: string, toId: string) => {
+  const finalize = (fromId: string, toId: string, releaseVelocity: Vec2 | null = null) => {
     const from = resolve(fromId);
     const to = resolve(toId);
     const a = positionOf(fromId);
@@ -1091,14 +1118,18 @@ export function RingSearch({
       onSearchRef.current(from, to, searchMeta());
     };
     // „Bewegung reduzieren": kein Federspiel, sofort suchen.
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    if (reduced) {
+    if (prefersReducedMotion()) {
+      releaseVelocityRef.current = null;
       stopThread();
       onDone();
       return;
     }
+    /*
+      Die Wurfrichtung beim Loslassen an das Seil weitergeben: sobald die
+      Suche steht und die Kette erscheint, schwingt sie in dieselbe Richtung
+      nach („beim Loslassen animieren").
+    */
+    releaseVelocityRef.current = releaseVelocity;
     if (threadRef.current) {
       lockThread(b.x, b.y, onDone);
     } else {
@@ -1151,8 +1182,34 @@ export function RingSearch({
     return el?.closest("[data-ring-id]")?.getAttribute("data-ring-id") ?? null;
   };
 
+  /**
+   * iOS verlangt die Sensor-Freigabe aus einer Nutzergeste heraus. Android
+   * und Desktop kennen `requestPermission` nicht — dort ist das ein No-op und
+   * die Listener im Seil-Effekt laufen sofort.
+   */
+  const enableMotionSensors = () => {
+    if (motionAskedRef.current || typeof window === "undefined") return;
+    motionAskedRef.current = true;
+    const ask = (ctor: unknown) => {
+      const request = (ctor as { requestPermission?: () => Promise<unknown> } | undefined)
+        ?.requestPermission;
+      if (typeof request !== "function") return;
+      try {
+        const result = request.call(ctor);
+        if (result && typeof result.catch === "function") result.catch(() => {});
+      } catch {
+        /* manche Browser werfen ohne direkte Geste */
+      }
+    };
+    ask((window as unknown as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent);
+    ask((window as unknown as { DeviceMotionEvent?: unknown }).DeviceMotionEvent);
+  };
+
   const onDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0) return;
+    enableMotionSensors();
+    pointerSampleRef.current = { x: event.clientX, y: event.clientY, at: performance.now() };
+    dragVelocityRef.current = { x: 0, y: 0 };
     /*
       Der markierte Kreis selbst: der Tipp hebt das Entfernen wieder auf
       (statt eine Auswahl zu starten).
@@ -1197,6 +1254,16 @@ export function RingSearch({
 
   const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!fromRef.current || !startRef.current) return;
+    const now = performance.now();
+    const sample = pointerSampleRef.current;
+    if (sample) {
+      const dt = Math.max(0.001, (now - sample.at) / 1000);
+      dragVelocityRef.current = {
+        x: Math.max(-2400, Math.min(2400, (event.clientX - sample.x) / dt)),
+        y: Math.max(-2400, Math.min(2400, (event.clientY - sample.y) / dt)),
+      };
+    }
+    pointerSampleRef.current = { x: event.clientX, y: event.clientY, at: now };
     const dx = event.clientX - startRef.current.x;
     const dy = event.clientY - startRef.current.y;
     if (!movedRef.current && Math.hypot(dx, dy) > 6) {
@@ -1248,6 +1315,21 @@ export function RingSearch({
     else aimThread(tx, ty);
   };
 
+  /** Beim Loslassen ohne gueltiges Ziel: der Faden federt zum Start zurueck. */
+  const releaseBack = (source: string) => {
+    if (prefersReducedMotion()) {
+      stopThread();
+      return;
+    }
+    const a = positionOf(source);
+    if (!a || !threadRef.current) {
+      stopThread();
+      return;
+    }
+    setAnimating(true);
+    lockThread(a.x, a.y, () => setAnimating(false));
+  };
+
   const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     window.clearTimeout(pressTimerRef.current);
     const source = fromRef.current;
@@ -1256,6 +1338,7 @@ export function RingSearch({
     if (moved) stageRef.current?.releasePointerCapture?.(event.pointerId);
     fromRef.current = null;
     startRef.current = null;
+    pointerSampleRef.current = null;
 
     if (!moved) {
       setDrag(null);
@@ -1283,10 +1366,10 @@ export function RingSearch({
     }
     if (!targetId || targetId === source) {
       setDrag(null);
-      stopThread();
+      releaseBack(source);
       return;
     }
-    finalize(source, targetId);
+    finalize(source, targetId, dragVelocityRef.current);
   };
 
   /**
@@ -1356,7 +1439,7 @@ export function RingSearch({
     Waehrend einer neuen Auswahl (Tippen, Ziehen, Einrasten) hat der
     animierte Faden Vorrang.
   */
-  const chainPath = (() => {
+  const chainGeometry = (() => {
     /*
       Auch im offenen Ring: Start und Ziel der angezeigten Suche bleiben
       markiert und mit dem durchhaengenden Faden verbunden — mobil wie am
@@ -1370,13 +1453,16 @@ export function RingSearch({
     /*
       Mittelpunkt zu Mittelpunkt: der Faden startet in der Mitte der Kugel
       (Wunsch 17.12.) und liegt unter den umrandeten Kreisen, sodass nur der
-      Bogen dazwischen sichtbar wird. Gesucht wird der Durchhang in Prozent
-      der Buehnenhoehe — die flache Zeile verzerrt ihn sonst.
+      Bogen dazwischen sichtbar wird. Der statische Ersatz-Pfad (reduzierte
+      Bewegung, vor der Messung) haengt etwas laenger durch als zuvor; im
+      Browser uebernimmt die Seil-Physik darunter.
     */
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2 + CHAIN_SAG;
-    return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+    return { a, b, d: `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}` };
   })();
+
+  const chainPath = chainGeometry?.d ?? null;
 
   /*
     Neue Wahl laeuft (Kreis angetippt, gezogen oder der Faden rastet ein):
@@ -1404,6 +1490,108 @@ export function RingSearch({
     Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
   */
   const chainActive = chainPath !== null;
+  chainEndpointsRef.current = chainGeometry
+    ? { a: chainGeometry.a, b: chainGeometry.b }
+    : null;
+  /*
+    Schluessel fuer den Physik-Effekt: Endpunkte und Buehnenform. Solange er
+    gleich bleibt, laeuft dasselbe Seil weiter; aendert sich das Layout
+    (auf-/zuklappen, Schriftgroesse), wird es neu gespannt.
+  */
+  const chainKey =
+    chainGeometry && chainEndpointsRef.current
+      ? [
+          chainGeometry.a.x,
+          chainGeometry.a.y,
+          chainGeometry.b.x,
+          chainGeometry.b.y,
+          stageSize,
+          compact ? 1 : 0,
+          horizontal ? 1 : 0,
+          remPx,
+          rowSmall ? 1 : 0,
+        ]
+          .map((value) => (typeof value === "number" ? value.toFixed(3) : value))
+          .join("|")
+      : null;
+
+  useEffect(() => {
+    if (!chainKey) return;
+    const endpoints = chainEndpointsRef.current;
+    const stage = stageRef.current;
+    const line = chainLineRef.current;
+    const halo = chainHaloRef.current;
+    if (!endpoints || !stage || !line || !halo) return;
+    const width = stage.clientWidth;
+    const height = stage.clientHeight;
+    // Ohne gemessene Buehne (z. B. jsdom) bleibt der statische Pfad stehen.
+    if (width <= 0 || height <= 0 || prefersReducedMotion()) return;
+
+    const toPx = (point: Vec2) => ({
+      x: (point.x / 100) * width,
+      y: (point.y / 100) * height,
+    });
+    const a = toPx(endpoints.a);
+    const b = toPx(endpoints.b);
+    const initialVelocity = releaseVelocityRef.current;
+    releaseVelocityRef.current = null;
+    const rope = createRope(a.x, a.y, b.x, b.y, { initialVelocity });
+
+    const sensor: RopeSensor = {};
+    const numberOrNull = (value: unknown): number | null =>
+      typeof value === "number" && Number.isFinite(value) ? value : null;
+    const onOrientation = (event: DeviceOrientationEvent) => {
+      sensor.gamma = numberOrNull(event.gamma);
+      sensor.beta = numberOrNull(event.beta);
+    };
+    let lastIncluded: { x: number; y: number } | null = null;
+    const onMotion = (event: DeviceMotionEvent) => {
+      const linear = event.acceleration;
+      const linearX = numberOrNull(linear?.x);
+      const linearY = numberOrNull(linear?.y);
+      if (linearX !== null || linearY !== null) {
+        sensor.accelX = linearX;
+        sensor.accelY = linearY;
+      } else {
+        // Viele Geraete liefern nur accelerationIncludingGravity: dessen
+        // Aenderung zwischen zwei Ereignissen ist die eigentliche Bewegung.
+        const included = event.accelerationIncludingGravity;
+        const includedX = numberOrNull(included?.x);
+        const includedY = numberOrNull(included?.y);
+        if (lastIncluded && includedX !== null && includedY !== null) {
+          sensor.accelX = includedX - lastIncluded.x;
+          sensor.accelY = includedY - lastIncluded.y;
+        }
+        if (includedX !== null && includedY !== null) {
+          lastIncluded = { x: includedX, y: includedY };
+        }
+      }
+      const rotation = event.rotationRate;
+      sensor.rotationGamma = numberOrNull(rotation?.gamma);
+      sensor.rotationBeta = numberOrNull(rotation?.beta);
+    };
+    window.addEventListener("deviceorientation", onOrientation);
+    window.addEventListener("devicemotion", onMotion);
+
+    let last = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      const dt = Math.max(0.001, (now - last) / 1000);
+      last = now;
+      stepRope(rope, dt, ropeAcceleration(sensor));
+      const d = ropePath(rope, width, height);
+      line.setAttribute("d", d);
+      halo.setAttribute("d", d);
+      raf = scheduleFrame(frame);
+    };
+    raf = scheduleFrame(frame);
+
+    return () => {
+      cancelFrame(raf);
+      window.removeEventListener("deviceorientation", onOrientation);
+      window.removeEventListener("devicemotion", onMotion);
+    };
+  }, [chainKey]);
   const hereDimmed = chainActive && !isHere(markFrom) && !isHere(markTo);
   const hereHervorgehoben =
     hereActive || hereSource || hereTargeting || hereSnapped || isHere(markFrom) || isHere(markTo);
@@ -1438,6 +1626,7 @@ export function RingSearch({
         data-small={rowSmall ? "1" : ""}
         data-picked={pickedFrom ?? ""}
         data-locked={locked ? "1" : ""}
+        onPointerDownCapture={enableMotionSensors}
         onDoubleClick={wechsleBeiDoppelklick}
         onClick={(event) => {
           /*
@@ -1705,8 +1894,13 @@ export function RingSearch({
             {/* Kette der angezeigten Suche — derselbe Faden, jetzt vorn. */}
             {chainPath ? (
               <>
-                <path className="ring-halo" d={chainPath} />
-                <path className="ring-line" data-chain="1" d={chainPath} />
+                <path ref={chainHaloRef} className="ring-halo" d={chainPath} />
+                <path
+                  ref={chainLineRef}
+                  className="ring-line"
+                  data-chain="1"
+                  d={chainPath}
+                />
               </>
             ) : null}
           </svg>
