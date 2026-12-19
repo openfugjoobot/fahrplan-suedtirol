@@ -457,6 +457,17 @@ function SettingsChoiceRow({
 function SettingsMenu({ state }: { state: SettingsMenuState }) {
   const t = useT();
   const ref = useRef<HTMLDivElement | null>(null);
+  /*
+    Die Uebersicht ist die hoechste Stufe. Ihre gemessene Hoehe bleibt als
+    Mindesthoehe stehen, wenn eine Unterseite mit weniger Zeilen gezeigt wird —
+    sonst springt das Menue bei jedem Wechsel zwischen gross und klein.
+  */
+  const [overviewHeight, setOverviewHeight] = useState<number | null>(null);
+  useEffect(() => {
+    if (!state.open || state.section !== null) return;
+    const el = ref.current;
+    if (el) setOverviewHeight(el.getBoundingClientRect().height);
+  }, [state.open, state.section]);
 
   /* Klick daneben oder Escape: zu. Escape geht erst eine Stufe zurueck,
      damit man nicht versehentlich das ganze Menue verliert. */
@@ -505,6 +516,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
       ref={ref}
       role="menu"
       aria-label={t("shell.settings")}
+      style={overviewHeight ? { minHeight: overviewHeight } : undefined}
       className="absolute right-3 top-full z-50 mt-1 w-64 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-panel)] md:right-6"
     >
       {state.section === null ? (
