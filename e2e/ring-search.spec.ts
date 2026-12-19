@@ -578,8 +578,28 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
   expect(ring).not.toBeNull();
   if (!ring) return;
 
-  // Gleiche Hoehe wie die aufgeklappte Maske mit Favoriten und Verlauf.
-  expect(Math.abs(maske.height - ring.height)).toBeLessThan(0.5);
+  /*
+    Der Ring ist so hoch wie die Maske — bei langen Haltestellennamen etwas
+    hoeher, weil die gemessene Beschriftung Platz braucht. Nie kleiner, und
+    die Namen bleiben oberhalb der Filterknoepfe (gemeldet 19.12.).
+  */
+  expect(ring.height).toBeGreaterThanOrEqual(maske.height - 0.5);
+  expect(ring.height - maske.height).toBeLessThan(24);
+  const labelLage = await page.evaluate(() => {
+    const ringEl = document.querySelector("[data-testid='ring-search']");
+    if (!ringEl) return null;
+    const labels = [...ringEl.querySelectorAll<HTMLElement>(".ring-label")];
+    const filter = [...ringEl.querySelectorAll<HTMLElement>("button")].find((button) =>
+      (button.getAttribute("aria-label") ?? "").startsWith("Bus"),
+    );
+    if (!filter || labels.length === 0) return null;
+    return {
+      labelsBottom: Math.max(...labels.map((el) => el.getBoundingClientRect().bottom)),
+      filterTop: filter.getBoundingClientRect().top,
+    };
+  });
+  expect(labelLage).not.toBeNull();
+  expect(labelLage!.labelsBottom).toBeLessThan(labelLage!.filterTop - 4);
   expect(ring.zeit!.h).toBeCloseTo(ring.filter!.h, 1);
   expect(ring.bus!.w).toBeCloseTo(ring.filter!.w, 1);
   expect(ring.zug!.w).toBeCloseTo(ring.bus!.w, 1);

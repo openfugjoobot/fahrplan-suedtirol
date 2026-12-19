@@ -32,6 +32,10 @@ describe("FavoriteChips", () => {
 
     const items = [...container.querySelectorAll<HTMLElement>("[data-favorite-id]")];
     expect(items).toHaveLength(4);
+    // Die aufgeklappte Liste bleibt begrenzt und scrollt intern, statt die
+    // ganze Suchmaske in die Blaetter darunter zu schieben.
+    expect(items[0].parentElement).toHaveClass("max-h-[9.5rem]");
+    expect(items[0].parentElement).toHaveClass("overflow-y-auto");
     // Kugel wie in der zugeklappten Schnellwahl mit vielen Kreisen (size-10).
     const kugel = items[0].querySelector<HTMLElement>(".size-10");
     expect(kugel).not.toBeNull();

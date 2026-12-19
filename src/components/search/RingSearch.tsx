@@ -833,10 +833,13 @@ export function RingSearch({
   */
   const radiusPx = 1.5 * remPx;
   /*
-    Platz unter dem tiefsten Kreismittelpunkt fuer Name und Ort: Abstand
-    Kreis -> Text (top-7 = 1,75 rem) plus gemessene Texthoehe. Faellt auf den
-    alten Festwert zurueck, solange noch nichts gemessen wurde.
+    Der Ringradius bleibt am alten Festplatz ausgerichtet (grosse Kreise wie
+    gewohnt). Fuer die tatsaechliche Buehnenhoehe zaehlt aber die gemessene
+    Texthoehe: Abstand Kreis -> Text (top-7 = 1,75 rem) plus Textblock. So
+    waechst die Buehne bei langen Namen nach unten, statt den Ring zu
+    schrumpfen oder den Text in die Filterleiste laufen zu lassen.
   */
+  const radiusLabelRoom = RING_LABEL_ROOM_REM * remPx;
   const fallbackRingLabelHeight =
     RING_LABEL_ROOM_REM * remPx - ROW_LABEL_OFFSET_BIG_REM * remPx;
   const labelRoom =
@@ -849,7 +852,8 @@ export function RingSearch({
   );
   const rawRadius =
     stageSize > 0
-      ? ((targetStageHeight - radiusPx - labelRoom) * 100) / (stageSize * (1 + maxSin))
+      ? ((targetStageHeight - radiusPx - radiusLabelRoom) * 100) /
+        (stageSize * (1 + maxSin))
       : 32;
   const ringRadius = Math.max(18, Math.min(40, rawRadius));
 
@@ -891,7 +895,7 @@ export function RingSearch({
   const ringHeight =
     stageSize > 0
       ? Math.max(
-          160,
+          targetStageHeight,
           Math.round((Math.max(...ringYs) + labelRoom - ringShift) * 100) / 100,
         )
       : 0;

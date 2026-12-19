@@ -272,7 +272,13 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.favorites")}</p>
       <div
         ref={listRef}
-        className="flex flex-wrap items-start gap-x-4 gap-y-2"
+        /*
+          Aufgeklappt hoechstens gut drei Zeilen hoch und intern scrollbar:
+          sonst schiebt eine lange Favoritenliste die ganze Suchmaske nach
+          unten in die Blaetter hinein (gemeldet 19.12.). Der angeschnittene
+          vierte Eintrag zeigt, dass es weitergeht.
+        */
+        className="-mr-1 flex max-h-[9.5rem] flex-wrap items-start gap-x-4 gap-y-2 overflow-y-auto overscroll-contain pr-1"
         onClickCapture={stopClickAfterDrag}
       >
         {favorites.map((stop) => (

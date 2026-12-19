@@ -4,7 +4,7 @@ import { motIcon, motKind } from "./mot";
 
 /**
  * Symbol je Trefferart: Haltestellen zeigen das Verkehrsmittel, Adressen das
- * Haus, Straßen die Route, POIs den Stern und der Standort die Ortung.
+ * Haus, Straßen das Straßenschild, POIs den Stern und der Standort die Ortung.
  * Letztere vier stehen nicht nur in der Vorschlagsliste, sondern auch als
  * Favorit auf der Suchkarte und am Ring.
  */
@@ -12,7 +12,7 @@ const STOP_KIND_ICONS: Record<NonNullable<Stop["kind"]>, IconName> = {
   stop: "map-pin",
   location: "locate-fixed",
   address: "house",
-  street: "route",
+  street: "signpost",
   poi: "star",
 };
 

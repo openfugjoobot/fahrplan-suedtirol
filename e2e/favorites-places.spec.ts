@@ -82,6 +82,15 @@ test("Suchmaske: kompakte Favoriten, Drag and Drop und Hoechstgrenze zehn", asyn
 
   const items = page.locator("[data-favorite-id]");
   await expect(items).toHaveCount(10);
+  // Die aufgeklappte Liste ist in der Hoehe begrenzt und scrollt intern.
+  const listBox = await items.first().evaluate((el) => {
+    const parent = el.parentElement!;
+    return {
+      overflow: getComputedStyle(parent).overflowY,
+      scrollable: parent.scrollHeight > parent.clientHeight + 1,
+    };
+  });
+  expect(listBox).toEqual({ overflow: "auto", scrollable: true });
   // Kompakte Pillen stehen je nach Platz nebeneinander (mindestens zwei in einer Zeile).
   const tops = await items.evaluateAll((els) =>
     els.map((el) => Math.round(el.getBoundingClientRect().top)),
