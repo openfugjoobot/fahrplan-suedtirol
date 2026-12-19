@@ -1574,14 +1574,14 @@ export function RingSearch({
   );
 
   return (
-    <div className="relative z-40 flex w-full justify-start p-2 md:static md:z-auto md:w-full md:p-0">
+    <div className="relative z-40 flex w-full justify-start md:static md:z-auto">
       <div
         data-search-card=""
         data-testid="ring-search"
         role="region"
         aria-label={t("ring.title")}
         className={cn(
-          "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
+          "relative w-full",
           compact ? "px-2 py-1.5" : "p-2",
         )}
         data-compact={compact ? "1" : ""}

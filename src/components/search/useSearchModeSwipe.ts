@@ -77,6 +77,18 @@ export function useSearchModeSwipe({
   onSwipeRef.current = onSwipe;
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  /** Nach dem Loslassen kurz weiter beschneiden, bis die Rueckkehr-Transition durch ist. */
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<number | null>(null);
+
+  const settle = () => {
+    setSettling(true);
+    if (settleTimer.current != null) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      setSettling(false);
+    }, 240);
+  };
 
   const reset = () => {
     stateRef.current = null;
@@ -139,6 +151,7 @@ export function useSearchModeSwipe({
       const still = performance.now() - state.lastTime > 80;
       reset();
       if (!wasActive) return;
+      settle();
       const fast = !still && Math.abs(velocity) >= FLICK_VELOCITY;
       if (Math.abs(dx) >= SWIPE_DISTANCE_PX || fast) {
         onSwipeRef.current(dx < 0 ? "left" : "right");
@@ -158,6 +171,10 @@ export function useSearchModeSwipe({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      if (settleTimer.current != null) {
+        window.clearTimeout(settleTimer.current);
+        settleTimer.current = null;
+      }
     };
   }, []);
 
@@ -173,5 +190,6 @@ export function useSearchModeSwipe({
     bind: { onPointerDown },
     style,
     dragging,
+    settling,
   };
 }

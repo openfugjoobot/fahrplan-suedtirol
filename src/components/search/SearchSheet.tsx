@@ -513,7 +513,7 @@ const TRIGGER_DELAY_MS = 650;
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      <div className="relative z-40 flex w-full justify-start p-2 md:static md:z-auto md:w-full md:p-0">
+      <div className="relative z-40 flex w-full justify-start md:static md:z-auto">
         <form
           aria-label={t("search.title")}
           /* Sprachunabhaengig: die Karte und die App suchen das Formular
@@ -543,7 +543,7 @@ const TRIGGER_DELAY_MS = 650;
           }}
           onDoubleClick={compact ? undefined : wechsleBeiDoppelklick}
           className={cn(
-            "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)] max-md:rounded-[var(--radius-sheet)]",
+            "relative w-full",
             /*
               Zugeklappt nur noch schmale Polster oben/unten — die Felder
               bringen ihre eigene Hoehe mit, die weissen Raender kosteten nur

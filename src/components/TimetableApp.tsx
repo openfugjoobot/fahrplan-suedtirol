@@ -1406,23 +1406,37 @@ export function TimetableApp() {
                   fuer Screenreader: nicht vorhanden statt „deaktiviert".
                 */}
                 {!messagesOpen ? (
-                <div ref={searchCardRef}>
+                <div ref={searchCardRef} className="w-full p-2 md:p-0">
+                  {/*
+                    Das weisse Panel bleibt stehen; nur der Inhalt darin wischt.
+                    Beschnitten wird nur waehrend der Geste/Animation, damit
+                    Vorschlagslisten im Normalzustand ueber die Karte ragen
+                    duerfen.
+                  */}
                   <div
-                    key={searchMode}
-                    data-mode={searchMode}
-                    data-dir={modeDirection}
-                    {...{ [MAP_OVERLAY]: "" }}
-                    {...modeSwipe.bind}
-                    style={modeSwipe.style}
-                    onAnimationEnd={(event) => {
-                      if (event.target === event.currentTarget) setModeSwitched(false);
-                    }}
+                    data-testid="search-panel"
                     className={cn(
-                      "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
-                      modeSwitched && "fp-mode-in",
-                      modeSwipe.dragging && "transition-none",
+                      "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+                      (modeSwitched || modeSwipe.dragging || modeSwipe.settling) &&
+                        "overflow-hidden",
                     )}
                   >
+                    <div
+                      key={searchMode}
+                      data-mode={searchMode}
+                      data-dir={modeDirection}
+                      {...{ [MAP_OVERLAY]: "" }}
+                      {...modeSwipe.bind}
+                      style={modeSwipe.style}
+                      onAnimationEnd={(event) => {
+                        if (event.target === event.currentTarget) setModeSwitched(false);
+                      }}
+                      className={cn(
+                        "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
+                        modeSwitched && "fp-mode-in",
+                        modeSwipe.dragging && "transition-none",
+                      )}
+                    >
                     {searchMode === "ring" ? (
                       <RingSearch
                         here={ringHere}
@@ -1525,6 +1539,7 @@ export function TimetableApp() {
                       onExpandRequest={expandSearch}
                     />
                     )}
+                    </div>
                   </div>
                 </div>
                 ) : null}
