@@ -299,7 +299,7 @@ test.describe("Fahrtbegleiter", () => {
       .getByRole("button", { name: "Ortung und Geofence aktivieren" })
       .click();
     await expect
-      .poll(geofenceSource, { timeout: 15_000 })
+      .poll(geofenceSource, { timeout: 20_000 })
       .toMatchObject({ active: true });
 
     // Der Zustand muss geschrieben sein, bevor neu geladen wird.

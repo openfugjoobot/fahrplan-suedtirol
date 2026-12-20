@@ -381,31 +381,34 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
 
   /*
     Fangbereich (Geofence) des Fahrtbegleiters: ein in Metern gezeichneter
-    Kreis aus `geofence.ts` — gestrichelte Linie plus dezente Fuellung. Liegt
-    die eigene Position im Fangbereich (`active`), springen Linie und
-    Fuellung auf Gruen (ohne Glow).
+    Kreis aus `geofence.ts`. Zwei Linien-Layer teilen sich die Quelle:
+
+      - `geofence-line`: gestrichelt und ruhig, solange man AUSSERHALB ist.
+      - `geofence-inside`: durchgezogen und gruen, sobald die eigene Position
+        im Fangradius liegt (`active`).
+
+    Kein Glow und keine Fuellung mehr (Wunsch 20.12.): nur der Kreis selbst soll
+    zu sehen sein. Layer undurchsichtig schalten, statt die Linienfarbe zu
+    wechseln — die Strichart (dashed vs. solid) laesst sich nicht datengetrieben
+    umschalten, ohne beide Varianten zu zeichnen.
   */
   const geofenceActive: ml.ExpressionSpecification = [
     "boolean",
     ["get", "active"],
     false,
   ];
-  if (!map.getLayer("geofence-fill")) {
-    map.addLayer({
-      id: "geofence-fill",
-      type: "fill",
-      source: SOURCE_GEOFENCE,
-      paint: {
-        "fill-color": [
-          "case",
-          geofenceActive,
-          palette.geofenceActive,
-          palette.geofence,
-        ],
-        "fill-opacity": ["case", geofenceActive, 0.16, 0.05],
-      },
-    });
-  }
+  const nurDraussen: ml.ExpressionSpecification = [
+    "case",
+    geofenceActive,
+    0,
+    0.95,
+  ];
+  const nurDrinnen: ml.ExpressionSpecification = [
+    "case",
+    geofenceActive,
+    0.95,
+    0,
+  ];
   if (!map.getLayer("geofence-line")) {
     map.addLayer({
       id: "geofence-line",
@@ -413,15 +416,23 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       source: SOURCE_GEOFENCE,
       layout: { "line-join": "round", "line-cap": "butt" },
       paint: {
-        "line-color": [
-          "case",
-          geofenceActive,
-          palette.geofenceActive,
-          palette.geofence,
-        ],
+        "line-color": palette.geofence,
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 16, 3.5],
-        "line-opacity": 0.95,
+        "line-opacity": nurDraussen,
         "line-dasharray": ["literal", [2, 1.5]],
+      },
+    });
+  }
+  if (!map.getLayer("geofence-inside")) {
+    map.addLayer({
+      id: "geofence-inside",
+      type: "line",
+      source: SOURCE_GEOFENCE,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": palette.geofenceActive,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 16, 4],
+        "line-opacity": nurDrinnen,
       },
     });
   }
@@ -475,8 +486,8 @@ export function settleAppLayers(map: ml.Map): void {
     "stops-cluster",
     "stops-point",
     /* Fangbereich unter die Route und die Haltestellen-Beschriftung. */
-    "geofence-fill",
     "geofence-line",
+    "geofence-inside",
     "route-outline",
     "route-line",
     "route-endpoints",
