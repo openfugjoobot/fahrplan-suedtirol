@@ -696,7 +696,9 @@ describe("CompanionView", () => {
       Vorher war es umgekehrt — der erreichte Halt ein offener Ring (sah wie
       der Start aus), der naechste ein gefuellter Punkt (sah wie das Ziel
       aus). Vor und nach der aktuellen Position las sich die Kette damit
-      verkehrt (gemeldet 18.12.).
+      verkehrt (gemeldet 18.12.). Auch der erste Halt ist, sobald er gefahren
+      ist, eine volle graue Kugel — nicht mehr der offene Start-Ring
+      (gemeldet 20.12.).
     */
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
@@ -707,15 +709,51 @@ describe("CompanionView", () => {
     expect(next).toContain("border-2");
     expect(next).toContain("border-[var(--ink-muted)]");
 
-    // Der Start bleibt auch nach dem Anfahren der offene Ring mit heller
-    // Mitte — wie in den Verbindungsdetails (gemeldet 19.12.).
-    const start = screen.getByTestId("companion-node-start");
-    expect(start.className).toContain("border-[3px]");
-    expect(start.className).toContain("bg-[var(--surface)]");
-    expect(screen.queryByTestId("companion-node-passed")).toBeNull();
+    // Der Start ist gefahren: volle dunkle Kugel, kein offener Ring mehr.
+    const passed = screen.getByTestId("companion-node-passed").className;
+    expect(passed).toContain("size-3");
+    expect(passed).toContain("bg-[var(--ink-muted)]");
+    expect(screen.queryByTestId("companion-node-start")).toBeNull();
 
     // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
+  });
+
+  it("alle Halte hinter der Position sind grau, auch der erste", () => {
+    const state = {
+      ...controller().state!,
+      phase: "riding" as const,
+      progressIndex: 2,
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({ state })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    const passedRows = screen.getAllByTestId("companion-stop-passed");
+    expect(passedRows).toHaveLength(2);
+    for (const row of passedRows) {
+      expect(within(row).getByTestId("companion-node-passed").className).toContain(
+        "bg-[var(--ink-muted)]",
+      );
+    }
+    expect(screen.queryByTestId("companion-node-start")).toBeNull();
+  });
+
+  it("zentriert die Perle auf die erste Textzeile", () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    const knotenVersatz = (testId: string) =>
+      screen.getByTestId(testId).parentElement?.style.marginTop;
+    // Gefahrener erster Halt: grosser Text (24 px), kleine Kugel (12 px).
+    expect(knotenVersatz("companion-node-passed")).toBe("0.375rem");
+    // Kleiner Zwischenhalt: Text mit py-1 (20 px + 4 px), kleine Kugel.
+    expect(knotenVersatz("companion-node-next")).toBe("0.5rem");
+    // Etappenende (Umstieg): grosser Text, grosse Kugel (16 px).
+    expect(knotenVersatz("companion-node-interchange")).toBe("0.25rem");
   });
 
   it("hebt in der Perlenkette nur den ersten und den letzten Halt hervor", () => {

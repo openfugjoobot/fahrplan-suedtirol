@@ -44,7 +44,6 @@ import {
   PEARL_NAME_MAIN,
   PEARL_NAME_SMALL,
   PEARL_NODE_BASE,
-  PEARL_NODE_CENTER,
   PEARL_NODE_INTERCHANGE,
   PEARL_NODE_MAIN_FILLED,
   PEARL_NODE_MAIN_OPEN,
@@ -398,6 +397,17 @@ function StopLine({
     Start schon gefahren war (gemeldet 19.12.).
   */
   const mainRole = top || bottom;
+  /*
+    Knoten auf die erste Textzeile der Zeile zentrieren: grosse Hauptknoten
+    (size-4) und kleine Zwischenknoten (size-3) haben unterschiedliche
+    Radien, ebenso die Zeilen mit Haupttext (text-base) und kleinem Text
+    (text-sm plus py-1). Ohne den Versatz sass jede Perle rund 4–8 px zu hoch
+    neben ihrem Namen (gemeldet 20.12.).
+  */
+  const largeNode =
+    role === "start" || role === "destination" || role === "interchange";
+  const textCenterRem = mainRole ? 0.75 : 0.875;
+  const nodeOffsetRem = textCenterRem - (largeNode ? 0.5 : 0.375);
   return (
     <div data-testid={`companion-stop-${row.status}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">
@@ -407,11 +417,24 @@ function StopLine({
           style={{
             ...PEARL_AXIS_STYLE,
             background: color,
-            ...(top ? { top: `${PEARL_NODE_CENTER}px` } : {}),
-            ...(bottom ? { bottom: `${PEARL_NODE_CENTER}px` } : {}),
+            /*
+              Die Achse endet an den beiden Etappengrenzen exakt in der
+              Knotenmitte. Unten zaehlt der Abstand von der Oberkante, nicht
+              `bottom`: bei umgebrochenem Namen oder Steig-Zeile ist die Zeile
+              hoeher als der Knoten, der Stummel ragte sonst darunter hervor.
+            */
+            ...(top ? { top: `${textCenterRem}rem` } : {}),
+            ...(bottom
+              ? { top: "0", bottom: "auto", height: `${textCenterRem}rem` }
+              : {}),
           }}
         />
-        <Node role={role} color={color} />
+        <span
+          className="flex shrink-0"
+          style={{ marginTop: `${nodeOffsetRem}rem` }}
+        >
+          <Node role={role} color={color} />
+        </span>
       </div>
       <div className={cn("min-w-0", mainRole ? "pb-1" : undefined)}>
         <p className={mainRole ? PEARL_NAME_MAIN : PEARL_NAME_SMALL}>
@@ -866,7 +889,8 @@ export function CompanionView({
     mit Wechselsymbol) — wie in den Verbindungsdetails. Der Fortschritt
     aendert nur die Zwischenhalte, nie diese beiden Knoten (gemeldet 19.12.).
   */
-  const selectedStartRole: NodeRole = "start";
+  const selectedStartRole: NodeRole =
+    selectedFirst?.status === "passed" ? "passed" : "start";
   const selectedEndRole: NodeRole = selectedIsLast
     ? "destination"
     : "interchange";
