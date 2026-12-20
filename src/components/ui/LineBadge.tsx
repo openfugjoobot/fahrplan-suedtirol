@@ -4,7 +4,7 @@
 import { Icon } from "./Icon";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
-import { shortLine, trainPrefix } from "./lineLabel";
+import { shortLine, trainPrefix } from "@/lib/lineLabel";
 import { motColor, motIcon, motKindForLeg } from "./mot";
 
 
@@ -12,7 +12,7 @@ import { motColor, motIcon, motKindForLeg } from "./mot";
 /**
  * Gattung einer Linie — ausschließlich über EFA-Codes, nie über den Produktnamen.
  * Erst `mode.type` (Trip-Request), dann `motType` (Abfahrten/Haltestellen).
- * Die Anzeige der Linie selbst (Kürzung, Zugkürzel) steht in `./lineLabel`.
+ * Die Anzeige der Linie selbst (Kürzung, Zugkürzel) steht in `lib/lineLabel`.
  */
 export function LineBadge({
   line,

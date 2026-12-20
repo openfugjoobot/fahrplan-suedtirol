@@ -1,6 +1,8 @@
 import { appPath, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import type { CompanionEvent } from "@/domain/companion";
+import { motKindForLeg } from "@/domain/motKind";
+import { shortLine, trainPrefix } from "@/lib/lineLabel";
 import { shortStopName } from "@/lib/efaPlace";
 
 export interface CompanionText {
@@ -14,6 +16,43 @@ export interface CompanionText {
 function value(event: CompanionEvent, key: string): string {
   const raw = event.data[key];
   return raw == null ? "" : String(raw);
+}
+
+type Text = (key: MessageKey, params?: Record<string, string | number>) => string;
+
+/** Gattungsmerkmale einer Linie, wie sie im Ereignis mitgegeben werden. */
+function lineInfo(event: CompanionEvent, prefix: "" | "next" = "") {
+  return {
+    symbol: value(event, `${prefix}symbol`) || undefined,
+    product: value(event, `${prefix}product`),
+    mot: value(event, `${prefix}mot`) || undefined,
+    modeType: value(event, `${prefix}modeType`) || undefined,
+    code: value(event, `${prefix}code`) || undefined,
+  };
+}
+
+/**
+ * Wie eine Linie im Meldungstext heisst.
+ *
+ * Busse und Bahnen sind nicht dasselbe: „Linie 201", aber „Zug R 23004". Die
+ * Gattung stammt aus EFAs Codes (`mot`/`mode.type`/`symbol`) und dem Produkt
+ * — nie aus dem Anzeigenamen. Steht das Kürzel schon in der Linie („R 17147"),
+ * wird es nicht doppelt gesetzt.
+ */
+export function linePhrase(
+  t: Text,
+  line: string,
+  info: { symbol?: string; product?: string; mot?: string; modeType?: string; code?: string },
+): string {
+  const number = line.trim() ? shortLine(line) : "";
+  if (motKindForLeg(info) !== "train") {
+    return t("companion.lineService", { line: number });
+  }
+  const prefix = trainPrefix(info.symbol, info.product ?? "");
+  const schonDabei =
+    Boolean(prefix) && number.toUpperCase().startsWith(String(prefix).toUpperCase());
+  if (!prefix || schonDabei) return t("companion.lineTrain", { line: number });
+  return t("companion.lineTrainKind", { kind: prefix, line: number });
 }
 
 /** "HH:MM" um Minuten verschieben (fuer „statt 17:25" in Verspaetungen). */
@@ -40,7 +79,8 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
     );
   };
 
-  const line = value(event, "line");
+  const line = linePhrase(t, value(event, "line"), lineInfo(event));
+  const nextLine = linePhrase(t, value(event, "nextLine"), lineInfo(event, "next"));
   const stop = value(event, "stop");
   const time = value(event, "time");
   const platform = value(event, "platform");
@@ -107,13 +147,13 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
       body =
         wait > 0
           ? t("companion.transfer.bodyWait", {
-              line: value(event, "nextLine"),
+              line: nextLine,
               wait,
               time: value(event, "nextTime"),
               platform: nextPlatformNote,
             })
           : t("companion.transfer.body", {
-              line: value(event, "nextLine"),
+              line: nextLine,
               time: value(event, "nextTime"),
               platform: nextPlatformNote,
             });
@@ -130,7 +170,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
     case "transfer-risk":
       title = t("companion.transferRisk.title");
       body = t("companion.transferRisk.body", {
-        line: value(event, "nextLine"),
+        line: nextLine,
         time: value(event, "nextTime"),
       });
       break;

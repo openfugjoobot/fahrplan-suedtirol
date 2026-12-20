@@ -584,11 +584,42 @@ export function reduceCompanion(
     revision: state.revision + 1,
   };
 
+  /*
+    Kennung der Linie mitgeben: Nummer (`line`) plus die Rohdaten der Gattung.
+    Die Domäne entscheidet nicht, wie das geschrieben wird — „Zug R 23004"
+    statt „Linie 23004" baut `lib/companionText.ts`, und zwar an EINER Stelle
+    für Browser und Push. Ohne diese Felder kannte der Meldungstext nur die
+    nackte Nummer.
+  */
+  const lineInfo = (target: CompanionLeg, prefix = ""): CompanionEventData => ({
+    [`${prefix}symbol`]: target.symbol ?? null,
+    [`${prefix}product`]: target.product,
+    [`${prefix}mot`]: target.mot ?? null,
+    [`${prefix}modeType`]: target.modeType ?? null,
+    [`${prefix}code`]: target.code ?? null,
+  });
+
+  /*
+    Ein Ereignis, das eine Linie nennt, bekommt die Gattung automatisch dazu:
+    `line` meint die eigene Etappe, `nextLine` die folgende (Umstieg). So muss
+    kein Aufruf daran denken, und die Meldung kennt immer die Gattung.
+  */
   const emit = (kind: CompanionEventKind, detail: string, data: CompanionEventData): void => {
     const key = `${plan.id}:${leg.index}:${kind}:${detail}`;
     if (sent[key]) return;
     sent[key] = observation.now;
-    events.push({ key, kind, legIndex: leg.index, at: observation.now, data });
+    const following = plan.legs[leg.index + 1];
+    const gattung: CompanionEventData = {
+      ...("line" in data ? lineInfo(leg) : {}),
+      ...("nextLine" in data && following ? lineInfo(following, "next") : {}),
+    };
+    events.push({
+      key,
+      kind,
+      legIndex: leg.index,
+      at: observation.now,
+      data: { ...data, ...gattung },
+    });
   };
 
   const fromIndex = stopIndexOf(observation.stops, leg.from);

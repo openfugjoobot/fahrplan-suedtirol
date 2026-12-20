@@ -24,7 +24,7 @@ describe("companionText", () => {
       "de",
     );
     expect(text.title).toBe("Einstieg in Leifers, Schulen");
-    expect(text.body).toBe("Nimm in 2 Min die Linie 116. Abfahrt 17:30.");
+    expect(text.body).toBe("Nimm in 2 Min: Linie 116. Abfahrt 17:30.");
   });
 
   it("laesst den Steig weg, wenn keiner bekannt ist", () => {
@@ -38,7 +38,7 @@ describe("companionText", () => {
       }),
       "de",
     );
-    expect(text.body).toBe("Nimm die Linie 116. Abfahrt 17:30.");
+    expect(text.body).toBe("Nimm Linie 116. Abfahrt 17:30.");
     expect(text.body).not.toContain("Steig");
   });
 
@@ -70,5 +70,75 @@ describe("companionText", () => {
     );
     expect(text.title).toBe("Einstieg in 5 Min: Linie 116");
     expect(text.body).toBe("Steig in Leifers, Schulen ein. Abfahrt 17:30.");
+  });
+
+  /*
+    Zuege sind keine „Linie": die Meldung nennt Gattung und Nummer. Vorher
+    stand dort die nackte Nummer („Linie 23004"), obwohl der Zug ein R ist
+    (gemeldet 20.12.).
+  */
+  it("nennt beim Zug die Gattung vor der Nummer", () => {
+    const text = companionText(
+      event("board-now", {
+        line: "23004",
+        symbol: "REG",
+        product: "Regionalzug",
+        mot: "0",
+        stop: "Tramin, Bahnhof",
+        time: "12:31",
+        platform: "3",
+      }),
+      "de",
+    );
+    expect(text.title).toBe("Zug R 23004 fährt jetzt");
+    expect(text.body).toBe("Steig jetzt in Tramin, Bahnhof ein. Abfahrt 12:31, Steig 3.");
+  });
+
+  it("leitet die Gattung aus dem Produkt ab, wenn das Symbol fehlt", () => {
+    const text = companionText(
+      event("board-soon", {
+        line: "23004",
+        product: "Regionalzug",
+        mot: "0",
+        minutes: 5,
+        stop: "Tramin, Bahnhof",
+        time: "12:31",
+        platform: "3",
+      }),
+      "de",
+    );
+    expect(text.title).toBe("In 5 Min: Zug R 23004");
+  });
+
+  it("setzt das Zugkuerzel nicht doppelt", () => {
+    const text = companionText(
+      event("boarded", {
+        line: "R 17149",
+        symbol: "REG",
+        product: "Regionalzug",
+        mot: "0",
+        stop: "Meran",
+      }),
+      "de",
+    );
+    expect(text.title).toBe("Eingestiegen: Zug R 17149");
+  });
+
+  it("spricht beim Zug auch auf Italienisch und Englisch von Zug/Treno", () => {
+    const data = {
+      line: "23004",
+      symbol: "REG",
+      product: "Regionalzug",
+      mot: "0",
+      stop: "Tramin",
+      minutes: 5,
+      time: "12:31",
+    };
+    expect(companionText(event("board-soon", data), "en").title).toBe(
+      "In 5 min: Train R 23004",
+    );
+    expect(companionText(event("board-soon", data), "it").title).toBe(
+      "Tra 5 min: Treno R 23004",
+    );
   });
 });
