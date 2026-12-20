@@ -561,6 +561,8 @@ export function CompanionView({
   onClose,
   onReplan,
   onShowMap,
+  onShowCompass,
+  compassOpen = false,
   onSelectLeg,
   geofenceVisible = true,
   onGeofenceToggle,
@@ -570,6 +572,10 @@ export function CompanionView({
   onReplan?: () => void;
   /** Karte auf einen Halt schicken („Auf der Karte zeigen"). */
   onShowMap?: (coords: string | null) => void;
+  /** Kompass über der Karte ein-/ausblenden (neben dem Karten-Knopf). */
+  onShowCompass?: () => void;
+  /** Kompass gerade offen? — nur für den gedrückten Zustand des Knopfes. */
+  compassOpen?: boolean;
   /** Gewaehlte Etappe melden — die Karte zoomt dann auf genau diese. */
   onSelectLeg?: (index: number) => void;
   /** Fangbereich (Geofence) auf der Karte sichtbar? */
@@ -1252,16 +1258,43 @@ export function CompanionView({
                     testId="companion-focus-stop"
                   />
                 </div>
-                {onShowMap && mapCoords ? (
-                  <button
-                    type="button"
-                    onClick={() => onShowMap(mapCoords)}
-                    aria-label={t("companion.showMap")}
-                    title={t("companion.showMap")}
-                    className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                  >
-                    <Icon name="map" size={16} />
-                  </button>
+                {onShowMap || onShowCompass ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {onShowMap && mapCoords ? (
+                      <button
+                        type="button"
+                        onClick={() => onShowMap(mapCoords)}
+                        aria-label={t("companion.showMap")}
+                        title={t("companion.showMap")}
+                        className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                      >
+                        <Icon name="map" size={16} />
+                      </button>
+                    ) : null}
+                    {/*
+                      Kompass neben dem Karten-Knopf: holt die Karte nach vorn
+                      (mobil auf peek) und legt die Rose mit dem Pfeil zum
+                      naechsten Halt darueber.
+                    */}
+                    {onShowCompass ? (
+                      <button
+                        type="button"
+                        data-testid="companion-compass-button"
+                        onClick={onShowCompass}
+                        aria-label={t("companion.compassOpen")}
+                        title={t("companion.compassOpen")}
+                        aria-pressed={compassOpen}
+                        className={cn(
+                          "grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] hover:bg-[var(--brand-soft)]",
+                          compassOpen
+                            ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                            : "bg-[var(--surface)] text-[var(--brand)]",
+                        )}
+                      >
+                        <Icon name="compass" size={16} />
+                      </button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
 

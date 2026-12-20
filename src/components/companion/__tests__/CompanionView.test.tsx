@@ -237,6 +237,40 @@ describe("CompanionView", () => {
     expect(onShowMap).toHaveBeenCalledWith("11.358386,46.496637");
   });
 
+  it("oeffnet den Kompass neben dem Karten-Knopf", async () => {
+    const onShowCompass = vi.fn();
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller()}
+          onClose={() => {}}
+          onShowCompass={onShowCompass}
+        />,
+      ),
+    );
+    const knopf = screen.getByTestId("companion-compass-button");
+    expect(knopf).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(knopf);
+    expect(onShowCompass).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt den geoeffneten Kompass als gedrueckt", () => {
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller()}
+          onClose={() => {}}
+          onShowCompass={() => {}}
+          compassOpen
+        />,
+      ),
+    );
+    expect(screen.getByTestId("companion-compass-button")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("zeigt lange Countdowns in Stunden wie bei Verbindungen", () => {
     vi.useFakeTimers({ now: new Date(2026, 0, 15, 3, 6) });
     try {

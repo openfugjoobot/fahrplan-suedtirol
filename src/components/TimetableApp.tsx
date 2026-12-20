@@ -25,6 +25,8 @@ import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
 import { companionJourneyStarted, companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
+import { CompanionCompass } from "@/components/companion/CompanionCompass";
+import { useDeviceHeading } from "@/hooks/useDeviceHeading";
 import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
@@ -691,6 +693,12 @@ export function TimetableApp() {
    * Karte auf die Suchroute zurueck und die Etappe wuerde nicht gezoomt.
    */
   const [companionMap, setCompanionMap] = useState(false);
+  /**
+   * Kompass ueber der Karte: eigener Schalter neben dem Karten-Knopf. Beim
+   * Schliessen des Begleiters faellt er zurueck (siehe `onClose`).
+   */
+  const [companionCompass, setCompanionCompass] = useState(false);
+  const deviceHeading = useDeviceHeading();
   useEffect(() => {
     if (!companionOpen) return;
     setCompanionLeg(companion.state?.legIndex ?? null);
@@ -702,7 +710,10 @@ export function TimetableApp() {
     if (selected || selectedDeparture) setCompanionMap(false);
   }, [selected, selectedDeparture]);
   useEffect(() => {
-    if (!companion.plan) setCompanionMap(false);
+    if (!companion.plan) {
+      setCompanionMap(false);
+      setCompanionCompass(false);
+    }
   }, [companion.plan]);
 
   const companionActive = Boolean(
@@ -990,15 +1001,64 @@ export function TimetableApp() {
     ? `${companion.position.lon.toFixed(6)},${companion.position.lat.toFixed(6)}`
     : null;
 
+  /*
+    Ziel des Kompasspfeils: derselbe Halt, den die Statusbox gross zeigt — vor
+    dem Einstieg der Abfahrtshalt, waehrend der Fahrt der Ausstieg der Etappe.
+    Bewusst aus Plan und Zustand gerechnet statt aus der Zeilenlogik in
+    `CompanionView`: so bleibt es reaktiv, wenn der Reducer weiterschaltet.
+  */
+  const compassLeg = companion.plan?.legs[companion.state?.legIndex ?? 0] ?? null;
+  const compassBoarding =
+    companion.state?.phase === "before-boarding" ||
+    companion.state?.phase === "waiting-transfer";
+  const compassTarget = compassLeg
+    ? compassBoarding
+      ? (compassLeg.from.coords ?? null)
+      : (compassLeg.to.coords ?? null)
+    : null;
+  const compassTargetName = compassLeg
+    ? compassBoarding
+      ? compassLeg.from.name
+      : compassLeg.to.name
+    : null;
+
+  /*
+    Linker Kartenrand: auf dem Desktop verdeckt die Such-/Begleiter-Spalte die
+    linke Seite. Dieselbe Zahl steuert den Karten-Fokus (`leftInset`) UND die
+    Mitte des Kompasses — sonst sass er bei schmalen Fenstern hinter dem Blatt.
+  */
+  const mapLeftInset = !isMobile
+    ? companionOpen
+      ? 444
+      : dreiSpalten && (selected || fareIndex !== null)
+        ? 888
+        : 444
+    : 0;
+
   const companionView = (
     <CompanionView
       controller={companion}
       geofenceVisible={geofenceVisible}
       onGeofenceToggle={() => setGeofenceVisible((visible) => !visible)}
       onSelectLeg={setCompanionLeg}
+      compassOpen={companionCompass}
+      onShowCompass={() => {
+        setCompanionLeg(companion.state?.legIndex ?? null);
+        setCompanionMap(true);
+        /*
+          Erst einschalten fragen (iOS erlaubt die Sensor-Abfrage nur aus der
+          Geste heraus), dann umschalten.
+        */
+        if (!companionCompass) deviceHeading.enable();
+        setCompanionCompass((offen) => !offen);
+        // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
+        // oben sichtbar — wie beim Karten-Knopf.
+        if (isMobile) window.setTimeout(() => setCompanionSnap("peek"), 120);
+      }}
       onClose={() => {
         setCompanionOpen(false);
         setCompanionMap(false);
+        setCompanionCompass(false);
       }}
       onReplan={() => {
         companion.stop();
@@ -1111,263 +1171,274 @@ export function TimetableApp() {
       companionOpen={companionOpen}
       onCompanionToggle={toggleCompanion}
       map={
-        <MapView
-          /*
-            Sprache der Karte kommt aus derselben Locale wie die Oberflaeche.
-            Ohne sie liest die MapLibre-Variante den Pfad selbst — das ging
-            schief, weil sie bei jedem Render aus `window` las, statt aus dem
-            Provider (und beim Server-Render gar nicht kann).
-          */
-          lang={locale}
-          onMapReady={setMapInstance}
-          onStopPopupOpen={(stop) => {
-            setStopPopupSeq((n) => n + 1);
-            // AGENTS/README: ein Klick auf den Halt zeigt dessen Steige.
-            setMapPlatformStop(stop);
-          }}
-          vehicleSlot={
-            <VehicleOverlay
-              map={mapInstance}
-              vehiclesOn={vehiclesOn}
-              layer={layer}
-              stopPopupOpenSeq={stopPopupSeq}
-            />
-          }
-          activeStops={activeStops}
-          activeIds={activeIds}
-          connection={showCompanionMap ? companionMapRoute : route}
-          geofence={companionStarted && geofenceVisible ? companionGeofenceValue : null}
-          // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
-          // der Punkt selbst folgt jedem Update (`userLocation`).
-          /*
-            Abfahrtsmodus zentriert die Start-Haltestelle — aber nur, wenn
-            wirklich Abfahrten gezeigt werden. Waehrend einer Verbindungssuche
-            steht `departuresMode` kurz auf true (Start gesetzt, Ziel noch
-            nicht durchgereicht) und riss die Kamera fuenf Zoomstufen weit auf
-            die Haltestelle, obwohl gleich Verbindungen kamen (gemessen 28.10.).
-          */
-          /*
-            Abfahrtsmodus: die Karte schaut auf die Gewaehlte Haltestelle —
-            aber nur, solange kein Ziel gesetzt ist UND keine Suche laeuft.
-            Beim Tippen des Ziels vergehen Sekunden zwischen "Start gesetzt"
-            und "Suche gestartet"; in dieser Luecke feuerte der Fokus und riss
-            die Kamera auf die Haltestelle (gemessen 28.10.).
-          */
-          /*
-            Reihenfolge mit Absicht: ein getippter Kartenpunkt hat Vorrang vor
-            dem (aelteren) Standort — und beide werden geloescht, sobald eine
-            Haltestelle gewaehlt wird. Sonst sprang die Karte beim Antippen
-            einer Haltestelle zum zuletzt eingegebenen Kartenpunkt (28.10.).
-          */
-          /*
-            Im Abfahrtsmodus gehoert die Kamera der gewaehlten Haltestelle.
-
-            Die frueher hier stehende Bedingung `!showResult` stammte aus der
-            Suche nach dem ausgebliebenen Zoom — sie schloss aber genau den
-            Fall aus, den sie reparieren sollte: `onTriggered` setzt
-            `showResult` fuer JEDEN Suchlauf, also lief der Fokus nie
-            (gemessen 30.10.: Kamera blieb bei z13, waehrend das Abfahrtsblatt
-            aufging). `route` und `sucheLaeuft` reichen als Ausschluss.
-          */
-          focusPoint={
-            departuresMode && !route && !sucheLaeuft
-              ? form?.from?.coords ?? null
-              : (mapPoint ?? focusMyLocation)
-          }
-          /*
-            Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
-            darf die Kamera nicht mehr holen.
-
-            `form.from` gehoert mit hinein: waehlt man in der Suchmaske eine
-            Haltestelle als Start, ist `mapPoint` null und `focusMyLocation`
-            meist schon verbraucht — der Token bliebe gleich und der Fokus liefe
-            nie (gemeldet 30.10.). Mit der Haltestellen-ID im Token zoomt die
-            Karte bei jeder neuen Start-Haltestelle hin.
-          */
-          focusToken={
-            departuresMode && !route && !sucheLaeuft
-              ? `stop:${form?.from?.id ?? ""}`
-              : (mapPoint ?? focusMyLocation)
-          }
-          /*
-            Beide Felder gefuellt heisst: Verbindungssuche laeuft. Der Fokus
-            darf dann nicht mehr zentrieren, auch nicht mit laufendem Timer.
-          */
-          sucheLaeuft={sucheLaeuft}
-          // Eigener Standort: eigener Pane, damit der Punkt auch bei
-          // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
-          userLocation={
-            companionActive && companionTracking
-              ? (companionPositionCoords ?? myLocation)
-              : myLocation
-          }
-          followUserLocation={companionActive && companionTracking}
-          // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
-          // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
-          // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
-          onUserLocationPick={() => void locate("start")}
-          // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
-          // auf der Stadtkarte. 17 zeigt Straßen und Steige.
-          /*
-            16 statt 17 fuer die Abfahrtshaltestelle: bei 17 war die
-            Haltestelle ein Punkt ohne Umgebung, die Haeuser ringsum fehlten.
-            15 fuer den eigenen Standort bleibt — dort ist der Kreis das Ziel.
-          */
-          /*
-            Abfahrts-Haltestelle: naeher heran (16), damit man sie erkennt.
-            Kartenpunkt und eigener Standort: KEINE eigene Stufe (`null`) —
-            die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
-          */
-          focusZoom={departuresMode ? 15 : null}
-          bearing={bearing}
-          onBearingChange={setBearing}
-          // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
-          // Felder wieder auf den eigenen Standort.
-          onFocusDone={consumeFocusMyLocation}
-          /*
-            Kartenzustand nach aussen sichtbar (Mittelpunkt, Zoom). Ohne ihn
-            laesst sich von aussen nicht pruefen, ob ein Fokus angekommen ist —
-            die Kamera laeuft in MapLibre als Animation, und der Zustand steht
-            erst am Ende fest.
-          */
-          onCameraChange={(camera) => {
-            (window as unknown as { __cam?: typeof camera }).__cam = camera;
-          }}
-          /*
-            Haltestellen nach aussen: MapLibre malt sie in WebGL, im DOM gibt es
-            sie nicht. E2E-Specs (und wer sonst pruefen will) bekommen hier den
-            echten Satz — inklusive Bildschirmposition, sofern die Karte sie
-            projizieren kann.
-          */
-          onStopsChange={(stops) => {
-            (window as unknown as { __stops?: unknown }).__stops = stops;
-          }}
-          /*
-            Treffer eines Kartenklicks nach aussen. Die Karte malt in WebGL —
-            ein Test kann nicht nachsehen, ob an einem Punkt ein Halt lag. Hier
-            steht es: `stops` leer heisst „Klick auf freie Flaeche".
-          */
-          onPointClick={(hit) => {
-            (window as unknown as { __hit?: unknown }).__hit = hit;
-          }}
-          // Detail offen (peek) -> Route einmal neu einpassen.
-          sheetState={selected || showCompanionMap ? "detail" : "list"}
-          // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
-          focusedLegIndex={
-            showCompanionMap
-              ? (companionLeg ?? companion.state?.legIndex ?? null)
-              : focusedLegIndex
-          }
-          /*
-            Offene Abfahrt: die echte Fahrspur dieser Fahrt zeigen (EFAs
-            komplette Haltestellensequenz mit Geometrie).
-          */
-          tripRun={tripRun}
-          tripStopId={selectedDeparture?.stopId ?? null}
-          /*
-            Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
-            auch ohne Popover (es gibt hier keins).
-          */
-          /*
-            Steige: die gewählte Abfahrts-Haltestelle hat Vorrang, sonst die
-            zuletzt angetippte Haltestelle (Popover). Beides zeigt immer nur
-            EINE Haltestelle — die Karte bleibt ruhig.
-          */
-          platformStop={departuresMode ? toMapStop(form?.from) : mapPlatformStop}
-          layer={layer}
-          /*
-            Klick auf die freie Karte: von dort die naechsten Haltestellen
-            suchen.
-
-            Mobil in ZWEI Stufen: der erste Tipp holt nur die Karte nach vorn
-            (Maske zu, Sheets auf peek) — man tippt oft nur, um die Karte zu
-            sehen. Erst wenn die Karte schon frei liegt, sucht der naechste
-            Tipp von dieser Stelle. Am Desktop entfaellt das: dort ist die
-            Karte immer sichtbar.
-          */
-          onMapClick={(point) => {
-            /* Detail- oder Abfahrts-Sheet offen? Erst schliessen, keinen
-               neuen Punkt setzen — der naechste Klick setzt dann einen Punkt
-               (31.10.). */
-            if (detailOpen) {
-              backToList();
-              return;
+        <>
+          <MapView
+            /*
+              Sprache der Karte kommt aus derselben Locale wie die Oberflaeche.
+              Ohne sie liest die MapLibre-Variante den Pfad selbst — das ging
+              schief, weil sie bei jedem Render aus `window` las, statt aus dem
+              Provider (und beim Server-Render gar nicht kann).
+            */
+            lang={locale}
+            onMapReady={setMapInstance}
+            onStopPopupOpen={(stop) => {
+              setStopPopupSeq((n) => n + 1);
+              // AGENTS/README: ein Klick auf den Halt zeigt dessen Steige.
+              setMapPlatformStop(stop);
+            }}
+            vehicleSlot={
+              <VehicleOverlay
+                map={mapInstance}
+                vehiclesOn={vehiclesOn}
+                layer={layer}
+                stopPopupOpenSeq={stopPopupSeq}
+              />
             }
-            if (!isMobile) {
+            activeStops={activeStops}
+            activeIds={activeIds}
+            connection={showCompanionMap ? companionMapRoute : route}
+            geofence={companionStarted && geofenceVisible ? companionGeofenceValue : null}
+            // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
+            // der Punkt selbst folgt jedem Update (`userLocation`).
+            /*
+              Abfahrtsmodus zentriert die Start-Haltestelle — aber nur, wenn
+              wirklich Abfahrten gezeigt werden. Waehrend einer Verbindungssuche
+              steht `departuresMode` kurz auf true (Start gesetzt, Ziel noch
+              nicht durchgereicht) und riss die Kamera fuenf Zoomstufen weit auf
+              die Haltestelle, obwohl gleich Verbindungen kamen (gemessen 28.10.).
+            */
+            /*
+              Abfahrtsmodus: die Karte schaut auf die Gewaehlte Haltestelle —
+              aber nur, solange kein Ziel gesetzt ist UND keine Suche laeuft.
+              Beim Tippen des Ziels vergehen Sekunden zwischen "Start gesetzt"
+              und "Suche gestartet"; in dieser Luecke feuerte der Fokus und riss
+              die Kamera auf die Haltestelle (gemessen 28.10.).
+            */
+            /*
+              Reihenfolge mit Absicht: ein getippter Kartenpunkt hat Vorrang vor
+              dem (aelteren) Standort — und beide werden geloescht, sobald eine
+              Haltestelle gewaehlt wird. Sonst sprang die Karte beim Antippen
+              einer Haltestelle zum zuletzt eingegebenen Kartenpunkt (28.10.).
+            */
+            /*
+              Im Abfahrtsmodus gehoert die Kamera der gewaehlten Haltestelle.
+  
+              Die frueher hier stehende Bedingung `!showResult` stammte aus der
+              Suche nach dem ausgebliebenen Zoom — sie schloss aber genau den
+              Fall aus, den sie reparieren sollte: `onTriggered` setzt
+              `showResult` fuer JEDEN Suchlauf, also lief der Fokus nie
+              (gemessen 30.10.: Kamera blieb bei z13, waehrend das Abfahrtsblatt
+              aufging). `route` und `sucheLaeuft` reichen als Ausschluss.
+            */
+            focusPoint={
+              departuresMode && !route && !sucheLaeuft
+                ? form?.from?.coords ?? null
+                : (mapPoint ?? focusMyLocation)
+            }
+            /*
+              Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
+              darf die Kamera nicht mehr holen.
+  
+              `form.from` gehoert mit hinein: waehlt man in der Suchmaske eine
+              Haltestelle als Start, ist `mapPoint` null und `focusMyLocation`
+              meist schon verbraucht — der Token bliebe gleich und der Fokus liefe
+              nie (gemeldet 30.10.). Mit der Haltestellen-ID im Token zoomt die
+              Karte bei jeder neuen Start-Haltestelle hin.
+            */
+            focusToken={
+              departuresMode && !route && !sucheLaeuft
+                ? `stop:${form?.from?.id ?? ""}`
+                : (mapPoint ?? focusMyLocation)
+            }
+            /*
+              Beide Felder gefuellt heisst: Verbindungssuche laeuft. Der Fokus
+              darf dann nicht mehr zentrieren, auch nicht mit laufendem Timer.
+            */
+            sucheLaeuft={sucheLaeuft}
+            // Eigener Standort: eigener Pane, damit der Punkt auch bei
+            // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
+            userLocation={
+              companionActive && companionTracking
+                ? (companionPositionCoords ?? myLocation)
+                : myLocation
+            }
+            followUserLocation={companionActive && companionTracking}
+            // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
+            // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
+            // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
+            onUserLocationPick={() => void locate("start")}
+            // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
+            // auf der Stadtkarte. 17 zeigt Straßen und Steige.
+            /*
+              16 statt 17 fuer die Abfahrtshaltestelle: bei 17 war die
+              Haltestelle ein Punkt ohne Umgebung, die Haeuser ringsum fehlten.
+              15 fuer den eigenen Standort bleibt — dort ist der Kreis das Ziel.
+            */
+            /*
+              Abfahrts-Haltestelle: naeher heran (16), damit man sie erkennt.
+              Kartenpunkt und eigener Standort: KEINE eigene Stufe (`null`) —
+              die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
+            */
+            focusZoom={departuresMode ? 15 : null}
+            bearing={bearing}
+            onBearingChange={setBearing}
+            // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
+            // Felder wieder auf den eigenen Standort.
+            onFocusDone={consumeFocusMyLocation}
+            /*
+              Kartenzustand nach aussen sichtbar (Mittelpunkt, Zoom). Ohne ihn
+              laesst sich von aussen nicht pruefen, ob ein Fokus angekommen ist —
+              die Kamera laeuft in MapLibre als Animation, und der Zustand steht
+              erst am Ende fest.
+            */
+            onCameraChange={(camera) => {
+              (window as unknown as { __cam?: typeof camera }).__cam = camera;
+            }}
+            /*
+              Haltestellen nach aussen: MapLibre malt sie in WebGL, im DOM gibt es
+              sie nicht. E2E-Specs (und wer sonst pruefen will) bekommen hier den
+              echten Satz — inklusive Bildschirmposition, sofern die Karte sie
+              projizieren kann.
+            */
+            onStopsChange={(stops) => {
+              (window as unknown as { __stops?: unknown }).__stops = stops;
+            }}
+            /*
+              Treffer eines Kartenklicks nach aussen. Die Karte malt in WebGL —
+              ein Test kann nicht nachsehen, ob an einem Punkt ein Halt lag. Hier
+              steht es: `stops` leer heisst „Klick auf freie Flaeche".
+            */
+            onPointClick={(hit) => {
+              (window as unknown as { __hit?: unknown }).__hit = hit;
+            }}
+            // Detail offen (peek) -> Route einmal neu einpassen.
+            sheetState={selected || showCompanionMap ? "detail" : "list"}
+            // Tipp auf eine Etappe: genau diesen Abschnitt zeigen.
+            focusedLegIndex={
+              showCompanionMap
+                ? (companionLeg ?? companion.state?.legIndex ?? null)
+                : focusedLegIndex
+            }
+            /*
+              Offene Abfahrt: die echte Fahrspur dieser Fahrt zeigen (EFAs
+              komplette Haltestellensequenz mit Geometrie).
+            */
+            tripRun={tripRun}
+            tripStopId={selectedDeparture?.stopId ?? null}
+            /*
+              Abfahrten einer Haltestelle: deren Steige gehören auf die Karte,
+              auch ohne Popover (es gibt hier keins).
+            */
+            /*
+              Steige: die gewählte Abfahrts-Haltestelle hat Vorrang, sonst die
+              zuletzt angetippte Haltestelle (Popover). Beides zeigt immer nur
+              EINE Haltestelle — die Karte bleibt ruhig.
+            */
+            platformStop={departuresMode ? toMapStop(form?.from) : mapPlatformStop}
+            layer={layer}
+            /*
+              Klick auf die freie Karte: von dort die naechsten Haltestellen
+              suchen.
+  
+              Mobil in ZWEI Stufen: der erste Tipp holt nur die Karte nach vorn
+              (Maske zu, Sheets auf peek) — man tippt oft nur, um die Karte zu
+              sehen. Erst wenn die Karte schon frei liegt, sucht der naechste
+              Tipp von dieser Stelle. Am Desktop entfaellt das: dort ist die
+              Karte immer sichtbar.
+            */
+            onMapClick={(point) => {
+              /* Detail- oder Abfahrts-Sheet offen? Erst schliessen, keinen
+                 neuen Punkt setzen — der naechste Klick setzt dann einen Punkt
+                 (31.10.). */
+              if (detailOpen) {
+                backToList();
+                return;
+              }
+              if (!isMobile) {
+                searchNearbyAt(point);
+                return;
+              }
+              const karteFrei = searchCompact && listSnap === "peek";
+              if (!karteFrei) {
+                // Erster Tipp holt nur die Karte nach vorn — auch beim Ring.
+                collapseAll();
+                setRingCollapsed(true);
+                return;
+              }
               searchNearbyAt(point);
-              return;
-            }
-            const karteFrei = searchCompact && listSnap === "peek";
-            if (!karteFrei) {
-              // Erster Tipp holt nur die Karte nach vorn — auch beim Ring.
+            }}
+            /*
+              Schlichtes Tippen auf die freie Karte (kein Halt, kein offenes
+              Popup): die mobil aufgeklappte Suchmaske schliesst. Zweiter Weg
+              neben dem Pfeil unten an der Maske (Wunsch 01.12.).
+            */
+            onMapTap={() => {
+              if (!isMobile) return;
+              // Auch der offene Ring wird zur Zeile (Wunsch 17.12.).
               collapseAll();
               setRingCollapsed(true);
-              return;
-            }
-            searchNearbyAt(point);
-          }}
-          /*
-            Schlichtes Tippen auf die freie Karte (kein Halt, kein offenes
-            Popup): die mobil aufgeklappte Suchmaske schliesst. Zweiter Weg
-            neben dem Pfeil unten an der Maske (Wunsch 01.12.).
-          */
-          onMapTap={() => {
-            if (!isMobile) return;
-            // Auch der offene Ring wird zur Zeile (Wunsch 17.12.).
-            collapseAll();
-            setRingCollapsed(true);
-          }}
-          /*
-            Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt
-            dadurch Platz fuer Popover und Steige (Ivan: „damit haben wir mehr
-            Platz auf der Karte").
-          */
-          onStopClick={() => {
-            if (!isMobile) return;
+            }}
             /*
-              Haltestelle antippen: Maske (beide Varianten) und Liste zu, damit
-              Halt samt Popup im freien Kartenfeld zentriert werden kann
-              (Wunsch 17.12.). Anders als das X leert dieser Weg das Formular
-              nicht — die Eingaben bleiben fuer den naechsten Versuch stehen.
+              Haltestelle antippen: Maske zu UND Liste weg — auf der Karte bleibt
+              dadurch Platz fuer Popover und Steige (Ivan: „damit haben wir mehr
+              Platz auf der Karte").
             */
-            collapseAll();
-            dismissResults();
-            setRingCollapsed(true);
-          }}
-          bottomInset={
-            isMobile
-              ? companionOpen
-                ? companionSnap === "peek"
-                  ? Math.round(sheetMaxMobile() * SHEET_SNAP.peek) + 8
-                  : 0
-                : sheetInset
-              : undefined
-          }
-          topInset={isMobile ? chromeTop : 0}
-          /*
-            Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
-
-            Drei Spalten (Detail rechts daneben, Preise daneben) gibt es erst ab
-            1332 px — dann beginnt die Karte hinter BEIDEN Spalten: 888 =
-            Suchspalte + Detail (420) + Abstand.
-
-            Darunter steht nur eine Spalte neben der Karte: Detail bzw. Tarife
-            nehmen den Platz der Liste ein (siehe unten). Der Rand bleibt
-            deshalb bei 444. Vorher stand hier unbedingt 888; bei 900 px
-            Fensterbreite blieben 12 px Karte, die Kamera rechnete mit einem
-            12-px-Ausschnitt und flog nach Zuerich (gemeldet 07.12.).
-          */
-          leftInset={
-            !isMobile
-              ? companionOpen
-                ? 444
-                : dreiSpalten && (selected || fareIndex !== null)
-                  ? 888
-                  : 444
-              : 0
-          }
-          onSetStop={(kind, stop) => setStop(kind, stop)}
-        />
+            onStopClick={() => {
+              if (!isMobile) return;
+              /*
+                Haltestelle antippen: Maske (beide Varianten) und Liste zu, damit
+                Halt samt Popup im freien Kartenfeld zentriert werden kann
+                (Wunsch 17.12.). Anders als das X leert dieser Weg das Formular
+                nicht — die Eingaben bleiben fuer den naechsten Versuch stehen.
+              */
+              collapseAll();
+              dismissResults();
+              setRingCollapsed(true);
+            }}
+            bottomInset={
+              isMobile
+                ? companionOpen
+                  ? companionSnap === "peek"
+                    ? Math.round(sheetMaxMobile() * SHEET_SNAP.peek) + 8
+                    : 0
+                  : sheetInset
+                : undefined
+            }
+            topInset={isMobile ? chromeTop : 0}
+            /*
+              Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
+  
+              Drei Spalten (Detail rechts daneben, Preise daneben) gibt es erst ab
+              1332 px — dann beginnt die Karte hinter BEIDEN Spalten: 888 =
+              Suchspalte + Detail (420) + Abstand.
+  
+              Darunter steht nur eine Spalte neben der Karte: Detail bzw. Tarife
+              nehmen den Platz der Liste ein (siehe unten). Der Rand bleibt
+              deshalb bei 444. Vorher stand hier unbedingt 888; bei 900 px
+              Fensterbreite blieben 12 px Karte, die Kamera rechnete mit einem
+              12-px-Ausschnitt und flog nach Zuerich (gemeldet 07.12.).
+            */
+            leftInset={mapLeftInset}
+            onSetStop={(kind, stop) => setStop(kind, stop)}
+          />
+          {/*
+            Kompass ueber der Karte: Rose mit den Himmelsrichtungen und ein Pfeil
+            zum naechsten Halt. Liegt in der Kartenebene (`z-0`), also unter den
+            Blaettern — auf peek bleibt er oben frei sichtbar.
+          */}
+          {companionCompass && companionOpen ? (
+            <CompanionCompass
+              heading={deviceHeading.heading}
+              denied={deviceHeading.denied}
+              mapBearing={bearing}
+              leftInset={mapLeftInset}
+              position={companion.position}
+              targetCoords={compassTarget}
+              targetName={compassTargetName}
+              onClose={() => setCompanionCompass(false)}
+            />
+          ) : null}
+        </>
       }
     >
       {/*

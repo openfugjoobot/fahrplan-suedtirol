@@ -98,6 +98,16 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Etappe** als Perlenkette und die Etappenwahl als festen Fuß. Fußwege sind
   Etappen (planbasierte Ankündigung vor dem Start, kein EFA-Verlauf). Keine
   Leiste unter der Kopfzeile, kein Riesenknopf.
+- **Kompass** (`components/companion/CompanionCompass`): Knopf neben dem
+  Karten-Knopf in der Statusschale. Er holt die Karte nach vorn (mobil das
+  Blatt auf `peek`, wie „Auf der Karte zeigen") und legt über der Karte eine
+  Rose mit den Himmelsrichtungen und einen Pfeil zum **Fokus-Halt** des
+  Abschnitts (Einstieg bzw. Ausstieg — dieselbe Wahl wie die große
+  Haltestellen-Zeile). Die Rose folgt dem **Gerätekurs** aus
+  `DeviceOrientation` (`src/lib/compass.ts`, `useDeviceHeading`); ohne Sensor
+  oder bei abgelehnter iOS-Erlaubnis dient die Kartenausrichtung als Ersatz,
+  und der Kopf sagt, warum. Der Kurs ist reine Rechnung (keine Bibliothek),
+  die Events fragen wir nur aus einer Nutzergeste ab.
 - **Der Server nimmt den Einstieg nach der Abfahrt an.** Bei geschlossener App
   gibt es keine Ortung; „verpasst" ist dort bewusst keine Aussage.
 - **Eigener Store** (`src/server/companion/store.ts`), nicht der
