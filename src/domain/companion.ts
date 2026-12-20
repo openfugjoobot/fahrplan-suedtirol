@@ -402,6 +402,17 @@ export function initialCompanionState(plan: CompanionPlan, now: number): Compani
   };
 }
 
+/**
+ * Wahr, sobald die Fahrt des Begleiters begonnen hat (Einstieg bestaetigt
+ * oder automatisch erkannt). Vorher (`before-boarding`) bleibt die Ortung aus;
+ * mit dem Fahrtbeginn gilt wieder die normale Ortungs-/Schalter-Logik.
+ */
+export function companionJourneyStarted(
+  state: CompanionState | null | undefined,
+): boolean {
+  return state?.phase === "riding" || state?.phase === "waiting-transfer";
+}
+
 /** Index eines Halts im Verlauf, zuerst ueber die ID, dann ueber den Namen. */
 export function stopIndexOf(stops: TripStop[], ref: CompanionStopRef, from = 0): number {
   if (stops.length === 0) return -1;

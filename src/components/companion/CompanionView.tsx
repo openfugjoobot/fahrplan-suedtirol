@@ -17,6 +17,7 @@ import type {
 import {
   clockDelta,
   clockMinutes,
+  companionJourneyStarted,
   companionStopRadius,
   metersBetween,
   noticeKey,
@@ -598,6 +599,9 @@ export function CompanionView({
   useEffect(() => {
     setNoticesHidden(false);
   }, [plan?.id]);
+
+  /** Ortung/Standort-Knopf erst ab Fahrtbeginn (nicht in `before-boarding`). */
+  const locationReady = companionJourneyStarted(state);
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
   /*
@@ -977,20 +981,29 @@ export function CompanionView({
               type="button"
               data-testid="companion-geofence-toggle"
               onClick={onGeofenceToggle}
-              aria-label={t(
-                geofenceVisible
-                  ? "companion.geofenceHide"
-                  : "companion.geofenceShow",
-              )}
-              aria-pressed={geofenceVisible}
-              title={t(
-                geofenceVisible
-                  ? "companion.geofenceHide"
-                  : "companion.geofenceShow",
-              )}
+              disabled={!locationReady}
+              aria-label={
+                locationReady
+                  ? t(
+                      geofenceVisible
+                        ? "companion.geofenceHide"
+                        : "companion.geofenceShow",
+                    )
+                  : t("companion.geofenceWaiting")
+              }
+              aria-pressed={locationReady && geofenceVisible}
+              title={
+                locationReady
+                  ? t(
+                      geofenceVisible
+                        ? "companion.geofenceHide"
+                        : "companion.geofenceShow",
+                    )
+                  : t("companion.geofenceWaiting")
+              }
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--brand-soft)]",
-                geofenceVisible
+                "grid size-9 shrink-0 place-items-center rounded-full enabled:hover:bg-[var(--brand-soft)] disabled:opacity-40",
+                locationReady && geofenceVisible
                   ? "bg-[var(--brand-soft)] text-[var(--brand)]"
                   : "text-[var(--ink-muted)]",
               )}

@@ -300,6 +300,33 @@ describe("CompanionView", () => {
     ).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("deaktiviert den Standort-Knopf, bis die Fahrt begonnen hat", async () => {
+    const onGeofenceToggle = vi.fn();
+    const before = controller({
+      state: {
+        ...initialCompanionState(plan, NOW),
+        phase: "before-boarding",
+      },
+    });
+    render(
+      withI18n(
+        <CompanionView
+          controller={before}
+          onClose={() => {}}
+          geofenceVisible
+          onGeofenceToggle={onGeofenceToggle}
+        />,
+      ),
+    );
+    const knopf = screen.getByRole("button", {
+      name: "Ortung startet, sobald die Fahrt beginnt",
+    });
+    expect(knopf).toBeDisabled();
+    expect(knopf).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(knopf);
+    expect(onGeofenceToggle).not.toHaveBeenCalled();
+  });
+
   it("schliesst ueber das X", async () => {
     const onClose = vi.fn();
     render(withI18n(<CompanionView controller={controller()} onClose={onClose} />));

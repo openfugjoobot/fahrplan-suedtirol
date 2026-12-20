@@ -61,7 +61,7 @@ describe("useCompanion Ortung", () => {
     });
     writeCompanion({
       plan,
-      state: initialCompanionState(plan, NOW),
+      state: { ...initialCompanionState(plan, NOW), phase: "riding" },
     });
     vi.stubGlobal(
       "fetch",
@@ -150,6 +150,34 @@ describe("useCompanion Ortung", () => {
     });
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
     expect(watchPosition).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it("ortet erst, wenn die Fahrt des Begleiters begonnen hat", async () => {
+    writeCompanion({
+      plan,
+      state: initialCompanionState(plan, NOW),
+    });
+    watchPosition.mockReturnValue(9);
+    getCurrentPosition.mockImplementation((ok: PositionCallback) => {
+      ok(fix(11.3, 46.3));
+    });
+
+    const { result, unmount } = renderHook(() => useCompanion(), { wrapper });
+    await act(async () => {});
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.correct("boarded");
+    });
+    await act(async () => {});
+    expect(watchPosition).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(POSITION_REFRESH_MS);
+    });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
     unmount();
   });
 });

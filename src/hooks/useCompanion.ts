@@ -6,6 +6,7 @@ import type { Departure, DeparturesResult, TripRun } from "@/domain/departure";
 import type { TripStop } from "@/domain/connection";
 import {
   clockMinutes,
+  companionJourneyStarted,
   initialCompanionState,
   planFromConnection,
   planFromDeparture,
@@ -178,16 +179,17 @@ export function useCompanion(options: { trackPosition?: boolean } = {}): Compani
   const plan = value?.plan ?? null;
   const state = value?.state ?? null;
   const active = Boolean(plan && state && state.phase !== "done" && state.phase !== "cancelled");
+  const started = companionJourneyStarted(state);
 
   // --------------------------------------------------------------- Position
   /*
-    Ortung nur, solange der Begleiter-Plan aktiv, das Sheet offen und der
-    Radar-/Geofence-Schalter an ist. Schliesst der Nutzer das Sheet, wird die
-    Ortung sofort beendet; die manuelle Schalterstellung bleibt fuer das
-    naechste Oeffnen erhalten.
+    Ortung nur, sobald die Fahrt des Begleiters begonnen hat, das Sheet offen
+    und der Standort-Schalter an ist. Schliesst der Nutzer das Sheet oder ist
+    die Fahrt noch nicht losgegangen (`before-boarding`), wird nicht geortet;
+    die manuelle Schalterstellung bleibt fuer das naechste Oeffnen erhalten.
   */
   useEffect(() => {
-    if (!active || !trackPosition) return;
+    if (!active || !started || !trackPosition) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     const geolocation = navigator.geolocation;
     let watchId: number | null = null;
@@ -274,7 +276,7 @@ export function useCompanion(options: { trackPosition?: boolean } = {}): Compani
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active, trackPosition]);
+  }, [active, started, trackPosition]);
 
   // ------------------------------------------------------------ Uebernehmen
   const apply = useCallback((next: StoredCompanion, events: CompanionEvent[]) => {

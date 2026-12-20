@@ -23,7 +23,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
-import { companionStopRadii } from "@/domain/companion";
+import { companionJourneyStarted, companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
 import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
@@ -663,11 +663,23 @@ export function TimetableApp() {
   const [geofenceVisible, setGeofenceVisible] = useState(true);
   /*
     Ortung und Karten-Folgen haengen am selben Schalter wie der Fangbereich:
-    Sheet offen (inkl. peek) UND Schalter an. Ist eines davon aus, wird weder
-    geortet noch die Kamera auf den Standort gezogen.
+    Fahrt begonnen, Sheet offen (inkl. peek) UND Schalter an. Vor dem
+    Fahrtbeginn (`before-boarding`) bleibt beides aus; der Knopf ist dann
+    deaktiviert. Ist eines davon aus, wird weder geortet noch die Kamera auf
+    den Standort gezogen.
   */
-  const companionTracking = companionOpen && geofenceVisible;
-  const companion = useCompanion({ trackPosition: companionTracking });
+  const companion = useCompanion({
+    trackPosition: companionOpen && geofenceVisible,
+  });
+  const companionStarted = companionJourneyStarted(companion.state);
+  const companionTracking = companionStarted && companionOpen && geofenceVisible;
+  // Neuer Begleiter-Plan: der Standort-Schalter startet wieder per Default an.
+  const companionPlanIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const id = companion.plan?.id ?? null;
+    if (id && id !== companionPlanIdRef.current) setGeofenceVisible(true);
+    companionPlanIdRef.current = id;
+  }, [companion.plan?.id]);
   /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
   const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
   /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */
@@ -1123,7 +1135,7 @@ export function TimetableApp() {
           activeStops={activeStops}
           activeIds={activeIds}
           connection={showCompanionMap ? companionMapRoute : route}
-          geofence={geofenceVisible ? companionGeofenceValue : null}
+          geofence={companionStarted && geofenceVisible ? companionGeofenceValue : null}
           // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
           // der Punkt selbst folgt jedem Update (`userLocation`).
           /*

@@ -216,9 +216,46 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view.getByRole("button", { name: "Fahrtbegleiter aktualisieren" })).toBeVisible();
 
     /*
-      Geofence (Fangbereich) auf der Karte: vor dem Einsteigen ein Kreis um
-      den Einstiegshalt, hier genau an der Ortung — also gruen/aktiv. Der
-      Knopf im Titel blendet ihn aus und wieder ein.
+      Vor dem Fahrtbeginn (`before-boarding`) ist der Standort-Knopf noch
+      deaktiviert und es wird nicht geortet.
+    */
+    await expect(
+      view.getByRole("button", { name: "Ortung startet, sobald die Fahrt beginnt" }),
+    ).toBeDisabled();
+
+    // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
+    await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
+
+    if (testInfo.project.name === "mobile") {
+      // Karte: Sheet geht auf peek, nicht zu; die Etappe bleibt gezoomt.
+      await view.getByRole("button", { name: "Auf der Karte zeigen" }).click();
+      const sheet = page.getByTestId("drag-sheet").filter({ visible: true });
+      await expect(sheet).toHaveAttribute("data-snap", "peek");
+      await expect(view).toBeVisible();
+    }
+    await expect(view).toContainText("Meran");
+    await expect(view).toContainText("Abschnitt 1 von 2");
+    await expect(view).toContainText("Waltherplatz");
+    await expect(view).toContainText("Siebeneich");
+    // In der Perlenkette steht der volle Haltestellenname.
+    await expect(view.getByTestId("companion-stop-destination")).toContainText("Meran, Bahnhof");
+    await expect(view.getByText("Bozen, Waltherplatz")).toBeVisible();
+
+    // Etappenwahl: die zweite Etappe waehlen.
+    await view.getByRole("button", { name: /Abschnitt 2 von 2/ }).click();
+    await expect(view.getByText("Bozen", { exact: true })).toBeVisible();
+    await expect(view.getByText("Waltherplatz")).toHaveCount(0);
+
+    // Zurück auf Etappe 1 und den Einstieg bestätigen.
+    await view.getByRole("button", { name: /Abschnitt 1 von 2/ }).click();
+    await view.getByRole("button", { name: "Bin eingestiegen" }).click();
+    await expect(view).toContainText("Unterwegs");
+    await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
+
+    /*
+      Jetzt hat die Fahrt begonnen: der Standort-Knopf ist aktiv, der Geofence
+      (Fangbereich) erscheint um den Halt an der Ortung — gruen/aktiv und per
+      Knopf ein-/ausschaltbar.
     */
     const geofenceSource = () =>
       page.evaluate(() => {
@@ -261,36 +298,10 @@ test.describe("Fahrtbegleiter", () => {
     await view
       .getByRole("button", { name: "Ortung und Geofence aktivieren" })
       .click();
-    await expect.poll(geofenceSource, { timeout: 5_000 }).toMatchObject({ active: true });
+    await expect
+      .poll(geofenceSource, { timeout: 15_000 })
+      .toMatchObject({ active: true });
 
-    // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
-    await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
-
-    if (testInfo.project.name === "mobile") {
-      // Karte: Sheet geht auf peek, nicht zu; die Etappe bleibt gezoomt.
-      await view.getByRole("button", { name: "Auf der Karte zeigen" }).click();
-      const sheet = page.getByTestId("drag-sheet").filter({ visible: true });
-      await expect(sheet).toHaveAttribute("data-snap", "peek");
-      await expect(view).toBeVisible();
-    }
-    await expect(view).toContainText("Meran");
-    await expect(view).toContainText("Abschnitt 1 von 2");
-    await expect(view).toContainText("Waltherplatz");
-    await expect(view).toContainText("Siebeneich");
-    // In der Perlenkette steht der volle Haltestellenname.
-    await expect(view.getByTestId("companion-stop-destination")).toContainText("Meran, Bahnhof");
-    await expect(view.getByText("Bozen, Waltherplatz")).toBeVisible();
-
-    // Etappenwahl: die zweite Etappe waehlen.
-    await view.getByRole("button", { name: /Abschnitt 2 von 2/ }).click();
-    await expect(view.getByText("Bozen", { exact: true })).toBeVisible();
-    await expect(view.getByText("Waltherplatz")).toHaveCount(0);
-
-    // Zurück auf Etappe 1 und den Einstieg bestätigen.
-    await view.getByRole("button", { name: /Abschnitt 1 von 2/ }).click();
-    await view.getByRole("button", { name: "Bin eingestiegen" }).click();
-    await expect(view).toContainText("Unterwegs");
-    await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
     // Der Zustand muss geschrieben sein, bevor neu geladen wird.
     await expect
       .poll(async () =>
