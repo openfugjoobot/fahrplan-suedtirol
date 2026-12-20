@@ -69,8 +69,18 @@ describe("FavoriteChips", () => {
 
     fireEvent.pointerDown(items[0], { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 180, clientY: 10 });
+
+    // Waehrend des Ziehens haengt eine eigene Karte am Finger; die Quelle
+    // bleibt nur als Platzhalter stehen.
+    const ghost = screen.getByTestId("favorite-drag-ghost");
+    expect(ghost.style.transform).toContain("translate3d(170px, 0px, 0)");
+    expect(items[0]).toHaveAttribute("data-dragging", "true");
+
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 180, clientY: 10 });
 
     expect(storedIds()).toEqual(["b", "a", "c", "d"]);
+    // Beim Loslassen verschwindet die schwebende Karte wieder.
+    expect(screen.queryByTestId("favorite-drag-ghost")).toBeNull();
+    expect(items[0]).not.toHaveAttribute("data-dragging");
   });
 });
