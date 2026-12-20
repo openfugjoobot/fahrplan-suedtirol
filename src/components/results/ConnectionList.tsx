@@ -8,6 +8,7 @@ import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { MAP_OVERLAY, SHEET_HEAD, SHEET_LIFT, SHEET_ROW } from "@/lib/sheetMarkers";
+import { placePrefix, shortStopName } from "@/lib/efaPlace";
 
 import { NearbyDepartures } from "@/components/departures/NearbyDepartures";
 import { DeparturesShareButton, type ShareableStop } from "@/components/departures/DeparturesShareButton";
@@ -94,6 +95,16 @@ export function ConnectionList({
   // Beschriftungen kommen aus dem Katalog; die Props bleiben als Uebersteuerung.
   const listLabel = departuresLabel ?? t("results.departures");
   const loadingText = loadingLabel ?? t("results.searching");
+  /*
+    Abfahrten EINER gewaehlten Haltestelle: EFA schreibt den Namen als
+    "Ort, Haltestelle" ("Seis (Kastelruth), Busbahnhof"). In der Kopfzeile
+    brach das auf zwei Zeilen um. Jetzt steht der Haltestellenteil gross, der
+    Ort — mit dem Modus-Label — klein darunter (Wunsch 20.12.). Namen ohne
+    Komma bleiben unveraendert.
+  */
+  const singleStop = departuresMode && departuresSingleStop && Boolean(origin);
+  const title = singleStop ? shortStopName(origin) : (origin ?? "–");
+  const stopPlace = singleStop ? placePrefix(origin) : null;
   return (
     <Sheet
       /*
@@ -116,12 +127,14 @@ export function ConnectionList({
             {originIsLocation ? (
               <Icon name="locate-fixed" size={15} className="mt-0.5 shrink-0 text-[var(--brand)]" />
             ) : null}
-            <span className="line-clamp-2 min-w-0">{origin ?? "–"}</span>
+            <span className="line-clamp-2 min-w-0">{title}</span>
           </p>
           <p className="mt-0.5 flex items-start gap-1.5 text-xs leading-tight text-[var(--ink-muted)]">
             {departuresMode ? (
               departuresSingleStop ? (
-                <span className="line-clamp-2 min-w-0">{departuresLabel}</span>
+                <span className="line-clamp-2 min-w-0">
+                  {stopPlace ? `${stopPlace} · ${listLabel}` : listLabel}
+                </span>
               ) : (
                 <span className="line-clamp-2 min-w-0">{t("results.nearbyTitle", { label: listLabel })}</span>
               )
