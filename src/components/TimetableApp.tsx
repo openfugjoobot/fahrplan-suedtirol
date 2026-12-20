@@ -1067,14 +1067,24 @@ export function TimetableApp() {
       onSelectLeg={setCompanionLeg}
       compassOpen={companionCompass}
       onShowCompass={() => {
+        /*
+          Ausschalten nimmt NUR den Kompass weg: Karte und Blatt bleiben, wo sie
+          sind. Vorher zeigte auch das Ausschalten die Karte und zog das Blatt
+          auf peek (gemeldet 21.12.) — wer den Ring nur zum Nachsehen aufgemacht
+          hatte, verlor so seine Vollansicht.
+        */
+        if (companionCompass) {
+          setCompanionCompass(false);
+          return;
+        }
         setCompanionLeg(companion.state?.legIndex ?? null);
         setCompanionMap(true);
         /*
           Erst einschalten fragen (iOS erlaubt die Sensor-Abfrage nur aus der
           Geste heraus), dann umschalten.
         */
-        if (!companionCompass) deviceHeading.enable();
-        setCompanionCompass((offen) => !offen);
+        deviceHeading.enable();
+        setCompanionCompass(true);
         // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
         // oben sichtbar — wie beim Karten-Knopf.
         if (isMobile) window.setTimeout(() => setCompanionSnap("peek"), 120);
