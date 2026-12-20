@@ -12,7 +12,8 @@ export interface UseMapFollowOptions {
 }
 
 /**
- * Karte folgt dem eigenen Standort (Fahrtbegleiter aktiv).
+ * Karte folgt dem eigenen Standort (Fahrtbegleiter aktiv, Sheet offen und
+ * Standort-Schalter an).
  *
  * Jede neue Position zentriert die Karte — ohne Zoom zu aendern. Ein Klick
  * oder Ziehen auf der Karte bricht das Mitgehen nicht ab: danach steht der

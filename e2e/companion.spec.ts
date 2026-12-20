@@ -249,15 +249,18 @@ test.describe("Fahrtbegleiter", () => {
       .toMatchObject({ type: "Polygon", active: true, radiusM: 60 });
     expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
 
-    const geofenceToggle = view.getByRole("button", { name: "Geofence ausblenden" });
+    const geofenceToggle = view.getByRole("button", {
+      name: "Ortung und Geofence deaktivieren",
+    });
     await expect(geofenceToggle).toHaveAttribute("aria-pressed", "true");
     await geofenceToggle.click();
-    await expect(view.getByRole("button", { name: "Geofence einblenden" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expect(
+      view.getByRole("button", { name: "Ortung und Geofence aktivieren" }),
+    ).toHaveAttribute("aria-pressed", "false");
     await expect.poll(geofenceSource, { timeout: 5_000 }).toBeNull();
-    await view.getByRole("button", { name: "Geofence einblenden" }).click();
+    await view
+      .getByRole("button", { name: "Ortung und Geofence aktivieren" })
+      .click();
     await expect.poll(geofenceSource, { timeout: 5_000 }).toMatchObject({ active: true });
 
     // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.

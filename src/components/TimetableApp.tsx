@@ -659,11 +659,15 @@ export function TimetableApp() {
     mehr sichtbar), wird nicht geortet. Peek zaehlt als offen.
   */
   const [companionOpen, setCompanionOpen] = useState(false);
-  /** Fangbereich (Geofence) und GPS-Ortung an/aus — Radar-Knopf im Titel. */
+  /** Fangbereich (Geofence) und GPS-Ortung an/aus — Standort-Knopf im Titel. */
   const [geofenceVisible, setGeofenceVisible] = useState(true);
-  const companion = useCompanion({
-    trackPosition: companionOpen && geofenceVisible,
-  });
+  /*
+    Ortung und Karten-Folgen haengen am selben Schalter wie der Fangbereich:
+    Sheet offen (inkl. peek) UND Schalter an. Ist eines davon aus, wird weder
+    geortet noch die Kamera auf den Standort gezogen.
+  */
+  const companionTracking = companionOpen && geofenceVisible;
+  const companion = useCompanion({ trackPosition: companionTracking });
   /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
   const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
   /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */
@@ -1165,11 +1169,11 @@ export function TimetableApp() {
           // Eigener Standort: eigener Pane, damit der Punkt auch bei
           // gedämpften Haltestellen (Route aktiv) sichtbar bleibt.
           userLocation={
-            companionActive
+            companionActive && companionTracking
               ? (companionPositionCoords ?? myLocation)
               : myLocation
           }
-          followUserLocation={companionActive}
+          followUserLocation={companionActive && companionTracking}
           // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
           // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
           // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
