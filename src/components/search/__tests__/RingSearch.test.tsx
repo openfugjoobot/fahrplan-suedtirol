@@ -543,10 +543,16 @@ describe("RingSearch", () => {
 
     const menu = screen.getByTestId("ring-add-menu");
     expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
-    // Der Rest des Panels tritt geblurrt zurueck (Wunsch 18.12.).
+    /*
+      Die GANZE Seite tritt hinter dem Suchfeld zurueck (Wunsch 21.12.): ein
+      eigenes Blur-Overlay statt der frueheren Panel-Weichzeichnung. Das Feld
+      liegt darueber (`z-[45]`) und bleibt scharf.
+    */
+    expect(screen.getByTestId("ring-add-backdrop")).toBeInTheDocument();
+    expect(menu.className).toContain("z-[45]");
     const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
-    expect(stage).toHaveAttribute("data-blurred", "1");
-    expect(stage?.className).toContain("blur-[3px]");
+    expect(stage).not.toHaveAttribute("data-blurred");
+    expect(stage?.className).not.toContain("blur-[3px]");
     /*
       Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
       schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.

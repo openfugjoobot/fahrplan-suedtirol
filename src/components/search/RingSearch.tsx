@@ -1651,13 +1651,16 @@ export function RingSearch({
   */
   const fadenVorne = drag !== null || animating || pickedFrom !== null;
   /**
-   * Suchfeld ODER Info-Popover offen: der Rest des Panels tritt geblurrt
-   * zurueck (Wunsch 18.12./19.12.). Das Overlay selbst liegt ausserhalb dieser
-   * Klasse — es bleibt scharf.
+   * Info-Popover offen: der Rest des Panels tritt geblurrt zurueck
+   * (Wunsch 18.12./19.12.).
+   *
+   * Die Favoriten-Suche („+") blurrt dagegen die GANZE Seite ueber ein eigenes
+   * Overlay (`ring-add-backdrop`, Wunsch 21.12.) — das Panel wird dann nicht
+   * zusaetzlich lokal geblurrt.
    */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
-    (addingOpen || infoOpen) && "blur-[3px] opacity-50",
+    infoOpen && "blur-[3px] opacity-50",
   );
 
   return (
@@ -1753,6 +1756,25 @@ export function RingSearch({
           </div>
         )}
 
+        {/*
+          Favoriten-Suche („+") offen: die GANZE Seite tritt weichgezeichnet
+          zurueck (Wunsch 21.12.), nicht nur das Panel.
+
+          Das Overlay liegt ueber Karte, Blaettern und Ring, aber UNTER dem
+          Suchfeld (`z-[45]`) und unter der Kopfzeile (die als eigener
+          Stacking-Kontext ueber der Such-Ebene steht und darum scharf bleibt).
+          `fixed inset-0` deckt den ganzen Bildschirm; `backdrop-blur` zeichnet
+          alles dahinter unscharf. Tippen daneben faengt das Overlay ab und der
+          bestehende „daneben"-Handler schliesst die Suche.
+        */}
+        {addingOpen ? (
+          <div
+            data-testid="ring-add-backdrop"
+            aria-hidden="true"
+            className="fixed inset-0 z-40 backdrop-blur-[3px]"
+          />
+        ) : null}
+
         {addingOpen ? (
           /*
             Suchfeld OBEN IM Panel, oeffnet nach unten und darf den Ring
@@ -1762,12 +1784,15 @@ export function RingSearch({
             wie die Felder der Suchmaske (`bare`) und deckt den Ring mit der
             Panel-Flaeche ab; Vorschlaege klappen darunter auf. Halte,
             Adressen, Strassen und POIs lassen sich hier als Favorit merken.
+
+            `z-[45]`: ueber dem Blur-Overlay (`z-40`), damit das Feld samt
+            Vorschlaegen scharf bleibt.
           */
           <div
             ref={addPanelRef}
             data-ring-add-panel=""
             data-testid="ring-add-menu"
-            className="absolute inset-x-2 top-2 z-30 rounded-[10px] bg-[var(--surface)]"
+            className="absolute inset-x-2 top-2 z-[45] rounded-[10px] bg-[var(--surface)]"
           >
             <StopCombobox
               label={t("ring.addSearch")}
@@ -1786,11 +1811,11 @@ export function RingSearch({
 
         <div
           ref={stageRef}
-          data-blurred={addingOpen || infoOpen ? "1" : undefined}
+          data-blurred={infoOpen ? "1" : undefined}
           data-layout={layoutReady ? "ready" : undefined}
           className={cn(
             "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
-            (addingOpen || infoOpen) && "blur-[3px] opacity-50",
+            infoOpen && "blur-[3px] opacity-50",
           )}
           /*
             Hoehe ab dem ersten Frame fest: aufgeklappt die Zielhoehe in rem,
@@ -2002,7 +2027,7 @@ export function RingSearch({
             */}
             <div
               className={cn("mt-3 flex flex-nowrap items-center gap-1", restGeblurrt)}
-              data-blurred={addingOpen ? "1" : undefined}
+              data-blurred={infoOpen ? "1" : undefined}
             >
               <ModeButtons
                 modes={modes}
