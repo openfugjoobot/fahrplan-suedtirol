@@ -276,7 +276,9 @@ describe("CompanionView", () => {
         />,
       ),
     );
-    const knopf = screen.getByRole("button", { name: "Geofence ausblenden" });
+    const knopf = screen.getByRole("button", {
+      name: "Ortung und Geofence deaktivieren",
+    });
     expect(knopf).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(knopf);
     expect(onGeofenceToggle).toHaveBeenCalledOnce();
@@ -292,7 +294,9 @@ describe("CompanionView", () => {
       ),
     );
     expect(
-      screen.getByRole("button", { name: "Geofence einblenden" }),
+      screen.getByRole("button", {
+        name: "Ortung und Geofence aktivieren",
+      }),
     ).toHaveAttribute("aria-pressed", "false");
   });
 

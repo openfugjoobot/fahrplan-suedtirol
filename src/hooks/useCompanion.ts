@@ -115,7 +115,8 @@ function forServer(state: CompanionState): CompanionState {
  * wird nie gespeichert oder an den Server geschickt. Bei geschlossenem Tab
  * uebernimmt der Server (eigener Minutentakt) — dann ohne Ortung.
  */
-export function useCompanion(): CompanionController {
+export function useCompanion(options: { trackPosition?: boolean } = {}): CompanionController {
+  const { trackPosition = true } = options;
   const locale = useLocale();
   const [value, setValue] = useState<StoredCompanion | null>(null);
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
@@ -179,8 +180,14 @@ export function useCompanion(): CompanionController {
   const active = Boolean(plan && state && state.phase !== "done" && state.phase !== "cancelled");
 
   // --------------------------------------------------------------- Position
+  /*
+    Ortung nur, solange der Begleiter-Plan aktiv, das Sheet offen und der
+    Radar-/Geofence-Schalter an ist. Schliesst der Nutzer das Sheet, wird die
+    Ortung sofort beendet; die manuelle Schalterstellung bleibt fuer das
+    naechste Oeffnen erhalten.
+  */
   useEffect(() => {
-    if (!active) return;
+    if (!active || !trackPosition) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     const geolocation = navigator.geolocation;
     let watchId: number | null = null;
@@ -267,7 +274,7 @@ export function useCompanion(): CompanionController {
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active]);
+  }, [active, trackPosition]);
 
   // ------------------------------------------------------------ Uebernehmen
   const apply = useCallback((next: StoredCompanion, events: CompanionEvent[]) => {

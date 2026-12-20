@@ -115,4 +115,41 @@ describe("useCompanion Ortung", () => {
     unmount();
     expect(clearWatch).toHaveBeenCalledWith(1);
   });
+
+  it("ortet nur bei eingeschaltetem trackPosition und stoppt sofort beim Ausschalten", async () => {
+    watchPosition.mockReturnValue(7);
+    getCurrentPosition.mockImplementation((ok: PositionCallback) => {
+      ok(fix(11.2, 46.2));
+    });
+
+    const { result, rerender, unmount } = renderHook(
+      ({ track }) => useCompanion({ trackPosition: track }),
+      { wrapper, initialProps: { track: false } },
+    );
+    await act(async () => {});
+
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+
+    rerender({ track: true });
+    await act(async () => {});
+    expect(watchPosition).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(POSITION_REFRESH_MS);
+    });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(result.current.position).toMatchObject({ lon: 11.2, lat: 46.2 });
+
+    rerender({ track: false });
+    expect(clearWatch).toHaveBeenCalledWith(7);
+    expect(result.current.position).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(POSITION_REFRESH_MS * 3);
+    });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(watchPosition).toHaveBeenCalledTimes(1);
+    unmount();
+  });
 });

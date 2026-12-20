@@ -652,11 +652,18 @@ export function TimetableApp() {
   /*
     Fahrtbegleiter: ein aktiver Plan, Zustand in `fahrplan:companion`. Der
     Server bekommt dieselbe Fahrt, damit er bei geschlossenem Tab weitermeldet.
+
+    Ortung und Geofence teilen sich den Radar-Schalter. Beim Oeffnen des Sheets
+    ist er per Default an; wer ihn manuell ausschaltet, behaelt diese Wahl
+    auch ueber Schliessen/Oeffnen hinweg. Ist das Sheet zu (auch mobil nicht
+    mehr sichtbar), wird nicht geortet. Peek zaehlt als offen.
   */
-  const companion = useCompanion();
   const [companionOpen, setCompanionOpen] = useState(false);
-  /** Fangbereich (Geofence) des Begleiters auf der Karte — Knopf im Titel. */
+  /** Fangbereich (Geofence) und GPS-Ortung an/aus — Radar-Knopf im Titel. */
   const [geofenceVisible, setGeofenceVisible] = useState(true);
+  const companion = useCompanion({
+    trackPosition: companionOpen && geofenceVisible,
+  });
   /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
   const [companionSnap, setCompanionSnap] = useState<SheetSnap>("full");
   /** Etappe, auf die die Karte beim Begleiter schaut (Chips/Pfeile). */

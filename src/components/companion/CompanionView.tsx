@@ -969,8 +969,8 @@ export function CompanionView({
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           {/*
-            Fangbereich (Geofence) auf der Karte ein-/ausblenden. Direkt neben
-            dem Aktualisieren-Knopf, damit man im Begleiter bleibt.
+            Fangbereich (Geofence) UND GPS-Ortung gemeinsam ein-/ausblenden.
+            Direkt neben dem Aktualisieren-Knopf, damit man im Begleiter bleibt.
           */}
           {onGeofenceToggle ? (
             <button
@@ -995,7 +995,7 @@ export function CompanionView({
                   : "text-[var(--ink-muted)]",
               )}
             >
-              <Icon name="radar" size={16} className="shrink-0" />
+              <Icon name="locate-fixed" size={16} className="shrink-0" />
             </button>
           ) : null}
           {/*
