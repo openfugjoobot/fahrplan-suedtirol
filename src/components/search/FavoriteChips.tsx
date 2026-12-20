@@ -161,15 +161,23 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
 
   if (favorites.length === 0) return null;
 
-  const favorite = (stop: Stop) => {
+  const favorite = (stop: Stop, fill = false) => {
     const { name, place } = favoriteText(stop);
     return (
-      <div className="inline-flex min-w-0 max-w-full items-center gap-2">
+      <div
+        className={cn(
+          "inline-flex min-w-0 max-w-full items-center gap-2",
+          fill && "flex w-full",
+        )}
+      >
         <button
           type="button"
           onClick={() => onPick(stop)}
           title={stop.name}
-          className="group inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-full text-left"
+          className={cn(
+            "group inline-flex min-w-0 items-center gap-2.5 rounded-full text-left",
+            fill ? "flex-1" : "max-w-full",
+          )}
         >
           <span
             className={cn(
@@ -273,12 +281,14 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
       <div
         ref={listRef}
         /*
-          Aufgeklappt hoechstens gut drei Zeilen hoch und intern scrollbar:
+          Aufgeklappt als Raster: jede Spalte ist mindestens 8 rem breit,
+          darum stehen auf dem Telefon normal zwei Favoriten nebeneinander
+          (bei sehr schmaler Breite oder grosser Schrift einer) und am
+          Desktop ggf. mehr. Die Hoehe bleibt begrenzt und scrollt intern,
           sonst schiebt eine lange Favoritenliste die ganze Suchmaske nach
-          unten in die Blaetter hinein (gemeldet 19.12.). Der angeschnittene
-          vierte Eintrag zeigt, dass es weitergeht.
+          unten in die Blaetter hinein (gemeldet 19.12.).
         */
-        className="-mr-1 flex max-h-[9.5rem] flex-wrap items-start gap-x-4 gap-y-2 overflow-y-auto overscroll-contain pr-1"
+        className="-mr-1 grid max-h-[9.5rem] grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-x-3 gap-y-2 overflow-y-auto overscroll-contain pr-1"
         onClickCapture={stopClickAfterDrag}
       >
         {favorites.map((stop) => (
@@ -288,11 +298,11 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
             data-dragging={dragId === stop.id ? "true" : undefined}
             onPointerDown={(event) => startDrag(event, stop.id)}
             className={cn(
-              "min-w-0 max-w-full touch-none select-none cursor-grab transition-[transform,opacity] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:cursor-grabbing",
+              "min-w-0 touch-none select-none cursor-grab transition-[transform,opacity] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:cursor-grabbing",
               dragId === stop.id && "relative z-10 scale-[1.03] opacity-80",
             )}
           >
-            {favorite(stop)}
+            {favorite(stop, true)}
           </div>
         ))}
       </div>

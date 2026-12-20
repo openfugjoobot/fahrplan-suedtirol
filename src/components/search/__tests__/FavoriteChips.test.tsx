@@ -36,6 +36,8 @@ describe("FavoriteChips", () => {
     // ganze Suchmaske in die Blaetter darunter zu schieben.
     expect(items[0].parentElement).toHaveClass("max-h-[9.5rem]");
     expect(items[0].parentElement).toHaveClass("overflow-y-auto");
+    // Aufgeklappt als umbrechendes Raster, nicht eine lange Einzelspalte.
+    expect(items[0].parentElement?.className).toContain("grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))]");
     // Kugel wie in der zugeklappten Schnellwahl mit vielen Kreisen (size-10).
     const kugel = items[0].querySelector<HTMLElement>(".size-10");
     expect(kugel).not.toBeNull();
