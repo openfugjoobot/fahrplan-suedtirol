@@ -48,6 +48,9 @@ describe("useCompanion Ortung", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    // Planzeit und Systemuhr müssen zusammenpassen: sonst hängt das Ergebnis
+    // davon ab, zu welcher Tageszeit der Test läuft (12-h-Wrap in clockDelta).
+    vi.setSystemTime(NOW);
     window.localStorage.clear();
     watchPosition.mockReset();
     clearWatch.mockReset();
