@@ -1206,7 +1206,7 @@ export function AppShell({
                   : "bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
               )}
             >
-              <Icon name={navOpen ? "x" : "map"} size={16} />
+              <Icon name={navOpen ? "x" : "locate-fixed"} size={16} />
             </button>
           </div>
 
