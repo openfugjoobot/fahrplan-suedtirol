@@ -383,7 +383,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     Fangbereich (Geofence) des Fahrtbegleiters: ein in Metern gezeichneter
     Kreis aus `geofence.ts` — gestrichelte Linie plus dezente Fuellung. Liegt
     die eigene Position im Fangbereich (`active`), springen Linie und
-    Fuellung auf Gruen und der weiche Glow-Layer darunter schaltet sich ein.
+    Fuellung auf Gruen (ohne Glow).
   */
   const geofenceActive: ml.ExpressionSpecification = [
     "boolean",
@@ -403,20 +403,6 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
           palette.geofence,
         ],
         "fill-opacity": ["case", geofenceActive, 0.16, 0.05],
-      },
-    });
-  }
-  if (!map.getLayer("geofence-glow")) {
-    map.addLayer({
-      id: "geofence-glow",
-      type: "line",
-      source: SOURCE_GEOFENCE,
-      layout: { "line-join": "round" },
-      paint: {
-        "line-color": palette.geofenceActive,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 7, 16, 14],
-        "line-blur": 6,
-        "line-opacity": ["case", geofenceActive, 0.75, 0],
       },
     });
   }
@@ -490,7 +476,6 @@ export function settleAppLayers(map: ml.Map): void {
     "stops-point",
     /* Fangbereich unter die Route und die Haltestellen-Beschriftung. */
     "geofence-fill",
-    "geofence-glow",
     "geofence-line",
     "route-outline",
     "route-line",
