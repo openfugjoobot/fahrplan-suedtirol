@@ -1569,36 +1569,18 @@ export function CompanionView({
           ) : null}
         </section>
 
-        {/* ------------------------------------------------------------ Fusszeile */}
-        {state.phase === "done" ? null : (
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                controller.stop();
-                onClose();
-              }}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink-muted)]"
-            >
-              <Icon name="x" size={16} />
-              {t("companion.stop")}
-            </button>
-          </div>
-        )}
-      </SheetBody>
-
-      <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
         {/*
           Wisch-Indikator: ein Punkt je Abschnitt, der aktive breiter und in der
           Markenfarbe — dieselbe Formensprache wie der Indikator der beiden
-          Suchmasken. Er zeigt an, dass sich der Reiseverlauf durchwischen
-          laesst; die Punkte springen auch direkt zum Abschnitt. Bei einer
+          Suchmasken. Er steht direkt unter dem Reiseverlauf und ueber den
+          Knoepfen (Wunsch 20.12.): dort sieht man beim Wischen des Verlaufs, wo
+          man ist. Die Punkte springen auch direkt zum Abschnitt; bei einer
           einzigen Etappe entfaellt er.
         */}
         {plan.legs.length > 1 ? (
           <div
             data-testid="companion-leg-indicator"
-            className="flex h-5 items-center justify-center gap-1 py-0.5"
+            className="mt-1 flex h-5 items-center justify-center gap-1 py-0.5"
           >
             {plan.legs.map((entry) => (
               <button
@@ -1620,6 +1602,26 @@ export function CompanionView({
             ))}
           </div>
         ) : null}
+
+        {/* ------------------------------------------------------------ Fusszeile */}
+        {state.phase === "done" ? null : (
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                controller.stop();
+                onClose();
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink-muted)]"
+            >
+              <Icon name="x" size={16} />
+              {t("companion.stop")}
+            </button>
+          </div>
+        )}
+      </SheetBody>
+
+      <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
         <div className="flex items-center gap-1">
           <button
             type="button"
