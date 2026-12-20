@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
-import type { Layer } from "@/components/map/mapLayer";
+import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM, type Layer } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
@@ -1131,13 +1131,19 @@ export function TimetableApp() {
           if (!target || !mapInstance) return;
           const centerOn = (
             mapInstance as unknown as {
-              centerOn?: (target: { lat: number; lon: number }) => void;
+              centerOn?: (target: { lat: number; lon: number; zoom?: number }) => void;
             }
           ).centerOn;
           if (centerOn) {
-            centerOn(target);
+            // Eigener Standort: `LOCATION_FOCUS_ZOOM` (15) — nahe genug fuer den
+            // Punkt, weit genug fuer die Umgebung (siehe `mapLayer`).
+            centerOn({ ...target, zoom: LOCATION_FOCUS_ZOOM });
           } else {
-            mapInstance.easeTo({ center: [target.lon, target.lat], duration: 400 });
+            mapInstance.easeTo({
+              center: [target.lon, target.lat],
+              zoom: LOCATION_FOCUS_ZOOM,
+              duration: 400,
+            });
           }
         });
       }}
@@ -1283,19 +1289,27 @@ export function TimetableApp() {
             // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
             // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
             onUserLocationPick={() => void locate("start")}
-            // Nah dran: die Haltestelle soll erkennbar sein, nicht nur ein Punkt
-            // auf der Stadtkarte. 17 zeigt Straßen und Steige.
             /*
-              16 statt 17 fuer die Abfahrtshaltestelle: bei 17 war die
-              Haltestelle ein Punkt ohne Umgebung, die Haeuser ringsum fehlten.
-              15 fuer den eigenen Standort bleibt — dort ist der Kreis das Ziel.
+              Zoom je Fokus, passend zu `focusPoint`:
+              - Haltestelle: `STOP_FOCUS_ZOOM` (16) — so nah, dass die Steige
+                sichtbar sind (`platform-*` ab z15).
+              - eigener Standort: `LOCATION_FOCUS_ZOOM` (15) — eine Stufe weiter,
+                damit mehr Umgebung zu sehen ist. Gilt auch, wenn im
+                Abfahrtsmodus der eigene Standort als Start gewaehlt ist.
+              - Kartenpunkt: KEINE eigene Stufe (`null`) — nur verschieben,
+                der Nutzer behaelt seinen Zoom.
             */
-            /*
-              Abfahrts-Haltestelle: naeher heran (16), damit man sie erkennt.
-              Kartenpunkt und eigener Standort: KEINE eigene Stufe (`null`) —
-              die Karte verschiebt nur, der Nutzer behaelt seinen Zoom.
-            */
-            focusZoom={departuresMode ? 15 : null}
+            focusZoom={
+              departuresMode && !route && !sucheLaeuft
+                ? form?.from?.kind === "location"
+                  ? LOCATION_FOCUS_ZOOM
+                  : STOP_FOCUS_ZOOM
+                : mapPoint
+                  ? null
+                  : focusMyLocation
+                    ? LOCATION_FOCUS_ZOOM
+                    : null
+            }
             bearing={bearing}
             onBearingChange={setBearing}
             // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der

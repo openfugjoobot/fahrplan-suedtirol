@@ -12,6 +12,27 @@ export type Layer = "standard" | "satellite" | "contrast";
  */
 export const STOPS_ZOOM = 11;
 
+/**
+ * Zoomstufe, auf die eine angetippte oder gewaehlte Haltestelle gezogen wird.
+ *
+ * 16 statt 15: die Steig-Ebene (`platform-link`/`platform-pin`/`platform-label`,
+ * alle `minzoom` 15) ist bei 15 gerade erst sichtbar — die Steige liegen dann
+ * dicht am Rand und die Kugeln sind kaum zu unterscheiden. Bei 16 stehen die
+ * Steige mit Abstand, und die Haltestelle ist noch von ihrer Umgebung
+ * eingerahmt (Strassen, Haeuser). 17 war zu nah: die Haeuser ringsum fehlten
+ * (gemeldet 30.10.).
+ */
+export const STOP_FOCUS_ZOOM = 16;
+
+/**
+ * Zoomstufe, auf die der eigene Standort gezogen wird.
+ *
+ * Eine Stufe weiter als die Haltestelle (`STOP_FOCUS_ZOOM` 16): der eigene
+ * Punkt ist das Ziel, aber man will die Umgebung sehen (in welche Richtung geht
+ * es, wo liegt der naechste Halt). 15 zeigt rund die doppelte Strecke wie 16.
+ */
+export const LOCATION_FOCUS_ZOOM = 15;
+
 /** Wartezeit, bevor ein verschobener Ausschnitt neu geladen wird. */
 export const PAN_DEBOUNCE_MS = 250;
 

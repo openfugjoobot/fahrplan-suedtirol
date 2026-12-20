@@ -6,6 +6,7 @@ import { movedTooFar, type LongPressState } from "../longPress";
 import type { MapHit } from "../mapHit";
 import type { CameraController } from "../camera/controller";
 import { focusCamera } from "../libreCamera";
+import { STOP_FOCUS_ZOOM } from "../mapLayer";
 import { SOURCE_STOPS } from "./sources";
 import type { MapPopupControls } from "./useMapPopup";
 
@@ -211,8 +212,13 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
           Maske, Blatt) und bricht eine laufende Fahrt ab. Weil er die Raender
           erst nach dem Einklappen der Maske uebernimmt, landet der Halt im
           endgueltigen Feld — kein zweiter Nachflug noetig.
+
+          Zoom auf `STOP_FOCUS_ZOOM` (16): so nah, dass die Steige sichtbar
+          sind (`platform-*` ab z15), aber weit genug, dass die Haltestelle
+          noch in ihrer Umgebung steht. Wer schon naeher dran ist, bleibt
+          („nie grundlos herauszoomen").
         */
-        requestPoint(treffer.lon, treffer.lat, null);
+        requestPoint(treffer.lon, treffer.lat, STOP_FOCUS_ZOOM);
         popupRef.current.openAt(map, treffer);
         return;
       }
