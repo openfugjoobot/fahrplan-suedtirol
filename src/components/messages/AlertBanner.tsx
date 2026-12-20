@@ -122,6 +122,13 @@ export function AlertBanner({ messages, onOpen }: Props) {
     <div
       ref={ref}
       data-testid="alert-banner"
+      /*
+        Live-Region: das Band erscheint erst nach dem Mounten (Server kennt
+        kein localStorage). Ohne `role="status"` bekommen Screenreader von
+        einer Streik-/Sperrmeldung nichts mit, wenn sie nicht hinnavigieren.
+      */
+      role="status"
+      aria-live="polite"
       {...{ [MAP_OVERLAY]: "" }}
       className="pointer-events-auto border-b border-[var(--delay)]/30 bg-[var(--delay)]/10 text-sm text-[var(--ink)]"
     >

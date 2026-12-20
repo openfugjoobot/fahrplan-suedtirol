@@ -36,7 +36,8 @@ describe("ConnectionRow", () => {
     // Abfahrt UND Ankunft sind verspätet -> zwei "+7" (groß: Echtzeit, klein: Planzeit).
     const deltas = screen.getAllByText("+7");
     expect(deltas).toHaveLength(2);
-    expect(deltas[0]).toHaveStyle({ color: "var(--delay)" });
+    // Der sichtbare "+7" ist `aria-hidden`; die Farbe sitzt am umgebenden Span.
+    expect(deltas[0].parentElement).toHaveStyle({ color: "var(--delay)" });
     const planned = document.querySelector("[data-planned]");
     expect(planned).toHaveTextContent("19:20");
     expect(planned?.className).toContain("text-[var(--ink-muted)]");
@@ -168,6 +169,18 @@ describe("ConnectionRow", () => {
     const dreieck = screen.getByRole("img", { name: "Meldungen zur Verbindung" });
     const kette = screen.getByTestId("leg-chain");
     expect(dreieck.compareDocumentPosition(kette) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  test("die Zeile nennt Dauer und Verspätung ausgeschrieben", () => {
+    /*
+      Sichtbar stehen "42 min" und "+7". Screenreader sollen "42 Minuten"
+      bzw. "Verspätung 7 Minuten" hören — nicht eine Uhrzeit und eine nackte
+      Zahl. Der sichtbare Text ist dafür `aria-hidden`.
+    */
+    render(<ConnectionRow connection={connection()} index={0} selected={false} onSelect={() => {}} />);
+    const zeile = screen.getByTestId("connection-row");
+    expect(zeile).toHaveAccessibleName(/42 Minuten/);
+    expect(zeile).toHaveAccessibleName(/Verspätung 7 Minuten/);
   });
 
   test("die Zeile öffnet die Details mit einem einzigen Tipp", async () => {

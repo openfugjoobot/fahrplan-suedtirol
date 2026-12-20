@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import type { Notice } from "@/domain/notice";
 import { Icon } from "@/components/ui/Icon";
+import { Disclosure } from "@/components/ui/Disclosure";
 
 /**
  * Meldungen, die an einer Fahrt haengen (Sperre, Ersatzverkehr, Umleitung).
@@ -48,7 +49,8 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         {/* Ein Pfeil, der dreht — vorher wurden zwei Symbole getauscht. */}
         <Icon name="chevron-down" size={16} className="fp-chevron ml-auto" data-open={offen ? "true" : "false"} />
       </button>
-      <div className="fp-disclosure" data-open={offen ? "true" : "false"}>
+      {/* Zugeklappt nimmt `Disclosure` den Text aus dem Accessibility-Tree. */}
+      <Disclosure open={offen}>
         <div>
           <div className="mt-1.5 space-y-2 pb-1">
             {notices.map((notice) => (
@@ -65,7 +67,7 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
             ))}
           </div>
         </div>
-      </div>
+      </Disclosure>
     </div>
   );
 }

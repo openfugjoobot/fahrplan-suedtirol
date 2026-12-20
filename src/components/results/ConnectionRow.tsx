@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Connection, Leg } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
-import { PunctualityNote } from "@/components/ui/PunctualityNote";
+import { PunctualityNote, DeltaText } from "@/components/ui/PunctualityNote";
 import { Icon } from "@/components/ui/Icon";
 
 import { cn } from "@/lib/cn";
 import { merkeFokusQuelle } from "@/components/ui/useDialog";
 import { useT } from "@/i18n/provider";
-import { formatDuration } from "@/lib/duration";
+import { DurationText } from "@/components/ui/DurationText";
 import { timeDisplay } from "@/lib/timeLabel";
 import { localNow } from "@/lib/zone";
 
@@ -142,7 +142,6 @@ export function ConnectionRow({
   const last = connection.legs[connection.legs.length - 1];
   const departure = first?.departure ?? null;
   const arrival = last?.arrival ?? null;
-  const delayed = departure?.punctuality.kind === "known" && departure.punctuality.delayMin >= 2;
   const departureTime = timeDisplay(
     departure?.realtime ?? connection.depart ?? null,
     departure?.planned ?? connection.depart ?? null,
@@ -184,7 +183,7 @@ export function ConnectionRow({
         merkeFokusQuelle();
         onSelect(index);
       }}
-      aria-pressed={selected}
+      aria-current={selected ? "true" : undefined}
       aria-haspopup="dialog"
       className={cn(
         /*
@@ -254,7 +253,7 @@ export function ConnectionRow({
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Icon name="clock" size={13} />
-            {formatDuration(connection.duration)}
+            <DurationText value={connection.duration} />
           </span>
           <span className="inline-flex items-center gap-1">
             <Icon name="repeat" size={13} />
@@ -262,13 +261,6 @@ export function ConnectionRow({
               ? t("results.direct")
               : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}
           </span>
-          {delayed ? (
-            <span className="sr-only">
-              {t("results.delayAria", {
-                min: departure?.punctuality.kind === "known" ? departure.punctuality.delayMin : 0,
-              })}
-            </span>
-          ) : null}
         </span>
       </span>
 
@@ -294,9 +286,7 @@ export function ConnectionRow({
           ) : arrivalTime.sub === "delay" ? (
             <span className="flex items-baseline justify-end gap-1 text-xs leading-none text-[var(--ink-muted)] tabular">
               {arrival?.planned ?? ""}
-              <span className="font-bold" style={{ color: "var(--delay)" }}>
-                {arrivalTime.delayMin > 0 ? `+${arrivalTime.delayMin}` : arrivalTime.delayMin}
-              </span>
+              <DeltaText minutes={arrivalTime.delayMin} />
             </span>
           ) : null}
         </span>

@@ -24,7 +24,7 @@ test.describe("search flow", () => {
     await page.waitForSelector("[role=option]");
     await page.locator("[role=option] button").first().click();
 
-    const cards = page.locator('section[aria-label="Verbindungen"] button[aria-pressed]');
+    const cards = page.locator('section[aria-label="Verbindungen"] [data-testid=connection-row]');
     await expect(cards.first()).toBeVisible({ timeout: 45_000 });
     expect(await cards.count()).toBeGreaterThan(0);
 

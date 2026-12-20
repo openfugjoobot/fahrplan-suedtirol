@@ -33,6 +33,7 @@ import { shortStopName } from "@/lib/efaPlace";
 import { companionText } from "@/lib/companionText";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/duration";
+import { spokenDuration } from "@/components/ui/DurationText";
 import { minutesUntil } from "@/lib/timeLabel";
 import { DeltaText } from "@/components/ui/PunctualityNote";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -536,6 +537,13 @@ function CompanionNotice({ notice }: { notice: Notice }) {
           "mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1",
           kuerzbar && !offen && "line-clamp-3",
         )}
+        /*
+          Gekuerzt: `line-clamp` schneidet nur visuell — der volle Text bliebe
+          im Accessibility-Tree, und „Mehr anzeigen" bewirkte für Screenreader
+          nichts. `inert`/`aria-hidden` machen das Zuklappen echt.
+        */
+        inert={kuerzbar && !offen ? true : undefined}
+        aria-hidden={(kuerzbar && !offen) || undefined}
         dangerouslySetInnerHTML={{ __html: notice.html }}
       />
       {kuerzbar ? (
@@ -770,6 +778,27 @@ export function CompanionView({
   const target = focusRow?.actual ?? focusRow?.planned ?? null;
   const planned = focusRow?.planned ?? null;
   const remaining = minutesUntil(target);
+  /*
+    Countdown sichtbar und gesprochen getrennt: ab einer Stunde steht
+    "in 1:41 h", was Screenreader als Uhrzeit lesen. Kurze Werte ("in 5 min",
+    "jetzt") sind schon gesprochen lesbar.
+  */
+  const remainingLabel =
+    remaining == null
+      ? null
+      : remaining <= 0
+        ? t("departures.now")
+        : remaining < 60
+          ? t("departures.inMinutes", { min: remaining })
+          : t("departures.inDuration", { duration: formatDuration(remaining) });
+  const remainingLabelSpoken =
+    remaining == null
+      ? null
+      : remaining <= 0
+        ? t("departures.now")
+        : remaining < 60
+          ? t("departures.inMinutes", { min: remaining })
+          : t("departures.inDuration", { duration: spokenDuration(t, remaining) });
   const important =
     lastEvent && IMPORTANT_EVENTS.has(lastEvent.kind)
       ? companionText(lastEvent, locale)
@@ -1203,11 +1232,8 @@ export function CompanionView({
                   {remaining != null ? (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand)] px-2.5 py-1 text-xs font-bold tabular text-[var(--on-line)]">
                       <Icon name="clock" size={12} />
-                      {remaining <= 0
-                        ? t("departures.now")
-                        : remaining < 60
-                          ? t("departures.inMinutes", { min: remaining })
-                          : t("departures.inDuration", { duration: formatDuration(remaining) })}
+                      <span aria-hidden="true">{remainingLabel}</span>
+                      <span className="sr-only">{remainingLabelSpoken}</span>
                     </span>
                   ) : null}
                 </div>
@@ -1524,9 +1550,12 @@ export function CompanionView({
                       {!selectedLeg.walk && selectedDuration != null ? (
                         <span className="inline-flex items-center gap-1">
                           <Icon name="clock" size={12} className="shrink-0" />
-                          {t("companion.duration", {
-                            duration: formatDuration(selectedDuration),
-                          })}
+                          <span aria-hidden="true">
+                            {t("companion.duration", { duration: formatDuration(selectedDuration) })}
+                          </span>
+                          <span className="sr-only">
+                            {t("companion.duration", { duration: spokenDuration(t, selectedDuration) })}
+                          </span>
                         </span>
                       ) : null}
                       {selectedStatus === "cancelled" ? (

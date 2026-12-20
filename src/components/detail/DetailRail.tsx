@@ -7,7 +7,8 @@ import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
-import { connectionMinutes, formatDuration } from "@/lib/duration";
+import { connectionMinutes } from "@/lib/duration";
+import { DurationText } from "@/components/ui/DurationText";
 import { formatPrice } from "@/hooks/useFares";
 import { buildTimeline, isWalking } from "./buildTimeline";
 import { ShareButton, type ShareContext } from "@/components/results/ShareButton";
@@ -626,7 +627,7 @@ export function DetailRail({
           */}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} className="shrink-0" />
-            <span className="shrink-0">{formatDuration(connectionMinutes(connection.legs))}</span>
+            <DurationText value={connectionMinutes(connection.legs)} className="shrink-0" />
             <Icon name="repeat" size={12} className="ml-0.5 shrink-0" />
             <span className="shrink-0">{connection.interchange === 0
             ? t("results.direct")

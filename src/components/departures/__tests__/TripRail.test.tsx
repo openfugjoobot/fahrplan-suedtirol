@@ -181,12 +181,14 @@ describe("TripRail", () => {
     );
     const inSpan = (el: HTMLElement, test: (s: Element) => boolean) =>
       [...el.querySelectorAll("span")].filter(test);
-    // Vergangen: grau (ink-muted), keine Verspaetungsfarbe.
+    // Vergangen: grau (ink-muted), keine Verspaetungsfarbe. Sichtbar steht
+    // nur "+3" (aria-hidden), daneben der ausgeschriebene Text für Screenreader.
     const grau = inSpan(
       screen.getByTestId("trip-stop-passed"),
-      (s) => (s.className || "").includes("var(--ink-muted)") && /^\+3$/.test(s.textContent ?? ""),
+      (s) => (s.className || "").includes("var(--ink-muted)") && (s.textContent ?? "").startsWith("+3"),
     );
     expect(grau).toHaveLength(1);
+    expect(screen.getByTestId("trip-stop-passed").textContent).toContain("Verspätung 3 Minuten");
     expect(
       inSpan(screen.getByTestId("trip-stop-passed"), (s) => (s.getAttribute("style") || "").includes("--delay")),
     ).toHaveLength(0);

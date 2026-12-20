@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { useT } from "@/i18n/provider";
 import { SHEET_SNAP, nearestSnap, sheetDragLimit, type SheetSnap } from "@/lib/sheetGeometry";
 import { DRAG_HANDLE_TESTID, DRAG_SHEET_TESTID, MAP_OVERLAY, SEL } from "@/lib/sheetMarkers";
 
@@ -143,7 +142,6 @@ export function DragSheet({
    */
   noMask?: boolean;
 }) {
-  const t = useT();
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
   // Höhe während des Ziehens (px). null = keine Geste aktiv.
@@ -516,12 +514,14 @@ export function DragSheet({
       onPointerDownCapture={() => onSheetTouch?.()}
       onWheelCapture={() => onSheetTouch?.()}
     >
-      {/* Griff: Zierlinie, zugleich die sichtbare Einladung zum Ziehen. */}
+      {/* Griff: Zierlinie, zugleich die sichtbare Einladung zum Ziehen.
+          Rein dekorativ — Ziehen ist eine Zeigergeste, und der Blattinhalt ist
+          unabhängig von der Höhe erreichbar (der Scroller bleibt im DOM).
+          Vorher stand hier `role="separator"`; das verspricht eine
+          Tastaturbedienung, die es nicht gibt. */}
       {handle && (
         <div
-          role="separator"
-          aria-label={t("state.dragHandle")}
-          aria-orientation="horizontal"
+          aria-hidden="true"
           className="flex h-5 shrink-0 cursor-grab touch-none select-none items-center justify-center pt-1 active:cursor-grabbing md:hidden"
           data-testid={DRAG_HANDLE_TESTID}
         >

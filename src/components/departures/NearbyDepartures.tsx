@@ -184,13 +184,20 @@ function countdownLabel(departure: Departure, t: (k: "departures.now" | "results
 }
 
 function LateDelta({ minutes }: { minutes: number }) {
+  const t = useT();
+  /* Sichtbar nur "+50"; die Einheit kommt aus dem `sr-only`-Text daneben. */
   return (
     <span
       key={minutes}
       className="fp-late-badge inline-flex items-center rounded-[var(--radius-badge)] px-1 font-bold"
       style={{ color: "var(--delay)", background: "var(--delay-soft)" }}
     >
-      {minutes > 0 ? `+${minutes}` : minutes}
+      <span aria-hidden="true">{minutes > 0 ? `+${minutes}` : minutes}</span>
+      <span className="sr-only">
+        {minutes > 0
+          ? t("results.delayAria", { min: minutes })
+          : t("punctuality.earlyAria", { min: Math.abs(minutes) })}
+      </span>
     </span>
   );
 }

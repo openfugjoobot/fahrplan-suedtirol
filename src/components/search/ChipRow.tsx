@@ -50,6 +50,15 @@ export function RouteChip({
         </span>
         <span className="flex min-w-0 flex-col gap-px leading-tight">
           <span className="truncate text-[0.6875rem] leading-tight text-[var(--ink-muted)]">{from}</span>
+          {/*
+            Das Leerzeichen zwischen den beiden Zeilen ist bewusst: der
+            zugängliche Name ist "von → nach", und WCAG 2.5.3 verlangt, dass der
+            sichtbare Text darin vorkommt. Ohne das Leerzeichen liest die
+            Prüfung die beiden Zeilen als ein Wort ("BozenMeran") und meldet
+            `label-content-name-mismatch`. Im Flex-Container wird ein reiner
+            Whitespace-Textknoten nicht gerendert (Flexbox-Spec), das Layout
+            bleibt also unverändert.
+          */}{" "}
           <span className="truncate text-xs font-semibold leading-tight text-[var(--ink)]">{to}</span>
         </span>
       </button>

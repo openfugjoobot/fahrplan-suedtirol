@@ -24,7 +24,15 @@ export function StatePanel({
         : "var(--brand)";
 
   return (
-    <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+    <div
+      /*
+        Fehler sind `alert` (assertive): „Fahrplan nicht erreichbar" ist eine
+        Störung, kein Statuswechsel. Leer/Laden bleiben `status` (polite).
+      */
+      role={kind === "error" ? "alert" : "status"}
+      aria-live={kind === "error" ? "assertive" : "polite"}
+      className="flex flex-col items-center gap-2 px-6 py-10 text-center"
+    >
       <span
         aria-hidden="true"
         className="size-10 rounded-full"

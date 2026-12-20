@@ -146,6 +146,12 @@ export const en: Messages = {
  "results.direct": "direct",
  "results.delayAria": "Delay {min} minutes",
 
+ "duration.hoursOne": "1 hour",
+ "duration.hoursMany": "{hours} hours",
+ "duration.minutesOne": "1 minute",
+ "duration.minutesMany": "{minutes} minutes",
+ "duration.hoursMinutes": "{hours} {minutes}",
+
  "detail.title": "Connection details",
  "detail.close": "Close details",
  "detail.walk": "Walk",
@@ -207,6 +213,7 @@ export const en: Messages = {
  "map.replacement": "Replacement bus",
  "map.cableway": "Cable car",
  "map.walk": "Walk",
+ "map.unknownLine": "Unknown line",
  "map.platformTrain": "Platform",
  "map.platformBus": "Bus bay",
  "map.platformCable": "Cable car station",
@@ -331,6 +338,7 @@ export const en: Messages = {
  "notFound.action": "Go to the search",
  "punctuality.punctual": "on time",
  "punctuality.noRealtime": "no real-time data",
+ "punctuality.earlyAria": "{min} minutes early",
 
  "share.share": "Share",
  "share.copied": "Copied",
@@ -339,7 +347,6 @@ export const en: Messages = {
  "share.unavailable": "Not possible",
 
  "state.technical": "Technical details",
- "state.dragHandle": "Change panel height",
  "place.ownLocation": "Your location",
  "place.mapPoint": "Map point",
 

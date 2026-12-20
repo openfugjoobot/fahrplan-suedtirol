@@ -9,6 +9,7 @@ import { messageIcon } from "./messageIcon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { InputField } from "@/components/ui/InputField";
 import type { SheetSnap } from "@/lib/sheetGeometry";
@@ -276,7 +277,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   </button>
 
                   {/* Auf-/Zuklappen animiert, in beide Richtungen. */}
-                  <div className="fp-disclosure" data-open={open ? "true" : "false"}>
+                  <Disclosure open={open}>
                     <div>
                       <div
                         className="px-2 pb-4 pt-1 text-sm leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
@@ -284,7 +285,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                         dangerouslySetInnerHTML={{ __html: message.html }}
                       />
                     </div>
-                  </div>
+                  </Disclosure>
                 </article>
               );
             })}

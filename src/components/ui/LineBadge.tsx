@@ -50,6 +50,7 @@ export function LineBadge({
       <span className="inline-flex items-center gap-1">
         {icon ? <Icon name={motIcon("walk")} size={compact ? 12 : 15} className="shrink-0" /> : null}
         <span
+          role="img"
           aria-label={typeof durationMin === "number" ? t("detail.walkAria", { min: durationMin }) : t("map.walk")}
           title={typeof durationMin === "number" ? t("detail.walkTitle", { min: durationMin }) : t("map.walk")}
           className={cn(
@@ -84,7 +85,15 @@ export function LineBadge({
         style={{ background: motColor(kind) }}
       >
         {prefix ? <span className="font-semibold">{prefix}</span> : null}
-        {label || "–"}
+        {label ? (
+          label
+        ) : (
+          <>
+            {/* Leere Kennung: das sichtbare "–" wird sonst als "Strich" vorgelesen. */}
+            <span aria-hidden="true">–</span>
+            <span className="sr-only">{t("map.unknownLine")}</span>
+          </>
+        )}
       </span>
     </span>
   );

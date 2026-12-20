@@ -152,6 +152,18 @@ export const de = {
  "results.direct": "direkt",
  "results.delayAria": "Verspätung {min} Minuten",
 
+ // ------------------------------------------------ Dauer (gesprochen)
+ /*
+   Sichtbar steht die kompakte Form ("1:41 h"), vorgelesen wird sie
+   ausgeschrieben — sonst lesen Screenreader eine Uhrzeit ("ein Uhr
+   einundvierzig"). Siehe `components/ui/DurationText`.
+ */
+ "duration.hoursOne": "1 Stunde",
+ "duration.hoursMany": "{hours} Stunden",
+ "duration.minutesOne": "1 Minute",
+ "duration.minutesMany": "{minutes} Minuten",
+ "duration.hoursMinutes": "{hours} {minutes}",
+
  // ------------------------------------------------------------ Details
  "detail.title": "Verbindungsdetails",
  "detail.close": "Details schließen",
@@ -217,6 +229,8 @@ export const de = {
  "map.replacement": "Ersatzbus",
  "map.cableway": "Seilbahn",
  "map.walk": "Fußweg",
+ /* Leere Linienkennung: das sichtbare "–" wird sonst als "Strich" vorgelesen. */
+ "map.unknownLine": "Linie unbekannt",
  "map.platformTrain": "Bahnsteig",
  "map.platformBus": "Bussteig",
  "map.platformCable": "Seilbahnsteig",
@@ -343,6 +357,8 @@ export const de = {
  "notFound.action": "Zur Verbindungssuche",
  "punctuality.punctual": "pünktlich",
  "punctuality.noRealtime": "keine Echtzeit",
+ /* Verfrühung gesprochen — die sichtbare Form ist nur "-N". */
+ "punctuality.earlyAria": "{min} Minuten zu früh",
 
  // ------------------------------------------------------------ Teilen
  "share.share": "Teilen",
@@ -353,7 +369,6 @@ export const de = {
 
  // ---------------------------------------------------------------- System
  "state.technical": "Technische Details",
- "state.dragHandle": "Sheet-Höhe ändern",
  "place.ownLocation": "Dein Standort",
  "place.mapPoint": "Kartenpunkt",
 
