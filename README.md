@@ -187,8 +187,8 @@ node scripts/build-phone-mockups-v2.mjs                            # Mockups    
 ```
 
 `SPRACHEN=de` beschränkt die Aufnahme auf eine Sprache. `raw/` ist nicht
-eingecheckt und geht nicht live; `mockups/` enthält die fertigen Bilder mit
-Gehäuse und transparenten Ecken, 10 Ansichten × 2 Schemata × 3 Sprachen.
+eingecheckt und geht nicht live; `mockups/` enthält die fertigen WebP-Bilder
+mit Gehäuse und transparenten Ecken, 10 Ansichten × 2 Schemata × 3 Sprachen.
 Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
 
 ## API

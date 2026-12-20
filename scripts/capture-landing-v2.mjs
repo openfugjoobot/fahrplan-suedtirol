@@ -2,7 +2,7 @@
 /**
  * Screenshots der Landing Page aufnehmen — je Sprache und je Farbschema.
  *
- * Ergebnis: `public/landing/mockups/<ansicht>-<schema>-<sprache>.png`
+ * Ergebnis: `public/landing/raw/<ansicht>-<schema>-<sprache>.png`
  *   schema:   light | dark
  *   sprache:  de | it | en
  *

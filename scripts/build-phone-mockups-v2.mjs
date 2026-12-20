@@ -4,7 +4,7 @@
  * fertige Telefon-Mockups (public/landing/mockups/).
  *
  * Eingabe:  public/landing/raw/<ansicht>-<schema>-<sprache>.png
- * Ausgabe:  public/landing/mockups/<ansicht>-<schema>-<sprache>.png
+ * Ausgabe:  public/landing/mockups/<ansicht>-<schema>-<sprache>.webp
  *
  * Das Gehaeuse ist neutral: dunkles Schema bekommt ein dunkles Gehaeuse
  * (#1a1c22), helles Schema ein helles (#d4d6db). Die Ecken sind
@@ -15,7 +15,8 @@
  *   node scripts/build-phone-mockups-v2.mjs --only suche
  */
 import { chromium } from "playwright";
-import { existsSync, readFileSync, readdirSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync } from "node:fs";
 
 const RAW = "public/landing/raw";
 const OUT = "public/landing/mockups";
@@ -95,13 +96,18 @@ for (const { name, schema, locale } of gefiltert) {
 </body></html>`, { waitUntil: "load" });
 
   await p.waitForTimeout(300);
+  const png = `${OUT}/${name}-${schema}-${locale}.png`;
+  const webp = `${OUT}/${name}-${schema}-${locale}.webp`;
   await p.screenshot({
-    path: `${OUT}/${name}-${schema}-${locale}.png`,
+    path: png,
     omitBackground: true,
     clip: { x: 0, y: 0, width: W + PAD * 2, height: H + PAD * 2 },
   });
+  /* PNG nur als Zwischenformat: WebP ist bei gleicher Optik rund 90 % kleiner. */
+  execFileSync("convert", [png, "-strip", "-quality", "82", webp]);
+  rmSync(png, { force: true });
   await ctx.close();
-  console.log(`  OK ${name}-${schema}-${locale}.png`);
+  console.log(`  OK ${name}-${schema}-${locale}.webp`);
 }
 
 await browser.close();

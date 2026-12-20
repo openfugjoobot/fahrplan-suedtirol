@@ -28,7 +28,8 @@
 
   /* Flächen */
   --surface: #FFFFFF;
-  --canvas: #F4F6F7;
+  /* #F7F9FA statt #F4F6F7: --brand erreicht darauf 4,52:1 (AA fuer Text). */
+  --canvas: #F7F9FA;
   --line: #E3E8EA;
   --border-strong: #C4CDD1;
   /* Abgeschwaechte Markenfarbe fuer Illustrationen (zweite Bergkette). */

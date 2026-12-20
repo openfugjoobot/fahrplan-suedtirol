@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import LandingPage from "../[locale]/landing/page";
 import { withI18n } from "@/i18n/testing";
 
@@ -20,6 +20,12 @@ describe("Landing Page", () => {
     const haupt = screen.getByRole("link", { name: /Cerca un collegamento/i });
     expect(haupt).toHaveAttribute("href", "/it/orari");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bus e treni in Alto Adige");
+  });
+
+  test("der Slider laesst sich dauerhaft pausieren", async () => {
+    render(withI18n(await seite("de"), "de"));
+    fireEvent.click(screen.getByRole("button", { name: "Bildwechsel pausieren" }));
+    expect(screen.getByRole("button", { name: "Bildwechsel fortsetzen" })).toBeInTheDocument();
   });
 
   test("zeigt echte Aufnahmen aus der App", async () => {

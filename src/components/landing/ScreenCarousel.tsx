@@ -37,6 +37,8 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   const [perView, setPerView] = useState(1);
   /** Hält das Weiterlaufen an, solange jemand hinsieht oder bedient. */
   const [pausiert, setPausiert] = useState(false);
+  /** Dauerhafte Pause ueber den Knopf (WCAG 2.2.2), unabhaengig von Hover/Fokus. */
+  const [manuellPausiert, setManuellPausiert] = useState(false);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   /*
     Farbschema der Aufnahmen: die gespeicherte Wahl der App, nicht die des
@@ -96,10 +98,10 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
       Ohne das springt er bei reduce weiterhin alle 4 s hart um, und
       automatisch laufender Inhalt braucht eine Pause (WCAG 2.2.2).
     */
-    if (reduceMotion || pausiert) return;
+    if (reduceMotion || pausiert || manuellPausiert) return;
     timer.current = setInterval(weiter, interval);
     return () => clearInterval(timer.current);
-  }, [weiter, names.length, perView, interval, reduceMotion, pausiert]);
+  }, [weiter, names.length, perView, interval, reduceMotion, pausiert, manuellPausiert]);
 
   const go = (i: number) => {
     setIdx(Math.min(i, maxIdx));
@@ -132,7 +134,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
             <div className="fp-slider__slide" key={name}>
               {/*
                 Bild je Sprache UND je Farbschema: `/landing/mockups/
-                <ansicht>-<schema>-<sprache>.png`. Die Sprache kommt von aussen,
+                <ansicht>-<schema>-<sprache>.webp`. Die Sprache kommt von aussen,
                 weil diese Komponente sie nicht kennt (sie liegt in `[locale]`).
                 Fehlt ein Bild, zeigt der Browser das leere Kachelfeld statt
                 eines fremdsprachigen Screenshots — deshalb werden alle sechs
@@ -145,7 +147,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
               */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/landing/mockups/${name}-${dunkel ? "dark" : "light"}-${locale}.png`}
+                src={`/landing/mockups/${name}-${dunkel ? "dark" : "light"}-${locale}.webp`}
                 alt={i >= idx && i < idx + perView ? (captions?.[i] ?? alt) : ""}
                 width={740}
                 height={1532}
@@ -170,6 +172,15 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
               onClick={() => go(i)}
             />
           ))}
+          {names.length > perView && !reduceMotion && (
+            <button
+              type="button"
+              className="fp-slider__toggle"
+              onClick={() => setManuellPausiert((p) => !p)}
+            >
+              {t(manuellPausiert ? "landing.slidePlay" : "landing.slidePause")}
+            </button>
+          )}
         </div>
       )}
     </div>

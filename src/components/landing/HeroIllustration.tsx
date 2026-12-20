@@ -48,7 +48,7 @@ export function HeroIllustration() {
   }, []);
 
   return (
-    <div ref={ref} className={`fp-landing__illo${visible ? " fp-landing__illo--play" : ""}`}>
+    <div ref={ref} aria-hidden="true" className={`fp-landing__illo${visible ? " fp-landing__illo--play" : ""}`}>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 552 400" fill="none" className="fp-landing__illoSvg">
         <g className="fp-illo__mtn">
           <path className="fp-illo__mtn1" d="M-20 400 V290 L96 196 L188 284 L286 180 L392 286 L470 220 L532 278 V400 Z" fill="var(--brand-soft)" opacity="0.9"/>

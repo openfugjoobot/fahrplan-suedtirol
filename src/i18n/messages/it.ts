@@ -281,6 +281,8 @@ export const it: Messages = {
   "landing.mapLabel": "Anteprima della mappa dell'orario altoatesino",
   "landing.mapPreview": "Anteprima mappa dell'orario (Bolzano)",
   "landing.slide": "Immagine {n}",
+  "landing.slidePause": "Metti in pausa la sequenza",
+  "landing.slidePlay": "Riprendi la sequenza",
   "landing.screensTitle": "Ecco come appare.",
   "landing.screensNote": "Schermate dall'app in funzione, nella tua lingua. Nessun mockup.",
   "landing.screen0": "Mappa con tutte le fermate",

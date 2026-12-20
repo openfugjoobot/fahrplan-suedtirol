@@ -295,6 +295,8 @@ export const de = {
   "landing.mapLabel": "Kartenvorschau des Südtiroler Fahrplans",
   "landing.mapPreview": "Kartenvorschau des Fahrplans (Bozen)",
   "landing.slide": "Bild {n}",
+  "landing.slidePause": "Bildwechsel pausieren",
+  "landing.slidePlay": "Bildwechsel fortsetzen",
   "landing.screensTitle": "So sieht es aus.",
   "landing.screensNote": "Aufnahmen aus der laufenden App, in deiner Sprache. Kein Mockup.",
   "landing.screen0": "Karte mit allen Haltestellen",
