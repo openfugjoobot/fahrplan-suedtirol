@@ -144,7 +144,7 @@ describe("RingSearch", () => {
     */
     const { container } = render(<RingSearch {...base} here={null} />);
     const stage = container.querySelector(".ring-stage") as HTMLElement;
-    const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
+    const plus = screen.getByRole("button", { name: "Neuer Favorit" });
     const original = document.elementFromPoint;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
@@ -539,7 +539,7 @@ describe("RingSearch", () => {
     );
     render(<RingSearch {...base} here={null} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Neuer Favorit" }));
 
     const menu = screen.getByTestId("ring-add-menu");
     expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
@@ -578,7 +578,7 @@ describe("RingSearch", () => {
     render(<RingSearch {...base} here={null} />);
 
     const add = async (treffer: RegExp) => {
-      await userEvent.click(screen.getByRole("button", { name: "Favorit hinzufügen" }));
+      await userEvent.click(screen.getByRole("button", { name: "Neuer Favorit" }));
       const menu = screen.getByTestId("ring-add-menu");
       const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
       await userEvent.type(feld, "Hauptplatz");
@@ -619,7 +619,7 @@ describe("RingSearch", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Schnellwahl");
     expect(screen.getByRole("note")).toHaveTextContent("Verbindung: antippen oder ziehen");
     expect(screen.getByRole("note")).toHaveTextContent("Abfahrten: Doppelklick");
-    expect(screen.getByRole("note")).toHaveTextContent("Plus: Favorit hinzufügen");
+    expect(screen.getByRole("note")).toHaveTextContent("Plus: neuer Favorit");
     expect(screen.getByRole("note")).toHaveTextContent("Lange drücken: Favorit entfernen");
     // Nur der Titel ist hervorgehoben, der Fliesstext nicht (Wunsch 17.12.).
     const zeilen = [...screen.getByRole("note").querySelectorAll("p")];
@@ -640,7 +640,7 @@ describe("RingSearch", () => {
 
   test("das Plus sitzt in der Luecke unten bzw. unten rechts", () => {
     const lesen = () => {
-      const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
+      const plus = screen.getByRole("button", { name: "Neuer Favorit" });
       const punkt = plus.parentElement as HTMLElement;
       return { x: parseFloat(punkt.style.left), y: parseFloat(punkt.style.top) };
     };
@@ -698,7 +698,7 @@ describe("RingSearch", () => {
 
     render(<RingSearch {...base} here={null} />);
 
-    expect(screen.queryByRole("button", { name: "Favorit hinzufügen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
   });
 
   test("langes Halten zeigt ein Minus, das den Favoriten entfernt", () => {
@@ -813,7 +813,7 @@ describe("RingSearch", () => {
   test("zugeklappt gibt es das Plus auch (gleiche Kreise wie offen)", () => {
     render(<RingSearch {...base} here={null} compact />);
 
-    expect(screen.getByRole("button", { name: "Favorit hinzufügen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Neuer Favorit" })).toBeInTheDocument();
   });
 
 

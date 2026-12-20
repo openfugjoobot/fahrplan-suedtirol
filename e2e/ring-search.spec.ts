@@ -148,7 +148,7 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
     Fluss der Spalte und darf mitwachsen.
   */
   const kreisVorher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
-  await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
+  await ring.getByRole("button", { name: "Neuer Favorit" }).click();
   const kreisNachher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   if (!kreisVorher || !kreisNachher) throw new Error("Kreis nicht gefunden");
   if (test.info().project.name === "mobile") {
@@ -207,7 +207,7 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   const ring = page.getByTestId("ring-search");
   const karteVorher = (await ring.boundingBox())!;
   const start = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
-  const plus = await ring.getByRole("button", { name: "Favorit hinzufügen" }).boundingBox();
+  const plus = await ring.getByRole("button", { name: "Neuer Favorit" }).boundingBox();
   if (!start || !plus) throw new Error("Kreise nicht gefunden");
 
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);

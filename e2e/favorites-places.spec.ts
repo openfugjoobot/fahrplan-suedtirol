@@ -151,7 +151,7 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
   const ring = page.getByTestId("ring-search");
   await expect(ring).toBeVisible({ timeout: 10_000 });
 
-  await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
+  await ring.getByRole("button", { name: "Neuer Favorit" }).click();
   const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await feld.fill("Hauptplatz");
   const adresse = ring.getByRole("option").filter({ hasText: "Neumarkt" }).first();
@@ -160,7 +160,7 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
 
   await expect(ring.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeVisible();
 
-  await ring.getByRole("button", { name: "Favorit hinzufügen" }).click();
+  await ring.getByRole("button", { name: "Neuer Favorit" }).click();
   const feld2 = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await feld2.fill("Hauptplatz");
   const strasse = ring.getByRole("option").filter({ hasText: "Auer" }).first();
