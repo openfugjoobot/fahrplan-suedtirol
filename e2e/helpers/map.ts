@@ -268,10 +268,10 @@ export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null>
  * dass ein Halt nach dem Zuklappen der Maske richtig zentriert steht.
  *
  * Rechnet wie `fitPadding`/`centerStop`: die Obergrenze ist `--chrome-top`
- * plus 14 px, die Untergrenze das sichtbare Sheet — ohne Blatt im DOM der
- * `peek`-Anteil (35 % der Sheet-Hoehe, siehe `sheetGeometry.ts`). `project`
- * liefert die Werte relativ zur Kartenleinwand, deshalb wird ohne
- * Kopfzeilen-Versatz verglichen.
+ * (viewport-relativ) minus Kopfzeilen-Versatz plus 14 px, die Untergrenze das
+ * sichtbare Sheet — ohne Blatt im DOM der `peek`-Anteil (35 % der Sheet-Hoehe,
+ * siehe `sheetGeometry.ts`). `project` liefert die Werte relativ zur
+ * Kartenleinwand, deshalb der Abzug der Leinwand-Oberkante.
  */
 export async function abstandZurMitte(page: Page): Promise<number | null> {
   return page.evaluate(() => {
@@ -290,7 +290,14 @@ export async function abstandZurMitte(page: Page): Promise<number | null> {
     const chrome = Number.parseFloat(
       getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
     );
-    const top = (Number.isFinite(chrome) ? chrome : 0) + 14;
+    /*
+      `--chrome-top` ist viewport-relativ; die Karte beginnt erst unter der
+      Kopfzeile. `project()` liefert Leinwand-Koordinaten — deshalb den
+      Kopfzeilen-Versatz abziehen (sonst waere die erwartete Mitte um die halbe
+      Kopfhoehe zu tief).
+    */
+    const canvasTop = map.getCanvas().getBoundingClientRect().top;
+    const top = (Number.isFinite(chrome) ? chrome - canvasTop : 0) + 14;
     const sheet = [...document.querySelectorAll<HTMLElement>("[data-testid='drag-sheet']")].find(
       (el) => {
         if (el.getClientRects().length === 0) return false;

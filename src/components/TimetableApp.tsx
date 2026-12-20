@@ -367,9 +367,9 @@ export function TimetableApp() {
   }, [fares.byIndex, fareChoice]);
 
   /**
-   * Höhe der Suchmaske über der Karte (mobil). Die Karte muss Route und
-   * Fokuspunkt darunter einpassen — sonst verschwindet der obere Teil hinter
-   * der eingeklappten Maske.
+   * Oberer Kartenrand (mobil): Hoehe der Suchmaske, gemessen ab der
+   * Kartenleinwand. Die Karte muss Route und Fokuspunkt darunter einpassen —
+   * sonst verschwindet der obere Teil hinter der Maske.
    */
   const [chromeTop, setChromeTop] = useState(0);
   const searchCardRef = useRef<HTMLDivElement | null>(null);
@@ -392,11 +392,19 @@ export function TimetableApp() {
       // Die ganze Suchflaeche samt Indikator darunter (Formular ODER Ring).
       const shell = searchCardRef.current;
       if (!shell) return;
-      const bottom = Math.max(0, Math.round(shell.getBoundingClientRect().bottom + 8));
-      setChromeTop(bottom);
-      // Dieselbe Zahl als CSS-Variable: Sheets enden beim Aufziehen unter der
-      // Maske (--sheet-max-mobile-full).
-      document.documentElement.style.setProperty("--chrome-top", `${bottom}px`);
+      const shellBottom = shell.getBoundingClientRect().bottom;
+      const viewportBottom = Math.max(0, Math.round(shellBottom + 8));
+      // Als CSS-Variable viewport-relativ: Sheets enden beim Aufziehen unter
+      // der Maske (`--sheet-max-mobile-full`, gerechnet mit `100dvh`).
+      document.documentElement.style.setProperty("--chrome-top", `${viewportBottom}px`);
+      /*
+        Der Karten-Inset zaehlt ab der KARTENLEINWAND, nicht ab dem Viewport:
+        die Karte beginnt erst unter der Kopfzeile. Ohne den Abzug war der
+        obere Rand um die Kopfhoehe zu gross — Route und Fokus sassen zu tief
+        und liessen oben zu viel Luft (gemessen 21.12.: Kopfzeile 59 px).
+      */
+      const stageTop = stageRef.current?.getBoundingClientRect().top ?? 0;
+      setChromeTop(Math.max(0, Math.round(shellBottom - stageTop + 8)));
     };
     // Zweimal: einmal nach dem Paint, einmal verzögert für nachgeladene Zeilen.
     const frame = window.requestAnimationFrame(measure);
