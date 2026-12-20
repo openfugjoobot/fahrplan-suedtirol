@@ -41,14 +41,3 @@ export function needsRecenter(
   const abstand = Math.hypot(dx, dy);
   return abstand > tolerancePx;
 }
-
-/**
- * „Folgen" beenden: Karte soll da stehen bleiben, wo sie ist.
- *
- * Wird beim Loslassen der Geste und beim Schließen des Popups aufgerufen.
- */
-export function shouldStopFollowing(reason: "gesture" | "closed" | "toggle-off"): boolean {
-  // Jede Geste am Rand ist ein Widerspruch zum Folgen: wer die Karte schiebt,
-  // will woanders hinsehen. Ein Zoom zählt nicht — dabei bleibt das Ziel.
-  return reason === "gesture" || reason === "closed" || reason === "toggle-off";
-}

@@ -29,11 +29,6 @@ export async function loadPlatforms(
   return body.platforms ?? [];
 }
 
-/** Farbe je Steig-Gattung — als String, weil MapLibre kein `var()` kennt. */
-export function platformGeoKind(area: string | null | undefined): string {
-  return platformKind(area);
-}
-
 export function platformsToGeoJson(stop: MapStop, platforms: Platform[]) {
   const features: Array<GeoJSON.Feature> = [];
   const seen = new Set<string>();

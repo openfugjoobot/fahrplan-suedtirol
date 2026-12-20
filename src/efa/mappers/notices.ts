@@ -46,8 +46,3 @@ export function mapNotices(raw: unknown, type?: string): Notice[] | undefined {
     .filter((notice) => Boolean(notice.html));
   return notices.length ? notices : undefined;
 }
-
-/** Nur die Anzahl — die Anzeige braucht oft nur sie. */
-export function countNotices(notices: Notice[] | undefined): number {
-  return notices?.length ?? 0;
-}

@@ -1,4 +1,3 @@
-import type { MapLibreEvent, MapMouseEvent } from "maplibre-gl";
 import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 
@@ -80,15 +79,6 @@ export function stopAtPoint(
     };
   }
   return null;
-}
-
-/** Klickpunkt der Karte. */
-export function pointOf(event: MapMouseEvent | MapLibreEvent<MouseEvent>): {
-  lat: number;
-  lon: number;
-} {
-  const e = event as MapMouseEvent;
-  return { lat: e.lngLat.lat, lon: e.lngLat.lng };
 }
 
 /** "lon,lat" pruefen, ohne die Konvention an drei Stellen zu wiederholen. */

@@ -152,68 +152,6 @@ select:focus-visible {
   }
 }
 
-/* Haltestellen- und Cluster-Punkte aus src/components/map/MapView.tsx.
-   Farben kommen inline aus den Tokens, hier nur Form und Übergang. */
-.stop-dot {
-  display: block;
-  transition: opacity 120ms ease;
-}
-
-/* Klickziel 24 px, sichtbarer Punkt klein und zentriert (WCAG 2.2). */
-.stop-dot--hit {
-  display: grid !important;
-  place-items: center;
-  border-radius: 999px;
-}
-.stop-dot > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  box-shadow: 0 0 0 1.5px var(--surface);
-  animation: fp-fade-in var(--motion-base) var(--ease-out) both;
-}
-/*
-  Steige: kleine Kugel in der Gattungsfarbe, mit Namen steht das Kürzel darin.
-  Bewusst zurückhaltend — die Steige sind Beiwerk zur Haltestelle, nicht der
-  Blickfang (den hat die Route). Nicht interaktiv, deshalb kein Hover-Zustand.
-*/
-.platform-pin-hit {
-  background: none;
-  border: 0;
-}
-.platform-pin {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--pin, var(--ink-muted));
-  box-shadow: 0 0 0 1.5px var(--surface);
-  color: var(--surface);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}
-.platform-pin--bare {
-  width: 8px;
-  height: 8px;
-  box-shadow: 0 0 0 1px var(--surface);
-}
-.platform-pin__label {
-  transform: translateY(0.5px);
-  font-variant-numeric: tabular-nums;
-}
-
-.stop-dot--muted {
-  opacity: 0.45;
-}
-.stop-dot--muted:hover,
-.stop-dot:focus-visible {
-  opacity: 1;
-}
-
-
 /*
   Cluster: ein ruhiger Punkt ohne Innenleben. Vorher stand dort eine Zahl,
   danach ein Ring aus kleinen Punkten — beides zog beim kleinsten Verschieben
@@ -284,15 +222,6 @@ select:focus-visible {
   diese Regel unbemerkt an den Dunkelmodus band (hell: 0 px, dunkel: 9 px).
 */
 .stop-popup__body {
-  padding: 9px 11px 10px;
-}
-
-/*
-  Route-Popover (Start, Umstieg, Ziel): nur Kopf, keine Abfahrten — deshalb
-  eigener Innenabstand. Den lieferte vorher Leaflets `content p { margin: 17px 0 }`,
-  das wir global auf 0 gesetzt haben; ohne diese Regel klebte der Text am Rand.
-*/
-.stop-popup__header {
   padding: 9px 11px 10px;
 }
 
@@ -611,20 +540,6 @@ select:focus-visible {
 }
 
 /*
-  Zwei Klassen mit Absicht (siehe Kommentar oben): Leaflet setzt `display` auf
-  `.leaflet-marker-icon` und wird nach dieser Datei geladen.
-*/
-.stop-cluster .stop-cluster__dot {
-  display: block !important;
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--brand);
-  opacity: 0.92;
-  box-shadow: 0 1px 6px rgba(15, 28, 34, 0.25);
-}
-
-/*
   Horizontale Kette (Favoriten, Verlauf, Etappen): Scrollbar dauerhaft dünn.
   Vorher wurde sie erst bei Hover/Fokus eingeblendet — dadurch änderte sich die
   Zeilenhöhe und die Anzeige sprang. Gleiche Höhe, gleicher Platz, immer.
@@ -774,15 +689,6 @@ select:focus-visible {
     transform: none;
   }
 }
-@keyframes fp-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes fp-pop {
   0% {
     opacity: 0;
@@ -822,32 +728,11 @@ select:focus-visible {
   }
 }
 
-/* Ladezeile: Licht wandert über einen Platzhalter. */
-@keyframes fp-sweep {
-  from {
-    background-position: 160% 0;
-  }
-  to {
-    background-position: -60% 0;
-  }
-}
-
-/* -------------------------------------------------------------------------
-   Listen-Erscheinen: gestaffelt, aber gedeckelt (--i ist der Index).
-   Nach dem achten Eintrag gleichzeitig — sonst wartet man auf die Liste.
-   ------------------------------------------------------------------------- */
-.fp-stagger > * {
-  animation: fp-fade-up var(--motion-slow) var(--ease-out) backwards;
-  animation-delay: calc(min(var(--i, 0), 7) * 40ms);
-}
-
 /*
   Gestaffeltes Erscheinen in Listen. Die Verzögerung hängt am Element selbst
-  (--i), nicht am Elternknoten: der muss `fp-stagger` nicht kennen, und die
-  Animation läuft überall dort, wo die Liste neu aufgebaut wird — auch beim
-  Blättern und beim Wechsel der Haltestelle.
+  (--i), nicht am Elternknoten, und die Animation läuft überall dort, wo die
+  Liste neu aufgebaut wird — auch beim Blättern und beim Wechsel der Haltestelle.
 */
-.fp-stagger-in,
 [data-animate-row] {
   /*
     `backwards` statt `both`: Nach dem Lauf soll die Animation den `transform`
@@ -1153,39 +1038,20 @@ textarea {
   animation: fp-bump var(--motion-base) var(--ease-out);
 }
 
-/* -------------------------------------------------------------------------
-   Ladeplatzhalter statt Text „wird gesucht“.
-   ------------------------------------------------------------------------- */
-.fp-skeleton {
-  border-radius: 6px;
-  background-image: linear-gradient(
-    90deg,
-    var(--line) 0%,
-    var(--canvas) 45%,
-    var(--line) 90%
-  );
-  background-size: 220% 100%;
-  background-repeat: no-repeat;
-  animation: fp-sweep 1.4s var(--ease-in-out) infinite;
-}
-
 /* Kartenmarker beim Zoomen: blenden ein, statt zu springen. */
 
 
 @media (prefers-reduced-motion: reduce) {
   /*
-    Auch die Zeilen und das Blatt gehoeren hierher: `[data-animate-row]` ist
-    NICHT `.fp-stagger > *` (die Klasse benutzt niemand mehr), und die
-    Sheet-Hoehe animiert sonst weiter, obwohl „reduce" gesetzt ist.
+    Auch die Zeilen und das Blatt gehoeren hierher: sonst animieren sie
+    weiter, obwohl „reduce" gesetzt ist.
   */
-  .fp-stagger > *,
   .fp-mode-in,
   .fp-leg-in,
   [data-animate-row],
   .fp-axis-draw,
   .fp-node-in,
-  .fp-late-badge,
-  .stop-dot > span {
+  .fp-late-badge {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -1202,7 +1068,6 @@ textarea {
   }
   .fp-now-dot::after,
   .user-dot__pulse,
-  .fp-skeleton,
   .fp-busy-sweep,
   .sketch-shimmer {
     animation: none !important;
@@ -1400,23 +1265,6 @@ input[type="search"]::-webkit-search-results-button {
     height: var(--bar-height);
   }
 }
-/*
-  Marke wie in der Fahrplanauskunft: dieselbe Schriftgroesse (20 px), dieselbe
-  Laufweite. Vorher stand hier 18 px ohne Laufweite — beim Wechsel zwischen
-  Landing und App sprang die Kopfzeile sichtbar.
-*/
-.fp-landing__brand {
-  display: inline-flex;
-  align-items: center;
-  /* 10 px wie in der App-Kopfzeile (md:gap-2.5) — vorher 8 px. */
-  gap: 10px;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-decoration: none;
-}
 .fp-landing__langs {
   margin-left: auto;
   display: flex;
@@ -1439,9 +1287,6 @@ input[type="search"]::-webkit-search-results-button {
 @media (max-width: 359px) {
   .fp-landing__inner {
     padding: 0 12px;
-  }
-  .fp-landing__brand {
-    gap: 8px;
   }
   .fp-landing__langs {
     gap: 2px;
@@ -1779,19 +1624,6 @@ input[type="search"]::-webkit-search-results-button {
   gap: 22px;
   margin-top: 26px;
 }
-.fp-landing__phone {
-  margin: 0;
-  position: relative;
-}
-/* Carousel — pure CSS animation, no JS timing */
-.fp-carousel__slide img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-}
 /* data-theme-Override: source im picture hat kein dark-Media mehr */
 
 /* Carousel dots */
@@ -1878,9 +1710,6 @@ input[type="search"]::-webkit-search-results-button {
     gap: 40px;
     align-items: center;
     padding: 76px 0 20px;
-  }
-  .fp-landing__heroShot {
-    display: block;
   }
 }
 

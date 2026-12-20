@@ -38,11 +38,6 @@ export function writeFareTicket(choice: FareChoice): void {
   setStoredItem(STORAGE_KEY, JSON.stringify(choice));
 }
 
-export interface FareLookup {
-  tickets: FareTicket[];
-  loading: boolean;
-}
-
 interface Params {
   connections: Connection[];
   from: string;

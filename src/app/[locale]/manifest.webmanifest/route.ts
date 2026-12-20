@@ -67,9 +67,9 @@ export async function GET(
       background_color: "#0D7AAC",
       theme_color: "#0D7AAC",
       /*
-        `any` (randlos, deckend) getrennt von `maskable` (verkleinert). Siehe
-        `src/app/manifest.ts`: aus dem `any`-Icon baut Android den Splashscreen,
-        und nur dort darf die Kante mit `background_color` verschmelzen.
+        `any` (randlos, deckend) getrennt von `maskable` (verkleinert): aus
+        dem `any`-Icon baut Android den Splashscreen, und nur dort darf die
+        Kante mit `background_color` verschmelzen.
       */
       /*
         Chrome verlangt fuer „App installieren" mindestens ein PNG in 192x192

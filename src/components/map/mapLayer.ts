@@ -1,22 +1,6 @@
 /** Kartenstil. */
 export type Layer = "standard" | "satellite" | "contrast";
 
-/** Kartenstile: Kachel-URL und Attribution je Ebene. */
-export const LAYERS: Record<Layer, { url: string; attribution: string }> = {
-  standard: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
-  },
-  satellite: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; Maxar",
-  },
-  contrast: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    attribution: "&copy; Esri &copy; OpenStreetMap",
-  },
-};
-
 /**
  * Ab dieser Zoomstufe werden Haltestellen geladen und gezeichnet (Wunsch
  * 19.12.: frueher ausblenden, dann ab z11).

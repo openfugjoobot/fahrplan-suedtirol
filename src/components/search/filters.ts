@@ -1,5 +1,4 @@
 import type { SearchOptions } from "@/domain/searchOptions";
-import { storage } from "@/lib/storage";
 
 /**
  * Wirksame Filter (gegen EFA geprueft, 25.10.): `routeType` (leastwalking
@@ -30,14 +29,6 @@ export function chosenFilters(options?: SearchOptions | null): Partial<SearchOpt
   }
   if (options.maxChanges != null) out.maxChanges = options.maxChanges;
   return out;
-}
-
-/**
- * Wirksame Filter: Standardwerte < gespeicherte Werte < echte Auswahl aus dem
- * Formular. Dieselbe Reihenfolge nutzt die Suchmaske.
- */
-export function effectiveFilters(formOptions?: SearchOptions | null): SearchOptions {
-  return { ...DEFAULT_FILTERS, ...(storage.filters() ?? {}), ...chosenFilters(formOptions) };
 }
 
 /** Wie viele Filter vom Standard abweichen (Zahl am Filter-Knopf). */

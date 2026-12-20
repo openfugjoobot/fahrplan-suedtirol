@@ -42,19 +42,6 @@ export const GLYPHS_URL =
 export const SPRITE_URL = "https://protomaps.github.io/basemaps-assets/sprites/v4/grayscale";
 
 /**
- * Höhendaten für die Schummerung im Topo-Stil.
- *
- * Terrarium-Format (Mapzen/AWS Terrain Tiles): frei, ohne Key, Höhe in
- * `(R * 256 + G + B / 256) - 32768` Metern. Protomaps liefert Höhen nicht
- * als Linien — ohne diese Quelle gäbe es keinen echten Topo-Stil.
- */
-export const TERRAIN_TILES_URL =
-  "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
-export const TERRAIN_MAX_ZOOM = 12;
-export const TERRAIN_ATTRIBUTION =
-  'Höhendaten: <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>';
-
-/**
  * Satellit hat keinen eigenen Vektoruntergrund — PMTiles liefert keine
  * Luftbilder. Esri-Raster plus die Label-Ebene der Basemap.
  */

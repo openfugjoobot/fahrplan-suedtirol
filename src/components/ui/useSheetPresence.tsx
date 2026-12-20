@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * Ein- und Austritt eines Sheets — dieselbe Bewegung für alle.
@@ -36,18 +36,6 @@ export function useSheetPresence(offen: boolean): {
   }, [offen]);
 
   return { state: offen ? "open" : sichtbar ? "exit" : undefined, sichtbar };
-}
-
-/**
- * Hält den letzten Inhalt für die Austrittsanimation.
- *
- * Beim Schließen wird der Inhalt (`children`) sofort `null`; ohne die letzte
- * Fassung hätte CSS nichts mehr zu zeigen.
- */
-export function useLastContent<T>(wert: T | null): T | null {
-  const letzter = useRef<T | null>(wert);
-  if (wert) letzter.current = wert;
-  return wert ?? letzter.current;
 }
 
 /** Wrapper, der Ein- und Austritt nach innen durchreicht. */

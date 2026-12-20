@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DEFAULT_LOCALE, type Locale } from "./config";
+import type { Locale } from "./config";
 import { getMessages } from "./messages";
 import { I18nProvider } from "./provider";
 
@@ -17,9 +17,4 @@ export function withI18n(node: ReactNode, locale: Locale = "de") {
       {node}
     </I18nProvider>
   );
-}
-
-/** Wie `withI18n`, aber ohne Sprache — fuer Tests des Rueckfalls. */
-export function withFallback(node: ReactNode) {
-  return withI18n(node, DEFAULT_LOCALE);
 }

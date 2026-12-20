@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias: { "@": resolve(__dirname, "src") } },
+  resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
   /*
     CSS NICHT verarbeiten: Komponenten importieren `maplibre-gl.css`, und Vite
     zoege dafuer PostCSS + Tailwind herein. In Tests ist CSS bedeutungslos, und

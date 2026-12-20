@@ -15,13 +15,6 @@ export const DEFAULT_LOCALE: Locale = "en";
 /** Merkt sich die gewaehlte Sprache fuer den naechsten Besuch. */
 export const LOCALE_COOKIE = "fahrplan-locale";
 
-/** Sprachkuerzel fuer `Intl` (Zeit-/Datumsformate). */
-export const INTL_LOCALE: Record<Locale, string> = {
-  de: "de-DE",
-  it: "it-IT",
-  en: "en-GB",
-};
-
 /**
  * Adresse der Fahrplanauskunft je Sprache.
  *

@@ -38,7 +38,6 @@ export const BADGE_LEVELS = {
 } as const satisfies Partial<Record<BadgeId, readonly number[]>>;
 
 export type LevelBadgeId = keyof typeof BADGE_LEVELS;
-export const LEVEL_BADGE_IDS = Object.keys(BADGE_LEVELS) as LevelBadgeId[];
 
 export function isLevelBadge(id: BadgeId): id is LevelBadgeId {
   return id in BADGE_LEVELS;

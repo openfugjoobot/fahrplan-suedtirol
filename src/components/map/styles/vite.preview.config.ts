@@ -98,6 +98,9 @@ export default defineConfig({
     */
     hmr: { clientPort: 443, protocol: "wss" },
   },
-  esbuild: { target: "es2022" },
-  build: { outDir: path.resolve(ROOT, "src/components/map/styles/preview/dist"), emptyOutDir: true },
+  build: {
+    target: "es2022",
+    outDir: path.resolve(ROOT, "src/components/map/styles/preview/dist"),
+    emptyOutDir: true,
+  },
 });

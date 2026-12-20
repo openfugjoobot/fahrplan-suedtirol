@@ -238,9 +238,6 @@ export function lineLabelImage(line: string, color: string, textColor: string): 
   return canvas.toDataURL("image/png");
 }
 
-/** Auf der Karte gezeigte Bildbreite geteilt durch die Zeichnung. */
-export const LINE_LABEL_ICON_SIZE = 1 / LABEL_SCALE;
-
 /** Bilder für alle Linien, die gerade auf der Karte stehen. */
 export async function ensureLineLabels(
   map: ml.Map,

@@ -29,8 +29,6 @@ export const ROUTE_BOTTOM_MARGIN = 10;
 const CENTER_TOLERANCE_PX = 24;
 /** Fuer einen einzelnen Punkt reicht eine engere Toleranz (Popup sitzt an ihm). */
 const POINT_CENTER_TOLERANCE_PX = 12;
-/** So viel Rand muss ein Punkt im sichtbaren Streifen haben, um als sichtbar zu gelten. */
-export const VISIBLE_MARGIN_PX = 24;
 /** Unterhalb dieser Bewegung/ Zoomdifferenz ist eine Fahrt ein sanftes Gleiten. */
 const NUDGE_VIEWPORT_SHARE = 0.6;
 const NUDGE_MAX_ZOOM_DELTA = 1;
