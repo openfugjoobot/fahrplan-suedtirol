@@ -274,7 +274,6 @@ type NodeRole =
   | "start"
   | "destination"
   | "interchange"
-  | "current"
   | "next"
   | "passed"
   | "planned";
@@ -289,16 +288,16 @@ type NodeRole =
 */
 function Node({ role, color }: { role: NodeRole; color: string }) {
   /*
-    Gefuellt = hinter uns bzw. Ziel/Umstieg, offen = vor uns bzw. Start und
-    aktueller Halt. Nur Start und Ziel sind grosse Knoten (Etappengrenzen);
-    der aktuelle Halt bleibt ein kleiner offener Ring in Linienfarbe, sonst
-    wirkt er wie eine weitere Grenze (gemeldet 18.12. und 19.12.).
+    Gefuellt = hinter uns bzw. Ziel/Umstieg, offen = vor uns bzw. Start.
+    Nur Start und Ziel sind grosse Knoten (Etappengrenzen). Der Halt mit
+    Status „current" steht in der Kette VOR dem Standort-Marker — er liegt
+    also schon hinter uns und wird wie ein gefahrener Halt grau gefuellt
+    dargestellt (gemeldet 20.12.).
   */
   const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange"]);
-  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start", "current"]);
+  const OUTLINED: ReadonlySet<NodeRole> = new Set(["start"]);
   const classes: Record<NodeRole, string> = {
     start: PEARL_NODE_MAIN_OPEN,
-    current: PEARL_NODE_SMALL_OPEN,
     destination: PEARL_NODE_MAIN_FILLED,
     interchange: PEARL_NODE_INTERCHANGE,
     next: PEARL_NODE_SMALL_OPEN,
@@ -327,7 +326,12 @@ function Node({ role, color }: { role: NodeRole; color: string }) {
 
 function roleOfRow(status: RowStatus): NodeRole {
   if (status === "start") return "start";
-  if (status === "current") return "current";
+  /*
+    Der als „current" gefuehrte Halt steht vor dem Standort-Marker in der
+    Kette, ist also bereits hinter der Position — darum dieselbe volle graue
+    Kugel wie „passed".
+  */
+  if (status === "current") return "passed";
   if (status === "next") return "next";
   if (status === "destination") return "destination";
   if (status === "passed") return "passed";
@@ -890,7 +894,9 @@ export function CompanionView({
     aendert nur die Zwischenhalte, nie diese beiden Knoten (gemeldet 19.12.).
   */
   const selectedStartRole: NodeRole =
-    selectedFirst?.status === "passed" ? "passed" : "start";
+    selectedFirst?.status === "passed" || selectedFirst?.status === "current"
+      ? "passed"
+      : "start";
   const selectedEndRole: NodeRole = selectedIsLast
     ? "destination"
     : "interchange";

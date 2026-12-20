@@ -702,18 +702,20 @@ describe("CompanionView", () => {
     */
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
-    const current = screen.getByTestId("companion-node-current").className;
-    expect(current).toContain("border-2");
-    expect(current).toContain("size-3");
     const next = screen.getByTestId("companion-node-next").className;
     expect(next).toContain("border-2");
     expect(next).toContain("border-[var(--ink-muted)]");
 
-    // Der Start ist gefahren: volle dunkle Kugel, kein offener Ring mehr.
-    const passed = screen.getByTestId("companion-node-passed").className;
-    expect(passed).toContain("size-3");
-    expect(passed).toContain("bg-[var(--ink-muted)]");
+    // Gefahrene Halte (auch der erste und der „current"-Halt vor dem Marker)
+    // sind volle dunkle Kugeln, keine offenen Ringe.
+    const passed = screen.getAllByTestId("companion-node-passed");
+    expect(passed).toHaveLength(2);
+    for (const node of passed) {
+      expect(node.className).toContain("size-3");
+      expect(node.className).toContain("bg-[var(--ink-muted)]");
+    }
     expect(screen.queryByTestId("companion-node-start")).toBeNull();
+    expect(screen.queryByTestId("companion-node-current")).toBeNull();
 
     // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
@@ -733,23 +735,29 @@ describe("CompanionView", () => {
         />,
       ),
     );
-    const passedRows = screen.getAllByTestId("companion-stop-passed");
-    expect(passedRows).toHaveLength(2);
+    const passedRows = [
+      ...screen.getAllByTestId("companion-stop-passed"),
+      screen.getByTestId("companion-stop-current"),
+    ];
+    expect(passedRows).toHaveLength(3);
     for (const row of passedRows) {
       expect(within(row).getByTestId("companion-node-passed").className).toContain(
         "bg-[var(--ink-muted)]",
       );
     }
     expect(screen.queryByTestId("companion-node-start")).toBeNull();
+    expect(screen.queryByTestId("companion-node-current")).toBeNull();
   });
 
   it("zentriert die Perle auf die erste Textzeile", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
-    const knotenVersatz = (testId: string) =>
-      screen.getByTestId(testId).parentElement?.style.marginTop;
+    const knotenVersatz = (testId: string, index = 0) =>
+      screen.getAllByTestId(testId)[index].parentElement?.style.marginTop;
     // Gefahrener erster Halt: grosser Text (24 px), kleine Kugel (12 px).
-    expect(knotenVersatz("companion-node-passed")).toBe("0.375rem");
+    expect(knotenVersatz("companion-node-passed", 0)).toBe("0.375rem");
+    // Der „current"-Halt vor dem Marker: kleiner Text, kleine Kugel.
+    expect(knotenVersatz("companion-node-passed", 1)).toBe("0.5rem");
     // Kleiner Zwischenhalt: Text mit py-1 (20 px + 4 px), kleine Kugel.
     expect(knotenVersatz("companion-node-next")).toBe("0.5rem");
     // Etappenende (Umstieg): grosser Text, grosse Kugel (16 px).
