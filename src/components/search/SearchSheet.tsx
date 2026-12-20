@@ -711,7 +711,15 @@ const TRIGGER_DELAY_MS = 650;
             <div className="mt-3">
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
               {showAllHistory ? (
-                <div className="flex flex-wrap items-start gap-1.5">
+                /*
+                  Auch die aufgeklappte Verlaufsliste bleibt hoehenbegrenzt
+                  und scrollt intern — sonst schob eine lange Liste die
+                  Suchmaske ueber den Bildschirmrand hinaus (gemeldet 20.12.).
+                */
+                <div
+                  data-testid="history-all"
+                  className="-mr-1 flex max-h-[9.5rem] flex-wrap items-start gap-1.5 overflow-y-auto overscroll-contain pr-1"
+                >
                   {history.map((entry) => {
                     const caption = `${entry.from.name} → ${entry.to.name}`;
                     return (

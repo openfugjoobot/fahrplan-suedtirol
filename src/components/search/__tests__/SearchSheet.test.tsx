@@ -111,6 +111,28 @@ describe("SearchSheet", () => {
     ).toBeTruthy();
   });
 
+  test("aufgeklappte Verlaufsliste scrollt intern statt ueberzulaufen", async () => {
+    window.localStorage.setItem(
+      "fahrplan:history",
+      JSON.stringify(
+        Array.from({ length: 6 }, (_, index) => ({
+          from: { id: `a${index}`, name: `Bozen, Halt ${index}`, place: "Bozen" },
+          to: { id: `b${index}`, name: `Meran, Ziel ${index}`, place: "Meran" },
+          at: index,
+        })),
+      ),
+    );
+    render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
+
+    await screen.findByText("Zuletzt gesucht");
+    await userEvent.click(
+      screen.getByRole("button", { name: /alle 6 zuletzt gesuchten Verbindungen anzeigen/ }),
+    );
+    const list = screen.getByTestId("history-all");
+    expect(list).toHaveClass("max-h-[9.5rem]");
+    expect(list).toHaveClass("overflow-y-auto");
+  });
+
   test("Filter offen: Verlauf bleibt sichtbar und der Filterblock scrollt", async () => {
     window.localStorage.setItem(
       "fahrplan:history",
