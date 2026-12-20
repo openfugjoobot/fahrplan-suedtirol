@@ -49,7 +49,7 @@ export function RouteChip({
           <span className="size-2 rounded-full bg-[var(--brand)]" />
         </span>
         <span className="flex min-w-0 flex-col gap-px leading-tight">
-          <span className="truncate text-[11px] leading-tight text-[var(--ink-muted)]">{from}</span>
+          <span className="truncate text-[0.6875rem] leading-tight text-[var(--ink-muted)]">{from}</span>
           <span className="truncate text-xs font-semibold leading-tight text-[var(--ink)]">{to}</span>
         </span>
       </button>

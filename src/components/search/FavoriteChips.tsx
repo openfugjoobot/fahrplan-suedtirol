@@ -185,7 +185,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
               {name}
             </span>
             {place ? (
-              <span className="block truncate text-[11px] leading-tight text-[var(--ink-muted)]">
+              <span className="block truncate text-[0.6875rem] leading-tight text-[var(--ink-muted)]">
                 {place}
               </span>
             ) : null}

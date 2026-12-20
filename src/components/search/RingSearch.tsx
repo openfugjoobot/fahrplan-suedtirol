@@ -378,7 +378,7 @@ function RingNode({
       >
         <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
         {place && placeSinnvoll ? (
-          <p className="ring-place text-[11px] leading-tight text-[var(--ink-muted)]">{place}</p>
+          <p className="ring-place text-[0.6875rem] leading-tight text-[var(--ink-muted)]">{place}</p>
         ) : null}
       </div>
     </div>

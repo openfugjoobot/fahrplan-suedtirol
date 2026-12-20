@@ -1,13 +1,9 @@
 /**
  * Schriftgroesse der App: klein, normal, gross.
  *
- * Geschaltet wird ueber `data-text-size` am `<html>`; das CSS setzt daraus die
- * Wurzel-Schriftgroesse, und weil alle Text- und Abstandsmasse rem-basiert sind,
- * skaliert die ganze Oberflaeche mit (wie ein sanfter Zoom). Normal ist der
- * Browser-Standard und braucht keine CSS-Regel.
- *
- * Hier, damit Layout (Boot-Skript) und Kopfzeile (Auswahl) dieselbe Quelle
- * benutzen — wie bei der Darstellung (`theme.ts`).
+ * Die drei Stufen setzt `globals.css` auf 100 %, 112,5 % und 125 %; ohne Wahl
+ * gilt „normal" (18 px). Hier liegt die Quelle fuer Layout (Boot-Skript) und
+ * Kopfzeile (Auswahl) — wie bei der Darstellung (`theme.ts`).
  */
 
 import { APP_PATH } from "@/i18n/config";
@@ -22,8 +18,8 @@ export type TextSize = "small" | "normal" | "large";
 
 /**
  * Nur die Auskunft skaliert — die Landing Page bleibt aussen vor (Spec: „ganze
- * Auskunft"). Sonst erbte sie das Attribut und ihre rem-Breiten aenderten sich,
- * waehrend ihr Text in px bleibt.
+ * Auskunft"). Ihre Texte stehen in rem und folgen daher der
+ * Browser-Schriftgroesse, nicht der App-Einstellung.
  */
 export const APP_PATH_PATTERN = new RegExp(`/(${Object.values(APP_PATH).join("|")})(/|$)`);
 

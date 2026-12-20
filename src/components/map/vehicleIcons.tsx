@@ -177,7 +177,7 @@ export async function addVehicleImages(
 
 /**
  * Maße aus `LineBadge` (volle Groesse, wie in Abfahrten und Verbindungen):
- * `h-6 min-w-[34px] text-xs font-extrabold px-1.5 rounded-[--radius-badge]`.
+ * `h-6 min-w-[34px] text-xs font-bold px-1.5 rounded-[--radius-badge]`.
  * `px-1.5` bei 16-px-Wurzel = 6 px je Seite.
  */
 const BADGE_HEIGHT = 24;
@@ -185,7 +185,7 @@ const BADGE_MIN_WIDTH = 34;
 const BADGE_PADDING_X = 6;
 const BADGE_RADIUS = 6;
 const BADGE_FONT_SIZE = 12;
-const BADGE_FONT_WEIGHT = 800;
+const BADGE_FONT_WEIGHT = 700;
 
 /** Skalierung Bild → Karte. */
 const LABEL_SCALE = 2;
@@ -195,7 +195,7 @@ export function lineLabelImage(line: string, color: string, textColor: string): 
   const s = LABEL_SCALE;
 
   /*
-    Dieselbe Schrift wie `font-ui` im Rest der App (Archivo, ExtraBold) und
+    Dieselbe Schrift wie `font-ui` im Rest der App (Archivo, Bold) und
     dieselbe Ziffernbreite (`tabular`). Faellt Archivo aus, nimmt der Browser
     die Ersatzschrift — die Zahlenbreite haengt dann an dieser Messung, das
     Bild wird entsprechend breiter.

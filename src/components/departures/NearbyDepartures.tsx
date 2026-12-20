@@ -306,7 +306,7 @@ export function DepartureRow({
             Centrale" wurde zu „Bologna Centr…" (gemessen 17.12.).
           */}
           {platform ? (
-            <span className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-muted)] sm:hidden">
+            <span className="mt-0.5 block truncate text-[0.6875rem] leading-tight text-[var(--ink-muted)] sm:hidden">
               {t("departures.platform", { platform })}
             </span>
           ) : null}

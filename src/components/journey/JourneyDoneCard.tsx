@@ -43,7 +43,7 @@ export function JourneyDoneCard({ planId }: { planId: string }) {
 
       {unlocked.length > 0 ? (
         <div className="mt-2.5 border-t border-[var(--line)] pt-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             {t("journey.doneNew")}
           </p>
           <ul className="mt-1.5 flex flex-wrap gap-1.5">

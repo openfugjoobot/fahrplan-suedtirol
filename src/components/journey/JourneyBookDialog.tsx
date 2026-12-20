@@ -115,7 +115,7 @@ export function JourneyBookDialog({
                       data-testid={`journey-stat-${stat.key}`}
                       className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 py-2.5 text-center"
                     >
-                      <dt className="text-[11px] font-semibold leading-tight text-[var(--ink-muted)]">
+                      <dt className="text-[0.6875rem] font-semibold leading-tight text-[var(--ink-muted)]">
                         {stat.label}
                       </dt>
                       <dd className="mt-1 text-xl font-bold tabular text-[var(--ink)]">
@@ -174,7 +174,7 @@ export function JourneyBookDialog({
                             </span>
                             <span
                               className={cn(
-                                "mt-0.5 block text-[10px] leading-tight",
+                                "mt-0.5 block text-[0.625rem] leading-tight",
                                 met
                                   ? "font-semibold text-[var(--brand-strong)]"
                                   : "text-[var(--ink-muted)]",

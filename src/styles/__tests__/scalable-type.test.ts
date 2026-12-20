@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
@@ -7,10 +7,19 @@ import { describe, expect, test } from "vitest";
  * was in rem steht. Ein px-Wert bleibt stehen.
  *
  * Diese Flaechen standen in px und folgten der Einstellung nicht (Review
- * 14.12.): die 404-Seite (rendert im Browser, kein Tailwind-Bundle) und das
- * Haltestellen-Popup auf der Karte.
+ * 14.12.): die 404-Seite (rendert im Browser, kein Tailwind-Bundle), das
+ * Haltestellen-Popup auf der Karte und spaeter grosse Teile der Landing Page
+ * und der App (Review 20.12.).
  */
 const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
+const popupCss = readFileSync(join(__dirname, "../../styles/maplibre-popup.css"), "utf8");
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
 
 function erwarteRem(selektor: string) {
   const block = new RegExp(`\\.${selektor}\\s*\\{([^}]*)\\}`).exec(css);
@@ -35,6 +44,23 @@ describe("skalierbare Schrift", () => {
   test("das Haltestellen-Popup nutzt rem statt px", () => {
     erwarteRem("stop-popup__title");
     erwarteRem("stop-popup__place");
+  });
+
+  test("keine px-Schriftgroessen in den globalen Stylesheets", () => {
+    for (const [name, inhalt] of [["globals.css", css], ["maplibre-popup.css", popupCss]]) {
+      const treffer = inhalt.match(/font-size:\s*[^;]*\d+(?:\.\d+)?px/g) ?? [];
+      expect(treffer, `${name} hat px-Schriftgroessen`).toEqual([]);
+    }
+  });
+
+  test("keine px-Textgroessen in Komponenten", () => {
+    const root = join(__dirname, "../..");
+    const offenders = ["app", "components"]
+      .flatMap((ordner) => walk(join(root, ordner)))
+      .filter((file) => /\.tsx$/.test(file))
+      .filter((file) => !file.includes("__tests__"))
+      .filter((file) => /text-\[\d+(?:\.\d+)?px\]/.test(readFileSync(file, "utf8")));
+    expect(offenders).toEqual([]);
   });
 
   test("die drei Stufen: 100 / 112,5 / 125 Prozent", () => {

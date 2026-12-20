@@ -114,7 +114,7 @@ function StopRow({
         <p className={main ? PEARL_NAME_MAIN : PEARL_NAME_SMALL}>
           <span className={cn(skipped && "line-through")}>{stop.name}</span>
           {skipped ? (
-            <span className="ml-1 text-[11px] font-semibold text-[var(--delay)]">
+            <span className="ml-1 text-[0.6875rem] font-semibold text-[var(--delay)]">
               {t("detail.skipped")}
             </span>
           ) : null}

@@ -363,7 +363,7 @@ function StopBoxRow({
       />
       <span className="min-w-0">
         {label ? (
-          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+          <span className="block text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             {label}
           </span>
         ) : null}
@@ -423,7 +423,7 @@ function StopLine({
             {row.name}
           </span>
           {row.skipped ? (
-            <span className="ml-1.5 rounded-full bg-[var(--delay-soft)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--delay)]">
+            <span className="ml-1.5 rounded-full bg-[var(--delay-soft)] px-1.5 py-0.5 text-[0.625rem] font-bold uppercase text-[var(--delay)]">
               {t("detail.skipped")}
             </span>
           ) : null}
@@ -1052,7 +1052,7 @@ export function CompanionView({
                 */}
                 {state.phase === "done" ||
                 state.phase === "cancelled" ? null : (
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--brand)] bg-[var(--surface)] px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-wide text-[var(--brand-strong)]">
                     <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] motion-safe:animate-pulse" />
                     {/*
                       Kurz statt „Naechster Schritt ·": „Naechste: Ausstieg".
@@ -1066,7 +1066,7 @@ export function CompanionView({
                 )}
                 <span
                   className={cn(
-                    "ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                    "ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold",
                     statusPill.tone === "delay"
                       ? "border-[var(--delay)] bg-[var(--delay-soft)] text-[var(--delay)]"
                       : statusPill.tone === "brand"
@@ -1126,14 +1126,14 @@ export function CompanionView({
                 */}
                 {/* Am Ziel ist der Steig egal — der Ankunftssatz braucht den Platz. */}
                 {platform && state.phase !== "done" ? (
-                  <span className="shrink-0 text-[11px] font-semibold text-[var(--brand-strong)]">
+                  <span className="shrink-0 text-[0.6875rem] font-semibold text-[var(--brand-strong)]">
                     {t(platformKey, { platform })}
                   </span>
                 ) : null}
               </div>
 
               <div className="mt-3 border-b border-[var(--line)] pb-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                   {boardingPhase
                     ? walk
                       ? t("companion.startWalk")
@@ -1145,7 +1145,7 @@ export function CompanionView({
                   Planzeit und Aktualitaet darunter (gemeldet 18.12.).
                 */}
                 <div className="mt-1 flex items-center justify-between gap-3">
-                  <p className="min-w-0 text-4xl font-extrabold leading-none tracking-tight tabular text-[var(--ink)]">
+                  <p className="min-w-0 text-4xl font-bold leading-none tracking-tight tabular text-[var(--ink)]">
                     {target ?? "–"}
                   </p>
                   {remaining != null ? (
@@ -1162,12 +1162,12 @@ export function CompanionView({
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     {planned && planned !== target ? (
-                      <p className="text-[11px] text-[var(--ink-muted)]">
+                      <p className="text-[0.6875rem] text-[var(--ink-muted)]">
                         {t("companion.plannedTime", { time: planned })}
                       </p>
                     ) : null}
                   </div>
-                  <p className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                  <p className="flex shrink-0 items-center gap-1.5 text-[0.6875rem] text-[var(--ink-muted)]">
                     <span
                       aria-hidden
                       className={cn(
@@ -1273,7 +1273,7 @@ export function CompanionView({
                     <button
                       type="button"
                       onClick={() => controller.correct("boarded")}
-                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[0.6875rem] font-semibold leading-tight text-[var(--on-line)]"
                     >
                       <Icon
                         name="circle-check"
@@ -1290,7 +1290,7 @@ export function CompanionView({
                       <button
                         type="button"
                         onClick={() => controller.correct("alighted")}
-                        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[11px] font-semibold leading-tight text-[var(--on-line)]"
+                        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--radius-pill)] bg-[var(--brand)] px-2 text-[0.6875rem] font-semibold leading-tight text-[var(--on-line)]"
                       >
                         <Icon
                           name="circle-check"
@@ -1310,7 +1310,7 @@ export function CompanionView({
                       <button
                         type="button"
                         onClick={() => controller.correct("not-boarded")}
-                        className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[11px] font-medium leading-tight text-[var(--ink)]"
+                        className="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] px-2 text-center text-[0.6875rem] font-medium leading-tight text-[var(--ink)]"
                       >
                         {walk
                           ? t("companion.notWalked")
@@ -1332,7 +1332,7 @@ export function CompanionView({
                     <button
                       type="button"
                       onClick={onReplan}
-                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] bg-[var(--brand)] px-2.5 text-[13px] font-semibold text-[var(--on-line)]"
+                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] bg-[var(--brand)] px-2.5 text-[0.8125rem] font-semibold text-[var(--on-line)]"
                     >
                       <Icon name="rotate-ccw" size={16} />
                       {t("companion.replan")}
@@ -1344,7 +1344,7 @@ export function CompanionView({
                       controller.stop();
                       onClose();
                     }}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[13px] font-medium text-[var(--ink)]"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--line)] px-2.5 text-[0.8125rem] font-medium text-[var(--ink)]"
                   >
                     <Icon name="x" size={16} className="shrink-0" />
                     {t("companion.stop")}
