@@ -34,15 +34,21 @@ describe("CompanionCompass", () => {
     expect(screen.getByTestId("companion-compass-rose")).toHaveStyle({
       transform: "rotate(0deg)",
     });
-    // Himmelsrichtungen auf Deutsch: Osten ist O. Nur der Ring, nicht die
-    // Windrose im Zentrum.
+    // Himmelsrichtungen auf Deutsch: Osten ist O.
     const rose = within(screen.getByTestId("companion-compass-rose"));
     for (const letter of ["N", "O", "S", "W"]) {
       expect(rose.getByText(letter)).toBeInTheDocument();
     }
     expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
     expect(screen.getByTestId("companion-compass-hint")).toHaveTextContent("111 m");
-    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("N");
+    // Ziel und Entfernung stehen unter der Rose, nicht in der Mitte.
+    const ring = screen.getByTestId("companion-compass-ring");
+    expect(within(ring).queryByTestId("companion-compass-hint")).toBeNull();
+    expect(
+      within(screen.getByTestId("companion-compass-info")).getByTestId(
+        "companion-compass-hint",
+      ),
+    ).toBeInTheDocument();
     // Mit Geraetekurs keine Ersatz-Kennzeichnung.
     expect(screen.queryByTestId("companion-compass-source")).toBeNull();
   });
@@ -59,7 +65,7 @@ describe("CompanionCompass", () => {
     });
   });
 
-  it("liest die Windrose aus dem Katalog (Westen ist im Italienischen O)", () => {
+  it("beschriftet den Ring in der Katalogsprache (Westen ist im Italienischen O)", () => {
     render(
       withI18n(
         <CompanionCompass
@@ -69,8 +75,10 @@ describe("CompanionCompass", () => {
       ),
     );
 
-    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("O");
-    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("270°");
+    // Ringbeschriftung: Westen ist "O", nicht "W".
+    const rose = within(screen.getByTestId("companion-compass-rose"));
+    expect(rose.getByText("O")).toBeInTheDocument();
+    expect(rose.queryByText("W")).toBeNull();
   });
 
   it("faellt ohne Sensor auf die Kartenausrichtung zurueck", () => {
@@ -127,7 +135,8 @@ describe("CompanionCompass", () => {
     const stage = screen.getByTestId("companion-compass-stage");
     expect(stage).toHaveStyle({ paddingLeft: "444px", paddingBottom: "200px" });
     // Groesse relativ zur sichtbaren Flaeche (cqmin) mit vmin-Rueckfall.
-    expect(stage.getAttribute("style")).toContain("container-type");
+    const area = screen.getByTestId("companion-compass-ringarea");
+    expect(area.getAttribute("style")).toContain("container-type");
     expect(screen.getByTestId("companion-compass-ring").getAttribute("style")).toContain("cqmin");
   });
 

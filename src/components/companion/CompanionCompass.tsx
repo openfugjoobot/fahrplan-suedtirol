@@ -58,6 +58,12 @@ const CARDINALS: ReadonlyArray<{
   },
 ];
 
+/** Weicher Hof hinter der Schrift — lesbar ueber der Karte, ohne Panel. */
+const HALO: CSSProperties = {
+  textShadow:
+    "0 1px 12px color-mix(in srgb, var(--surface) 85%, transparent), 0 1px 2px color-mix(in srgb, var(--surface) 70%, transparent)",
+};
+
 function distanceLabel(meters: number, locale: string): string {
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
@@ -98,7 +104,7 @@ function useSmoothAngle(value: number): number {
 export interface CompanionCompassProps {
   /** Geraetekurs in Grad (0 = Norden) oder `null`, wenn kein Sensorwert vorliegt. */
   heading: number | null;
-  /** Erlaubnis abgelehnt (iOS) — dann steht der Hinweis im Zentrum. */
+  /** Erlaubnis abgelehnt (iOS) — dann steht der Hinweis unter der Rose. */
   denied?: boolean;
   /** Ausrichtung der Karte als Ersatz, wenn der Sensor fehlt. */
   mapBearing: number;
@@ -116,13 +122,14 @@ export interface CompanionCompassProps {
 
 /**
  * Grosser, transparenter Kompass ueber der Karte: ein Peilring mit den
- * Himmelsrichtungen und eine Nadel zum naechsten Halt. Die Flaeche bleibt
- * durchsichtig und klickdurchlaessig — die Karte scheint durch und lässt sich
- * weiter bedienen; nur der Schliessen-Knopf faengt Tipps ab.
+ * Himmelsrichtungen und eine kurze Nadel zum naechsten Halt. Die Mitte bleibt
+ * frei; Ziel und Entfernung stehen schlicht darunter. Die Flaeche ist
+ * klickdurchlaessig — die Karte scheint durch und bleibt bedienbar, nur der
+ * Schliessen-Knopf faengt Tipps ab.
  *
  * Der Ring folgt dem Geraetekurs (Oberkante des Bildschirms), die Nadel der
  * Peilung zum Ziel relativ dazu. Ohne Sensor dient die Kartenausrichtung als
- * Ersatz; ohne Ortung bleibt der Ring stehen und das Zentrum sagt, warum.
+ * Ersatz; ohne Ortung bleibt der Ring stehen und der Hinweis sagt, warum.
  */
 export function CompanionCompass({
   heading,
@@ -155,16 +162,6 @@ export function CompanionCompass({
   /* Nadel im Bildschirmkoordinatensystem: Peilung minus Ausrichtung. */
   const arrowAngle = useSmoothAngle(aiming ? aiming.bearing - orientation : 0);
 
-  /* Windrose in der Sprache des Katalogs: N + O ergibt "NO", S + W "SW". */
-  const winds = useMemo(() => {
-    const n = t("companion.compassN");
-    const e = t("companion.compassE");
-    const s = t("companion.compassS");
-    const w = t("companion.compassW");
-    return [n, n + e, e, s + e, s, s + w, w, n + w];
-  }, [t]);
-  const wind = aiming ? winds[Math.round(aiming.bearing / 45) % 8] : null;
-
   return (
     <div
       data-testid="companion-compass"
@@ -174,175 +171,169 @@ export function CompanionCompass({
     >
       {/*
         Sichtbarer Kartenbereich: die Raender, die Spalte (Desktop) bzw. das
-        Blatt (mobil) verdecken. `container-type: size` macht `cqmin` zur
-        kleineren Seite genau dieser Flaeche — Ring und Zentrum skalieren damit
-        mit, ohne in Zahlen zu rechnen.
+        Blatt (mobil) verdecken. Der Ring bekommt den Platz ueber der
+        Info-Zeile; `container-type: size` macht `cqmin` zur kleineren Seite
+        genau dieser Flaeche, damit er ohne Zahlen mitskaliert.
       */}
       <div
         data-testid="companion-compass-stage"
         className="absolute inset-0"
-        style={
-          {
-            paddingLeft: leftInset,
-            paddingBottom: bottomInset,
-            containerType: "size",
-          } as CSSProperties
-        }
+        style={{ paddingLeft: leftInset, paddingBottom: bottomInset }}
       >
-        <div className="grid h-full w-full place-items-center">
+        <div className="flex h-full w-full flex-col items-center">
           <div
-            data-testid="companion-compass-ring"
-            className="relative grid w-[min(92vmin,44rem)] place-items-center transition-transform duration-500 ease-out starting:[transform:scale(0.94)] motion-reduce:transition-none"
-            style={{ width: "min(92cqmin, 44rem)", aspectRatio: "1" }}
+            data-testid="companion-compass-ringarea"
+            className="grid min-h-0 w-full flex-1 place-items-center"
+            style={{ containerType: "size" } as CSSProperties}
           >
-            {/* Peilring mit den Himmelsrichtungen — folgt dem Geraetekurs. */}
             <div
-              aria-hidden
-              data-testid="companion-compass-rose"
-              className="absolute inset-0 transition-transform duration-200 ease-linear motion-reduce:transition-none"
-              style={{ transform: `rotate(${deg(roseAngle)}deg)` }}
+              data-testid="companion-compass-ring"
+              className="relative grid w-[min(92vmin,40rem)] place-items-center transition-transform duration-500 ease-out starting:[transform:scale(0.94)] motion-reduce:transition-none"
+              style={{ width: "min(92cqmin, 40rem)", aspectRatio: "1" }}
             >
-              <svg
-                viewBox="0 0 100 100"
-                className="absolute inset-0 h-full w-full text-[var(--ink)] opacity-55"
-              >
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="49"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="0.3"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="46.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="0.15"
-                  strokeDasharray="0.5 1.6"
-                  opacity="0.55"
-                />
-                {TICKS.map((angle) => {
-                  const long = angle % 45 === 0;
-                  const mid = angle % 15 === 0;
-                  return (
-                    <line
-                      key={angle}
-                      x1="50"
-                      y1="1.7"
-                      x2="50"
-                      y2={long ? 7.5 : mid ? 5.4 : 4.1}
-                      transform={`rotate(${angle} 50 50)`}
-                      stroke="currentColor"
-                      strokeWidth={long ? 0.55 : 0.3}
-                      strokeLinecap="round"
-                      opacity={long ? 0.9 : mid ? 0.7 : 0.45}
-                    />
-                  );
-                })}
-              </svg>
-
-              {CARDINALS.map(({ key, label, wrapper, strong }) => (
-                <span
-                  key={key}
-                  className={cn("absolute leading-none", wrapper)}
-                >
-                  <span
-                    className={cn(
-                      "block font-[family-name:var(--font-display)] font-bold",
-                      strong
-                        ? "text-[var(--brand)] text-3xl md:text-5xl"
-                        : "text-2xl text-[var(--ink)] opacity-60 md:text-4xl",
-                    )}
-                    style={{ transform: `rotate(${deg(-roseAngle)}deg)` }}
-                  >
-                    {t(label)}
-                  </span>
-                </span>
-              ))}
-            </div>
-
-            {/* Nadel zum naechsten Halt — relativ zur Blickrichtung. */}
-            {aiming ? (
+              {/* Peilring mit den Himmelsrichtungen — folgt dem Geraetekurs. */}
               <div
                 aria-hidden
-                data-testid="companion-compass-arrow"
-                className="absolute inset-0 transition-transform duration-300 ease-out motion-reduce:transition-none"
-                style={{ transform: `rotate(${deg(arrowAngle)}deg)` }}
+                data-testid="companion-compass-rose"
+                className="absolute inset-0 transition-transform duration-200 ease-linear motion-reduce:transition-none"
+                style={{ transform: `rotate(${deg(roseAngle)}deg)` }}
               >
                 <svg
                   viewBox="0 0 100 100"
-                  className="h-full w-full text-[var(--brand)]"
-                  style={{
-                    filter:
-                      "drop-shadow(0 0 5px color-mix(in srgb, var(--brand) 45%, transparent))",
-                  }}
+                  className="absolute inset-0 h-full w-full text-[var(--ink)] opacity-55"
                 >
-                  <path d="M50 2.5 56 45 50 41 44 45z" fill="currentColor" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="49"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="0.3"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="0.15"
+                    strokeDasharray="0.5 1.6"
+                    opacity="0.55"
+                  />
+                  {TICKS.map((angle) => {
+                    const long = angle % 45 === 0;
+                    const mid = angle % 15 === 0;
+                    return (
+                      <line
+                        key={angle}
+                        x1="50"
+                        y1="1.7"
+                        x2="50"
+                        y2={long ? 7.5 : mid ? 5.4 : 4.1}
+                        transform={`rotate(${angle} 50 50)`}
+                        stroke="currentColor"
+                        strokeWidth={long ? 0.55 : 0.3}
+                        strokeLinecap="round"
+                        opacity={long ? 0.9 : mid ? 0.7 : 0.45}
+                      />
+                    );
+                  })}
                 </svg>
-              </div>
-            ) : null}
 
-            {/* Zentrum: frostige Scheibe statt fester Flaeche — Karte bleibt
-                sichtbar, Text bleibt lesbar. */}
-            <div
-              className="absolute left-1/2 top-1/2 grid h-[min(42vmin,15rem)] w-[min(42vmin,15rem)] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[var(--line)] px-3 text-center shadow-[var(--shadow-panel)]"
-              style={{
-                width: "min(42cqmin, 15rem)",
-                height: "min(42cqmin, 15rem)",
-                background:
-                  "color-mix(in srgb, var(--surface) 78%, transparent)",
-                backdropFilter: "blur(10px)",
-              }}
-            >
-              {aiming ? (
-                <>
-                  <p
-                    data-testid="companion-compass-hint"
-                    className="tabular text-3xl font-bold leading-none text-[var(--ink)] md:text-4xl"
-                  >
-                    {distanceLabel(aiming.distance, locale)}
-                  </p>
-                  {targetName ? (
-                    <p className="mt-1 max-w-[88%] truncate text-xs font-semibold text-[var(--ink)] md:text-sm">
-                      {targetName}
-                    </p>
-                  ) : null}
-                  <p
-                    data-testid="companion-compass-wind"
-                    className="mt-1 text-[0.6875rem] font-bold uppercase tracking-wide text-[var(--brand)] md:text-xs"
-                  >
-                    <span className="tabular">{wind}</span>
-                    <span className="ml-1 tabular opacity-70">
-                      {Math.round(aiming.bearing)}°
+                {CARDINALS.map(({ key, label, wrapper, strong }) => (
+                  <span key={key} className={cn("absolute leading-none", wrapper)}>
+                    <span
+                      className={cn(
+                        "block font-[family-name:var(--font-display)] font-bold",
+                        strong
+                          ? "text-[var(--brand)] text-3xl md:text-5xl"
+                          : "text-2xl text-[var(--ink)] opacity-60 md:text-4xl",
+                      )}
+                      style={{ transform: `rotate(${deg(-roseAngle)}deg)` }}
+                    >
+                      {t(label)}
                     </span>
-                  </p>
-                </>
-              ) : (
+                  </span>
+                ))}
+              </div>
+
+              {/* Kleine Nadel zum naechsten Halt — relativ zur Blickrichtung. */}
+              {aiming ? (
+                <div
+                  aria-hidden
+                  data-testid="companion-compass-arrow"
+                  className="absolute inset-0 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                  style={{ transform: `rotate(${deg(arrowAngle)}deg)` }}
+                >
+                  <svg
+                    viewBox="0 0 100 100"
+                    className="h-full w-full text-[var(--brand)]"
+                    style={{
+                      filter:
+                        "drop-shadow(0 0 4px color-mix(in srgb, var(--brand) 40%, transparent))",
+                    }}
+                  >
+                    <path d="M50 20 53.3 50 50 46 46.7 50z" fill="currentColor" />
+                  </svg>
+                </div>
+              ) : null}
+
+              {/* Nabe: kleiner Punkt in der Mitte — die Nadel bleibt frei. */}
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-1/2 size-[2.6%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand)]"
+              />
+            </div>
+          </div>
+
+          {/*
+            Ziel und Entfernung schlicht unter dem Kompass — kein Panel, nur
+            Text mit weichem Hof, damit die Karte durchscheint.
+          */}
+          <div
+            data-testid="companion-compass-info"
+            className="shrink-0 px-4 pb-1 text-center"
+          >
+            {aiming ? (
+              <>
                 <p
                   data-testid="companion-compass-hint"
-                  className="px-3 text-xs font-semibold text-[var(--ink-muted)] md:text-sm"
+                  className="tabular text-2xl font-bold leading-none text-[var(--ink)] md:text-3xl"
+                  style={HALO}
                 >
-                  {!position
-                    ? t("companion.compassNoLocation")
-                    : t("companion.compassNoTarget")}
+                  {distanceLabel(aiming.distance, locale)}
                 </p>
-              )}
-              {!live ? (
-                <p
-                  data-testid="companion-compass-source"
-                  className={cn(
-                    "absolute bottom-[12%] text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]",
-                  )}
-                >
-                  {denied
-                    ? t("companion.compassDenied")
-                    : t("companion.compassMapHeading")}
-                </p>
-              ) : null}
-            </div>
+                {targetName ? (
+                  <p
+                    className="mt-1 text-sm font-semibold text-[var(--ink)] md:text-base"
+                    style={HALO}
+                  >
+                    {targetName}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p
+                data-testid="companion-compass-hint"
+                className="text-sm font-semibold text-[var(--ink-muted)] md:text-base"
+                style={HALO}
+              >
+                {!position
+                  ? t("companion.compassNoLocation")
+                  : t("companion.compassNoTarget")}
+              </p>
+            )}
+            {!live ? (
+              <p
+                data-testid="companion-compass-source"
+                className="mt-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
+                style={HALO}
+              >
+                {denied
+                  ? t("companion.compassDenied")
+                  : t("companion.compassMapHeading")}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
