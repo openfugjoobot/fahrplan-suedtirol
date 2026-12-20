@@ -671,11 +671,11 @@ describe("RingSearch", () => {
     }
   });
 
-  test("Loesch-Markierung bleibt, bis der Kreis oder das Minus angetippt wird", () => {
+  test("Loesch-Markierung verschwindet bei einem Tipp daneben", () => {
     /*
-      Wunsch 17.12.: Vorher hob JEDER Tipp daneben die Markierung auf — auch
-      ein knapp neben dem Minus getroffener Kreis. Jetzt bleibt sie stehen;
-      nur das Minus entfernt, ein Tipp auf denselben Kreis hebt auf.
+      Wunsch 20.12.: Wer den Loeschmodus oeffnet und sich dann anders
+      entscheidet (Tipp daneben, auf einen anderen Kreis oder die Karte),
+      verlaesst ihn wieder. Nur der markierte Kreis samt Minus haelt ihn.
     */
     vi.useFakeTimers();
     try {
@@ -687,11 +687,43 @@ describe("RingSearch", () => {
       act(() => {
         vi.advanceTimersByTime(600);
       });
+      expect(screen.getByRole("button", { name: /Favorit entfernen/ })).toBeInTheDocument();
+
+      // Tipp auf einen anderen Kreis: die Markierung geht weg.
+      fireEvent.pointerDown(anderer, { button: 0, clientX: 20, clientY: 20 });
+      expect(screen.queryByRole("button", { name: /Favorit entfernen/ })).not.toBeInTheDocument();
+
+      // Nochmal markieren, dann ausserhalb der Kreise tippen.
+      fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(screen.getByRole("button", { name: /Favorit entfernen/ })).toBeInTheDocument();
+
+      fireEvent.pointerDown(document.body, { button: 0, clientX: 2, clientY: 2 });
+      expect(screen.queryByRole("button", { name: /Favorit entfernen/ })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("Markierung bleibt beim Tipp auf denselben Kreis erhalten", () => {
+    // Der markierte Kreis selbst ist ausgenommen: erst ein zweiter Tipp hebt auf.
+    vi.useFakeTimers();
+    try {
+      render(<RingSearch {...base} here={null} />);
+      const kreis = screen.getByRole("button", { name: /Bahnhof Bozen/ });
+
+      fireEvent.pointerDown(kreis, { button: 0, clientX: 10, clientY: 10 });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
       const minus = screen.getByRole("button", { name: /Favorit entfernen/ });
       expect(minus).toBeInTheDocument();
 
-      // Tipp auf einen anderen Kreis annulliert nicht.
-      fireEvent.pointerDown(anderer, { button: 0, clientX: 20, clientY: 20 });
+      // Tipp auf das Minus selbst wuerde loeschen; hier nur pruefen, dass der
+      // markierte Kreis samt Knopf von der „daneben"-Regel ausgenommen ist.
+      fireEvent.pointerDown(minus, { button: 0, clientX: 10, clientY: 10 });
       expect(screen.getByRole("button", { name: /Favorit entfernen/ })).toBeInTheDocument();
 
       // Tipp auf denselben Kreis hebt die Markierung auf.

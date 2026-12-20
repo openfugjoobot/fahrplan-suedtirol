@@ -1297,10 +1297,9 @@ export function RingSearch({
     setLocked(null);
     setAddingOpen(false);
     /*
-      Ein markierter Kreis (Minus sichtbar) bleibt markiert, bis er selbst
-      angetippt wird oder das Minus greift (Wunsch 17.12.): vorher hob schon
-      jeder Tipp daneben — auch ein knapp daneben getroffener Kreis — den
-      Loeschversuch auf.
+      Ein markierter Kreis (Minus sichtbar) wird angetippt: das hebt die
+      Markierung auf (siehe auch den „daneben"-Effekt weiter unten, der bei
+      einem Tipp irgendwo anders dasselbe tut).
     */
     setDrag({ fromId: id, x: point.x, y: point.y, targetId: null });
     const a = positionOf(id);
@@ -1462,6 +1461,27 @@ export function RingSearch({
     setFavorites(storage.toggleFavorite(stop));
     setRemovingId(null);
   };
+
+  /*
+    Loesch-Markierung: ein Tipp irgendwo DANEBEN hebt sie wieder auf — wer es
+    sich anders ueberlegt oder daneben tippt, soll nicht versehentlich im
+    Loeschmodus bleiben (Wunsch 20.12.). Der markierte Kreis selbst samt
+    Minus-Knopf ist ausgenommen; dort entscheidet der Tipp (Minus loescht,
+    Kreis hebt auf). Nicht abgefangen wird das Ereignis: der getroffene Kreis
+    oder Kartenpunkt verhaelt sich wie sonst.
+  */
+  useEffect(() => {
+    if (!removingId) return;
+    const daneben = (event: PointerEvent) => {
+      const ziel = event.target as HTMLElement | null;
+      if (!ziel) return;
+      const knoten = ziel.closest("[data-ring-id]");
+      if (knoten?.getAttribute("data-ring-id") === removingId) return;
+      setRemovingId(null);
+    };
+    document.addEventListener("pointerdown", daneben);
+    return () => document.removeEventListener("pointerdown", daneben);
+  }, [removingId]);
 
   /** Klick ohne vorangegangene Pointer-Geste (Tastatur, Screenreader). */
   const onTapClick = (id: string) => {
