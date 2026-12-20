@@ -670,6 +670,7 @@ export function TimetableApp() {
   */
   const companion = useCompanion({
     trackPosition: companionOpen && geofenceVisible,
+    preStartTrackPosition: companionOpen,
   });
   const companionStarted = companionJourneyStarted(companion.state);
   const companionTracking = companionStarted && companionOpen && geofenceVisible;

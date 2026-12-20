@@ -40,6 +40,14 @@ const POLL_MS = 25_000;
  */
 const POSITION_REFRESH_MS = 5_000;
 
+/**
+ * Vor Fahrtbeginn (`before-boarding`) nur ein langsamer Takt, solange das
+ * Begleiter-Sheet offen ist: damit der Reducer den Einstieg ueber den
+ * Fangradius erkennen kann, ohne die schnelle 5-s-Ortung zu starten.
+ */
+const PRE_START_POLL_MS = 60_000;
+const PRE_START_TIMEOUT_MS = 15_000;
+
 export type CompanionCorrection = "boarded" | "alighted" | "not-boarded";
 
 /** Aktuelle Ortung des Geraets — bleibt im Browser, geht nie an den Server. */
@@ -116,8 +124,11 @@ function forServer(state: CompanionState): CompanionState {
  * wird nie gespeichert oder an den Server geschickt. Bei geschlossenem Tab
  * uebernimmt der Server (eigener Minutentakt) — dann ohne Ortung.
  */
-export function useCompanion(options: { trackPosition?: boolean } = {}): CompanionController {
+export function useCompanion(
+  options: { trackPosition?: boolean; preStartTrackPosition?: boolean } = {},
+): CompanionController {
   const { trackPosition = true } = options;
+  const preStartTrackPosition = options.preStartTrackPosition ?? trackPosition;
   const locale = useLocale();
   const [value, setValue] = useState<StoredCompanion | null>(null);
   const [lastEvent, setLastEvent] = useState<CompanionEvent | null>(null);
@@ -181,12 +192,87 @@ export function useCompanion(options: { trackPosition?: boolean } = {}): Compani
   const active = Boolean(plan && state && state.phase !== "done" && state.phase !== "cancelled");
   const started = companionJourneyStarted(state);
 
+  const applyFix = useCallback((result: GeolocationPosition) => {
+    const next: CompanionPosition = {
+      lat: result.coords.latitude,
+      lon: result.coords.longitude,
+      accuracy: Number.isFinite(result.coords.accuracy) ? result.coords.accuracy : null,
+    };
+    positionRef.current = next;
+    setPosition(next);
+  }, []);
+  const clearFix = useCallback(() => {
+    positionRef.current = null;
+    setPosition(null);
+  }, []);
+
   // --------------------------------------------------------------- Position
   /*
-    Ortung nur, sobald die Fahrt des Begleiters begonnen hat, das Sheet offen
-    und der Standort-Schalter an ist. Schliesst der Nutzer das Sheet oder ist
-    die Fahrt noch nicht losgegangen (`before-boarding`), wird nicht geortet;
-    die manuelle Schalterstellung bleibt fuer das naechste Oeffnen erhalten.
+    Vor Fahrtbeginn: langsamer Takt (60 s) + Sofort-Fix, solange das Sheet
+    offen und sichtbar ist. So sieht der Reducer, ob man im Fangradius des
+    Einstiegshalts ist und ihn wieder verlaesst (`leftStop`); der Standort-
+    Knopf bleibt in dieser Phase trotzdem deaktiviert.
+  */
+  useEffect(() => {
+    if (!active || started || !preStartTrackPosition) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const geolocation = navigator.geolocation;
+    let cancelled = false;
+    let polling = false;
+    let guard: number | null = null;
+
+    const finish = () => {
+      polling = false;
+      if (guard != null) {
+        window.clearTimeout(guard);
+        guard = null;
+      }
+    };
+    const poll = () => {
+      if (
+        cancelled ||
+        polling ||
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+      polling = true;
+      guard = window.setTimeout(finish, PRE_START_TIMEOUT_MS + 1000);
+      geolocation.getCurrentPosition(
+        (result) => {
+          finish();
+          if (!cancelled && document.visibilityState === "visible") applyFix(result);
+        },
+        () => {
+          finish();
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: PRE_START_TIMEOUT_MS },
+      );
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") poll();
+      else clearFix();
+    };
+
+    poll();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") poll();
+    }, PRE_START_POLL_MS);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      if (guard != null) window.clearTimeout(guard);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearFix();
+    };
+  }, [active, started, preStartTrackPosition, applyFix, clearFix]);
+
+  /*
+    Ab Fahrtbeginn: schnelle Ortung (Watch + 5-s-Nachfassen), solange das
+    Sheet offen und der Standort-Schalter an ist. Schliesst der Nutzer das
+    Sheet, wird sofort beendet; die manuelle Schalterstellung bleibt fuer das
+    naechste Oeffnen erhalten.
   */
   useEffect(() => {
     if (!active || !started || !trackPosition) return;
@@ -195,20 +281,6 @@ export function useCompanion(options: { trackPosition?: boolean } = {}): Compani
     let watchId: number | null = null;
     let refreshing = false;
     let refreshGuard: number | null = null;
-
-    const applyFix = (result: GeolocationPosition) => {
-      const next: CompanionPosition = {
-        lat: result.coords.latitude,
-        lon: result.coords.longitude,
-        accuracy: Number.isFinite(result.coords.accuracy) ? result.coords.accuracy : null,
-      };
-      positionRef.current = next;
-      setPosition(next);
-    };
-    const clearFix = () => {
-      positionRef.current = null;
-      setPosition(null);
-    };
 
     const begin = () => {
       if (watchId != null || document.visibilityState !== "visible") return;
@@ -276,7 +348,7 @@ export function useCompanion(options: { trackPosition?: boolean } = {}): Compani
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active, started, trackPosition]);
+  }, [active, started, trackPosition, applyFix, clearFix]);
 
   // ------------------------------------------------------------ Uebernehmen
   const apply = useCallback((next: StoredCompanion, events: CompanionEvent[]) => {

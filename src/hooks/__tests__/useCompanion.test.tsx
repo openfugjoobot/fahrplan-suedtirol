@@ -153,7 +153,7 @@ describe("useCompanion Ortung", () => {
     unmount();
   });
 
-  it("ortet erst, wenn die Fahrt des Begleiters begonnen hat", async () => {
+  it("ortet vor Fahrtbeginn langsam und ab Fahrtbeginn schnell", async () => {
     writeCompanion({
       plan,
       state: initialCompanionState(plan, NOW),
@@ -166,7 +166,18 @@ describe("useCompanion Ortung", () => {
     const { result, unmount } = renderHook(() => useCompanion(), { wrapper });
     await act(async () => {});
     expect(watchPosition).not.toHaveBeenCalled();
-    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition.mock.calls[0][2]).toMatchObject({
+      enableHighAccuracy: true,
+      maximumAge: 0,
+    });
+    expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    expect(watchPosition).not.toHaveBeenCalled();
 
     act(() => {
       result.current.correct("boarded");
@@ -176,8 +187,30 @@ describe("useCompanion Ortung", () => {
     act(() => {
       vi.advanceTimersByTime(POSITION_REFRESH_MS);
     });
-    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(3);
     expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
+    unmount();
+  });
+
+  it("ortet vor Fahrtbeginn nicht, wenn das Sheet geschlossen ist", async () => {
+    writeCompanion({
+      plan,
+      state: initialCompanionState(plan, NOW),
+    });
+    getCurrentPosition.mockImplementation((ok: PositionCallback) => {
+      ok(fix(11.3, 46.3));
+    });
+
+    const { unmount } = renderHook(
+      () => useCompanion({ trackPosition: false }),
+      { wrapper },
+    );
+    await act(async () => {});
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
     unmount();
   });
 });
