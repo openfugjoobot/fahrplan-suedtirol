@@ -136,6 +136,44 @@ describe("RingSearch", () => {
     }
   });
 
+  test("Ziehen auf das Plus faerbt es blau wie die Halte", () => {
+    /*
+      Gemeldet 21.12.: Beim Zielen auf das Plus hob sich dieses nur hell
+      (`brand-soft`) ab, waehrend die Halte gefuellt blau wurden. Jetzt traegt
+      das Plus im Ziel-Zustand dasselbe `NODE_GOAL` wie ein Halt.
+    */
+    const { container } = render(<RingSearch {...base} here={null} />);
+    const stage = container.querySelector(".ring-stage") as HTMLElement;
+    const plus = screen.getByRole("button", { name: "Favorit hinzufügen" });
+    const original = document.elementFromPoint;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => plus,
+    });
+    try {
+      fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      fireEvent.pointerMove(stage, { pointerId: 1, clientX: 300, clientY: 300 });
+
+      // Gefuelltes Blau wie ein Ziel-Halt, nicht nur der helle Offen-Zustand.
+      expect(plus.className).toContain("bg-[var(--brand)]");
+      expect(plus.className).toContain("text-[var(--on-line)]");
+    } finally {
+      if (original) {
+        Object.defineProperty(document, "elementFromPoint", {
+          configurable: true,
+          value: original,
+        });
+      } else {
+        delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
+      }
+    }
+  });
+
   test("Mein Standort nach Halt: der eigene Standort ist der Start", async () => {
     const onSearch = vi.fn();
     const here: Stop = {

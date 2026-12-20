@@ -1892,8 +1892,16 @@ export function RingSearch({
                 className={cn(
                   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
                   rowSmall ? "size-10" : "size-12",
-                  (addingOpen || drag?.targetId === ADD_ID) &&
-                    "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
+                  /*
+                    Zielen auf das Plus: derselbe Ziel-Look wie bei den Halten
+                    (`NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
+                    Vorher hob sich das Plus nur hell (`brand-soft`) ab
+                    (gemeldet 21.12.). Geoeffnet bleibt der hellere Zustand:
+                    der Knopf ist dann nicht Ziel, sondern offen.
+                  */
+                  drag?.targetId === ADD_ID
+                    ? NODE_GOAL_HIGHLIGHT
+                    : addingOpen && "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
                 )}
               >
                 <Icon name="plus" size={compact ? 16 : 20} />
