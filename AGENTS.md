@@ -102,11 +102,11 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Karten-Knopf in der Statusschale. Er holt die Karte nach vorn (mobil das
   Blatt auf `peek`, wie „Auf der Karte zeigen") und legt einen **großen,
   durchsichtigen** Peilring über die Kartenfläche: Himmelsrichtungen auf dem
-  Ring und eine kurze Nadel zum **Fokus-Halt** des Abschnitts (Einstieg bzw.
-  Ausstieg — dieselbe Wahl wie die große Haltestellen-Zeile). Die **Mitte
-  bleibt frei** (dort sitzt der eigene Standortpunkt); die Entfernung steht
-  klein im oberen Drittel des Rings, Ziel und Icon (`map-pin`) schlicht
-  darunter — nur Text mit weichem Hof, kein Panel. Die Fläche ist
+  Ring und einen kurzen Pfeil zum **Fokus-Halt** des Abschnitts (Einstieg bzw.
+  Ausstieg — dieselbe Wahl wie die große Haltestellen-Zeile). Entfernung und
+  Ziel (mit `map-pin`-Icon) stehen IM Ring, aber **unter dem Mittelpunkt** —
+  der eigene Standortpunkt bleibt oben frei sichtbar; nur Text mit weichem Hof,
+  kein Panel. Die Fläche ist
   `pointer-events-none`, die Karte scheint durch und bleibt bedienbar; nur der
   Schließen-Knopf fängt Tipps ab. Der Ring **zentriert sich genau auf den
   Punkt, auf den die Kamera schaut** (beim Folgen der eigene Standort): er

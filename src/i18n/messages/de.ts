@@ -452,7 +452,6 @@ export const de = {
   "companion.compassDenied": "Ohne Kompass-Erlaubnis",
   "companion.compassNoLocation": "Ortung nötig für Richtung",
   "companion.compassNoTarget": "Kein Ziel in Sicht",
-  "companion.compassDistance": "Noch {distance}",
   "companion.tip": "Begleiter-Tipp",
   "companion.details": "Details",
   "companion.less": "Weniger",

@@ -125,16 +125,17 @@ export interface CompanionCompassProps {
 
 /**
  * Grosser, transparenter Kompass ueber der Karte: ein Peilring mit den
- * Himmelsrichtungen und eine kurze Nadel zum naechsten Halt. Die Flaeche ist
+ * Himmelsrichtungen und ein Pfeil zum naechsten Halt. Die Flaeche ist
  * klickdurchlaessig — die Karte scheint durch und bleibt bedienbar, nur der
  * Schliessen-Knopf faengt Tipps ab.
  *
  * Der Ring zentriert sich GENAU auf den Punkt, auf den die Kamera schaut (der
  * eigene Standort beim Folgen): dieselben Raender wie der Karten-Fokus
- * (`leftInset`/`topInset`+`PAD_TOP`/`bottomInset`). Die Mitte bleibt frei;
- * Entfernung steht im oberen Drittel des Rings, Ziel und Icon darunter.
+ * (`leftInset`/`topInset`+`PAD_TOP`/`bottomInset`). Entfernung und Ziel stehen
+ * IM Ring, aber unter dem Mittelpunkt — der eigene Standortpunkt bleibt oben
+ * frei sichtbar.
  *
- * Der Ring folgt dem Geraetekurs (Oberkante des Bildschirms), die Nadel der
+ * Der Ring folgt dem Geraetekurs (Oberkante des Bildschirms), der Pfeil der
  * Peilung zum Ziel relativ dazu. Ohne Sensor dient die Kartenausrichtung als
  * Ersatz; ohne Ortung bleibt der Ring stehen und der Hinweis sagt, warum.
  */
@@ -167,7 +168,7 @@ export function CompanionCompass({
   }, [position, targetCoords]);
 
   const roseAngle = useSmoothAngle(-orientation);
-  /* Nadel im Bildschirmkoordinatensystem: Peilung minus Ausrichtung. */
+  /* Pfeil im Bildschirmkoordinatensystem: Peilung minus Ausrichtung. */
   const arrowAngle = useSmoothAngle(aiming ? aiming.bearing - orientation : 0);
 
   return (
@@ -274,7 +275,8 @@ export function CompanionCompass({
                 ))}
               </div>
 
-              {/* Kleine Nadel zum naechsten Halt — relativ zur Blickrichtung. */}
+              {/* Pfeil zum naechsten Halt — im Icon-Stil der App (runde Kappen,
+                  gleichmaessiger Strich), relativ zur Blickrichtung. */}
               {aiming ? (
                 <div
                   aria-hidden
@@ -285,30 +287,34 @@ export function CompanionCompass({
                   <svg
                     viewBox="0 0 100 100"
                     className="h-full w-full text-[var(--brand)]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     style={{
                       filter:
                         "drop-shadow(0 0 4px color-mix(in srgb, var(--brand) 40%, transparent))",
                     }}
                   >
-                    <path d="M50 20 53.3 50 50 46 46.7 50z" fill="currentColor" />
+                    <path d="M50 46.5V25" />
+                    <path d="M42.5 32.5 50 25l7.5 7.5" />
                   </svg>
                 </div>
               ) : null}
 
               {/*
-                Entfernung im oberen Drittel des Rings — die Mitte bleibt frei
-                fuer den eigenen Standortpunkt.
+                Entfernung und Ziel im Ring, aber UNTER dem Mittelpunkt — der
+                eigene Standortpunkt bleibt oben frei sichtbar.
               */}
-              <div className="absolute left-1/2 top-[30%] w-full -translate-x-1/2 -translate-y-1/2 px-8 text-center">
+              <div className="absolute inset-x-0 top-[62%] -translate-y-1/2 px-8 text-center">
                 {aiming ? (
                   <p
                     data-testid="companion-compass-hint"
                     className="tabular text-base font-semibold text-[var(--ink)] md:text-lg"
                     style={HALO}
                   >
-                    {t("companion.compassDistance", {
-                      distance: distanceLabel(aiming.distance, locale),
-                    })}
+                    {distanceLabel(aiming.distance, locale)}
                   </p>
                 ) : (
                   <p
@@ -321,42 +327,37 @@ export function CompanionCompass({
                       : t("companion.compassNoTarget")}
                   </p>
                 )}
+                {targetName ? (
+                  <p
+                    data-testid="companion-compass-target"
+                    className="mt-1 flex items-start justify-center gap-1.5"
+                  >
+                    <Icon
+                      name="map-pin"
+                      size={14}
+                      className="mt-0.5 shrink-0 text-[var(--brand)]"
+                    />
+                    <span
+                      className="line-clamp-2 text-sm font-semibold text-[var(--ink)] md:text-base"
+                      style={HALO}
+                    >
+                      {targetName}
+                    </span>
+                  </p>
+                ) : null}
+                {!live ? (
+                  <p
+                    data-testid="companion-compass-source"
+                    className="mt-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
+                    style={HALO}
+                  >
+                    {denied
+                      ? t("companion.compassDenied")
+                      : t("companion.compassMapHeading")}
+                  </p>
+                ) : null}
               </div>
             </div>
-          </div>
-
-          {/* Ziel mit Symbol unter dem Ring — wie die Haltestellen-Zeile im
-              Begleiter. Nur Text mit Hof, kein Panel. */}
-          <div
-            data-testid="companion-compass-target"
-            className="absolute inset-x-0 bottom-0 px-4 text-center"
-          >
-            {targetName ? (
-              <p className="flex items-start justify-center gap-1.5">
-                <Icon
-                  name="map-pin"
-                  size={14}
-                  className="mt-0.5 shrink-0 text-[var(--brand)]"
-                />
-                <span
-                  className="line-clamp-2 text-sm font-semibold text-[var(--ink)] md:text-base"
-                  style={HALO}
-                >
-                  {targetName}
-                </span>
-              </p>
-            ) : null}
-            {!live ? (
-              <p
-                data-testid="companion-compass-source"
-                className="mt-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
-                style={HALO}
-              >
-                {denied
-                  ? t("companion.compassDenied")
-                  : t("companion.compassMapHeading")}
-              </p>
-            ) : null}
           </div>
         </div>
       </div>

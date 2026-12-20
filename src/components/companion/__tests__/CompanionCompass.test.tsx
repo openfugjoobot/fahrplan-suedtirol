@@ -42,16 +42,14 @@ describe("CompanionCompass", () => {
     }
     expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
     expect(screen.getByTestId("companion-compass-hint")).toHaveTextContent("111 m");
-    // Ziel steht unter dem Ring, die Entfernung im oberen Drittel — nicht in
-    // der Mitte (dort sitzt der eigene Standortpunkt).
+    // Nur die Entfernung, ohne "Noch".
+    expect(screen.getByTestId("companion-compass-hint").textContent).toBe("111 m");
+    // Entfernung UND Ziel stehen im Ring (unter dem Mittelpunkt).
     const ring = screen.getByTestId("companion-compass-ring");
     expect(within(ring).getByTestId("companion-compass-hint")).toBeInTheDocument();
-    expect(within(ring).queryByText("Bozen, Bahnhof")).toBeNull();
-    expect(
-      within(screen.getByTestId("companion-compass-target")).getByText(
-        "Bozen, Bahnhof",
-      ),
-    ).toBeInTheDocument();
+    expect(within(ring).getByTestId("companion-compass-target")).toHaveTextContent(
+      "Bozen, Bahnhof",
+    );
     // Mit Geraetekurs keine Ersatz-Kennzeichnung.
     expect(screen.queryByTestId("companion-compass-source")).toBeNull();
   });
@@ -107,7 +105,7 @@ describe("CompanionCompass", () => {
     );
   });
 
-  it("zeigt ohne Ortung keine Nadel", () => {
+  it("zeigt ohne Ortung keinen Pfeil", () => {
     render(withI18n(<CompanionCompass {...props({ position: null })} />));
 
     expect(screen.queryByTestId("companion-compass-arrow")).toBeNull();
@@ -125,7 +123,7 @@ describe("CompanionCompass", () => {
     );
   });
 
-  it("rechnet die Nadel relativ zur Blickrichtung", () => {
+  it("rechnet den Pfeil relativ zur Blickrichtung", () => {
     // Blick nach Nord und Ziel im Osten: Pfeil zeigt nach rechts (90°).
     render(withI18n(<CompanionCompass {...props({ heading: 0, targetCoords: TARGET_EAST })} />));
     expect(screen.getByTestId("companion-compass-arrow")).toHaveStyle({

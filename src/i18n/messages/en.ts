@@ -436,7 +436,6 @@ export const en: Messages = {
   "companion.compassDenied": "Compass not allowed",
   "companion.compassNoLocation": "Location needed for a bearing",
   "companion.compassNoTarget": "No target in sight",
-  "companion.compassDistance": "{distance} to go",
   "companion.tip": "Companion tip",
   "companion.details": "Details",
   "companion.less": "Less",

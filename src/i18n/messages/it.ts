@@ -434,7 +434,6 @@ export const it: Messages = {
   "companion.compassDenied": "Senza permesso bussola",
   "companion.compassNoLocation": "Serve la posizione per la direzione",
   "companion.compassNoTarget": "Nessuna meta in vista",
-  "companion.compassDistance": "Ancora {distance}",
   "companion.tip": "Consiglio",
   "companion.details": "Dettagli",
   "companion.less": "Meno",
