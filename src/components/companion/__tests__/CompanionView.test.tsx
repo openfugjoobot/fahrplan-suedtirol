@@ -334,7 +334,12 @@ describe("CompanionView", () => {
     ).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("deaktiviert den Standort-Knopf, bis die Fahrt begonnen hat", async () => {
+  it("laesst den Standort-Knopf schon vor dem Fahrtbeginn umschalten", async () => {
+    /*
+      Vorher war der Knopf bis zum Einstieg deaktiviert („Ortung startet,
+      sobald die Fahrt beginnt"). Wer schon auf dem Weg zum Einstieg zentrieren
+      wollte, konnte das nicht (Wunsch 21.12.).
+    */
     const onGeofenceToggle = vi.fn();
     const before = controller({
       state: {
@@ -353,12 +358,36 @@ describe("CompanionView", () => {
       ),
     );
     const knopf = screen.getByRole("button", {
-      name: "Ortung startet, sobald die Fahrt beginnt",
+      name: "Ortung und Geofence deaktivieren",
     });
-    expect(knopf).toBeDisabled();
-    expect(knopf).toHaveAttribute("aria-pressed", "false");
+    expect(knopf).toBeEnabled();
+    expect(knopf).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(knopf);
-    expect(onGeofenceToggle).not.toHaveBeenCalled();
+    expect(onGeofenceToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("zeigt den Standort-Knopf vor dem Start auch ausgeschaltet", () => {
+    const before = controller({
+      state: {
+        ...initialCompanionState(plan, NOW),
+        phase: "before-boarding",
+      },
+    });
+    render(
+      withI18n(
+        <CompanionView
+          controller={before}
+          onClose={() => {}}
+          geofenceVisible={false}
+          onGeofenceToggle={() => {}}
+        />,
+      ),
+    );
+    const knopf = screen.getByRole("button", {
+      name: "Ortung und Geofence aktivieren",
+    });
+    expect(knopf).toBeEnabled();
+    expect(knopf).toHaveAttribute("aria-pressed", "false");
   });
 
   it("schliesst ueber das X", async () => {

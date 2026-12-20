@@ -23,7 +23,7 @@ import { DetailRail } from "@/components/detail/DetailRail";
 import { TripRail } from "@/components/departures/TripRail";
 import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
-import { companionJourneyStarted, companionStopRadii } from "@/domain/companion";
+import { companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
 import { CompanionCompass } from "@/components/companion/CompanionCompass";
 import { useDeviceHeading } from "@/hooks/useDeviceHeading";
@@ -673,17 +673,17 @@ export function TimetableApp() {
   const [geofenceVisible, setGeofenceVisible] = useState(true);
   /*
     Ortung und Karten-Folgen haengen am selben Schalter wie der Fangbereich:
-    Fahrt begonnen, Sheet offen (inkl. peek) UND Schalter an. Vor dem
-    Fahrtbeginn (`before-boarding`) bleibt beides aus; der Knopf ist dann
-    deaktiviert. Ist eines davon aus, wird weder geortet noch die Kamera auf
-    den Standort gezogen.
+    Sheet offen (inkl. peek) UND Schalter an — auch VOR dem Fahrtbeginn
+    (Wunsch 21.12.). Vorher war beides erst ab dem Einstieg aktiv und der
+    Knopf deaktiviert; wer schon auf dem Weg zum Einstieg zentrieren wollte,
+    konnte das nicht. Ist eines davon aus, wird weder geortet noch die Kamera
+    auf den Standort gezogen.
   */
   const companion = useCompanion({
     trackPosition: companionOpen && geofenceVisible,
-    preStartTrackPosition: companionOpen,
+    preStartTrackPosition: companionOpen && geofenceVisible,
   });
-  const companionStarted = companionJourneyStarted(companion.state);
-  const companionTracking = companionStarted && companionOpen && geofenceVisible;
+  const companionTracking = companionOpen && geofenceVisible;
   // Neuer Begleiter-Plan: der Standort-Schalter startet wieder per Default an.
   const companionPlanIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1227,7 +1227,7 @@ export function TimetableApp() {
             activeStops={activeStops}
             activeIds={activeIds}
             connection={showCompanionMap ? companionMapRoute : route}
-            geofence={companionStarted && geofenceVisible ? companionGeofenceValue : null}
+            geofence={geofenceVisible ? companionGeofenceValue : null}
             // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
             // der Punkt selbst folgt jedem Update (`userLocation`).
             /*

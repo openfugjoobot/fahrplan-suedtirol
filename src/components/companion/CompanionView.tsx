@@ -17,7 +17,6 @@ import type {
 import {
   clockDelta,
   clockMinutes,
-  companionJourneyStarted,
   companionStopRadius,
   metersBetween,
   noticeKey,
@@ -614,8 +613,6 @@ export function CompanionView({
     setNoticesHidden(false);
   }, [plan?.id]);
 
-  /** Ortung/Standort-Knopf erst ab Fahrtbeginn (nicht in `before-boarding`). */
-  const locationReady = companionJourneyStarted(state);
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
   /*
@@ -1010,35 +1007,31 @@ export function CompanionView({
           {/*
             Fangbereich (Geofence) UND GPS-Ortung gemeinsam ein-/ausblenden.
             Direkt neben dem Aktualisieren-Knopf, damit man im Begleiter bleibt.
+
+            Auch VOR dem Fahrtbeginn bedienbar (Wunsch 21.12.): wer die Ortung
+            schon auf dem Weg zum Einstieg sehen will, schaltet sie hier ein —
+            und wieder aus, wenn er sie nicht will. Kein „startet erst mit der
+            Fahrt" mehr.
           */}
           {onGeofenceToggle ? (
             <button
               type="button"
               data-testid="companion-geofence-toggle"
               onClick={onGeofenceToggle}
-              disabled={!locationReady}
-              aria-label={
-                locationReady
-                  ? t(
-                      geofenceVisible
-                        ? "companion.geofenceHide"
-                        : "companion.geofenceShow",
-                    )
-                  : t("companion.geofenceWaiting")
-              }
-              aria-pressed={locationReady && geofenceVisible}
-              title={
-                locationReady
-                  ? t(
-                      geofenceVisible
-                        ? "companion.geofenceHide"
-                        : "companion.geofenceShow",
-                    )
-                  : t("companion.geofenceWaiting")
-              }
+              aria-label={t(
+                geofenceVisible
+                  ? "companion.geofenceHide"
+                  : "companion.geofenceShow",
+              )}
+              aria-pressed={geofenceVisible}
+              title={t(
+                geofenceVisible
+                  ? "companion.geofenceHide"
+                  : "companion.geofenceShow",
+              )}
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-full enabled:hover:bg-[var(--brand-soft)] disabled:opacity-40",
-                locationReady && geofenceVisible
+                "grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--brand-soft)]",
+                geofenceVisible
                   ? "bg-[var(--brand-soft)] text-[var(--brand)]"
                   : "text-[var(--ink-muted)]",
               )}

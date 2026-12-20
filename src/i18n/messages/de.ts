@@ -487,7 +487,6 @@ export const de = {
   "companion.refreshAria": "Fahrtbegleiter aktualisieren",
   "companion.geofenceShow": "Ortung und Geofence aktivieren",
   "companion.geofenceHide": "Ortung und Geofence deaktivieren",
-  "companion.geofenceWaiting": "Ortung startet, sobald die Fahrt beginnt",
   "companion.live": "Live",
   "companion.noRealtime": "Keine Echtzeit",
   "companion.nextStop": "Nächster Halt",

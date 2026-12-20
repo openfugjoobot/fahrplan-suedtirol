@@ -463,7 +463,6 @@ export const en: Messages = {
   "companion.refreshAria": "Refresh trip companion",
   "companion.geofenceShow": "Enable location and geofence",
   "companion.geofenceHide": "Disable location and geofence",
-  "companion.geofenceWaiting": "Location starts when the trip begins",
   "companion.live": "Live",
   "companion.noRealtime": "No real-time data",
   "companion.nextStop": "Next stop",

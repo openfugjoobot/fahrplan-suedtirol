@@ -209,9 +209,10 @@ export function useCompanion(
   // --------------------------------------------------------------- Position
   /*
     Vor Fahrtbeginn: langsamer Takt (60 s) + Sofort-Fix, solange das Sheet
-    offen und sichtbar ist. So sieht der Reducer, ob man im Fangradius des
-    Einstiegshalts ist und ihn wieder verlaesst (`leftStop`); der Standort-
-    Knopf bleibt in dieser Phase trotzdem deaktiviert.
+    offen und sichtbar ist und der Standort-Schalter an ist. So sieht der
+    Reducer, ob man im Fangradius des Einstiegshalts ist und ihn wieder
+    verlaesst (`leftStop`). Der Schalter wirkt hier genauso wie unterwegs
+    (Wunsch 21.12.) — vorher war die Ortung vor dem Start nicht abschaltbar.
   */
   useEffect(() => {
     if (!active || started || !preStartTrackPosition) return;

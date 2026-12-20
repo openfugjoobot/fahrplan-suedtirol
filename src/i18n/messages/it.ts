@@ -461,7 +461,6 @@ export const it: Messages = {
   "companion.refreshAria": "Aggiorna l'accompagnatore",
   "companion.geofenceShow": "Attiva posizione e geofence",
   "companion.geofenceHide": "Disattiva posizione e geofence",
-  "companion.geofenceWaiting": "La posizione inizia con il viaggio",
   "companion.live": "Live",
   "companion.noRealtime": "Nessun dato in tempo reale",
   "companion.nextStop": "Prossima fermata",
