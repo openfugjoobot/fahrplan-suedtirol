@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withI18n } from "@/i18n/testing";
 import { CompanionCompass, type CompanionCompassProps } from "../CompanionCompass";
@@ -7,14 +7,16 @@ import { CompanionCompass, type CompanionCompassProps } from "../CompanionCompas
 /** Bozen, Waltherplatz — Bezugspunkt fuer die Peilung. */
 const POSITION = { lat: 46.4983, lon: 11.3548 };
 /** Rund 111 m noerdlich der Position (gleicher Laengengrad). */
-const TARGET = "11.3548,46.4993";
+const TARGET_NORTH = "11.3548,46.4993";
+/** Rund 77 m oestlich der Position (gleicher Breitengrad). */
+const TARGET_EAST = "11.3558,46.4983";
 
 function props(overrides: Partial<CompanionCompassProps> = {}): CompanionCompassProps {
   return {
     heading: 0,
     mapBearing: 0,
     position: POSITION,
-    targetCoords: TARGET,
+    targetCoords: TARGET_NORTH,
     targetName: "Bozen, Bahnhof",
     onClose: () => {},
     ...overrides,
@@ -25,7 +27,6 @@ describe("CompanionCompass", () => {
   it("dreht die Rose mit dem Geraetekurs und den Pfeil zur Zielpeilung", () => {
     render(withI18n(<CompanionCompass {...props({ heading: 0 })} />));
 
-    expect(screen.getByTestId("companion-compass-source")).toHaveTextContent("Kompass");
     // Ziel liegt direkt im Norden, Blick nach Norden: Pfeil nach oben.
     expect(screen.getByTestId("companion-compass-arrow")).toHaveStyle({
       transform: "rotate(0deg)",
@@ -33,12 +34,17 @@ describe("CompanionCompass", () => {
     expect(screen.getByTestId("companion-compass-rose")).toHaveStyle({
       transform: "rotate(0deg)",
     });
-    // Himmelsrichtungen auf Deutsch: Osten ist O.
+    // Himmelsrichtungen auf Deutsch: Osten ist O. Nur der Ring, nicht die
+    // Windrose im Zentrum.
+    const rose = within(screen.getByTestId("companion-compass-rose"));
     for (const letter of ["N", "O", "S", "W"]) {
-      expect(screen.getByText(letter)).toBeInTheDocument();
+      expect(rose.getByText(letter)).toBeInTheDocument();
     }
     expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
     expect(screen.getByTestId("companion-compass-hint")).toHaveTextContent("111 m");
+    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("N");
+    // Mit Geraetekurs keine Ersatz-Kennzeichnung.
+    expect(screen.queryByTestId("companion-compass-source")).toBeNull();
   });
 
   it("zeigt Pfeil und Rose relativ zur Blickrichtung", () => {
@@ -49,8 +55,22 @@ describe("CompanionCompass", () => {
       transform: "rotate(270deg)",
     });
     expect(screen.getByTestId("companion-compass-rose")).toHaveStyle({
-      transform: "rotate(-90deg)",
+      transform: "rotate(270deg)",
     });
+  });
+
+  it("liest die Windrose aus dem Katalog (Westen ist im Italienischen O)", () => {
+    render(
+      withI18n(
+        <CompanionCompass
+          {...props({ targetCoords: "11.3538,46.4983", heading: 0 })}
+        />,
+        "it",
+      ),
+    );
+
+    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("O");
+    expect(screen.getByTestId("companion-compass-wind")).toHaveTextContent("270°");
   });
 
   it("faellt ohne Sensor auf die Kartenausrichtung zurueck", () => {
@@ -76,7 +96,7 @@ describe("CompanionCompass", () => {
     );
   });
 
-  it("zeigt ohne Ortung keinen Pfeil, aber die Rose", () => {
+  it("zeigt ohne Ortung keine Nadel", () => {
     render(withI18n(<CompanionCompass {...props({ position: null })} />));
 
     expect(screen.queryByTestId("companion-compass-arrow")).toBeNull();
@@ -94,18 +114,28 @@ describe("CompanionCompass", () => {
     );
   });
 
+  it("rechnet die Nadel relativ zur Blickrichtung", () => {
+    // Blick nach Nord und Ziel im Osten: Pfeil zeigt nach rechts (90°).
+    render(withI18n(<CompanionCompass {...props({ heading: 0, targetCoords: TARGET_EAST })} />));
+    expect(screen.getByTestId("companion-compass-arrow")).toHaveStyle({
+      transform: "rotate(90deg)",
+    });
+  });
+
+  it("zentriert sich ueber dem sichtbaren Kartenfeld", () => {
+    render(withI18n(<CompanionCompass {...props({ leftInset: 444, bottomInset: 200 })} />));
+    const stage = screen.getByTestId("companion-compass-stage");
+    expect(stage).toHaveStyle({ paddingLeft: "444px", paddingBottom: "200px" });
+    // Groesse relativ zur sichtbaren Flaeche (cqmin) mit vmin-Rueckfall.
+    expect(stage.getAttribute("style")).toContain("container-type");
+    expect(screen.getByTestId("companion-compass-ring").getAttribute("style")).toContain("cqmin");
+  });
+
   it("schliesst ueber den Knopf", async () => {
     const onClose = vi.fn();
     render(withI18n(<CompanionCompass {...props({ onClose })} />));
 
     await userEvent.click(screen.getByRole("button", { name: "Kompass schließen" }));
     expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it("zentriert sich ueber dem sichtbaren Kartenfeld", () => {
-    render(withI18n(<CompanionCompass {...props({ leftInset: 444 })} />));
-    expect(screen.getByTestId("companion-compass")).toHaveStyle({
-      left: "calc(50% + 222px)",
-    });
   });
 });

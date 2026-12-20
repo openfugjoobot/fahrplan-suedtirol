@@ -1035,6 +1035,19 @@ export function TimetableApp() {
         : 444
     : 0;
 
+  /*
+    Unterer Kartenrand: mobil deckt das aufgezogene Blatt den unteren Teil.
+    Derselbe Wert steuert den Karten-Fokus UND die Mitte des Kompasses, damit
+    Ring und Zentrum ueber dem sichtbaren Feld stehen statt hinterm Blatt.
+  */
+  const mapBottomInset = isMobile
+    ? companionOpen
+      ? companionSnap === "peek"
+        ? Math.round(sheetMaxMobile() * SHEET_SNAP.peek) + 8
+        : 0
+      : sheetInset
+    : undefined;
+
   const companionView = (
     <CompanionView
       controller={companion}
@@ -1395,15 +1408,7 @@ export function TimetableApp() {
               dismissResults();
               setRingCollapsed(true);
             }}
-            bottomInset={
-              isMobile
-                ? companionOpen
-                  ? companionSnap === "peek"
-                    ? Math.round(sheetMaxMobile() * SHEET_SNAP.peek) + 8
-                    : 0
-                  : sheetInset
-                : undefined
-            }
+            bottomInset={mapBottomInset}
             topInset={isMobile ? chromeTop : 0}
             /*
               Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
@@ -1432,6 +1437,7 @@ export function TimetableApp() {
               denied={deviceHeading.denied}
               mapBearing={bearing}
               leftInset={mapLeftInset}
+              bottomInset={mapBottomInset ?? 0}
               position={companion.position}
               targetCoords={compassTarget}
               targetName={compassTargetName}

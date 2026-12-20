@@ -429,7 +429,7 @@ export const it: Messages = {
   "companion.compassN": "N",
   "companion.compassE": "E",
   "companion.compassS": "S",
-  "companion.compassW": "W",
+  "companion.compassW": "O",
   "companion.compassMapHeading": "Mappa come bussola",
   "companion.compassDenied": "Senza permesso bussola",
   "companion.compassNoLocation": "Serve la posizione per la direzione",
