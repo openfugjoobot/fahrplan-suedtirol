@@ -1048,6 +1048,9 @@ export function TimetableApp() {
       : sheetInset
     : undefined;
 
+  /* Oberer Kartenrand: mobil die eingeklappte Suchmaske. */
+  const mapTopInset = isMobile ? chromeTop : 0;
+
   const companionView = (
     <CompanionView
       controller={companion}
@@ -1409,7 +1412,7 @@ export function TimetableApp() {
               setRingCollapsed(true);
             }}
             bottomInset={mapBottomInset}
-            topInset={isMobile ? chromeTop : 0}
+            topInset={mapTopInset}
             /*
               Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
   
@@ -1437,6 +1440,7 @@ export function TimetableApp() {
               denied={deviceHeading.denied}
               mapBearing={bearing}
               leftInset={mapLeftInset}
+              topInset={mapTopInset}
               bottomInset={mapBottomInset ?? 0}
               position={companion.position}
               targetCoords={compassTarget}

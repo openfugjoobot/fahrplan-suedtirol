@@ -104,18 +104,21 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   durchsichtigen** Peilring über die Kartenfläche: Himmelsrichtungen auf dem
   Ring und eine kurze Nadel zum **Fokus-Halt** des Abschnitts (Einstieg bzw.
   Ausstieg — dieselbe Wahl wie die große Haltestellen-Zeile). Die **Mitte
-  bleibt frei**; Ziel und Entfernung stehen schlicht (nur Text mit weichem
-  Hof, kein Panel) unter dem Ring. Die Fläche ist `pointer-events-none`, die
-  Karte scheint durch und bleibt bedienbar; nur der Schließen-Knopf fängt
-  Tipps ab. Der Ring füllt den Platz über der Info-Zeile und zentriert sich
-  über dem sichtbaren Feld (`leftInset`/`bottomInset`, `container-type: size`
-  + `cqmin` mit `vmin`-Rückfall). Er folgt dem **Gerätekurs** aus
-  `DeviceOrientation` (`src/lib/compass.ts`, `useDeviceHeading`); ohne Sensor
-  oder bei abgelehnter iOS-Erlaubnis dient die Kartenausrichtung als Ersatz,
-  und der Hinweis sagt, warum. Drehungen laufen über einen stetigen Winkel
-  (`useSmoothAngle`), damit der Sprung 359°→1° nicht einmal herumspult. Der
-  Kurs ist reine Rechnung (keine Bibliothek), die Events fragen wir nur aus
-  einer Nutzergeste ab.
+  bleibt frei** (dort sitzt der eigene Standortpunkt); die Entfernung steht
+  klein im oberen Drittel des Rings, Ziel und Icon (`map-pin`) schlicht
+  darunter — nur Text mit weichem Hof, kein Panel. Die Fläche ist
+  `pointer-events-none`, die Karte scheint durch und bleibt bedienbar; nur der
+  Schließen-Knopf fängt Tipps ab. Der Ring **zentriert sich genau auf den
+  Punkt, auf den die Kamera schaut** (beim Folgen der eigene Standort): er
+  spannt denselben sichtbaren Streifen auf wie der Karten-Fokus
+  (`leftInset`/`topInset`+`PAD_TOP` aus `map/fitPadding`/`bottomInset`,
+  `container-type: size` + `cqmin` mit `vmin`-Rückfall). Er folgt dem
+  **Gerätekurs** aus `DeviceOrientation` (`src/lib/compass.ts`,
+  `useDeviceHeading`); ohne Sensor oder bei abgelehnter iOS-Erlaubnis dient die
+  Kartenausrichtung als Ersatz, und der Hinweis sagt, warum. Drehungen laufen
+  über einen stetigen Winkel (`useSmoothAngle`), damit der Sprung 359°→1°
+  nicht einmal herumspult. Der Kurs ist reine Rechnung (keine Bibliothek), die
+  Events fragen wir nur aus einer Nutzergeste ab.
 - **Der Server nimmt den Einstieg nach der Abfahrt an.** Bei geschlossener App
   gibt es keine Ortung; „verpasst" ist dort bewusst keine Aussage.
 - **Eigener Store** (`src/server/companion/store.ts`), nicht der

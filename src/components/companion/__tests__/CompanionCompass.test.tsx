@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withI18n } from "@/i18n/testing";
+import { PAD_TOP } from "@/components/map/fitPadding";
 import { CompanionCompass, type CompanionCompassProps } from "../CompanionCompass";
 
 /** Bozen, Waltherplatz — Bezugspunkt fuer die Peilung. */
@@ -41,12 +42,14 @@ describe("CompanionCompass", () => {
     }
     expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
     expect(screen.getByTestId("companion-compass-hint")).toHaveTextContent("111 m");
-    // Ziel und Entfernung stehen unter der Rose, nicht in der Mitte.
+    // Ziel steht unter dem Ring, die Entfernung im oberen Drittel — nicht in
+    // der Mitte (dort sitzt der eigene Standortpunkt).
     const ring = screen.getByTestId("companion-compass-ring");
-    expect(within(ring).queryByTestId("companion-compass-hint")).toBeNull();
+    expect(within(ring).getByTestId("companion-compass-hint")).toBeInTheDocument();
+    expect(within(ring).queryByText("Bozen, Bahnhof")).toBeNull();
     expect(
-      within(screen.getByTestId("companion-compass-info")).getByTestId(
-        "companion-compass-hint",
+      within(screen.getByTestId("companion-compass-target")).getByText(
+        "Bozen, Bahnhof",
       ),
     ).toBeInTheDocument();
     // Mit Geraetekurs keine Ersatz-Kennzeichnung.
@@ -131,9 +134,20 @@ describe("CompanionCompass", () => {
   });
 
   it("zentriert sich ueber dem sichtbaren Kartenfeld", () => {
-    render(withI18n(<CompanionCompass {...props({ leftInset: 444, bottomInset: 200 })} />));
+    render(
+      withI18n(
+        <CompanionCompass
+          {...props({ leftInset: 444, topInset: 100, bottomInset: 200 })}
+        />,
+      ),
+    );
     const stage = screen.getByTestId("companion-compass-stage");
-    expect(stage).toHaveStyle({ paddingLeft: "444px", paddingBottom: "200px" });
+    // Dieselben Raender wie der Karten-Fokus: oben zusaetzlich PAD_TOP.
+    expect(stage).toHaveStyle({
+      paddingLeft: "444px",
+      paddingTop: `${100 + PAD_TOP}px`,
+      paddingBottom: "200px",
+    });
     // Groesse relativ zur sichtbaren Flaeche (cqmin) mit vmin-Rueckfall.
     const area = screen.getByTestId("companion-compass-ringarea");
     expect(area.getAttribute("style")).toContain("container-type");

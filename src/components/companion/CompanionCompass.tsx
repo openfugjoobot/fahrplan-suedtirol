@@ -10,6 +10,7 @@ import {
 import type { MessageKey } from "@/i18n/messages";
 import { useLocale, useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
+import { PAD_TOP } from "@/components/map/fitPadding";
 import { cn } from "@/lib/cn";
 import { bearingDegrees, distanceMeters } from "@/lib/geo";
 import { parseCoords } from "@/lib/coords";
@@ -104,12 +105,14 @@ function useSmoothAngle(value: number): number {
 export interface CompanionCompassProps {
   /** Geraetekurs in Grad (0 = Norden) oder `null`, wenn kein Sensorwert vorliegt. */
   heading: number | null;
-  /** Erlaubnis abgelehnt (iOS) — dann steht der Hinweis unter der Rose. */
+  /** Erlaubnis abgelehnt (iOS) — dann steht der Hinweis unter dem Ziel. */
   denied?: boolean;
   /** Ausrichtung der Karte als Ersatz, wenn der Sensor fehlt. */
   mapBearing: number;
   /** Links verdeckte Breite (Desktop: Such-/Begleiter-Spalte). */
   leftInset?: number;
+  /** Oben verdeckte Hoehe (mobil: Suchmaske). */
+  topInset?: number;
   /** Unten verdeckte Hoehe (mobil: das aufgezogene Blatt). */
   bottomInset?: number;
   /** Eigene Position; ohne sie lässt sich keine Richtung rechnen. */
@@ -122,10 +125,14 @@ export interface CompanionCompassProps {
 
 /**
  * Grosser, transparenter Kompass ueber der Karte: ein Peilring mit den
- * Himmelsrichtungen und eine kurze Nadel zum naechsten Halt. Die Mitte bleibt
- * frei; Ziel und Entfernung stehen schlicht darunter. Die Flaeche ist
+ * Himmelsrichtungen und eine kurze Nadel zum naechsten Halt. Die Flaeche ist
  * klickdurchlaessig — die Karte scheint durch und bleibt bedienbar, nur der
  * Schliessen-Knopf faengt Tipps ab.
+ *
+ * Der Ring zentriert sich GENAU auf den Punkt, auf den die Kamera schaut (der
+ * eigene Standort beim Folgen): dieselben Raender wie der Karten-Fokus
+ * (`leftInset`/`topInset`+`PAD_TOP`/`bottomInset`). Die Mitte bleibt frei;
+ * Entfernung steht im oberen Drittel des Rings, Ziel und Icon darunter.
  *
  * Der Ring folgt dem Geraetekurs (Oberkante des Bildschirms), die Nadel der
  * Peilung zum Ziel relativ dazu. Ohne Sensor dient die Kartenausrichtung als
@@ -136,6 +143,7 @@ export function CompanionCompass({
   denied = false,
   mapBearing,
   leftInset = 0,
+  topInset = 0,
   bottomInset = 0,
   position,
   targetCoords,
@@ -170,20 +178,29 @@ export function CompanionCompass({
       className="pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none"
     >
       {/*
-        Sichtbarer Kartenbereich: die Raender, die Spalte (Desktop) bzw. das
-        Blatt (mobil) verdecken. Der Ring bekommt den Platz ueber der
-        Info-Zeile; `container-type: size` macht `cqmin` zur kleineren Seite
-        genau dieser Flaeche, damit er ohne Zahlen mitskaliert.
+        Insets wie beim Karten-Fokus: links die Spalte, oben die Suchmaske
+        (plus `PAD_TOP`, der Rand, den `fitPadding` mitrechnet), unten das
+        Blatt. Der Innenraum ist damit derselbe sichtbare Streifen, auf den die
+        Kamera zentriert — deshalb sitzt die Ringmitte auf dem Standortpunkt.
       */}
       <div
         data-testid="companion-compass-stage"
         className="absolute inset-0"
-        style={{ paddingLeft: leftInset, paddingBottom: bottomInset }}
+        style={{
+          paddingLeft: leftInset,
+          paddingTop: topInset + PAD_TOP,
+          paddingBottom: bottomInset,
+        }}
       >
-        <div className="flex h-full w-full flex-col items-center">
+        <div className="relative h-full w-full">
+          {/*
+            Ringflaeche = sichtbarer Streifen. `container-type: size` macht
+            `cqmin` zur kleineren Seite genau dieser Flaeche, damit der Ring
+            ohne Zahlen mitskaliert.
+          */}
           <div
             data-testid="companion-compass-ringarea"
-            className="grid min-h-0 w-full flex-1 place-items-center"
+            className="absolute inset-0 grid place-items-center"
             style={{ containerType: "size" } as CSSProperties}
           >
             <div
@@ -278,51 +295,57 @@ export function CompanionCompass({
                 </div>
               ) : null}
 
-              {/* Nabe: kleiner Punkt in der Mitte — die Nadel bleibt frei. */}
-              <span
-                aria-hidden
-                className="absolute left-1/2 top-1/2 size-[2.6%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand)]"
-              />
+              {/*
+                Entfernung im oberen Drittel des Rings — die Mitte bleibt frei
+                fuer den eigenen Standortpunkt.
+              */}
+              <div className="absolute left-1/2 top-[30%] w-full -translate-x-1/2 -translate-y-1/2 px-8 text-center">
+                {aiming ? (
+                  <p
+                    data-testid="companion-compass-hint"
+                    className="tabular text-base font-semibold text-[var(--ink)] md:text-lg"
+                    style={HALO}
+                  >
+                    {t("companion.compassDistance", {
+                      distance: distanceLabel(aiming.distance, locale),
+                    })}
+                  </p>
+                ) : (
+                  <p
+                    data-testid="companion-compass-hint"
+                    className="text-xs font-semibold text-[var(--ink-muted)] md:text-sm"
+                    style={HALO}
+                  >
+                    {!position
+                      ? t("companion.compassNoLocation")
+                      : t("companion.compassNoTarget")}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          {/*
-            Ziel und Entfernung schlicht unter dem Kompass — kein Panel, nur
-            Text mit weichem Hof, damit die Karte durchscheint.
-          */}
+          {/* Ziel mit Symbol unter dem Ring — wie die Haltestellen-Zeile im
+              Begleiter. Nur Text mit Hof, kein Panel. */}
           <div
-            data-testid="companion-compass-info"
-            className="shrink-0 px-4 pb-1 text-center"
+            data-testid="companion-compass-target"
+            className="absolute inset-x-0 bottom-0 px-4 text-center"
           >
-            {aiming ? (
-              <>
-                <p
-                  data-testid="companion-compass-hint"
-                  className="tabular text-2xl font-bold leading-none text-[var(--ink)] md:text-3xl"
+            {targetName ? (
+              <p className="flex items-start justify-center gap-1.5">
+                <Icon
+                  name="map-pin"
+                  size={14}
+                  className="mt-0.5 shrink-0 text-[var(--brand)]"
+                />
+                <span
+                  className="line-clamp-2 text-sm font-semibold text-[var(--ink)] md:text-base"
                   style={HALO}
                 >
-                  {distanceLabel(aiming.distance, locale)}
-                </p>
-                {targetName ? (
-                  <p
-                    className="mt-1 text-sm font-semibold text-[var(--ink)] md:text-base"
-                    style={HALO}
-                  >
-                    {targetName}
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <p
-                data-testid="companion-compass-hint"
-                className="text-sm font-semibold text-[var(--ink-muted)] md:text-base"
-                style={HALO}
-              >
-                {!position
-                  ? t("companion.compassNoLocation")
-                  : t("companion.compassNoTarget")}
+                  {targetName}
+                </span>
               </p>
-            )}
+            ) : null}
             {!live ? (
               <p
                 data-testid="companion-compass-source"
