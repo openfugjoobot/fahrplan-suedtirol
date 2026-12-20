@@ -1190,13 +1190,18 @@ export function RingSearch({
     s.bendVel += 16 + Math.min(34, dist);
   }
 
-  const finalize = (fromId: string, toId: string, pluck = false) => {
+  const finalize = (fromId: string, toId: string) => {
     const from = resolve(fromId);
     const to = resolve(toId);
     const a = positionOf(fromId);
     const b = positionOf(toId);
     if (!from || !to || from.id === to.id || !a || !b) return;
-    pluckRef.current = pluck;
+    /*
+      Das Band wird IMMER angerissen: eine per Tipp gewaehlte Verbindung soll
+      genauso nachschwingen wie eine per Ziehen verbundene (Wunsch 21.12.).
+      Vorher stand hier ein Unterschied — Tipp ergab ein starres, gerades Band.
+    */
+    pluckRef.current = true;
     setPickedFrom(null);
     setDrag(null);
     // Neue Suche: eine offene Loesch-Markierung gehoert zur alten Ansicht.
@@ -1213,25 +1218,20 @@ export function RingSearch({
       return;
     }
     if (threadRef.current) {
-      if (pluck) {
-        /*
-          Ziehen und auf einem Kreis loslassen: den Faden sofort an das
-          elastische Band uebergeben. Das frueher dazwischengeschaltete
-          Einrast-Federn ruckte sichtbar, kurz bevor die Schwingung begann
-          (gemeldet 19.12.). Das Band wird im Effekt direkt angerissen.
-        */
-        stopThread();
-        onDone();
-        return;
-      }
-      setAnimating(true);
-      lockThread(b.x, b.y, onDone);
-    } else {
-      setAnimating(true);
-      // Tipp → Tipp: den Faden von A nach B „werfen".
-      startThread(a.x, a.y, b.x, b.y);
-      lockThread(b.x, b.y, onDone);
+      /*
+        Ziehen und auf einem Kreis loslassen: den Faden sofort an das
+        elastische Band uebergeben. Das frueher dazwischengeschaltete
+        Einrast-Federn ruckte sichtbar, kurz bevor die Schwingung begann
+        (gemeldet 19.12.). Das Band wird im Effekt direkt angerissen.
+      */
+      stopThread();
+      onDone();
+      return;
     }
+    setAnimating(true);
+    // Tipp → Tipp: den Faden von A nach B „werfen", dann das Band anreissen.
+    startThread(a.x, a.y, b.x, b.y);
+    lockThread(b.x, b.y, onDone);
   };
 
   const tap = (id: string) => {    const now = performance.now();
@@ -1411,7 +1411,7 @@ export function RingSearch({
       stopThread();
       return;
     }
-    finalize(source, targetId, true);
+    finalize(source, targetId);
   };
 
   /**
@@ -1593,7 +1593,6 @@ export function RingSearch({
       pluckRef.current = false;
       return;
     }
-
     const toPx = (point: Vec2) => ({
       x: (point.x / 100) * width,
       y: (point.y / 100) * height,
@@ -1601,8 +1600,9 @@ export function RingSearch({
     const a = toPx(endpoints.a);
     const b = toPx(endpoints.b);
     /*
-      Nur nach einem Loslassen anreissen. Eine per Tipp gewaehlte Verbindung
-      erscheint sofort als gerades, gespanntes Band.
+      Beim Erscheinen anreissen: die Verbindung schwingt kurz nach (wie eine
+      angerissene Saite) und bleibt danach gerade stehen — gleich, ob per Tipp
+      gewaehlt oder per Ziehen verbunden.
     */
     const shouldPluck = pluckRef.current;
     const band = createBand(a.x, a.y, b.x, b.y, {

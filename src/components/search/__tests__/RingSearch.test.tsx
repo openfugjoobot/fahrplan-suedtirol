@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { withI18n } from "@/i18n/testing";
 import type { Stop } from "@/domain/stop";
@@ -133,6 +134,66 @@ describe("RingSearch", () => {
       } else {
         delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
       }
+    }
+  });
+
+  test("Tippen reisst das Band an wie das Ziehen", async () => {
+    /*
+      Vorher hing der Reiss-Effekt am Loslassen: eine per Tipp gewaehlte
+      Verbindung erschien als starres, gerades Band (Wunsch 21.12.: bitte
+      genauso schwingen lassen wie beim Ziehen).
+
+      Die Harness spiegelt die App: das Ergebnis der Schnellwahl kommt als
+      `fromId`/`toId` zurueck, die Komponente bleibt dieselbe. Ein `rerender`
+      mit fremdem Baum waere ein Neumount — die Refs (und damit der Reiss-
+      Zustand) waeren weg.
+    */
+    function Harness() {
+      const [paar, setPaar] = useState<{ from: string; to: string } | null>(null);
+      return (
+        <RingSearch
+          {...base}
+          here={null}
+          fromId={paar?.from ?? null}
+          toId={paar?.to ?? null}
+          onSearch={(from, to) => setPaar({ from: from.id, to: to.id })}
+        />
+      );
+    }
+
+    const w = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
+    const h = Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight");
+    /*
+      jsdom misst nichts: Buehne von Hand setzen, sonst steigt der Band-Effekt
+      bei `width <= 0` aus. Auf `Element.prototype`, weil die Buehne beim
+      Re-Render neu erzeugt wird — ein Stub am Knoten waere dann weg.
+    */
+    Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 400 });
+    Object.defineProperty(Element.prototype, "clientHeight", { configurable: true, get: () => 300 });
+    try {
+      const { container } = render(<Harness />);
+      await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
+      await animation();
+
+      /*
+        Der Effekt malt imperativ; ein Re-Render setzt `d` kurz auf den
+        statischen Pfad zurueck. Deshalb ein paar Frames lang nachsehen —
+        gerissen heisst: irgendwann steht ein Bogen (Q) da, starr waere
+        immer nur "M … L …".
+      */
+      const bandPath = () => container.querySelector("[data-chain]")?.getAttribute("d") ?? "";
+      let gebogen = bandPath().includes("Q");
+      for (let i = 0; i < 20 && !gebogen; i += 1) {
+        await act(async () => {
+          await new Promise((done) => setTimeout(done, 20));
+        });
+        gebogen = bandPath().includes("Q");
+      }
+      expect(bandPath()).toContain("Q");
+    } finally {
+      if (w) Object.defineProperty(Element.prototype, "clientWidth", w);
+      if (h) Object.defineProperty(Element.prototype, "clientHeight", h);
     }
   });
 
