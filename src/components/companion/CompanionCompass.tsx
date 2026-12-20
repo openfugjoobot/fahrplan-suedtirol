@@ -315,69 +315,59 @@ export function CompanionCompass({
               ) : null}
 
               {/*
-                Entfernung und Ziel im Ring, aber deutlich UNTER dem
-                Mittelpunkt — der eigene Standortpunkt bleibt oben frei. Dicht
-                beieinander, auf einer weichgezeichneten Flaeche (Karte scheint
-                durch).
+                Entfernung und Ziel dicht beieinander im Ring, deutlich UNTER
+                dem Mittelpunkt — der eigene Standortpunkt bleibt oben frei.
+                Kein Panel, nur Text mit weichem Hof.
               */}
               <div className="absolute inset-x-0 top-[70%] -translate-y-1/2 px-8 text-center">
-                <div
-                  className="mx-auto w-fit max-w-full rounded-[var(--radius-card)] px-4 py-2"
-                  style={{
-                    background:
-                      "color-mix(in srgb, var(--surface) 70%, transparent)",
-                    backdropFilter: "blur(12px)",
-                  }}
-                >
-                  {aiming ? (
-                    <p
-                      data-testid="companion-compass-hint"
-                      className="tabular text-base font-semibold leading-tight text-[var(--ink)] md:text-lg"
+                {aiming ? (
+                  <p
+                    data-testid="companion-compass-hint"
+                    className="tabular text-sm font-semibold leading-tight text-[var(--ink)] md:text-base"
+                    style={HALO}
+                  >
+                    {distanceLabel(aiming.distance, locale)}
+                  </p>
+                ) : (
+                  <p
+                    data-testid="companion-compass-hint"
+                    className="text-xs font-semibold text-[var(--ink-muted)] md:text-sm"
+                    style={HALO}
+                  >
+                    {!position
+                      ? t("companion.compassNoLocation")
+                      : t("companion.compassNoTarget")}
+                  </p>
+                )}
+                {targetName ? (
+                  <p
+                    data-testid="companion-compass-target"
+                    className="mt-0.5 flex items-start justify-center gap-1.5"
+                  >
+                    <Icon
+                      name="map-pin"
+                      size={12}
+                      className="mt-0.5 shrink-0 text-[var(--brand)]"
+                    />
+                    <span
+                      className="line-clamp-2 text-xs font-semibold leading-tight text-[var(--ink)] md:text-sm"
                       style={HALO}
                     >
-                      {distanceLabel(aiming.distance, locale)}
-                    </p>
-                  ) : (
-                    <p
-                      data-testid="companion-compass-hint"
-                      className="text-xs font-semibold text-[var(--ink-muted)] md:text-sm"
-                      style={HALO}
-                    >
-                      {!position
-                        ? t("companion.compassNoLocation")
-                        : t("companion.compassNoTarget")}
-                    </p>
-                  )}
-                  {targetName ? (
-                    <p
-                      data-testid="companion-compass-target"
-                      className="mt-0.5 flex items-start justify-center gap-1.5"
-                    >
-                      <Icon
-                        name="map-pin"
-                        size={14}
-                        className="mt-0.5 shrink-0 text-[var(--brand)]"
-                      />
-                      <span
-                        className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--ink)] md:text-base"
-                        style={HALO}
-                      >
-                        {targetName}
-                      </span>
-                    </p>
-                  ) : null}
-                  {!live ? (
-                    <p
-                      data-testid="companion-compass-source"
-                      className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
-                      style={HALO}
-                    >
-                      {denied
-                        ? t("companion.compassDenied")
-                        : t("companion.compassMapHeading")}
-                    </p>
-                  ) : null}
-                </div>
+                      {targetName}
+                    </span>
+                  </p>
+                ) : null}
+                {!live ? (
+                  <p
+                    data-testid="companion-compass-source"
+                    className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
+                    style={HALO}
+                  >
+                    {denied
+                      ? t("companion.compassDenied")
+                      : t("companion.compassMapHeading")}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
