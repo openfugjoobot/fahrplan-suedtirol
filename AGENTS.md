@@ -89,7 +89,11 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   sind die Fälle (verpasster Anschluss, Ausfall, Ankunft) nicht testbar.
 - **Position bleibt im Gerät.** Die Geofence läuft nur bei sichtbarer Seite
   (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
-  Der Server kennt nur Plan und Phasenstand.
+  Der Server kennt nur Plan und Phasenstand. Der **Standort-Schalter im
+  Begleiter wirkt auch vor dem Fahrtbeginn** (Wunsch 21.12.): er steuert
+  Ortung, Karten-Folgen und Fangbereich schon auf dem Weg zum Einstieg —
+  vorher war er bis zum Einstieg deaktiviert und die Ortung lief vor dem Start
+  unabhaengig vom Schalter.
 - **Einstieg in der UI:** Symbol neben „Teilen“ in den Verbindungsdetails
   (und im Fahrzeugverlauf), Eintrag „Fahrtbegleiter“ in der Kopfzeile — nur
   bei aktiver Fahrt, sonst ausgeblendet. Die
@@ -104,13 +108,14 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   durchsichtigen** Peilring über die Kartenfläche: Himmelsrichtungen auf dem
   Ring und einen kurzen Pfeil zum **Fokus-Halt** des Abschnitts (Einstieg bzw.
   Ausstieg — dieselbe Wahl wie die große Haltestellen-Zeile). Entfernung und
-  Ziel (mit `map-pin`-Icon, inline VOR dem Namen) stehen dicht beieinander und
-  klein IM Ring, aber **unter dem Mittelpunkt** — kein Panel, nur leicht
-  transparente Schrift (82 %) mit kräftigem Hof. Der Block bleibt schmal
-  (62 % des Rings), damit kein Buchstabe der drehenden Rose hineinragt. Der
-  eigene Standortpunkt liegt als `.user-dot` ÜBER dem Pfeil (der Pfeil beginnt
-  mit Abstand zum Zentrum und ist dezent gezeichnet) — so bleibt der Punkt
-  sichtbar. Die Fläche ist
+  Ziel (kurzer Haltestellenname aus `shortStopName`, `map-pin`-Icon inline
+  davor, Ort aus `placePrefix` klein darunter — wie im Abfahrtskopf) stehen
+  dicht beieinander und klein IM Ring, aber **unter dem Mittelpunkt** — kein
+  Panel, nur leicht transparente Schrift (82 %) mit kräftigem Hof. Der Block
+  bleibt schmal (62 % des Rings), damit kein Buchstabe der drehenden Rose
+  hineinragt. Der Ring zeichnet **keinen eigenen Mittelpunkt**: den Standort
+  zeigt der Kartenmarker, und der Pfeil beginnt mit Abstand zum Zentrum, deckt
+  ihn also nicht zu. Die Fläche ist
   `pointer-events-none`, die Karte scheint durch und bleibt bedienbar; nur der
   Schließen-Knopf fängt Tipps ab. Der Ring **zentriert sich genau auf den
   Punkt, auf den die Kamera schaut** (beim Folgen der eigene Standort): er

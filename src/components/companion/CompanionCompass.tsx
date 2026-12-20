@@ -14,6 +14,7 @@ import { PAD_TOP } from "@/components/map/fitPadding";
 import { cn } from "@/lib/cn";
 import { bearingDegrees, distanceMeters } from "@/lib/geo";
 import { parseCoords } from "@/lib/coords";
+import { placePrefix, shortStopName } from "@/lib/efaPlace";
 import { normalizeHeading } from "@/lib/compass";
 
 /**
@@ -181,6 +182,15 @@ export function CompanionCompass({
   /* Pfeil im Bildschirmkoordinatensystem: Peilung minus Ausrichtung. */
   const arrowAngle = useSmoothAngle(aiming ? aiming.bearing - orientation : 0);
 
+  /*
+    EFA schreibt den Namen als "Ort, Haltestelle" ("Tramin an der Weinstraße,
+    Bahnhof Neumarkt - Tramin"). Im Kompass steht der Haltestellenteil gross und
+    der Ort klein darunter — wie im Abfahrtskopf (Wunsch 21.12.). Namen ohne
+    Komma bleiben unveraendert.
+  */
+  const targetLabel = targetName ? shortStopName(targetName) : null;
+  const targetPlace = targetName ? placePrefix(targetName) : null;
+
   return (
     <div
       data-testid="companion-compass"
@@ -304,25 +314,17 @@ export function CompanionCompass({
                     strokeLinejoin="round"
                   >
                     <path d="M50 41V22" />
-                    <path d="M44 28.5 50 22l6 6.5" />
+                    <path d="M46 26.5 50 22l4 4.5" />
                   </svg>
                 </div>
               ) : null}
 
               {/*
-                Eigener Standortpunkt UEBER dem Pfeil — wie der Kartenmarker
-                (`.user-dot`), damit der Pfeil dahinter liegt und der Punkt
-                immer sichtbar bleibt. Nur wenn eine Ortung da ist.
+                Kein eigener Mittelpunkt: der Ring zeichnet selbst keinen Punkt.
+                Der Kartenmarker (`.user-dot`) liegt ohnehin dort, wo die Kamera
+                schaut — und der Pfeil beginnt mit Abstand zum Zentrum, deckt ihn
+                also nicht zu (Wunsch 21.12.).
               */}
-              {aiming ? (
-                <span
-                  aria-hidden
-                  data-testid="companion-compass-me"
-                  className="user-dot absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-                >
-                  <span className="user-dot__core" />
-                </span>
-              ) : null}
 
               {/*
                 Entfernung und Ziel dicht beieinander im Ring, deutlich UNTER
@@ -351,7 +353,7 @@ export function CompanionCompass({
                       : t("companion.compassNoTarget")}
                   </p>
                 )}
-                {targetName ? (
+                {targetLabel ? (
                   /*
                     Das Symbol steht als INLINE-Element direkt vor dem Namen —
                     bei zentriertem, umbrechendem Text bliebe es sonst am
@@ -367,7 +369,16 @@ export function CompanionCompass({
                       size={12}
                       className="mr-1 align-[-0.125em] text-[var(--brand)]"
                     />
-                    {targetName}
+                    {targetLabel}
+                  </p>
+                ) : null}
+                {targetPlace ? (
+                  <p
+                    data-testid="companion-compass-place"
+                    className="mx-auto max-w-full text-[0.625rem] leading-tight md:text-xs"
+                    style={MUTED_SOFT}
+                  >
+                    {targetPlace}
                   </p>
                 ) : null}
                 {!live ? (

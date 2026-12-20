@@ -40,15 +40,19 @@ describe("CompanionCompass", () => {
     for (const letter of ["N", "O", "S", "W"]) {
       expect(rose.getByText(letter)).toBeInTheDocument();
     }
-    expect(screen.getByText("Bozen, Bahnhof")).toBeInTheDocument();
+    expect(screen.getByText("Bahnhof")).toBeInTheDocument();
     expect(screen.getByTestId("companion-compass-hint")).toHaveTextContent("111 m");
     // Nur die Entfernung, ohne "Noch".
     expect(screen.getByTestId("companion-compass-hint").textContent).toBe("111 m");
     // Entfernung UND Ziel stehen im Ring (unter dem Mittelpunkt).
     const ring = screen.getByTestId("companion-compass-ring");
     expect(within(ring).getByTestId("companion-compass-hint")).toBeInTheDocument();
+    // Kurzer Haltestellenname, der Ort klein darunter (wie im Abfahrtskopf).
     expect(within(ring).getByTestId("companion-compass-target")).toHaveTextContent(
-      "Bozen, Bahnhof",
+      "Bahnhof",
+    );
+    expect(within(ring).getByTestId("companion-compass-place")).toHaveTextContent(
+      "Bozen",
     );
     // Mit Geraetekurs keine Ersatz-Kennzeichnung.
     expect(screen.queryByTestId("companion-compass-source")).toBeNull();
@@ -152,14 +156,19 @@ describe("CompanionCompass", () => {
     expect(screen.getByTestId("companion-compass-ring").getAttribute("style")).toContain("cqmin");
   });
 
-  it("legt den Standortpunkt ueber den Pfeil", () => {
+  it("zeichnet keinen eigenen Mittelpunkt", () => {
+    /*
+      Der Ring selbst hat keinen Punkt in der Mitte (Wunsch 21.12.). Den
+      Standort zeigt der Kartenmarker; der Pfeil beginnt mit Abstand zum
+      Zentrum und deckt ihn nicht zu.
+    */
     render(withI18n(<CompanionCompass {...props()} />));
+    expect(screen.queryByTestId("companion-compass-me")).toBeNull();
+
     const arrow = screen.getByTestId("companion-compass-arrow");
-    const me = screen.getByTestId("companion-compass-me");
-    // Der Punkt kommt im Baum NACH dem Pfeil -> er liegt darüber.
-    expect(
-      arrow.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const shaft = arrow.querySelector("path")?.getAttribute("d") ?? "";
+    // Der Schaft beginnt nicht im Zentrum (50): "M50 41V22".
+    expect(shaft).toMatch(/^M50 4[0-9]/);
   });
 
   it("schliesst ueber den Knopf", async () => {
