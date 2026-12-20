@@ -975,9 +975,27 @@ textarea {
   }
 }
 
-/* Statusspruch wechselt: kurz einblenden statt hart umspringen. */
+/*
+  Statusspruch wechselt: kurz einblenden statt hart umspringen.
+
+  Eigene Keyframes statt `fp-fade-up`: das startet bei `opacity: 0`, der Text
+  war damit bei jedem Wechsel (alle 1,4 s) einen Moment unsichtbar. Hier
+  beginnt er bei 0,4 — der Wechsel bleibt weich, aber die Zeile ist IMMER
+  lesbar (Wunsch: Ladetext und Sekunden immer sichtbar).
+*/
 .fp-status-swap {
-  animation: fp-fade-up 260ms var(--ease-out) both;
+  animation: fp-status-swap 260ms var(--ease-out) both;
+}
+
+@keyframes fp-status-swap {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .sketch-shimmer {
