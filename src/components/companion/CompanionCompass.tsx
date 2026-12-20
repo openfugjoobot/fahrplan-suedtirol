@@ -275,8 +275,8 @@ export function CompanionCompass({
                 ))}
               </div>
 
-              {/* Pfeil zum naechsten Halt — im Icon-Stil der App (runde Kappen,
-                  gleichmaessiger Strich), relativ zur Blickrichtung. */}
+              {/* Dezenter Pfeil zum naechsten Halt — im Icon-Stil der App
+                  (runde Kappen), mit Abstand zum Zentrum. */}
               {aiming ? (
                 <div
                   aria-hidden
@@ -289,25 +289,36 @@ export function CompanionCompass({
                     className="h-full w-full text-[var(--brand)]"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="3.4"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    style={{
-                      filter:
-                        "drop-shadow(0 0 4px color-mix(in srgb, var(--brand) 40%, transparent))",
-                    }}
                   >
-                    <path d="M50 46.5V25" />
-                    <path d="M42.5 32.5 50 25l7.5 7.5" />
+                    <path d="M50 41V22" />
+                    <path d="M44 28.5 50 22l6 6.5" />
                   </svg>
                 </div>
               ) : null}
 
               {/*
-                Entfernung und Ziel im Ring, aber UNTER dem Mittelpunkt — der
-                eigene Standortpunkt bleibt oben frei sichtbar.
+                Eigener Standortpunkt UEBER dem Pfeil — wie der Kartenmarker
+                (`.user-dot`), damit der Pfeil dahinter liegt und der Punkt
+                immer sichtbar bleibt. Nur wenn eine Ortung da ist.
               */}
-              <div className="absolute inset-x-0 top-[62%] -translate-y-1/2 px-8 text-center">
+              {aiming ? (
+                <span
+                  aria-hidden
+                  data-testid="companion-compass-me"
+                  className="user-dot absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                >
+                  <span className="user-dot__core" />
+                </span>
+              ) : null}
+
+              {/*
+                Entfernung und Ziel im Ring, aber deutlich UNTER dem
+                Mittelpunkt — der eigene Standortpunkt bleibt oben frei.
+              */}
+              <div className="absolute inset-x-0 top-[70%] -translate-y-1/2 px-8 text-center">
                 {aiming ? (
                   <p
                     data-testid="companion-compass-hint"

@@ -152,6 +152,16 @@ describe("CompanionCompass", () => {
     expect(screen.getByTestId("companion-compass-ring").getAttribute("style")).toContain("cqmin");
   });
 
+  it("legt den Standortpunkt ueber den Pfeil", () => {
+    render(withI18n(<CompanionCompass {...props()} />));
+    const arrow = screen.getByTestId("companion-compass-arrow");
+    const me = screen.getByTestId("companion-compass-me");
+    // Der Punkt kommt im Baum NACH dem Pfeil -> er liegt darüber.
+    expect(
+      arrow.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("schliesst ueber den Knopf", async () => {
     const onClose = vi.fn();
     render(withI18n(<CompanionCompass {...props({ onClose })} />));

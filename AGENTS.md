@@ -104,9 +104,10 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   durchsichtigen** Peilring über die Kartenfläche: Himmelsrichtungen auf dem
   Ring und einen kurzen Pfeil zum **Fokus-Halt** des Abschnitts (Einstieg bzw.
   Ausstieg — dieselbe Wahl wie die große Haltestellen-Zeile). Entfernung und
-  Ziel (mit `map-pin`-Icon) stehen IM Ring, aber **unter dem Mittelpunkt** —
-  der eigene Standortpunkt bleibt oben frei sichtbar; nur Text mit weichem Hof,
-  kein Panel. Die Fläche ist
+  Ziel (mit `map-pin`-Icon) stehen IM Ring, aber **unter dem Mittelpunkt**. Der
+  eigene Standortpunkt liegt als `.user-dot` ÜBER dem Pfeil (der Pfeil beginnt
+  mit Abstand zum Zentrum und ist dezent gezeichnet) — so bleibt der Punkt
+  sichtbar; nur Text mit weichem Hof, kein Panel. Die Fläche ist
   `pointer-events-none`, die Karte scheint durch und bleibt bedienbar; nur der
   Schließen-Knopf fängt Tipps ab. Der Ring **zentriert sich genau auf den
   Punkt, auf den die Kamera schaut** (beim Folgen der eigene Standort): er
