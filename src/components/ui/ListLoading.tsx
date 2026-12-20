@@ -92,17 +92,23 @@ export function ListLoading({
       werden im Zeilen-Container beschnitten.
     */
     <div className="relative flex min-h-full flex-1 flex-col">
-      <div role="status" aria-live="polite" aria-label={label} className="min-h-0 flex-1 overflow-hidden px-1.5 py-1.5">
+      {/*
+        Kein eigenes `px`/`py` mehr: das kam zusätzlich zum Innenabstand des
+        Ergebnisfeldes und rückte die Skeleton-Zeilen 6 px weiter nach innen
+        als die echten Zeilen — beim Eintreffen der Ergebnisse sprang die
+        Liste seitlich. Die Zeilen bringen ihren eigenen `px-3`/`px-4` mit.
+      */}
+      <div role="status" aria-live="polite" aria-label={label} className="min-h-0 flex-1 overflow-hidden">
         {Array.from({ length: rows }).map((_, index) =>
           variant === "departure" ? (
             <div
               key={index}
               data-animate-row="departure"
               style={{ "--i": index } as React.CSSProperties}
-              // Gleiche Spalten wie die echten Abfahrtszeilen, damit beim
-              // Eintreffen der Daten nichts seitlich springt.
-              // Gleiche Spalten wie die echten Zeilen (Zeit | Linie+Ziel | Steig).
-              className="grid grid-cols-[64px_1fr_auto] items-center gap-x-3 px-4 py-2.5"
+              // Gleiche Spalten und Abstände wie die echten Abfahrtszeilen
+              // (Zeit | Linie+Ziel | Steig), damit beim Eintreffen der Daten
+              // nichts seitlich springt.
+              className="grid grid-cols-[64px_1fr_auto] items-center gap-x-3 px-4 py-2"
             >
               <div className="flex flex-col items-end gap-1.5">
                 <Bar className="h-4 w-12" index={index} />
