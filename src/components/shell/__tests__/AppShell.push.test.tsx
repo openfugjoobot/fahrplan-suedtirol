@@ -36,6 +36,7 @@ function renderShell() {
         onBearingReset={() => {}}
         onZoomIn={() => {}}
         onZoomOut={() => {}}
+        onLocate={() => {}}
       >
         Panel
       </AppShell>,

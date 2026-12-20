@@ -206,6 +206,7 @@ export const de = {
   "map.north": "Nach Norden ausrichten",
  "map.zoomIn": "Hineinzoomen",
  "map.zoomOut": "Herauszoomen",
+ "map.locate": "Standort ermitteln",
  "map.start": "Start",
  "map.end": "Ziel",
  "map.departuresHere": "Abfahrten …",

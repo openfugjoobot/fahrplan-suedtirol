@@ -156,6 +156,42 @@ describe("useSearchView.locate", () => {
   });
 });
 
+describe("useSearchView.refreshLocation", () => {
+  const getCurrentPosition = vi.fn();
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?stop=skip-start-fix");
+    getCurrentPosition.mockReset();
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "geolocation");
+    window.history.replaceState({}, "", "/");
+  });
+
+  test("liefert den frisch georteten Punkt fuer die Kartenmitte", async () => {
+    getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+      ok({
+        coords: { longitude: 11.3, latitude: 46.5, accuracy: 8 },
+      } as GeolocationPosition),
+    );
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+
+    let target: { lat: number; lon: number } | null = null;
+    await act(async () => {
+      target = await result.current.refreshLocation();
+    });
+
+    expect(target).toEqual({ lat: 46.5, lon: 11.3 });
+    expect(result.current.myLocation).toBe("11.300000,46.500000");
+    expect(result.current.locationError).toBe(false);
+  });
+});
+
 describe("useSearchView.runSearch vom eigenen Standort", () => {
   /*
     Suche vom eigenen Standort holt vor der Abfrage eine frische GPS-Position.

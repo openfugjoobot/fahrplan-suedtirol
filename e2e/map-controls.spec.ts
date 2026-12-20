@@ -7,7 +7,13 @@ declare global {
     __map?: {
       getZoom: () => number;
       getBearing: () => number;
-      easeTo: (options: { bearing?: number; duration?: number }) => unknown;
+      getCenter: () => { lng: number; lat: number };
+      easeTo: (options: {
+        bearing?: number;
+        center?: [number, number];
+        zoom?: number;
+        duration?: number;
+      }) => unknown;
     };
   }
 }
@@ -34,6 +40,7 @@ test.describe("Kartenbedienung", () => {
     await expect(page.getByRole("button", { name: "Hineinzoomen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Herauszoomen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Nach Norden ausrichten" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Standort ermitteln" })).toBeVisible();
 
     const lage = await page.evaluate(() => {
       const nav = document.querySelector("[data-testid='map-nav']")?.getBoundingClientRect();
@@ -100,6 +107,33 @@ test.describe("Kartenbedienung", () => {
       } else {
         // Desktop: auch mit offener Ergebnisliste immer unten rechts.
         await expect(nav).toBeVisible();
+      }
+
+      // Desktop: Standort-Knopf zieht die Karte zur aktuellen GPS-Position.
+      // (Mobil hat der Startup-Fix die Karte ggf. noch im Fokus; die Sichtbarkeit
+      // des Knopfs deckt der erste Test fuer beide Projekte ab.)
+      if (testInfo.project.name === "desktop") {
+        await page.evaluate(() =>
+          window.__map?.easeTo({ center: [11.6, 46.6], zoom: 13, duration: 0 }),
+        );
+        await expect
+          .poll(async () => await page.evaluate(() => window.__map?.getCenter().lng ?? 0))
+          .toBeGreaterThan(11.5);
+        await page.getByRole("button", { name: "Standort ermitteln" }).click();
+        await expect
+          .poll(
+            async () =>
+              await page.evaluate(() => {
+                const center = window.__map?.getCenter();
+                if (!center) return false;
+                return (
+                  Math.abs(center.lng - 11.3506) < 0.05 &&
+                  Math.abs(center.lat - 46.4972) < 0.05
+                );
+              }),
+            { timeout: 10_000 },
+          )
+          .toBe(true);
       }
     });
   });

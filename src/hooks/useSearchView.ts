@@ -888,20 +888,26 @@ export function useSearchView() {
    * noch unbekannt ist. Fragt die Berechtigung erneut an (der Browser zeigt
    * den Dialog nur, wenn sie noch nicht endgueltig verweigert wurde).
    */
-  const refreshLocation = useCallback(async (): Promise<void> => {
+  const refreshLocation = useCallback(async (): Promise<{
+    lat: number;
+    lon: number;
+  } | null> => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setLocationError(true);
-      return;
+      return null;
     }
     setLocationError(false);
     const position = await requestPosition();
     if (!position) {
       setLocationError(true);
-      return;
+      return null;
     }
     const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
+    userActedRef.current = true;
+    setMapPoint(null);
     setMyLocation(coords);
     myLocationAtRef.current = Date.now();
+    return { lat: position.coords.latitude, lon: position.coords.longitude };
   }, [requestPosition]);
 
   /**

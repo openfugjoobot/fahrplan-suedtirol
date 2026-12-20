@@ -151,6 +151,8 @@ interface AppShellProps {
   /** Karte vergroessern bzw. verkleinern (Knoepfe ueber dem Massstab). */
   onZoomIn: () => void;
   onZoomOut: () => void;
+  /** Standort ermitteln und die Karte dorthin ziehen (Druckknopf). */
+  onLocate: () => void;
   /**
    * Mobil ist unten ein Sheet sichtbar: dann weichen Zoom und Nord-Knopf dem
    * Blatt. Auf dem Desktop stehen sie immer unten rechts (`md:flex`).
@@ -826,6 +828,7 @@ export function AppShell({
   onBearingReset,
   onZoomIn,
   onZoomOut,
+  onLocate,
   bottomSheetVisible = false,
   onPlanJourney,
   children,
@@ -1161,6 +1164,15 @@ export function AppShell({
               >
                 <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
               </svg>
+            </button>
+            <button
+              type="button"
+              onClick={onLocate}
+              aria-label={t("map.locate")}
+              title={t("map.locate")}
+              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+            >
+              <Icon name="locate-fixed" size={16} />
             </button>
           </div>
 

@@ -32,6 +32,7 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
         onBearingReset={() => {}}
         onZoomIn={() => {}}
         onZoomOut={() => {}}
+        onLocate={() => {}}
         {...props}
       >
         Panel
@@ -281,11 +282,12 @@ describe("AppShell", () => {
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
   });
 
-  test("Kartenbedienung zoomt und richtet nach Norden aus", async () => {
+  test("Kartenbedienung zoomt, ortet und richtet nach Norden aus", async () => {
     const onZoomIn = vi.fn();
     const onZoomOut = vi.fn();
     const onBearingReset = vi.fn();
-    renderShell({ onZoomIn, onZoomOut, onBearingReset, bearing: 35 });
+    const onLocate = vi.fn();
+    renderShell({ onZoomIn, onZoomOut, onBearingReset, onLocate, bearing: 35 });
 
     const nav = screen.getByTestId("map-nav");
     expect(nav).toBeInTheDocument();
@@ -294,10 +296,12 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Hineinzoomen" }));
     await userEvent.click(screen.getByRole("button", { name: "Herauszoomen" }));
     await userEvent.click(screen.getByRole("button", { name: "Nach Norden ausrichten" }));
+    await userEvent.click(screen.getByRole("button", { name: "Standort ermitteln" }));
 
     expect(onZoomIn).toHaveBeenCalledOnce();
     expect(onZoomOut).toHaveBeenCalledOnce();
     expect(onBearingReset).toHaveBeenCalledOnce();
+    expect(onLocate).toHaveBeenCalledOnce();
   });
 
   test("Kartenbedienung weicht mobil dem unteren Sheet, bleibt aber auf dem Desktop", async () => {
@@ -320,6 +324,7 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Face north" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Find my location" })).toBeInTheDocument();
   });
 
   test("Fahrtenbuch im Einstellungsmenue: leerer Zustand, Dialog und Fokus zurueck", async () => {

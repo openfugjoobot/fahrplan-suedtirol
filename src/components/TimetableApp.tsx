@@ -1037,6 +1037,21 @@ export function TimetableApp() {
       onZoomOut={() => {
         mapInstance?.zoomOut();
       }}
+      onLocate={() => {
+        void refreshLocation().then((target) => {
+          if (!target || !mapInstance) return;
+          const centerOn = (
+            mapInstance as unknown as {
+              centerOn?: (target: { lat: number; lon: number }) => void;
+            }
+          ).centerOn;
+          if (centerOn) {
+            centerOn(target);
+          } else {
+            mapInstance.easeTo({ center: [target.lon, target.lat], duration: 400 });
+          }
+        });
+      }}
       bottomSheetVisible={bottomSheetVisible}
       onPlanJourney={() => {
         /*
