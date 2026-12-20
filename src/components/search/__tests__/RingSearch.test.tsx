@@ -162,6 +162,13 @@ describe("RingSearch", () => {
       // Gefuelltes Blau wie ein Ziel-Halt, nicht nur der helle Offen-Zustand.
       expect(plus.className).toContain("bg-[var(--brand)]");
       expect(plus.className).toContain("text-[var(--on-line)]");
+      /*
+        Und die Ruhe-Klassen duerfen NICHT mehr danebenstehen: `cn` loest keine
+        Tailwind-Konflikte auf, sonst gewann `bg-[var(--surface)]` per
+        CSS-Reihenfolge und das Plus blieb weiss (gemeldet 21.12.).
+      */
+      expect(plus.className).not.toContain("bg-[var(--surface)]");
+      expect(plus.className).not.toContain("text-[var(--ink-muted)]");
     } finally {
       if (original) {
         Object.defineProperty(document, "elementFromPoint", {

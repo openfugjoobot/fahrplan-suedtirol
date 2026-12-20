@@ -1890,18 +1890,24 @@ export function RingSearch({
                   }
                 }}
                 className={cn(
-                  "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
+                  "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)]",
                   rowSmall ? "size-10" : "size-12",
                   /*
                     Zielen auf das Plus: derselbe Ziel-Look wie bei den Halten
                     (`NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
-                    Vorher hob sich das Plus nur hell (`brand-soft`) ab
-                    (gemeldet 21.12.). Geoeffnet bleibt der hellere Zustand:
-                    der Knopf ist dann nicht Ziel, sondern offen.
+
+                    Wichtig: Grund-, Rand- und Textfarbe stehen NUR im Ruhe- bzw.
+                    Offen-Zustand. `cn` fuegt nur zusammen und loest keine
+                    Tailwind-Konflikte auf — standen `bg-[var(--surface)]` und
+                    `bg-[var(--brand)]` gleichzeitig da, entschied die
+                    CSS-Reihenfolge, `surface` gewann, und das Plus blieb weiss
+                    (gemeldet 21.12.).
                   */
                   drag?.targetId === ADD_ID
                     ? NODE_GOAL_HIGHLIGHT
-                    : addingOpen && "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]",
+                    : addingOpen
+                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                      : "bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
                 )}
               >
                 <Icon name="plus" size={compact ? 16 : 20} />
