@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
-import { Chip } from "./ChipRow";
+import { RouteChip } from "./ChipRow";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
@@ -716,10 +716,9 @@ const TRIGGER_DELAY_MS = 650;
                     const caption = `${entry.from.name} → ${entry.to.name}`;
                     return (
                       <div key={`${entry.from.id}-${entry.to.id}`} className="min-w-0 max-w-full">
-                        <Chip
-                          dense
-                          label={caption}
-                          title={caption}
+                        <RouteChip
+                          from={entry.from.name}
+                          to={entry.to.name}
                           onPick={() => pickHistory(entry)}
                           removeLabel={`${caption} entfernen`}
                           onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}
@@ -730,14 +729,17 @@ const TRIGGER_DELAY_MS = 650;
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <ul className="fav-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <ul className="fav-scroll flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto pb-0.5 pr-1">
                     {history.map((entry) => {
                       const caption = `${entry.from.name} → ${entry.to.name}`;
                       return (
-                        <li key={`${entry.from.id}-${entry.to.id}`} className="shrink-0">
-                          <Chip
-                            label={caption}
-                            title={caption}
+                        <li
+                          key={`${entry.from.id}-${entry.to.id}`}
+                          className="min-w-0 max-w-[85%] shrink-0 snap-start"
+                        >
+                          <RouteChip
+                            from={entry.from.name}
+                            to={entry.to.name}
                             onPick={() => pickHistory(entry)}
                             removeLabel={`${caption} entfernen`}
                             onRemove={() => setHistory(storage.removeHistory(entry.from.id, entry.to.id))}

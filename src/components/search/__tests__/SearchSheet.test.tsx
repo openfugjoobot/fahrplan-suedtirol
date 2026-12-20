@@ -167,7 +167,9 @@ describe("SearchSheet", () => {
     expect(screen.getByText("Verbindungsart")).toBeInTheDocument();
     expect(onTrayOpen).toHaveBeenLastCalledWith(true);
 
-    await userEvent.click(screen.getByText("Bozen, Bahnhof → Meran, Bahnhof"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Bozen, Bahnhof → Meran, Bahnhof" }),
+    );
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Verbindungsart")).not.toBeInTheDocument();
     expect(onTrayOpen).toHaveBeenLastCalledWith(false);
