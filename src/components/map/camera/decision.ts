@@ -22,8 +22,16 @@ import {
  * Kamera ueberhaupt faehrt, und der Controller fuehrt genau eine Bewegung aus.
  */
 
-/** Abstand der Route zur Blattkante beim Einpassen (px). */
-export const ROUTE_BOTTOM_MARGIN = 10;
+/**
+ * Rand zwischen Route und Kartenrand beim Einpassen (px) — an allen vier
+ * Seiten.
+ *
+ * Ohne ihn klebte die eingepasste Route am Bildrand (gemeldet: „bis ganz auf
+ * den Bildschirmrand"). Der Rand kommt ZUSAETZLICH zu den verdeckten Flaechen
+ * (Suchspalte, Maske, Blatt) aus `fitPadding`; die Route wird damit nicht nur
+ * freigehalten, sondern bekommt auch Luft zu den Kanten.
+ */
+export const ROUTE_MARGIN = 24;
 
 /** Toleranz, innerhalb derer ein Ziel als „schon in der Mitte" gilt (px). */
 const CENTER_TOLERANCE_PX = 24;
@@ -90,13 +98,17 @@ export function visibleRect(box: Box, insets: Insets): ViewRect {
   };
 }
 
-/** Freies Rechteck fuer das Einpassen — dieselbe Rechnung wie frueher `fitRoute`. */
-function freeBoxFor(box: Box, insets: Insets): Box {
+/**
+ * Freies Rechteck fuer das Einpassen — der sichtbare Bereich minus
+ * `ROUTE_MARGIN` an allen vier Seiten. Exportiert, damit die Rand-Regel ohne
+ * WebGL geprueft werden kann.
+ */
+export function routeFitBox(box: Box, insets: Insets): Box {
   const padding = fitPadding(box, insets);
-  const left = padding.topLeft[0];
-  const top = padding.topLeft[1];
-  const right = padding.bottomRight[0];
-  const bottom = padding.bottomRight[1] + ROUTE_BOTTOM_MARGIN;
+  const left = padding.topLeft[0] + ROUTE_MARGIN;
+  const top = padding.topLeft[1] + ROUTE_MARGIN;
+  const right = padding.bottomRight[0] + ROUTE_MARGIN;
+  const bottom = padding.bottomRight[1] + ROUTE_MARGIN;
   const stripHeight = Math.max(MIN_STRIP_HEIGHT, padding.strip.bottom - padding.strip.top);
   return {
     width: Math.max(MIN_FREE, box.width - left - right),
@@ -116,7 +128,7 @@ export function centerForBounds(
   const right = padding.bottomRight[0];
   const [lng, lat] = centerOf(bounds);
   const offsetX = (right - left) / 2;
-  const offsetY = padding.centerY - box.height / 2 - ROUTE_BOTTOM_MARGIN / 2;
+  const offsetY = padding.centerY - box.height / 2;
   const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
   const centerLng = lng + (offsetX * 360) / worldPx;
   const centerLat = mercLat(mercY(lat) - offsetY / worldPx);
@@ -317,7 +329,7 @@ export function decisionForPoints(
   const minZoom = options.minZoom ?? 0;
   const maxZoomLimit = options.maxZoomLimit ?? 22;
   const zoomCap = Math.min(options.zoomCap ?? ROUTE_MAX_ZOOM, maxZoomLimit);
-  const zFit = zoomForBox(bounds, freeBoxFor(box, insets), maxZoomLimit, minZoom);
+  const zFit = zoomForBox(bounds, routeFitBox(box, insets), maxZoomLimit, minZoom);
   const desiredZoom = Math.min(zFit, zoomCap);
 
   let targetZoom: number;

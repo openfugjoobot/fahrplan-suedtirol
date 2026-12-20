@@ -1,15 +1,17 @@
 import { describe, expect, test } from "vitest";
 import {
   LEG_MAX_ZOOM,
+  ROUTE_MARGIN,
   ROUTE_MAX_ZOOM,
   centerForBounds,
   centerForPoint,
   decisionForPoint,
   decisionForPoints,
+  routeFitBox,
   type CameraMove,
 } from "../camera/decision";
 import { boundsOf, type CameraPose } from "../camera/geometry";
-import type { Box, Insets } from "../fitPadding";
+import { fitPadding, type Box, type Insets } from "../fitPadding";
 
 const box: Box = { width: 900, height: 700 };
 const insets: Insets = { left: 0, top: 0, bottom: 0 };
@@ -178,5 +180,19 @@ describe("decisionForPoints (Route, Etappe, Fahrspur)", () => {
   test("ohne Punkte keine Bewegung", () => {
     const pose: CameraPose = { center: [11.35, 46.5], zoom: 12 };
     expect(decisionForPoints(pose, [], box, insets)).toEqual({ kind: "none" });
+  });
+});
+
+describe("routeFitBox (Rand beim Einpassen)", () => {
+  test("laesst an allen vier Seiten ROUTE_MARGIN frei", () => {
+    const pad = fitPadding(box, insets);
+    const free = routeFitBox(box, insets);
+    // Der Rand kommt ZUSAETZLICH zu den verdeckten Flaechen (Suchspalte etc.).
+    expect(free.width).toBe(box.width - pad.topLeft[0] - pad.bottomRight[0] - 2 * ROUTE_MARGIN);
+    expect(free.height).toBe(box.height - pad.topLeft[1] - pad.bottomRight[1] - 2 * ROUTE_MARGIN);
+  });
+
+  test("Rand ist positiv — sonst klebt die Route am Bildrand", () => {
+    expect(ROUTE_MARGIN).toBeGreaterThan(0);
   });
 });
