@@ -50,8 +50,6 @@ const EXPANDED_STAGE_HEIGHT_REM = 16.319;
 /** Platz unter dem tiefsten Kreismittelpunkt fuer Name/Ort (rem). */
 const RING_LABEL_ROOM_REM = 3.75;
 
-/** Wie lange das Einrasten gezeigt wird, bevor die Suche oeffnet (ms). */
-const SNAP_MS = 520;
 /**
  * Zugeklappte Zeile: dieselbe Hoehe wie die zugeklappte Suchmaske.
  *
@@ -219,12 +217,8 @@ interface ThreadState {
   ty: number;
   bend: number;
   bendVel: number;
-  locked: boolean;
-  /** Seit dem Einrasten vergangene Frame-Zeit (s) — uhrunabhaengig. */
-  elapsed: number;
   last: number;
   raf: number;
-  onDone?: () => void;
 }
 
 /**
@@ -317,7 +311,7 @@ function RingNode({
   const hervorgehoben = selected || active || source || targeting || snapped || removing;
   /*
     Das Ziel sieht schon WAEHREND der Auswahl blau aus: unter dem Finger
-    (targeting) und nach dem Einrasten (snapped), nicht erst wenn `toId`
+    (targeting) und nach der Wahl (snapped), nicht erst wenn `toId`
     gesetzt ist (gemeldet 18.12.).
   */
   const goalLook = Boolean(goal || targeting || snapped);
@@ -427,8 +421,6 @@ export function RingSearch({
   const pressTimerRef = useRef<number>(0);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [locked, setLocked] = useState<{ fromId: string; toId: string } | null>(null);
-  /** Laeuft das Einrasten? Dann hat der animierte Faden Vorrang vor der Kette. */
-  const [animating, setAnimating] = useState(false);
   /*
     Zugeklappt bleiben die Kreise sichtbar: sie stehen dann nebeneinander in
     einer Zeile. Dafuer wird die Buehne auf Zeilenhoehe geschrumpft; die
@@ -674,8 +666,8 @@ export function RingSearch({
   }, [compact]);
 
   /*
-    Andere (oder keine) angezeigte Suche: die Einrast-Markierung des letzten
-    Ziels gilt nicht mehr. Ohne das blieb der Zielkreis nach dem Zuruecksetzen
+    Andere (oder keine) angezeigte Suche: die Ziel-Markierung des letzten
+    Laufs gilt nicht mehr. Ohne das blieb der Zielkreis nach dem Zuruecksetzen
     (X im Ergebnisblatt) eingekreist, obwohl gar keine Suche mehr lief
     (gemeldet 17.12.). Ab hier zeigt die Kette, welche Halte zur Suche gehoeren.
   */
@@ -1087,12 +1079,10 @@ export function RingSearch({
     if (!s) return;
     const dt = Math.min(0.032, Math.max(0.001, (now - s.last) / 1000));
     s.last = now;
-    s.elapsed += dt;
 
     /*
       Endpunkt als gedaempfte Feder (semi-implizites Euler): K steuert die
-      Steifigkeit, C die Daempfung. C < 2*sqrt(K) → leichtes Ueberschwingen,
-      das ist das „Einrasten". Einheiten: Prozent der Buehne pro Sekunde.
+      Steifigkeit, C die Daempfung. Einheiten: Prozent der Buehne pro Sekunde.
     */
     const K = 200;
     const C = 15;
@@ -1103,8 +1093,7 @@ export function RingSearch({
 
     /*
       Biegung wie ein Faden: das seitliche Nachhinken des Endpunkts zieht die
-      Mitte zur Seite; beim Einrasten ist das Ziel 0, die einmal angestossene
-      Schwingung klingt gedaempft ab („Pluck").
+      Mitte zur Seite.
     */
     const dx = s.bx - s.ax;
     const dy = s.by - s.ay;
@@ -1112,22 +1101,13 @@ export function RingSearch({
     const nx = -dy / len;
     const ny = dx / len;
     const lagPerp = (s.tx - s.bx) * nx + (s.ty - s.by) * ny;
-    const bendTarget = s.locked ? 0 : Math.max(-16, Math.min(16, -lagPerp * 0.9));
+    const bendTarget = Math.max(-16, Math.min(16, -lagPerp * 0.9));
     const KB = 120;
     const CB = 8;
     s.bendVel += (KB * (bendTarget - s.bend) - CB * s.bendVel) * dt;
     s.bend += s.bendVel * dt;
 
     drawThread(s);
-
-    if (s.locked && s.elapsed > SNAP_MS / 1000) {
-      const done = s.onDone;
-      threadRef.current = null;
-      cancelFrame(s.raf);
-      paint("");
-      done?.();
-      return;
-    }
     s.raf = scheduleFrame(tick);
   }
 
@@ -1145,8 +1125,6 @@ export function RingSearch({
       ty,
       bend: 0,
       bendVel: 0,
-      locked: false,
-      elapsed: 0,
       last: performance.now(),
       raf: 0,
     };
@@ -1155,10 +1133,9 @@ export function RingSearch({
 
   function aimThread(tx: number, ty: number) {
     const s = threadRef.current;
-    if (s && !s.locked) {
-      s.tx = tx;
-      s.ty = ty;
-    }
+    if (!s) return;
+    s.tx = tx;
+    s.ty = ty;
   }
 
   /**
@@ -1168,26 +1145,13 @@ export function RingSearch({
    */
   function snapThread(tx: number, ty: number) {
     const s = threadRef.current;
-    if (!s || s.locked) return;
+    if (!s) return;
     s.tx = tx;
     s.ty = ty;
     s.bx = tx;
     s.by = ty;
     s.vx = 0;
     s.vy = 0;
-  }
-
-  function lockThread(tx: number, ty: number, onDone: () => void) {
-    const s = threadRef.current;
-    if (!s) return;
-    s.tx = tx;
-    s.ty = ty;
-    s.locked = true;
-    s.elapsed = 0;
-    s.onDone = onDone;
-    // Querimpuls proportional zur Reststrecke: nah = sanft, weit = kraeftig.
-    const dist = Math.hypot(tx - s.bx, ty - s.by);
-    s.bendVel += 16 + Math.min(34, dist);
   }
 
   const finalize = (fromId: string, toId: string) => {
@@ -1197,9 +1161,10 @@ export function RingSearch({
     const b = positionOf(toId);
     if (!from || !to || from.id === to.id || !a || !b) return;
     /*
-      Das Band wird IMMER angerissen: eine per Tipp gewaehlte Verbindung soll
-      genauso nachschwingen wie eine per Ziehen verbundene (Wunsch 21.12.).
-      Vorher stand hier ein Unterschied — Tipp ergab ein starres, gerades Band.
+      Band anreissen und den Faden SOFORT uebergeben — auch nach einem Tipp.
+      Das frueher dazwischengeschaltete „Werfen" / Einrasten zog erst eine
+      gerade Linie von A nach B, bevor die Schwingung begann (beim Ziehen am
+      19.12. entfernt, beim Tippen am 21.12. gemeldet).
     */
     pluckRef.current = true;
     setPickedFrom(null);
@@ -1207,31 +1172,13 @@ export function RingSearch({
     // Neue Suche: eine offene Loesch-Markierung gehoert zur alten Ansicht.
     setRemovingId(null);
     setLocked({ fromId, toId });
-    const onDone = () => {
-      setAnimating(false);
-      onSearchRef.current(from, to, searchMeta());
-    };
-    // „Bewegung reduzieren": kein Federspiel, sofort suchen.
-    if (prefersReducedMotion()) {
-      stopThread();
-      onDone();
-      return;
-    }
-    if (threadRef.current) {
-      /*
-        Ziehen und auf einem Kreis loslassen: den Faden sofort an das
-        elastische Band uebergeben. Das frueher dazwischengeschaltete
-        Einrast-Federn ruckte sichtbar, kurz bevor die Schwingung begann
-        (gemeldet 19.12.). Das Band wird im Effekt direkt angerissen.
-      */
-      stopThread();
-      onDone();
-      return;
-    }
-    setAnimating(true);
-    // Tipp → Tipp: den Faden von A nach B „werfen", dann das Band anreissen.
-    startThread(a.x, a.y, b.x, b.y);
-    lockThread(b.x, b.y, onDone);
+    /*
+      Faden weg, Suche starten. Kein Zwischenspiel: das Band wird im Effekt
+      angerissen und schwingt sofort aus. Bei „Bewegung reduzieren" setzt der
+      Effekt die Schwingung selbst auf null (gerades Band).
+    */
+    stopThread();
+    onSearchRef.current(from, to, searchMeta());
   };
 
   const tap = (id: string) => {    const now = performance.now();
@@ -1501,7 +1448,7 @@ export function RingSearch({
   /*
     Kette der angezeigten Suche: zugeklappt bleiben Start und Ziel eingekreist
     und mit einem leicht durchhaengenden Faden verbunden (Wunsch 17.12.).
-    Waehrend einer neuen Auswahl (Tippen, Ziehen, Einrasten) hat der
+    Waehrend einer neuen Auswahl (Tippen, Ziehen) hat der
     animierte Faden Vorrang.
   */
   const chainGeometry = (() => {
@@ -1510,7 +1457,7 @@ export function RingSearch({
       markiert und mit dem durchhaengenden Faden verbunden — mobil wie am
       Desktop (Wunsch 17.12.).
     */
-    if (drag || animating || pickedFrom) return null;
+    if (drag || pickedFrom) return null;
     if (!fromId || !toId || fromId === toId) return null;
     const a = positionOf(fromId);
     const b = positionOf(toId);
@@ -1533,14 +1480,14 @@ export function RingSearch({
     Ziel der letzten Suche eingekreist bzw. blau, waehrend man schon neu
     waehlte (gemeldet 18.12.).
   */
-  const waehltNeu = pickedFrom !== null || drag !== null || animating;
+  const waehltNeu = pickedFrom !== null || drag !== null;
   const markFrom = waehltNeu ? null : fromId;
   const markTo = waehltNeu ? null : toId;
   const hereActive = pickedFrom === HERE_ID;
   /*
-    Auch nach dem Loslassen bleibt der Quellkreis hervorgehoben, solange der
-    Faden einrastet — sonst laeuft der Faden (z-[25]) kurz ueber ihm
-    (gemeldet 18.12.).
+    Start und Ziel der angezeigten Suche bleiben hervorgehoben, sobald sie
+    gewaehlt sind (`locked`) — so laeuft der Faden (z-[25]) nicht ueber ihnen,
+    und der Kreis, an dem man gerade zielt, steht ebenfalls vorn.
   */
   const hereSource = drag?.fromId === HERE_ID || locked?.fromId === HERE_ID;
   const hereTargeting = drag?.targetId === HERE_ID;
@@ -1549,7 +1496,7 @@ export function RingSearch({
     Steht eine angezeigte Suche am Ring (die Kette haengt)? Dann treten alle
     Kreise zurueck, die nicht zu ihr gehoeren — wie die Haltestellen auf der
     Karte, sobald eine Route gezeigt wird. Waehrend einer neuen Auswahl
-    (Tippen, Ziehen, Einrasten) ist die Kette weg, damit auch das
+    (Tippen, Ziehen) ist die Kette weg, damit auch das
     Zuruecktreten: alles ist wieder normal (Wunsch 17.12.).
   */
   const chainActive = chainPath !== null;
@@ -1578,7 +1525,13 @@ export function RingSearch({
           .join("|")
       : null;
 
-  useEffect(() => {
+  /*
+    `useIsoLayoutEffect`, nicht `useEffect`: der Effekt malt den Pfad SOFORT
+    (vor dem Paint). Mit `useEffect` war fuer einen Frame der gerade Pfad zu
+    sehen, den React als `d` setzt — genau das „erst eine gerade Linie, dann
+    die Schwingung" (gemeldet 21.12.).
+  */
+  useIsoLayoutEffect(() => {
     if (!chainKey) return;
     const endpoints = chainEndpointsRef.current;
     const stage = stageRef.current;
@@ -1649,7 +1602,7 @@ export function RingSearch({
       den markierten Start-/Zielkreisen (`z-[26]`). Hinter den Kugeln war der
       Faden beim Zielen kaum zu sehen (gemeldet 18.12.).
   */
-  const fadenVorne = drag !== null || animating || pickedFrom !== null;
+  const fadenVorne = drag !== null || pickedFrom !== null;
   /**
    * Info-Popover offen: der Rest des Panels tritt geblurrt zurueck
    * (Wunsch 18.12./19.12.).

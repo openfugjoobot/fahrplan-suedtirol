@@ -342,25 +342,29 @@ describe("RingSearch", () => {
     expect(knoten(zweite.container, "2")).toContain("z-20");
   });
 
-  test("beim Einrasten bleibt der Startkreis ueber dem Faden", async () => {
+  test("Tippen startet die Suche ohne Zwischen-Einrasten", async () => {
     /*
-      Nach dem Loslassen laeuft der Faden noch ~520 ms zum Ziel. Der Quellkreis
-      muss in dieser Zeit hervorgehoben bleiben, sonst liegt der Faden kurz
-      ueber ihm (gemeldet 18.12.).
+      Frueher lief nach dem zweiten Tipp noch ~520 ms ein Faden von A nach B —
+      als „gerade Linie vor der Schwingung" gemeldet (21.12.). Jetzt geht es
+      direkt ans Band: die Suche laeuft sofort, der Faden liegt wieder hinter
+      den Kugeln (kein Zielen mehr), Start und Ziel bleiben markiert.
     */
-    const { container } = render(<RingSearch {...base} here={null} />);
+    const onSearch = vi.fn();
+    const { container } = render(<RingSearch {...base} here={null} onSearch={onSearch} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
     await userEvent.click(screen.getByRole("button", { name: /Therme Meran/ }));
 
+    // Ohne Warten: die Suche ist schon ausgeloest.
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("ring-search")).toHaveAttribute("data-locked", "1");
+
     const svgKlasse = container.querySelector(".ring-stage > svg")?.getAttribute("class") ?? "";
     const knoten = (id: string) =>
       container.querySelector(`[data-ring-id="${id}"]`)?.getAttribute("class") ?? "";
-    // Beim Einrasten zielt der Faden noch: vor den Kugeln, unter dem Start.
-    expect(svgKlasse).toContain("z-[25]");
+    expect(svgKlasse).toContain("z-10");
     expect(knoten("1")).toContain("z-[26]");
     expect(knoten("2")).toContain("z-[26]");
-    await animation();
   });
 
   test("zugeklappt ohne Suche: keine Kette", () => {
