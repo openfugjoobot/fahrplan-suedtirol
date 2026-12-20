@@ -202,8 +202,21 @@ export function ConnectionList({
         `data-sheet-lift`: ein Tipp irgendwo im Inhalt holt das Sheet ganz auf
         (full) — außer auf einer Zeile mit eigener Aktion. Klicks im Kopf heben
         nichts an.
+
+        Im Verbindungs-Ladezustand unten keinen Innenabstand (`pb-0`): die
+        Statuszeile des Skeletons soll buendig am unteren Rand kleben, nicht
+        6 px darueber schweben.
       */}
-      <SheetBody className={departuresMode ? "" : "p-1.5"} {...{ [SHEET_LIFT]: "" }}>
+      <SheetBody
+        className={
+          departuresMode
+            ? ""
+            : (isLoading || locating) && !connections.length
+              ? "p-1.5 pb-0"
+              : "p-1.5"
+        }
+        {...{ [SHEET_LIFT]: "" }}
+      >
         {departuresMode && locating && !(departures ?? []).length ? (
           <ListLoading label={t("results.locating")} variant="departure" rows={6} />
         ) : null}
