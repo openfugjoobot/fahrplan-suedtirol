@@ -2223,8 +2223,8 @@ button {
 /*
   Der Name belegt hoechstens zwei Zeilen, der Ort eine — in der zugeklappten
   Zeile wie im offenen Ring. Sonst waechst die Buehne bei langen Namen wie
-  „Kaltern an der Weinstraße, Maria-Theresien-Straße“ unterschiedlich hoch
-  und die beiden Suchmasken waeren nicht mehr gleich hoch (gemeldet 19.12.).
+  „Kaltern an der Weinstraße, Maria-Theresien-Straße“ ungleich hoch waechst
+  und die Beschriftung in die Filterleiste schiebt (gemeldet 19.12.).
 */
 .ring-label p {
   display: -webkit-box;

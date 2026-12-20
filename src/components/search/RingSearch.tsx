@@ -41,11 +41,10 @@ const ADD_ID = "__add__";
 /** Mittelpunkt des Rings in Prozent der (quadratischen) Buehne. */
 const RING_CENTER = { x: 50, y: 45 };
 /**
- * Offene Schnellwahl: dieselbe Hoehe wie die aufgeklappte Suchmaske mit
- * Favoriten (Kugeln mit Label) und zuletzt gesuchten Eintraegen (20,82 rem) — abzueglich der
- * festen Teile des Schnellwahl-Panels (2× p-2, Abstand, Knopfreihe = 4,5 rem).
- * Der Ringradius wird daraus berechnet, statt die Karte mit leerem Rand
- * darunter stehen zu lassen.
+ * Offene Schnellwahl: Platz fuer den Ring mit bis zu fuenf Kreisen samt
+ * Beschriftung (in rem, damit er mit der Schriftgroesse mitwaechst). Das Panel
+ * selbst hat keine feste Mindesthoehe mehr und schrumpft bei weniger Kreisen
+ * (waagerechte Zeile bzw. gemessene Ringhoehe) auf den tatsaechlichen Inhalt.
  */
 const EXPANDED_STAGE_HEIGHT_REM = 16.319;
 /** Platz unter dem tiefsten Kreismittelpunkt fuer Name/Ort (rem). */
@@ -78,13 +77,13 @@ const ROW_LABEL_OFFSET_BIG_REM = 1.75;
  */
 const ROW_STEP_MAX = 96;
 /**
- * Zeile bei wenigen Kreisen (ein bis drei): oben und unten bleibt Luft, damit
- * die Karte nicht an den Kreisen klebt (Wunsch 17.12.).
+ * Waagerechte Zeile (leere Favoriten: nur eigener Standort und Plus): so hoch
+ * wie die aufgeklappte Suchmaske ohne Favoriten und Verlauf. Die Maske ist
+ * dort 10,875 rem hoch (p-3, zwei Felder, Knopfreihe); die Schnellwahl bringt
+ * p-2, Abstand und Knopfreihe mit 4,5 rem mit — fuer die Buehne bleiben also
+ * 6,375 rem. In rem, damit die Hoehe mit der Schriftgroesse mitwaechst.
  */
-const RING_ROW_PAD = 24;
-const RING_ROW_HEIGHT = RING_ROW_PAD * 2 + 48 + 28 + 28;
-/** Kreismitte in dieser Zeile: Abstand oben plus halber Kreis. */
-const RING_ROW_Y = ((RING_ROW_PAD + 24) / RING_ROW_HEIGHT) * 100;
+const HORIZONTAL_STAGE_HEIGHT_REM = 6.375;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
 const RING_MAX = 5;
 /* Favoriten sofort beim erneuten Einhaengen (Wechsel von der Maske) — sonst
@@ -960,6 +959,25 @@ export function RingSearch({
     17.12.).
   */
   const horizontal = ringCount <= 2;
+  /*
+    Waagerechte Zeile: Kreismitte so legen, dass Kreis (oben 1,5 rem) und
+    Beschriftung (unten 1,75 rem Abstand plus gemessene Texthoehe) mittig in
+    der Buehne stehen. Die gemessene Hoehe kommt nach dem ersten Layout; bis
+    dahin gelten zwei Zeilen fuer „Favorit hinzufuegen".
+  */
+  const horizontalStageHeight = HORIZONTAL_STAGE_HEIGHT_REM * remPx;
+  const horizontalRadius = 1.5 * remPx;
+  const horizontalLabelHeight =
+    ringLabelHeightPx > 0 ? ringLabelHeightPx : 2 * remPx;
+  const horizontalCenterY =
+    (horizontalStageHeight +
+      horizontalRadius -
+      (ROW_LABEL_OFFSET_BIG_REM * remPx + horizontalLabelHeight)) /
+    2;
+  const horizontalY =
+    horizontalStageHeight > 0
+      ? (horizontalCenterY / horizontalStageHeight) * 100
+      : 32;
   /**
    * Zeile fuer wenige Kreise: mittig, hoechstens 110 px Abstand. Links und
    * rechts bleibt Platz fuer den Namen (halbe Labelbreite), sonst schneidet
@@ -982,13 +1000,13 @@ export function RingSearch({
     compact
       ? { x: rowX(index + 1), y: rowY }
       : horizontal
-        ? { x: hRow.x(index + 1), y: RING_ROW_Y }
+        ? { x: hRow.x(index + 1), y: horizontalY }
         : toStage(ringSquare(index));
   /** Die „+"-Kugel sitzt am letzten Platz (Ring wie Zeile). */
   const addPoint = compact
     ? { x: rowX(rowCount - 1), y: rowY }
     : horizontal
-      ? { x: hRow.x(rowCount - 1), y: RING_ROW_Y }
+      ? { x: hRow.x(rowCount - 1), y: horizontalY }
       : toStage(ringSquare(nodes.length));
   /**
    * Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht
@@ -1034,7 +1052,7 @@ export function RingSearch({
       return compact
         ? { x: rowX(0), y: rowY }
         : horizontal
-          ? { x: hRow.x(0), y: RING_ROW_Y }
+          ? { x: hRow.x(0), y: horizontalY }
           : toStage(ringSquare(null));
     const index = nodes.findIndex((node) => node.id === id);
     return index < 0 ? null : nodePoint(index);
@@ -1632,11 +1650,11 @@ export function RingSearch({
         className={cn(
           "relative w-full",
           /*
-            Aufgeklappt dieselbe Mindesthoehe wie die Suchmaske (23 rem),
-            damit der Wechsel Maske <-> Schnellwahl die Panelhoehe nicht
-            veraendert.
+            Keine feste Mindesthoehe: die Schnellwahl nimmt nur die Hoehe ein,
+            die Ring und Bedienknopfe brauchen. Die frueheren 23 rem liessen
+            besonders bei wenigen Kreisen eine grosse leere Flaeche stehen.
           */
-          compact ? "px-2 py-1.5" : "min-h-[23rem] p-2",
+          compact ? "px-2 py-1.5" : "p-2",
         )}
         data-compact={compact ? "1" : ""}
         data-small={rowSmall ? "1" : ""}
@@ -1763,7 +1781,7 @@ export function RingSearch({
             height: compact
               ? ROW_STAGE_HEIGHT_CSS
               : horizontal
-                ? RING_ROW_HEIGHT
+                ? `${HORIZONTAL_STAGE_HEIGHT_REM}rem`
                 : stageSize > 0 && ringHeight > 0
                   ? ringHeight
                   : `${EXPANDED_STAGE_HEIGHT_REM}rem`,

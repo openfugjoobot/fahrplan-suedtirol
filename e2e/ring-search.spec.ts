@@ -501,7 +501,7 @@ test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben g
   expect(lage.imPanel).toBe(true);
 });
 
-test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross", async ({
+test("ausgeklappt: Panels ohne festen Leerraum, Bedienknoepfe gleich gross", async ({
   page,
   isMobile,
 }) => {
@@ -547,8 +547,16 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
           b.getAttribute("aria-expanded") !== null &&
           (b.textContent ?? "").includes("jetzt"),
       );
+      // Keine feste Mindesthoehe (23 rem) mehr: das Panel endet dicht unter
+      // der Knopfreihe, statt einen grossen leeren Bereich zu zeigen.
+      const sichtbar = [...card.querySelectorAll("button, input")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 8 && r.height > 8;
+      });
+      const unten = Math.max(...sichtbar.map((el) => el.getBoundingClientRect().bottom));
       return {
         height: card.getBoundingClientRect().height,
+        leerraum: card.getBoundingClientRect().bottom - unten,
         bus: rect(byLabel("Bus")),
         zug: rect(byLabel("Zug")),
         seilbahn: rect(byLabel("Seilbahn")),
@@ -571,6 +579,7 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
   expect(maske.bus!.w).toBeCloseTo(maske.filter!.w, 1);
   expect(maske.zug!.w).toBeCloseTo(maske.bus!.w, 1);
   expect(maske.seilbahn!.h).toBeCloseTo(maske.bus!.h, 1);
+  expect(maske.leerraum).toBeLessThan(32);
 
   await zuRing(page);
   await page.waitForTimeout(500);
@@ -578,9 +587,10 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
   expect(ring).not.toBeNull();
   if (!ring) return;
 
-  // Beide Suchmasken sind gleich hoch; die Namen bleiben oberhalb der
-  // Filterknoepfe (gemeldet 19.12.).
-  expect(Math.abs(maske.height - ring.height)).toBeLessThan(0.5);
+  // Auch die Schnellwahl steht nicht mehr auf einer festen 23-rem-Hoehe.
+  expect(ring.leerraum).toBeLessThan(32);
+
+  // Die Namen bleiben oberhalb der Filterknoepfe (gemeldet 19.12.).
   const labelLage = await page.evaluate(() => {
     const ringEl = document.querySelector("[data-testid='ring-search']");
     if (!ringEl) return null;
@@ -613,6 +623,39 @@ test("ausgeklappt: Maske und Schnellwahl gleich hoch, Bedienknoepfe gleich gross
   await expect(seilbahn).toHaveAttribute("aria-pressed", "true");
   await seilbahn.click();
   await expect(seilbahn).toHaveAttribute("aria-pressed", "true");
+});
+
+test("ausgeklappt ohne Favoriten: Schnellwahl so hoch wie die Suchmaske", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Die Karten sind mobil");
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await warteAufKarte(page);
+  await page.locator("form[data-search-form]").dispatchEvent("pointerdown");
+  await page.waitForTimeout(500);
+  const maskeHoehe = (await page.locator("form[data-search-form]").boundingBox())!.height;
+
+  await zuRing(page);
+  await page.waitForTimeout(500);
+  const ring = page.getByTestId("ring-search");
+  const ringHoehe = (await ring.boundingBox())!.height;
+  expect(Math.abs(maskeHoehe - ringHoehe)).toBeLessThan(0.5);
+
+  // Kreis und Beschriftungen bleiben in der kuerzeren Buehne.
+  const lage = await page.evaluate(() => {
+    const card = document.querySelector("[data-testid='ring-search']")!;
+    const stage = card.querySelector(".ring-stage")!.getBoundingClientRect();
+    const elemente = [
+      ...card.querySelectorAll("[data-ring-id] button, [data-add] button, .ring-label"),
+    ].map((el) => el.getBoundingClientRect());
+    return {
+      oben: Math.min(...elemente.map((r) => r.top)) - stage.top,
+      unten: stage.bottom - Math.max(...elemente.map((r) => r.bottom)),
+    };
+  });
+  expect(lage.oben).toBeGreaterThanOrEqual(0);
+  expect(lage.unten).toBeGreaterThanOrEqual(0);
 });
 
 test("Haltestelle auf der Karte antippen klappt den Ring zur Zeile", async ({ page, isMobile }) => {

@@ -576,10 +576,12 @@ const TRIGGER_DELAY_MS = 650;
               Zusatzinhalt (Favoriten, Verlauf) nicht an den Kanten klebt.
             */
             /*
-              Aufgeklappt dieselbe Mindesthoehe wie die Schnellwahl, damit
-              beide Suchmasken beim Wechsel nicht die Hoehe wechseln.
+              Keine feste Mindesthoehe mehr: das Panel waechst nur mit seinem
+              Inhalt. Die frueheren 23 rem liessen unter den Knoepfen einen
+              grossen leeren Bereich stehen, wenn wenige Favoriten/Verlauf
+              Eintraege da waren.
             */
-            compact ? "px-3 py-1.5" : "min-h-[23rem] p-3",
+            compact ? "px-3 py-1.5" : "p-3",
           )}
         >
           <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
