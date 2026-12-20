@@ -384,7 +384,6 @@ export const en: Messages = {
   "landing.installSub": "Add it to your home screen once, done. After that it opens without an address bar — no store, no account, no update prompts.",
   "detail.platform": "Platform {platform}",
   "detail.platformBus": "Platform {platform}",
-  "detail.direction": "Towards {name}",
   "detail.intermediate": "Show {count} intermediate stops",
   "messages.priority": "Priority {level}",
   "messages.priorityVeryHigh": "very high",

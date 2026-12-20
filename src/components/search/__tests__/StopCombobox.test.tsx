@@ -149,4 +149,35 @@ describe("StopCombobox", () => {
     // Tippen setzt die Auswahl zurück (onChange(null)), Escape darf nichts auswählen.
     expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String) }));
   });
+
+  test("zeigt im leeren Feld nur EINEN zuletzt gesuchten Halt", async () => {
+    /*
+      Wunsch 20.12.: vorher standen bis zu drei Eintraege im Verlauf des leeren
+      Feldes und deckten ein gutes Stueck der Karte zu.
+    */
+    const recent = [
+      { id: "1", name: "Bahnhof Bozen", place: "Bozen" },
+      { id: "2", name: "Therme Meran", place: "Meran" },
+      { id: "3", name: "Kaltern, Bahnhof", place: "Kaltern" },
+    ];
+    render(
+      wrap(
+        <StopCombobox
+          label="Start"
+          placeholder="Wo bist du?"
+          value={null}
+          recentStops={recent}
+          onChange={() => {}}
+        />,
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Start" }));
+
+    const optionen = await screen.findAllByRole("option");
+    expect(optionen).toHaveLength(1);
+    expect(optionen[0]).toHaveTextContent("Bahnhof Bozen");
+    // Neueste zuerst: der zweite und dritte Halt tauchen nicht auf.
+    expect(screen.queryByText("Therme Meran")).not.toBeInTheDocument();
+  });
 });

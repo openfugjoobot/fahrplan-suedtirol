@@ -38,6 +38,14 @@ describe("DetailRail", () => {
     expect(screen.getByText("Meran, Bahnhof")).toBeInTheDocument();
   });
 
+  it("nennt das Fahrtziel ohne das Wort Richtung", () => {
+    // Wunsch 20.12.: Liniennummer und Ziel genuegen; „Richtung" kostet in der
+    // schmalen Spalte nur Platz.
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    expect(screen.getByText("Meran", { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText(/Richtung/)).not.toBeInTheDocument();
+  });
+
   it("markiert einen uebersprungenen Zwischenhalt", () => {
     const mitAusfall: Connection = {
       ...connection,

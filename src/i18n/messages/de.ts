@@ -400,7 +400,6 @@ export const de = {
   "landing.installSub": "Einmal auf den Startbildschirm legen, fertig. Danach öffnet sie sich ohne Adresszeile — kein Store, kein Konto, keine Update-Rückfragen.",
   "detail.platform": "Gleis {platform}",
   "detail.platformBus": "Steig {platform}",
-  "detail.direction": "Richtung {name}",
   "detail.intermediate": "{count} Zwischenhalte anzeigen",
   "messages.priority": "Priorität {level}",
   "messages.priorityVeryHigh": "sehr hoch",

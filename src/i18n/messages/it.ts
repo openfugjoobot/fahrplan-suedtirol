@@ -382,7 +382,6 @@ export const it: Messages = {
   "landing.installSub": "Aggiungi una volta alla schermata home, fatto. Poi si apre senza barra degli indirizzi — senza store, senza account, senza richieste di aggiornamento.",
   "detail.platform": "Binario {platform}",
   "detail.platformBus": "Corsia {platform}",
-  "detail.direction": "Direzione {name}",
   "detail.intermediate": "Mostra {count} fermate intermedie",
   "messages.priority": "Priorità {level}",
   "messages.priorityVeryHigh": "molto alta",

@@ -324,12 +324,15 @@ function RideSegment({
                 />
                 <span className="min-w-0 text-sm font-medium text-[var(--ink)]">
                   {/*
-                    Kein `truncate`: bei 320 px blieben 96 px fuer 129 px Text,
-                    und die Fahrtrichtung stand nur noch als „Richtung La…" da —
-                    genau die Angabe, fuer die man das Detail oeffnet (gemessen
-                    11.12.). Umbrechen ist hier billiger als kuerzen.
+                    Nur das Fahrtziel, ohne das Wort „Richtung" (Wunsch 20.12.):
+                    in der 320-px-Spalte ist jedes Wort Platz, und Liniennummer
+                    samt Ziel sagen schon, wohin es geht. Kein `truncate`: bei
+                    320 px blieben 96 px fuer 129 px Text, und das Ziel stand
+                    nur noch als „Richtung La…" da — genau die Angabe, fuer die
+                    man das Detail oeffnet (gemessen 11.12.). Umbrechen ist hier
+                    billiger als kuerzen.
                   */}
-                  {t("detail.direction", { name: leg.destination || "–" })}
+                  {leg.destination || "–"}
                 </span>
               </>
             )}
