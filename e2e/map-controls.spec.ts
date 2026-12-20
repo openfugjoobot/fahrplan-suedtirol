@@ -37,6 +37,11 @@ test.describe("Kartenbedienung", () => {
 
     const nav = page.getByTestId("map-nav");
     await expect(nav).toBeVisible();
+    // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Klick.
+    const schalter = page.getByRole("button", { name: "Kartenbedienung einblenden" });
+    await expect(schalter).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hineinzoomen" })).toHaveCount(0);
+    await schalter.click();
     await expect(page.getByRole("button", { name: "Hineinzoomen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Herauszoomen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Nach Norden ausrichten" })).toBeVisible();
@@ -54,10 +59,12 @@ test.describe("Kartenbedienung", () => {
     expect(lage.nav, "Kartenbedienung nicht gefunden").not.toBeNull();
     expect(lage.scale, "Massstab nicht gefunden").not.toBeNull();
     if (!lage.nav || !lage.scale) return;
-    // Ueber dem Massstab, rechtsbuendig mit ihm, in der rechten Bildhaelfte.
+    // Ueber dem (jetzt links unten liegenden) Massstab, rechts in der Karte.
     expect(lage.nav.bottom).toBeLessThanOrEqual(lage.scale.top - 8);
-    expect(Math.abs(lage.nav.right - lage.scale.right)).toBeLessThan(8);
     expect(lage.nav.left).toBeGreaterThan(lage.breite / 2);
+    expect(lage.scale.left).toBeLessThan(lage.breite / 2);
+    expect(lage.scale.left).toBeGreaterThanOrEqual(0);
+    expect(lage.breite - lage.nav.right).toBeLessThan(40);
 
     const vorher = await kartenZoom(page);
     await page.getByRole("button", { name: "Hineinzoomen" }).click();
@@ -113,6 +120,7 @@ test.describe("Kartenbedienung", () => {
       // (Mobil hat der Startup-Fix die Karte ggf. noch im Fokus; die Sichtbarkeit
       // des Knopfs deckt der erste Test fuer beide Projekte ab.)
       if (testInfo.project.name === "desktop") {
+        await page.getByRole("button", { name: "Kartenbedienung einblenden" }).click();
         await page.evaluate(() =>
           window.__map?.easeTo({ center: [11.6, 46.6], zoom: 13, duration: 0 }),
         );

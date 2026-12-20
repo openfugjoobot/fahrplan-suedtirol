@@ -106,12 +106,13 @@ export function useMapInstance(
     onMapReadyRef.current?.(map);
 
     /*
-      Nur der Massstab bleibt bei MapLibre. Die Zoom- und Nord-Knoepfe sitzen
-      als eigene Reihe ueber dem Massstab (`AppShell`), damit sie mobil mit
-      dem unteren Sheet verschwinden koennen und auf dem Desktop immer unten
-      rechts stehen (Wunsch 19.12.).
+      Nur der Massstab bleibt bei MapLibre (unten links, damit die eigene
+      Karten-Navigation rechts ihren Platz behaelt). Die Zoom-, Nord- und
+      Standort-Knoepfe sitzen als eigene Reihe ueber ihm (`AppShell`), damit
+      sie mobil mit dem unteren Sheet verschwinden koennen und auf dem Desktop
+      immer unten rechts stehen (Wunsch 19.12.).
     */
-    map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
+    map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
 
     /*
       Drehung melden: nach einer Geste steht die Karte schief, und der Knopf

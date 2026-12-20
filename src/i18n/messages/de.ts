@@ -207,6 +207,8 @@ export const de = {
  "map.zoomIn": "Hineinzoomen",
  "map.zoomOut": "Herauszoomen",
  "map.locate": "Standort ermitteln",
+ "map.controlsShow": "Kartenbedienung einblenden",
+ "map.controlsHide": "Kartenbedienung ausblenden",
  "map.start": "Start",
  "map.end": "Ziel",
  "map.departuresHere": "Abfahrten …",

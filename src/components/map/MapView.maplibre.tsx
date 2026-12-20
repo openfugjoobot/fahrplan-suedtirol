@@ -470,7 +470,17 @@ export function MapView({
   }, [map]);
 
   return (
-    <div ref={containerRef} className={className} style={{ position: "absolute", inset: 0 }}>
+    <div
+      ref={containerRef}
+      className={className}
+      style={
+        {
+          position: "absolute",
+          inset: 0,
+          "--map-left-inset": `${leftInset ?? 0}px`,
+        } as React.CSSProperties
+      }
+    >
       {/*
         Fahrzeuge als eigene Schicht auf demselben Kartenobjekt: eigener
         Datenzyklus (5 s), eigene Klick-Handler, eigener Popup-Root. Im

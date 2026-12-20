@@ -197,6 +197,8 @@ export const en: Messages = {
  "map.zoomIn": "Zoom in",
  "map.zoomOut": "Zoom out",
  "map.locate": "Find my location",
+ "map.controlsShow": "Show map controls",
+ "map.controlsHide": "Hide map controls",
  "map.start": "Start",
  "map.end": "Destination",
  "map.departuresHere": "Departures …",

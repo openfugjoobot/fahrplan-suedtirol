@@ -282,7 +282,7 @@ describe("AppShell", () => {
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
   });
 
-  test("Kartenbedienung zoomt, ortet und richtet nach Norden aus", async () => {
+  test("Kartenbedienung klappt auf, zoomt, ortet und richtet nach Norden aus", async () => {
     const onZoomIn = vi.fn();
     const onZoomOut = vi.fn();
     const onBearingReset = vi.fn();
@@ -293,6 +293,17 @@ describe("AppShell", () => {
     expect(nav).toBeInTheDocument();
     expect(nav).not.toHaveAttribute("data-bottom-sheet-visible");
 
+    // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Aufklappen.
+    const schalter = screen.getByRole("button", {
+      name: "Kartenbedienung einblenden",
+    });
+    expect(schalter).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Hineinzoomen" })).not.toBeInTheDocument();
+
+    await userEvent.click(schalter);
+    expect(
+      screen.getByRole("button", { name: "Kartenbedienung ausblenden" }),
+    ).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(screen.getByRole("button", { name: "Hineinzoomen" }));
     await userEvent.click(screen.getByRole("button", { name: "Herauszoomen" }));
     await userEvent.click(screen.getByRole("button", { name: "Nach Norden ausrichten" }));
@@ -302,6 +313,9 @@ describe("AppShell", () => {
     expect(onZoomOut).toHaveBeenCalledOnce();
     expect(onBearingReset).toHaveBeenCalledOnce();
     expect(onLocate).toHaveBeenCalledOnce();
+
+    await userEvent.click(screen.getByRole("button", { name: "Kartenbedienung ausblenden" }));
+    expect(screen.queryByRole("button", { name: "Hineinzoomen" })).not.toBeInTheDocument();
   });
 
   test("Kartenbedienung weicht mobil dem unteren Sheet, bleibt aber auf dem Desktop", async () => {
@@ -318,9 +332,10 @@ describe("AppShell", () => {
     expect(nav).not.toHaveClass("flex");
   });
 
-  test("Kartenbedienung spricht Englisch", () => {
+  test("Kartenbedienung spricht Englisch", async () => {
     renderShell({}, "en");
 
+    await userEvent.click(screen.getByRole("button", { name: "Show map controls" }));
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Face north" })).toBeInTheDocument();

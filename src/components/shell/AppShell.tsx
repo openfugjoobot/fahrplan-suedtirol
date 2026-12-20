@@ -848,6 +848,8 @@ export function AppShell({
   const [pushState, setPushState] = useState<MessagePushState>("off");
   const [pushError, setPushError] = useState("");
   const [journeyOpen, setJourneyOpen] = useState(false);
+  /** Karten-Navigation eingeklappt (nur der Schalter ist sichtbar). */
+  const [navOpen, setNavOpen] = useState(false);
   const journeyLog = useJourneyLog();
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
@@ -1098,18 +1100,20 @@ export function AppShell({
             {children}
           </div>
           {/*
-            Kartennavigation: hinein, heraus, nach Norden — senkrecht ueber
-            dem Massstab unten rechts (Wunsch 19.12.).
+            Kartennavigation: hinein, heraus, nach Norden und Standort —
+            senkrecht ueber dem Massstab unten rechts. Anfangs ist nur ein
+            Schalter sichtbar; er klappt die Knoepfe darueber auf/zu.
 
-            Auf dem Desktop stehen die drei Knoepfe immer da. Mobil weichen
+            Auf dem Desktop stehen sie immer da. Mobil weichen
             sie, sobald unten ein Sheet sichtbar ist (`hidden md:flex`), und
             kommen zurueck, sobald die Karte unten wieder frei liegt.
 
             Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846.
             Die Reihe endet bei `bottom: 96` (804) und haelt damit 20 px
             Abstand zur Massstab-Oberkante. `right: 12` ist buendig mit dem
-            Massstab. Die Knoepfe sind minimal kleiner (mobil 40 px, Desktop
-            32 px), die Unterkante bleibt gleich.
+            rechten Rand. Die Knoepfe sind minimal kleiner (mobil 40 px, Desktop
+            32 px), die Unterkante bleibt gleich. Der Massstab liegt jetzt
+            unten links (`useMapInstance`).
 
             `z-[5]`: ueber der Karte (`z-0`), aber UNTER der Such-/Overlay-Ebene
             (`z-10`, mit Karte und Sheets) — sonst liegen die Kartenknoepfe
@@ -1126,53 +1130,77 @@ export function AppShell({
             )}
             style={{ right: 12, bottom: 96 }}
           >
-            <button
-              type="button"
-              onClick={onZoomIn}
-              aria-label={t("map.zoomIn")}
-              title={t("map.zoomIn")}
-              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-            >
-              <Icon name="plus" size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={onZoomOut}
-              aria-label={t("map.zoomOut")}
-              title={t("map.zoomOut")}
-              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-            >
-              <Icon name="minus" size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={onBearingReset}
-              aria-label={t("map.north")}
-              title={t("map.north")}
-              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-            >
-              {/*
-                Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
-                dreht mit, damit die Abweichung sichtbar ist.
-              */}
-              <svg
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                aria-hidden="true"
-                style={{ transform: `rotate(${-bearing}deg)` }}
+            {navOpen ? (
+              <div
+                id="map-nav-actions"
+                data-testid="map-nav-actions"
+                className="flex flex-col items-end gap-2"
               >
-                <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
-              </svg>
-            </button>
+                <button
+                  type="button"
+                  onClick={onZoomIn}
+                  aria-label={t("map.zoomIn")}
+                  title={t("map.zoomIn")}
+                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                >
+                  <Icon name="plus" size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onZoomOut}
+                  aria-label={t("map.zoomOut")}
+                  title={t("map.zoomOut")}
+                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                >
+                  <Icon name="minus" size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onBearingReset}
+                  aria-label={t("map.north")}
+                  title={t("map.north")}
+                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                >
+                  {/*
+                    Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
+                    dreht mit, damit die Abweichung sichtbar ist.
+                  */}
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    aria-hidden="true"
+                    style={{ transform: `rotate(${-bearing}deg)` }}
+                  >
+                    <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={onLocate}
+                  aria-label={t("map.locate")}
+                  title={t("map.locate")}
+                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                >
+                  <Icon name="locate-fixed" size={16} />
+                </button>
+              </div>
+            ) : null}
             <button
               type="button"
-              onClick={onLocate}
-              aria-label={t("map.locate")}
-              title={t("map.locate")}
-              className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+              onClick={() => setNavOpen((open) => !open)}
+              aria-expanded={navOpen}
+              aria-controls="map-nav-actions"
+              aria-label={t(navOpen ? "map.controlsHide" : "map.controlsShow")}
+              title={t(navOpen ? "map.controlsHide" : "map.controlsShow")}
+              className={cn(
+                "pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] shadow-[var(--shadow-panel)]",
+                navOpen
+                  ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                  : "bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+              )}
             >
-              <Icon name="locate-fixed" size={16} />
+              <Icon name={navOpen ? "x" : "sliders-horizontal"} size={16} />
             </button>
           </div>
 

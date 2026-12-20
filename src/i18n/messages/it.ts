@@ -195,6 +195,8 @@ export const it: Messages = {
  "map.zoomIn": "Ingrandisci",
  "map.zoomOut": "Riduci",
  "map.locate": "Rileva posizione",
+ "map.controlsShow": "Mostra controlli mappa",
+ "map.controlsHide": "Nascondi controlli mappa",
  "map.start": "Partenza",
  "map.end": "Arrivo",
  "map.departuresHere": "Partenze …",

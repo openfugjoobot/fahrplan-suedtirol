@@ -117,6 +117,15 @@
   border-radius: 2px;
 }
 
+/*
+  Massstab unten links, aber rechts der linken Such-/Detailspalte: MapView
+  setzt `--map-left-inset` auf die Breite der Spalte, damit der Massstab im
+  sichtbaren Kartenteil bleibt (mobil 0, Desktop 444 bzw. 888 px).
+*/
+.maplibregl-ctrl-bottom-left {
+  left: var(--map-left-inset, 0px);
+}
+
 /* Die Zoom-Knoepfe der NavigationControl, gleiche Behandlung. */
 .maplibregl-ctrl-group {
   background: var(--surface) !important;
