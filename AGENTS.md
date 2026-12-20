@@ -89,11 +89,17 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   sind die Fälle (verpasster Anschluss, Ausfall, Ankunft) nicht testbar.
 - **Position bleibt im Gerät.** Die Geofence läuft nur bei sichtbarer Seite
   (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
-  Der Server kennt nur Plan und Phasenstand. Der **Standort-Schalter im
-  Begleiter wirkt auch vor dem Fahrtbeginn** (Wunsch 21.12.): er steuert
-  Ortung, Karten-Folgen und Fangbereich schon auf dem Weg zum Einstieg —
-  vorher war er bis zum Einstieg deaktiviert und die Ortung lief vor dem Start
-  unabhaengig vom Schalter.
+  Der Server kennt nur Plan und Phasenstand. Der **Standort-Knopf im
+  Begleiter** (Fadenkreuz im Titel) schaltet die Ortung — inklusive
+  Karten-Folgen und schon vor dem Fahrtbeginn (Wunsch 21.12.; vorher war er
+  bis zum Einstieg deaktiviert).
+- **Fangradien sind versteckt.** Kein eigener Knopf, keine Kennzeichnung,
+  **standardmäßig aus**. Wer sie sehen will, hält den Standort-Knopf 550 ms
+  (langer Druck) oder tippt ihn zweimal schnell (`GEOFENCE_LONG_PRESS_MS` /
+  `GEOFENCE_DOUBLE_TAP_MS` in `CompanionView`; der Doppeltipp nimmt den ersten
+  Tipp zurück, damit sich die Ortung dabei nicht ändert). Sie kommen aus dem
+  Plan (`companionStopRadii`), nicht aus der Ortung. Neuer Plan setzt sie
+  wieder aus.
 - **Einstieg in der UI:** Symbol neben „Teilen“ in den Verbindungsdetails
   (und im Fahrzeugverlauf), Eintrag „Fahrtbegleiter“ in der Kopfzeile — nur
   bei aktiver Fahrt, sonst ausgeblendet. Die

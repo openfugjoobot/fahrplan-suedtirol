@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
 import { initialCompanionState } from "@/domain/companion";
@@ -298,40 +298,103 @@ describe("CompanionView", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("zeigt den Geofence-Knopf neben dem Aktualisieren und schaltet ihn um", async () => {
+  it("zeigt den Standort-Knopf und schaltet die Ortung per Tipp", async () => {
+    const onLocationToggle = vi.fn();
     const onGeofenceToggle = vi.fn();
     const { rerender } = render(
       withI18n(
         <CompanionView
           controller={controller()}
           onClose={() => {}}
-          geofenceVisible
+          locationOn
+          onLocationToggle={onLocationToggle}
           onGeofenceToggle={onGeofenceToggle}
         />,
       ),
     );
-    const knopf = screen.getByRole("button", {
-      name: "Ortung und Geofence deaktivieren",
-    });
+    const knopf = screen.getByRole("button", { name: "Ortung deaktivieren" });
     expect(knopf).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(knopf);
-    expect(onGeofenceToggle).toHaveBeenCalledOnce();
+    expect(onLocationToggle).toHaveBeenCalledOnce();
+    // Ein normaler Tipp fasst die Fangradien nicht an.
+    expect(onGeofenceToggle).not.toHaveBeenCalled();
 
     rerender(
       withI18n(
         <CompanionView
           controller={controller()}
           onClose={() => {}}
-          geofenceVisible={false}
+          locationOn={false}
+          onLocationToggle={onLocationToggle}
           onGeofenceToggle={onGeofenceToggle}
         />,
       ),
     );
     expect(
-      screen.getByRole("button", {
-        name: "Ortung und Geofence aktivieren",
-      }),
+      screen.getByRole("button", { name: "Ortung aktivieren" }),
     ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("schaltet die Fangradien per langem Halten — nicht per Tipp", async () => {
+    vi.useFakeTimers();
+    try {
+      const onLocationToggle = vi.fn();
+      const onGeofenceToggle = vi.fn();
+      render(
+        withI18n(
+          <CompanionView
+            controller={controller()}
+            onClose={() => {}}
+            locationOn
+            onLocationToggle={onLocationToggle}
+            onGeofenceToggle={onGeofenceToggle}
+          />,
+        ),
+      );
+      const knopf = screen.getByTestId("companion-location-toggle");
+
+      fireEvent.pointerDown(knopf, { button: 0 });
+      await act(async () => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(onGeofenceToggle).toHaveBeenCalledTimes(1);
+      expect(onLocationToggle).not.toHaveBeenCalled();
+
+      // Loslassen: der nachlaufende Klick gehoert dem Longpress.
+      fireEvent.pointerUp(knopf);
+      fireEvent.click(knopf);
+      expect(onLocationToggle).not.toHaveBeenCalled();
+      expect(onGeofenceToggle).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("schaltet die Fangradien auch per Doppeltipp", async () => {
+    const onLocationToggle = vi.fn();
+    const onGeofenceToggle = vi.fn();
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller()}
+          onClose={() => {}}
+          locationOn
+          onLocationToggle={onLocationToggle}
+          onGeofenceToggle={onGeofenceToggle}
+        />,
+      ),
+    );
+    const knopf = screen.getByTestId("companion-location-toggle");
+    await userEvent.click(knopf);
+    await userEvent.click(knopf);
+
+    expect(onGeofenceToggle).toHaveBeenCalledTimes(1);
+    /*
+      Der erste Tipp wird zurueckgenommen: die Ortung steht danach wie vorher
+      (zwei Umschaltungen), damit sich die Fangradien unabhaengig davon
+      ein-/ausblenden lassen.
+    */
+    expect(onLocationToggle).toHaveBeenCalledTimes(2);
   });
 
   it("laesst den Standort-Knopf schon vor dem Fahrtbeginn umschalten", async () => {
@@ -340,7 +403,7 @@ describe("CompanionView", () => {
       sobald die Fahrt beginnt"). Wer schon auf dem Weg zum Einstieg zentrieren
       wollte, konnte das nicht (Wunsch 21.12.).
     */
-    const onGeofenceToggle = vi.fn();
+    const onLocationToggle = vi.fn();
     const before = controller({
       state: {
         ...initialCompanionState(plan, NOW),
@@ -352,18 +415,16 @@ describe("CompanionView", () => {
         <CompanionView
           controller={before}
           onClose={() => {}}
-          geofenceVisible
-          onGeofenceToggle={onGeofenceToggle}
+          locationOn
+          onLocationToggle={onLocationToggle}
         />,
       ),
     );
-    const knopf = screen.getByRole("button", {
-      name: "Ortung und Geofence deaktivieren",
-    });
+    const knopf = screen.getByRole("button", { name: "Ortung deaktivieren" });
     expect(knopf).toBeEnabled();
     expect(knopf).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(knopf);
-    expect(onGeofenceToggle).toHaveBeenCalledTimes(1);
+    expect(onLocationToggle).toHaveBeenCalledTimes(1);
   });
 
   it("zeigt den Standort-Knopf vor dem Start auch ausgeschaltet", () => {
@@ -378,14 +439,12 @@ describe("CompanionView", () => {
         <CompanionView
           controller={before}
           onClose={() => {}}
-          geofenceVisible={false}
-          onGeofenceToggle={() => {}}
+          locationOn={false}
+          onLocationToggle={() => {}}
         />,
       ),
     );
-    const knopf = screen.getByRole("button", {
-      name: "Ortung und Geofence aktivieren",
-    });
+    const knopf = screen.getByRole("button", { name: "Ortung aktivieren" });
     expect(knopf).toBeEnabled();
     expect(knopf).toHaveAttribute("aria-pressed", "false");
   });

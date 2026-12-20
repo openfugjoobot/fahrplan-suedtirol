@@ -92,6 +92,14 @@ const IMPORTANT_EVENTS: ReadonlySet<CompanionEventKind> = new Set([
   "missed",
 ]);
 
+/**
+ * Fangradien (Geofence) sind ein verstecktes Extra: kein eigener Knopf, keine
+ * Kennzeichnung. Der Standort-Knopf im Titel schaltet sie per langem Halten
+ * oder Doppeltipp; ein normaler Tipp schaltet nur die Ortung. Standard: aus.
+ */
+const GEOFENCE_LONG_PRESS_MS = 550;
+const GEOFENCE_DOUBLE_TAP_MS = 450;
+
 type RowStatus =
   "passed" | "current" | "next" | "destination" | "start" | "planned";
 
@@ -571,7 +579,8 @@ export function CompanionView({
   onShowCompass,
   compassOpen = false,
   onSelectLeg,
-  geofenceVisible = true,
+  locationOn = true,
+  onLocationToggle,
   onGeofenceToggle,
 }: {
   controller: CompanionController;
@@ -585,9 +594,14 @@ export function CompanionView({
   compassOpen?: boolean;
   /** Gewaehlte Etappe melden — die Karte zoomt dann auf genau diese. */
   onSelectLeg?: (index: number) => void;
-  /** Fangbereich (Geofence) auf der Karte sichtbar? */
-  geofenceVisible?: boolean;
-  /** Fangbereich ein-/ausblenden (Knopf im Titel neben dem Aktualisieren). */
+  /** GPS-Ortung und Kartenfolgen an? (Normaler Tipp auf den Standort-Knopf.) */
+  locationOn?: boolean;
+  /** Ortung ein-/ausschalten (normaler Tipp im Titel neben Aktualisieren). */
+  onLocationToggle?: () => void;
+  /**
+   * Fangradien ein-/ausblenden — versteckt: nur per langem Halten (550 ms)
+   * oder Doppeltipp auf den Standort-Knopf. Standard ist aus.
+   */
   onGeofenceToggle?: () => void;
 }) {
   const t = useT();
@@ -612,6 +626,51 @@ export function CompanionView({
   useEffect(() => {
     setNoticesHidden(false);
   }, [plan?.id]);
+
+  /*
+    Versteckter Zugang zu den Fangradien: langes Halten (550 ms) oder zwei
+    Tipps kurz hintereinander auf den Standort-Knopf. Beim Doppeltipp wird der
+    erste Tipp zurueckgenommen — die Ortung bleibt, wie sie war, und nur die
+    Ringe schalten. Gezaehlt statt `onDoubleClick`, damit es auch per Tastatur
+    geht (zweimal Enter/Leertaste).
+  */
+  const geofenceHoldRef = useRef(0);
+  const geofenceLongFiredRef = useRef(false);
+  const geofenceTapRef = useRef(0);
+
+  const stopGeofenceHold = () => window.clearTimeout(geofenceHoldRef.current);
+
+  const onLocationPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    // Ein neuer Druck raeumt eine liegengebliebene Sperre weg.
+    geofenceLongFiredRef.current = false;
+    stopGeofenceHold();
+    geofenceHoldRef.current = window.setTimeout(() => {
+      geofenceLongFiredRef.current = true;
+      onGeofenceToggle?.();
+    }, GEOFENCE_LONG_PRESS_MS);
+  };
+
+  const onLocationClick = () => {
+    /*
+      Nach langem Halten folgt meist noch ein Klick beim Loslassen — der gehoert
+      dem Longpress, nicht der Ortung.
+    */
+    if (geofenceLongFiredRef.current) {
+      geofenceLongFiredRef.current = false;
+      return;
+    }
+    const now = performance.now();
+    if (now - geofenceTapRef.current < GEOFENCE_DOUBLE_TAP_MS) {
+      geofenceTapRef.current = 0;
+      // Ersten Tipp zuruecknehmen: Ortung soll sich nicht aendern.
+      onLocationToggle?.();
+      onGeofenceToggle?.();
+      return;
+    }
+    geofenceTapRef.current = now;
+    onLocationToggle?.();
+  };
 
   /** Richtung des letzten Etappenwechsels — steuert die Einblendung. */
   const [slideDir, setSlideDir] = useState<"left" | "right" | null>(null);
@@ -1005,33 +1064,31 @@ export function CompanionView({
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           {/*
-            Fangbereich (Geofence) UND GPS-Ortung gemeinsam ein-/ausblenden.
-            Direkt neben dem Aktualisieren-Knopf, damit man im Begleiter bleibt.
-
-            Auch VOR dem Fahrtbeginn bedienbar (Wunsch 21.12.): wer die Ortung
-            schon auf dem Weg zum Einstieg sehen will, schaltet sie hier ein —
-            und wieder aus, wenn er sie nicht will. Kein „startet erst mit der
-            Fahrt" mehr.
+            Standort-Knopf: normaler Tipp schaltet die Ortung (GPS + Karten-
+            folgen). Die Fangradien — ein verstecktes Extra — haengen am langen
+            Halten (550 ms) oder am Doppeltipp; standardmaessig sind sie aus.
           */}
-          {onGeofenceToggle ? (
+          {onLocationToggle || onGeofenceToggle ? (
             <button
               type="button"
-              data-testid="companion-geofence-toggle"
-              onClick={onGeofenceToggle}
+              data-testid="companion-location-toggle"
+              onClick={onLocationClick}
+              onPointerDown={onLocationPointerDown}
+              onPointerUp={stopGeofenceHold}
+              onPointerLeave={stopGeofenceHold}
+              onPointerCancel={stopGeofenceHold}
+              // Langer Druck soll kein Kontextmenue oeffnen (sonst bricht er ab).
+              onContextMenu={(event) => event.preventDefault()}
               aria-label={t(
-                geofenceVisible
-                  ? "companion.geofenceHide"
-                  : "companion.geofenceShow",
+                locationOn ? "companion.locationHide" : "companion.locationShow",
               )}
-              aria-pressed={geofenceVisible}
+              aria-pressed={locationOn}
               title={t(
-                geofenceVisible
-                  ? "companion.geofenceHide"
-                  : "companion.geofenceShow",
+                locationOn ? "companion.locationHide" : "companion.locationShow",
               )}
               className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-full hover:bg-[var(--brand-soft)]",
-                geofenceVisible
+                "grid size-9 shrink-0 touch-manipulation select-none place-items-center rounded-full [-webkit-touch-callout:none] hover:bg-[var(--brand-soft)]",
+                locationOn
                   ? "bg-[var(--brand-soft)] text-[var(--brand)]"
                   : "text-[var(--ink-muted)]",
               )}

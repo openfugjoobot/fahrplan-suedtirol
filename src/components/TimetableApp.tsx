@@ -669,26 +669,35 @@ export function TimetableApp() {
     mehr sichtbar), wird nicht geortet. Peek zaehlt als offen.
   */
   const [companionOpen, setCompanionOpen] = useState(false);
-  /** Fangbereich (Geofence) und GPS-Ortung an/aus — Standort-Knopf im Titel. */
-  const [geofenceVisible, setGeofenceVisible] = useState(true);
+  /** GPS-Ortung und Kartenfolgen — normaler Tipp auf den Standort-Knopf. */
+  const [locationOn, setLocationOn] = useState(true);
+  /**
+   * Fangradien auf der Karte — verstecktes Extra: nur per langem Halten oder
+   * Doppeltipp auf den Standort-Knopf zu erreichen und standardmaessig aus
+   * (Wunsch 21.12.). Hat mit der Ortung nichts zu tun: die Ringe kommen aus
+   * dem Plan.
+   */
+  const [geofenceRings, setGeofenceRings] = useState(false);
   /*
-    Ortung und Karten-Folgen haengen am selben Schalter wie der Fangbereich:
-    Sheet offen (inkl. peek) UND Schalter an — auch VOR dem Fahrtbeginn
-    (Wunsch 21.12.). Vorher war beides erst ab dem Einstieg aktiv und der
-    Knopf deaktiviert; wer schon auf dem Weg zum Einstieg zentrieren wollte,
-    konnte das nicht. Ist eines davon aus, wird weder geortet noch die Kamera
-    auf den Standort gezogen.
+    Ortung und Karten-Folgen haengen am Standort-Schalter: Sheet offen (inkl.
+    peek) UND Ortung an — auch VOR dem Fahrtbeginn (Wunsch 21.12.). Vorher war
+    beides erst ab dem Einstieg aktiv und der Knopf deaktiviert; wer schon auf
+    dem Weg zum Einstieg zentrieren wollte, konnte das nicht. Ist eines davon
+    aus, wird weder geortet noch die Kamera auf den Standort gezogen.
   */
   const companion = useCompanion({
-    trackPosition: companionOpen && geofenceVisible,
-    preStartTrackPosition: companionOpen && geofenceVisible,
+    trackPosition: companionOpen && locationOn,
+    preStartTrackPosition: companionOpen && locationOn,
   });
-  const companionTracking = companionOpen && geofenceVisible;
-  // Neuer Begleiter-Plan: der Standort-Schalter startet wieder per Default an.
+  const companionTracking = companionOpen && locationOn;
+  // Neuer Begleiter-Plan: Ortung wieder an, die versteckten Ringe wieder aus.
   const companionPlanIdRef = useRef<string | null>(null);
   useEffect(() => {
     const id = companion.plan?.id ?? null;
-    if (id && id !== companionPlanIdRef.current) setGeofenceVisible(true);
+    if (id && id !== companionPlanIdRef.current) {
+      setLocationOn(true);
+      setGeofenceRings(false);
+    }
     companionPlanIdRef.current = id;
   }, [companion.plan?.id]);
   /** Mobil: Stufe des Begleiter-Sheets (voll oder klein). */
@@ -1062,8 +1071,10 @@ export function TimetableApp() {
   const companionView = (
     <CompanionView
       controller={companion}
-      geofenceVisible={geofenceVisible}
-      onGeofenceToggle={() => setGeofenceVisible((visible) => !visible)}
+      locationOn={locationOn}
+      onLocationToggle={() => setLocationOn((an) => !an)}
+      // Versteckt: nur per Longpress/Doppeltipp auf denselben Knopf erreichbar.
+      onGeofenceToggle={() => setGeofenceRings((an) => !an)}
       onSelectLeg={setCompanionLeg}
       compassOpen={companionCompass}
       onShowCompass={() => {
@@ -1237,7 +1248,7 @@ export function TimetableApp() {
             activeStops={activeStops}
             activeIds={activeIds}
             connection={showCompanionMap ? companionMapRoute : route}
-            geofence={geofenceVisible ? companionGeofenceValue : null}
+            geofence={geofenceRings ? companionGeofenceValue : null}
             // Zentrieren nur beim ersten Fix bzw. per Knopf (`focusMyLocation`),
             // der Punkt selbst folgt jedem Update (`userLocation`).
             /*
