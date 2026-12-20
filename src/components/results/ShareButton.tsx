@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/provider";
 import type { Connection } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
@@ -32,8 +32,17 @@ export function ShareButton({
   const t = useT();
   const beschriftung = label ?? t("share.share");
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const resetTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
   if (!connection) return null;
+
+  const flash = (next: "copied" | "failed") => {
+    setState(next);
+    window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setState("idle"), 2500);
+  };
 
   const share = async () => {
     const text = shareText(connection);
@@ -50,13 +59,11 @@ export function ShareButton({
         return;
       }
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      setState("copied");
-      window.setTimeout(() => setState("idle"), 2500);
+      flash("copied");
     } catch (error) {
       // Abbruch im Teilen-Dialog ist kein Fehler.
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setState("failed");
-      window.setTimeout(() => setState("idle"), 2500);
+      flash("failed");
     }
   };
 

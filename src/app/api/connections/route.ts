@@ -2,20 +2,27 @@ import { NextRequest } from "next/server";
 import { DEFAULT_LOCALE, LOCALES, efaLanguage, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { searchConnections } from "@/server/usecases/connections";
+import { parseModes } from "@/domain/transportModes";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
+
+/** Query-Booleans: "1"/"true" sind wahr, "0"/"false" und fehlend sind falsch. */
+const queryBoolean = z.preprocess(
+  (value) => (value === undefined ? undefined : value === "1" || value === "true"),
+  z.boolean().optional(),
+);
 
 const Options = z.object({
   routeType: z.enum(["leasttime", "leastinterchange", "leastwalking", "direct"]).optional(),
   maxChanges: z.coerce.number().int().min(0).max(9).optional(),
   walkingSpeed: z.enum(["normal", "slow", "fast"]).optional(),
-  noStairs: z.coerce.boolean().optional(),
-  noEscalators: z.coerce.boolean().optional(),
-  noElevators: z.coerce.boolean().optional(),
-  lowPlatformOnly: z.coerce.boolean().optional(),
-  wheelchair: z.coerce.boolean().optional(),
-  bikeTakeAlong: z.coerce.boolean().optional(),
-  longDistance: z.coerce.boolean().optional(),
+  noStairs: queryBoolean,
+  noEscalators: queryBoolean,
+  noElevators: queryBoolean,
+  lowPlatformOnly: queryBoolean,
+  wheelchair: queryBoolean,
+  bikeTakeAlong: queryBoolean,
+  longDistance: queryBoolean,
   modes: z.string().optional(),
 });
 
@@ -35,14 +42,6 @@ export async function GET(request: NextRequest) {
   const parsed = Query.safeParse(params);
   if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
   const { from, to, via, date, time, arr, modes, ...options } = parsed.data;
-
-  // booleans arrive as "1"/"true" — zod.coerce turns "false" into true, so normalise here
-  const flags = Object.fromEntries(
-    Object.entries(request.nextUrl.searchParams.entries())
-      .filter(([key]) => ["noStairs", "noEscalators", "noElevators", "lowPlatformOnly", "wheelchair", "bikeTakeAlong", "longDistance"].includes(key))
-      .map(([key, value]) => [key, value === "1" || value === "true"]),
-  );
-
   const locale: Locale = parsed.data.locale;
 
   try {
@@ -57,8 +56,7 @@ export async function GET(request: NextRequest) {
       language: efaLanguage(locale),
       options: {
         ...options,
-        ...flags,
-        modes: modes ? (modes.split(",").filter(Boolean) as Array<"train" | "bus" | "cable">) : undefined,
+        modes: parseModes(modes),
       },
     });
     return cachedJson(result, TTL.connections);

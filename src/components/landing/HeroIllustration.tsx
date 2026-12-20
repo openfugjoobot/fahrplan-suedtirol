@@ -33,14 +33,18 @@ export function HeroIllustration() {
     );
     obs.observe(el);
     
+    let heroTimer: number | undefined;
     // Desktop: sofort triggern nach kurzem Delay
     const mq = window.matchMedia("(min-width: 900px)");
     if (mq.matches) {
-      setTimeout(() => setVisible(true), 100);
+      heroTimer = window.setTimeout(() => setVisible(true), 100);
       obs.disconnect();
     }
     
-    return () => obs.disconnect();
+    return () => {
+      window.clearTimeout(heroTimer);
+      obs.disconnect();
+    };
   }, []);
 
   return (

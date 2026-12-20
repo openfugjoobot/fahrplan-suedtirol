@@ -185,6 +185,7 @@ export function useCompanion(): CompanionController {
     const geolocation = navigator.geolocation;
     let watchId: number | null = null;
     let refreshing = false;
+    let refreshGuard: number | null = null;
 
     const applyFix = (result: GeolocationPosition) => {
       const next: CompanionPosition = {
@@ -232,13 +233,26 @@ export function useCompanion(): CompanionController {
         return;
       }
       refreshing = true;
+      const finishRefresh = () => {
+        refreshing = false;
+        if (refreshGuard != null) {
+          window.clearTimeout(refreshGuard);
+          refreshGuard = null;
+        }
+      };
+      /*
+        Manche Browser rufen bei getCurrentPosition weder Erfolg noch Fehler
+        auf. Ohne Wächter bliebe `refreshing` für immer true und der Takt
+        würde nie wieder nachfassen.
+      */
+      refreshGuard = window.setTimeout(finishRefresh, POSITION_REFRESH_MS + 1000);
       geolocation.getCurrentPosition(
         (result) => {
-          refreshing = false;
+          finishRefresh();
           applyFix(result);
         },
         () => {
-          refreshing = false;
+          finishRefresh();
         },
         { enableHighAccuracy: true, maximumAge: 0, timeout: POSITION_REFRESH_MS },
       );
@@ -249,6 +263,7 @@ export function useCompanion(): CompanionController {
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearInterval(timer);
+      if (refreshGuard != null) window.clearTimeout(refreshGuard);
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };

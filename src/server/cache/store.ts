@@ -56,7 +56,13 @@ export class TtlCache {
       this.db.prepare("DELETE FROM cache_entries WHERE key = ?").run(key);
       return null;
     }
-    return JSON.parse(row.value) as T;
+    try {
+      return JSON.parse(row.value) as T;
+    } catch {
+      // Defekter Eintrag darf nicht die ganze Route scheitern lassen.
+      this.db.prepare("DELETE FROM cache_entries WHERE key = ?").run(key);
+      return null;
+    }
   }
 
   set<T>(key: string, value: T, ttlSec: number): void {
@@ -92,7 +98,12 @@ export class TtlCache {
     return promise;
   }
 
+  ping(): void {
+    this.db.prepare("SELECT 1").get();
+  }
+
   clear(): void {
+    this.inflight.clear();
     this.db.prepare("DELETE FROM cache_entries").run();
   }
 
