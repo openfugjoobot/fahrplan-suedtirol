@@ -507,6 +507,7 @@ export const de = {
   "companion.unknownPlan": "Fahrt nicht mehr auffindbar",
   "companion.platformNote": ", Steig {platform}",
   "companion.replan": "Neu planen",
+  "companion.legDot": "Abschnitt {index} wählen",
   "companion.replanHint": "Der Anschluss ist knapp. Sucht eine spätere Verbindung.",
   "companion.finished": "Fahrt abgeschlossen.",
   "companion.lineTrain": "Zug {line}",

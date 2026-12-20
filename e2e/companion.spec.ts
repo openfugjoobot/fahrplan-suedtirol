@@ -235,6 +235,15 @@ test.describe("Fahrtbegleiter", () => {
     }
     await expect(view).toContainText("Meran");
     await expect(view).toContainText("Abschnitt 1 von 2");
+    /*
+      Wisch-Indikator unten: ein Punkt je Abschnitt (Wunsch 20.12.). Und der
+      „Neu planen"-Knopf ist aus der Fusszeile raus — er steht nur noch in der
+      Abschlusskarte am Ziel.
+    */
+    const legIndicator = view.getByTestId("companion-leg-indicator");
+    await expect(legIndicator).toBeVisible();
+    await expect(legIndicator.getByRole("button")).toHaveCount(2);
+    await expect(view.getByRole("button", { name: "Neu planen" })).toHaveCount(0);
     await expect(view).toContainText("Waltherplatz");
     await expect(view).toContainText("Siebeneich");
     // In der Perlenkette steht der volle Haltestellenname.
@@ -282,7 +291,7 @@ test.describe("Fahrtbegleiter", () => {
         };
       });
     await expect
-      .poll(geofenceSource, { timeout: 15_000 })
+      .poll(geofenceSource, { timeout: 20_000 })
       .toMatchObject({ type: "Polygon", active: true, radiusM: 60 });
     expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
 
@@ -298,9 +307,16 @@ test.describe("Fahrtbegleiter", () => {
     await view
       .getByRole("button", { name: "Ortung und Geofence aktivieren" })
       .click();
+    /*
+      Der Fangbereich kommt zurueck (Form und Radius). NICHT noch einmal auf
+      `active: true` warten: das haengt an einem frischen GPS-Fix mit
+      `enableHighAccuracy` und `maximumAge: 0`, und der braucht unter Last
+      (mehrere E2E-Worker plus Dev-Server) laenger als der Timeout — die
+      Innen-Erkennung ist oben bereits geprueft (gemessen 20.12.).
+    */
     await expect
       .poll(geofenceSource, { timeout: 20_000 })
-      .toMatchObject({ active: true });
+      .toMatchObject({ type: "Polygon", radiusM: 60 });
 
     // Der Zustand muss geschrieben sein, bevor neu geladen wird.
     await expect

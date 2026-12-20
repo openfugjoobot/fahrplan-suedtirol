@@ -350,13 +350,74 @@ describe("CompanionView", () => {
 
   it("meldet Neu planen", async () => {
     const onReplan = vi.fn();
+    /*
+      Der Knopf steht nur noch am Ziel in der Abschlusskarte (Wunsch 20.12.):
+      unten in der Fusszeile war er zu leicht versehentlich zu treffen.
+      Eigene Fahrt-Kennung, damit das Konfetti (je Fahrt einmal) hier nicht
+      verbraucht wird.
+    */
+    const donePlan = { ...plan, id: "plan-neu-planen" };
     render(
       withI18n(
-        <CompanionView controller={controller()} onClose={() => {}} onReplan={onReplan} />,
+        <CompanionView
+          controller={controller({
+            plan: donePlan,
+            state: { ...initialCompanionState(donePlan, NOW), phase: "done" },
+          })}
+          onClose={() => {}}
+          onReplan={onReplan}
+        />,
       ),
     );
     await userEvent.click(screen.getByRole("button", { name: "Neu planen" }));
     expect(onReplan).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt unten einen Wisch-Indikator mit einem Punkt je Abschnitt", async () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    const indikator = screen.getByTestId("companion-leg-indicator");
+    const punkte = within(indikator).getAllByRole("button");
+    expect(punkte).toHaveLength(plan.legs.length);
+    expect(punkte[0]).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(
+      within(indikator).getByRole("button", { name: "Abschnitt 2 wählen" }),
+    );
+    expect(
+      within(indikator).getByRole("button", { name: "Abschnitt 2 wählen" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText("Abschnitt 2 von 2").length).toBeGreaterThan(0);
+  });
+
+  it("laesst den Indikator bei einer einzigen Etappe weg", () => {
+    const einLeg = {
+      ...plan,
+      legs: [plan.legs[0]],
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            plan: einLeg,
+            state: { ...initialCompanionState(einLeg, NOW), phase: "riding" },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(screen.queryByTestId("companion-leg-indicator")).toBeNull();
+  });
+
+  it("zeigt unten keinen Neu-planen-Knopf mehr", () => {
+    // Wunsch 20.12.: nur noch „Begleiter beenden" in der Fusszeile.
+    render(
+      withI18n(
+        <CompanionView controller={controller()} onClose={() => {}} onReplan={() => {}} />,
+      ),
+    );
+    expect(screen.queryByRole("button", { name: "Neu planen" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Begleiter beenden" })).toBeInTheDocument();
   });
 
   it("schliesst den leeren Zustand ueber Jetzt planen", async () => {

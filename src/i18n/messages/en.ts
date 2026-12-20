@@ -491,6 +491,7 @@ export const en: Messages = {
   "companion.unknownPlan": "Trip no longer available",
   "companion.platformNote": ", platform {platform}",
   "companion.replan": "Re-plan",
+  "companion.legDot": "Select section {index}",
   "companion.replanHint": "The connection is tight. Look for a later one.",
   "companion.finished": "Trip finished.",
   "companion.lineTrain": "Train {line}",

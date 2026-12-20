@@ -1572,16 +1572,6 @@ export function CompanionView({
         {/* ------------------------------------------------------------ Fusszeile */}
         {state.phase === "done" ? null : (
           <div className="flex flex-wrap justify-center gap-2">
-            {onReplan ? (
-              <button
-                type="button"
-                onClick={onReplan}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--line)] px-3.5 text-sm font-medium text-[var(--ink)]"
-              >
-                <Icon name="rotate-ccw" size={16} />
-                {t("companion.replan")}
-              </button>
-            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -1598,6 +1588,38 @@ export function CompanionView({
       </SheetBody>
 
       <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
+        {/*
+          Wisch-Indikator: ein Punkt je Abschnitt, der aktive breiter und in der
+          Markenfarbe — dieselbe Formensprache wie der Indikator der beiden
+          Suchmasken. Er zeigt an, dass sich der Reiseverlauf durchwischen
+          laesst; die Punkte springen auch direkt zum Abschnitt. Bei einer
+          einzigen Etappe entfaellt er.
+        */}
+        {plan.legs.length > 1 ? (
+          <div
+            data-testid="companion-leg-indicator"
+            className="flex h-5 items-center justify-center gap-1 py-0.5"
+          >
+            {plan.legs.map((entry) => (
+              <button
+                key={entry.index}
+                type="button"
+                onClick={() => go(entry.index)}
+                aria-label={t("companion.legDot", { index: entry.index + 1 })}
+                aria-pressed={selected === entry.index}
+                className="grid h-4 place-items-center px-1.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "block h-1 rounded-full",
+                    selected === entry.index ? "w-4 bg-[var(--brand)]" : "w-1 bg-[var(--line)]",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="flex items-center gap-1">
           <button
             type="button"

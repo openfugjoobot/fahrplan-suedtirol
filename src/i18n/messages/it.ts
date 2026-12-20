@@ -489,6 +489,7 @@ export const it: Messages = {
   "companion.unknownPlan": "Corsa non più disponibile",
   "companion.platformNote": ", binario {platform}",
   "companion.replan": "Riprogramma",
+  "companion.legDot": "Seleziona tratta {index}",
   "companion.replanHint": "La coincidenza è stretta. Cerca un collegamento successivo.",
   "companion.finished": "Viaggio concluso.",
   "companion.lineTrain": "Treno {line}",
