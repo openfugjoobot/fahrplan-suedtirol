@@ -15,14 +15,16 @@ import {
   PEARL_NAME_MAIN,
   PEARL_NAME_SMALL,
   PEARL_NODE_BASE,
-  PEARL_NODE_CENTER,
   PEARL_NODE_MAIN_FILLED,
   PEARL_NODE_MAIN_OPEN,
   PEARL_NODE_SMALL_FILLED,
   PEARL_NODE_SMALL_OPEN,
   PEARL_ROW,
+  PEARL_TEXT_CENTER_MAIN,
+  PEARL_TEXT_CENTER_SMALL,
   PEARL_TIME_MAIN,
   PEARL_TIME_SMALL,
+  pearlNodeOffsetRem,
 } from "@/components/ui/pearlChain";
 import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { formatDuration } from "@/lib/duration";
@@ -70,6 +72,8 @@ function StopRow({
       : state === "passed"
         ? PEARL_NODE_SMALL_FILLED
         : PEARL_NODE_SMALL_OPEN;
+  const textCenterRem = main ? PEARL_TEXT_CENTER_MAIN : PEARL_TEXT_CENTER_SMALL;
+  const nodeOffsetRem = pearlNodeOffsetRem(main, main);
   return (
     <li ref={ref} data-testid={`trip-stop-${state}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">
@@ -85,12 +89,12 @@ function StopRow({
               ? {
                   ...PEARL_AXIS_STYLE,
                   bottom: "auto",
-                  height: `${PEARL_NODE_CENTER}px`,
+                  height: `${textCenterRem}rem`,
                   background: "var(--brand)",
                 }
               : {
                   ...PEARL_AXIS_STYLE,
-                  ...(index === 0 ? { top: `${PEARL_NODE_CENTER}px` } : {}),
+                  ...(index === 0 ? { top: `${textCenterRem}rem` } : {}),
                   background: blass ? "var(--line)" : "var(--brand)",
                 }
           }
@@ -101,6 +105,7 @@ function StopRow({
             {
               zIndex: 1,
               "--i": index,
+              marginTop: `${nodeOffsetRem}rem`,
               ...(ziel
                 ? { backgroundColor: "var(--brand)" }
                 : state === "current"

@@ -224,6 +224,28 @@ describe("DetailRail", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("zentriert die Perlen aller Halte auf die jeweilige Textzeile", () => {
+    const { container } = render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    const start = screen.getByTestId("timeline-node-start");
+    const end = screen.getByTestId("timeline-node-end");
+    expect(start.style.marginTop).toBe("0.25rem");
+    expect(end.style.marginTop).toBe("0.25rem");
+
+    const zwischenteile = [...container.querySelectorAll("li")].filter((li) =>
+      li.textContent?.includes("Leifers"),
+    );
+    expect(zwischenteile).toHaveLength(1);
+    const zwischendot = zwischenteile[0].querySelector(".fp-node-in") as HTMLElement;
+    expect(zwischendot.style.marginTop).toBe("0.5rem");
+  });
+
+  it("setzt „pünktlich“ eng unter die Echtzeit", () => {
+    render(<DetailRail connection={connection} onClose={vi.fn()} />);
+    const punctual = screen.getAllByText("pünktlich")[0];
+    expect(punctual.className).toContain("block");
+    expect(punctual.className).toContain("leading-none");
+  });
+
   it("markiert Start und Ziel wie auf der Karte: Start als Ring, Ziel gefüllt", () => {
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
     const start = screen.getByTestId("timeline-node-start");

@@ -50,8 +50,11 @@ import {
   PEARL_NODE_SMALL_FILLED,
   PEARL_NODE_SMALL_OPEN,
   PEARL_ROW,
+  PEARL_TEXT_CENTER_MAIN,
+  PEARL_TEXT_CENTER_SMALL,
   PEARL_TIME_MAIN,
   PEARL_TIME_SMALL,
+  pearlNodeOffsetRem,
 } from "@/components/ui/pearlChain";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
 import type {
@@ -410,8 +413,8 @@ function StopLine({
   */
   const largeNode =
     role === "start" || role === "destination" || role === "interchange";
-  const textCenterRem = mainRole ? 0.75 : 0.875;
-  const nodeOffsetRem = textCenterRem - (largeNode ? 0.5 : 0.375);
+  const textCenterRem = mainRole ? PEARL_TEXT_CENTER_MAIN : PEARL_TEXT_CENTER_SMALL;
+  const nodeOffsetRem = pearlNodeOffsetRem(mainRole, largeNode);
   return (
     <div data-testid={`companion-stop-${row.status}`} className={PEARL_ROW}>
       <div className="relative flex justify-center self-stretch">
@@ -470,7 +473,7 @@ function StopLine({
             <DeltaText minutes={row.delayMin} muted={row.status === "passed"} />
           </span>
         ) : null}
-        {row.platform ? (
+        {row.platform && mainRole ? (
           <p className="text-xs text-[var(--ink-muted)]">
             {t(platformKey, { platform: row.platform })}
           </p>

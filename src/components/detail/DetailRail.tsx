@@ -26,14 +26,15 @@ import {
   PEARL_NAME_MAIN,
   PEARL_NAME_SMALL,
   PEARL_NODE_BASE,
-  PEARL_NODE_CENTER,
   PEARL_NODE_INTERCHANGE,
   PEARL_NODE_MAIN_FILLED,
   PEARL_NODE_MAIN_OPEN,
   PEARL_NODE_SMALL_OPEN,
   PEARL_ROW,
+  PEARL_TEXT_CENTER_MAIN,
   PEARL_TIME_MAIN,
   PEARL_TIME_SMALL,
+  pearlNodeOffsetRem,
 } from "@/components/ui/pearlChain";
 
 function PlatformNote({ platform, bus = false }: { platform: string | null; bus?: boolean }) {
@@ -54,7 +55,6 @@ function PlatformNote({ platform, bus = false }: { platform: string | null; bus?
 
 const AXIS_CLASS = PEARL_AXIS;
 const AXIS_STYLE = PEARL_AXIS_STYLE;
-const NODE_CENTER = PEARL_NODE_CENTER;
 
 /**
  * Linien-Hintergrund einer Etappe — dieselbe Regel wie im Fahrtabschnitt:
@@ -145,7 +145,7 @@ function StopNode({
             style={{
               ...AXIS_STYLE,
               bottom: "auto",
-              height: `${NODE_CENTER}px`,
+              height: `${PEARL_TEXT_CENTER_MAIN}rem`,
               background: inBackground ?? "transparent",
             }}
           />
@@ -159,7 +159,7 @@ function StopNode({
           <span
             aria-hidden
             className={AXIS_CLASS}
-            style={{ ...AXIS_STYLE, top: `${NODE_CENTER}px`, background: outBackground ?? "transparent" }}
+            style={{ ...AXIS_STYLE, top: `${PEARL_TEXT_CENTER_MAIN}rem`, background: outBackground ?? "transparent" }}
           />
         ) : null}
         <span
@@ -175,6 +175,7 @@ function StopNode({
             {
               zIndex: 1,
               "--i": index,
+              marginTop: `${pearlNodeOffsetRem(true, true)}rem`,
               ...(role === "interchange" ? { backgroundColor: interchangeFill } : {}),
             } as React.CSSProperties
           }
@@ -417,7 +418,13 @@ function RideSegment({
                 <span aria-hidden className={AXIS_CLASS} style={{ ...AXIS_STYLE, background: lineColor }} />
                 <span
                   className={cn(PEARL_NODE_BASE, PEARL_NODE_SMALL_OPEN)}
-                  style={{ zIndex: 1, "--i": index } as React.CSSProperties}
+                  style={
+                    {
+                      zIndex: 1,
+                      "--i": index,
+                      marginTop: `${pearlNodeOffsetRem(false, false)}rem`,
+                    } as React.CSSProperties
+                  }
                 />
               </div>
               <span className={PEARL_NAME_SMALL}>

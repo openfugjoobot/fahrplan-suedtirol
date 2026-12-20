@@ -130,6 +130,16 @@ describe("TripRail", () => {
     expect(ziel).toHaveTextContent("16:29");
   });
 
+  it("zentriert die Perlen auf die jeweilige Textzeile", () => {
+    render(<TripRail departure={departure} onClose={vi.fn()} />);
+    const passed = screen.getAllByTestId("trip-stop-passed")[0];
+    const passedDot = passed.querySelector(".fp-node-in") as HTMLElement;
+    expect(passedDot.style.marginTop).toBe("0.5rem");
+    const current = screen.getByTestId("trip-stop-current");
+    const currentDot = current.querySelector(".fp-node-in") as HTMLElement;
+    expect(currentDot.style.marginTop).toBe("0.25rem");
+  });
+
   it("nutzt dieselben Ketten-Klassen wie Details und Fahrtbegleiter", () => {
     render(<TripRail departure={departure} onClose={vi.fn()} />);
     const klein = "min-w-0 break-words py-1 text-sm text-[var(--ink-muted)]";

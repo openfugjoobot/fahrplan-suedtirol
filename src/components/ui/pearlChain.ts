@@ -14,6 +14,24 @@ export const PEARL_AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 /** Halber Hauptknoten — so weit reichen die Achsen-Stummel an den Enden. */
 export const PEARL_NODE_CENTER = 8;
 
+/**
+ * Senkrechte Mitte der ersten Textzeile (rem): Haupttext `text-base`
+ * (Zeilhoehe 1,5 rem, Mitte 0,75 rem), kleiner Text `text-sm` plus `py-1`
+ * (1,25 rem + 2×0,25 rem, Mitte 0,875 rem). Die Perle wird darauf zentriert,
+ * damit sie nicht neben dem Namen haengt (gemeldet 20.12.).
+ */
+export const PEARL_TEXT_CENTER_MAIN = 0.75;
+export const PEARL_TEXT_CENTER_SMALL = 0.875;
+
+/**
+ * Abstand von der Zeilen-Oberkante bis zur Perle: Textmitte minus halbe
+ * Knotenhoehe (grosser Knoten `size-4` = 0,5 rem, kleiner `size-3` = 0,375 rem).
+ */
+export function pearlNodeOffsetRem(mainText: boolean, largeNode: boolean): number {
+  const center = mainText ? PEARL_TEXT_CENTER_MAIN : PEARL_TEXT_CENTER_SMALL;
+  return center - (largeNode ? 0.5 : 0.375);
+}
+
 export const PEARL_NODE_BASE = "fp-node-in relative z-10 shrink-0 rounded-full";
 
 /** Hauptknoten: Start bzw. aktueller Halt offen, Ziel gefuellt. */

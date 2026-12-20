@@ -749,6 +749,29 @@ describe("CompanionView", () => {
     expect(screen.queryByTestId("companion-node-current")).toBeNull();
   });
 
+  it("zeigt Steig/Gleis nur am Anfang und Ende, nicht an Zwischenhalten", () => {
+    const liveRun = {
+      ...run,
+      stops: run.stops.map((stop, index) => ({ ...stop, platform: `P${index + 1}` })),
+    };
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            live: { legIndex: 0, run: liveRun, platform: "C", cancelled: false },
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    // Erster Halt (Start) und Etappenende zeigen den Steig.
+    expect(screen.getByText("Steig P1")).toBeInTheDocument();
+    expect(screen.getByText("Steig P4")).toBeInTheDocument();
+    // Zwischenhalte nicht — dort ist der Steig nutzlos (gemeldet 20.12.).
+    expect(screen.queryByText("Steig P2")).toBeNull();
+    expect(screen.queryByText("Steig P3")).toBeNull();
+  });
+
   it("zentriert die Perle auf die erste Textzeile", () => {
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 

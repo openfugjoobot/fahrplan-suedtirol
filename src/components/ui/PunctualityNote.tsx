@@ -54,7 +54,9 @@ export function PunctualityNote({
   if (cancelled) return null;
   if (sub === "punctual") {
     return (
-      <span className={cn("text-xs font-semibold text-[var(--ok)]", className)}>{t("punctuality.punctual")}</span>
+      <span className={cn("block text-xs font-semibold leading-none text-[var(--ok)]", className)}>
+        {t("punctuality.punctual")}
+      </span>
     );
   }
   if (sub === "delay") {
@@ -62,7 +64,7 @@ export function PunctualityNote({
       <span
         data-planned
         className={cn(
-          "flex items-baseline gap-1 text-xs text-[var(--ink-muted)] tabular",
+          "flex items-baseline gap-1 text-xs leading-none text-[var(--ink-muted)] tabular",
           alignEnd && "justify-end",
           className,
         )}
@@ -74,7 +76,9 @@ export function PunctualityNote({
   }
   if (sub === "planned") {
     return (
-      <span className={cn("text-xs text-[var(--ink-muted)] tabular", className)}>{planned}</span>
+      <span className={cn("block text-xs leading-none text-[var(--ink-muted)] tabular", className)}>
+        {planned}
+      </span>
     );
   }
   return null;
