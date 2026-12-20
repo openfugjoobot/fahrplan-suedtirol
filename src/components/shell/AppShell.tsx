@@ -1108,12 +1108,11 @@ export function AppShell({
             sie, sobald unten ein Sheet sichtbar ist (`hidden md:flex`), und
             kommen zurueck, sobald die Karte unten wieder frei liegt.
 
-            Gemessen (30.10., 1440x900): Attribut 866–890, Massstab 824–846.
-            Die Reihe endet bei `bottom: 96` (804) und haelt damit 20 px
-            Abstand zur Massstab-Oberkante. `right: 12` ist buendig mit dem
-            rechten Rand. Die Knoepfe sind minimal kleiner (mobil 40 px, Desktop
-            32 px), die Unterkante bleibt gleich. Der Massstab liegt jetzt
-            unten links (`useMapInstance`).
+            Gemessen (30.10., 1440x900): Attribut 866–890. Der Schalter sitzt
+            jetzt unten rechts bei `bottom: 40` (Unterkante 860) und haelt damit
+            Abstand zur Attributionsleiste; der Massstab liegt links unten
+            (`useMapInstance`). Die Knoepfe sind minimal kleiner (mobil 40 px,
+            Desktop 32 px), die Unterkante bleibt gleich.
 
             `z-[5]`: ueber der Karte (`z-0`), aber UNTER der Such-/Overlay-Ebene
             (`z-10`, mit Karte und Sheets) — sonst liegen die Kartenknoepfe
@@ -1128,13 +1127,20 @@ export function AppShell({
               "pointer-events-none absolute z-[5] flex-col items-end gap-2",
               bottomSheetVisible || journeyOpen ? "hidden md:flex" : "flex",
             )}
-            style={{ right: 12, bottom: 96 }}
+            style={{ right: 12, bottom: 40 }}
           >
-            {navOpen ? (
+            <div
+              aria-hidden={!navOpen}
+              inert={!navOpen}
+              className={cn(
+                "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+                navOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+              )}
+            >
               <div
                 id="map-nav-actions"
                 data-testid="map-nav-actions"
-                className="flex flex-col items-end gap-2"
+                className="flex min-h-0 flex-col items-end gap-2 overflow-hidden"
               >
                 <button
                   type="button"
@@ -1185,7 +1191,7 @@ export function AppShell({
                   <Icon name="locate-fixed" size={16} />
                 </button>
               </div>
-            ) : null}
+            </div>
             <button
               type="button"
               onClick={() => setNavOpen((open) => !open)}
@@ -1200,7 +1206,7 @@ export function AppShell({
                   : "bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
               )}
             >
-              <Icon name={navOpen ? "x" : "sliders-horizontal"} size={16} />
+              <Icon name={navOpen ? "x" : "map"} size={16} />
             </button>
           </div>
 

@@ -50,21 +50,25 @@ test.describe("Kartenbedienung", () => {
     const lage = await page.evaluate(() => {
       const nav = document.querySelector("[data-testid='map-nav']")?.getBoundingClientRect();
       const scale = document.querySelector(".maplibregl-ctrl-scale")?.getBoundingClientRect();
+      const attrib = document.querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect();
       return {
         nav: nav ? { left: nav.left, right: nav.right, top: nav.top, bottom: nav.bottom } : null,
         scale: scale ? { left: scale.left, right: scale.right, top: scale.top, bottom: scale.bottom } : null,
+        attrib: attrib ? { top: attrib.top, bottom: attrib.bottom } : null,
         breite: window.innerWidth,
       };
     });
     expect(lage.nav, "Kartenbedienung nicht gefunden").not.toBeNull();
     expect(lage.scale, "Massstab nicht gefunden").not.toBeNull();
     if (!lage.nav || !lage.scale) return;
-    // Ueber dem (jetzt links unten liegenden) Massstab, rechts in der Karte.
-    expect(lage.nav.bottom).toBeLessThanOrEqual(lage.scale.top - 8);
+    // Kartenknopf unten rechts, oberhalb der Attributionsleiste; Massstab links.
     expect(lage.nav.left).toBeGreaterThan(lage.breite / 2);
     expect(lage.scale.left).toBeLessThan(lage.breite / 2);
     expect(lage.scale.left).toBeGreaterThanOrEqual(0);
     expect(lage.breite - lage.nav.right).toBeLessThan(40);
+    if (lage.attrib) {
+      expect(lage.nav.bottom).toBeLessThanOrEqual(lage.attrib.top - 4);
+    }
 
     const vorher = await kartenZoom(page);
     await page.getByRole("button", { name: "Hineinzoomen" }).click();
