@@ -62,7 +62,17 @@ const CARDINALS: ReadonlyArray<{
 /** Weicher Hof hinter der Schrift — lesbar ueber der Karte, ohne Panel. */
 const HALO: CSSProperties = {
   textShadow:
-    "0 1px 12px color-mix(in srgb, var(--surface) 85%, transparent), 0 1px 2px color-mix(in srgb, var(--surface) 70%, transparent)",
+    "0 1px 12px color-mix(in srgb, var(--surface) 90%, transparent), 0 1px 2px color-mix(in srgb, var(--surface) 80%, transparent)",
+};
+
+/** Schrift etwas transparent, der Hof bleibt kraeftig. */
+const INK_SOFT: CSSProperties = {
+  ...HALO,
+  color: "color-mix(in srgb, var(--ink) 82%, transparent)",
+};
+const MUTED_SOFT: CSSProperties = {
+  ...HALO,
+  color: "color-mix(in srgb, var(--ink-muted) 85%, transparent)",
 };
 
 function distanceLabel(meters: number, locale: string): string {
@@ -317,22 +327,24 @@ export function CompanionCompass({
               {/*
                 Entfernung und Ziel dicht beieinander im Ring, deutlich UNTER
                 dem Mittelpunkt — der eigene Standortpunkt bleibt oben frei.
-                Kein Panel, nur Text mit weichem Hof.
+                Leicht transparente Schrift mit kraeftigem Hof. Der Block bleibt
+                schmal (62 % des Rings), damit kein Buchstabe der drehenden
+                Rose hineinragt. Kein Panel.
               */}
-              <div className="absolute inset-x-0 top-[70%] -translate-y-1/2 px-8 text-center">
+              <div className="absolute left-1/2 top-[70%] w-full max-w-[62%] -translate-x-1/2 -translate-y-1/2 text-center">
                 {aiming ? (
                   <p
                     data-testid="companion-compass-hint"
-                    className="tabular text-sm font-semibold leading-tight text-[var(--ink)] md:text-base"
-                    style={HALO}
+                    className="tabular text-sm font-semibold leading-tight md:text-base"
+                    style={INK_SOFT}
                   >
                     {distanceLabel(aiming.distance, locale)}
                   </p>
                 ) : (
                   <p
                     data-testid="companion-compass-hint"
-                    className="text-xs font-semibold text-[var(--ink-muted)] md:text-sm"
-                    style={HALO}
+                    className="text-xs font-semibold md:text-sm"
+                    style={MUTED_SOFT}
                   >
                     {!position
                       ? t("companion.compassNoLocation")
@@ -340,28 +352,29 @@ export function CompanionCompass({
                   </p>
                 )}
                 {targetName ? (
+                  /*
+                    Das Symbol steht als INLINE-Element direkt vor dem Namen —
+                    bei zentriertem, umbrechendem Text bliebe es sonst am
+                    linken Rand der Zeile stehen statt neben dem Namen.
+                  */
                   <p
                     data-testid="companion-compass-target"
-                    className="mt-0.5 flex items-start justify-center gap-1.5"
+                    className="mx-auto mt-0.5 line-clamp-2 max-w-full text-xs font-semibold leading-tight md:text-sm"
+                    style={INK_SOFT}
                   >
                     <Icon
                       name="map-pin"
                       size={12}
-                      className="mt-0.5 shrink-0 text-[var(--brand)]"
+                      className="mr-1 align-[-0.125em] text-[var(--brand)]"
                     />
-                    <span
-                      className="line-clamp-2 text-xs font-semibold leading-tight text-[var(--ink)] md:text-sm"
-                      style={HALO}
-                    >
-                      {targetName}
-                    </span>
+                    {targetName}
                   </p>
                 ) : null}
                 {!live ? (
                   <p
                     data-testid="companion-compass-source"
-                    className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
-                    style={HALO}
+                    className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide"
+                    style={MUTED_SOFT}
                   >
                     {denied
                       ? t("companion.compassDenied")
