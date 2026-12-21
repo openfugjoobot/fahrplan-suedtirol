@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   headingFromAbsoluteAlpha,
   headingFromOrientationEvent,
   normalizeHeading,
+  requestCompassPermission,
 } from "../compass";
 
 describe("normalizeHeading", () => {
@@ -60,5 +61,57 @@ describe("headingFromOrientationEvent", () => {
 
   it("ignoriert fehlende Werte", () => {
     expect(headingFromOrientationEvent({ alpha: null, absolute: true }, 0)).toBeNull();
+  });
+});
+
+describe("requestCompassPermission", () => {
+  const original = Object.getOwnPropertyDescriptor(window, "DeviceOrientationEvent");
+
+  function mitRequestPermission(antwort: () => Promise<string>) {
+    Object.defineProperty(window, "DeviceOrientationEvent", {
+      configurable: true,
+      value: { requestPermission: antwort },
+    });
+  }
+
+  afterEach(() => {
+    if (original) Object.defineProperty(window, "DeviceOrientationEvent", original);
+    else delete (window as unknown as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent;
+  });
+
+  it("fragt nach, wenn der Browser es verlangt", async () => {
+    const requestPermission = vi.fn(async () => "granted");
+    mitRequestPermission(requestPermission);
+    expect(await requestCompassPermission()).toBe(true);
+    expect(requestPermission).toHaveBeenCalledOnce();
+  });
+
+  it("behandelt den rohen Zustand 'prompt' NICHT als Ablehnung", async () => {
+    /*
+       Chromium antwortet mit "prompt" statt "granted"/"denied". Das als
+       Ablehnung zu lesen liess den Kompass leer (im E2E gemessen 21.12.).
+    */
+    mitRequestPermission(async () => "prompt");
+    expect(await requestCompassPermission()).toBe(true);
+  });
+
+  it("nur ein ausdrueckliches 'denied' blockiert", async () => {
+    mitRequestPermission(async () => "denied");
+    expect(await requestCompassPermission()).toBe(false);
+  });
+
+  it("ein Fehler in der Abfrage gilt als Ablehnung", async () => {
+    mitRequestPermission(async () => {
+      throw new Error("nicht aus einer Geste");
+    });
+    expect(await requestCompassPermission()).toBe(false);
+  });
+
+  it("ohne requestPermission ist keine Zustimmung noetig", async () => {
+    Object.defineProperty(window, "DeviceOrientationEvent", {
+      configurable: true,
+      value: class {},
+    });
+    expect(await requestCompassPermission()).toBe(true);
   });
 });

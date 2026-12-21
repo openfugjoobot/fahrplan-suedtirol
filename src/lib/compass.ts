@@ -76,15 +76,20 @@ export function compassSupported(): boolean {
 /**
  * Erlaubnis anfragen — muss aus einer Nutzergeste kommen (iOS), sonst lehnt
  * Safari ab. Browser ohne `requestPermission` brauchen keine Zustimmung.
+ *
+ * Nur ein ausdrueckliches `"denied"` blockiert: manche Browser antworten mit
+ * dem rohen Berechtigungszustand (`"prompt"`). Ihn wie eine Ablehnung zu
+ * behandeln liess die Sensoren nie abonnieren — der Kompass blieb leer, obwohl
+ * das Geraet liefern kann (im E2E gemessen 21.12.).
  */
 export async function requestCompassPermission(): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const ctor = window.DeviceOrientationEvent as unknown as
-    | { requestPermission?: () => Promise<"granted" | "denied"> }
+    | { requestPermission?: () => Promise<string> }
     | undefined;
   if (ctor && typeof ctor.requestPermission === "function") {
     try {
-      return (await ctor.requestPermission()) === "granted";
+      return (await ctor.requestPermission()) !== "denied";
     } catch {
       return false;
     }
