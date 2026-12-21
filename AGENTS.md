@@ -93,6 +93,12 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Begleiter** (Fadenkreuz im Titel) schaltet die Ortung — inklusive
   Karten-Folgen und schon vor dem Fahrtbeginn (Wunsch 21.12.; vorher war er
   bis zum Einstieg deaktiviert).
+- **Jeder GPS-Fix geht sofort durch den Reducer** (`positionOnly`): Er
+  aktualisiert nur die Geofence-Wechsel und löst das Verlassen des
+  Fangradius aus; zeitgesteuerte Meldungen bleiben dem 25-s-EFA-Takt
+  vorbehalten. Vor dem Einstieg läuft derselbe genaue 5-s-Takt wie während
+  der Fahrt — sonst stand der Reducer nie „im Fangradius", und der Fußweg
+  bzw. die Fahrt begann beim Losgehen nicht automatisch (Wunsch 21.12.).
 - **Fangradien sind versteckt.** Kein eigener Knopf, keine Kennzeichnung,
   **standardmäßig aus**. Wer sie sehen will, hält den Standort-Knopf 550 ms
   (langer Druck) oder tippt ihn zweimal schnell (`GEOFENCE_LONG_PRESS_MS` /

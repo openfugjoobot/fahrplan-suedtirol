@@ -37,16 +37,11 @@ const POLL_MS = 25_000;
  * Abstand zwischen zwei frischen GPS-Abfragen, solange die Seite sichtbar ist.
  * `watchPosition` liefert je nach Geraet nur sporadisch neue Werte; der Takt
  * holt die Position deshalb regelmaessig aktiv nach (Bewegung auf der Karte).
+ * Derselbe genaue Takt laeuft schon VOR dem Einstieg: nur so sieht der
+ * Reducer, dass man im Fangradius des Startpunkts steht, und erkennt das
+ * Verlassen (Wunsch 21.12.).
  */
 const POSITION_REFRESH_MS = 5_000;
-
-/**
- * Vor Fahrtbeginn (`before-boarding`) nur ein langsamer Takt, solange das
- * Begleiter-Sheet offen ist: damit der Reducer den Einstieg ueber den
- * Fangradius erkennen kann, ohne die schnelle 5-s-Ortung zu starten.
- */
-const PRE_START_POLL_MS = 60_000;
-const PRE_START_TIMEOUT_MS = 15_000;
 
 export type CompanionCorrection = "boarded" | "alighted" | "not-boarded";
 
@@ -143,6 +138,8 @@ export function useCompanion(
   const valueRef = useRef<StoredCompanion | null>(null);
   const localeRef = useRef(locale);
   const positionRef = useRef<{ lat: number; lon: number; accuracy: number | null } | null>(null);
+  /** Letzte bekannte Halte der aktiven Etappe (live oder aus dem Plan). */
+  const stopsRef = useRef<TripStop[]>([]);
   const serverPhaseRef = useRef<string>("");
 
   useEffect(() => {
@@ -208,75 +205,17 @@ export function useCompanion(
 
   // --------------------------------------------------------------- Position
   /*
-    Vor Fahrtbeginn: langsamer Takt (60 s) + Sofort-Fix, solange das Sheet
-    offen und sichtbar ist und der Standort-Schalter an ist. So sieht der
-    Reducer, ob man im Fangradius des Einstiegshalts ist und ihn wieder
-    verlaesst (`leftStop`). Der Schalter wirkt hier genauso wie unterwegs
-    (Wunsch 21.12.) — vorher war die Ortung vor dem Start nicht abschaltbar.
+    Genauer Takt ab dem aktiven Plan — auch schon vor dem Einstieg. Vorher
+    lief hier ein 60-s-Takt ohne Watch; dadurch konnte der erste Fix erst
+    kommen, wenn man den Startpunkt bereits verlassen hatte, und der Reducer
+    kannte kein „wir waren im Fangradius". Jetzt gilt derselbe 5-s-Takt fuer
+    Einstieg, Fahrt und Umstieg; der Standort-Schalter wirkt weiterhin
+    (Wunsch 21.12.).
   */
+  const tracking = active && (started ? trackPosition : preStartTrackPosition);
+
   useEffect(() => {
-    if (!active || started || !preStartTrackPosition) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    const geolocation = navigator.geolocation;
-    let cancelled = false;
-    let polling = false;
-    let guard: number | null = null;
-
-    const finish = () => {
-      polling = false;
-      if (guard != null) {
-        window.clearTimeout(guard);
-        guard = null;
-      }
-    };
-    const poll = () => {
-      if (
-        cancelled ||
-        polling ||
-        document.visibilityState !== "visible"
-      ) {
-        return;
-      }
-      polling = true;
-      guard = window.setTimeout(finish, PRE_START_TIMEOUT_MS + 1000);
-      geolocation.getCurrentPosition(
-        (result) => {
-          finish();
-          if (!cancelled && document.visibilityState === "visible") applyFix(result);
-        },
-        () => {
-          finish();
-        },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: PRE_START_TIMEOUT_MS },
-      );
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") poll();
-      else clearFix();
-    };
-
-    poll();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") poll();
-    }, PRE_START_POLL_MS);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      if (guard != null) window.clearTimeout(guard);
-      document.removeEventListener("visibilitychange", onVisibility);
-      clearFix();
-    };
-  }, [active, started, preStartTrackPosition, applyFix, clearFix]);
-
-  /*
-    Ab Fahrtbeginn: schnelle Ortung (Watch + 5-s-Nachfassen), solange das
-    Sheet offen und der Standort-Schalter an ist. Schliesst der Nutzer das
-    Sheet, wird sofort beendet; die manuelle Schalterstellung bleibt fuer das
-    naechste Oeffnen erhalten.
-  */
-  useEffect(() => {
-    if (!active || !started || !trackPosition) return;
+    if (!tracking) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     const geolocation = navigator.geolocation;
     let watchId: number | null = null;
@@ -341,6 +280,8 @@ export function useCompanion(
     };
 
     begin();
+    // Sofort ein Fix, damit der Fangradius nicht erst nach 5 s bekannt ist.
+    refreshPosition();
     const timer = window.setInterval(refreshPosition, POSITION_REFRESH_MS);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -349,10 +290,14 @@ export function useCompanion(
       end();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active, started, trackPosition, applyFix, clearFix]);
+  }, [tracking, applyFix, clearFix]);
 
   // ------------------------------------------------------------ Uebernehmen
-  const apply = useCallback((next: StoredCompanion, events: CompanionEvent[]) => {
+  const apply = useCallback((
+    next: StoredCompanion,
+    events: CompanionEvent[],
+    options: { keepError?: boolean } = {},
+  ) => {
     /*
       Fahrt im Fahrtenbuch aufnehmen, genau einmal beim Uebergang auf „done".
       Ausfaelle und wiederholte Auswertungen einer schon beendeten Fahrt
@@ -387,7 +332,9 @@ export function useCompanion(
     }
     valueRef.current = next;
     setValue(next);
-    setError(false);
+    // Eine reine Ortungs-Auswertung darf einen EFA-Fehler nicht als behoben
+    // melden; nur der Netz-Takt bzw. eine manuelle Korrektur raeumt ihn weg.
+    if (!options.keepError) setError(false);
 
     if (events.length > 0) {
       setLastEvent(events[events.length - 1]);
@@ -433,6 +380,32 @@ export function useCompanion(
       });
     }
   }, []);
+
+  /*
+    Jeder frische GPS-Fix geht sofort durch den Reducer — nur mit den
+    Geofence-Regeln (`positionOnly`). Bisher lief die Auswertung nur alle 25 s
+    und der erste Fix kam vor dem Einstieg sogar nur jede Minute. Wer den
+    Startpunkt zwischen zwei Auswertungen verliess, hatte nie „im Fangradius"
+    gestanden, und der automatische Einstieg fiel aus. Der Netz-Takt
+    ueberschreibt danach die Echtzeit; hier zaehlen nur Betreten/Verlassen.
+  */
+  useEffect(() => {
+    if (!position) return;
+    const current = valueRef.current;
+    if (!current) return;
+    const clockMin = clockNow();
+    if (clockMin == null) return;
+    const reduced = reduceCompanion(current.state, current.plan, {
+      now: Date.now(),
+      clockMin,
+      stops: stopsRef.current,
+      position,
+      positionOnly: true,
+    });
+    apply({ plan: current.plan, state: reduced.state }, reduced.events, {
+      keepError: true,
+    });
+  }, [position, apply]);
 
   // ------------------------------------------------------------- Auswerten
   const evaluate = useCallback(async () => {
@@ -506,11 +479,29 @@ export function useCompanion(
           platform: stop.platform ?? null,
           coords: stop.coords,
         }));
+      // Fuer die Ortungs-Auswertung zwischen zwei EFA-Abrufen (Koordinaten).
+      stopsRef.current = stops;
 
       const clockMin = clockNow();
       if (clockMin == null) return;
+      /*
+        Waehrend der EFA-Abrufe kann ein GPS-Fix den Zustand schon
+        weitergeschaltet haben (z. B. „Fangradius verlassen" → riding). Dann
+        mit dem NEUESTEN Zustand weiterrechnen; sonst wuerde die spaet
+        eintreffende Antwort den automatischen Einstieg zuruecksetzen.
+        Wechselt die Etappe, gehoert der geholte Verlauf nicht mehr dazu —
+        der naechste Takt uebernimmt.
+      */
+      const latest = valueRef.current;
+      if (
+        !latest ||
+        latest.plan.id !== current.plan.id ||
+        latest.state.legIndex !== current.state.legIndex
+      ) {
+        return;
+      }
       const now = Date.now();
-      const reduced = reduceCompanion(current.state, current.plan, {
+      const reduced = reduceCompanion(latest.state, latest.plan, {
         now,
         clockMin,
         stops,
@@ -518,7 +509,7 @@ export function useCompanion(
         cancelled,
         platform,
       });
-      apply({ plan: current.plan, state: reduced.state }, reduced.events);
+      apply({ plan: latest.plan, state: reduced.state }, reduced.events);
     } finally {
       setIsFetching(false);
       setUpdatedAt(Date.now());
@@ -547,6 +538,7 @@ export function useCompanion(
     const nextState = initialCompanionState(nextPlan, now);
     const next: StoredCompanion = { plan: nextPlan, state: nextState };
     valueRef.current = next;
+    stopsRef.current = [];
     setValue(next);
     setLastEvent(null);
     setFirstNotification(null);
@@ -595,6 +587,7 @@ export function useCompanion(
   const stop = useCallback(() => {
     const current = valueRef.current;
     valueRef.current = null;
+    stopsRef.current = [];
     setValue(null);
     setLastEvent(null);
     setFirstNotification(null);

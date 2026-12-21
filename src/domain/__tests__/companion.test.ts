@@ -113,6 +113,56 @@ describe("reduceCompanion: Einstieg", () => {
     expect(kinds(away)).toContain("boarded");
     expect(away.state.phase).toBe("riding");
   });
+
+  it("merkt sich den Fangradius auch ohne EFA-Takt und startet beim Verlassen", () => {
+    const atStop = reduceCompanion(
+      initialCompanionState(p, NOW),
+      p,
+      obs("09:55", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.496637, lon: 11.358386, accuracy: 10 },
+      }),
+    );
+    expect(atStop.events).toEqual([]);
+    expect(atStop.state.lastFromDistanceM).toBeLessThanOrEqual(COMPANION.stopRadiusM);
+
+    const away = reduceCompanion(
+      atStop.state,
+      p,
+      obs("09:56", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.501, lon: 11.358, accuracy: 10 },
+      }),
+    );
+    expect(kinds(away)).toEqual(["boarded"]);
+    expect(away.state.phase).toBe("riding");
+  });
+
+  it("startet nicht allein dadurch, dass der erste Fix ausserhalb liegt", () => {
+    const result = reduceCompanion(
+      initialCompanionState(p, NOW),
+      p,
+      obs("09:55", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.501, lon: 11.358, accuracy: 10 },
+      }),
+    );
+    expect(result.events).toEqual([]);
+    expect(result.state.phase).toBe("before-boarding");
+  });
+
+  it("meldet bei reinen Positions-Fixes keine zeitgesteuerten Ereignisse", () => {
+    const soon = reduceCompanion(
+      initialCompanionState(p, NOW),
+      p,
+      obs("10:00", { stops: [], positionOnly: true }),
+    );
+    expect(soon.events).toEqual([]);
+    expect(soon.state.phase).toBe("before-boarding");
+  });
 });
 
 describe("reduceCompanion: Fahrt", () => {
@@ -132,6 +182,33 @@ describe("reduceCompanion: Fahrt", () => {
 
     const again = reduceCompanion(result.state, p, obs("10:45"));
     expect(again.events).toEqual([]);
+  });
+
+  it("schaltet beim Verlassen des Ziel-Fangradius weiter, auch ohne EFA-Takt", () => {
+    const atDestination = reduceCompanion(
+      riding,
+      p,
+      obs("10:20", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.67, lon: 11.16, accuracy: 10 },
+      }),
+    );
+    expect(atDestination.events).toEqual([]);
+
+    const away = reduceCompanion(
+      atDestination.state,
+      p,
+      obs("10:21", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.68, lon: 11.16, accuracy: 10 },
+      }),
+    );
+    expect(kinds(away)).toEqual(["arrived"]);
+    expect(away.state.phase).toBe("done");
+    // Die Ankunft bleibt GPS-bestaetigt (Fahrtenbuch).
+    expect(away.events[0].data.verified).toBe(1);
   });
 
   it("bestaetigt die Ankunft per GPS nur in Naehe des Zielhalts", () => {

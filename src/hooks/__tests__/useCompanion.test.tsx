@@ -96,6 +96,8 @@ describe("useCompanion Ortung", () => {
       enableHighAccuracy: true,
       maximumAge: 0,
     });
+    // Sofort ein frischer Fix, danach im 5-s-Takt.
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
 
     act(() => {
       watchCallback?.(fix(11.1, 46.1));
@@ -105,7 +107,7 @@ describe("useCompanion Ortung", () => {
     act(() => {
       vi.advanceTimersByTime(POSITION_REFRESH_MS);
     });
-    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
     expect(getCurrentPosition.mock.calls[0][2]).toMatchObject({
       enableHighAccuracy: true,
       maximumAge: 0,
@@ -134,11 +136,13 @@ describe("useCompanion Ortung", () => {
     rerender({ track: true });
     await act(async () => {});
     expect(watchPosition).toHaveBeenCalledTimes(1);
+    // Der Start-Takt holt sofort einen Fix; danach alle 5 s.
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(POSITION_REFRESH_MS);
     });
-    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
     expect(result.current.position).toMatchObject({ lon: 11.2, lat: 46.2 });
 
     rerender({ track: false });
@@ -148,12 +152,12 @@ describe("useCompanion Ortung", () => {
     act(() => {
       vi.advanceTimersByTime(POSITION_REFRESH_MS * 3);
     });
-    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
     expect(watchPosition).toHaveBeenCalledTimes(1);
     unmount();
   });
 
-  it("ortet vor Fahrtbeginn langsam und ab Fahrtbeginn schnell", async () => {
+  it("ortet vor und nach dem Fahrtbeginn im genauen Takt", async () => {
     writeCompanion({
       plan,
       state: initialCompanionState(plan, NOW),
@@ -165,7 +169,8 @@ describe("useCompanion Ortung", () => {
 
     const { result, unmount } = renderHook(() => useCompanion(), { wrapper });
     await act(async () => {});
-    expect(watchPosition).not.toHaveBeenCalled();
+    // Schon vor dem Einstieg: Watch plus 5-s-Nachfassen.
+    expect(watchPosition).toHaveBeenCalledTimes(1);
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
     expect(getCurrentPosition.mock.calls[0][2]).toMatchObject({
       enableHighAccuracy: true,
@@ -174,10 +179,9 @@ describe("useCompanion Ortung", () => {
     expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
 
     act(() => {
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(POSITION_REFRESH_MS);
     });
     expect(getCurrentPosition).toHaveBeenCalledTimes(2);
-    expect(watchPosition).not.toHaveBeenCalled();
 
     act(() => {
       result.current.correct("boarded");
@@ -190,6 +194,152 @@ describe("useCompanion Ortung", () => {
     expect(getCurrentPosition).toHaveBeenCalledTimes(3);
     expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
     unmount();
+  });
+
+  it("schaltet den Fussweg beim Verlassen des Fangradius weiter", async () => {
+    const walkPlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          from: { id: "a", name: "Start", planned: "23:59", coords: "11.3,46.3" },
+          to: { id: "b", name: "Ziel", planned: "23:59", coords: "11.4,46.4" },
+        },
+      ],
+    };
+    writeCompanion({ plan: walkPlan, state: initialCompanionState(walkPlan, NOW) });
+
+    let watchCallback: PositionCallback | null = null;
+    watchPosition.mockImplementation((ok: PositionCallback) => {
+      watchCallback = ok;
+      return 4;
+    });
+    // Der erste Fix kommt bewusst aus dem Watch, nicht aus dem Sofort-Abruf.
+    getCurrentPosition.mockImplementation(() => {});
+
+    const { result } = renderHook(() => useCompanion(), { wrapper });
+    await act(async () => {});
+
+    // Im Fangradius: der Reducer merkt sich den Startpunkt, startet aber nicht.
+    act(() => {
+      watchCallback?.(fix(11.3, 46.3));
+    });
+    await act(async () => {});
+    expect(result.current.state?.phase).toBe("before-boarding");
+
+    // Verlassen des Fangradius: der Fussweg gilt als losgegangen.
+    act(() => {
+      watchCallback?.(fix(11.31, 46.3));
+    });
+    await act(async () => {});
+    expect(result.current.state?.phase).toBe("riding");
+    expect(result.current.state?.legIndex).toBe(0);
+  });
+
+  it("loescht einen EFA-Fehler nicht durch einen reinen GPS-Fix", async () => {
+    const ridePlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: false,
+          line: "201",
+          tripKey: "1",
+          lineStateless: "apb:01201: :R:26a",
+          date: "2026-12-18",
+          from: { id: "a", name: "Start", planned: "23:59", coords: "11.3,46.3" },
+          to: { id: "b", name: "Ziel", planned: "23:59", coords: "11.4,46.4" },
+        },
+      ],
+    };
+    writeCompanion({ plan: ridePlan, state: initialCompanionState(ridePlan, NOW) });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 500 })),
+    );
+
+    let watchCallback: PositionCallback | null = null;
+    watchPosition.mockImplementation((ok: PositionCallback) => {
+      watchCallback = ok;
+      return 5;
+    });
+    getCurrentPosition.mockImplementation(() => {});
+
+    const { result } = renderHook(() => useCompanion(), { wrapper });
+    await act(async () => {});
+    expect(result.current.error).toBe(true);
+
+    act(() => {
+      watchCallback?.(fix(11.3, 46.3));
+    });
+    await act(async () => {});
+    expect(result.current.position).toMatchObject({ lon: 11.3, lat: 46.3 });
+    expect(result.current.error).toBe(true);
+  });
+
+  it("laesst ein per GPS erkanntes Losfahren nicht von einer spaeten EFA-Antwort zuruecksetzen", async () => {
+    const ridePlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: false,
+          line: "201",
+          tripKey: "1",
+          lineStateless: "apb:01201: :R:26a",
+          date: "2026-12-18",
+          from: { id: "a", name: "Start", planned: "23:59", coords: "11.3,46.3" },
+          to: { id: "b", name: "Ziel", planned: "23:59", coords: "11.4,46.4" },
+        },
+      ],
+    };
+    writeCompanion({ plan: ridePlan, state: initialCompanionState(ridePlan, NOW) });
+
+    let resolveTrip!: (response: Response) => void;
+    const tripResponse = new Promise<Response>((resolve) => {
+      resolveTrip = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input).includes("/api/trip-run")) return tripResponse;
+        return Promise.resolve(
+          new Response(JSON.stringify({ departures: [] }), { status: 200 }),
+        );
+      }),
+    );
+
+    let watchCallback: PositionCallback | null = null;
+    watchPosition.mockImplementation((ok: PositionCallback) => {
+      watchCallback = ok;
+      return 6;
+    });
+    getCurrentPosition.mockImplementation(() => {});
+
+    const { result } = renderHook(() => useCompanion(), { wrapper });
+    await act(async () => {});
+
+    // Im Fangradius, dann verlassen: der GPS-Fix schaltet auf „riding".
+    act(() => {
+      watchCallback?.(fix(11.3, 46.3));
+    });
+    await act(async () => {});
+    act(() => {
+      watchCallback?.(fix(11.31, 46.3));
+    });
+    await act(async () => {});
+    expect(result.current.state?.phase).toBe("riding");
+
+    // Die erst jetzt eintreffende EFA-Antwort darf den Zustand nicht zurueckdrehen.
+    await act(async () => {
+      resolveTrip(
+        new Response(
+          JSON.stringify({ destination: "Ziel", lineName: "201", stops: [], path: null }),
+          { status: 200 },
+        ),
+      );
+    });
+    expect(result.current.state?.phase).toBe("riding");
   });
 
   it("ortet vor Fahrtbeginn nicht, wenn das Sheet geschlossen ist", async () => {

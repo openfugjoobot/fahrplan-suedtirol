@@ -135,6 +135,14 @@ export interface CompanionObservation {
    * speichert den neuen Zustand, deshalb wiederholt er sich nicht.
    */
   manual?: "boarded" | "alighted" | "not-boarded" | null;
+  /**
+   * Nur die Ortung auswerten. Kommt bei jedem frischen GPS-Fix, also oft
+   * zwischen zwei EFA-Abrufen. Dann zaehlen ausschliesslich die Geofence-
+   * Wechsel (Fangradius betreten/verlassen); zeitgesteuerte Meldungen und der
+   * Zeit-Fallback bleiben dem regulären Takt vorbehalten. Sonst wuerde ein
+   * Fix mit veralteten Planzeiten zu frueh „eingestiegen" melden.
+   */
+  positionOnly?: boolean;
 }
 
 export type CompanionEventData = Record<string, string | number | null>;
@@ -578,6 +586,7 @@ export function reduceCompanion(
 
   const events: CompanionEvent[] = [];
   const sent = { ...state.sent };
+  const positionOnly = observation.positionOnly === true;
   const next: CompanionState = {
     ...state,
     updatedAt: observation.now,
@@ -686,7 +695,7 @@ export function reduceCompanion(
     Einstiegshalt hochzaehlen — sonst steht nach dem Einsteigen ein spaeterer
     Halt als "aktuell" in der Kette (gemeldet 19.12.).
   */
-  if (state.phase === "riding" && observation.stops.length > 0) {
+  if (state.phase === "riding" && !positionOnly && observation.stops.length > 0) {
     for (let index = 0; index < observation.stops.length; index += 1) {
       const actual = actualMinutes(observation.stops[index]);
       if (actual == null) continue;
@@ -703,7 +712,7 @@ export function reduceCompanion(
     const remaining = departure == null ? null : clockDelta(departure, observation.clockMin);
     const platform = observation.platform ?? fromStop?.platform ?? null;
 
-    if (leg.from.platform && platform && platform !== leg.from.platform) {
+    if (!positionOnly && leg.from.platform && platform && platform !== leg.from.platform) {
       emit("platform-change", "platform", {
         platform,
         planned: leg.from.platform,
@@ -712,7 +721,7 @@ export function reduceCompanion(
       });
     }
 
-    if (remaining != null && remaining > 1 && remaining <= plan.leadMinutes) {
+    if (!positionOnly && remaining != null && remaining > 1 && remaining <= plan.leadMinutes) {
       emit(state.phase === "waiting-transfer" ? "transfer-soon" : "board-soon", "lead", {
         line: leg.line,
         stop: leg.from.name,
@@ -726,7 +735,7 @@ export function reduceCompanion(
       });
     }
 
-    if (remaining != null && remaining >= -1 && remaining <= 1) {
+    if (!positionOnly && remaining != null && remaining >= -1 && remaining <= 1) {
       emit("board-now", "now", {
         line: leg.line,
         stop: leg.from.name,
@@ -740,9 +749,13 @@ export function reduceCompanion(
     const inside = fromDistance != null && fromDistance <= radius;
     const leftStop =
       wasAtFrom && fromDistance != null && fromDistance > radius * COMPANION.leaveFactor;
-    const overdue = remaining != null && remaining <= -COMPANION.boardGraceMin;
+    const overdue =
+      !positionOnly && remaining != null && remaining <= -COMPANION.boardGraceMin;
     const missed =
-      remaining != null && remaining <= -COMPANION.missedAfterMin && inside;
+      !positionOnly &&
+      remaining != null &&
+      remaining <= -COMPANION.missedAfterMin &&
+      inside;
 
     if (leftStop || (overdue && !inside)) {
       emit("boarded", "auto", {
@@ -764,15 +777,17 @@ export function reduceCompanion(
     }
 
     // Verspätung auch vor dem Einstieg melden (Band wechselt).
-    const delay = fromStop?.delayMin ?? null;
-    if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
-      emit("delay", `band-${bandFor(delay)}`, {
-        line: leg.line,
-        stop: leg.from.name,
-        delayMin: delay,
-        time: actualClock(fromStop, leg.from.planned),
-      });
-      next.lastDelayMin = delay;
+    if (!positionOnly) {
+      const delay = fromStop?.delayMin ?? null;
+      if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
+        emit("delay", `band-${bandFor(delay)}`, {
+          line: leg.line,
+          stop: leg.from.name,
+          delayMin: delay,
+          time: actualClock(fromStop, leg.from.planned),
+        });
+        next.lastDelayMin = delay;
+      }
     }
 
     next.lastFromDistanceM = fromDistance;
@@ -786,10 +801,10 @@ export function reduceCompanion(
     const arrival = actualMinutes(observation.stops[target]);
     const remainingStops = target - next.progressIndex;
     const arrivedByTime =
-      arrival != null && clockDelta(observation.clockMin, arrival) >= 0;
+      !positionOnly && arrival != null && clockDelta(observation.clockMin, arrival) >= 0;
     const leftStop =
       wasAtTo && toDistance != null && toDistance > radius * COMPANION.leaveFactor;
-    const manualAlight = observation.manual === "alighted";
+    const manualAlight = !positionOnly && observation.manual === "alighted";
 
     if (arrivedByTime || leftStop || manualAlight) {
       const isLast = leg.index >= plan.legs.length - 1;
@@ -864,7 +879,13 @@ export function reduceCompanion(
       return { state: next, events };
     }
 
-    if (!leg.walk && target >= 0 && remainingStops <= plan.alightStopsBefore && remainingStops >= 0) {
+    if (
+      !positionOnly &&
+      !leg.walk &&
+      target >= 0 &&
+      remainingStops <= plan.alightStopsBefore &&
+      remainingStops >= 0
+    ) {
       emit("alight-soon", `stops-${remainingStops}`, {
         stop: leg.to.name,
         line: leg.line,
@@ -874,15 +895,17 @@ export function reduceCompanion(
       });
     }
 
-    const delay = observation.stops[target]?.delayMin ?? null;
-    if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
-      emit("delay", `band-${bandFor(delay)}`, {
-        line: leg.line,
-        stop: leg.to.name,
-        delayMin: delay,
-        time: actualClock(observation.stops[target], leg.to.planned),
-      });
-      next.lastDelayMin = delay;
+    if (!positionOnly) {
+      const delay = observation.stops[target]?.delayMin ?? null;
+      if (delay != null && bandFor(delay) > bandFor(next.lastDelayMin)) {
+        emit("delay", `band-${bandFor(delay)}`, {
+          line: leg.line,
+          stop: leg.to.name,
+          delayMin: delay,
+          time: actualClock(observation.stops[target], leg.to.planned),
+        });
+        next.lastDelayMin = delay;
+      }
     }
 
     next.lastFromDistanceM = fromDistance;
@@ -891,7 +914,7 @@ export function reduceCompanion(
   }
 
   // ------------------------------------------------------- Anschlussrisiko
-  if (next.phase === "waiting-transfer") {
+  if (!positionOnly && next.phase === "waiting-transfer") {
     const following = plan.legs[next.legIndex];
     if (!following) {
       next.phase = "done";
@@ -914,7 +937,7 @@ export function reduceCompanion(
   }
 
   // ---------------------------------------------------------------- Meldungen
-  for (const notice of observation.notices ?? []) {
+  for (const notice of positionOnly ? [] : (observation.notices ?? [])) {
     const key = noticeKey(notice);
     if (sent[key] || plan.noticeKeys.includes(key)) continue;
     emit("notice", key, { title: notice.title, line: leg.line });

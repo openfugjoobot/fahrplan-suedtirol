@@ -36,7 +36,10 @@ geschlossenem Browser meldet, braucht aber serverseitigen Zustand.
 3. **Ortung nur im Browser, nur bei sichtbarer Seite.** `watchPosition` liefert
    eine grobe Position; der Reducer erkennt den Einstieg an der Geofence des
    Einstiegshalts (mit Hysterese) und den Ausstieg am Zielhalt. Die Position
-   wird weder gespeichert noch an den Server geschickt.
+   wird weder gespeichert noch an den Server geschickt. Jeder Fix geht sofort
+   durch den Reducer (`positionOnly`, nur Geofence-Wechsel); der genaue 5-s-Takt
+   läuft schon vor dem Einstieg, damit „Startpunkt verlassen" nicht zwischen
+   zwei langsamen Auswertungen verloren geht.
 4. **Manuelle Korrektur ist gleichwertig.** „Bin eingestiegen", „Bin
    ausgestiegen", „Noch nicht eingestiegen" setzen die Phase direkt; der
    Fahrgast weiß es besser als jede Heuristik.
