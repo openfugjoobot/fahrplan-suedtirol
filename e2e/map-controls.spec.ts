@@ -60,20 +60,24 @@ test.describe("Kartenbedienung", () => {
 
     const nav = page.getByTestId("map-nav");
     await expect(nav).toBeVisible();
+    // Die Reihe ist reine Sichtbedienung: nicht im Accessibility-Baum.
+    await expect(nav).toHaveAttribute("aria-hidden", "true");
     // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Klick.
-    const schalter = page.getByRole("button", { name: "Kartenbedienung einblenden" });
+    const schalter = page.getByTestId("map-nav-toggle");
     await expect(schalter).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hineinzoomen" })).toHaveCount(0);
+    await expect(
+      page.locator('[data-testid="map-nav-actions"]').locator(".."),
+    ).toHaveAttribute("aria-hidden", "true");
     await schalter.click();
-    await expect(page.getByRole("button", { name: "Hineinzoomen" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Herauszoomen" })).toBeVisible();
+    await expect(page.getByTestId("map-zoom-in")).toBeVisible();
+    await expect(page.getByTestId("map-zoom-out")).toBeVisible();
     /*
       Kartenmodus statt Nord-Knopf: im Modus „Norden oben" bietet der Knopf den
       Kurs-Modus an, in „Kurs folgen" das Zurueck auf Norden.
     */
-    const modusKnopf = page.getByRole("button", { name: "Mit dem Gerätekurs drehen" });
+    const modusKnopf = page.getByTestId("map-view-mode");
     await expect(modusKnopf).toBeVisible();
-    await expect(page.getByRole("button", { name: "Standort ermitteln" })).toBeVisible();
+    await expect(page.getByTestId("map-locate")).toBeVisible();
 
     const lage = await page.evaluate(() => {
       const nav = document.querySelector("[data-testid='map-nav']")?.getBoundingClientRect();
@@ -99,13 +103,13 @@ test.describe("Kartenbedienung", () => {
     }
 
     const vorher = await kartenZoom(page);
-    await page.getByRole("button", { name: "Hineinzoomen" }).click();
+    await page.getByTestId("map-zoom-in").click();
     await expect
       .poll(async () => await kartenZoom(page), { timeout: 10_000 })
       .toBeGreaterThan(vorher + 0.1);
 
     const nachHinein = await kartenZoom(page);
-    await page.getByRole("button", { name: "Herauszoomen" }).click();
+    await page.getByTestId("map-zoom-out").click();
     await expect
       .poll(async () => await kartenZoom(page), { timeout: 10_000 })
       .toBeLessThan(nachHinein - 0.1);
@@ -137,7 +141,7 @@ test.describe("Kartenbedienung", () => {
 
     // Umschalten auf „Kurs folgen": der Knopf ist gedrueckt und bietet Norden an.
     await modusKnopf.click();
-    const nordKnopf = page.getByRole("button", { name: "Nach Norden ausrichten" });
+    const nordKnopf = page.getByTestId("map-view-mode");
     await expect(nordKnopf).toHaveAttribute("aria-pressed", "true");
     // Sensor lauscht jetzt — Wert erneut senden, dann dreht die Karte mit.
     await page.waitForTimeout(300);
@@ -187,14 +191,14 @@ test.describe("Kartenbedienung", () => {
       // (Mobil hat der Startup-Fix die Karte ggf. noch im Fokus; die Sichtbarkeit
       // des Knopfs deckt der erste Test fuer beide Projekte ab.)
       if (testInfo.project.name === "desktop") {
-        await page.getByRole("button", { name: "Kartenbedienung einblenden" }).click();
+        await page.getByTestId("map-nav-toggle").click();
         await page.evaluate(() =>
           window.__map?.easeTo({ center: [11.6, 46.6], zoom: 13, duration: 0 }),
         );
         await expect
           .poll(async () => await page.evaluate(() => window.__map?.getCenter().lng ?? 0))
           .toBeGreaterThan(11.5);
-        await page.getByRole("button", { name: "Standort ermitteln" }).click();
+        await page.getByTestId("map-locate").click();
         await expect
           .poll(
             async () =>

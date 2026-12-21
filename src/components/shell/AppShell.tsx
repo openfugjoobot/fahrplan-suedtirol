@@ -1189,6 +1189,13 @@ export function AppShell({
           */}
           <div
             data-testid="map-nav"
+            /*
+              Reine Sichtbedienung: Screenreader sollen die Kartenknöpfe nicht
+              vorlesen (Wunsch 21.12.). Die Bedienung bleibt für Maus und
+              Finger da; die Tab-Reihenfolge lässt sie aus, sonst landete der
+              Fokus auf namenlosen Zielen.
+            */
+            aria-hidden="true"
             data-bottom-sheet-visible={bottomSheetVisible || journeyOpen ? "1" : undefined}
             className={cn(
               "pointer-events-none absolute z-[5] flex-col items-end gap-2",
@@ -1211,6 +1218,8 @@ export function AppShell({
               >
                 <button
                   type="button"
+                  tabIndex={-1}
+                  data-testid="map-zoom-in"
                   onClick={onZoomIn}
                   aria-label={t("map.zoomIn")}
                   title={t("map.zoomIn")}
@@ -1220,6 +1229,8 @@ export function AppShell({
                 </button>
                 <button
                   type="button"
+                  tabIndex={-1}
+                  data-testid="map-zoom-out"
                   onClick={onZoomOut}
                   aria-label={t("map.zoomOut")}
                   title={t("map.zoomOut")}
@@ -1235,6 +1246,7 @@ export function AppShell({
                 */}
                 <button
                   type="button"
+                  tabIndex={-1}
                   data-testid="map-view-mode"
                   onClick={onMapViewModeToggle}
                   aria-label={t(
@@ -1267,6 +1279,8 @@ export function AppShell({
                 </button>
                 <button
                   type="button"
+                  tabIndex={-1}
+                  data-testid="map-locate"
                   onClick={onLocate}
                   aria-label={t("map.locate")}
                   title={t("map.locate")}
@@ -1278,6 +1292,8 @@ export function AppShell({
             </div>
             <button
               type="button"
+              tabIndex={-1}
+              data-testid="map-nav-toggle"
               onClick={() => {
                 const offen = !navOpen;
                 setNavOpen(offen);

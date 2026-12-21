@@ -64,7 +64,11 @@ export function useMapUserLocation(
 
     const el = meMarkerRef.current.getElement();
     el.title = labelRef.current;
-    el.setAttribute("aria-label", labelRef.current);
+    /*
+      Der Punkt ist Kartenzubehör wie Maßstab und Logo; Screenreader lesen
+      ihn nicht vor. Der Standort steht in der Suchmaske.
+    */
+    el.setAttribute("aria-hidden", "true");
   };
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor, type MapLang } from "../styles";
+import { hideMapFurniture } from "../mapA11y";
 import type { CenterOn } from "./useMapFocus";
 import type { Layer } from "../mapLayer";
 
@@ -113,6 +114,8 @@ export function useMapInstance(
       immer unten rechts stehen (Wunsch 19.12.).
     */
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
+    // Maßstab, Attribution und eingebaute Kartenknöpfe nicht vorlesen.
+    hideMapFurniture(map);
 
     /*
       Drehung melden: nach einer Geste steht die Karte schief, und der Knopf

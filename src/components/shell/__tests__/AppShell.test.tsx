@@ -13,7 +13,11 @@ type ShellProps = ComponentProps<typeof AppShell>;
  * Standard-Props fuer alle Tests: nur was der einzelne Test braucht, wird
  * ueberschrieben. Vorher stand derselbe Block in jedem Test (Aufraeumen 16.12.).
  */
-function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
+function renderShell(
+  props: Partial<ShellProps> = {},
+  locale: Locale = "de",
+  children: React.ReactNode = "Panel",
+) {
   return render(
     withI18n(
       <AppShell
@@ -36,7 +40,7 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
         onLocate={() => {}}
         {...props}
       >
-        Panel
+        {children}
       </AppShell>,
       locale,
     ),
@@ -69,7 +73,7 @@ describe("AppShell", () => {
       Fokus auf dem nackten <main> ließ Screenreader nur „main“ („mein“) sagen
       und dann verstummen. Der Sprung soll beim ersten sinnvollen Ziel landen.
     */
-    renderShell();
+    renderShell({}, "de", <input name="from-stop" aria-label="Start" />);
     await userEvent.click(screen.getByRole("link", { name: "Zum Inhalt springen" }));
 
     const main = document.getElementById("main-content");
@@ -78,6 +82,7 @@ describe("AppShell", () => {
     expect(aktiv).not.toBeNull();
     expect(aktiv).not.toBe(main);
     expect(main).toContainElement(aktiv);
+    expect(aktiv).toHaveAccessibleName("Start");
   });
 
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
@@ -320,49 +325,47 @@ describe("AppShell", () => {
     expect(nav).toBeInTheDocument();
     expect(nav).not.toHaveAttribute("data-bottom-sheet-visible");
 
+    // Die Kartenbedienung ist reine Sichtbedienung: nicht im Accessibility-Baum.
+    expect(nav).toHaveAttribute("aria-hidden", "true");
+
     // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Aufklappen.
-    const schalter = screen.getByRole("button", {
-      name: "Kartenbedienung einblenden",
-    });
+    const schalter = screen.getByTestId("map-nav-toggle");
     expect(schalter).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "Hineinzoomen" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("map-nav-actions").parentElement).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
 
     await userEvent.click(schalter);
-    expect(
-      screen.getByRole("button", { name: "Kartenbedienung ausblenden" }),
-    ).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Hineinzoomen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Herauszoomen" }));
+    expect(screen.getByTestId("map-nav-toggle")).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByTestId("map-zoom-in"));
+    await userEvent.click(screen.getByTestId("map-zoom-out"));
     /*
       Der Modus-Knopf bietet im Modus „Norden oben" das Umschalten auf den
       Kurs-Modus an; die Nadel darin zeigt, wo Norden liegt (hier 35° gedreht).
     */
-    const modusKnopf = screen.getByRole("button", {
-      name: "Mit dem Gerätekurs drehen",
-    });
+    const modusKnopf = screen.getByTestId("map-view-mode");
     expect(modusKnopf).toHaveAttribute("aria-pressed", "false");
     expect(modusKnopf.querySelector("svg")).toHaveStyle({
       transform: "rotate(-35deg)",
     });
     await userEvent.click(modusKnopf);
-    await userEvent.click(screen.getByRole("button", { name: "Standort ermitteln" }));
+    await userEvent.click(screen.getByTestId("map-locate"));
 
     expect(onZoomIn).toHaveBeenCalledOnce();
     expect(onZoomOut).toHaveBeenCalledOnce();
     expect(onMapViewModeToggle).toHaveBeenCalledOnce();
     expect(onLocate).toHaveBeenCalledOnce();
 
-    await userEvent.click(screen.getByRole("button", { name: "Kartenbedienung ausblenden" }));
-    expect(screen.queryByRole("button", { name: "Hineinzoomen" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("map-nav-toggle"));
+    expect(screen.getByTestId("map-nav-toggle")).toHaveAttribute("aria-expanded", "false");
   });
 
   test("im Kurs-Modus bietet der Knopf Norden an und ist gedrueckt", async () => {
     renderShell({ mapViewMode: "heading", bearing: 20 });
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Kartenbedienung einblenden" }),
-    );
-    const modusKnopf = screen.getByRole("button", { name: "Nach Norden ausrichten" });
+    await userEvent.click(screen.getByTestId("map-nav-toggle"));
+    const modusKnopf = screen.getByTestId("map-view-mode");
     expect(modusKnopf).toHaveAttribute("aria-pressed", "true");
     expect(modusKnopf.querySelector("svg")).toHaveStyle({
       transform: "rotate(-20deg)",
@@ -376,14 +379,10 @@ describe("AppShell", () => {
     const onNavOpenChange = vi.fn();
     renderShell({ onNavOpenChange });
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Kartenbedienung einblenden" }),
-    );
+    await userEvent.click(screen.getByTestId("map-nav-toggle"));
     expect(onNavOpenChange).toHaveBeenLastCalledWith(true);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Kartenbedienung ausblenden" }),
-    );
+    await userEvent.click(screen.getByTestId("map-nav-toggle"));
     expect(onNavOpenChange).toHaveBeenLastCalledWith(false);
   });
 
@@ -404,14 +403,15 @@ describe("AppShell", () => {
   test("Kartenbedienung spricht Englisch", async () => {
     renderShell({}, "en");
 
-    await userEvent.click(screen.getByRole("button", { name: "Show map controls" }));
-    expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("map-nav-toggle"));
+    expect(screen.getByTestId("map-zoom-in")).toHaveAttribute("title", "Zoom in");
+    expect(screen.getByTestId("map-zoom-out")).toHaveAttribute("title", "Zoom out");
     // Kartenmodus: im Modus "north" bietet der Knopf den Kurs-Modus an.
-    expect(
-      screen.getByRole("button", { name: "Rotate with device heading" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Find my location" })).toBeInTheDocument();
+    expect(screen.getByTestId("map-view-mode")).toHaveAttribute(
+      "title",
+      "Rotate with device heading",
+    );
+    expect(screen.getByTestId("map-locate")).toHaveAttribute("title", "Find my location");
   });
 
   test("Fahrtenbuch im Einstellungsmenue: leerer Zustand, Dialog und Fokus zurueck", async () => {

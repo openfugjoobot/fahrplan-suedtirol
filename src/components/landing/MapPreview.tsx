@@ -10,6 +10,7 @@ import { useLocale, useT } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
 import type { Layer } from "@/components/map/mapLayer";
 import { addStopLayers, paletteFor, stopsSourceSpec } from "@/components/map/stopsLayers";
+import { hideMapFurniture } from "@/components/map/mapA11y";
 import { toMapStops } from "@/components/map/toMapStops";
 
 /*
@@ -113,6 +114,9 @@ export function MapPreview() {
     }
 
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+    // Die Vorschau ist ein Bild der Karte: Maßstab, Logo und Zoomknöpfe
+    // sollen Screenreader nicht vorlesen.
+    hideMapFurniture(map);
 
     const meldeGeladen = () => setGeladen(true);
     if (map.isStyleLoaded()) meldeGeladen();
