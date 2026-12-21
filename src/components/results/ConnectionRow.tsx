@@ -158,6 +158,16 @@ export function ConnectionRow({
   const isDifferentDate = Boolean(connectionDate) && connectionDate !== today;
   /** „18.12." — die Anzeige will Tag und Monat, nicht das ISO-Datum. */
   const dateLabel = connectionDate ? connectionDate.split("-").slice(1).reverse().join(".") : null;
+  /*
+    Die großen Zeiten stehen ohne Wort da. Screenreader sollen „Abfahrt 22:18"
+    und „Ankunft 23:06" hören, nicht zwei nackte Zahlen.
+  */
+  const departureSpoken = /^\d{1,2}:\d{2}$/.test(departureTime.main)
+    ? `${t("detail.departing")} ${departureTime.main}`
+    : departureTime.main;
+  const arrivalSpoken = /^\d{1,2}:\d{2}$/.test(arrivalTime.main)
+    ? `${t("detail.arriving")} ${arrivalTime.main}`
+    : arrivalTime.main;
 
   return (
     /*
@@ -217,7 +227,8 @@ export function ConnectionRow({
           Datum tritt zurueck (Wunsch 17.12.).
         */}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
-          {departureTime.main}
+          <span aria-hidden="true">{departureTime.main}</span>
+          <span className="sr-only">{departureSpoken}</span>
         </span>
         {/*
           Feste Hoehe fuer den Hinweis: ohne Echtzeit gibt es keine zweite
@@ -266,7 +277,8 @@ export function ConnectionRow({
 
       <span className="flex flex-col items-end">
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
-          {arrivalTime.main}
+          <span aria-hidden="true">{arrivalTime.main}</span>
+          <span className="sr-only">{arrivalSpoken}</span>
         </span>
         {/*
           „pünktlich" nur EINMAL pro Zeile: standen Abfahrt und Ankunft beide

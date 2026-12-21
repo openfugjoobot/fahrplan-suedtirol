@@ -309,6 +309,9 @@ function RideSegment({
                   code={leg.code}
                   durationMin={leg.durationMin}
                   icon
+                  // „Fußweg" und die Minuten stehen direkt daneben — das Badge
+                  // wiederholte beides („Fußweg 3 Minuten Fußweg 3 min").
+                  spoken="none"
                 />
                 <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">{t("map.walk")}</span>
               </>
@@ -645,6 +648,14 @@ export function DetailRail({
           */}
           <p
             data-testid="detail-fare-slot"
+            /*
+              Der Preis kommt asynchron mit der Tarifabfrage. Als Live-Region
+              bekommen Screenreader ihn mit, wenn er eintrifft — vorher
+              erschien er still, und wer nicht zufällig hinnavigierte, hörte
+              nie einen Fahrpreis (auch beim Tarifwechsel nicht).
+            */
+            role="status"
+            aria-live="polite"
             className="mt-0.5 flex min-h-6 items-center gap-1.5 text-xs leading-tight text-[var(--ink-muted)]"
           >
             {fare ? (

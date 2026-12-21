@@ -24,6 +24,7 @@ export function LineBadge({
   symbol,
   code,
   compact = false,
+  spoken = "full",
 }: {
   line: string;
   product: string;
@@ -39,6 +40,12 @@ export function LineBadge({
   icon?: boolean;
   /** Minuten für Fußwege, die keine Liniennummer haben. */
   durationMin?: number;
+  /**
+   * Wie der Fußweg-Badge vorgelesen wird. Neben einem sichtbaren „Fußweg"
+   * nicht noch einmal „Fußweg" ansagen (`none`), und wo die Minuten schon
+   * daneben stehen, nur die Dauer (`duration`). Standard: alles (`full`).
+   */
+  spoken?: "full" | "duration" | "none";
 }) {
   const t = useT();
   const kind = motKindForLeg({ code, modeType, mot });
@@ -46,12 +53,30 @@ export function LineBadge({
     // Fußweg sieht aus wie jede andere Linie: Icon + Badge in gleicher Höhe und
     // gleicher Mindestbreite. Vorher war es ein flacher Kasten ohne Icon und
     // damit in Liste und Details deutlich kleiner als Bus und Bahn.
+    const fullLabel =
+      typeof durationMin === "number"
+        ? durationMin === 1
+          ? t("detail.walkAriaOne")
+          : t("detail.walkAria", { min: durationMin })
+        : t("map.walk");
+    const durationLabel =
+      typeof durationMin === "number"
+        ? durationMin === 1
+          ? t("duration.minutesOne")
+          : t("duration.minutesMany", { minutes: durationMin })
+        : t("map.walk");
+    /*
+      „duration" ohne Minuten hätte nur „Fußweg" als Namen — neben dem
+      sichtbaren „Fußweg nach …" wäre das wieder doppelt. Dann lieber ganz
+      aus dem Accessibility-Tree.
+    */
+    const hidden = spoken === "none" || (spoken === "duration" && typeof durationMin !== "number");
     return (
-      <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-1" aria-hidden={hidden || undefined}>
         {icon ? <Icon name={motIcon("walk")} size={compact ? 12 : 15} className="shrink-0" /> : null}
         <span
-          role="img"
-          aria-label={typeof durationMin === "number" ? t("detail.walkAria", { min: durationMin }) : t("map.walk")}
+          role={hidden ? undefined : "img"}
+          aria-label={hidden ? undefined : spoken === "duration" ? durationLabel : fullLabel}
           title={typeof durationMin === "number" ? t("detail.walkTitle", { min: durationMin }) : t("map.walk")}
           className={cn(
             "inline-flex items-center justify-center gap-1 rounded-[var(--radius-badge)] px-1.5 font-bold text-[var(--on-line)] tabular",

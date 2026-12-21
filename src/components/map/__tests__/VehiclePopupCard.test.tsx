@@ -56,6 +56,15 @@ describe("VehiclePopupCard", () => {
     expect(screen.getByText(/map\.minutesLate/)).toBeInTheDocument();
   });
 
+  it("gibt Verfrühungen als positiven Betrag an das Label", () => {
+    /*
+      `map.minutesEarly` setzt das Minuszeichen selbst ("-{min} min"). Vorher
+      bekam es den negativen Wert und zeigte "--2 min" (Deutsch/Italienisch).
+    */
+    render(<VehiclePopupCard vehicle={{ ...vehicle, delaySec: -120 }} label={label} />);
+    expect(screen.getByText('map.minutesEarly:{"min":2}')).toBeInTheDocument();
+  });
+
   it("sagt 'keine Echtzeit', wenn der Feed keine Verspaetung nennt", () => {
     render(<VehiclePopupCard vehicle={{ ...vehicle, delaySec: null }} label={label} />);
     expect(screen.getByText("map.noRealtime")).toBeInTheDocument();

@@ -83,6 +83,12 @@ describe("DetailRail", () => {
     );
     expect(screen.getByTestId("detail-fare-slot")).toBeInTheDocument();
     expect(screen.getByTestId("detail-fare")).toBeInTheDocument();
+    /*
+      Der Preis trifft asynchron ein. Als Live-Region wird er Screenreadern
+      gemeldet, sobald er da ist — vorher kam er still.
+    */
+    expect(screen.getByTestId("detail-fare-slot")).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("detail-fare-slot")).toHaveAttribute("aria-live", "polite");
   });
 
   it("Bussteig heisst „Steig“, Bahnsteig „Gleis“", () => {

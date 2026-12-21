@@ -1196,6 +1196,12 @@ export function CompanionView({
                   </span>
                 )}
                 <span
+                  /*
+                    Beim Fußweg wiederholt die Pille nur das Wort aus dem Titel
+                    („Fußweg" + „Fußweg nach …") — für Screenreader einmal
+                    genug. Farbe und Punkt sind ohnehin dekorativ.
+                  */
+                  aria-hidden={walk || undefined}
                   className={cn(
                     "ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold",
                     statusPill.tone === "delay"
@@ -1232,6 +1238,9 @@ export function CompanionView({
                     symbol={activeLeg.symbol}
                     durationMin={activeDuration ?? undefined}
                     icon
+                    // Das Badge sagt sonst „Fußweg 5 Minuten", direkt daneben
+                    // steht „Fußweg nach …" — nur die Dauer vorlesen.
+                    spoken="duration"
                   />
                 )}
                 <div className="min-w-0 flex-1">
@@ -1587,6 +1596,8 @@ export function CompanionView({
                     symbol={selectedLeg.symbol}
                     durationMin={selectedDuration ?? undefined}
                     icon
+                    // Neben „Fußweg nach …" nicht noch einmal „Fußweg" sagen.
+                    spoken="duration"
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-[var(--ink)]">

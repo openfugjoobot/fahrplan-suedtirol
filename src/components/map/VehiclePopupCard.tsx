@@ -90,7 +90,7 @@ export function VehiclePopupCard({
 /** "+15 min", "-2 min" oder "pünktlich" — Texte aus dem Katalog. */
 function delayLabel(minutes: number, label: TFunction): string {
   if (minutes > 0) return label("map.minutesLate", { min: minutes });
-  if (minutes < 0) return label("map.minutesEarly", { min: minutes });
+  if (minutes < 0) return label("map.minutesEarly", { min: Math.abs(minutes) });
   return label("punctuality.punctual");
 }
 

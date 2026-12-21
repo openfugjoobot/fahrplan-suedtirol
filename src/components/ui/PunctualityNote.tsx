@@ -26,8 +26,12 @@ export function DeltaText({ minutes, muted = false }: { minutes: number; muted?:
     minutes === 0
       ? t("punctuality.punctual")
       : minutes > 0
-        ? t("results.delayAria", { min: minutes })
-        : t("punctuality.earlyAria", { min: Math.abs(minutes) });
+        ? minutes === 1
+          ? t("results.delayAriaOne")
+          : t("results.delayAria", { min: minutes })
+        : Math.abs(minutes) === 1
+          ? t("punctuality.earlyAriaOne")
+          : t("punctuality.earlyAria", { min: Math.abs(minutes) });
   const text = (
     <>
       <span aria-hidden="true">{visible}</span>

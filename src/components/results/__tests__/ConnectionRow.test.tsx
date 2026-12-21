@@ -181,6 +181,9 @@ describe("ConnectionRow", () => {
     const zeile = screen.getByTestId("connection-row");
     expect(zeile).toHaveAccessibleName(/42 Minuten/);
     expect(zeile).toHaveAccessibleName(/Verspätung 7 Minuten/);
+    // Die grossen Zeiten bekommen ihren Bezug, nicht nur die nackte Zahl.
+    expect(zeile).toHaveAccessibleName(/Abfahrt 19:27/);
+    expect(zeile).toHaveAccessibleName(/Ankunft 20:09/);
   });
 
   test("die Zeile öffnet die Details mit einem einzigen Tipp", async () => {

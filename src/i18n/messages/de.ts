@@ -155,6 +155,7 @@ export const de = {
  "results.interchangeMany": "{count}× umsteigen",
  "results.direct": "direkt",
  "results.delayAria": "Verspätung {min} Minuten",
+ "results.delayAriaOne": "1 Minute Verspätung",
 
  // ------------------------------------------------ Dauer (gesprochen)
  /*
@@ -174,6 +175,7 @@ export const de = {
  "detail.walk": "Fußweg",
  "detail.skipped": "fällt aus",
  "detail.walkAria": "Fußweg {min} Minuten",
+ "detail.walkAriaOne": "Fußweg 1 Minute",
  "detail.walkTitle": "Fußweg {min} min",
  "detail.showStops": "{count} Zwischenhalte anzeigen",
  "detail.hideStops": "Zwischenhalte verbergen",
@@ -198,6 +200,11 @@ export const de = {
  "departures.platform": "Steig {platform}",
  "departures.updatedJustNow": "gerade aktualisiert",
  "departures.updatedAgo": "vor {seconds} s aktualisiert",
+ "departures.autoUpdatedAria": "Liste wird automatisch aktualisiert",
+ "departures.pausedAria": "Automatische Aktualisierung ist pausiert",
+ /* Die sichtbare Abfahrtszeit steht ohne Wort da; vorgelesen wird sie mit Bezug. */
+ "departures.atTime": "um {time}",
+ "departures.plannedTime": "Planzeit {time}",
  "departures.paused": "pausiert · {label}",
  "departures.share": "Abfahrten teilen",
  "departures.showOnMap": "Auf der Karte zeigen: {line}",
@@ -362,6 +369,7 @@ export const de = {
  "punctuality.noRealtime": "keine Echtzeit",
  /* Verfrühung gesprochen — die sichtbare Form ist nur "-N". */
  "punctuality.earlyAria": "{min} Minuten zu früh",
+ "punctuality.earlyAriaOne": "1 Minute zu früh",
 
  // ------------------------------------------------------------ Teilen
  "share.share": "Teilen",

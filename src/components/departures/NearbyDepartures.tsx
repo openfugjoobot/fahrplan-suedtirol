@@ -55,11 +55,15 @@ function Freshness({
         }
       />
       {/*
-        „pausiert" VOR dem Text: der Zustand faellt zuerst ins Auge. EIN
-        Textknoten statt zweier Knoten — sonst fehlt beim Vorlesen das
-        Leerzeichen nach dem Mittelpunkt ("pausiert ·vor ...").
+        Der Sekundenzaehler ist eine Sichtanzeige, kein Vorlesetext: er aendert
+        sich im Sekundentakt, und Screenreader lesen das fokussierte Element
+        immer wieder vor („vor 1 s", „vor 2 s", …). Vorgelesen wird nur der
+        Zustand — ob automatisch aktualisiert wird, sagt der Schalter im Kopf.
       */}
-      {!live ? t("departures.paused", { label }) : label}
+      <span aria-hidden="true">{!live ? t("departures.paused", { label }) : label}</span>
+      <span className="sr-only">
+        {live ? t("departures.autoUpdatedAria") : t("departures.pausedAria")}
+      </span>
     </span>
   );
 }
@@ -195,8 +199,12 @@ function LateDelta({ minutes }: { minutes: number }) {
       <span aria-hidden="true">{minutes > 0 ? `+${minutes}` : minutes}</span>
       <span className="sr-only">
         {minutes > 0
-          ? t("results.delayAria", { min: minutes })
-          : t("punctuality.earlyAria", { min: Math.abs(minutes) })}
+          ? minutes === 1
+            ? t("results.delayAriaOne")
+            : t("results.delayAria", { min: minutes })
+          : Math.abs(minutes) === 1
+            ? t("punctuality.earlyAriaOne")
+            : t("punctuality.earlyAria", { min: Math.abs(minutes) })}
       </span>
     </span>
   );
@@ -224,6 +232,15 @@ export function DepartureRow({
   const isDifferentDate = Boolean(departureDate) && departureDate !== today;
   const platform = realPlatform(departure.platform);
   const countdown = countdownLabel(departure, t);
+  /*
+    Der Countdown aendert sich im Minutentakt. Stand er im zugaenglichen Namen
+    des Zeilenknopfs, haben Screenreader die Zeile bei jeder Aenderung erneut
+    vorgelesen („5 min …", „4 min …"). Vorgelesen wird deshalb die feste
+    Abfahrtszeit; der Countdown bleibt nur sichtbar.
+  */
+  const spokenTime = /^\d{1,2}:\d{2}$/.test(time.main)
+    ? t("departures.atTime", { time: time.main })
+    : time.main;
 
   return (
     <li>
@@ -265,7 +282,8 @@ export function DepartureRow({
             departure.cancelled && "line-through",
           )}
         >
-          {countdown ?? time.main}
+          <span aria-hidden="true">{countdown ?? time.main}</span>
+          <span className="sr-only">{spokenTime}</span>
         </p>
         {departure.cancelled ? (
           /*
@@ -286,7 +304,14 @@ export function DepartureRow({
         {!compact &&
           (time.sub === "delay" && !departure.cancelled ? (
             <p className="mt-0.5 flex items-baseline justify-end gap-1 text-xs leading-none tabular text-[var(--ink-muted)]">
-              {departure.planned}
+              {departure.planned ? (
+                <>
+                  <span aria-hidden="true">{departure.planned}</span>
+                  <span className="sr-only">
+                    {t("departures.plannedTime", { time: departure.planned })}
+                  </span>
+                </>
+              ) : null}
               <LateDelta minutes={time.delayMin} />
             </p>
           ) : time.sub === "punctual" && !departure.cancelled ? (

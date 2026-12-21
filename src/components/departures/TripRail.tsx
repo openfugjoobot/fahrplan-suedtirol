@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/pearlChain";
 import { minutesUntil, timeDisplay } from "@/lib/timeLabel";
 import { formatDuration } from "@/lib/duration";
-import { spokenDuration } from "@/components/ui/DurationText";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 
@@ -247,15 +246,6 @@ export function TripRail({
           ? t("departures.inMinutes", { min: bisAbfahrt })
           : t("departures.inDuration", { duration: formatDuration(bisAbfahrt) })
       : null;
-  /*
-    Ab einer Stunde steht "in 1:41 h" — Screenreader lesen das als Uhrzeit.
-    Nur dieser Zweig braucht einen ausgeschriebenen Text; "in 5 min" und
-    "jetzt" sind schon gesprochen lesbar.
-  */
-  const countdownSpoken =
-    countdown && departure.punctuality.kind === "known" && typeof bisAbfahrt === "number" && bisAbfahrt >= 60
-      ? t("departures.inDuration", { duration: spokenDuration(t, bisAbfahrt) })
-      : null;
 
   return (
     <Sheet
@@ -281,10 +271,12 @@ export function TripRail({
             <Icon name="clock" size={12} />
             {time.main}
             {countdown ? (
-              <span className="font-semibold text-[var(--brand-strong)]">
-                <span aria-hidden="true">{countdown}</span>
-                <span className="sr-only">{countdownSpoken ?? countdown}</span>
-              </span>
+              /*
+                Der Countdown zaehlt mit und wuerde im fokussierten Dialog bei
+                jeder Aenderung erneut vorgelesen. Vorgelesen wird die
+                Abfahrtszeit davor; der Countdown bleibt nur sichtbar.
+              */
+              <span aria-hidden="true" className="font-semibold text-[var(--brand-strong)]">{countdown}</span>
             ) : null}
             {departure.platform ? <span>· {t("departures.platform", { platform: departure.platform })}</span> : null}
           </p>

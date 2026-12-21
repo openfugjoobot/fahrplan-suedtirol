@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render as rtlRender } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
 import { withI18n } from "@/i18n/testing";
 
 /** Deutsche Beschriftungen: die Tests pruefen die deutsche Fassung. */
@@ -36,5 +36,26 @@ describe("LineBadge walk", () => {
     const badge = container.querySelector("span.h-6");
     expect(badge).not.toBeNull();
     expect(badge!.className).toContain("min-w-[34px]");
+  });
+
+  it("sagt neben sichtbarem „Fußweg“ nicht noch einmal „Fußweg“", () => {
+    const { container } = render(
+      <LineBadge line="" product="Fußweg" modeType="99" durationMin={3} icon spoken="none" />,
+    );
+    expect(container.querySelector('[role="img"]')).toBeNull();
+    // Das Badge steht nur noch sichtbar da ("3′"), der Begleittext sagt den Rest.
+    expect(container.querySelector("span.h-6")).toHaveTextContent("3′");
+    expect(container.querySelector(".inline-flex")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("liest bei spoken=duration nur die Minuten vor", () => {
+    render(<LineBadge line="" product="Fußweg" modeType="99" durationMin={9} spoken="duration" />);
+    const badge = screen.getByRole("img", { name: "9 Minuten" });
+    expect(badge).toHaveTextContent("9′");
+  });
+
+  it("benutzt die Einzahl bei einer Minute", () => {
+    render(<LineBadge line="" product="Fußweg" modeType="99" durationMin={1} spoken="duration" />);
+    expect(screen.getByRole("img", { name: "1 Minute" })).toBeInTheDocument();
   });
 });
