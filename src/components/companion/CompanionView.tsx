@@ -298,7 +298,20 @@ type NodeRole =
   endete als „naechster Halt" — die Kette hatte damit keinen klaren Anfang
   und kein klares Ende. Die Farbe kommt jetzt von der Etappe selbst.
 */
-function Node({ role, color }: { role: NodeRole; color: string }) {
+function Node({
+  role,
+  color,
+  testId,
+}: {
+  role: NodeRole;
+  color: string;
+  /**
+   * Eigene Testid fuer Knoten ausserhalb der Perlenkette (Uebersicht). Ohne
+   * sie hiessen die beiden Start-/Zielknoten der Uebersicht wie die der
+   * Kette, und `getByTestId("companion-node-…")` fände sie doppelt.
+   */
+  testId?: string;
+}) {
   /*
     Gefuellt = hinter uns bzw. Ziel/Umstieg, offen = vor uns bzw. Start.
     Nur Start und Ziel sind grosse Knoten (Etappengrenzen). Der Halt mit
@@ -319,7 +332,7 @@ function Node({ role, color }: { role: NodeRole; color: string }) {
   return (
     <span
       aria-hidden
-      data-testid={`companion-node-${role}`}
+      data-testid={testId ?? `companion-node-${role}`}
       className={cn(PEARL_NODE_BASE, classes[role])}
       style={
         FILLED.has(role)
@@ -814,6 +827,21 @@ export function CompanionView({
     activeRows[0] ??
     null;
   const walk = Boolean(activeLeg?.walk);
+  /*
+    Ein Fußweg wird EINMAL angesagt: „Fußweg 14 Minuten nach …". Vorher
+    standen Badge („Fußweg 14 Minuten") und Titel („Fußweg nach …") getrennt
+    nebeneinander, und Screenreader hörten das Wort zweimal.
+  */
+  const walkPhrase = (toName: string, minutes: number | null): string => {
+    const stop = shortStopName(toName);
+    if (minutes == null) return t("companion.walkTo", { stop });
+    return minutes === 1
+      ? t("companion.walkToMinutesOne", { stop })
+      : t("companion.walkToMinutes", {
+          minutes: t("duration.minutesMany", { minutes }),
+          stop,
+        });
+  };
   const nextStop =
     state.phase === "riding" &&
     !walk &&
@@ -1123,36 +1151,104 @@ export function CompanionView({
 
       <SheetBody className="space-y-3 px-4 pb-6">
         {/* ------------------------------------------------------- Uebersicht */}
-        <section className="mt-1 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            {/*
-              Volle Haltestellennamen („Bozen, Bahnhof") wie in der
-              Perlenkette — die Uebersicht ist die Zusammenfassung der Reise,
-              nicht die enge Kopfzeile (gemeldet 18.12.).
-            */}
-            <p className="min-w-0 break-words text-sm font-semibold leading-tight text-[var(--ink)]">
-              {plan.origin.name}{" "}
-              <span className="text-[var(--brand)]">→</span>{" "}
-              {plan.destination.name}
-            </p>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3 text-xs">
-            <div className="flex min-w-0 items-center gap-2 font-semibold tabular text-[var(--ink)]">
+        <section
+          data-testid="companion-overview"
+          className="mt-1 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
+        >
+          {/*
+            Aufbau wie ein „zuletzt gesucht"-Chip (RouteChip): Schiene links
+            (offener Ring, Faden, gefuellter Punkt), daneben Start klein und
+            gedämpft ueber dem Ziel, die Zeiten rechts an ihrer Zeile.
+            Fortschritt, Dauer und Umstiege stehen UNTEN ueber die ganze
+            Kartenbreite (Wunsch 21.12.) — zwischen Start und Ziel engten sie
+            die Schiene ein. Volle Haltestellennamen wie in der Perlenkette —
+            die Uebersicht ist die Zusammenfassung der Reise, nicht die enge
+            Kopfzeile (18.12.).
+          */}
+          <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3">
+            {/* Start */}
+            <div className="relative flex justify-center self-stretch">
+              <span
+                aria-hidden
+                className={cn(PEARL_AXIS, "bg-[var(--line)]")}
+                style={{ ...PEARL_AXIS_STYLE, top: `${PEARL_TEXT_CENTER_SMALL}rem` }}
+              />
+              <span
+                className="flex shrink-0"
+                style={{ marginTop: `${pearlNodeOffsetRem(false, true)}rem` }}
+              >
+                <Node role="start" color="var(--brand)" testId="companion-overview-start" />
+              </span>
+            </div>
+            <p className={PEARL_NAME_SMALL}>{plan.origin.name}</p>
+            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-5 tabular text-[var(--ink)]">
+              <span className="sr-only">{t("companion.departure")} </span>
               <span>{summaryStart ?? "–"}</span>
-              <span className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-[var(--line)]">
-                <span
-                  className="block h-full rounded-full bg-[var(--brand)]"
-                  style={{ width: `${Math.round(progress * 100)}%` }}
+            </p>
+
+            {/* Ziel */}
+            <div className="relative flex justify-center self-stretch">
+              <span
+                aria-hidden
+                className={cn(PEARL_AXIS, "bg-[var(--line)]")}
+                style={{
+                  ...PEARL_AXIS_STYLE,
+                  top: 0,
+                  bottom: "auto",
+                  height: `${PEARL_TEXT_CENTER_SMALL}rem`,
+                }}
+              />
+              <span
+                className="flex shrink-0"
+                style={{ marginTop: `${pearlNodeOffsetRem(false, true)}rem` }}
+              >
+                <Node
+                  role="destination"
+                  color="var(--brand)"
+                  testId="companion-overview-destination"
                 />
               </span>
-              <span>{summaryEnd ?? "–"}</span>
             </div>
-            <span className="shrink-0 text-[var(--ink-muted)]">
-              {duration ?? ""}
-              {transfers === 0
-                ? ` · ${t("results.direct")}`
-                : ` · ${t(transfers === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: transfers })}`}
+            {/*
+              Bewusst ausgeschrieben statt `PEARL_NAME_SMALL` plus Overrides:
+              `cn` fuegt Klassen nur zusammen, es ueberschreibt keine Farbe —
+              dann wuerde die gedaempfte Farbe der Kette gewinnen.
+            */}
+            <p className="min-w-0 break-words py-1 text-sm font-semibold text-[var(--ink)]">
+              {plan.destination.name}
+            </p>
+            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-5 tabular text-[var(--ink)]">
+              <span className="sr-only">{t("companion.arrival")} </span>
+              <span>{summaryEnd ?? "–"}</span>
+            </p>
+          </div>
+
+          {/* Unten, volle Kartenbreite: Leiste, Dauer und Umstiege in EINER Zeile. */}
+          <div className="mt-2 flex min-w-0 items-center gap-2">
+            <span
+              aria-hidden
+              className="h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-[var(--line)]"
+            >
+              <span
+                className="block h-full rounded-full bg-[var(--brand)]"
+                style={{ width: `${Math.round(progress * 100)}%` }}
+              />
             </span>
+            <p className="shrink-0 text-xs text-[var(--ink-muted)]">
+              {[
+                duration,
+                transfers === 0
+                  ? t("results.direct")
+                  : t(
+                      transfers === 1
+                        ? "results.interchangeOne"
+                        : "results.interchangeMany",
+                      { count: transfers },
+                    ),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </div>
         </section>
 
@@ -1172,10 +1268,15 @@ export function CompanionView({
                 rechts (gemeldet 18.12.). Damit das auf dem Telefon passt,
                 steht in der Schritt-Pille nur die Handlung („Einstieg");
                 „Naechster Schritt ·" davor kommt erst, wenn die Karte breit
-                genug ist. Vorher brach die Zeile und die Pillen standen
-                untereinander.
+                genug ist.
+
+                Reicht der Platz nicht (lange Handlung, grosse Schrift), bricht
+                die Zeile — `wrap-reverse` legt die Status-Pille dann NACH
+                OBEN und den naechsten Schritt darunter (Wunsch 21.12.).
+                Vorher rutschte die Status-Pille an den rechten Rand der
+                zweiten Zeile, direkt unter den Schritt, und klebte dort.
               */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+              <div className="flex flex-wrap-reverse items-center gap-x-2 gap-y-1.5">
                 {/*
                   Am Ziel und bei Ausfall gibt es keinen naechsten Schritt —
                   dann steht hier nur die Status-Pille. Sonst sagten beide
@@ -1238,13 +1339,25 @@ export function CompanionView({
                     symbol={activeLeg.symbol}
                     durationMin={activeDuration ?? undefined}
                     icon
-                    // Das Badge sagt sonst „Fußweg 5 Minuten", direkt daneben
-                    // steht „Fußweg nach …" — nur die Dauer vorlesen.
-                    spoken="duration"
+                    // Den Fußweg sagt der Titel vollständig an (siehe unten).
+                    spoken="none"
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-semibold text-[var(--ink)]">
+                  {/*
+                    Nur Fusswege duerfen umbrechen (Wunsch 21.12.): der
+                    Haltestellenname ist die eigentliche Information und stand
+                    bisher abgeschnitten („Fußweg nach Trudner B…"). Linien-
+                    und Richtungstexte bleiben einzeilig mit Ellipse, damit
+                    das Etappenbadge nicht wandert.
+                  */}
+                  <p
+                    aria-hidden={walk && state.phase !== "done" ? true : undefined}
+                    className={cn(
+                      "text-base font-semibold text-[var(--ink)]",
+                      walk && state.phase !== "done" ? "break-words" : "truncate",
+                    )}
+                  >
                     {/*
                       Am Ziel steht der Ankunftssatz hier, wo sonst die
                       Richtung (bzw. der Fussweg) steht — nicht unten im
@@ -1258,6 +1371,15 @@ export function CompanionView({
                           })
                         : activeLeg.direction || "–"}
                   </p>
+                  {/*
+                    Der Fußweg wird EINMAL vollständig angesagt („Fußweg
+                    14 Minuten nach …") — nicht zusätzlich vom Badge davor.
+                  */}
+                  {walk && state.phase !== "done" ? (
+                    <span className="sr-only">
+                      {walkPhrase(activeLeg.to.name, activeDuration)}
+                    </span>
+                  ) : null}
                 </div>
                 {/*
                   Gleis/Steig gehoert zur Linie, nicht in die Kopfzeile:
@@ -1596,17 +1718,25 @@ export function CompanionView({
                     symbol={selectedLeg.symbol}
                     durationMin={selectedDuration ?? undefined}
                     icon
-                    // Neben „Fußweg nach …" nicht noch einmal „Fußweg" sagen.
-                    spoken="duration"
+                    // Der Titel darunter sagt den Fußweg vollständig an.
+                    spoken="none"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-[var(--ink)]">
+                    <span
+                      aria-hidden={selectedLeg.walk ? true : undefined}
+                      className="block truncate text-sm font-medium text-[var(--ink)]"
+                    >
                       {selectedLeg.walk
                         ? t("companion.walkTo", {
                             stop: shortStopName(selectedLeg.to.name),
                           })
                         : selectedLeg.direction || "–"}
                     </span>
+                    {selectedLeg.walk ? (
+                      <span className="sr-only">
+                        {walkPhrase(selectedLeg.to.name, selectedDuration)}
+                      </span>
+                    ) : null}
                     <span className="block text-xs text-[var(--ink-muted)]">
                       {!selectedLeg.walk && selectedDuration != null ? (
                         <span className="inline-flex items-center gap-1">
@@ -1796,6 +1926,8 @@ export function CompanionView({
                           : undefined
                       }
                       icon
+                      // Nur die Dauer: „Fußweg" steht schon im Titel oben.
+                      spoken="duration"
                     />
                     <span className="sr-only">
                       {t("companion.legOf", {

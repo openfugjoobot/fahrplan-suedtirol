@@ -216,12 +216,13 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view.getByRole("button", { name: "Fahrtbegleiter aktualisieren" })).toBeVisible();
 
     /*
-      Vor dem Fahrtbeginn (`before-boarding`) ist der Standort-Knopf noch
-      deaktiviert und es wird nicht geortet.
+      Der Standort-Knopf ist seit dem 21.12. schon vor dem Fahrtbeginn aktiv
+      (Wunsch 21.12.) — frueher war er bis zum Einstieg deaktiviert. Mit
+      erteilter Ortungs-Erlaubnis steht er direkt auf „an", deshalb keine
+      Label-Zusicherung, sondern der Knopf selbst.
     */
-    await expect(
-      view.getByRole("button", { name: "Ortung startet, sobald die Fahrt beginnt" }),
-    ).toBeDisabled();
+    const ortung = view.getByTestId("companion-location-toggle");
+    await expect(ortung).toBeEnabled();
 
     // Waehrend der Begleiter offen ist, ist die Suche darunter ausgeblendet.
     await expect(page.getByRole("combobox", { name: "Start" })).toHaveCount(0);
@@ -235,6 +236,16 @@ test.describe("Fahrtbegleiter", () => {
     }
     await expect(view).toContainText("Meran");
     await expect(view).toContainText("Abschnitt 1 von 2");
+    /*
+      Reiseuebersicht als Schiene (wie die zuletzt gesuchten Chips): Start
+      oben, Ziel unten, beide mit vollem Namen und eigener Uhrzeit. Start und
+      Ziel heissen in diesem Plan gleich, deshalb zaehlen die Knoten.
+    */
+    const overview = view.getByTestId("companion-overview");
+    await expect(overview.getByTestId("companion-overview-start")).toBeVisible();
+    await expect(overview.getByTestId("companion-overview-destination")).toBeVisible();
+    await expect(overview).toContainText("Bozen, Bahnhof");
+    await expect(overview).toContainText(/\d{2}:\d{2}/);
     /*
       Wisch-Indikator unten: ein Punkt je Abschnitt (Wunsch 20.12.). Und der
       „Neu planen"-Knopf ist aus der Fusszeile raus — er steht nur noch in der
@@ -262,9 +273,11 @@ test.describe("Fahrtbegleiter", () => {
     await expect(view.getByTestId("companion-stop-current")).toHaveCount(1);
 
     /*
-      Jetzt hat die Fahrt begonnen: der Standort-Knopf ist aktiv, der Geofence
-      (Fangbereich) erscheint um den Halt an der Ortung — gruen/aktiv und per
-      Knopf ein-/ausschaltbar.
+      Jetzt hat die Fahrt begonnen: der Standort-Knopf ist aktiv. Die
+      Fangradien (Fangbereich) sind seit dem 21.12. versteckt und
+      standardmaessig AUS — eingeblendet werden sie nur per langem Halten
+      (550 ms) oder Doppeltipp auf den Knopf, nicht per eigenem Schalter
+      (Wunsch 21.12.).
     */
     const geofenceSource = () =>
       page.evaluate(() => {
@@ -290,33 +303,23 @@ test.describe("Fahrtbegleiter", () => {
           radiusM: (feature.properties as Record<string, unknown> | undefined)?.radiusM,
         };
       });
-    await expect
-      .poll(geofenceSource, { timeout: 20_000 })
-      .toMatchObject({ type: "Polygon", active: true, radiusM: 60 });
-    expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
 
-    const geofenceToggle = view.getByRole("button", {
-      name: "Ortung und Geofence deaktivieren",
-    });
-    await expect(geofenceToggle).toHaveAttribute("aria-pressed", "true");
-    await geofenceToggle.click();
-    await expect(
-      view.getByRole("button", { name: "Ortung und Geofence aktivieren" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    // Standard: keine Ringe auf der Karte, auch wenn die Fahrt laeuft.
     await expect.poll(geofenceSource, { timeout: 5_000 }).toBeNull();
-    await view
-      .getByRole("button", { name: "Ortung und Geofence aktivieren" })
-      .click();
-    /*
-      Der Fangbereich kommt zurueck (Form und Radius). NICHT noch einmal auf
-      `active: true` warten: das haengt an einem frischen GPS-Fix mit
-      `enableHighAccuracy` und `maximumAge: 0`, und der braucht unter Last
-      (mehrere E2E-Worker plus Dev-Server) laenger als der Timeout — die
-      Innen-Erkennung ist oben bereits geprueft (gemessen 20.12.).
-    */
+
+    // Langer Druck auf den Standort-Knopf blendet sie ein.
+    const ortungKnopf = view.getByTestId("companion-location-toggle");
+    const knopf = await ortungKnopf.boundingBox();
+    expect(knopf).not.toBeNull();
+    await page.mouse.move(knopf!.x + knopf!.width / 2, knopf!.y + knopf!.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+
     await expect
       .poll(geofenceSource, { timeout: 20_000 })
       .toMatchObject({ type: "Polygon", radiusM: 60 });
+    expect((await geofenceSource())?.ringPoints).toBeGreaterThan(16);
 
     // Der Zustand muss geschrieben sein, bevor neu geladen wird.
     await expect

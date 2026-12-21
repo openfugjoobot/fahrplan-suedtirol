@@ -136,6 +136,82 @@ describe("CompanionView", () => {
     expect(status).toHaveTextContent("Ausstieg");
   });
 
+  it("zeigt die Reiseuebersicht als Schiene mit Start, Ziel, Zeiten und Dauer", () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    const overview = screen.getByTestId("companion-overview");
+    // Ring oben, Punkt unten — die Richtung steckt in der Schiene.
+    expect(within(overview).getByTestId("companion-overview-start")).toBeInTheDocument();
+    expect(
+      within(overview).getByTestId("companion-overview-destination"),
+    ).toBeInTheDocument();
+    // Volle Haltestellennamen, nicht die kurze Form der Etappenkoepfe.
+    expect(overview).toHaveTextContent("Bozen, Bahnhof");
+    // Start mit Echtzeit (10:05 + 2), Ziel die Planzeit; Dauer und Umstiege
+    // stehen in der Mittelzeile.
+    expect(overview).toHaveTextContent("10:07");
+    expect(overview).toHaveTextContent("11:20");
+    expect(overview).toHaveTextContent("1:13 h");
+    expect(overview).toHaveTextContent("1× umsteigen");
+    // Die Zeiten sind fuer Screenreader benannt.
+    expect(within(overview).getByText("Abfahrt")).toBeInTheDocument();
+    expect(within(overview).getByText("Ankunft")).toBeInTheDocument();
+  });
+
+  it("laesst nur den Fusswegtext umbrechen, nicht die Linienrichtung", () => {
+    const longWalk: CompanionPlan = {
+      ...plan,
+      origin: { id: "a", name: "Bozen, Bahnhof" },
+      destination: { id: "b", name: "Trudner Bach" },
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: true,
+          line: "",
+          product: "Fußweg",
+          modeType: "100",
+          tripKey: undefined,
+          lineStateless: undefined,
+          from: { id: "a", name: "Bozen, Bahnhof", planned: "09:55", platform: null },
+          to: { id: "b", name: "Trudner Bach", planned: "10:09" },
+          stops: [
+            { id: "a", name: "Bozen, Bahnhof", planned: "09:55" },
+            { id: "b", name: "Trudner Bach", planned: "10:09" },
+          ],
+        },
+      ],
+    };
+    const walkState = initialCompanionState(longWalk, NOW);
+    render(
+      withI18n(
+        <CompanionView
+          controller={controller({
+            plan: longWalk,
+            state: walkState,
+            leg: longWalk.legs[0],
+            live: null,
+          })}
+          onClose={() => {}}
+        />,
+      ),
+    );
+
+    const status = screen.getByTestId("companion-status");
+    const walkText = within(status).getByText("Fußweg nach Trudner Bach");
+    expect(walkText).toHaveClass("break-words");
+    expect(walkText).not.toHaveClass("truncate");
+  });
+
+  it("schneidet die Linienrichtung weiter ab statt umzubrechen", () => {
+    render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
+
+    const direction = within(screen.getByTestId("companion-status")).getByText("Meran", {
+      exact: true,
+    });
+    expect(direction).toHaveClass("truncate");
+    expect(direction).not.toHaveClass("break-words");
+  });
+
   it("benennt vor dem Einstieg den Einstiegshalt und die Halte bis zum Umstieg", () => {
     const state = initialCompanionState(plan, NOW);
     render(withI18n(<CompanionView controller={controller({ state })} onClose={() => {}} />));
@@ -701,6 +777,16 @@ describe("CompanionView", () => {
     expect(screen.queryByRole("button", { name: "Bin eingestiegen" })).toBeNull();
     // Der Fussweg-Badge zeigt die Dauer, sonst bleibt die Kapsel leer.
     expect(screen.getAllByText("10′").length).toBeGreaterThan(0);
+    /*
+      Screenreader hoeren den Fussweg EINMAL mit Dauer und Ziel — nicht
+      zusaetzlich das Badge („Fussweg 10 Minuten") neben „Fussweg nach …".
+    */
+    expect(
+      within(screen.getByTestId("companion-status")).getByText(
+        "Fußweg 10 Minuten nach Bahnhof",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Fußweg 10 Minuten/ })).toBeNull();
   });
 
   it("nennt den Knopf beim Fussweg Bin angekommen", () => {
