@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
 import { useT } from "@/i18n/provider";
 
 /**
@@ -20,21 +19,6 @@ import { useT } from "@/i18n/provider";
  */
 export function BrandLink({ href, className }: { href: string; className?: string }) {
   const t = useT();
-  /*
-    Dunkelzustand direkt vom `<html>` lesen, nicht aus einem zweiten Theme-Zustand:
-    die Wahl liegt in `localStorage` (`fahrplan-theme`) und wird vom Boot-Skript
-    vor dem ersten Zeichnen gesetzt. Ein eigener React-Zustand hier waere eine
-    dritte Quelle, die wieder auseinanderlaufen kann (genau das war der Fehler
-    bei der getrennt gebauten Landing-Marke, gemeldet 30.10.).
-  */
-  const [darkNow, setDarkNow] = useState(false);
-  useEffect(() => {
-    const lesen = () => setDarkNow(document.documentElement.dataset.theme === "dark");
-    lesen();
-    const beobachter = new MutationObserver(lesen);
-    beobachter.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => beobachter.disconnect();
-  }, []);
 
   return (
     <a
@@ -52,15 +36,35 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         className ?? "",
       ].join(" ")}
     >
-      {/* Im Dunkelmodus die helle Fassung des Zeichens — sonst steht dort eine
-          dunkle Kachel auf dunklem Grund. */}
+      {/*
+        Zwei Zeichen, EINE Wahl — aber die Wahl trifft CSS, nicht React.
+
+        Vorher entschied ein Effekt, welches Bild gezeigt wird. Der Server
+        kennt die Darstellung nicht (sie liegt in `localStorage`), lieferte
+        also immer die blaue Kachel — und im Dunkelmodus blitzte sie beim
+        Neuladen kurz auf, bis die Hydration auf die helle Fassung tauschte
+        (gemeldet 21.12.). Jetzt stehen beide im HTML, und `[data-theme]` am
+        <html> entscheidet: das Boot-Skript (`theme.ts`) setzt es, bevor der
+        erste Frame gezeichnet wird. Kein State, kein Effekt, keine
+        Hydration-Differenz — der erste Frame ist schon richtig.
+      */}
       <Image
-        src={darkNow ? "/icon-bright.svg" : "/icon.svg"}
+        src="/icon.svg"
         alt=""
         width={28}
         height={28}
         priority
-        className="size-7 shrink-0 rounded-[var(--radius-badge)]"
+        data-testid="brand-icon-light"
+        className="size-7 shrink-0 rounded-[var(--radius-badge)] [[data-theme=dark]_&]:hidden"
+      />
+      <Image
+        src="/icon-bright.svg"
+        alt=""
+        width={28}
+        height={28}
+        priority
+        data-testid="brand-icon-dark"
+        className="hidden size-7 shrink-0 rounded-[var(--radius-badge)] [[data-theme=dark]_&]:block"
       />
       {/*
         Mit 22/25 px wurde „fahrplan·südtirol" auf dem Telefon auspunktiert
