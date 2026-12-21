@@ -240,8 +240,6 @@ export const en: Messages = {
  "shell.nearbyOnStart": "Nearby on start",
  "shell.nearbyOn": "On",
  "shell.nearbyOff": "Off",
- "shell.nearbyShow": "Show on start",
- "shell.nearbyHide": "Hide on start",
  "shell.journeyBook": "Journey log",
  "shell.journeyEmpty": "Empty",
  "shell.searchMask": "Search form",

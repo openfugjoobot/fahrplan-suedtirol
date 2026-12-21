@@ -81,11 +81,15 @@ describe("AppShell", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /In der Nähe beim Start/ }));
-    expect(screen.getByRole("menuitemradio", { name: "Beim Start anzeigen" })).toHaveAttribute(
+    /*
+      Die Antworten heissen „An"/„Aus" wie beim Push-Schalter (Wunsch 21.12.),
+      nicht mehr „Beim Start anzeigen"/„ausblenden".
+    */
+    expect(screen.getByRole("menuitemradio", { name: "An" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Beim Start ausblenden" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
     expect(onNearbyOnStartChange).toHaveBeenCalledWith(false);
   });
 

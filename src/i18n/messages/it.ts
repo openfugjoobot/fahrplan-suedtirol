@@ -238,8 +238,6 @@ export const it: Messages = {
  "shell.nearbyOnStart": "Nelle vicinanze all'avvio",
  "shell.nearbyOn": "Attivo",
  "shell.nearbyOff": "Disattivo",
- "shell.nearbyShow": "Mostra all'avvio",
- "shell.nearbyHide": "Nascondi all'avvio",
  "shell.journeyBook": "Diario di viaggio",
  "shell.journeyEmpty": "Ancora vuoto",
  "shell.searchMask": "Maschera di ricerca",

@@ -693,7 +693,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             <div role="group" aria-label={t("shell.nearbyOnStart")}>
               <SettingsChoiceRow
                 icon="locate-fixed"
-                label={t("shell.nearbyShow")}
+                label={t("shell.nearbyOn")}
                 checked={state.nearbyOnStart}
                 onSelect={() => {
                   state.onNearbyOnStartChange(true);
@@ -702,7 +702,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
               />
               <SettingsChoiceRow
                 icon="ban"
-                label={t("shell.nearbyHide")}
+                label={t("shell.nearbyOff")}
                 checked={!state.nearbyOnStart}
                 onSelect={() => {
                   state.onNearbyOnStartChange(false);

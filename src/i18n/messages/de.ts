@@ -257,8 +257,6 @@ export const de = {
  "shell.nearbyOnStart": "In der Nähe beim Start",
  "shell.nearbyOn": "An",
  "shell.nearbyOff": "Aus",
- "shell.nearbyShow": "Beim Start anzeigen",
- "shell.nearbyHide": "Beim Start ausblenden",
  "shell.journeyBook": "Fahrtenbuch",
  "shell.journeyEmpty": "Noch leer",
  "shell.searchMask": "Suchmaske",
