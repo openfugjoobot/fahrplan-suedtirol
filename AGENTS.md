@@ -88,8 +88,11 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   kein `fetch`, kein React** — `now` und `clockMin` kommen von außen, sonst
   sind die Fälle (verpasster Anschluss, Ausfall, Ankunft) nicht testbar.
 - **Position bleibt im Gerät.** Die Geofence läuft nur bei sichtbarer Seite
-  (`watchPosition`), wird nie gespeichert und nie an den Server geschickt.
-  Der Server kennt nur Plan und Phasenstand. Der **Standort-Knopf im
+  (`watchPosition`), wird nie gespeichert und nie an den Server geschickt —
+  auch dann, wenn der Begleiter geschlossen ist, solange ein Plan aktiv und
+  der Standort-Schalter an ist. Das Karten-Folgen bleibt an die geöffnete
+  Ansicht gebunden. Der Server kennt nur Plan und Phasenstand. Der
+  **Standort-Knopf im
   Begleiter** (Fadenkreuz im Titel) schaltet die Ortung — inklusive
   Karten-Folgen und schon vor dem Fahrtbeginn (Wunsch 21.12.; vorher war er
   bis zum Einstieg deaktiviert).

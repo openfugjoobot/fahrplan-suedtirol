@@ -342,7 +342,7 @@ describe("useCompanion Ortung", () => {
     expect(result.current.state?.phase).toBe("riding");
   });
 
-  it("ortet vor Fahrtbeginn nicht, wenn das Sheet geschlossen ist", async () => {
+  it("ortet nicht, wenn der Standort-Schalter aus ist", async () => {
     writeCompanion({
       plan,
       state: initialCompanionState(plan, NOW),

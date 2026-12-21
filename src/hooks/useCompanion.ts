@@ -235,10 +235,6 @@ export function useCompanion(
       watchId = null;
       clearFix();
     };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") begin();
-      else end();
-    };
     /*
       Regelmaessiges Nachfassen: der Watch allein liefert je nach Geraet erst
       nach vielen Sekunden einen neuen Fix. Der Takt holt eine frische Position
@@ -277,6 +273,19 @@ export function useCompanion(
         },
         { enableHighAccuracy: true, maximumAge: 0, timeout: POSITION_REFRESH_MS },
       );
+    };
+    /*
+      Zurueck in die App: sofort einen frischen Fix holen, nicht erst beim
+      naechsten 5-s-Takt. Wer waehrend des Gehens/ Fahrens kurz in einer
+      anderen App war, verliert sonst den Fangradius-Wechsel.
+    */
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        begin();
+        refreshPosition();
+      } else {
+        end();
+      }
     };
 
     begin();
@@ -527,7 +536,20 @@ export function useCompanion(
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void evaluate();
     }, POLL_MS);
-    return () => window.clearInterval(timer);
+    /*
+      Nach dem Zurueckkehren sofort auswerten: der Minutentakt kann im
+      Hintergrund pausiert haben, und der Server hat womoeglich schon
+      weitergeschaltet. Sonst stand die App nach dem Aufwecken minutenlang
+      auf einem alten Stand.
+    */
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void evaluate();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [active, evaluate]);
 
   // ---------------------------------------------------------------- Aktionen

@@ -686,15 +686,16 @@ export function TimetableApp() {
    */
   const [geofenceRings, setGeofenceRings] = useState(false);
   /*
-    Ortung und Karten-Folgen haengen am Standort-Schalter: Sheet offen (inkl.
-    peek) UND Ortung an — auch VOR dem Fahrtbeginn (Wunsch 21.12.). Vorher war
-    beides erst ab dem Einstieg aktiv und der Knopf deaktiviert; wer schon auf
-    dem Weg zum Einstieg zentrieren wollte, konnte das nicht. Ist eines davon
-    aus, wird weder geortet noch die Kamera auf den Standort gezogen.
+    Ortung und Karten-Folgen haengen am Standort-Schalter. Die Geofence laeuft
+    aber unabhaengig vom geoeffneten Begleiter, solange ein Plan aktiv und die
+    Seite sichtbar ist: Wer den Begleiter schliesst, um Karte oder Suche zu
+    benutzen, soll den Start trotzdem nicht verlieren. Das Karten-Folgen bleibt
+    weiterhin nur bei geoeffnetem Begleiter aktiv. Ist der Schalter aus, wird
+    weder geortet noch die Kamera auf den Standort gezogen.
   */
   const companion = useCompanion({
-    trackPosition: companionOpen && locationOn,
-    preStartTrackPosition: companionOpen && locationOn,
+    trackPosition: locationOn,
+    preStartTrackPosition: locationOn,
   });
   const companionTracking = companionOpen && locationOn;
   // Neuer Begleiter-Plan: Ortung wieder an, die versteckten Ringe wieder aus.
