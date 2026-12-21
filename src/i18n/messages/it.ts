@@ -418,6 +418,8 @@ export const it: Messages = {
   "companion.phase.before-walk": "Prima di partire",
   "companion.phase.walking": "A piedi",
   "companion.walkTo": "A piedi verso {stop}",
+  "companion.walkToMinutes": "A piedi {minutes} fino a {stop}",
+  "companion.walkToMinutesOne": "A piedi 1 minuto fino a {stop}",
   "companion.startWalk": "Parti",
   "companion.walk": "A piedi",
   "companion.walkSoon.title": "Tra {min} min: a piedi",

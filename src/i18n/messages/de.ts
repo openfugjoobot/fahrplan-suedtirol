@@ -445,6 +445,8 @@ export const de = {
   "companion.phase.before-walk": "Vor dem Losgehen",
   "companion.phase.walking": "Zu Fuß unterwegs",
   "companion.walkTo": "Fußweg nach {stop}",
+  "companion.walkToMinutes": "Fußweg {minutes} nach {stop}",
+  "companion.walkToMinutesOne": "Fußweg 1 Minute nach {stop}",
   "companion.startWalk": "Losgehen",
   "companion.walk": "Fußweg",
   "companion.walkSoon.title": "In {min} Min: Fußweg",

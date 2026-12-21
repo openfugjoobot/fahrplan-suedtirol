@@ -64,6 +64,22 @@ describe("AppShell", () => {
     expect(screen.getByTestId("brand")).toHaveAttribute("href", "/de/fahrplan");
   });
 
+  test("„Zum Inhalt springen“ setzt den Fokus in den Inhalt, nicht auf <main>", async () => {
+    /*
+      Fokus auf dem nackten <main> ließ Screenreader nur „main“ („mein“) sagen
+      und dann verstummen. Der Sprung soll beim ersten sinnvollen Ziel landen.
+    */
+    renderShell();
+    await userEvent.click(screen.getByRole("link", { name: "Zum Inhalt springen" }));
+
+    const main = document.getElementById("main-content");
+    const aktiv = document.activeElement as HTMLElement | null;
+    expect(main).not.toBeNull();
+    expect(aktiv).not.toBeNull();
+    expect(aktiv).not.toBe(main);
+    expect(main).toContainElement(aktiv);
+  });
+
   test("der Eintrag meldet, ob die Meldungen offen sind", async () => {
     const onMessagesToggle = vi.fn();
     renderShell({ messagesOpen: true, onMessagesToggle, layer: "satellite" });

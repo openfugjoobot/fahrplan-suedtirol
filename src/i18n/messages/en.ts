@@ -420,6 +420,8 @@ export const en: Messages = {
   "companion.phase.before-walk": "Before walking",
   "companion.phase.walking": "On foot",
   "companion.walkTo": "Walk to {stop}",
+  "companion.walkToMinutes": "Walk {minutes} to {stop}",
+  "companion.walkToMinutesOne": "Walk 1 minute to {stop}",
   "companion.startWalk": "Start walking",
   "companion.walk": "Walk",
   "companion.walkSoon.title": "In {min} min: walk",

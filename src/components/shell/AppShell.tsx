@@ -36,6 +36,58 @@ import type { MapViewMode } from "@/components/map/mapViewMode";
 import type { SearchMode } from "@/components/search/searchMode";
 
 /**
+ * „Zum Inhalt springen": nicht das leere <main> fokussieren — Screenreader
+ * sagen dann nur „main" (hoert sich wie „mein" an) und sonst nichts. Statt
+ * dessen das erste sinnvolle Ziel im Inhalt: das Startfeld, sonst die erste
+ * Ueberschrift, sonst das erste bedienbare Element.
+ */
+function inhaltFokussieren(): void {
+  if (typeof document === "undefined") return;
+  const main = document.getElementById("main-content");
+  if (!main) return;
+
+  const sichtbar = (el: HTMLElement): boolean => {
+    if (el.closest("[inert], [hidden], [aria-hidden='true']")) return false;
+    if (el.hasAttribute("disabled")) return false;
+    /*
+      Nicht nur das Element selbst: `hidden`/`invisible` sitzen oft an einem
+      Elternteil (Sheets, Suchmaske). `getClientRects` waere im jsdom-Leerlauf
+      immer leer, deshalb reicht der Stil der Vorfahren.
+    */
+    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+      const stil = window.getComputedStyle(node);
+      if (stil.display === "none" || stil.visibility === "hidden") return false;
+    }
+    return true;
+  };
+  const waehle = (auswahl: string): HTMLElement | undefined =>
+    Array.from(main.querySelectorAll<HTMLElement>(auswahl)).find(sichtbar);
+
+  const ziel =
+    waehle('input[name="from-stop"]') ??
+    waehle("h1, h2, h3, h4, h5, h6") ??
+    waehle("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])");
+
+  if (!ziel) {
+    main.focus();
+    return;
+  }
+  /* Ueberschriften sind nicht fokussierbar; fuer den Sprung kurz machen. */
+  if (/^H[1-6]$/.test(ziel.tagName) && !ziel.hasAttribute("tabindex")) {
+    ziel.setAttribute("tabindex", "-1");
+    ziel.addEventListener(
+      "blur",
+      () => ziel.removeAttribute("tabindex"),
+      { once: true },
+    );
+  }
+  ziel.focus({ preventScroll: true });
+  if (typeof ziel.scrollIntoView === "function") {
+    ziel.scrollIntoView({ block: "start" });
+  }
+}
+
+/**
  * Drei Zustaende: System (Voreinstellung), Hell, Dunkel. Geschaltet wird ueber
  * `data-theme` am <html>, damit auch die Karte und alle Sheets mitgehen.
  */
@@ -1042,6 +1094,10 @@ export function AppShell({
       */}
       <a
         href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          inhaltFokussieren();
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-[60px] focus:z-[100] focus:rounded-[var(--radius-field)] focus:bg-[var(--brand)] focus:px-4 focus:py-2 focus:text-[var(--on-line)] focus:shadow-[var(--shadow-panel)]"
       >
         {t("shell.skipToContent")}
