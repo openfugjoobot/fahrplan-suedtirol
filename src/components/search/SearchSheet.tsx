@@ -334,24 +334,16 @@ export function SearchSheet({
   */
   const auswahlRef = useRef(false);
   /*
-    Zuletzt gesuchte Haltestellen fuer das leere Vorschlagsfeld. Steht hier im
-    Zustand, weil jede Auswahl (Tipp in der Liste, Favorit, Verlauf, Karte) sie
-    fortschreibt — und das Feld beim naechsten Oeffnen den neuen Stand braucht.
+    Jede gewaehlte Haltestelle wird weiter als „zuletzt gesucht" vorgemerkt
+    (die Daten bleiben fuer spaetere Verwendung erhalten). Angezeigt wird die
+    Liste im leeren Vorschlagsfeld nicht mehr — sie ist in der Suchmaske
+    deaktiviert.
   */
-  const [recentStops, setRecentStops] = useState<Stop[]>([]);
-  /* Zaehler: erst wenn er steigt, sehen die Felder den neuen Stand. */
-  const [stopsTick, setStopsTick] = useState(0);
-  useEffect(() => setRecentStops(storage.recentStops()), []);
-
   const waehle =
     (setter: (next: Stop | null) => void) =>
     (next: Stop | null) => {
       auswahlRef.current = Boolean(next);
-      /* Jede gewaehlte Haltestelle ist eine „zuletzt gesuchte". */
-      if (next) {
-        setRecentStops(storage.pushRecentStop(next));
-        setStopsTick((n) => n + 1);
-      }
+      if (next) storage.pushRecentStop(next);
       /* Zaehler hochziehen: loest den Such-Effekt auch dann aus, wenn nur das
          Ziel gewaehlt wurde und sich sonst nichts aendert. */
       if (next) setAuswahlZaehler((n) => n + 1);
@@ -616,9 +608,6 @@ const TRIGGER_DELAY_MS = 650;
                   onFocusField={() => onFeldWechsel?.("start")}
                   onLocate={onLocate ? () => onLocate("start") : undefined}
                   onClearField={onClearStart}
-                  /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
-                  recentStops={recentStops}
-                  key={`from-${stopsTick}`}
                   locating={locating === "start"}
                 />
               </div>
@@ -636,9 +625,6 @@ const TRIGGER_DELAY_MS = 650;
                   }}
                   onFocusField={() => onFeldWechsel?.("target")}
                   onLocate={onLocate ? () => onLocate("target") : undefined}
-                  /* Leeres Feld: die zuletzt gesuchten Haltestellen. */
-                  recentStops={recentStops}
-                  key={`to-${stopsTick}`}
                   locating={locating === "target"}
                 />
               </div>

@@ -111,6 +111,25 @@ describe("SearchSheet", () => {
     ).toBeTruthy();
   });
 
+  test("leeres Feld zeigt keine zuletzt gesuchten Halte mehr", async () => {
+    /*
+      Wunsch 21.12.: Die Vorschlagsliste „Zuletzt gesucht" ist in der Suchmaske
+      deaktiviert. Der Halt bleibt im Speicher, taucht aber nicht mehr im
+      leeren Feld auf.
+    */
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      "fahrplan:stops",
+      JSON.stringify([{ id: "77", name: "Kaltern, Bahnhof", place: "Kaltern" }]),
+    );
+    render(wrap(<SearchSheet onChange={() => {}} onSubmit={() => {}} />));
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Start" }));
+
+    expect(screen.queryByText("Zuletzt gesucht")).not.toBeInTheDocument();
+    expect(screen.queryByText("Kaltern, Bahnhof")).not.toBeInTheDocument();
+  });
+
   test("aufgeklappte Verlaufsliste scrollt intern statt ueberzulaufen", async () => {
     window.localStorage.setItem(
       "fahrplan:history",
