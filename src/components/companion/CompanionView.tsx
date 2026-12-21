@@ -100,6 +100,15 @@ const IMPORTANT_EVENTS: ReadonlySet<CompanionEventKind> = new Set([
 const GEOFENCE_LONG_PRESS_MS = 550;
 const GEOFENCE_DOUBLE_TAP_MS = 450;
 
+/**
+ * Mitte der Namenszeile in der Reiseuebersicht. Die Zeilen sind enger als in
+ * der Perlenkette (`py-0.5` und `leading-tight` statt `py-1` mit
+ * Standard-Zeilenhöhe), damit die Karte flach bleibt. Knoten und
+ * Achsen-Stummel sitzen damit trotzdem auf der ersten Textzeile.
+ */
+const OVERVIEW_TEXT_CENTER_REM = 0.8;
+const OVERVIEW_NODE_OFFSET_REM = OVERVIEW_TEXT_CENTER_REM - 0.5;
+
 type RowStatus =
   "passed" | "current" | "next" | "destination" | "start" | "planned";
 
@@ -1077,7 +1086,7 @@ export function CompanionView({
       className="relative h-full"
     >
       {confetti ? <ArrivalConfetti /> : null}
-      <SheetHeader bordered={false} className="px-4 pt-3 pb-2.5">
+      <SheetHeader bordered={false} className="px-4 pt-2 pb-2">
         <div
           className="min-w-0 flex-1 outline-none"
           tabIndex={-1}
@@ -1149,11 +1158,11 @@ export function CompanionView({
         </div>
       </SheetHeader>
 
-      <SheetBody className="space-y-3 px-4 pb-6">
+      <SheetBody className="space-y-2 px-4 pb-4">
         {/* ------------------------------------------------------- Uebersicht */}
         <section
           data-testid="companion-overview"
-          className="mt-1 rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
+          className="rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)] px-4 py-2"
         >
           {/*
             Aufbau wie ein „zuletzt gesucht"-Chip (RouteChip): Schiene links
@@ -1171,17 +1180,19 @@ export function CompanionView({
               <span
                 aria-hidden
                 className={cn(PEARL_AXIS, "bg-[var(--line)]")}
-                style={{ ...PEARL_AXIS_STYLE, top: `${PEARL_TEXT_CENTER_SMALL}rem` }}
+                style={{ ...PEARL_AXIS_STYLE, top: `${OVERVIEW_TEXT_CENTER_REM}rem` }}
               />
               <span
                 className="flex shrink-0"
-                style={{ marginTop: `${pearlNodeOffsetRem(false, true)}rem` }}
+                style={{ marginTop: `${OVERVIEW_NODE_OFFSET_REM}rem` }}
               >
                 <Node role="start" color="var(--brand)" testId="companion-overview-start" />
               </span>
             </div>
-            <p className={PEARL_NAME_SMALL}>{plan.origin.name}</p>
-            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-5 tabular text-[var(--ink)]">
+            <p className="min-w-0 break-words py-1 text-sm leading-tight text-[var(--ink-muted)]">
+              {plan.origin.name}
+            </p>
+            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-tight tabular text-[var(--ink)]">
               <span className="sr-only">{t("companion.departure")} </span>
               <span>{summaryStart ?? "–"}</span>
             </p>
@@ -1195,12 +1206,12 @@ export function CompanionView({
                   ...PEARL_AXIS_STYLE,
                   top: 0,
                   bottom: "auto",
-                  height: `${PEARL_TEXT_CENTER_SMALL}rem`,
+                  height: `${OVERVIEW_TEXT_CENTER_REM}rem`,
                 }}
               />
               <span
                 className="flex shrink-0"
-                style={{ marginTop: `${pearlNodeOffsetRem(false, true)}rem` }}
+                style={{ marginTop: `${OVERVIEW_NODE_OFFSET_REM}rem` }}
               >
                 <Node
                   role="destination"
@@ -1214,17 +1225,17 @@ export function CompanionView({
               `cn` fuegt Klassen nur zusammen, es ueberschreibt keine Farbe —
               dann wuerde die gedaempfte Farbe der Kette gewinnen.
             */}
-            <p className="min-w-0 break-words py-1 text-sm font-semibold text-[var(--ink)]">
+            <p className="min-w-0 break-words py-1 text-sm font-semibold leading-tight text-[var(--ink)]">
               {plan.destination.name}
             </p>
-            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-5 tabular text-[var(--ink)]">
+            <p className="whitespace-nowrap py-1 text-right text-xs font-semibold leading-tight tabular text-[var(--ink)]">
               <span className="sr-only">{t("companion.arrival")} </span>
               <span>{summaryEnd ?? "–"}</span>
             </p>
           </div>
 
           {/* Unten, volle Kartenbreite: Leiste, Dauer und Umstiege in EINER Zeile. */}
-          <div className="mt-2 flex min-w-0 items-center gap-2">
+          <div className="mt-1 flex min-w-0 items-center gap-2">
             <span
               aria-hidden
               className="h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-[var(--line)]"
@@ -1256,7 +1267,7 @@ export function CompanionView({
         {activeLeg ? (
           <section
             data-testid="companion-status"
-            className="relative overflow-hidden rounded-[var(--radius-sheet)] border-2 border-[var(--brand)] bg-[var(--brand-soft)] p-4"
+            className="relative overflow-hidden rounded-[var(--radius-sheet)] border-2 border-[var(--brand)] bg-[var(--brand-soft)] p-3"
           >
             <div
               aria-hidden
@@ -1327,7 +1338,7 @@ export function CompanionView({
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center gap-2.5">
+              <div className="mt-2 flex items-center gap-2.5">
                 {/* Am Ziel keine Linie mehr: dort steht nur der Ankunftssatz. */}
                 {state.phase === "done" ? null : (
                   <LineBadge
@@ -1394,7 +1405,7 @@ export function CompanionView({
                 ) : null}
               </div>
 
-              <div className="mt-3 border-b border-[var(--line)] pb-3">
+              <div className="mt-2 border-b border-[var(--line)] pb-2">
                 <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                   {boardingPhase
                     ? walk
@@ -1448,7 +1459,7 @@ export function CompanionView({
                 Zeilen stehen auf einer Ebene (Icon links, Label oben,
                 Haltestelle darunter). Der Karten-Knopf bleibt rechts daneben.
               */}
-              <div className="mt-3 flex items-start gap-2">
+              <div className="mt-2 flex items-start gap-2">
                 <div className="min-w-0 flex-1 space-y-2">
                   {nextStop ? (
                     <StopBoxRow
@@ -1551,7 +1562,7 @@ export function CompanionView({
               {showBoarded || showAlighted ? (
                 <div
                   className={cn(
-                    "mt-3 grid gap-2",
+                    "mt-2 grid gap-2",
                     showAlighted ? "grid-cols-2" : "grid-cols-1",
                   )}
                 >
@@ -1613,7 +1624,7 @@ export function CompanionView({
                 nach dem Scrollen zu sehen (gemeldet 18.12.).
               */}
               {state.phase === "done" ? (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   {onReplan ? (
                     <button
                       type="button"
@@ -1688,7 +1699,7 @@ export function CompanionView({
           onPointerCancel={onTimelinePointerCancel}
           className="touch-pan-y overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--line)] bg-[var(--surface)]"
         >
-          <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
             <h2 className="text-sm font-semibold text-[var(--ink)]">
               {t("companion.timeline")}
             </h2>
