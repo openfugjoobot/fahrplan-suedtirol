@@ -29,7 +29,8 @@ function renderShell(props: Partial<ShellProps> = {}, locale: Locale = "de") {
         onNearbyOnStartChange={() => {}}
         map={<div />}
         bearing={0}
-        onBearingReset={() => {}}
+        mapViewMode="north"
+        onMapViewModeToggle={() => {}}
         onZoomIn={() => {}}
         onZoomOut={() => {}}
         onLocate={() => {}}
@@ -282,12 +283,18 @@ describe("AppShell", () => {
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
   });
 
-  test("Kartenbedienung klappt auf, zoomt, ortet und richtet nach Norden aus", async () => {
+  test("Kartenbedienung klappt auf, zoomt, ortet und schaltet den Kartenmodus", async () => {
     const onZoomIn = vi.fn();
     const onZoomOut = vi.fn();
-    const onBearingReset = vi.fn();
+    const onMapViewModeToggle = vi.fn();
     const onLocate = vi.fn();
-    renderShell({ onZoomIn, onZoomOut, onBearingReset, onLocate, bearing: 35 });
+    renderShell({
+      onZoomIn,
+      onZoomOut,
+      onMapViewModeToggle,
+      onLocate,
+      bearing: 35,
+    });
 
     const nav = screen.getByTestId("map-nav");
     expect(nav).toBeInTheDocument();
@@ -306,16 +313,58 @@ describe("AppShell", () => {
     ).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(screen.getByRole("button", { name: "Hineinzoomen" }));
     await userEvent.click(screen.getByRole("button", { name: "Herauszoomen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Nach Norden ausrichten" }));
+    /*
+      Der Modus-Knopf bietet im Modus „Norden oben" das Umschalten auf den
+      Kurs-Modus an; die Nadel darin zeigt, wo Norden liegt (hier 35° gedreht).
+    */
+    const modusKnopf = screen.getByRole("button", {
+      name: "Mit dem Gerätekurs drehen",
+    });
+    expect(modusKnopf).toHaveAttribute("aria-pressed", "false");
+    expect(modusKnopf.querySelector("svg")).toHaveStyle({
+      transform: "rotate(-35deg)",
+    });
+    await userEvent.click(modusKnopf);
     await userEvent.click(screen.getByRole("button", { name: "Standort ermitteln" }));
 
     expect(onZoomIn).toHaveBeenCalledOnce();
     expect(onZoomOut).toHaveBeenCalledOnce();
-    expect(onBearingReset).toHaveBeenCalledOnce();
+    expect(onMapViewModeToggle).toHaveBeenCalledOnce();
     expect(onLocate).toHaveBeenCalledOnce();
 
     await userEvent.click(screen.getByRole("button", { name: "Kartenbedienung ausblenden" }));
     expect(screen.queryByRole("button", { name: "Hineinzoomen" })).not.toBeInTheDocument();
+  });
+
+  test("im Kurs-Modus bietet der Knopf Norden an und ist gedrueckt", async () => {
+    renderShell({ mapViewMode: "heading", bearing: 20 });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Kartenbedienung einblenden" }),
+    );
+    const modusKnopf = screen.getByRole("button", { name: "Nach Norden ausrichten" });
+    expect(modusKnopf).toHaveAttribute("aria-pressed", "true");
+    expect(modusKnopf.querySelector("svg")).toHaveStyle({
+      transform: "rotate(-20deg)",
+    });
+  });
+
+  test("Aufklappen der Kartenbedienung meldet den neuen Zustand", async () => {
+    /*
+      Der Aufrufer klappt beim Aufklappen die Suchmasken ein (Wunsch 21.12.).
+    */
+    const onNavOpenChange = vi.fn();
+    renderShell({ onNavOpenChange });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Kartenbedienung einblenden" }),
+    );
+    expect(onNavOpenChange).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Kartenbedienung ausblenden" }),
+    );
+    expect(onNavOpenChange).toHaveBeenLastCalledWith(false);
   });
 
   test("Kartenbedienung weicht mobil dem unteren Sheet, bleibt aber auf dem Desktop", async () => {
@@ -338,7 +387,10 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show map controls" }));
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Face north" })).toBeInTheDocument();
+    // Kartenmodus: im Modus "north" bietet der Knopf den Kurs-Modus an.
+    expect(
+      screen.getByRole("button", { name: "Rotate with device heading" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Find my location" })).toBeInTheDocument();
   });
 

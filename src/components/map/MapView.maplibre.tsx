@@ -153,13 +153,18 @@ export interface MapViewProps {
   /** Kompletter Fahrzeugverlauf: echte Fahrspur plus Einpassen. */
   tripRun?: TripRun | null;
   /**
-   * Drehung der Karte in Grad (0 = Norden oben). Die App haelt den Wert und
-   * bietet dafuer einen Knopf "nach Norden ausrichten" an; hier wird er nur
-   * angewandt.
+   * Drehung der Karte in Grad (0 = Norden oben). Der Aufrufer haelt den Wert
+   * (Kartenmodus "Norden" oder "Kurs folgen") und bietet dafuer einen Knopf an;
+   * hier wird er nur angewandt.
    */
   bearing?: number;
   /** Karte wurde gedreht (Geste oder `easeTo`) — der Aufrufer merkt es sich. */
   onBearingChange?: (bearing: number) => void;
+  /**
+   * Drehen per Geste sperren. Die Kartenmodi geben die Ausrichtung vor
+   * (Norden bzw. Geraetekurs), ein Drehen mit der Hand liefe dagegen.
+   */
+  rotationLocked?: boolean;
   /** Anteil der Kartenhoehe, den das mobile Sheet unten belegt. */
   bottomInset?: number;
   /** Hoehe, die die Suchmaske oben belegt (mobil). */
@@ -191,6 +196,7 @@ export function MapView({
   platformStop = null,
   bearing = 0,
   onBearingChange,
+  rotationLocked = false,
   tripStopId = null,
   onStopPopupOpen,
   onMapReady,
@@ -366,12 +372,36 @@ export function MapView({
   /*
     Kartenausrichtung. `rotateTo` animiert nur bei tatsaechlicher Aenderung —
     ein Aufruf mit demselben Wert kostet nichts.
+
+    Zwei Geschwindigkeiten: der Moduswechsel (grosse Drehung) faehrt ruhig in
+    300 ms, das Nachfuehren des Geraetekurses (kleine Schritte, bis zu achtmal
+    pro Sekunde) in 120 ms. Mit 300 ms haengte die Karte beim Mitdrehen sichtbar
+    hinterher.
   */
   useEffect(() => {
     if (!map) return;
-    if (Math.abs(map.getBearing() - bearing) < 0.5) return;
-    map.easeTo({ bearing, duration: 300 });
+    const delta = Math.abs(map.getBearing() - bearing);
+    if (delta < 0.5) return;
+    map.easeTo({ bearing, duration: delta > 30 ? 300 : 120 });
   }, [map, bearing]);
+
+  /*
+    Drehen per Geste sperren: in den Kartenmodi gibt der Modus die Ausrichtung
+    vor (Norden bzw. Geraetekurs). `disableRotation` laesst das Zoomen per
+    Zwei-Finger-Geste unberuehrt.
+  */
+  useEffect(() => {
+    if (!map) return;
+    if (rotationLocked) {
+      map.dragRotate.disable();
+      map.touchZoomRotate.disableRotation();
+      map.keyboard.disableRotation();
+      return;
+    }
+    map.dragRotate.enable();
+    map.touchZoomRotate.enableRotation();
+    map.keyboard.enableRotation();
+  }, [map, rotationLocked]);
 
   /*
     Stilwechsel: nach `styledata` alles neu aufbauen und die aktuellen Daten

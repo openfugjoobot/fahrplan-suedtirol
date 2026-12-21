@@ -216,6 +216,7 @@ export const de = {
  "map.modes": "Verkehrsmittel: {modes}",
  "map.ownLocation": "Eigener Standort",
   "map.north": "Nach Norden ausrichten",
+  "map.modeToHeading": "Mit dem Gerätekurs drehen",
  "map.zoomIn": "Hineinzoomen",
  "map.zoomOut": "Herauszoomen",
  "map.locate": "Standort ermitteln",

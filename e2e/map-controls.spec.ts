@@ -14,6 +14,8 @@ declare global {
         zoom?: number;
         duration?: number;
       }) => unknown;
+      dragRotate: { isEnabled: () => boolean };
+      touchZoomRotate: { isEnabled: () => boolean };
     };
   }
 }
@@ -26,8 +28,29 @@ async function kartenDrehung(page: Page): Promise<number> {
   return page.evaluate(() => window.__map?.getBearing() ?? 0);
 }
 
+/**
+ * Kurs der Karte, auf 0–360 normiert. MapLibre liefert die Drehung als
+ * -180…180 — „Kurs 270" kommt dort als -90 an.
+ */
+async function kartenKurs(page: Page): Promise<number> {
+  const bearing = await kartenDrehung(page);
+  return ((bearing % 360) + 360) % 360;
+}
+
 test.describe("Kartenbedienung", () => {
-  test("Zoom- und Nord-Knoepfe stehen ueber dem Massstab und steuern die Karte", async ({ page }) => {
+  test("Zoom-Knoepfe und Kartenmodus stehen ueber dem Massstab und steuern die Karte", async ({ page }) => {
+    /*
+      Bildschirmausrichtung festnageln: Chromium meldet im Playwright-Profil
+      „mobile" `angle: 90` (landscape-primary) trotz Hochformat-Viewport. Die
+      Kursrechnung korrigiert das (siehe `screenAngle` in compass.ts) — fuer
+      einen eindeutigen Erwartungswert hier Hochformat erzwingen.
+    */
+    await page.addInitScript(() => {
+      Object.defineProperty(window.screen, "orientation", {
+        configurable: true,
+        value: { angle: 0, type: "portrait-primary" },
+      });
+    });
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     await warteAufKarte(page);
 
@@ -44,7 +67,12 @@ test.describe("Kartenbedienung", () => {
     await schalter.click();
     await expect(page.getByRole("button", { name: "Hineinzoomen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Herauszoomen" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Nach Norden ausrichten" })).toBeVisible();
+    /*
+      Kartenmodus statt Nord-Knopf: im Modus „Norden oben" bietet der Knopf den
+      Kurs-Modus an, in „Kurs folgen" das Zurueck auf Norden.
+    */
+    const modusKnopf = page.getByRole("button", { name: "Mit dem Gerätekurs drehen" });
+    await expect(modusKnopf).toBeVisible();
     await expect(page.getByRole("button", { name: "Standort ermitteln" })).toBeVisible();
 
     const lage = await page.evaluate(() => {
@@ -82,9 +110,44 @@ test.describe("Kartenbedienung", () => {
       .poll(async () => await kartenZoom(page), { timeout: 10_000 })
       .toBeLessThan(nachHinein - 0.1);
 
-    await page.evaluate(() => window.__map?.easeTo({ bearing: 42, duration: 0 }));
-    await expect.poll(async () => await kartenDrehung(page), { timeout: 5_000 }).toBeGreaterThan(20);
-    await page.getByRole("button", { name: "Nach Norden ausrichten" }).click();
+    /*
+      Kartenmodus: „Norden oben" haelt die Karte gerade UND sperrt das Drehen
+      per Geste — die Ausrichtung gibt der Modus vor. Zoomen bleibt erlaubt.
+    */
+    expect(await page.evaluate(() => window.__map?.dragRotate.isEnabled())).toBe(false);
+    expect(await page.evaluate(() => window.__map?.touchZoomRotate.isEnabled())).toBe(true);
+    expect(Math.abs(await kartenDrehung(page))).toBeLessThan(1);
+
+    // Synthetischer Geraetekurs 90° -> Kurs 270° (360 - alpha).
+    const kursSenden = () =>
+      page.evaluate(() => {
+        const event = new DeviceOrientationEvent("deviceorientation", {
+          alpha: 90,
+          beta: 0,
+          gamma: 0,
+        });
+        Object.defineProperty(event, "absolute", { value: true });
+        window.dispatchEvent(event);
+      });
+
+    // Im Modus „Norden oben" aendert der Kurs nichts.
+    await kursSenden();
+    await page.waitForTimeout(400);
+    expect(Math.abs(await kartenDrehung(page))).toBeLessThan(1);
+
+    // Umschalten auf „Kurs folgen": der Knopf ist gedrueckt und bietet Norden an.
+    await modusKnopf.click();
+    const nordKnopf = page.getByRole("button", { name: "Nach Norden ausrichten" });
+    await expect(nordKnopf).toHaveAttribute("aria-pressed", "true");
+    // Sensor lauscht jetzt — Wert erneut senden, dann dreht die Karte mit.
+    await page.waitForTimeout(300);
+    await kursSenden();
+    await expect
+      .poll(async () => Math.abs((await kartenKurs(page)) - 270), { timeout: 10_000 })
+      .toBeLessThan(2);
+
+    // Zurueck auf „Norden oben": die Karte dreht wieder gerade.
+    await nordKnopf.click();
     await expect
       .poll(async () => Math.abs(await kartenDrehung(page)), { timeout: 5_000 })
       .toBeLessThan(1);

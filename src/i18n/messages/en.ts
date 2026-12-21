@@ -200,6 +200,7 @@ export const en: Messages = {
  "map.modes": "Modes: {modes}",
  "map.ownLocation": "Your location",
   "map.north": "Face north",
+  "map.modeToHeading": "Rotate with device heading",
  "map.zoomIn": "Zoom in",
  "map.zoomOut": "Zoom out",
  "map.locate": "Find my location",

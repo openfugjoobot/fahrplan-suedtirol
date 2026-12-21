@@ -6,6 +6,12 @@ import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
 import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM, type Layer } from "@/components/map/mapLayer";
+import {
+  DEFAULT_MAP_VIEW_MODE,
+  mapViewModeSpec,
+  nextMapViewMode,
+  type MapViewMode,
+} from "@/components/map/mapViewMode";
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
@@ -119,11 +125,12 @@ export function TimetableApp() {
     die Karte also direkt mit `contrast`.
   */
   /**
-   * Kartenausrichtung in Grad. 0 = Norden oben. Der Knopf unter der Suchkarte
-   * setzt sie zurueck; die Karte kann per Geste gedreht werden, deshalb wird
-   * der Wert auch bei `rotate` nachgezogen (siehe MapView).
+   * Kartenmodus (Ausrichtung): „Norden oben" oder „Kurs folgen". Der Modus gibt
+   * die Ausrichtung vor — der Knopf unten rechts schaltet durch, das Drehen per
+   * Geste ist deshalb aus (siehe `mapViewMode.ts`). Gilt nur fuer die Sitzung.
    */
-  const [bearing, setBearing] = useState(0);
+  const [mapViewMode, setMapViewMode] = useState<MapViewMode>(DEFAULT_MAP_VIEW_MODE);
+  const mapViewSpec = mapViewModeSpec(mapViewMode);
 
   /*
     Fahrzeugschicht: Zustand aus dem Einstellungsmenue (gleicher Key),
@@ -317,11 +324,11 @@ export function TimetableApp() {
   });
 
   /**
-   * Sobald ein Sheet beruehrt wird, weicht die Suchkarte — immer. Im Ring
-   * wird zusaetzlich die kompakte Zeile erzwungen, auch wenn gerade keine
-   * Suche angezeigt wird.
+   * Suchkarte weicht: Maske schmal und — im Ring — zusaetzlich die Zeile. Zwei
+   * Auslöser mit demselben Griff: ein beruehrtes Sheet unten und die
+   * aufgeklappte Kartenbedienung (Wunsch 21.12.).
    */
-  const collapseSearchForSheet = useCallback(() => {
+  const collapseSearchCard = useCallback(() => {
     collapseSearch();
     if (searchMode === "ring") setRingCollapsed(true);
   }, [collapseSearch, searchMode]);
@@ -716,6 +723,24 @@ export function TimetableApp() {
    */
   const [companionCompass, setCompanionCompass] = useState(false);
   const deviceHeading = useDeviceHeading();
+
+  /*
+    Ausrichtung, die an die Karte geht: „Norden oben" ist 0, „Kurs folgen"
+    ist der Geraetekurs. Ohne Sensorwert (Desktop, abgelehnte Erlaubnis)
+    bleibt die Karte nach Norden stehen — dieselbe Einschraenkung kennt der
+    Kompass des Begleiters.
+  */
+  const mapBearing = mapViewMode === "heading" ? (deviceHeading.heading ?? 0) : 0;
+
+  const toggleMapViewMode = () => {
+    const next = nextMapViewMode(mapViewMode);
+    /*
+      „Kurs folgen" braucht den Geraetekurs. Die Abfrage muss aus der Geste
+      heraus passieren (iOS), deshalb hier und nicht in einem Effekt.
+    */
+    if (next === "heading") deviceHeading.enable();
+    setMapViewMode(next);
+  };
   useEffect(() => {
     if (!companionOpen) return;
     setCompanionLeg(companion.state?.legIndex ?? null);
@@ -1147,8 +1172,18 @@ export function TimetableApp() {
       onSearchModeChange={chooseSearchMode}
       nearbyOnStart={nearbyOnStart}
       onNearbyOnStartChange={chooseNearbyOnStart}
-      bearing={bearing}
-      onBearingReset={() => setBearing(0)}
+      bearing={mapBearing}
+      mapViewMode={mapViewMode}
+      onMapViewModeToggle={toggleMapViewMode}
+      onNavOpenChange={(offen) => {
+        /*
+          Kartenbedienung aufgeklappt: die Suchkarte weicht (Wunsch 21.12.) —
+          wer die Kartenknoepfe holt, will die Karte sehen, nicht das Formular.
+          Derselbe Griff wie beim beruehrten Sheet; Ergebnisse und Karten-Inset
+          bleiben unangetastet.
+        */
+        if (offen) collapseSearchCard();
+      }}
       onZoomIn={() => {
         mapInstance?.zoomIn();
       }}
@@ -1339,8 +1374,8 @@ export function TimetableApp() {
                     ? LOCATION_FOCUS_ZOOM
                     : null
             }
-            bearing={bearing}
-            onBearingChange={setBearing}
+            bearing={mapBearing}
+            rotationLocked={mapViewSpec.rotationLocked}
             // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
             // Felder wieder auf den eigenen Standort.
             onFocusDone={consumeFocusMyLocation}
@@ -1481,7 +1516,7 @@ export function TimetableApp() {
             <CompanionCompass
               heading={deviceHeading.heading}
               denied={deviceHeading.denied}
-              mapBearing={bearing}
+              mapBearing={mapBearing}
               leftInset={mapLeftInset}
               topInset={mapTopInset}
               bottomInset={mapBottomInset ?? 0}
@@ -1740,7 +1775,7 @@ export function TimetableApp() {
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}
-                      onSheetTouch={collapseSearchForSheet}
+                      onSheetTouch={collapseSearchCard}
                       onChoice={(next) => {
                         setFareChoice(next);
                         writeFareTicket(next);
@@ -1774,7 +1809,7 @@ export function TimetableApp() {
                 <DragSheet
                   {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
-                  onSheetTouch={collapseSearchForSheet}
+                  onSheetTouch={collapseSearchCard}
                   // Griff wie in den Details: die Lasche ist auch die Ziehfläche
                   // und die sichtbare Einladung, das Sheet aufzuziehen.
                   handle
@@ -2031,7 +2066,7 @@ export function TimetableApp() {
                     <FareSheet
                       tickets={fares.byIndex[0] ?? []}
                       choice={fareChoice}
-                      onSheetTouch={collapseSearchForSheet}
+                      onSheetTouch={collapseSearchCard}
                       onChoice={(next) => {
                         setFareChoice(next);
                         writeFareTicket(next);
@@ -2062,7 +2097,7 @@ export function TimetableApp() {
                     <DragSheet
                       {...{ [MAP_OVERLAY]: "" }}
                       snap={detailSnap}
-                      onSheetTouch={collapseSearchForSheet}
+                      onSheetTouch={collapseSearchCard}
                       onSnapChange={onSnapChange}
                       onSnapSettled={settleDetail}
                     >
@@ -2085,7 +2120,7 @@ export function TimetableApp() {
         isMobile ? (
           <DragSheet
             snap={companionSnap}
-            onSheetTouch={collapseSearchForSheet}
+            onSheetTouch={collapseSearchCard}
             onSnapChange={setCompanionSnap}
             onSnapSettled={setCompanionSnap}
             noMask

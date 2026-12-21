@@ -33,7 +33,8 @@ function renderShell() {
         onNearbyOnStartChange={() => {}}
         map={<div />}
         bearing={0}
-        onBearingReset={() => {}}
+        mapViewMode="north"
+        onMapViewModeToggle={() => {}}
         onZoomIn={() => {}}
         onZoomOut={() => {}}
         onLocate={() => {}}

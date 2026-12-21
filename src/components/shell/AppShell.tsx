@@ -32,6 +32,7 @@ import { JourneyBookDialog } from "@/components/journey/JourneyBookDialog";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
+import type { MapViewMode } from "@/components/map/mapViewMode";
 import type { SearchMode } from "@/components/search/searchMode";
 
 /**
@@ -143,11 +144,19 @@ interface AppShellProps {
   map: React.ReactNode;
   /**
    * Aktuelle Kartendrehung in Grad. Gehoert hierher, nicht in die Suchspalte:
-   * der Nord-Knopf sitzt auf der Karte und muss in jeder Ansicht erreichbar
-   * sein (gemeldet 30.10.).
+   * der Modus-Knopf sitzt auf der Karte und muss in jeder Ansicht erreichbar
+   * sein (gemeldet 30.10.). Die Nadel darin zeigt damit, wo Norden liegt.
    */
   bearing: number;
-  onBearingReset: () => void;
+  /** Aktueller Kartenmodus (Ausrichtung) — „Norden oben" oder „Kurs folgen". */
+  mapViewMode: MapViewMode;
+  /** Ein Tipp schaltet den naechsten Kartenmodus ein. */
+  onMapViewModeToggle: () => void;
+  /**
+   * Kartenbedienung auf-/zugeklappt. Beim Aufklappen weichen die Suchmasken
+   * (Wunsch 21.12.): wer die Kartenknoepfe holt, will die Karte sehen.
+   */
+  onNavOpenChange?: (open: boolean) => void;
   /** Karte vergroessern bzw. verkleinern (Knoepfe ueber dem Massstab). */
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -825,10 +834,12 @@ export function AppShell({
   alertCount = 0,
   map,
   bearing,
-  onBearingReset,
   onZoomIn,
   onZoomOut,
   onLocate,
+  mapViewMode,
+  onMapViewModeToggle,
+  onNavOpenChange,
   bottomSheetVisible = false,
   onPlanJourney,
   children,
@@ -1160,12 +1171,29 @@ export function AppShell({
                 >
                   <Icon name="minus" size={16} />
                 </button>
+                {/*
+                  Kartenmodus: EIN Knopf schaltet durch — „Norden oben" und
+                  „Kurs folgen" (Karte dreht mit dem Geraetekurs). Die Nadel
+                  zeigt, wo Norden liegt; im Kurs-Modus traegt der Knopf die
+                  Markenfarbe.
+                */}
                 <button
                   type="button"
-                  onClick={onBearingReset}
-                  aria-label={t("map.north")}
-                  title={t("map.north")}
-                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
+                  data-testid="map-view-mode"
+                  onClick={onMapViewModeToggle}
+                  aria-label={t(
+                    mapViewMode === "north" ? "map.modeToHeading" : "map.north",
+                  )}
+                  title={t(
+                    mapViewMode === "north" ? "map.modeToHeading" : "map.north",
+                  )}
+                  aria-pressed={mapViewMode === "heading"}
+                  className={cn(
+                    "pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border shadow-[var(--shadow-panel)]",
+                    mapViewMode === "heading"
+                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
+                  )}
                 >
                   {/*
                     Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
@@ -1194,7 +1222,11 @@ export function AppShell({
             </div>
             <button
               type="button"
-              onClick={() => setNavOpen((open) => !open)}
+              onClick={() => {
+                const offen = !navOpen;
+                setNavOpen(offen);
+                onNavOpenChange?.(offen);
+              }}
               aria-expanded={navOpen}
               aria-controls="map-nav-actions"
               aria-label={t(navOpen ? "map.controlsHide" : "map.controlsShow")}
