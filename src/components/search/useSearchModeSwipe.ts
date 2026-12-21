@@ -35,6 +35,7 @@ const IGNORE_SELECTOR = [
   "[role='listbox']",
   "[data-ring-id]",
   "[data-add]",
+  "[data-search]",
   "[data-ring-info]",
   "[data-favorite-id]",
   ".fav-scroll",

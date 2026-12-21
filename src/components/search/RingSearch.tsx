@@ -36,8 +36,13 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 
 /** Kennung der Mitte (eigener Standort) — kein Halt. */
 const HERE_ID = "__here__";
-/** Kennung des Plus-Platzes: dort beginnt die Suche nach einem neuen Halt. */
+/** Kennung des Plus-Platzes: dort beginnt die Suche nach einem neuen Favoriten. */
 const ADD_ID = "__add__";
+/** Kennung der Lupe: dort beginnt die Suche nach einem temporären Halt. */
+const SEARCH_ID = "__search__";
+
+/** Welche Art von Suche das Dropdown der Schnellwahl gerade anbietet. */
+type PickerMode = "search" | "favorite";
 /** Mittelpunkt des Rings in Prozent der (quadratischen) Buehne. */
 const RING_CENTER = { x: 50, y: 45 };
 /**
@@ -75,7 +80,7 @@ const ROW_LABEL_OFFSET_BIG_REM = 1.75;
  */
 const ROW_STEP_MAX = 96;
 /**
- * Waagerechte Zeile (leere Favoriten: nur eigener Standort und Plus): so hoch
+ * Waagerechte Zeile (leere Favoriten: nur eigener Standort und Lupe): so hoch
  * wie die aufgeklappte Suchmaske ohne Favoriten und Verlauf. Die Maske ist
  * dort 10,875 rem hoch (p-3, zwei Felder, Knopfreihe); die Schnellwahl bringt
  * p-2, Abstand und Knopfreihe mit 4,5 rem mit — fuer die Buehne bleiben also
@@ -186,7 +191,7 @@ export interface RingSearchProps {
   onTrayOpen?: (open: boolean) => void;
   /**
    * Doppelklick auf eine leere Stelle des Rings: zur Suchmaske wechseln
-   * (Wunsch 17.12.). Kreise und Plus sind ausgenommen — dort ist der
+   * (Wunsch 17.12.). Kreise, Lupe und Plus sind ausgenommen — dort ist der
    * Doppeltipp schon die Abfrage.
    */
   onSwitchMode?: () => void;
@@ -411,8 +416,19 @@ export function RingSearch({
     () => ringFavoritesCache ?? (typeof window === "undefined" ? [] : storage.favorites()),
   );
   const [pickedFrom, setPickedFrom] = useState<string | null>(null);
-  /** Dropdown der „+"-Kugel offen? Wird nach der Auswahl wieder geschlossen. */
-  const [addingOpen, setAddingOpen] = useState(false);
+  /**
+   * Suchfeld der Schnellwahl offen? `search` = Lupe (Auswahl wird temporär als
+   * Kugel angelegt), `favorite` = Plus (Auswahl wird Favorit, wie bisher).
+   */
+  const [picker, setPicker] = useState<PickerMode | null>(null);
+  /** Start, der beim Öffnen des Suchfelds schon gewählt war. */
+  const [pickerSourceId, setPickerSourceId] = useState<string | null>(null);
+  /**
+   * Über die Lupe gewählter Halt: nur Komponenten-State, kein Favorit. Er
+   * steht als normale Kugel am Ring und verschwindet nach Moduswechsel,
+   * Neuladen oder langem Halten (Minus) wieder.
+   */
+  const [tempStop, setTempStop] = useState<Stop | null>(null);
   /** Info-Popover oben rechts offen? (Wunsch 17.12.) */
   const [infoOpen, setInfoOpen] = useState(false);
   const infoRef = useRef<HTMLDivElement | null>(null);
@@ -589,16 +605,27 @@ export function RingSearch({
   useEffect(() => {
     setFavorites(storage.favorites());
   }, [here?.id]);
-  const nodes = useMemo(() => buildRingNodes(favorites, here?.id ?? null), [favorites, here?.id]);
+  /*
+    Die Halte am Ring: Favoriten plus die temporäre Kugel aus der Lupe. Der
+    Temp-Halt steht am Ende; bei vollem Ring (fünf Halte) weicht der fünfte
+    Favorit, damit die Temp-Kugel sichtbar bleibt.
+  */
+  const nodes = useMemo(() => {
+    const basis = buildRingNodes(favorites, here?.id ?? null);
+    if (!tempStop || tempStop.id === here?.id) return basis;
+    const ohneTemp = basis.filter((node) => node.id !== tempStop.id);
+    if (ohneTemp.length >= RING_MAX) {
+      return [...ohneTemp.slice(0, RING_MAX - 1), tempStop];
+    }
+    return [...ohneTemp, tempStop];
+  }, [favorites, here?.id, tempStop]);
   /**
-   * Weniger als fuenf Favoriten: die „+"-Kugel ergaenzt den Ring — in der
-   * grossen Ansicht wie in der Zeile, damit beide gleich aussehen (Wunsch
-   * 17.12.).
+   * Lupe: immer da, auch bei fünf Favoriten. Plus („Neuer Favorit") nur
+   * aufgeklappt und solange einer der insgesamt sechs äußeren Plätze frei
+   * bleibt (Wunsch 21.12.).
    */
-  const canAdd = nodes.length < RING_MAX && favorites.length < MAX_FAVORITES;
-  /** Ziehen auf das Plus: von diesem Halt aus nach einem Ziel suchen. */
-  const [addSourceId, setAddSourceId] = useState<string | null>(null);
-  const addPanelRef = useRef<HTMLDivElement | null>(null);
+  const canAdd = !compact && nodes.length < RING_MAX;
+  const pickerPanelRef = useRef<HTMLDivElement | null>(null);
 
 
   // Unmount: rAF und Longpress-Timer sauber beenden.
@@ -648,12 +675,12 @@ export function RingSearch({
     das die Tastatur (Wunsch 17.12.).
   */
   useEffect(() => {
-    if (!addingOpen) return;
+    if (!picker) return;
     const timer = window.setTimeout(() => {
-      addPanelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      pickerPanelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
     }, 40);
     return () => window.clearTimeout(timer);
-  }, [addingOpen]);
+  }, [picker]);
 
   // Zuklappen: einen laufenden Faden anhalten (kein rAF im Hintergrund).
   useEffect(() => {
@@ -690,7 +717,7 @@ export function RingSearch({
 
   /*
     Doppelklick auf eine leere Stelle wechselt zur Suchmaske (Wunsch 17.12.).
-    Kreise, Plus und Bedienelemente sind ausgenommen: dort ist der Doppeltipp
+    Kreise, Lupe, Plus und Bedienelemente sind ausgenommen: dort ist der Doppeltipp
     die Abfrage (Abfahrten). Nur im offenen Ring — zugeklappt ist die Leiste
     kein Ort zum Umschalten, ein Tipp klappt sie auf.
   */
@@ -698,7 +725,9 @@ export function RingSearch({
     if (compact) return;
     const ziel = event.target as HTMLElement | null;
     if (
-      ziel?.closest("button, a, input, label, [data-ring-id], [data-add], [data-ring-info], [role='option']")
+      ziel?.closest(
+        "button, a, input, label, [data-ring-id], [data-add], [data-search], [data-ring-info], [role='option']",
+      )
     ) {
       return;
     }
@@ -787,32 +816,39 @@ export function RingSearch({
     nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
     deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
   */
-  /** Alle Plaetze am Ring — die „+"-Kugel zaehlt mit, wenn sie da ist. */
-  const ringCount = nodes.length + (canAdd ? 1 : 0);
+  /** Alle Plaetze am Ring — Lupe und ggf. Plus zaehlen mit. */
+  const actionCount = 1 + (canAdd ? 1 : 0);
+  const ringCount = nodes.length + actionCount;
   /*
-    Alle Plaetze am Ring liegen gleichmaessig auf dem Kreis, der erste oben —
-    das Plus ist einer dieser Plaetze (Wunsch 17.12.). Es nimmt den Platz, der
-    „unten bis unten rechts" am naechsten liegt (Ziel 67,5°): bei vier Kreisen
-    unten, bei fuenf unten rechts. Die Halte ruecken auf die uebrigen Plaetze,
-    der oberste bleibt mittig.
+    Alle Plaetze am Ring liegen gleichmaessig auf dem Kreis, der erste oben.
+    Zwei Aktionskugeln teilen sich die unteren Plaetze: das Plus behaelt seinen
+    bisherigen Platz „unten bis unten rechts" (Ziel 67,5°), die Lupe sitzt
+    daneben unten links (Ziel 112,5°). Zugeklappt gibt es nur die Lupe; sie
+    nimmt dann den Platz ein, den vorher das Plus hatte. Die Halte ruecken auf
+    die uebrigen Plaetze, der oberste bleibt mittig.
   */
-  const slotCount = nodes.length + (canAdd ? 1 : 0);
+  const slotCount = nodes.length + actionCount;
   const slotAngle = (slot: number) => -90 + (slot * 360) / Math.max(1, slotCount);
-  const plusSlot = (() => {
-    if (!canAdd) return -1;
-    let best = 0;
+  const nearestFreeSlot = (goal: number, belegt: Set<number>): number => {
+    let best = -1;
     let bestDistance = Infinity;
     for (let slot = 0; slot < slotCount; slot += 1) {
-      const distance = Math.abs(((((slotAngle(slot) - 67.5) % 360) + 540) % 360) - 180);
+      if (belegt.has(slot)) continue;
+      const distance = Math.abs(((((slotAngle(slot) - goal) % 360) + 540) % 360) - 180);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = slot;
       }
     }
     return best;
-  })();
+  };
+  const actionSlots = new Set<number>();
+  const plusSlot = canAdd ? nearestFreeSlot(67.5, actionSlots) : -1;
+  if (plusSlot >= 0) actionSlots.add(plusSlot);
+  const searchSlot = nearestFreeSlot(canAdd ? 112.5 : 67.5, actionSlots);
+  if (searchSlot >= 0) actionSlots.add(searchSlot);
   const stopSlots = Array.from({ length: slotCount }, (_, slot) => slot).filter(
-    (slot) => slot !== plusSlot,
+    (slot) => !actionSlots.has(slot),
   );
   const stopAngle = (index: number) => slotAngle(stopSlots[index] ?? index);
 
@@ -859,11 +895,13 @@ export function RingSearch({
 
   /**
    * Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte).
-   * `index === nodes.length` ist das Plus.
+   * `index === nodes.length` ist die Lupe, `nodes.length + 1` (nur
+   * aufgeklappt) das Plus.
    */
   const ringSquare = (index: number | null) => {
     if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
-    if (canAdd && index >= nodes.length) return pointAt(slotAngle(plusSlot));
+    if (index === nodes.length) return pointAt(slotAngle(searchSlot));
+    if (canAdd && index === nodes.length + 1) return pointAt(slotAngle(plusSlot));
     return pointAt(stopAngle(index));
   };
   /*
@@ -875,7 +913,8 @@ export function RingSearch({
   const ringYs = [
     (ringSquare(null).y / 100) * stageSize,
     ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
-    ...(canAdd ? [(ringSquare(nodes.length).y / 100) * stageSize] : []),
+    (ringSquare(nodes.length).y / 100) * stageSize,
+    ...(canAdd ? [(ringSquare(nodes.length + 1).y / 100) * stageSize] : []),
   ];
   /*
     Der oberste Kreis braucht seinen Radius — sonst steht er oben ueber.
@@ -900,7 +939,8 @@ export function RingSearch({
     };
   };
 
-  const rowCount = nodes.length + 1 + (canAdd ? 1 : 0);
+  /* Zeile: eigener Standort + Halte + Lupe (+ aufgeklappt das Plus). */
+  const rowCount = nodes.length + 1 + 1 + (canAdd ? 1 : 0);
   /*
     Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bis fuenf
     Kreise bleiben sie gross — erst ab sechs wird verkleinert (Wunsch 18.12.).
@@ -945,10 +985,10 @@ export function RingSearch({
   const rowX = (slot: number) =>
     stageSize > 0 ? ((rowStart + slot * rowStep) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100;
   /*
-    Nur ein Halt (plus Plus): Der Ring waere eine senkrechte Reihe (oben,
-    Mitte, unten). Dann lieber nebeneinander. Ab zwei Halten steht die Mitte
-    in der Mitte und die uebrigen Kreise liegen als Dreieck darum (Wunsch
-    17.12.).
+    Nur wenige Kreise (eigener Standort und die Lupe): Der Ring waere eine
+    senkrechte Reihe (oben, Mitte, unten). Dann lieber nebeneinander. Ab drei
+    aeusseren Kreisen steht die Mitte in der Mitte und die uebrigen liegen als
+    Dreieck darum (Wunsch 17.12.).
   */
   const horizontal = ringCount <= 2;
   /*
@@ -994,12 +1034,18 @@ export function RingSearch({
       : horizontal
         ? { x: hRow.x(index + 1), y: horizontalY }
         : toStage(ringSquare(index));
-  /** Die „+"-Kugel sitzt am letzten Platz (Ring wie Zeile). */
-  const addPoint = compact
-    ? { x: rowX(rowCount - 1), y: rowY }
+  /** Die Lupe sitzt direkt nach den Halten (Ring wie Zeile). */
+  const searchPoint = compact
+    ? { x: rowX(nodes.length + 1), y: rowY }
     : horizontal
-      ? { x: hRow.x(rowCount - 1), y: horizontalY }
+      ? { x: hRow.x(nodes.length + 1), y: horizontalY }
       : toStage(ringSquare(nodes.length));
+  /** Das Plus sitzt am letzten Platz — nur aufgeklappt (Ring wie Zeile). */
+  const addPoint = compact
+    ? { x: rowX(nodes.length + 2), y: rowY }
+    : horizontal
+      ? { x: hRow.x(nodes.length + 2), y: horizontalY }
+      : toStage(ringSquare(nodes.length + 1));
   /**
    * Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht
    * ueberlagern, aber auch nicht ueber den Panelrand hinauslaufen. Bei sehr
@@ -1219,7 +1265,8 @@ export function RingSearch({
 
   const hitTest = (clientX: number, clientY: number): string | null => {
     const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
-    // Das Plus ist ein eigenes Ziel: dort beginnt die Suche nach einem neuen Halt.
+    // Lupe und Plus sind eigene Ziele: dort beginnt jeweils die Suche.
+    if (el?.closest("[data-search]")) return SEARCH_ID;
     if (el?.closest("[data-add]")) return ADD_ID;
     return el?.closest("[data-ring-id]")?.getAttribute("data-ring-id") ?? null;
   };
@@ -1242,7 +1289,7 @@ export function RingSearch({
     startRef.current = { x: event.clientX, y: event.clientY };
     const point = toPct(event.clientX, event.clientY);
     setLocked(null);
-    setAddingOpen(false);
+    closePicker();
     /*
       Ein markierter Kreis (Minus sichtbar) wird angetippt: das hebt die
       Markierung auf (siehe auch den „daneben"-Effekt weiter unten, der bei
@@ -1345,12 +1392,14 @@ export function RingSearch({
       onLocateHereRef.current?.();
       return;
     }
-    if (targetId === ADD_ID) {
-      // Auf dem Plus losgelassen: neuen Halt suchen, Start bleibt gemerkt.
+    if (targetId === ADD_ID || targetId === SEARCH_ID) {
+      /*
+        Auf einer Aktionskugel losgelassen: Suchfeld aufgehen lassen, Start
+        bleibt gemerkt. Lupe legt die Auswahl temporär, Plus als Favorit an.
+      */
       setDrag(null);
       stopThread();
-      setAddSourceId(source);
-      setAddingOpen(true);
+      openPicker(targetId === SEARCH_ID ? "search" : "favorite", source);
       return;
     }
     if (!targetId || targetId === source) {
@@ -1361,8 +1410,20 @@ export function RingSearch({
     finalize(source, targetId);
   };
 
+  /** Suchfeld oeffnen und den schon gewaehlten Start merken. */
+  function openPicker(mode: PickerMode, sourceId: string | null) {
+    setPickerSourceId(sourceId);
+    setPicker(mode);
+  }
+
+  /** Suchfeld schliessen (Tipp daneben oder erneut auf die Aktionskugel). */
+  function closePicker() {
+    setPicker(null);
+    setPickerSourceId(null);
+  }
+
   /**
-   * Halt aus dem Dropdown uebernehmen: als Favorit merken und die Auswahl
+   * Halt aus dem Plus-Dropdown uebernehmen: als Favorit merken und die Auswahl
    * schliessen. Kam der Aufruf vom Ziehen auf das Plus, wird der Halt gleich
    * als Ziel gesucht (Wunsch 17.12.).
    */
@@ -1371,41 +1432,68 @@ export function RingSearch({
     if (!schonFavorit && favorites.length < MAX_FAVORITES) {
       setFavorites(storage.toggleFavorite(stop));
     }
-    setAddingOpen(false);
-    const source = addSourceId ? resolve(addSourceId) : null;
-    setAddSourceId(null);
+    const source = pickerSourceId ? resolve(pickerSourceId) : null;
+    closePicker();
     if (source && source.id !== stop.id) onSearchRef.current(source, stop, searchMeta());
   };
 
-  /** Dropdown schliessen (Tipp daneben oder erneut auf das Plus). */
-  const closeAdd = () => {
-    setAddingOpen(false);
-    setAddSourceId(null);
+  /**
+   * Halt aus dem Lupe-Dropdown: temporaer als Kugel anlegen (kein Favorit) und
+   * — wenn schon ein Start gewaehlt war — sofort dorthin suchen.
+   */
+  const adoptSearchStop = (stop: Stop) => {
+    const bekannt =
+      stop.id === here?.id ||
+      favorites.some((entry) => entry.id === stop.id) ||
+      nodes.some((node) => node.id === stop.id);
+    if (!bekannt) setTempStop(stop);
+    const source = pickerSourceId ? resolve(pickerSourceId) : null;
+    closePicker();
+    if (!source || source.id === stop.id) return;
+    /*
+      Direkt suchen statt ueber `finalize`: die neue Temp-Kugel steht erst nach
+      dem naechsten Render in `nodes`, `resolve` faende sie noch nicht.
+    */
+    setPickedFrom(null);
+    setDrag(null);
+    setRemovingId(null);
+    setLocked({ fromId: source.id, toId: stop.id });
+    stopThread();
+    onSearchRef.current(source, stop, searchMeta());
+  };
+
+  /** Auswahl aus dem Suchfeld je nach Modus: Favorit oder Temp-Kugel. */
+  const pickStop = (stop: Stop) => {
+    if (picker === "favorite") addFavorite(stop);
+    else adoptSearchStop(stop);
   };
 
   /*
     Suchfeld offen: ein Tipp irgendwo daneben schliesst es wieder (Wunsch
     17.12.). Ausgenommen sind das Feld selbst samt Vorschlagsliste (beides
-    liegt im Panel) und der Plus-Knopf, der das Feld umschaltet — sonst
-    schloesse der erste Tipp es und der zweite oeffnete es gleich wieder.
+    liegt im Panel) und die beiden Aktionskugeln, die das Feld umschalten —
+    sonst schloesse der erste Tipp es und der zweite oeffnete es gleich wieder.
   */
   useEffect(() => {
-    if (!addingOpen) return;
+    if (!picker) return;
     const daneben = (event: PointerEvent) => {
       const ziel = event.target as HTMLElement | null;
       if (!ziel) return;
-      if (addPanelRef.current?.contains(ziel)) return;
-      if (ziel.closest("[data-add]")) return;
-      setAddingOpen(false);
-      setAddSourceId(null);
+      if (pickerPanelRef.current?.contains(ziel)) return;
+      if (ziel.closest("[data-add], [data-search]")) return;
+      closePicker();
     };
     document.addEventListener("pointerdown", daneben);
     return () => document.removeEventListener("pointerdown", daneben);
-  }, [addingOpen]);
+  }, [picker]);
 
-  /** Favorit entfernen (Minus am markierten Kreis). */
-  const removeFavorite = (stop: Stop) => {
-    setFavorites(storage.toggleFavorite(stop));
+  /**
+   * Favorit entfernen (Minus am markierten Kreis). Die Temp-Kugel der Lupe
+   * verschwindet nur aus dem State — sie liegt nie im Favoritenspeicher.
+   */
+  const removeNode = (stop: Stop) => {
+    if (tempStop?.id === stop.id) setTempStop(null);
+    else setFavorites(storage.toggleFavorite(stop));
     setRemovingId(null);
   };
 
@@ -1607,9 +1695,9 @@ export function RingSearch({
    * Info-Popover offen: der Rest des Panels tritt geblurrt zurueck
    * (Wunsch 18.12./19.12.).
    *
-   * Die Favoriten-Suche („+") blurrt dagegen die GANZE Seite ueber ein eigenes
-   * Overlay (`ring-add-backdrop`, Wunsch 21.12.) — das Panel wird dann nicht
-   * zusaetzlich lokal geblurrt.
+   * Die Suche (Lupe/Plus) blurrt dagegen die GANZE Seite ueber ein eigenes
+   * Overlay (`ring-picker-backdrop`, Wunsch 21.12.) — das Panel wird dann
+   * nicht zusaetzlich lokal geblurrt.
    */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
@@ -1645,7 +1733,9 @@ export function RingSearch({
           */
           if (!compact) return;
           const ziel = event.target as HTMLElement | null;
-          if (ziel?.closest("[data-ring-id], [data-add], [data-testid='ring-add-menu']")) return;
+          if (ziel?.closest("[data-ring-id], [data-add], [data-search], [data-testid='ring-picker-menu']")) {
+            return;
+          }
           onExpand();
         }}
       >
@@ -1672,7 +1762,7 @@ export function RingSearch({
           funktioniert (Wunsch 17.12.). Vorher stand der Hinweis als Zeile
           unter dem Ring und kostete Hoehe.
         */}
-        {compact || addingOpen ? null : (
+        {compact || picker ? null : (
           <div data-ring-info="" className="absolute right-1.5 top-1.5 z-30">
             <button
               type="button"
@@ -1697,12 +1787,14 @@ export function RingSearch({
                    Bedienhilfe, kein Lesetext (Wunsch 19.12.). */
                 className="absolute right-0 top-9 w-52 max-w-[calc(100vw-2rem)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]"
               >
-                {/* Titel + vier kurze Zeilen; der Fliesstext bleibt ohne
+                {/* Titel + kurze Zeilen; der Fliesstext bleibt ohne
                     Fettschrift (Wunsch 17.12.). */}
                 <p className="mb-1 font-semibold text-[var(--ink)]">{t("ring.title")}</p>
                 <p className="text-[var(--ink-muted)]">{t("ring.infoConnect")}</p>
                 <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoDepartures")}</p>
+                <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoSearch")}</p>
                 <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoFavorites")}</p>
+                <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoStar")}</p>
                 <p className="mt-0.5 text-[var(--ink-muted)]">{t("ring.infoLongPress")}</p>
               </div>
             ) : null}
@@ -1710,7 +1802,7 @@ export function RingSearch({
         )}
 
         {/*
-          Favoriten-Suche („+") offen: die GANZE Seite tritt weichgezeichnet
+          Suchfeld (Lupe oder Plus) offen: die GANZE Seite tritt weichgezeichnet
           zurueck (Wunsch 21.12.), nicht nur das Panel.
 
           Das Overlay liegt ueber Karte, Blaettern und Ring, aber UNTER dem
@@ -1720,15 +1812,15 @@ export function RingSearch({
           alles dahinter unscharf. Tippen daneben faengt das Overlay ab und der
           bestehende „daneben"-Handler schliesst die Suche.
         */}
-        {addingOpen ? (
+        {picker ? (
           <div
-            data-testid="ring-add-backdrop"
+            data-testid="ring-picker-backdrop"
             aria-hidden="true"
             className="fixed inset-0 z-40 backdrop-blur-[3px]"
           />
         ) : null}
 
-        {addingOpen ? (
+        {picker ? (
           /*
             Suchfeld OBEN IM Panel, oeffnet nach unten und darf den Ring
             ueberdecken (Wunsch 18.12.): Die Karte bleibt an ihrem Platz,
@@ -1736,27 +1828,30 @@ export function RingSearch({
             buendig im Innenabstand (p-2) der Karte, nutzt dasselbe CSS-Layout
             wie die Felder der Suchmaske (`bare`) und deckt den Ring mit der
             Panel-Flaeche ab; Vorschlaege klappen darunter auf. Halte,
-            Adressen, Strassen und POIs lassen sich hier als Favorit merken.
+            Adressen, Strassen und POIs lassen sich per Stern als Favorit
+            merken. Die Lupe legt die Auswahl nur temporaer an, das Plus
+            speichert sie (Wunsch 21.12.).
 
             `z-[45]`: ueber dem Blur-Overlay (`z-40`), damit das Feld samt
             Vorschlaegen scharf bleibt.
           */
           <div
-            ref={addPanelRef}
-            data-ring-add-panel=""
-            data-testid="ring-add-menu"
+            ref={pickerPanelRef}
+            data-ring-picker-panel=""
+            data-picker={picker}
+            data-testid="ring-picker-menu"
             className="absolute inset-x-2 top-2 z-[45] rounded-[10px] bg-[var(--surface)]"
           >
             <StopCombobox
-              label={t("ring.addSearch")}
-              name="ring-add"
-              placeholder={t("ring.addSearch")}
+              label={t("ring.searchField")}
+              name="ring-picker"
+              placeholder={t("ring.searchField")}
               value={null}
               onChange={(stop) => {
-                if (stop) addFavorite(stop);
+                if (stop) pickStop(stop);
               }}
               recentStops={[]}
-              showFavoriteToggle={false}
+              onFavoriteToggle={() => setFavorites(storage.favorites())}
               bare
             />
           </div>
@@ -1844,6 +1939,52 @@ export function RingSearch({
             </span>
           </div>
 
+          {/*
+            Lupe: oeffnet dasselbe Suchfeld wie das Plus. Auswahl wird nur
+            temporaer als Kugel angelegt und gleich als Ziel verwendet. Sie
+            steht auch zugeklappt und bei fuenf Favoriten (Wunsch 21.12.).
+          */}
+          <div
+            data-search=""
+            className="ring-node absolute"
+            style={{ left: `${searchPoint.x}%`, top: `${searchPoint.y}%` }}
+          >
+            <button
+              type="button"
+              aria-label={t("ring.search")}
+              title={t("ring.search")}
+              aria-expanded={picker === "search"}
+              onClick={() => {
+                if (picker === "search") closePicker();
+                else openPicker("search", pickedFrom);
+              }}
+              className={cn(
+                "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)]",
+                rowSmall ? "size-10" : "size-12",
+                /*
+                  Zielen auf die Lupe: derselbe Ziel-Look wie bei den Halten
+                  (`NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
+                  Ruhe-, Offen- und Ziel-Zustand schliessen sich aus; `cn`
+                  loest keine Tailwind-Konflikte auf (gemeldet 21.12.).
+                */
+                drag?.targetId === SEARCH_ID
+                  ? NODE_GOAL_HIGHLIGHT
+                  : picker === "search"
+                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                    : "bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
+              )}
+            >
+              <Icon name="search" size={compact ? 16 : 20} />
+            </button>
+            {/* Beschriftung wie bei den Halten (Wunsch 17.12.). */}
+            <span
+              className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center text-xs font-semibold text-[var(--ink-muted)]"
+              style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
+            >
+              {t("ring.searchLabel")}
+            </span>
+          </div>
+
           {canAdd ? (
             <div
               data-add=""
@@ -1851,21 +1992,18 @@ export function RingSearch({
               style={{ left: `${addPoint.x}%`, top: `${addPoint.y}%` }}
             >
               {/*
-                Solange weniger als fuenf Favoriten da sind, steht hier ein
-                Plus: es oeffnet ein kurzes Dropdown mit Haltestellen aus dem
-                Verlauf (Wunsch 17.12.).
+                Plus („Neuer Favorit") nur aufgeklappt und solange ein Platz
+                frei ist: Auswahl im Dropdown speichert den Favoriten wie
+                bisher (Wunsch 17.12./21.12.).
               */}
               <button
                 type="button"
                 aria-label={t("ring.add")}
                 title={t("ring.add")}
-                aria-expanded={addingOpen}
+                aria-expanded={picker === "favorite"}
                 onClick={() => {
-                  if (addingOpen) closeAdd();
-                  else {
-                    setAddSourceId(null);
-                    setAddingOpen(true);
-                  }
+                  if (picker === "favorite") closePicker();
+                  else openPicker("favorite", null);
                 }}
                 className={cn(
                   "absolute left-0 top-0 z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-dashed shadow-[var(--shadow-panel)] transition-[width,height,border-color,color,background-color] duration-[var(--motion-base)] ease-[var(--ease-out)]",
@@ -1883,7 +2021,7 @@ export function RingSearch({
                   */
                   drag?.targetId === ADD_ID
                     ? NODE_GOAL_HIGHLIGHT
-                    : addingOpen
+                    : picker === "favorite"
                       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
                       : "bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
                 )}
@@ -1919,7 +2057,7 @@ export function RingSearch({
                 removingId !== stop.id
               }
               removing={removingId === stop.id}
-              onRemove={() => removeFavorite(stop)}
+              onRemove={() => removeNode(stop)}
               active={pickedFrom === stop.id}
               source={drag?.fromId === stop.id || locked?.fromId === stop.id}
               targeting={drag?.targetId === stop.id && drag?.fromId !== stop.id}

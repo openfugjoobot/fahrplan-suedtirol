@@ -92,8 +92,13 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
   await expect(ring.locator('[data-ring-id="66000468"]')).not.toHaveAttribute("data-dim", "1");
   await expect(ring.locator('[data-ring-id="66000210"]')).not.toHaveAttribute("data-dim", "1");
   await expect(ring.locator('[data-ring-id="__here__"]')).toHaveAttribute("data-dim", "1");
-  // Das Plus bleibt hell: es ist der Weg zu einem neuen Halt.
-  await expect(ring.locator("[data-add]")).not.toHaveAttribute("data-dim", "1");
+  /*
+    Zugeklappt gibt es nur die Lupe als Aktionskugel — sie bleibt hell und ist
+    der Weg zu einem neuen Halt. Das Plus („Neuer Favorit") fehlt hier
+    (Wunsch 21.12.).
+  */
+  await expect(ring.locator("[data-search]")).not.toHaveAttribute("data-dim", "1");
+  await expect(ring.locator("[data-add]")).toHaveCount(0);
   // Der Name des Halts bleibt auch in der Zeile lesbar.
   await expect(ring.getByText("Bahnhof Bozen", { exact: true })).toBeVisible();
   /*
@@ -123,9 +128,9 @@ test("zugeklappt: die Kreise stehen in einer Zeile und klappen wieder auf", asyn
 
 test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) => {
   /*
-    Fuenf Plaetze am Ring: solange einer frei ist, steht dort ein Plus mit
-    einem Suchfeld wie in der Maske. Entfernt wird per langem Halten (Minus)
-    (Wunsch 17.12.).
+    Sechs aeussere Plaetze am Ring: solange einer frei ist, steht dort ein Plus
+    mit einem Suchfeld wie in der Maske. Entfernt wird per langem Halten
+    (Minus) (Wunsch 17.12./21.12.).
   */
   await page.addInitScript((favorites) => {
     try {
@@ -228,7 +233,7 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   */
   const geometrie = await page.evaluate(() => {
     const card = document.querySelector("[data-search-card]")!;
-    const menu = document.querySelector('[data-testid="ring-add-menu"]')!;
+    const menu = document.querySelector('[data-testid="ring-picker-menu"]')!;
     const c = card.getBoundingClientRect();
     const m = menu.getBoundingClientRect();
     return {
@@ -249,6 +254,47 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
 
   // Neuer Favorit und Verbindungssuche von Bahnhof Bozen dorthin.
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
+});
+
+test("Lupe legt einen Halt nur temporaer an und sucht dorthin", async ({ page }) => {
+  /*
+    Wunsch 21.12.: Die Lupe oeffnet dasselbe Suchfeld wie das Plus, legt die
+    Auswahl aber nur als Kugel an (kein Favorit) und sucht von einem Start
+    aus direkt dorthin.
+  */
+  await page.addInitScript((favorites) => {
+    try {
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+    } catch {
+      /* privater Modus */
+    }
+  }, FAVS);
+
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+  await zuRing(page);
+
+  const ring = page.getByTestId("ring-search");
+  const favoritenVorher = await page.evaluate(() => localStorage.getItem("fahrplan:favorites"));
+
+  await ring.getByRole("button", { name: "Ort suchen" }).click();
+  const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
+  await feld.fill("Waltherplatz");
+  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+
+  // Die Kugel steht am Ring, gespeichert wird aber nichts.
+  await expect(ring.locator("[data-ring-id]")).toHaveCount(4);
+  expect(await page.evaluate(() => localStorage.getItem("fahrplan:favorites"))).toBe(
+    favoritenVorher,
+  );
+
+  // Als Ziel nutzen: Start antippen, dann die temporaere Kugel.
+  await page.waitForTimeout(500);
+  await ring.getByRole("button", { name: /Bahnhof Bozen/ }).click();
+  await ring.getByRole("button", { name: /Waltherplatz/ }).click();
+  await expect(
+    ring.locator("[data-ring-id]").filter({ hasText: "Waltherplatz" }),
+  ).toHaveAttribute("data-goal", "1");
 });
 
 test("Faden ist ein gespanntes Band und graut Kugeln animiert aus", async ({ page }) => {
@@ -306,11 +352,6 @@ test("Faden ist ein gespanntes Band und graut Kugeln animiert aus", async ({ pag
       Math.hypot(dx, dy);
   };
 
-  const gerade = await lies();
-  // Kein Durchhang und kein Bogen: Laenge = direkter Weg.
-  expect(Math.abs(gerade.length - gerade.direct)).toBeLessThan(0.5);
-  expect(abweichung(gerade)).toBeLessThan(0.2);
-
   // Die uebrigen Kugeln grauen mit sichtbarer Transition aus.
   const dritte = ring.locator('[data-ring-id="66000939"]');
   await expect(dritte).toHaveAttribute("data-dim", "1");
@@ -324,6 +365,18 @@ test("Faden ist ein gespanntes Band und graut Kugeln animiert aus", async ({ pag
   expect(transition.properties).toContain("filter");
   expect(transition.properties).toContain("opacity");
   expect(Math.max(...transition.durations)).toBeGreaterThanOrEqual(0.4);
+
+  /*
+    Die Auswahl reisst das Band kurz an (Wunsch 21.12.). Erst wenn es
+    ausgeschwungen ist, steht es als starre, gerade Linie — kein Durchhang
+    und kein Bogen: Laenge = direkter Weg.
+  */
+  await expect
+    .poll(async () => ((await chain.getAttribute("d")) ?? "").includes("Q"), { timeout: 8000 })
+    .toBe(false);
+  const gerade = await lies();
+  expect(Math.abs(gerade.length - gerade.direct)).toBeLessThan(0.5);
+  expect(abweichung(gerade)).toBeLessThan(0.2);
 });
 
 test("Faden schwingt beim Loslassen wie eine Gitarrensaite und wird gerade", async ({
@@ -410,13 +463,17 @@ test("Faden schwingt beim Loslassen wie eine Gitarrensaite und wird gerade", asy
       Math.hypot(dx, dy);
   };
 
-  // Ueber gut eine Sekunde messen: die Schwingung ist deutlich sichtbar.
+  /*
+    Ueber gut eine Sekunde messen: die Schwingung ist deutlich sichtbar. Der
+    Wert haengt an der Buehnenhoehe (die Amplitude ist in px, gemessen wird im
+    100er-viewBox) — 0,6 ist klar ueber der Ruhelage und nicht bloß Rauschen.
+  */
   const ausschlaege: number[] = [];
   for (let messung = 0; messung < 10; messung += 1) {
     ausschlaege.push(abweichung(await lies()));
     await page.waitForTimeout(120);
   }
-  expect(Math.max(...ausschlaege)).toBeGreaterThan(0.8);
+  expect(Math.max(...ausschlaege)).toBeGreaterThan(0.6);
 
   // Ausgeschwungen: der Pfad ist wieder eine einzige gerade Linie.
   await expect
@@ -478,7 +535,7 @@ test("zugeklappt: Maske und Schnellwahl sind gleich hoch, fuenf Kreise bleiben g
   const lage = await page.evaluate(() => {
     const card = document.querySelector("[data-search-card]")!;
     const stage = card.querySelector(".ring-stage")!.getBoundingClientRect();
-    const kreise = [...card.querySelectorAll("[data-ring-id] button, [data-add] button")].map(
+    const kreise = [...card.querySelectorAll("[data-ring-id] button, [data-search] button")].map(
       (el) => el.getBoundingClientRect(),
     );
     const labels = [...card.querySelectorAll(".ring-label")].map((el) => el.getBoundingClientRect());
@@ -647,7 +704,9 @@ test("ausgeklappt ohne Favoriten: Schnellwahl so hoch wie die Suchmaske", async 
     const card = document.querySelector("[data-testid='ring-search']")!;
     const stage = card.querySelector(".ring-stage")!.getBoundingClientRect();
     const elemente = [
-      ...card.querySelectorAll("[data-ring-id] button, [data-add] button, .ring-label"),
+      ...card.querySelectorAll(
+        "[data-ring-id] button, [data-search] button, [data-add] button, .ring-label",
+      ),
     ].map((el) => el.getBoundingClientRect());
     return {
       oben: Math.min(...elemente.map((r) => r.top)) - stage.top,

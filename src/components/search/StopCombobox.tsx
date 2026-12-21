@@ -42,10 +42,15 @@ interface StopComboboxProps {
   bare?: boolean;
   /**
    * Stern je Treffer anbieten (Favorit an/aus) — für Halte, Adressen,
-   * Straßen und POIs. Im „+"-Dropdown der Schnellwahl nicht: dort legt
-   * bereits die Auswahl den Favoriten an.
+   * Straßen und POIs. Auch im Suchfeld der Schnellwahl: dort merkt der Stern
+   * den Halt vor, ohne ihn gleich als Ziel zu verwenden (Wunsch 21.12.).
    */
   showFavoriteToggle?: boolean;
+  /**
+   * Stern umgeschaltet (Favorit an/aus). Der Aufrufer zieht dann seine eigene
+   * Favoritenliste nach — die Schnellwahl braucht das sofort für den Ring.
+   */
+  onFavoriteToggle?: (stop: Stop, favorites: Stop[]) => void;
 }
 
 /**
@@ -67,6 +72,7 @@ export function StopCombobox({
   locating = false,
   bare = false,
   showFavoriteToggle = true,
+  onFavoriteToggle,
 }: StopComboboxProps) {
   const t = useT();
   const [query, setQuery] = useState(value?.name ?? "");
@@ -400,6 +406,7 @@ export function StopCombobox({
                                 if (voll) return;
                                 const next = storage.toggleFavorite(stop);
                                 setFavoriteIds(new Set(next.map((entry) => entry.id)));
+                                onFavoriteToggle?.(stop, next);
                               }}
                             >
                               <Icon name={istFavorit ? "star-filled" : "star"} size={16} />

@@ -151,6 +151,16 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
   const ring = page.getByTestId("ring-search");
   await expect(ring).toBeVisible({ timeout: 10_000 });
 
+  /*
+    Mobil startet die Schnellwahl zugeklappt. Das Plus („Neuer Favorit") gibt
+    es nur aufgeklappt (Wunsch 21.12.) — also erst die Leiste aufklappen.
+  */
+  if ((await ring.getAttribute("data-compact")) === "1") {
+    const leiste = (await ring.boundingBox())!;
+    await page.mouse.click(leiste.x + leiste.width - 16, leiste.y + leiste.height / 2);
+    await expect(ring).toHaveAttribute("data-compact", "");
+  }
+
   await ring.getByRole("button", { name: "Neuer Favorit" }).click();
   const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await feld.fill("Hauptplatz");
@@ -171,4 +181,38 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
   await expect
     .poll(async () => (await gespeicherteFavoriten(page)).map((eintrag) => eintrag.kind))
     .toEqual(expect.arrayContaining(["address", "street"]));
+});
+
+test("Schnellwahl: Stern im Suchfeld speichert den Favoriten", async ({ page }) => {
+  /*
+    Wunsch 21.12.: Favoriten entstehen in der Schnellwahl ueber den Stern im
+    Suchfeld (wie in der normalen Maske) — die Kugel erscheint sofort am Ring.
+  */
+  await page.addInitScript((favorites) => {
+    try {
+      localStorage.setItem("fahrplan:search-mode", "ring");
+      localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+    } catch {
+      /* privater Modus */
+    }
+  }, [
+    { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", modes: "0,6,7" },
+    { id: "66000210", name: "Bahnhof Meran", place: "Meran", modes: "0,6,7" },
+  ]);
+  await mockPlaces(page);
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+
+  const ring = page.getByTestId("ring-search");
+  await expect(ring).toBeVisible({ timeout: 10_000 });
+
+  await ring.getByRole("button", { name: "Ort suchen" }).click();
+  const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
+  await feld.fill("Hauptplatz");
+  const adresse = ring.getByRole("option").filter({ hasText: "Neumarkt" }).first();
+  await adresse.getByRole("button", { name: "Zu Favoriten hinzufügen" }).click();
+
+  await expect(ring.locator('[data-ring-id="streetID:28:1"]')).toHaveCount(1);
+  await expect
+    .poll(async () => (await gespeicherteFavoriten(page)).map((eintrag) => eintrag.id))
+    .toContain("streetID:28:1");
 });

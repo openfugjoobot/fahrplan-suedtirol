@@ -606,14 +606,15 @@ describe("RingSearch", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Neuer Favorit" }));
 
-    const menu = screen.getByTestId("ring-add-menu");
+    const menu = screen.getByTestId("ring-picker-menu");
+    expect(menu).toHaveAttribute("data-picker", "favorite");
     expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
     /*
       Die GANZE Seite tritt hinter dem Suchfeld zurueck (Wunsch 21.12.): ein
       eigenes Blur-Overlay statt der frueheren Panel-Weichzeichnung. Das Feld
       liegt darueber (`z-[45]`) und bleibt scharf.
     */
-    expect(screen.getByTestId("ring-add-backdrop")).toBeInTheDocument();
+    expect(screen.getByTestId("ring-picker-backdrop")).toBeInTheDocument();
     expect(menu.className).toContain("z-[45]");
     const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
     expect(stage).not.toHaveAttribute("data-blurred");
@@ -644,7 +645,7 @@ describe("RingSearch", () => {
 
     const add = async (treffer: RegExp) => {
       await userEvent.click(screen.getByRole("button", { name: "Neuer Favorit" }));
-      const menu = screen.getByTestId("ring-add-menu");
+      const menu = screen.getByTestId("ring-picker-menu");
       const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
       await userEvent.type(feld, "Hauptplatz");
       await userEvent.click(await within(menu).findByRole("button", { name: treffer }));
@@ -665,6 +666,172 @@ describe("RingSearch", () => {
         expect.objectContaining({ id: "streetID:67::", kind: "street" }),
       ]),
     );
+  });
+
+  test("Lupe legt die Auswahl nur temporär an (kein Favorit)", async () => {
+    /*
+      Wunsch 21.12.: Die Lupe sucht einen Ort und legt ihn vorübergehend als
+      Kugel an. Gespeichert wird nichts — Favoriten entstehen über den Stern.
+    */
+    render(<RingSearch {...base} here={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+    const menu = screen.getByTestId("ring-picker-menu");
+    expect(menu).toHaveAttribute("data-picker", "search");
+
+    const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
+    await userEvent.type(feld, "Hauptplatz");
+    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+
+    expect(screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeInTheDocument();
+    const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
+      id: string;
+    }>;
+    expect(saved.map((eintrag) => eintrag.id)).toEqual(["1", "2"]);
+  });
+
+  test("Lupe mit getipptem Start sucht sofort zum gewaehlten Ort", async () => {
+    const onSearch = vi.fn();
+    render(<RingSearch {...base} here={null} onSearch={onSearch} />);
+
+    // Start antippen, dann die Lupe — die Auswahl wird gleich das Ziel.
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+
+    const menu = screen.getByTestId("ring-picker-menu");
+    const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
+    await userEvent.type(feld, "Hauptplatz");
+    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].id).toBe("1");
+    expect(onSearch.mock.calls[0][1].id).toBe("streetID:28:1");
+    // Die temporäre Kugel steht danach als Ziel am Ring.
+    expect(screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeInTheDocument();
+  });
+
+  test("temporäre Kugel ist als Ziel nutzbar", async () => {
+    const onSearch = vi.fn();
+    render(<RingSearch {...base} here={null} onSearch={onSearch} />);
+
+    // Ohne Start: Auswahl legt nur die Kugel an.
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+    const menu = screen.getByTestId("ring-picker-menu");
+    await userEvent.type(
+      within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
+      "Hauptplatz",
+    );
+    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    expect(onSearch).not.toHaveBeenCalled();
+
+    // Danach ganz normal: Start antippen, Temp-Kugel als Ziel antippen.
+    await userEvent.click(screen.getByRole("button", { name: /Bahnhof Bozen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ }));
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].id).toBe("1");
+    expect(onSearch.mock.calls[0][1].id).toBe("streetID:28:1");
+  });
+
+  test("Ziehen auf die Lupe sucht nach der Auswahl von dort", async () => {
+    const onSearch = vi.fn();
+    const { container } = render(<RingSearch {...base} here={null} onSearch={onSearch} />);
+    const stage = container.querySelector(".ring-stage") as HTMLElement;
+    const lupe = screen.getByRole("button", { name: "Ort suchen" });
+    const original = document.elementFromPoint;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => lupe,
+    });
+    try {
+      fireEvent.pointerDown(screen.getByRole("button", { name: /Bahnhof Bozen/ }), {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      fireEvent.pointerMove(stage, { pointerId: 1, clientX: 300, clientY: 300 });
+      fireEvent.pointerUp(stage, { pointerId: 1, clientX: 300, clientY: 300 });
+    } finally {
+      if (original) {
+        Object.defineProperty(document, "elementFromPoint", {
+          configurable: true,
+          value: original,
+        });
+      } else {
+        delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
+      }
+    }
+
+    const menu = screen.getByTestId("ring-picker-menu");
+    expect(menu).toHaveAttribute("data-picker", "search");
+    await userEvent.type(
+      within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
+      "Hauptplatz",
+    );
+    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].id).toBe("1");
+    expect(onSearch.mock.calls[0][1].id).toBe("streetID:28:1");
+  });
+
+  test("Stern im Suchfeld legt einen Favoriten an", async () => {
+    /*
+      Wunsch 21.12.: Favoriten entstehen in der Schnellwahl über den Stern im
+      Suchfeld (wie in der normalen Maske). Die Kugel erscheint sofort am Ring.
+    */
+    render(<RingSearch {...base} here={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+    const menu = screen.getByTestId("ring-picker-menu");
+    await userEvent.type(
+      within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
+      "Hauptplatz",
+    );
+    const zeile = (await within(menu).findByRole("option", { name: /Neumarkt, Hauptplatz 1/ })) as HTMLElement;
+    await userEvent.click(within(zeile).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
+
+    const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
+      id: string;
+    }>;
+    expect(saved.map((eintrag) => eintrag.id)).toEqual(["streetID:28:1", "1", "2"]);
+    /*
+      Das Suchfeld bleibt beim Stern offen — die Kugel erscheint dahinter am
+      Ring. Deshalb direkt am Ringknoten prüfen, nicht über den Namen (der
+      steht auch in der Vorschlagsliste).
+    */
+    expect(document.querySelector('[data-ring-id="streetID:28:1"] button')).toBeInTheDocument();
+  });
+
+  test("langes Halten entfernt die temporäre Kugel ohne Favorit zu löschen", async () => {
+    render(<RingSearch {...base} here={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+    const menu = screen.getByTestId("ring-picker-menu");
+    await userEvent.type(
+      within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
+      "Hauptplatz",
+    );
+    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    const temp = screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ });
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(temp, { button: 0, clientX: 10, clientY: 10 });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Favorit entfernen/ }));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(screen.queryByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).not.toBeInTheDocument();
+    const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
+      id: string;
+    }>;
+    expect(saved.map((eintrag) => eintrag.id)).toEqual(["1", "2"]);
   });
 
   test("Info-Knopf oben rechts erklaert die Schnellwahl", async () => {
@@ -703,28 +870,34 @@ describe("RingSearch", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
-  test("das Plus sitzt in der Luecke unten bzw. unten rechts", () => {
-    const lesen = () => {
-      const plus = screen.getByRole("button", { name: "Neuer Favorit" });
-      const punkt = plus.parentElement as HTMLElement;
+  test("Lupe und Plus sitzen unten, das Plus unten rechts", () => {
+    const lesen = (name: string) => {
+      const knopf = screen.getByRole("button", { name });
+      const punkt = knopf.parentElement as HTMLElement;
       return { x: parseFloat(punkt.style.left), y: parseFloat(punkt.style.top) };
     };
 
-    // Zwei Halte: oben und unten, das Plus rechts.
+    // Zwei Halte: das Plus steht unten, die Lupe links daneben.
     const { unmount } = render(<RingSearch {...base} here={null} />);
-    const zwei = lesen();
-    expect(zwei.x).toBeGreaterThan(50);
+    const plusZwei = lesen("Neuer Favorit");
+    const lupeZwei = lesen("Ort suchen");
+    expect(plusZwei.y).toBeGreaterThan(50);
+    expect(plusZwei.x).toBeCloseTo(50, 0);
+    expect(lupeZwei.x).toBeLessThan(50);
     unmount();
 
-    // Drei Halte: das Plus steht unten (oberster Kreis bleibt mittig).
+    // Drei Halte: das Plus unten rechts, die Lupe unten links.
     window.localStorage.setItem(
       "fahrplan:favorites",
       JSON.stringify([...FAVORITES, { id: "3", name: "Bahnhof Brixen", place: "Brixen" }]),
     );
     render(<RingSearch {...base} here={null} />);
-    const drei = lesen();
-    expect(drei.y).toBeGreaterThan(50);
-    expect(drei.x).toBeCloseTo(50, 0);
+    const plusDrei = lesen("Neuer Favorit");
+    const lupeDrei = lesen("Ort suchen");
+    expect(plusDrei.y).toBeGreaterThan(50);
+    expect(plusDrei.x).toBeGreaterThan(50);
+    expect(lupeDrei.y).toBeGreaterThan(50);
+    expect(lupeDrei.x).toBeLessThan(50);
   });
 
   test("fuenf Kreise bleiben zugeklappt gross, erst sechs werden klein", () => {
@@ -753,7 +926,7 @@ describe("RingSearch", () => {
     );
   });
 
-  test("fuenf Favoriten: kein Plus mehr", () => {
+  test("fuenf Favoriten: kein Plus mehr, die Lupe bleibt", () => {
     const fuenf = Array.from({ length: 5 }, (_, i) => ({
       id: `f${i}`,
       name: `Halt ${i}`,
@@ -764,6 +937,8 @@ describe("RingSearch", () => {
     render(<RingSearch {...base} here={null} />);
 
     expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
+    // Suchen bleibt immer möglich (Wunsch 21.12.).
+    expect(screen.getByRole("button", { name: "Ort suchen" })).toBeInTheDocument();
   });
 
   test("langes Halten zeigt ein Minus, das den Favoriten entfernt", () => {
@@ -875,10 +1050,11 @@ describe("RingSearch", () => {
     expect(onDepartures).not.toHaveBeenCalled();
   });
 
-  test("zugeklappt gibt es das Plus auch (gleiche Kreise wie offen)", () => {
+  test("zugeklappt gibt es nur die Lupe, kein Plus", () => {
     render(<RingSearch {...base} here={null} compact />);
 
-    expect(screen.getByRole("button", { name: "Neuer Favorit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ort suchen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
   });
 
 
