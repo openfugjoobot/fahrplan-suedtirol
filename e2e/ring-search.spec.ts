@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
 import { abstandZurMitte, freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -12,7 +12,7 @@ const FAVS = [
 ];
 
 async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
-  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await oeffneEinstellungen(page);
   // Wert und Wahl liegen jetzt wie bei den anderen Punkten: Eintrag -> Unterseite.
   await page.getByRole("menuitem", { name: "Suche" }).click();
   await page.getByRole("menuitemradio", { name: ziel }).click();

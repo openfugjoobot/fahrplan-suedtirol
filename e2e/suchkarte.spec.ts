@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
 import { warteAufKarte } from "./helpers/map";
 
 async function wischen(page: Page, from: { x: number; y: number }, dx: number) {
@@ -15,7 +15,7 @@ const FAVS = [
 ];
 
 async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
-  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await oeffneEinstellungen(page);
   await page.getByRole("menuitem", { name: "Suche" }).click();
   await page.getByRole("menuitemradio", { name: ziel }).click();
 }

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
 
 /**
  * Das Einstellungsmenue bleibt gleich hoch, auch wenn in einer Unterseite
@@ -11,11 +11,9 @@ test("Einstellungsmenue behaelt beim Wechsel in Unterseiten dieselbe Hoehe", asy
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   const trigger = page.getByRole("button", { name: "Einstellungen" });
   await expect(trigger).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(800);
 
-  await trigger.click();
+  await oeffneEinstellungen(page);
   const menu = page.getByRole("menu");
-  await expect(menu).toBeVisible();
   const overview = await menu.boundingBox();
   expect(overview).not.toBeNull();
   if (!overview) return;

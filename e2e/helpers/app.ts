@@ -8,9 +8,37 @@
  *
  * Deutsch, weil die Specs deutsche Labels und Rollennamen pruefen.
  */
+import { expect, type Page } from "@playwright/test";
+
 export const APP_PATH = "/de/fahrplan";
 
 /** `appUrl("?stop=…")` — Query bleibt an der Auskunft. */
 export function appUrl(query = ""): string {
   return `${APP_PATH}${query}`;
+}
+
+/**
+ * Einstellungen oeffnen — und den Klick wiederholen, wenn er verloren ging.
+ *
+ * Der Knopf steht schon im Server-HTML, `<button>` ist also sofort „sichtbar",
+ * reagiert aber erst nach der Hydration. Laufen beide Projekte (Desktop und
+ * Mobil) gleichzeitig, kompiliert der Dev-Server fuer das eine Projekt,
+ * waehrend das andere schon tippt — der erste Tipp faellt dann ins Leere.
+ * Gemessen 22.12.: `settings-menu.spec` faellt im Parallelauf reproduzierbar
+ * um, mit `--workers=1` laeuft derselbe Test in 9 s durch.
+ *
+ * Deshalb: kurz warten, und wenn das Menue nicht aufgeht, genau einmal neu
+ * tippen. Der abschliessende `toBeVisible` bleibt Pflicht — ohne Menue
+ * scheitert der Test weiterhin.
+ */
+export async function oeffneEinstellungen(page: Page): Promise<void> {
+  const trigger = page.getByRole("button", { name: "Einstellungen" });
+  const menu = page.getByRole("menu");
+  await trigger.click();
+  const offen = await menu
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!offen) await trigger.click();
+  await expect(menu).toBeVisible();
 }
