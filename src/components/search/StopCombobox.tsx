@@ -184,7 +184,8 @@ export function StopCombobox({
       setActive((i) => (i <= 0 ? options.length - 1 : i - 1));
     } else if (event.key === "Enter" && active >= 0) {
       event.preventDefault();
-      pick(options[active]);
+      const gewaehlt = options[active];
+      if (gewaehlt) pick(gewaehlt);
     }
   };
 

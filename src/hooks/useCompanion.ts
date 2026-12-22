@@ -323,8 +323,9 @@ export function useCompanion(
         previous.plan.id === next.plan.id &&
         Object.keys(previous.state.sent ?? {}).some((key) => key.startsWith(planPrefix)),
     );
-    if (!schonGemeldet && events.length > 0) {
-      setFirstNotification(events[0]);
+    const ersteMeldung = events[0];
+    if (!schonGemeldet && ersteMeldung) {
+      setFirstNotification(ersteMeldung);
     }
     if (
       next.state.phase === "done" &&
@@ -339,8 +340,9 @@ export function useCompanion(
     // melden; nur der Netz-Takt bzw. eine manuelle Korrektur raeumt ihn weg.
     if (!options.keepError) setError(false);
 
-    if (events.length > 0) {
-      setLastEvent(events[events.length - 1]);
+    const letzteMeldung = events[events.length - 1];
+    if (letzteMeldung) {
+      setLastEvent(letzteMeldung);
       // Meldungen nur mit Berechtigung; der Server pusht parallel.
       if (
         typeof Notification !== "undefined" &&
@@ -348,7 +350,7 @@ export function useCompanion(
         typeof navigator !== "undefined" &&
         "serviceWorker" in navigator
       ) {
-        const text = companionText(events[events.length - 1], localeRef.current);
+        const text = companionText(letzteMeldung, localeRef.current);
         navigator.serviceWorker.ready
           .then((registration) =>
             registration.showNotification(text.title, {

@@ -403,6 +403,7 @@ export function DragSheet({
       const target = event.target as Element | null;
       if (!target || !canStart(target)) return;
       const touch = event.touches[0];
+      if (!touch) return;
       startDrag(target, touch.clientX, touch.clientY, {
         pointerId: null,
         touchId: touch.identifier,

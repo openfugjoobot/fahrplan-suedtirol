@@ -220,6 +220,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
       let best = Number.POSITIVE_INFINITY;
       for (let index = 0; index < d.cellRects.length; index += 1) {
         const rect = d.cellRects[index];
+        if (!rect) continue;
         const inside =
           event.clientX >= rect.left &&
           event.clientX <= rect.right &&
@@ -241,6 +242,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
       flipFirstRef.current = captureRects();
       const next = d.order.slice();
       const [moved] = next.splice(current, 1);
+      if (!moved) return;
       next.splice(target, 0, moved);
       d.order = next;
       setFavorites(next);

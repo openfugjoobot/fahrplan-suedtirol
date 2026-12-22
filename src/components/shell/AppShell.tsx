@@ -152,7 +152,7 @@ function syncChromeColor(): void {
   // Die Medien-Angaben entfernen, sonst ueberschreiben sie die Wahl aus der App.
   for (const meta of metas) meta.removeAttribute("media");
   for (const meta of metas.slice(1)) meta.remove();
-  metas[0].setAttribute("content", farbe);
+  metas[0]?.setAttribute("content", farbe);
 }
 
 function applyTheme(choice: ThemeChoice): boolean {

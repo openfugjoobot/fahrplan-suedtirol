@@ -26,11 +26,15 @@ export const DEFAULT_MAP_VIEW_MODE: MapViewMode = "north";
 /** Naechster Modus in der Reihe; nach dem letzten wieder von vorn. */
 export function nextMapViewMode(mode: MapViewMode): MapViewMode {
   const index = MAP_VIEW_MODES.findIndex((entry) => entry.id === mode);
-  if (index < 0) return MAP_VIEW_MODES[0].id;
-  return MAP_VIEW_MODES[(index + 1) % MAP_VIEW_MODES.length].id;
+  if (index < 0) return MAP_VIEW_MODES[0]?.id ?? DEFAULT_MAP_VIEW_MODE;
+  return MAP_VIEW_MODES[(index + 1) % MAP_VIEW_MODES.length]?.id ?? DEFAULT_MAP_VIEW_MODE;
 }
 
 /** Der Modus-Eintrag zu einem Modus (Rotation-Sperre und dergleichen). */
 export function mapViewModeSpec(mode: MapViewMode): MapViewModeSpec {
-  return MAP_VIEW_MODES.find((entry) => entry.id === mode) ?? MAP_VIEW_MODES[0];
+  // Die Liste ist konstant und nie leer; der Rueckfall haelt den Typ ruhig.
+  return (
+    MAP_VIEW_MODES.find((entry) => entry.id === mode) ??
+    MAP_VIEW_MODES[0] ?? { id: DEFAULT_MAP_VIEW_MODE, rotationLocked: true }
+  );
 }

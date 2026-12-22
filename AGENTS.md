@@ -23,12 +23,13 @@ Vor jedem Commit muss `npm run typecheck && npm run lint && npm test`
 grün sein. Ein roter Test ist ein Blocker, nicht ein Kommentar im Commit.
 
 **`noUncheckedIndexedAccess` gilt für die Kernschichten.** `tsconfig.core.json`
-prüft `src/domain` und `src/server` mit der strengeren Regel: `liste[i]` ist
-`T | undefined`, jeder Zugriff muss geprüft werden. Über den ganzen Baum wären
-es 415 Stellen (gemessen 22.12.), in den Kernschichten waren es 18 — die sind
-behoben, und die Regel bleibt dort. Tests sind ausgenommen. Ausweiten, wenn
-eine Schicht sauber ist: Pfad in `include` ergänzen (`src/efa`, `src/lib`,
-`src/hooks`, zuletzt `src/components`).
+prüft alles außer der Ansicht (`src/components`, `src/app`) mit der strengeren
+Regel: `liste[i]` ist `T | undefined`, jeder Zugriff muss geprüft werden.
+Über den ganzen Baum wären es 415 Stellen (gemessen 22.12.), außerhalb der
+Ansicht waren es 51 — die sind behoben (Domäne, Server, EFA, lib, i18n, hooks
+und die paar Komponenten, die Hooks importieren). Tests sind ausgenommen.
+Ausweiten, wenn die Ansicht sauber ist: `src/components/**` in `include`
+ergänzen (dort liegen die restlichen ~240 Stellen).
 
 ## Sicherheit
 

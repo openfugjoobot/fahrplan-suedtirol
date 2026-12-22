@@ -24,10 +24,15 @@ export function shiftDateTime(
   time: string,
   minutes: number,
 ): { date: string; time: string } {
-  const [hh, mm] = time.split(":").map(Number);
+  const zeitTeile = time.split(":");
+  const hh = Number(zeitTeile[0]);
+  const mm = Number(zeitTeile[1]);
   if (!Number.isFinite(hh) || !Number.isFinite(mm)) return { date, time };
 
-  const [y, m, d] = date.split("-").map(Number);
+  const datumTeile = date.split("-");
+  const y = Number(datumTeile[0]);
+  const m = Number(datumTeile[1]);
+  const d = Number(datumTeile[2]);
   if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return { date, time };
 
   // Kalenderrechnung in UTC: keine Zeitzonen-Verschiebung, keine Sommerzeit-Kante.

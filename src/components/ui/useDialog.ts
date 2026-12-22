@@ -163,6 +163,8 @@ export function useDialog({
       const erster = kandidaten[0];
       const letzter = kandidaten[kandidaten.length - 1];
       const jetzt = document.activeElement;
+      // Leerer Dialog: nichts zu halten.
+      if (!erster || !letzter) return;
 
       if (event.shiftKey) {
         if (jetzt === erster || jetzt === el || !el.contains(jetzt)) {

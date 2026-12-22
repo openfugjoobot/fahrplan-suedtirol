@@ -1,6 +1,7 @@
 import type { Connection, Leg, StopPoint, TripStop } from "@/domain/connection";
 import type { CompanionLeg, CompanionPlan, CompanionStopRef } from "@/domain/companion";
 import { shiftClock, stopIndexOf } from "@/domain/companion";
+import { parseCoords } from "@/domain/geo";
 
 interface StopLike {
   id?: string;
@@ -9,14 +10,6 @@ interface StopLike {
   planned: string | null;
   delayMin: number | null;
   coords?: string;
-}
-
-function coordsOf(value: string | undefined | null): { lat: number; lon: number } | null {
-  if (!value) return null;
-  const [lon, lat] = value.split(",").map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  return { lat, lon };
 }
 
 function meters(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
@@ -55,8 +48,8 @@ function legPath(
   const points = parsePath(runPath);
   if (points.length < 2) return undefined;
 
-  const from = coordsOf(stops[0]?.coords);
-  const to = coordsOf(stops[stops.length - 1]?.coords);
+  const from = parseCoords(stops[0]?.coords);
+  const to = parseCoords(stops[stops.length - 1]?.coords);
   if (!from || !to) return undefined;
 
   const nearest = (target: { lat: number; lon: number }) => {
@@ -83,7 +76,7 @@ function legPath(
 
 function pathFromStops(stops: StopLike[]): string | undefined {
   const coords = stops
-    .map((stop) => coordsOf(stop.coords))
+    .map((stop) => parseCoords(stop.coords))
     .filter((value): value is { lat: number; lon: number } => value !== null);
   if (coords.length < 2) return undefined;
   return coords.map((point) => `${point.lon},${point.lat}`).join(" ");
@@ -163,12 +156,16 @@ export function connectionFromPlan(
 ): Connection | null {
   if (plan.legs.length === 0) return null;
 
-  const legs: Leg[] = plan.legs.map((leg) => {
+  const legs: Leg[] = plan.legs.map((leg): Leg | null => {
     const liveRun = live && live.legIndex === leg.index ? live : null;
     const { stops, path, cancelled } = legStops(leg, liveRun);
-    const departure = stopPoint(stops[0], leg.date ?? null);
+    const erster = stops[0];
+    const letzter = stops[stops.length - 1];
+    // Ohne Start und Ziel gibt es keine Verbindung — die Etappe faellt weg.
+    if (!erster || !letzter) return null;
+    const departure = stopPoint(erster, leg.date ?? null);
     if (cancelled) departure.cancelled = true;
-    const arrival = stopPoint(stops[stops.length - 1], leg.date ?? null);
+    const arrival = stopPoint(letzter, leg.date ?? null);
     const intermediateStops: TripStop[] = stops.slice(1, -1).map((stop) => ({
       id: stop.id,
       name: stop.name,
@@ -198,10 +195,12 @@ export function connectionFromPlan(
       intermediateStops,
       path,
     };
-  });
+  }).filter((leg): leg is Leg => leg !== null);
+  if (legs.length === 0) return null;
 
   const first = plan.legs[0];
   const last = plan.legs[plan.legs.length - 1];
+  if (!first || !last) return null;
   return {
     depart: first.from.planned ?? null,
     arrive: last.to.planned ?? null,
