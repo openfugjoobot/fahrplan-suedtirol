@@ -103,7 +103,13 @@ function clockNow(): number | null {
  * fuer abgeleitete Werte gelten.
  */
 function forServer(state: CompanionState): CompanionState {
-  return { ...state, lastFromDistanceM: null, lastToDistanceM: null };
+  return {
+    ...state,
+    lastFromDistanceM: null,
+    lastToDistanceM: null,
+    atToSince: null,
+    missedAt: null,
+  };
 }
 
 /**

@@ -90,6 +90,8 @@ function normaliseJourney(value: unknown): StoredCompanion | null {
       revision: typeof state.revision === "number" ? state.revision : 0,
       lastFromDistanceM: null,
       lastToDistanceM: null,
+      atToSince: null,
+      missedAt: null,
     },
     locale,
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : 0,

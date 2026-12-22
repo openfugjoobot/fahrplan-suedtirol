@@ -342,6 +342,68 @@ describe("useCompanion Ortung", () => {
     expect(result.current.state?.phase).toBe("riding");
   });
 
+  it("behaelt das Fangradius-Wissen, wenn der Watch ausfaellt und die EFA-Auswertung weiterlaeuft", async () => {
+    const ridePlan: CompanionPlan = {
+      ...plan,
+      legs: [
+        {
+          ...plan.legs[0],
+          walk: false,
+          line: "201",
+          tripKey: "1",
+          lineStateless: "apb:01201: :R:26a",
+          date: "2026-12-18",
+          from: { id: "a", name: "Start", planned: "23:59", coords: "11.3,46.3" },
+          to: { id: "b", name: "Ziel", planned: "23:59", coords: "11.4,46.4" },
+        },
+      ],
+    };
+    writeCompanion({
+      plan: ridePlan,
+      state: { ...initialCompanionState(ridePlan, NOW), phase: "riding" },
+    });
+
+    let watchCallback: PositionCallback | null = null;
+    let watchError: PositionErrorCallback | null = null;
+    watchPosition.mockImplementation((ok: PositionCallback, err: PositionErrorCallback) => {
+      watchCallback = ok;
+      watchError = err;
+      return 9;
+    });
+    // Nachfassen liefert nichts: nur der Watch hat bisher Fixes geliefert.
+    getCurrentPosition.mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/api/trip-run")
+          ? new Response(
+              JSON.stringify({ destination: "Ziel", lineName: "201", stops: [], path: null }),
+              { status: 200 },
+            )
+          : new Response("{}", { status: 200 }),
+      ),
+    );
+
+    const { result } = renderHook(() => useCompanion(), { wrapper });
+    await act(async () => {});
+
+    act(() => {
+      watchCallback?.(fix(11.3, 46.3));
+    });
+    await act(async () => {});
+    expect(result.current.state?.lastFromDistanceM).toBeLessThanOrEqual(60);
+
+    // Watch faellt aus: die Ortung im Ref ist weg, der Zustand muss bleiben.
+    act(() => {
+      watchError?.({ code: 3, message: "timeout" } as GeolocationPositionError);
+    });
+    await act(async () => {
+      result.current.refresh();
+    });
+    expect(result.current.position).toBeNull();
+    expect(result.current.state?.lastFromDistanceM).toBeLessThanOrEqual(60);
+  });
+
   it("ortet nicht, wenn der Standort-Schalter aus ist", async () => {
     writeCompanion({
       plan,

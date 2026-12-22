@@ -173,6 +173,17 @@ export interface CompanionState {
   /** Letzte gemessene Entfernung zum Ein-/Ausstiegshalt (Ortung, Meter). */
   lastFromDistanceM: number | null;
   lastToDistanceM: number | null;
+  /**
+   * Erster Fix im Fangradius des Zielhalts (Epoch-Millisekunden). Ab
+   * `COMPANION.arriveDwellMs` darin gilt der Halt als erreicht. Nur im Geraet:
+   * der Wert kommt aus der Ortung und geht nie an den Server.
+   */
+  atToSince?: number | null;
+  /**
+   * Zeitpunkt der „Fahrt verpasst"-Meldung fuer die laufende Etappe. Danach
+   * zaehlt das Weggehen vom Halt nicht mehr als Einstieg. Nur im Geraet.
+   */
+  missedAt?: number | null;
   /** Zuletzt gemeldete Verspätung — für die Schwellen. */
   lastDelayMin: number | null;
   /** Ankunft am Umstiegshalt (Minuten seit Mitternacht) für das Anschlussrisiko. */
@@ -200,6 +211,13 @@ export const COMPANION = {
   stopRadiusM: 60,
   /** Ab dieser Entfernung gilt ein Halt als verlassen (Hysterese). */
   leaveFactor: 1.6,
+  /**
+   * So lange muss man im Fangradius des Zielhalts bleiben, damit die Etappe
+   * als erreicht gilt. Ein einzelner Fix im Vorbeifahren soll die Fahrt
+   * nicht abschliessen; wer aussteigt oder wartet, bleibt laenger stehen
+   * (gemeldet 22.12.).
+   */
+  arriveDwellMs: 15_000,
   /** Abstand, ab dem man eindeutig nicht mehr im Fahrzeug sitzt. */
   vehicleRadiusM: 60,
   /** Kleinster Umsteigepuffer, unter dem gewarnt wird. */
@@ -390,6 +408,8 @@ export function initialCompanionState(plan: CompanionPlan, now: number): Compani
     progressIndex: 0,
     lastFromDistanceM: null,
     lastToDistanceM: null,
+    atToSince: null,
+    missedAt: null,
     lastDelayMin: null,
     lastArrivalMin: null,
     sent,
@@ -667,7 +687,12 @@ export function reduceCompanion(
   // ------------------------------------------------------ manuelle Korrektur
   if (observation.manual === "not-boarded") {
     next.phase = "before-boarding";
-    next.lastFromDistanceM = fromDistance;
+    // Ohne Fix bleibt der zuletzt bekannte Abstand stehen: sonst ginge das
+    // Wissen „wir standen am Halt" beim naechsten Verlassen verloren.
+    next.lastFromDistanceM = fromDistance ?? state.lastFromDistanceM;
+    next.atToSince = null;
+    // Eigene Korrektur: die automatische Einstiegserkennung darf wieder greifen.
+    next.missedAt = null;
     next.sent = sent;
     return { state: next, events };
   }
@@ -682,8 +707,10 @@ export function reduceCompanion(
     // Einstiegshalt ist der Ausgangspunkt — kein vorher hochgezaehlter Stand.
     next.progressIndex = Math.max(0, fromIndex);
     next.lastArrivalMin = null;
-    next.lastFromDistanceM = fromDistance;
-    next.lastToDistanceM = toDistance;
+    next.lastFromDistanceM = fromDistance ?? state.lastFromDistanceM;
+    next.lastToDistanceM = toDistance ?? state.lastToDistanceM;
+    next.atToSince = null;
+    next.missedAt = null;
     next.sent = sent;
     return { state: next, events };
   }
@@ -756,13 +783,29 @@ export function reduceCompanion(
       wasAtFrom && fromDistance != null && fromDistance > radius * COMPANION.leaveFactor;
     const overdue =
       !positionOnly && remaining != null && remaining <= -COMPANION.boardGraceMin;
+    /*
+      „Verpasst" gilt nur fuer Fahrt-Etappen: ein Fussweg faehrt nicht ab, und
+      die Meldung nennt die Linie (`companion.missed`). Wer beim Losgehen
+      spaeter dran ist, geht einfach los.
+    */
     const missed =
       !positionOnly &&
+      !leg.walk &&
       remaining != null &&
       remaining <= -COMPANION.missedAfterMin &&
       inside;
+    /*
+      Nach „verpasst" darf das spaetere Weggehen nicht als Einstieg zaehlen —
+      sonst steht kurz hintereinander „Fahrt verpasst?" und „eingestiegen".
+      Gemerkt wird das in `missedAt`; eine neue, spaetere Abfahrt (die
+      Verspaetung waechst) hebt den Merker wieder auf.
+    */
+    if (!positionOnly && remaining != null && remaining > -COMPANION.missedAfterMin) {
+      next.missedAt = null;
+    }
+    const missedBefore = next.missedAt != null;
 
-    if (leftStop || (overdue && !inside)) {
+    if (!missedBefore && (leftStop || (overdue && !inside))) {
       emit("boarded", "auto", {
         line: leg.line,
         to: leg.to.name,
@@ -772,6 +815,7 @@ export function reduceCompanion(
       next.phase = "riding";
       next.progressIndex = Math.max(0, fromIndex);
       next.lastArrivalMin = null;
+      next.missedAt = null;
     } else if (missed) {
       emit("missed", "departed", {
         line: leg.line,
@@ -779,6 +823,7 @@ export function reduceCompanion(
         time: actualClock(fromStop, leg.from.planned),
       });
       next.phase = "before-boarding";
+      next.missedAt = observation.now;
     }
 
     // Verspätung auch vor dem Einstieg melden (Band wechselt).
@@ -795,8 +840,8 @@ export function reduceCompanion(
       }
     }
 
-    next.lastFromDistanceM = fromDistance;
-    next.lastToDistanceM = toDistance;
+    next.lastFromDistanceM = fromDistance ?? state.lastFromDistanceM;
+    next.lastToDistanceM = toDistance ?? state.lastToDistanceM;
     next.sent = sent;
   }
 
@@ -810,8 +855,27 @@ export function reduceCompanion(
     const leftStop =
       wasAtTo && toDistance != null && toDistance > radius * COMPANION.leaveFactor;
     const manualAlight = !positionOnly && observation.manual === "alighted";
+    /*
+      Ankunft beim Erreichen, nicht erst beim Verlassen: Wer im Fangradius des
+      Zielhalts stehen bleibt, ist dort angekommen — beim Aussteigen, am
+      Umstieg und am Ziel. Bis 22.12. zaehlten nur die Uhr und das Weggehen;
+      wer ankam und stehen blieb, sah „Bin angekommen" statt der Meldung
+      (gemeldet 22.12.).
 
-    if (arrivedByTime || leftStop || manualAlight) {
+      Ein einzelner Fix im Radius ist noch keine Ankunft: erst wer
+      `arriveDwellMs` lang dort bleibt, gilt als da. Das Verlassen des Radius
+      bleibt der zweite Weg fuer den Fall, dass der erste Fix im Radius schon
+      der letzte war (Bestandsregel, gemeldet 19.12.).
+    */
+    const insideTo = toDistance != null && toDistance <= radius;
+    if (insideTo) next.atToSince = next.atToSince ?? observation.now;
+    else if (toDistance != null) next.atToSince = null;
+    const dwelled =
+      insideTo &&
+      next.atToSince != null &&
+      observation.now - next.atToSince >= COMPANION.arriveDwellMs;
+
+    if (arrivedByTime || leftStop || dwelled || manualAlight) {
       const isLast = leg.index >= plan.legs.length - 1;
       if (isLast) {
         /*
@@ -884,6 +948,10 @@ export function reduceCompanion(
         */
         next.lastFromDistanceM = toDistance;
         next.lastToDistanceM = null;
+        // Die naechste Etappe hat ein anderes Ziel: Verweilzeit neu messen.
+        next.atToSince = null;
+        // „Verpasst" galt der vorigen Etappe.
+        next.missedAt = null;
       }
       next.sent = sent;
       return { state: next, events };
@@ -918,8 +986,8 @@ export function reduceCompanion(
       }
     }
 
-    next.lastFromDistanceM = fromDistance;
-    next.lastToDistanceM = toDistance;
+    next.lastFromDistanceM = fromDistance ?? state.lastFromDistanceM;
+    next.lastToDistanceM = toDistance ?? state.lastToDistanceM;
     next.sent = sent;
   }
 

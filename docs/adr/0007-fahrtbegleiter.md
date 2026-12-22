@@ -40,6 +40,11 @@ geschlossenem Browser meldet, braucht aber serverseitigen Zustand.
    durch den Reducer (`positionOnly`, nur Geofence-Wechsel); der genaue 5-s-Takt
    läuft schon vor dem Einstieg, damit „Startpunkt verlassen" nicht zwischen
    zwei langsamen Auswertungen verloren geht.
+   Nachtrag 22.12.: Die Ankunft zählt auch beim **Erreichen** des Zielhalts —
+   wer dort stehen bleibt, ist angekommen, statt auf die Planzeit zu warten
+   (Verweilzeit `arriveDwellMs`, damit ein einzelner Fix im Vorbeifahren die
+   Etappe nicht abschließt). Das Wissen „wir waren im Fangradius" hält
+   Auswertungen ohne Fix aus; es liegt wie die Verweilzeit nur im Gerät.
 4. **Manuelle Korrektur ist gleichwertig.** „Bin eingestiegen", „Bin
    ausgestiegen", „Noch nicht eingestiegen" setzen die Phase direkt; der
    Fahrgast weiß es besser als jede Heuristik.

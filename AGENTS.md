@@ -105,11 +105,22 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Karten-Folgen und schon vor dem Fahrtbeginn (Wunsch 21.12.; vorher war er
   bis zum Einstieg deaktiviert).
 - **Jeder GPS-Fix geht sofort durch den Reducer** (`positionOnly`): Er
-  aktualisiert nur die Geofence-Wechsel und löst das Verlassen des
-  Fangradius aus; zeitgesteuerte Meldungen bleiben dem 25-s-EFA-Takt
-  vorbehalten. Vor dem Einstieg läuft derselbe genaue 5-s-Takt wie während
-  der Fahrt — sonst stand der Reducer nie „im Fangradius", und der Fußweg
-  bzw. die Fahrt begann beim Losgehen nicht automatisch (Wunsch 21.12.).
+  aktualisiert die Geofence-Wechsel — **Verlassen** des Einstiegshalts
+  (Einstieg) und **Erreichen** des Zielhalts (Ankunft) —; zeitgesteuerte
+  Meldungen bleiben dem 25-s-EFA-Takt vorbehalten. Vor dem Einstieg läuft
+  derselbe genaue 5-s-Takt wie während der Fahrt — sonst stand der Reducer nie
+  „im Fangradius", und der Fußweg bzw. die Fahrt begann beim Losgehen nicht
+  automatisch (Wunsch 21.12.). Ankunft zählt erst nach `COMPANION.arriveDwellMs`
+  (15 s) im Zielradius: ein einzelner Fix im Vorbeifahren schließt die Etappe
+  nicht ab. Das Verlassen des Zielradius bleibt der zweite Weg (gemeldet 19.12.).
+- **Das Radius-Wissen überlebt Auswertungen ohne Fix.** `lastFromDistanceM` /
+  `lastToDistanceM` werden nur mit einem gemessenen Abstand überschrieben.
+  Vorher setzte jeder 25-s-Takt sie auf `null`, wenn gerade kein Fix im Ref
+  stand (Tab-Wechsel, Watch-Timeout) — und genau dann, wenn man den Halt
+  verließ oder ausstieg, war „wir waren im Radius" weg (gemeldet 22.12.).
+  `atToSince` (Verweilzeit am Ziel) und `missedAt` (nach „Fahrt verpasst?"
+  zählt Weggehen nicht mehr als Einstieg) sind ebenfalls rein lokal und gehen
+  wie die Abstände nie an den Server (`forServer`).
 - **Fangradien sind versteckt.** Kein eigener Knopf, keine Kennzeichnung,
   **standardmäßig aus**. Wer sie sehen will, hält den Standort-Knopf 550 ms
   (langer Druck) oder tippt ihn zweimal schnell (`GEOFENCE_LONG_PRESS_MS` /

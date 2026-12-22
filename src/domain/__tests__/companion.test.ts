@@ -100,6 +100,68 @@ describe("reduceCompanion: Einstieg", () => {
     expect(result.state.phase).toBe("before-boarding");
   });
 
+  it("meldet ein Fussweg nicht als verpasste Fahrt", () => {
+    const walk = plan([leg(0, { walk: true, line: "" })]);
+    const result = reduceCompanion(
+      initialCompanionState(walk, NOW),
+      walk,
+      obs("10:09", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    expect(result.events).toEqual([]);
+    expect(result.state.phase).toBe("before-boarding");
+  });
+
+  it('wertet das Weggehen nach „verpasst" nicht als Einstieg', () => {
+    const start = initialCompanionState(p, NOW);
+    const missed = reduceCompanion(
+      start,
+      p,
+      obs("10:09", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    expect(kinds(missed)).toEqual(["missed"]);
+    expect(missed.state.missedAt).not.toBeNull();
+
+    const away = reduceCompanion(
+      missed.state,
+      p,
+      obs("10:10", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.501, lon: 11.358, accuracy: 10 },
+      }),
+    );
+    expect(away.events).toEqual([]);
+    expect(away.state.phase).toBe("before-boarding");
+  });
+
+  it("laesst eine neue, spaetere Abfahrt wieder automatisch einsteigen", () => {
+    const inside = { lat: 46.496637, lon: 11.358386, accuracy: 10 };
+    const away = { lat: 46.501, lon: 11.358, accuracy: 10 };
+    const start = initialCompanionState(p, NOW);
+    const missed = reduceCompanion(start, p, obs("10:09", { position: inside }));
+    expect(kinds(missed)).toEqual(["missed"]);
+
+    // EFA meldet +6: die Abfahrt ist erst 10:11 — der Merker faellt.
+    const delayed = STOPS.map((stop, index) => ({
+      ...stop,
+      delayMin: index === 0 ? 6 : 0,
+    }));
+    const late = reduceCompanion(
+      missed.state,
+      p,
+      obs("10:10", { stops: delayed, position: inside }),
+    );
+    expect(late.state.missedAt).toBeNull();
+
+    const boarded = reduceCompanion(
+      late.state,
+      p,
+      obs("10:12", { stops: delayed, position: away }),
+    );
+    expect(kinds(boarded)).toContain("boarded");
+    expect(boarded.state.phase).toBe("riding");
+  });
+
   it("erkennt den Einstieg, wenn die Ortung den Halt verlässt", () => {
     const atStop = reduceCompanion(
       initialCompanionState(p, NOW),
@@ -297,6 +359,112 @@ describe("reduceCompanion: Fahrt", () => {
   });
 });
 
+/**
+ * Fangradius: Betreten zaehlt jetzt auch (Ankunft am Ziel), und Wissen ueber
+ * „wir waren im Radius" darf eine Auswertung ohne Fix nicht loeschen
+ * (gemeldet 22.12.: Ankunft und Verlassen blieben unbemerkt).
+ */
+describe("reduceCompanion: Ankunft per Ortung", () => {
+  const p = plan([leg(0)]);
+  const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+  const atGoal = { lat: 46.67, lon: 11.16, accuracy: 10 };
+  /** Bewusst vor der Planzeit (10:40): die Ortung soll entscheiden, nicht die Uhr. */
+  const fixOnly = (
+    at: number,
+    position: { lat: number; lon: number; accuracy: number } | null,
+  ) =>
+    obs("10:20", {
+      now: at,
+      stops: [],
+      positionOnly: true,
+      ...(position ? { position } : {}),
+    });
+
+  it("erkennt die Ankunft, wenn man im Ziel-Fangradius stehen bleibt", () => {
+    const entered = reduceCompanion(riding, p, fixOnly(NOW, atGoal));
+    expect(entered.events).toEqual([]);
+    expect(entered.state.phase).toBe("riding");
+    expect(entered.state.atToSince).toBe(NOW);
+
+    // Ein Fix weniger als `arriveDwellMs` spaeter ist noch keine Ankunft.
+    const kurz = reduceCompanion(entered.state, p, fixOnly(NOW + 5_000, atGoal));
+    expect(kurz.events).toEqual([]);
+
+    const angekommen = reduceCompanion(
+      kurz.state,
+      p,
+      fixOnly(NOW + COMPANION.arriveDwellMs + 1_000, atGoal),
+    );
+    expect(kinds(angekommen)).toEqual(["arrived"]);
+    expect(angekommen.state.phase).toBe("done");
+    expect(angekommen.events[0].data).toMatchObject({ gps: 1, coords: 1, verified: 1 });
+  });
+
+  it("zaehlt die Verweilzeit ueber Auswertungen ohne Fix hinweg", () => {
+    const entered = reduceCompanion(riding, p, fixOnly(NOW, atGoal));
+    expect(entered.state.atToSince).toBe(NOW);
+
+    // EFA-Takt ohne Ortung (Fix steht gerade nicht an): Timer bleibt stehen.
+    const blind = reduceCompanion(
+      entered.state,
+      p,
+      obs("10:21", { now: NOW + 8_000, stops: [] }),
+    );
+    expect(blind.state.atToSince).toBe(NOW);
+    expect(blind.events).toEqual([]);
+
+    const angekommen = reduceCompanion(blind.state, p, fixOnly(NOW + 20_000, atGoal));
+    expect(kinds(angekommen)).toEqual(["arrived"]);
+    expect(angekommen.state.phase).toBe("done");
+  });
+
+  it("erkennt die Ankunft am Ende eines Fusswegs", () => {
+    const walk = plan([
+      leg(0, { walk: true, line: "", tripKey: undefined, lineStateless: undefined }),
+    ]);
+    const walking = reduceCompanion(
+      initialCompanionState(walk, NOW),
+      walk,
+      obs("10:08", { stops: [], manual: "boarded" }),
+    ).state;
+    expect(walking.phase).toBe("riding");
+    const entered = reduceCompanion(walking, walk, fixOnly(NOW, atGoal));
+    const angekommen = reduceCompanion(
+      entered.state,
+      walk,
+      fixOnly(NOW + COMPANION.arriveDwellMs + 1_000, atGoal),
+    );
+    expect(kinds(angekommen)).toEqual(["arrived"]);
+    expect(angekommen.state.phase).toBe("done");
+  });
+
+  it("behaelt den Fangradius, wenn eine Auswertung ohne Ortung dazwischenkommt", () => {
+    const atStop = reduceCompanion(
+      initialCompanionState(p, NOW),
+      p,
+      obs("10:04", { position: { lat: 46.496637, lon: 11.358386, accuracy: 10 } }),
+    );
+    expect(atStop.state.lastFromDistanceM).toBeLessThanOrEqual(COMPANION.stopRadiusM);
+
+    // 25-s-Takt, waehrend das Geraet gerade keinen Fix hat: darf nichts loeschen.
+    const blind = reduceCompanion(atStop.state, p, obs("10:05", { stops: [] }));
+    expect(blind.state.lastFromDistanceM).toBe(atStop.state.lastFromDistanceM);
+    expect(blind.state.lastToDistanceM).toBe(atStop.state.lastToDistanceM);
+
+    const weg = reduceCompanion(
+      blind.state,
+      p,
+      obs("10:06", {
+        stops: [],
+        positionOnly: true,
+        position: { lat: 46.501, lon: 11.358, accuracy: 10 },
+      }),
+    );
+    expect(kinds(weg)).toEqual(["boarded"]);
+    expect(weg.state.phase).toBe("riding");
+  });
+});
+
 describe("reduceCompanion: Umstieg", () => {
   const first = leg(0, {
     to: { id: "66000210", name: "Meran, Bahnhof", planned: "10:40", coords: "11.16,46.67" },
@@ -353,6 +521,35 @@ describe("reduceCompanion: Umstieg", () => {
     );
     expect(kinds(left)).toContain("boarded");
     expect(left.state.phase).toBe("riding");
+  });
+
+  it("wechselt schon beim Erreichen des Umstiegshalts, ohne auf die Uhr zu warten", () => {
+    const riding = reduceCompanion(initialCompanionState(p, NOW), p, obs("10:08")).state;
+    const atStop = { lat: 46.67, lon: 11.16, accuracy: 10 };
+    const entered = reduceCompanion(
+      riding,
+      p,
+      obs("10:36", { now: NOW, stops: [], positionOnly: true, position: atStop }),
+    );
+    expect(entered.events).toEqual([]);
+    expect(entered.state.phase).toBe("riding");
+
+    const transfer = reduceCompanion(
+      entered.state,
+      p,
+      obs("10:36", {
+        now: NOW + COMPANION.arriveDwellMs + 1_000,
+        stops: [],
+        positionOnly: true,
+        position: atStop,
+      }),
+    );
+    expect(kinds(transfer)).toEqual(["transfer"]);
+    expect(transfer.state.phase).toBe("waiting-transfer");
+    expect(transfer.state.legIndex).toBe(1);
+    // Der Umstiegshalt ist der Einstiegshalt der naechsten Etappe.
+    expect(transfer.state.lastFromDistanceM).toBeLessThanOrEqual(COMPANION.stopRadiusM);
+    expect(transfer.state.atToSince).toBeNull();
   });
 
   it("nimmt den Einstieg in die nächste Etappe an", () => {
