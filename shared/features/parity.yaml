@@ -40,7 +40,7 @@ features:
   - id: departures.filters
     name: Verkehrsmittel- und Optionsfilter
     web: done
-    android: planned
+    android: done
     ios: planned
   - id: map.stops
     name: Haltestellen auf der Karte
@@ -105,7 +105,7 @@ features:
   - id: settings.text-size
     name: Schriftgröße
     web: done
-    android: planned
+    android: done
     ios: planned
   - id: settings.languages
     name: Deutsch, Italienisch, Englisch
