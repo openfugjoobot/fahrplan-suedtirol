@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, mockStopSuggestions } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions, waehleHalt } from "./helpers/app";
 
 /**
  * Schmale Desktop-Fenster (gemeldet 07.12., „Desktop-Ansicht" auf dem Telefon:
@@ -16,10 +16,8 @@ import { APP_PATH, mockStopSuggestions } from "./helpers/app";
 async function preiseOeffnen(page: Page): Promise<void> {
   await mockStopSuggestions(page);
   await page.goto(APP_PATH);
-  await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
-  await page.locator("[role=option]").first().click();
-  await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
-  await page.locator("[role=option]").first().click();
+  await waehleHalt(page, "Start", "Bozen");
+  await waehleHalt(page, "Ziel", "Meran");
 
   const rows = page.getByTestId("connection-row");
   await expect(rows.first()).toBeVisible({ timeout: 45_000 });

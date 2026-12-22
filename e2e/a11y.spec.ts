@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { APP_PATH, mockStopSuggestions } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions, waehleHalt } from "./helpers/app";
 
 /*
   Bewegung aus: Die Audits messen Farben, nicht Animationsphasen.
@@ -55,13 +55,8 @@ test.describe("Barrierefreiheit", () => {
     await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
 
-    await page.getByRole("combobox", { name: "Start" }).fill("Bahnhof Bozen");
-    await page.waitForTimeout(1500);
-    await page.locator("[role=option]").first().click();
-    await page.waitForTimeout(800);
-    await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
-    await page.waitForTimeout(1600);
-    await page.locator("[role=option]").first().click();
+    await waehleHalt(page, "Start", "Bahnhof Bozen");
+    await waehleHalt(page, "Ziel", "Meran");
     // Die Suche startet automatisch, sobald Start und Ziel gesetzt sind.
     await expect(page.locator("[data-testid=connection-row]").first()).toBeVisible({ timeout: 45_000 });
 

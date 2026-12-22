@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, mockStopSuggestions } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions, waehleHalt } from "./helpers/app";
 
 /**
  * Ziel entfernen: die Kamera gehoert wieder der Start-Haltestelle.
@@ -57,12 +57,10 @@ test("Ziel entfernen fokussiert die Start-Haltestelle", async ({ page, isMobile 
   await mockStopSuggestions(page);
   await page.goto(APP_PATH);
 
-  await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
-  await page.locator("[role=option]").first().click();
+  await waehleHalt(page, "Start", "Bozen");
   const startName = await page.getByRole("combobox", { name: "Start" }).inputValue();
 
-  await page.getByRole("combobox", { name: "Ziel" }).fill("Meran");
-  await page.locator("[role=option]").first().click();
+  await waehleHalt(page, "Ziel", "Meran");
 
   const rows = page.getByTestId("connection-row");
   await expect(rows.first()).toBeVisible({ timeout: 45_000 });

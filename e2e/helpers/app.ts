@@ -142,6 +142,42 @@ export async function oeffneMeldungen(page: Page): Promise<void> {
 }
 
 /**
+ * Halt in ein Suchfeld tippen und den ersten Vorschlag waehlen.
+ *
+ * Zwei Gruende fuer die Wiederholung, beide gemessen:
+ *
+ * 1. `fill()` direkt nach `goto` landet vor dem ersten React-Render. Dann
+ *    steht der Text im DOM, aber nicht im Zustand — die Vorschlagsliste bleibt
+ *    leer, und der folgende Klick wartet bis zum Test-Timeout (120 s,
+ *    gemeldet 22.12. an `desktop-layout`).
+ * 2. Unter Last braucht die Liste manchmal laenger als das Standard-Fenster.
+ *
+ * Deshalb: tippen, kurz warten; kommt nichts, Feld leeren und erneut tippen
+ * (gleicher Text loest kein `change` aus). Erst dann klicken.
+ */
+export async function waehleHalt(page: Page, feld: "Start" | "Ziel", text: string): Promise<void> {
+  const input = page.getByRole("combobox", { name: feld });
+  const option = page.locator("[role=option]").first();
+
+  const vorschlagDa = async (ms: number) =>
+    option
+      .waitFor({ state: "visible", timeout: ms })
+      .then(() => true)
+      .catch(() => false);
+
+  await input.fill(text);
+  if (!(await vorschlagDa(4_000))) {
+    // Zweiter Versuch: leeren und neu tippen, damit `change` feuert.
+    await input.fill("");
+    await input.fill(text);
+    if (!(await vorschlagDa(8_000))) {
+      throw new Error(`Keine Vorschlaege fuer "${text}" in ${feld}`);
+    }
+  }
+  await option.click();
+}
+
+/**
  * Einstellungen oeffnen — und den Klick wiederholen, wenn er verloren ging.
  *
  * Der Knopf steht schon im Server-HTML, `<button>` ist also sofort „sichtbar",
