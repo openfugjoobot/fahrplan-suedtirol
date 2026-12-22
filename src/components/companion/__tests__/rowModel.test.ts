@@ -4,6 +4,7 @@ import type { CompanionLive, CompanionPosition } from "@/hooks/useCompanion";
 import { COMPANION } from "@/domain/companion";
 import {
   gpsStopIndex,
+  journeyProgress,
   legStatus,
   planStop,
   roleOfRow,
@@ -207,6 +208,34 @@ describe("summaryClock", () => {
     expect(summaryClock(undefined, leg.from, null, false)).toBe("10:05");
     // Ohne Halt gibt es gar keine Zeit.
     expect(summaryClock(leg, undefined, null, false)).toBeNull();
+  });
+});
+
+describe("journeyProgress", () => {
+  const plan = { id: "p", createdAt: 0, origin: { name: "A" }, destination: { name: "B" }, legs: [leg, { ...leg, index: 1 }], leadMinutes: 5, alightStopsBefore: 2, noticeKeys: [] };
+
+  it("ist vor der Fahrt 0 und nach der Ankunft 1", () => {
+    expect(journeyProgress(plan, state())).toBe(0);
+    expect(journeyProgress(plan, state({ phase: "done" }))).toBe(1);
+  });
+
+  it("waechst mit den gefahrenen Halten der Etappe", () => {
+    const anfang = journeyProgress(plan, state({ phase: "riding", progressIndex: 1 }));
+    const spaeter = journeyProgress(plan, state({ phase: "riding", progressIndex: 3 }));
+    expect(anfang).toBeGreaterThan(0);
+    expect(spaeter).toBeGreaterThan(anfang);
+    expect(spaeter).toBeLessThanOrEqual(0.5);
+  });
+
+  it("zaehlt Etappe und erreichten Halt zusammen", () => {
+    /*
+      Zwei Etappen, in der zweiten am ersten Halt: eine ganze Etappe (0,5) plus
+      ein Halt von vier (0,25 von 0,5) — der Halt, an dem man steht, zaehlt als
+      erreicht.
+    */
+    expect(
+      journeyProgress(plan, state({ phase: "riding", legIndex: 1, progressIndex: 0 })),
+    ).toBeCloseTo(0.625, 5);
   });
 });
 

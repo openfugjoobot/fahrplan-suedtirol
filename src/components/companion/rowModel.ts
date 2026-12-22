@@ -10,7 +10,7 @@ import {
   stopIndexOf,
 } from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
-import type { CompanionLive, CompanionPosition } from "@/hooks/useCompanion";
+import type { CompanionController, CompanionLive, CompanionPosition } from "@/hooks/useCompanion";
 import { parseCoords } from "@/lib/coords";
 
 /**
@@ -211,4 +211,26 @@ export function summaryClock(
   const found = stop?.id ? live.run.stops.find((entry) => entry.id === stop.id) : undefined;
   const target = found ?? (last ? live.run.stops[live.run.stops.length - 1] : live.run.stops[0]);
   return shiftClock(target?.time ?? planned, target?.delayMin ?? null) ?? planned;
+}
+
+/**
+ * Anteil der Fahrt, der hinter uns liegt — fuer den Balken in der Uebersicht.
+ *
+ * Zaehlt gefahrene Halte der aktuellen Etappe und setzt sie ins Verhaeltnis
+ * aller Etappen. „done" ist 1, vor dem ersten Halt 0.
+ */
+export function journeyProgress(
+  plan: NonNullable<CompanionController["plan"]>,
+  state: CompanionState,
+  live: CompanionLive | null = null,
+  position: CompanionPosition | null = null,
+): number {
+  if (plan.legs.length === 0) return 0;
+  if (state.phase === "done") return 1;
+  const leg = plan.legs[state.legIndex];
+  if (!leg) return 0;
+  const rows = rowsFor(leg, state, live, position);
+  const reached = rows.filter((row) => row.status === "passed" || row.status === "current").length;
+  const fraction = rows.length > 0 ? reached / rows.length : 0;
+  return Math.min(1, (state.legIndex + fraction) / plan.legs.length);
 }
