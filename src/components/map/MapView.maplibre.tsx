@@ -27,6 +27,7 @@ import type { Layer } from "./mapLayer";
 import type { MapLang } from "./styles";
 import { paletteFor } from "./stopsLayers";
 import { stopCoordsFromRun } from "./runStops";
+import { useBackLayer } from "@/hooks/useBackLayer";
 
 /**
  * Karte der App — MapLibre ist die einzige Engine (siehe `MapView.tsx`).
@@ -241,6 +242,8 @@ export function MapView({
     `tick` zwingt nach dem Aufbau genau einen Render (siehe unten).
   */
   const [tick, setTick] = useState(0);
+  /** Haltestellen-Popup offen? Fuer die Zurueck-Taste (siehe unten). */
+  const [stopPopupOffen, setStopPopupOffen] = useState(false);
 
   /** Aktuelle Karte fuer den `centerOn`-Rueckruf des Aufbaus. */
   const mapCurrentRef = useRef<ml.Map | null>(null);
@@ -320,7 +323,15 @@ export function MapView({
     onSetStop,
     onStopPopupOpen,
     insets,
+    onPopupOpenChange: setStopPopupOffen,
   });
+
+  /*
+    Zurueck-Taste: das offene Haltestellen-Popup ist eine Ebene wie ein Sheet
+    (siehe `lib/backStack.ts`). Es liegt ueber der Karte, ein Zurueck-Tipp
+    soll es schliessen — nicht die Auskunft verlassen.
+  */
+  useBackLayer("karte-haltestelle", stopPopupOffen, popup.close);
 
   const route = useMapRoute(map, connection, focusedLegIndex, sheetState, {
     layer,

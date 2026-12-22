@@ -28,6 +28,7 @@ import {
 } from "@/components/shell/textSize";
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
+import { useBackLayer } from "@/hooks/useBackLayer";
 import { JourneyBookDialog } from "@/components/journey/JourneyBookDialog";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import type { MessageKey } from "@/i18n/messages";
@@ -914,6 +915,17 @@ export function AppShell({
   /** Karten-Navigation eingeklappt (nur der Schalter ist sichtbar). */
   const [navOpen, setNavOpen] = useState(false);
   const journeyLog = useJourneyLog();
+
+  /*
+    Zurueck-Taste: Einstellungen und Fahrtenbuch sind Ebenen wie die Sheets
+    in `TimetableApp` (siehe `lib/backStack.ts`). Die Kartenbedienung bleibt
+    aussen vor — sie ist eine Werkzeugleiste, kein Blatt ueber der Seite.
+  */
+  useBackLayer("einstellungen", settingsOpen, () => {
+    setSettingsOpen(false);
+    setSection(null);
+  });
+  useBackLayer("fahrtenbuch", journeyOpen, () => setJourneyOpen(false));
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
   useEffect(() => {

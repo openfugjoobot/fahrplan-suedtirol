@@ -62,6 +62,7 @@ import {
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useBackLayer } from "@/hooks/useBackLayer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { fokussierenWennSichtbar } from "@/components/ui/useDialog";
 import { cn } from "@/lib/cn";
@@ -229,6 +230,13 @@ export function TimetableApp() {
 
   /** Eingabe der Suchkarte: normale Maske oder Schnellwahl-Ring. */
   const [searchMode, setSearchMode] = useState<SearchMode>("mask");
+  /**
+   * Der Ring wurde in DIESER Sitzung aktiv eingeschaltet (nicht nur als
+   * gespeicherte Vorliebe geladen). Nur dann ist er eine Ebene der
+   * Zurueck-Taste: wer den Ring als Standard hat, soll die App nicht mit
+   * einem Zurueck-Tipp auf die Maske umstellen.
+   */
+  const [ringGewechselt, setRingGewechselt] = useState(false);
   /** „In der Naehe" beim Start anzeigen (Einstellung, Standard: an). */
   const [nearbyOnStart, setNearbyOnStart] = useState(true);
   useIsoLayoutEffect(() => {
@@ -283,7 +291,11 @@ export function TimetableApp() {
       }
     }
   }, [collapseAll, expandSearch]);
-  const chooseSearchMode = (mode: SearchMode, direction?: "left" | "right") => {
+  const chooseSearchMode = (
+    mode: SearchMode,
+    direction?: "left" | "right",
+    options?: { /** Standard-Suchflaeche merken? Bei „zurueck" nicht. */ persist?: boolean },
+  ) => {
     /*
       Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
       zurueckgesetzt und geschlossen (Wunsch 17.12.). Umgekehrt (Schnellwahl
@@ -294,9 +306,14 @@ export function TimetableApp() {
       closeResults();
     }
     setSearchMode(mode);
+    setRingGewechselt(mode === "ring");
     setModeDirection(direction ?? (mode === "ring" ? "left" : "right"));
     setModeSwitched(true);
-    writeSearchMode(mode);
+    /*
+      Die Zurueck-Taste wechselt zur Maske, ohne die gespeicherte Vorliebe zu
+      ueberschreiben — sie ist ein Schritt, keine Einstellung.
+    */
+    if (options?.persist !== false) writeSearchMode(mode);
     if (typeof document !== "undefined") document.documentElement.dataset.searchMode = mode;
     // Die neue Karte faengt zugeklappt an: keine ausgeblendeten Sheets erben.
     setTrayOpen(false);
@@ -865,6 +882,22 @@ export function TimetableApp() {
     if (vorher !== null && vorher !== gewaehlteVerbindung) setFareIndex(null);
   }, [gewaehlteVerbindung]);
 
+  /**
+   * Tarif-Sheet schliessen — ein Weg fuer X und Zurueck-Taste.
+   *
+   * Mobil hat das Oeffnen der Preise das Detail aus der Auswahl genommen
+   * (`openFares` laesst es stehen, die Liste weicht aber); der gemerkte
+   * `fareConnection` holt es zurueck. Auf dem Desktop steht das Detail
+   * ohnehin noch, dort wird nur das Blatt geschlossen.
+   */
+  const closeFares = useCallback(() => {
+    setFareIndex(null);
+    if (!isMobile) return;
+    const wieder = fareConnection;
+    if (wieder) selectConnection(wieder, 0);
+    setFareConnection(null);
+  }, [isMobile, fareConnection, selectConnection]);
+
   const rail = selected ? (
     <DetailRail
       connection={selected.connection}
@@ -965,6 +998,41 @@ export function TimetableApp() {
   const letztesRail = useRef(rail);
   if (rail) letztesRail.current = rail;
   const railImBaum = rail ?? letztesRail.current;
+
+  /*
+    Zurueck-Taste (Android-Navigationsleiste, Browser-Zurueck): schliesst die
+    oberste offene Ebene, statt die Seite zu verlassen bzw. die installierte
+    App zu schliessen. Die Reihenfolge im Stapel kommt vom Zeitpunkt des
+    Oeffnens, nicht aus dieser Liste (siehe `lib/backStack.ts`).
+
+    Registriert wird der LOGISCHE Zustand, nicht die gerenderte Flaeche:
+    Meldungen, Preise und Begleiter werden mobil und auf dem Desktop an
+    verschiedenen Stellen gezeichnet — pro Flaeche gaebe es doppelte
+    History-Eintraege.
+
+    Bewusst KEINE Ebenen: die Blattstufe (`peek`/`full` ist Ziehen, keine
+    Navigation), `sheetPraesent` (Austrittsanimation) und `active` (Route auf
+    der Karte). Karten-Popups registrieren sich in `MapView`/`VehicleOverlay`,
+    wo ihr Zustand liegt.
+  */
+  useBackLayer("tarife", fareIndex !== null && Boolean(fareConnections[0]), closeFares);
+  useBackLayer("meldungen", messagesOpen, () => setMessagesOpen(false));
+  useBackLayer("kompass", companionCompass && companionOpen, () => setCompanionCompass(false));
+  useBackLayer("begleiter", companionOpen, () => setCompanionOpen(false));
+  useBackLayer("uhrzeit-filter", trayOpen, () => handleTrayOpen(false));
+  useBackLayer("detail", detailOpen, backToList);
+  useBackLayer("ergebnisse", showResult, () => {
+    /*
+      Einen Schritt zurueck: Liste zu, Suchmaske mit den bisherigen Feldern
+      wieder offen. Das X in der Liste leert das Formular (`closeResults`) —
+      Zurueck soll nichts wegwerfen.
+    */
+    dismissResults();
+    expandSearch();
+  });
+  useBackLayer("ring", searchMode === "ring" && ringGewechselt, () =>
+    chooseSearchMode("mask", undefined, { persist: false }),
+  );
 
   /*
     Mobil: liegt unten ein Sheet ueber der Karte? Dann weichen Zoom- und
@@ -1782,24 +1850,7 @@ export function TimetableApp() {
                         writeFareTicket(next);
                       }}
                       title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
-                      onClose={() => {
-                        setFareIndex(null);
-                        /*
-                          Zurueck ins Detail statt in die Liste: das Oeffnen der
-                          Preise hat `backToList` gerufen (beide Sheets teilen
-                          sich den Bottom-Bereich und koennen nicht gleichzeitig
-                          stehen). Wer die Preise nur nachsieht, will danach
-                          wieder bei der Verbindung sein, nicht neu suchen.
-
-                          Reihenfolge: erst die gemerkte Verbindung zurueck in
-                          die Auswahl, dann den Merker loesen. Sonst rechnet
-                          `fareConnections` fuer einen Render mit leerem
-                          Merker und leerem `selected`.
-                        */
-                        const wieder = fareConnection;
-                        if (wieder) selectConnection(wieder, 0);
-                        setFareConnection(null);
-                      }}
+                      onClose={closeFares}
                     />
                   </div>
                     )
@@ -2073,7 +2124,7 @@ export function TimetableApp() {
                         writeFareTicket(next);
                       }}
                       title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
-                      onClose={() => setFareIndex(null)}
+                      onClose={closeFares}
                     />
                   </div>
                 </div>

@@ -16,6 +16,11 @@ export interface UseMapPopupOptions {
    * daraufhin ihres, die Karte zeichnet die Steige dieser Haltestelle.
    */
   onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
+  /**
+   * Meldet, ob das Haltestellen-Popup offen ist — die Zurueck-Taste schliesst
+   * es damit, statt die Seite zu verlassen (siehe `lib/backStack.ts`).
+   */
+  onPopupOpenChange?: (offen: boolean) => void;
   insets: CameraInsets;
 }
 
@@ -56,6 +61,8 @@ export function useMapPopup(
   setStopRef.current = options.onSetStop;
   const stopPopupOpenRef = useRef(options.onStopPopupOpen);
   stopPopupOpenRef.current = options.onStopPopupOpen;
+  const popupOpenChangeRef = useRef(options.onPopupOpenChange);
+  popupOpenChangeRef.current = options.onPopupOpenChange;
   /*
     `t` und `locale` in Refs: der Karten-Klick-Handler wird EINMAL registriert
     und darf nicht am alten Sprachstand haengen.
@@ -89,7 +96,6 @@ export function useMapPopup(
     popupRef.current?.close();
     popupRef.current = null;
     stopPopupOpenRef.current?.(stop);
-
     const el = document.createElement("div");
     el.className = "stop-popup-body";
     const popup = new ml.Popup({
@@ -124,10 +130,12 @@ export function useMapPopup(
         popup.remove();
         root.unmount();
         if (popupRef.current === handle) popupRef.current = null;
+        popupOpenChangeRef.current?.(false);
       },
     };
     popup.once("close", () => handle.close());
     popupRef.current = handle;
+    popupOpenChangeRef.current?.(true);
   };
 
   const openAt = (targetMap: ml.Map, stop: MapStop & { lat: number; lon: number }) => {

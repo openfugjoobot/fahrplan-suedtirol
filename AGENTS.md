@@ -162,6 +162,38 @@ dann mappen. Nichts aus dem Gedächtnis über EFA-Verhalten kodieren.
   Dispatch-Endpunkt akzeptiert daneben weiterhin `CRON_SECRET`; kein Secret
   gehört ins Repo.
 
+## Zurück-Taste (Android-Navigationsleiste, Browser)
+
+Zurück schließt die oberste offene Ebene, statt die Auskunft zu verlassen
+bzw. die installierte App zu schließen. Der Mechanismus liegt in
+`src/lib/backStack.ts` (Stapel) und `src/hooks/useBackLayer.ts` (Anbindung):
+Jede offene Ebene bekommt einen eigenen History-Eintrag (`pushState` mit
+`__fpBack`, **gleiche URL**), `popstate` schließt die oberste Ebene, und
+Schließen per X/Escape baut den Eintrag mit `history.go(-n)` wieder ab.
+Kein Reload, kein Query-Parameter — die Auskunftsseiten müssen statisch
+bleiben (siehe „PWA-Manifest").
+
+Ebenen: Tarife, Meldungen, Kompass, Fahrtbegleiter, Uhrzeit/Filter, Detail
+(Verbindung bzw. Fahrzeugverlauf), Ergebnisse, Schnellwahl (nur wenn aktiv
+umgeschaltet; der Rückweg überschreibt die gespeicherte Vorliebe **nicht**),
+Haltestellen-Popup (`MapView.maplibre`), Fahrzeug-Popup (`VehicleOverlay`)
+sowie Einstellungen und Fahrtenbuch (`AppShell`). Am Wurzelpunkt bleibt es
+beim Browser-Verhalten.
+
+Regeln beim Erweitern:
+
+- Immer den **logischen Zustand** registrieren
+  (`useBackLayer(key, offen, close)`), nie die gerenderte Fläche: dieselben
+  Sheets existieren mobil und auf dem Desktop, sonst entstehen doppelte
+  Einträge.
+- `key` ist stabil und pro Ebene eindeutig; neue Ebenen gehören in die Liste
+  in `TimetableApp` (bzw. an den Ort, wo der Zustand liegt).
+- Bewusst keine Ebene: Blattstufe `peek`/`full` (das ist Ziehen),
+  `sheetPraesent` (Austrittsanimation) und `active` (Route auf der Karte).
+- Tests: `src/lib/__tests__/backStack.test.ts`,
+  `src/hooks/__tests__/useBackLayer.test.tsx` und
+  `e2e/back-navigation.spec.ts` (Desktop + Mobil).
+
 ## Änderungen an der API
 
 Route Handler bleiben dünn: Zod-Parsing → ein Use-Case → `cachedJson`.

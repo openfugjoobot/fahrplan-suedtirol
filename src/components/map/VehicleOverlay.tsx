@@ -18,6 +18,7 @@ import { clusterVehicles } from "./vehicleClusters";
 import { createLatestData } from "./latestData";
 import { FOLLOW_DEFAULTS, needsRecenter } from "./followVehicle";
 import { openVehiclePopup, type VehiclePopupHandle } from "./libreVehiclePopup";
+import { useBackLayer } from "@/hooks/useBackLayer";
 import { pickVehicleId } from "./pickVehicle";
 import { useT } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
@@ -110,6 +111,13 @@ export function VehicleOverlay({
   const vehiclesRef = useRef<Vehicle[]>([]);
   vehiclesRef.current = vehicles;
   openIdRef.current = openId;
+
+  /*
+    Zurueck-Taste: das Fahrzeug-Popup ist eine Ebene wie ein Sheet. `openId`
+    ist der Zustand dahinter; das Nullsetzen laesst den bestehenden
+    Popup-Effekt schliessen (siehe unten, "Kein Popup gewuenscht").
+  */
+  useBackLayer("karte-fahrzeug", Boolean(openId), () => setOpenIdState(null));
 
   // --- Stil: Bilder und Layer -------------------------------------------------
   useEffect(() => {
