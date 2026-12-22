@@ -1,6 +1,6 @@
 import type { Connection, Leg, StopPoint, TripStop } from "@/domain/connection";
 import type { CompanionLeg, CompanionPlan, CompanionStopRef } from "@/domain/companion";
-import { stopIndexOf } from "@/domain/companion";
+import { shiftClock, stopIndexOf } from "@/domain/companion";
 
 interface StopLike {
   id?: string;
@@ -9,14 +9,6 @@ interface StopLike {
   planned: string | null;
   delayMin: number | null;
   coords?: string;
-}
-
-function addMinutes(clock: string | null, minutes: number | null): string | null {
-  if (!clock || minutes == null) return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
-  if (!match) return null;
-  const total = (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
 function coordsOf(value: string | undefined | null): { lat: number; lon: number } | null {
@@ -125,7 +117,7 @@ function stopPoint(stop: StopLike, date: string | null): StopPoint {
     name: stop.name,
     platform: stop.platform,
     planned: stop.planned,
-    realtime: addMinutes(stop.planned, stop.delayMin),
+    realtime: shiftClock(stop.planned, stop.delayMin),
     date,
     punctuality:
       stop.delayMin == null ? { kind: "unknown" } : { kind: "known", delayMin: stop.delayMin },

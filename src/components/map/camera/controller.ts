@@ -1,4 +1,5 @@
 import type * as ml from "maplibre-gl";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Box, Insets } from "../fitPadding";
 import { applyCameraMove } from "./apply";
 import {
@@ -89,11 +90,6 @@ function insetsChanged(a: Insets, b: Insets): boolean {
   return differs(a.left, b.left) || differs(a.top, b.top) || differs(a.bottom, b.bottom);
 }
 
-function systemReducedMotion(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export class CameraController {
   private readonly map: ml.Map;
   private readonly getInsets: () => Insets;
@@ -112,7 +108,7 @@ export class CameraController {
   constructor(options: CameraControllerOptions) {
     this.map = options.map;
     this.getInsets = options.getInsets;
-    this.reduced = options.reducedMotion ?? systemReducedMotion;
+    this.reduced = options.reducedMotion ?? prefersReducedMotion;
     this.now = options.now ?? Date.now;
     this.lastInsets = cloneInsets(this.getInsets());
     /*

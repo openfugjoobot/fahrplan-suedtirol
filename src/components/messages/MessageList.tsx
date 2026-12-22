@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import type { Priority, TrafficMessage } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 import { Icon } from "@/components/ui/Icon";
+import { localNow } from "@/lib/zone";
 import { IconButton } from "@/components/ui/IconButton";
 import { messageIcon } from "./messageIcon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -82,11 +83,6 @@ function validityLabel(message: TrafficMessage, t: ReturnType<typeof useT>): str
   return null;
 }
 
-function todayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
-
 /**
  * Verkehrsmeldungen im selben Sheet wie Suche und Details: nur Suchfeld
  * (Liniennummer oder Freitext), sortiert nach Priorität, dann nach Nähe der
@@ -105,7 +101,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
-  const today = todayIso();
+  const today = localNow().date;
 
   const visible = useMemo(() => {
     if (!data) return [];

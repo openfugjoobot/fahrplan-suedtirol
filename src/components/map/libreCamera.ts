@@ -1,5 +1,6 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { parseCoords } from "@/lib/coords";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Box, Insets } from "./fitPadding";
 import type { Connection } from "@/domain/connection";
 import { applyCameraMove } from "./camera/apply";
@@ -101,7 +102,7 @@ export function fitRoute(
     zoomCap: maxZoom,
     minZoom: typeof map.getMinZoom === "function" ? map.getMinZoom() : 0,
     maxZoomLimit: typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22,
-    reduced: reducedMotion(),
+    reduced: prefersReducedMotion(),
   });
   applyCameraMove(map, move);
 }
@@ -124,16 +125,8 @@ export function focusCamera(
     zoom,
     minZoom: typeof map.getMinZoom === "function" ? map.getMinZoom() : 0,
     maxZoomLimit: typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22,
-    reduced: reducedMotion(),
+    reduced: prefersReducedMotion(),
   });
   applyCameraMove(map, move);
 }
 
-/**
- * „Bewegung reduzieren" des Systems. jsdom kennt `matchMedia` nicht — dann
- * gilt `false` (Animation an), wie im Browser ohne gesetzte Praeferenz.
- */
-export function reducedMotion(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}

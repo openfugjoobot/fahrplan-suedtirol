@@ -2,6 +2,14 @@ import type { Connection, Leg, StopPoint, TripStop } from "./connection";
 import { isRideLeg } from "./connection";
 import type { Departure } from "./departure";
 import type { Notice } from "./notice";
+import { metersBetween, parseCoords } from "./geo";
+
+/**
+ * Weiterleitung: die Rechnung steht in `domain/geo.ts`, damit `parseCoords`
+ * und Entfernung an einer Stelle liegen. Der Pfad `@/domain/companion`
+ * bleibt fuer die Aufrufer bestehen.
+ */
+export { metersBetween };
 
 /**
  * Fahrtbegleiter: ein reiner Zustandsautomat.
@@ -219,29 +227,6 @@ export function clockDelta(a: number, b: number): number {
   return delta;
 }
 
-/** Luftlinie in Metern (Haversine, für kurze Strecken ausreichend genau). */
-export function metersBetween(
-  a: { lat: number; lon: number },
-  b: { lat: number; lon: number },
-): number {
-  const toRad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * toRad;
-  const dLon = (b.lon - a.lon) * toRad;
-  const lat = (a.lat + b.lat) / 2;
-  const x = dLon * Math.cos(lat * toRad);
-  return Math.hypot(dLat, x) * 6_371_000;
-}
-
-function coordsOf(value: string | undefined | null): { lat: number; lon: number } | null {
-  if (!value) return null;
-  const [lon, lat] = value.split(",").map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  // EFA liefert "lon,lat". Projektierte Koordinaten aus alten Antworten sind
-  // keine gültigen WGS84-Werte und werden verworfen, statt zu raten.
-  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  return { lat, lon };
-}
-
 function stopRefOf(point: StopPoint | null, fallback?: CompanionStopRef): CompanionStopRef | null {
   if (!point) return fallback ?? null;
   return {
@@ -443,6 +428,23 @@ function actualMinutes(stop: TripStop | undefined): number | null {
   return planned + (stop.delayMin ?? 0);
 }
 
+/**
+ * "HH:MM" um Minuten verschieben (Vorzeichen erlaubt).
+ *
+ * Dieselbe Rechnung stand dreimal im Code: als „statt 17:25" im
+ * Begleiter-Text, beim Abbilden der Fahrt auf den Plan und in der Ansicht.
+ * Eine fehlende oder unlesbare Uhrzeit ergibt `null` — der Aufrufer
+ * entscheidet, was er dann zeigt, statt 00:00 zu behaupten.
+ */
+export function shiftClock(
+  clock: string | null | undefined,
+  minutes: number | null | undefined,
+): string | null {
+  const total = clockMinutes(clock);
+  if (total == null || minutes == null || !Number.isFinite(minutes)) return null;
+  return clockFromMinutes(total + minutes);
+}
+
 /** Minuten seit Mitternacht zurueck in "HH:MM". */
 function clockFromMinutes(total: number): string {
   const minutes = ((total % 1440) + 1440) % 1440;
@@ -506,7 +508,7 @@ export function companionGeofence(
   if (!leg) return null;
   const target = state.phase === "riding" ? "to" : "from";
   const stop = target === "from" ? leg.from : leg.to;
-  const coords = coordsOf(stop.coords);
+  const coords = parseCoords(stop.coords);
   if (!coords) return null;
   const radiusM = companionStopRadius(position?.accuracy);
   return {
@@ -541,7 +543,7 @@ export function companionStopRadii(
   const byKey = new Map<string, CompanionGeofence>();
 
   const add = (stop: CompanionStopRef, legIndex: number) => {
-    const coords = coordsOf(stop.coords);
+    const coords = parseCoords(stop.coords);
     if (!coords) return;
     const key = stop.id ? `id:${stop.id}` : `xy:${coords.lat.toFixed(5)},${coords.lon.toFixed(5)}`;
     const isTarget =
@@ -637,8 +639,8 @@ export function reduceCompanion(
   const toStop = toIndex >= 0 ? observation.stops[toIndex] : undefined;
 
   const position = observation.position ?? null;
-  const fromCoords = coordsOf(leg.from.coords ?? fromStop?.coords);
-  const toCoords = coordsOf(leg.to.coords ?? toStop?.coords);
+  const fromCoords = parseCoords(leg.from.coords ?? fromStop?.coords);
+  const toCoords = parseCoords(leg.to.coords ?? toStop?.coords);
   const fromDistance =
     position && fromCoords ? metersBetween(position, fromCoords) : null;
   const toDistance = position && toCoords ? metersBetween(position, toCoords) : null;

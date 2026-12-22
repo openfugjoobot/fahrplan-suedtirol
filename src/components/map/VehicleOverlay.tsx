@@ -24,7 +24,7 @@ import { useT } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
 import { resolveOpenVehicle } from "./openVehicle";
 import { useVehicles } from "@/hooks/useVehicles";
-import { reducedMotion } from "./libreCamera";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Layer } from "./mapLayer";
 
 /**
@@ -443,7 +443,7 @@ export function VehicleOverlay({
     if (!needsRecenter(bild.x - mitte.x, bild.y - mitte.y, FOLLOW_DEFAULTS.tolerancePx)) return;
     map.easeTo({
       center: [verfolgt.lon, verfolgt.lat],
-      duration: reducedMotion() ? 0 : FOLLOW_DEFAULTS.durationMs,
+      duration: prefersReducedMotion() ? 0 : FOLLOW_DEFAULTS.durationMs,
     });
   }, [map, vehicles, following]);
 

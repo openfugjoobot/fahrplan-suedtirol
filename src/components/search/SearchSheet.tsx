@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/cn";
+import { localNow } from "@/lib/zone";
 
 export interface SearchFormValue {
   from: Stop | null;
@@ -34,15 +35,6 @@ let historyCache: ReturnType<typeof storage.history> | null = null;
 let maskMountedBefore = false;
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
-function nowParts() {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
-  };
-}
 
 
 
@@ -149,7 +141,7 @@ export function SearchSheet({
 
   useEffect(() => {
     if (initial?.time) return;
-    const now = nowParts();
+    const now = localNow();
     setDate((current) => current || now.date);
     setTime((current) => current || now.time);
     setTimeReady(true);
@@ -176,7 +168,7 @@ export function SearchSheet({
   useEffect(() => {
     if (manualTime) return;
     const timer = window.setInterval(() => {
-      const now = nowParts();
+      const now = localNow();
       if (!manualDate) setDate(now.date);
       setTime(now.time);
     }, 30_000);
@@ -467,8 +459,8 @@ const TRIGGER_DELAY_MS = 650;
       () =>
         trigger({
           ...value,
-          date: manualDate ? date : nowParts().date,
-          time: manualTime ? time : nowParts().time,
+          date: manualDate ? date : localNow().date,
+          time: manualTime ? time : localNow().time,
         }),
       TRIGGER_DELAY_MS,
     );
@@ -866,7 +858,7 @@ const TRIGGER_DELAY_MS = 650;
                 <button
                   type="button"
                   onClick={() => {
-                    const now = nowParts();
+                    const now = localNow();
                     setDate(now.date);
                     setTime(now.time);
                     setManualDate(false);

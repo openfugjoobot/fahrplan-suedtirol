@@ -9,6 +9,7 @@ import {
   planFromConnection,
   planFromDeparture,
   reduceCompanion,
+  shiftClock,
   type CompanionLeg,
   type CompanionObservation,
   type CompanionPlan,
@@ -778,5 +779,30 @@ describe("reduceCompanion: Fortschritt vor dem Einstieg", () => {
     };
     const result = reduceCompanion(start, p, obs("10:39", { manual: "boarded", stops: [] }));
     expect(result.state.progressIndex).toBe(0);
+  });
+});
+
+describe("shiftClock", () => {
+  it("verschiebt um Minuten, auch ueber Mitternacht", () => {
+    // Dieselbe Rechnung stand dreimal im Code („statt 17:25", Plan, Ansicht).
+    expect(shiftClock("17:25", 5)).toBe("17:30");
+    expect(shiftClock("23:55", 10)).toBe("00:05");
+    expect(shiftClock("00:05", -10)).toBe("23:55");
+  });
+
+  it("nimmt einstellige Stunden an", () => {
+    expect(shiftClock("7:05", 5)).toBe("07:10");
+  });
+
+  it("behauptet keine Uhrzeit, wenn keine da ist", () => {
+    // Fuer den Aufrufer ist das der Unterschied zwischen „unbekannt" und 00:00.
+    expect(shiftClock(null, 5)).toBeNull();
+    expect(shiftClock("", 5)).toBeNull();
+    expect(shiftClock("gleich", 5)).toBeNull();
+    expect(shiftClock("17:25", null)).toBeNull();
+  });
+
+  it("rechnet mit einer Verspaetung von 0 unveraendert", () => {
+    expect(shiftClock("17:25", 0)).toBe("17:25");
   });
 });

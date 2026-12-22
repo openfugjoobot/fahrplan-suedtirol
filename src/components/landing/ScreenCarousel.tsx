@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useT } from "@/i18n/provider";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 interface Props {
   names: string[];
@@ -39,7 +40,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   const [pausiert, setPausiert] = useState(false);
   /** Dauerhafte Pause ueber den Knopf (WCAG 2.2.2), unabhaengig von Hover/Fokus. */
   const [manuellPausiert, setManuellPausiert] = useState(false);
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   /*
     Farbschema der Aufnahmen: die gespeicherte Wahl der App, nicht die des
     Betriebssystems. Vorher entschied `<source media="(prefers-color-scheme:

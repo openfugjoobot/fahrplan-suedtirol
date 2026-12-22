@@ -1,6 +1,5 @@
 import type { CompanionGeofence } from "@/domain/companion";
-
-const EARTH_RADIUS_M = 6_371_000;
+import { EARTH_RADIUS_M } from "@/lib/geo";
 /** Genug Stuetzpunkte, damit der Kreis auch stark gezoomt rund wirkt. */
 const CIRCLE_STEPS = 72;
 

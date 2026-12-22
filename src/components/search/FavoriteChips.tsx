@@ -17,6 +17,7 @@ import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { cn } from "@/lib/cn";
+import { prefersReducedMotion } from "@/lib/motion";
 import { STOP_NODE_BASE, STOP_NODE_IDLE } from "./stopNode";
 
 interface DragState {
@@ -52,13 +53,6 @@ const DRAG_THRESHOLD = 8;
 /** Dauer fuer das Nachrutschen der anderen Favoriten und das Ablegen. */
 const REORDER_MS = 180;
 const DROP_MS = 190;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
-  );
-}
 
 /** Die starke Ausblendkurve des Designsystems (aus tokens.css). */
 function easeOutCurve(): string {

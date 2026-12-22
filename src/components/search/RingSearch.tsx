@@ -15,6 +15,8 @@ import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
+import { prefersReducedMotion } from "@/lib/motion";
+import { localNow } from "@/lib/zone";
 import { buildRingNodes } from "./ringNodes";
 import {
   bandPath,
@@ -83,14 +85,6 @@ function cancelFrame(id: number): void {
   const c = typeof window !== "undefined" ? window.cancelAnimationFrame : undefined;
   if (typeof c === "function") c.call(window, id);
   else clearTimeout(id);
-}
-
-/** „Bewegung reduzieren": dann bleibt der Faden statisch. */
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
-  );
 }
 
 /** Was die Schnellwahl an Suchoptionen mitgibt (wie die Maske). */
@@ -362,12 +356,11 @@ export function RingSearch({
   // „jetzt": Datum/Uhrzeit live, solange nichts von Hand gesetzt ist.
   useEffect(() => {
     const tick = () => {
-      const now = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      if (!manualDate) {
-        setDate(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
-      }
-      if (!manualTime) setTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
+      // `localNow` rechnet in Europe/Rome — dieselbe Zeit, mit der EFA
+      // gefragt wird. Mit der Geraetezeit stand die Maske im Ausland daneben.
+      const jetzt = localNow();
+      if (!manualDate) setDate(jetzt.date);
+      if (!manualTime) setTime(jetzt.time);
     };
     tick();
     const timer = window.setInterval(tick, 30_000);

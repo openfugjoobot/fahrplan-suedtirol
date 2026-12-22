@@ -1,6 +1,6 @@
 import { appPath, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
-import type { CompanionEvent } from "@/domain/companion";
+import { shiftClock, type CompanionEvent } from "@/domain/companion";
 import { motKindForLeg } from "@/domain/motKind";
 import { shortLine, trainPrefix } from "@/lib/lineLabel";
 import { shortStopName } from "@/lib/efaPlace";
@@ -53,14 +53,6 @@ export function linePhrase(
     Boolean(prefix) && number.toUpperCase().startsWith(String(prefix).toUpperCase());
   if (!prefix || schonDabei) return t("companion.lineTrain", { line: number });
   return t("companion.lineTrainKind", { kind: prefix, line: number });
-}
-
-/** "HH:MM" um Minuten verschieben (fuer „statt 17:25" in Verspaetungen). */
-function shiftClock(clock: string, minutes: number): string {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
-  if (!match) return clock;
-  const total = (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
 /**
@@ -184,7 +176,7 @@ export function companionText(event: CompanionEvent, locale: Locale): CompanionT
       body = t("companion.delay.body", {
         stop,
         time,
-        planned: shiftClock(time, -delayMin),
+        planned: shiftClock(time, -delayMin) ?? time,
       });
       break;
     }

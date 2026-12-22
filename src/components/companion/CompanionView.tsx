@@ -20,6 +20,7 @@ import {
   companionStopRadius,
   metersBetween,
   noticeKey,
+  shiftClock,
   stopIndexOf,
 } from "@/domain/companion";
 import type { TripStop } from "@/domain/connection";
@@ -126,18 +127,6 @@ interface Row {
   status: RowStatus;
 }
 
-function addMinutes(
-  clock: string | null,
-  minutes: number | null,
-): string | null {
-  if (!clock || minutes == null) return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
-  if (!match) return null;
-  const total =
-    (Number(match[1]) * 60 + Number(match[2]) + minutes + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
-
 /**
  * Uhrzeit fuer die Reiseuebersicht: die effektive Zeit (Plan + Verspaetung),
  * wenn der Live-Verlauf dieser Etappe vorliegt. Sonst die Planzeit.
@@ -157,7 +146,7 @@ function summaryClock(
     found ??
     (last ? live.run.stops[live.run.stops.length - 1] : live.run.stops[0]);
   return (
-    addMinutes(target?.time ?? planned, target?.delayMin ?? null) ?? planned
+    shiftClock(target?.time ?? planned, target?.delayMin ?? null) ?? planned
   );
 }
 
@@ -234,7 +223,7 @@ function rowsFor(
         name: stop.name,
         platform: stop.platform ?? null,
         planned: stop.time,
-        actual: addMinutes(stop.time, stop.delayMin),
+        actual: shiftClock(stop.time, stop.delayMin),
         delayMin: stop.delayMin,
         coords: stop.coords,
         skipped: stop.skipped,
