@@ -209,16 +209,18 @@ export function ContrastTable({ pairs }: { pairs: ContrastPair[] }) {
 
 export function TokenTable({
   rows,
+  headers = ["Token", "Value", "Use"],
 }: {
   rows: Array<{ token: string; value: string; use: string }>;
+  headers?: [string, string, string];
 }) {
   return (
     <table className="tokens">
       <thead>
         <tr>
-          <th style={{ width: "34%" }}>Token</th>
-          <th style={{ width: "22%" }}>Value</th>
-          <th>Use</th>
+          <th style={{ width: "34%" }}>{headers[0]}</th>
+          <th style={{ width: "22%" }}>{headers[1]}</th>
+          <th>{headers[2]}</th>
         </tr>
       </thead>
       <tbody>

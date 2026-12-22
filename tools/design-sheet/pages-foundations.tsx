@@ -340,6 +340,17 @@ export function LineColorsPage({ n, total }: { n: number; total: number }) {
           </div>
         ))}
       </Grid>
+      <div className="grid grid-2">
+        <Callout title="Never as text">
+          A line colour is a surface. Coloured text uses <Tok>--ink</Tok>, <Tok>--delay</Tok>,{" "}
+          <Tok>--cancel</Tok> or <Tok>--ok</Tok>. <Tok>--line-cable</Tok> as body text would fail the
+          contrast floor.
+        </Callout>
+        <Callout title="One colour, three places" tone="warn">
+          Badge, map polyline and detail axis share the token. Changing <Tok>--line-train</Tok> changes
+          all three at once — that is the point, and also the risk.
+        </Callout>
+      </div>
     </Page>
   );
 }
@@ -658,11 +669,17 @@ export function FormPage({ n, total }: { n: number; total: number }) {
           <RadiusSample name="radius-sheet" value={value("--radius-sheet")} />
           <RadiusSample name="radius-badge" value={value("--radius-badge")} />
           <RadiusSample name="radius-pill" value="999px" />
-          <div style={{ marginLeft: "auto", maxWidth: "62mm" }}>
-            <p className="doc-note" style={{ fontSize: 8.5 }}>
-              The field radius is 12 px on buttons and rows, the input field itself uses 24 px. A sheet
-              only rounds its top corners; the badge rounds 6 px, never a pill.
-            </p>
+          <div style={{ marginLeft: "auto", width: "86mm" }}>
+            <TokenTable
+              headers={["Radius", "Used on", "Note"]}
+              rows={[
+                { token: "--radius-field", value: "buttons, rows", use: "12 px" },
+                { token: "--radius-card", value: "cards, popovers", use: "14 px" },
+                { token: "--radius-sheet", value: "sheets, dialogs", use: "18 px, top corners only" },
+                { token: "--radius-badge", value: "line badges", use: "6 px, never a pill" },
+                { token: "--radius-pill", value: "chips, pills", use: "999 px" },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -732,36 +749,36 @@ export function FormPage({ n, total }: { n: number; total: number }) {
 
       <div className="stack">
         <H3>Component heights</H3>
-        <div className="row" style={{ gap: "6mm", alignItems: "flex-end" }}>
+        <div className="stack" style={{ gap: "1.5mm" }}>
           {[
-            ["badge", "24", "24"],
-            ["chip", "36", "36"],
-            ["button", "40", "40"],
-            ["field / touch", "44", "44"],
-            ["header", "56", "56"],
-          ].map(([name, px, mm]) => (
-            <div key={name} className="stack" style={{ gap: "1.2mm", alignItems: "center" }}>
-              <div
+            ["badge", 24],
+            ["chip", 36],
+            ["button", 40],
+            ["field / touch", 44],
+            ["header", 56],
+          ].map(([name, px]) => (
+            <div key={String(name)} className="row" style={{ gap: "3mm" }}>
+              <span className="doc-note" style={{ fontSize: 8.5, width: "26mm", flex: "0 0 auto" }}>
+                {name}
+              </span>
+              <span
                 style={{
-                  width: "12mm",
-                  height: mm,
-                  borderRadius: name === "badge" ? 6 : name === "header" ? "var(--radius-card)" : "var(--radius-field)",
-                  background: name === "header" ? "var(--brand)" : "var(--brand-soft)",
+                  display: "block",
+                  width: `${Number(px) * 0.55}mm`,
+                  height: "4mm",
+                  borderRadius: Number(px) === 24 ? 2 : 4,
+                  background: "var(--brand-soft)",
                   border: "1px solid var(--brand)",
                 }}
               />
-              <p className="doc-note" style={{ fontSize: 7.5, textAlign: "center" }}>
-                {name}
-                <br />
-                {px} px
-              </p>
+              <span className="doc-note" style={{ fontSize: 8.5 }}>{px} px</span>
             </div>
           ))}
-          <p className="doc-note" style={{ fontSize: 8.5, marginLeft: "auto", maxWidth: "70mm" }}>
-            Heights in px at the 16-px root. Values written in rem (bar, sheet) grow with the text-size
-            setting; fixed targets stay fixed.
-          </p>
         </div>
+        <Note>
+          Heights in px at the 16-px root. Values written in rem (bar, sheet, radii) grow with the
+          text-size setting; fixed pixel targets stay fixed.
+        </Note>
       </div>
 
       <Grid cols={3}>

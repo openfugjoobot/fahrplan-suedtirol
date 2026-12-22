@@ -116,6 +116,7 @@ export function RulesPage({ n, total }: { n: number; total: number }) {
         <div className="stack">
           <H3>Where things live</H3>
           <TokenTable
+            headers={["Path", "Layer", "Contents"]}
             rows={[
               { token: "src/efa", value: "wire", use: "Client, endpoints, mappers, fixtures. Wire formats stay here." },
               { token: "src/domain", value: "rules", use: "Pure types and rules. No EFA, no React." },
@@ -143,6 +144,7 @@ npm run build       # next build`}</pre>
       <div className="stack">
         <H3>Decisions already taken (docs/adr)</H3>
         <TokenTable
+          headers={["ADR", "Decision", "Consequence"]}
           rows={[
             { token: "0001", value: "App Router", use: "Next.js App Router, one locale segment per language." },
             { token: "0002", value: "SQLite cache", use: "Server cache with TTL; on Vercel the CDN does the work." },

@@ -124,10 +124,10 @@ export function ButtonsPage({ n, total }: { n: number; total: number }) {
                 style={{
                   display: "grid",
                   placeItems: "center",
-                  width: 44,
-                  height: 44,
+                  width: [24, 28, 32, 36, 36, 28][index],
+                  height: [24, 28, 32, 36, 36, 28][index],
                   border: "1px dashed var(--border-strong)",
-                  borderRadius: 8,
+                  borderRadius: 6,
                 }}
               >
                 <IconButton icon={icons[index] ?? "x"} label={size} size={size} />
@@ -167,6 +167,19 @@ export function ButtonsPage({ n, total }: { n: number; total: number }) {
           ))}
         </div>
       </Specimen>
+
+      <div className="stack">
+        <H3>Sizes in use</H3>
+        <TokenTable
+          rows={[
+            { token: "50 px pill", value: "landing CTA", use: "One per page: the main call to action on the landing page." },
+            { token: "44 px", value: "touch", use: "Header icons on mobile, rows, anything a thumb has to hit." },
+            { token: "40 px", value: "primary", use: "StatePanel action, dialog actions, radius-field." },
+            { token: "36 px", value: "chip / icon", use: "Filter chips, back and next, IconButton lg." },
+            { token: "28–32 px", value: "dense", use: "Row actions, clear buttons, popover close." },
+          ]}
+        />
+      </div>
 
       <Grid cols={3}>
         <Callout title="Press">
@@ -208,7 +221,7 @@ export function InputsPage({ n, total }: { n: number; total: number }) {
         thin ring around the whole field.
       </Lead>
 
-      <SpecimenPair label="InputField" hint="default · filled · invalid · disabled">
+      <SpecimenPair label="InputField" hint="default · filled · invalid">
         <div className="stack" style={{ gap: "3mm" }}>
           <InputField placeholder="From station" value="" readOnly />
           <InputField
@@ -228,7 +241,7 @@ export function InputsPage({ n, total }: { n: number; total: number }) {
         </div>
       </SpecimenPair>
 
-      <Specimen label="Search mask anatomy" hint="rail, swap button, GPS action">
+      <Specimen label="Search mask anatomy" hint="rail, swap button, GPS action" tight>
         <div
           className="row"
           style={{
@@ -286,7 +299,6 @@ export function InputsPage({ n, total }: { n: number; total: number }) {
             {[
               ["Bozen, Waltherplatz", "Bozen", "bus"],
               ["Bozen, Bahnhof", "Bozen", "train"],
-              ["Bozen, Südtiroler Straße", "Bozen", "bus"],
             ].map(([name, place, kind], index) => (
               <div
                 key={name}
@@ -407,8 +419,8 @@ export function FeedbackPage({ n, total }: { n: number; total: number }) {
         </Specimen>
       </Grid>
 
-      <Specimen label="StatePanel" hint="loading · empty · error" flush>
-        <div className="grid grid-3">
+      <Specimen label="StatePanel" hint="loading · empty · error · shown at 72 %">
+        <div className="grid grid-3" style={{ zoom: 0.72 }}>
           <StatePanel
             kind="loading"
             title="Searching connections"
@@ -436,11 +448,17 @@ export function FeedbackPage({ n, total }: { n: number; total: number }) {
         </div>
       </Specimen>
 
-      <Callout title="One state, one pattern">
-        Loading, empty and error always use <Tok>StatePanel</Tok>: circle, title, one sentence, optional
-        action, and the technical detail collapsed behind &quot;details&quot;. Screen readers get{" "}
-        <Tok>role=&quot;alert&quot;</Tok> for errors and <Tok>role=&quot;status&quot;</Tok> for the rest.
-      </Callout>
+      <div className="grid grid-2">
+        <Callout title="One state, one pattern">
+          Loading, empty and error always use <Tok>StatePanel</Tok>: circle, title, one sentence,
+          optional action, and the technical detail collapsed behind “details”. Screen readers get{" "}
+          <Tok>role=&quot;alert&quot;</Tok> for errors and <Tok>role=&quot;status&quot;</Tok> for the rest.
+        </Callout>
+        <Callout title="Never invent progress" tone="warn">
+          No percent bar, no fake ETA. The loading line rotates through honest steps and always shows
+          the elapsed seconds — a moving number is the only claim we can back up.
+        </Callout>
+      </div>
     </Page>
   );
 }
@@ -595,6 +613,20 @@ export function RowsPage({ n, total }: { n: number; total: number }) {
         Row height stays 44 px including padding — the same target as a button. Rows are buttons, so
         tapping anywhere in the row opens it; dragging is reserved for the sheet around them.
       </Note>
+
+      <div className="stack">
+        <H3>Which component for which list</H3>
+        <TokenTable
+          headers={["List", "Component", "Used for"]}
+          rows={[
+            { token: "departures", value: "DepartureRow", use: "Stop popover, nearby list, stop view. Compact variant in the popover." },
+            { token: "results", value: "ConnectionRow", use: "Search results, favourites, history. Leg chain wraps, never truncates the line." },
+            { token: "detail", value: "DetailRail", use: "Trip detail: vertical axis with nodes and legs." },
+            { token: "messages", value: "MessageRow", use: "Read state via dot and weight, never via colour alone." },
+            { token: "journey book", value: "JourneyDoneCard", use: "Saved trip, deletable, no live data." },
+          ]}
+        />
+      </div>
     </Page>
   );
 }
@@ -613,8 +645,8 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
         <Specimen label="Mobile sheet" hint="peek · full">
           <div className="stack" style={{ gap: "3mm" }}>
             {[
-              { title: "peek", height: "26mm", body: "handle · title · first row" },
-              { title: "full", height: "46mm", body: "handle · title · scrollable body · fixed footer" },
+              { title: "peek", height: "34mm", body: "handle · title · first row" },
+              { title: "full", height: "64mm", body: "handle · title · scrollable body · fixed footer" },
             ].map((step) => (
               <div key={step.title} style={{ position: "relative", height: step.height, border: "1px solid var(--line)", borderTopLeftRadius: 18, borderTopRightRadius: 18, background: "var(--surface)", boxShadow: "var(--shadow-sheet)", overflow: "hidden" }}>
                 <div style={{ display: "flex", justifyContent: "center", paddingTop: "2mm" }}>
@@ -635,7 +667,7 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
               { token: "radius", value: value("--radius-sheet"), use: "Top corners only; the bottom sits 8 px off the edge." },
               { token: "shadow", value: "--shadow-sheet", use: "The sheet draws its own radius and shadow — the wrapper does not." },
               { token: "head", value: "own touch-action", use: "Vertical drag belongs to the sheet, not the scroll area." },
-              { token: "footer", value: "fixed", use: "Etappenwahl, actions: never scrolls away." },
+              { token: "footer", value: "fixed", use: "Leg selector, actions: never scrolls away." },
               { token: "exit", value: "--motion-base", use: "Kept in the tree for the fade-out, then hidden." },
             ]}
           />
@@ -725,9 +757,9 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
       </Grid>
 
       <div className="grid grid-3">
-        <Callout title="Dialog">
-          <Tok>--scrim</Tok> plus a card with <Tok>--shadow-sheet</Tok>. Focus lands on the heading, not on
-          a close button.
+        <Callout title="Focus trap">
+          <Tok>--scrim</Tok> plus a card with <Tok>--shadow-sheet</Tok>. Focus lands on the heading (not on
+          the close button), stays inside the dialog and returns to where it came from.
         </Callout>
         <Callout title="One radius">
           Exactly one element draws radius and shadow. Two of them created a double shadow in dark mode.
@@ -884,6 +916,7 @@ export function MapPage({ n, total }: { n: number; total: number }) {
         <div className="stack">
           <H3>Theme to map style</H3>
           <TokenTable
+            headers={["Theme", "Style", "Note"]}
             rows={[
               { token: "light", value: "standard", use: "Theme switch sets data-theme=light." },
               { token: "dark", value: "contrast", use: "Dark basemap, labels stay readable." },
@@ -895,6 +928,7 @@ export function MapPage({ n, total }: { n: number; total: number }) {
         <div className="stack">
           <H3>Data and assets</H3>
           <TokenTable
+            headers={["Asset", "Source", "Use"]}
             rows={[
               { token: "tiles", value: "protomaps", use: "api.protomaps.com, vector tiles." },
               { token: "glyphs", value: "openmaptiles", use: "Map labels and POI icons." },
@@ -902,6 +936,27 @@ export function MapPage({ n, total }: { n: number; total: number }) {
               { token: "stops", value: "EFA", use: "Same entities as the list, no second source." },
             ]}
           />
+        </div>
+      </Grid>
+
+      <Grid cols={2}>
+        <div className="stack" style={{ gap: "1.5mm" }}>
+          <img
+            className="shot"
+            src="/landing/mockups/karte-light-de.webp"
+            alt="Map, light theme"
+            style={{ height: "58mm", objectFit: "cover", objectPosition: "center 38%" }}
+          />
+          <p className="doc-note" style={{ fontSize: 8 }}>Light: standard basemap, brand-blue stops</p>
+        </div>
+        <div className="stack" style={{ gap: "1.5mm" }}>
+          <img
+            className="shot shot-dark"
+            src="/landing/mockups/karte-dark-de.webp"
+            alt="Map, dark theme"
+            style={{ height: "58mm", objectFit: "cover", objectPosition: "center 38%" }}
+          />
+          <p className="doc-note" style={{ fontSize: 8 }}>Dark: contrast basemap, lighter stops</p>
         </div>
       </Grid>
 
@@ -976,6 +1031,7 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
         <div className="stack">
           <H3>States</H3>
           <TokenTable
+            headers={["Phase", "Value", "Meaning"]}
             rows={[
               { token: "before", value: "planned", use: "Approach announced from the plan, no EFA history." },
               { token: "boarding", value: "in fence", use: "Starts when the position enters the stop fence." },
@@ -993,7 +1049,7 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
 
       <Grid cols={2}>
         <Specimen label="Fences" hint="stop radius, hidden by default">
-          <div className="row" style={{ gap: "4mm", alignItems: "stretch" }}>
+          <div className="row" style={{ gap: "4mm", alignItems: "flex-start", justifyContent: "center" }}>
             <div className="stack" style={{ alignItems: "center", gap: "1mm", flex: 1 }}>
               <div
                 style={{
@@ -1025,6 +1081,10 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
               <p className="doc-note" style={{ fontSize: 8 }}>inside</p>
             </div>
           </div>
+          <p className="doc-note" style={{ fontSize: 8, marginTop: "4mm", textAlign: "center" }}>
+            Shown only by long press (550 ms) or double tap on the location button — never by default,
+            and never persisted.
+          </p>
         </Specimen>
 
         <Specimen label="Compass ring" hint="cardinal letters, focus arrow">
@@ -1053,19 +1113,44 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
           </div>
         </Specimen>
 
-        <div className="stack">
-          <H3>Rules that keep it honest</H3>
-          <Bullets
-            items={[
-              <>The server knows the plan and the phase, never the position.</>,
-              <>Fences are invisible until asked for — long press 550 ms or double tap, default off, reset by every new plan.</>,
-              <>Never join SIRI refs with EFA ids: two namespaces. Progress comes from the EFA history only.</>,
-              <>A missed connection is a device verdict; with the app closed the server deliberately says nothing.</>,
-              <>New event kinds go into the reducer, <Tok>lib/companionText.ts</Tok> and all three language catalogues.</>,
-            ]}
-          />
-        </div>
       </Grid>
+
+      <Specimen label="Companion shell" hint="status, chosen leg, actions">
+        <div className="row" style={{ gap: "3mm", alignItems: "flex-start" }}>
+          <div className="stack" style={{ flex: 1, gap: "2mm" }}>
+            <div className="row-between">
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Bozen → Lana</p>
+              <div className="row" style={{ gap: "1.5mm" }}>
+                <IconButton icon="locate-fixed" label="Location" size="sm" tone="brand" />
+                <IconButton icon="map" label="Show on map" size="sm" tone="soft" />
+                <IconButton icon="compass" label="Compass" size="sm" tone="soft" />
+              </div>
+            </div>
+            <p className="doc-note" style={{ fontSize: 9 }}>
+              On the way · 4 stops to go · arrival 08:31
+            </p>
+            <div className="row" style={{ gap: "2mm", flexWrap: "wrap" }}>
+              <LineBadge line="201" product="Bus" mot="3" icon />
+              <span className="doc-note" style={{ fontSize: 9 }}>next: Lana, Busbahnhof</span>
+              <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "var(--ok)" }}>on time</span>
+            </div>
+          </div>
+        </div>
+      </Specimen>
+
+      <div className="stack rules-two">
+        <H3>Rules that keep it honest</H3>
+        <Bullets
+          items={[
+            <>The server knows the plan and the phase, never the position.</>,
+            <>Fences are invisible until asked for — long press 550 ms or double tap, default off, reset by every new plan.</>,
+            <>Never join SIRI refs with EFA ids: two namespaces. Progress comes from the EFA history only.</>,
+            <>A missed connection is a device verdict; with the app closed the server deliberately says nothing.</>,
+            <>New event kinds go into the reducer, <Tok>lib/companionText.ts</Tok> and all three language catalogues.</>,
+            <>The map does not follow while the view is closed; the fence keeps running if a plan is active.</>,
+          ]}
+        />
+      </div>
     </Page>
   );
 }
@@ -1091,6 +1176,23 @@ export function IconsPage({ n, total }: { n: number; total: number }) {
           </div>
         ))}
       </div>
+      <Specimen label="Mode icons" hint="the only place a mode is drawn">
+        <div className="row" style={{ gap: "6mm" }}>
+          {[
+            ["train-front", "train"],
+            ["bus", "bus / replacement"],
+            ["cable-car", "cableway"],
+            ["footprints", "walk"],
+            ["tram-front", "tram (reserved)"],
+          ].map(([icon, name]) => (
+            <div key={name} className="row" style={{ gap: "2mm" }}>
+              <Icon name={icon as "bus"} size={17} />
+              <span className="doc-note" style={{ fontSize: 9 }}>{name}</span>
+            </div>
+          ))}
+        </div>
+      </Specimen>
+
       <div className="grid grid-3">
         <Callout title="Sizes">
           12–14 px inside dense rows, 15–17 px in buttons and headers, 18–22 px for empty states. The

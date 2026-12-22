@@ -317,6 +317,10 @@ ul.doc-list li::marker {
   background: var(--surface);
 }
 
+.color-half + .color-half {
+  border-left: 1px solid var(--line);
+}
+
 .color-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -679,6 +683,11 @@ table.tokens td.mid {
 
 .shot-dark {
   border-color: var(--border-strong);
+}
+
+.rules-two ul.doc-list {
+  columns: 2;
+  column-gap: 8mm;
 }
 
 .curve-frame {

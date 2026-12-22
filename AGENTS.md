@@ -343,6 +343,12 @@ Pruefen: Chrome DevTools → Application → Manifest, oder CDP
   `openfugjoobot` als aktives Konto (`gh auth switch --user openfugjoobot`);
   nach einem Wechsel auf `fugjoo` also vor dem Push zurückwechseln. Kein
   neues Remote raten und keines anlegen.
+- **Design-Sheet:** `docs/design/design-sheet.pdf` ist erzeugt, nicht getippt.
+  Quelle ist `tools/design-sheet/` (eigenes Vite-Projekt, aus `tsconfig.json`
+  und ESLint ausgenommen), Aufruf `npm run design:sheet`. Farben, Radien und
+  Dauern werden beim Bauen aus `tokens.css` gelesen — wer Tokens ändert, baut
+  das PDF im selben Commit neu. Das Werkzeug liegt außerhalb von `src/`, also
+  auch außerhalb der Schichtregeln.
 - Wegwerfskripte (Mitschnitte, Screenshots, Debug) gehören nach `/tmp`,
   nicht ins Repo. `public/landing/raw/` ist bewusst nicht eingecheckt.
 - `data/`, `.next/`, `test-results/` sind generiert — nicht anfassen,
