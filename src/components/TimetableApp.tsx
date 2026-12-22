@@ -9,6 +9,7 @@ import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM } from "@/components/map/mapLayer"
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
+import { parseDeepLink } from "@/components/search/deepLink";
 import { readSearchMode, writeSearchMode, type SearchMode } from "@/components/search/searchMode";
 import { useSearchModeSwipe } from "@/components/search/useSearchModeSwipe";
 import { SearchModeIndicator } from "@/components/search/SearchModeIndicator";
@@ -65,7 +66,6 @@ import { useT, useLocale } from "@/i18n/provider";
 
 import { parseCoords } from "@/lib/coords";
 import { requestCompanionPermissions } from "@/lib/companionPermissions";
-import { parseModes } from "@/domain/transportModes";
 import { localNow } from "@/lib/zone";
 
 /**
@@ -519,62 +519,37 @@ export function TimetableApp() {
   // deep link: /?from=&to= preselects a shared search
   // (läuft genau einmal: die Abhängigkeiten ändern sich mit jedem Formular)
   const deepLinkDone = useRef(false);
+  /*
+    Geteilten Link einmal auswerten (`parseDeepLink`): entweder eine
+    Verbindung oder die Abfahrten einer Haltestelle. Was der Link nicht
+    hergibt, oeffnet nur die App — wie bisher ein Link ohne Namen.
+  */
   useEffect(() => {
     if (deepLinkDone.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const from = params.get("from");
-    const to = params.get("to");
-    if (from && to) {
+    const link = parseDeepLink(window.location.search);
+    if (!link) return;
+    deepLinkDone.current = true;
+
+    if (link.kind === "connection") {
       /*
-        Geteilte Verbindung: die Suche wiederherstellen. Dafür braucht es Name
-        und Koordinate — die ID allein reicht nicht (kein Endpunkt dafür).
-        Ältere Links ohne Namen öffnen wie bisher nur die App.
+        Formular setzen (changeForm) UND suchen (runSearch) — runSearch allein
+        fuellt die Felder nicht, dann stuende die Liste ohne Suchbegriffe da.
       */
-      const fromCoord = parseCoords(params.get("fromCoord"));
-      const toCoord = parseCoords(params.get("toCoord"));
-      const fromName = params.get("fromName");
-      const toName = params.get("toName");
-      if (!fromCoord || !toCoord || !fromName || !toName) return;
-      const stop = (id: string, name: string, place: string | null, coords: { lat: number; lon: number }): Stop => ({
-        id,
-        name,
-        place: place ?? undefined,
-        coords: `${coords.lon},${coords.lat}`,
-      });
-      const value = {
-        from: stop(from, fromName, params.get("fromPlace"), fromCoord),
-        to: stop(to, toName, params.get("toPlace"), toCoord),
-        via: null,
-        date: params.get("date") ?? localNow().date,
-        time: params.get("time") ?? localNow().time,
-        arrival: params.get("arr") === "1",
-        options: { modes: parseModes(params.get("modes")) },
-      };
-      deepLinkDone.current = true;
-      // Formular setzen (changeForm) UND suchen (runSearch) — runSearch allein
-      // füllt die Felder nicht, dann stünde die Liste ohne Suchbegriffe da.
-      changeForm(value);
-      runSearch(value);
+      changeForm(link.value);
+      runSearch(link.value);
       return;
     }
+
     /*
-      Abfahrts-Link (?stop=&name=&coord=): genau eine Haltestelle. Es gibt
-      keinen Endpunkt, der eine Haltestelle allein über ihre ID liefert,
-      deshalb steht sie vollständig im Link und wird hier direkt aufgebaut.
-    */
-    const stopId = params.get("stop");
-    const name = params.get("name") ?? "";
-    const coords = parseCoords(params.get("coord"));
-    if (!stopId || !name || !coords) return;
-    deepLinkDone.current = true;
-    /*
-      Der Tab steht beim Start bereits auf „Verbindung" — kein Dispatch nötig.
       `suchen: false`: ein Abfahrts-Link zeigt Abfahrten, keine Verbindung; und
       Start und Ziel sind hier nie beide gesetzt, eine Suche liefe ins Leere.
     */
+    // Der Parser hat die Koordinate bereits geprueft (sonst gaebe es keinen Halt).
+    const point = parseCoords(link.stop.coords);
+    if (!point) return;
     setStop(
       "start",
-      { id: stopId, name, place: params.get("place") ?? undefined, lon: coords.lon, lat: coords.lat },
+      { id: link.stop.id, name: link.stop.name, place: link.stop.place, lon: point.lon, lat: point.lat },
       { suchen: false },
     );
     setShowResult(true);

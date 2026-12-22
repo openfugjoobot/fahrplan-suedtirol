@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
-import { getMessages } from "@/i18n/messages";
+import { getMessages, type MessageKey } from "@/i18n/messages";
 import { ZodError } from "zod";
 import { EfaError, EfaRejected, EfaTimeout, EfaUnavailable } from "@/efa/errors";
 
@@ -38,7 +38,7 @@ export function noStoreJson<T>(body: T): NextResponse<T> {
  * Fehlertexte aus dem Katalog — auch der Server spricht die Sprache des
  * Aufrufers. Eine Quelle fuer beide Seiten: `src/i18n/messages`.
  */
-function fehlerText(key: "error.timeout" | "error.unavailable" | "error.rejected" | "error.unexpected" | "error.badRequest", locale: Locale = DEFAULT_LOCALE) {
+function fehlerText(key: MessageKey, locale: Locale = DEFAULT_LOCALE) {
   return getMessages(locale)[key];
 }
 
