@@ -1,0 +1,684 @@
+/*
+  Druckvorlage für das Design-Sheet. Kein App-CSS: die Blätter sind A4-Seiten,
+  die Maße stehen in px/mm, damit ein Blatt genau eine PDF-Seite ist.
+
+  Die FARBEN kommen ausschließlich aus `tokens.css` (über den Import unten) —
+  das Blatt hat keine eigenen Werte. Die Schriftgröße des Wurzelelements ist
+  die App-Vorgabe (112,5 %), damit die Komponenten-Muster so groß sind wie in
+  der App und nicht 12,5 % kleiner.
+*/
+@import "../../src/app/globals.css";
+
+@source "../../../src/components";
+@source "../../../src/lib";
+@source "./";
+
+/* Echte Schriften: in der App setzt next/font die Variablen, hier @font-face. */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/Archivo-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/Archivo-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/Archivo-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/Archivo-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --font-archivo: "Archivo";
+  --font-bricolage: "Bricolage Grotesque";
+}
+
+html {
+  /* App-Vorgabe: Einstellung „Normal" = 112,5 % (18 px). */
+  font-size: 112.5%;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+body.sheet-body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  /* Blatt-Text, nicht App-Text: das Dokument ist dichter als die Oberfläche. */
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* --------------------------------------------------------------- Blatt */
+
+.sheet-page {
+  position: relative;
+  width: 210mm;
+  height: 296.9mm;
+  box-sizing: border-box;
+  padding: 12mm 12mm 14mm;
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+  background: #ffffff;
+  overflow: hidden;
+  break-after: page;
+  break-inside: avoid;
+}
+
+.sheet-page:last-child {
+  break-after: auto;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 3mm;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-kicker {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.sheet-title {
+  margin: 1mm 0 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.sheet-head-right {
+  flex: 0 0 auto;
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5mm;
+}
+
+.sheet-foot {
+  position: absolute;
+  left: 12mm;
+  right: 12mm;
+  bottom: 6mm;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 2mm;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.sheet-foot strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- Text */
+
+.doc-lead {
+  margin: 0;
+  max-width: 176mm;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.doc-h2 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.doc-h3 {
+  margin: 0 0 1mm;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-strong);
+}
+
+.doc-p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.doc-note {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.doc-strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tok {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+pre.doc-code {
+  margin: 0;
+  padding: 2mm 3mm;
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  background: var(--canvas);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+ul.doc-list {
+  margin: 0;
+  padding: 0 0 0 4mm;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+ul.doc-list li {
+  margin: 0 0 1mm;
+}
+
+ul.doc-list li::marker {
+  color: var(--brand);
+}
+
+/* --------------------------------------------------------------- Raster */
+
+.grid {
+  display: grid;
+  gap: 3mm;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+}
+
+.row-between {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3mm;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  background: var(--surface);
+  padding: 3mm;
+}
+
+.card-flat {
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  padding: 2.5mm 3mm;
+}
+
+/* --------------------------------------------------------------- Farbkarten */
+
+.color-card {
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.color-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 13mm;
+}
+
+.color-half {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2mm;
+  padding: 1.5mm 2mm;
+  font-size: 8px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: -0.02em;
+}
+
+.color-half span:first-child {
+  font-family: var(--font-ui);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.color-meta {
+  padding: 2mm;
+  border-top: 1px solid var(--line);
+}
+
+.color-name {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.color-use {
+  margin: 0.6mm 0 0;
+  font-size: 8.5px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.swatch {
+  border-radius: 2mm;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------- Tabellen */
+
+table.tokens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+table.tokens th {
+  text-align: left;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 0 2mm 1.2mm;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+table.tokens td {
+  padding: 1.1mm 2mm;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.tokens tr:last-child td {
+  border-bottom: 0;
+}
+
+table.tokens td.num {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+table.tokens td.mid {
+  text-align: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 1mm;
+  height: 4mm;
+  padding: 0 1.6mm;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.chip-pass {
+  background: var(--ok);
+  color: var(--on-cancel);
+}
+
+.chip-fail {
+  background: var(--cancel);
+  color: var(--on-cancel);
+}
+
+.chip-min {
+  background: var(--canvas);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+
+/* --------------------------------------------------------------- Muster */
+
+.specimen {
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.specimen-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
+  padding: 1.4mm 2.5mm;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.specimen-label span:last-child {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 8px;
+}
+
+.specimen-body {
+  padding: 3mm 3mm;
+}
+
+.specimen-body.tight {
+  padding: 2mm;
+}
+
+.specimen-body.flush {
+  padding: 0;
+}
+
+.specimen-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.specimen-split > * + * {
+  border-left: 1px solid var(--line);
+}
+
+.dark-zone {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.callout {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  padding: 2.5mm 3mm;
+  border-left: 1.2mm solid var(--brand);
+  border-radius: 0 2mm 2mm 0;
+  background: var(--brand-soft);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.callout strong {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-strong);
+}
+
+.callout-warn {
+  border-left-color: var(--delay);
+  background: var(--delay-soft);
+}
+
+.callout-warn strong {
+  color: var(--delay);
+}
+
+.rule-item {
+  display: grid;
+  grid-template-columns: 4mm 1fr;
+  gap: 2mm;
+  align-items: start;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.rule-item b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rule-item svg {
+  color: var(--ok);
+  margin-top: 0.4mm;
+}
+
+/* --------------------------------------------------------------- Typografie */
+
+.type-row {
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  gap: 4mm;
+  align-items: baseline;
+  padding: 2mm 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.type-row:last-child {
+  border-bottom: 0;
+}
+
+.type-meta {
+  font-size: 8.5px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.type-meta b {
+  display: block;
+  color: var(--ink);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.type-sample {
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------- Icons */
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 1.5mm;
+}
+
+.icon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2mm;
+  padding: 2mm 0.5mm;
+  border: 1px solid var(--line);
+  border-radius: 1.6mm;
+  color: var(--ink);
+  text-align: center;
+}
+
+.icon-cell span {
+  font-size: 6.4px;
+  line-height: 1.1;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+/* --------------------------------------------------------------- Cover */
+
+.cover {
+  height: 296.9mm;
+  width: 210mm;
+  box-sizing: border-box;
+  padding: 22mm 18mm;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  position: relative;
+  overflow: hidden;
+  break-after: page;
+}
+
+.cover-band {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9mm;
+  background: var(--brand);
+}
+
+.cover-wordmark {
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--brand-strong);
+}
+
+.cover-dot {
+  color: var(--line);
+}
+
+.cover-sub {
+  margin: 6mm 0 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.cover-lead {
+  margin: 4mm 0 0;
+  max-width: 130mm;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------- Bilder */
+
+.shot {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  background: var(--canvas);
+}
+
+.shot-dark {
+  border-color: var(--border-strong);
+}
+
+.curve-frame {
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  background: var(--canvas);
+  padding: 2mm;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 2.6mm;
+  height: 2.6mm;
+  border-radius: 999px;
+  margin-right: 1.4mm;
+  vertical-align: -0.2mm;
+}
