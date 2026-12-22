@@ -1178,3 +1178,99 @@
     transform: none;
   }
 }
+
+/* -------------------------------------------------------------------------
+   Funktionen: drei Highlights, der Rest als Zeilen.
+   ------------------------------------------------------------------------- */
+.fp-features {
+  margin-top: 26px;
+}
+.fp-features__grid {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .fp-features__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+.fp-feature {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.fp-feature__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-field);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.fp-feature:hover .fp-feature__icon {
+  transform: translateY(-2px);
+}
+.fp-feature__title {
+  margin: 14px 0 0;
+  font-size: 1rem;
+}
+.fp-feature__body {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+.fp-features__rest {
+  margin-top: 22px;
+}
+.fp-features__restLabel {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink-muted);
+}
+.fp-features__list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.fp-features__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.fp-features__item svg {
+  color: var(--brand);
+}
+.fp-landing__mapChips {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.fp-landing__mapChips span {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-feature__icon { transition: none; }
+  .fp-feature:hover .fp-feature__icon { transform: none; }
+}

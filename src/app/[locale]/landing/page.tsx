@@ -13,6 +13,7 @@ import { AnimatedTitle } from "@/components/landing/AnimatedTitle";
 import { LiveTicker } from "@/components/landing/LiveTicker";
 import { SchnellwahlPreview } from "@/components/landing/SchnellwahlPreview";
 import { CompanionShowcase } from "@/components/landing/CompanionShowcase";
+import { FeatureHighlights } from "@/components/landing/FeatureHighlights";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -187,7 +188,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
               <p className="fp-landing__lead">{t("landing.featuresLead")}</p>
             </ScrollReveal>
-            <div data-slot="features" />
+            <FeatureHighlights />
           </section>
 
           {/*
@@ -201,6 +202,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </ScrollReveal>
             <ScrollReveal>
               <div className="fp-landing__mapFrame">
+                {/* Schwebende Etiketten — Deko, die Karte bleibt unbedienbar. */}
+                <div className="fp-landing__mapChips" aria-hidden="true">
+                  <span>{t("landing.mapChip1")}</span>
+                  <span>{t("landing.mapChip2")}</span>
+                  <span>{t("landing.mapChip3")}</span>
+                </div>
                 <MapPreview />
               </div>
             </ScrollReveal>
