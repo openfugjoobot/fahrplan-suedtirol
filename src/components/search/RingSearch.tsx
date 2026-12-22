@@ -11,11 +11,8 @@ import {
 } from "react";
 import type { Stop } from "@/domain/stop";
 import { MAX_FAVORITES, storage } from "@/lib/storage";
-import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
-import { stopIcon } from "@/components/ui/stopIcon";
-import { STOP_NODE_BASE, STOP_NODE_HIGHLIGHT, STOP_NODE_IDLE } from "./stopNode";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { buildRingNodes } from "./ringNodes";
@@ -26,6 +23,24 @@ import {
   straightBandPath,
   type Vec2,
 } from "./chainBand";
+import { STAGE_HEIGHT_CSS, ringLayout } from "./ringLayout";
+import { RingNode } from "./RingNode";
+import {
+  aimThread as aimThreadState,
+  snapThread as snapThreadState,
+  startThread as startThreadState,
+  stepThread,
+  threadPath,
+  type ThreadState,
+} from "./ringThread";
+import {
+  DIM_NODE,
+  RING_NODE_BUTTON,
+  RING_NODE_GOAL,
+  RING_NODE_GOAL_HIGHLIGHT,
+  RING_NODE_HIGHLIGHT,
+  RING_NODE_IDLE,
+} from "./stopNode";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";
@@ -44,50 +59,6 @@ const SEARCH_ID = "__search__";
 
 /** Welche Art von Suche das Dropdown der Schnellwahl gerade anbietet. */
 type PickerMode = "search" | "favorite";
-/** Mittelpunkt des Rings in Prozent der (quadratischen) Buehne. */
-const RING_CENTER = { x: 50, y: 45 };
-/**
- * Offene Schnellwahl: Platz fuer den Ring mit bis zu fuenf Kreisen samt
- * Beschriftung (in rem, damit er mit der Schriftgroesse mitwaechst). Das Panel
- * selbst hat keine feste Mindesthoehe mehr und schrumpft bei weniger Kreisen
- * (waagerechte Zeile bzw. gemessene Ringhoehe) auf den tatsaechlichen Inhalt.
- */
-const EXPANDED_STAGE_HEIGHT_REM = 16.319;
-/** Platz unter dem tiefsten Kreismittelpunkt fuer Name/Ort (rem). */
-const RING_LABEL_ROOM_REM = 3.75;
-
-/**
- * Zugeklappte Zeile: dieselbe Hoehe wie die zugeklappte Suchmaske.
- *
- * Die Maske ist jetzt 6,625rem hoch (zwei 2,75rem-Felder, 0,375rem Abstand,
- * oben/unten je 0,375rem Polster). Die Karte hat oben/unten ebenfalls
- * 0,375rem Polster, also bleibt fuer die Buehne 5,875rem. In rem, damit die
- * Hoehe mit der Schriftgroesse mitwaechst wie bei der Maske.
- */
-const ROW_STAGE_HEIGHT = 5.875;
-const ROW_STAGE_HEIGHT_CSS = `${ROW_STAGE_HEIGHT}rem`;
-/** Mindestabstand der Zeile zum Panel-Innenrand (rem, skaliert mit der Schrift). */
-const ROW_INSET_REM = 0.2;
-/** Kreisdurchmesser in der Zeile: kleine (size-10) bzw. grosse (size-12) Kreise. */
-const ROW_DIAMETER_SMALL_REM = 2.5;
-const ROW_DIAMETER_BIG_REM = 3;
-/** Abstand Kreismitte -> Oberseite der Beschriftung (`top-6`/`top-7`). */
-const ROW_LABEL_OFFSET_SMALL_REM = 1.5;
-const ROW_LABEL_OFFSET_BIG_REM = 1.75;
-/**
- * Hoechstens so weit auseinander: bei wenigen Kreisen standen sie sonst an
- * den Raendern der Leiste (gemeldet 17.12.). Darueber ruecken sie mittig
- * zusammen.
- */
-const ROW_STEP_MAX = 96;
-/**
- * Waagerechte Zeile (leere Favoriten: nur eigener Standort und Lupe): so hoch
- * wie die aufgeklappte Suchmaske ohne Favoriten und Verlauf. Die Maske ist
- * dort 10,875 rem hoch (p-3, zwei Felder, Knopfreihe); die Schnellwahl bringt
- * p-2, Abstand und Knopfreihe mit 4,5 rem mit — fuer die Buehne bleiben also
- * 6,375 rem. In rem, damit die Hoehe mit der Schriftgroesse mitwaechst.
- */
-const HORIZONTAL_STAGE_HEIGHT_REM = 6.375;
 /** Hoechstens so viele Favoriten stehen am Ring (plus eigene Mitte). */
 const RING_MAX = 5;
 /* Favoriten sofort beim erneuten Einhaengen (Wechsel von der Maske) — sonst
@@ -97,20 +68,6 @@ let ringFavoritesCache: Stop[] | null = null;
 const LONG_PRESS_MS = 550;
 /** Zwei Tipps auf denselben Kreis innerhalb dieser Zeit = Doppeltipp (ms). */
 const DOUBLE_TAP_MS = 450;
-/**
- * Die Buehne wird oben buendig am obersten Kreis zugeschnitten — zusaetzliche
- * Luft oben kostete nur Hoehe.
- */
-const RING_PAD_TOP = 0;
-/**
- * Kreis einer NICHT angezeigten Suche: er tritt hinter den Faden zurueck.
- * Dieselbe Optik wie die ausgegrauten Haltestellen auf der Karte, sobald eine
- * Route gezeigt wird (`applyDim`: grayscale plus 45 % Deckkraft). `z-0` legt
- * ihn unter den Faden (SVG `z-10`); beim Anfassen kommt er wieder nach vorn und
- * in Farbe, damit man sieht, dass er antippbar ist.
- */
-const DIM_NODE =
-  "z-0 opacity-[0.45] grayscale hover:z-20 hover:opacity-100 hover:grayscale-0 focus-within:z-20 focus-within:opacity-100 focus-within:grayscale-0";
 
 /**
  * rAF mit setTimeout-Fallback: In jsdom (Tests) ohne `pretendToBeVisual` fehlt
@@ -211,179 +168,6 @@ interface DragState {
   targetId: string | null;
 }
 
-/** Zustand des Fadens: Endpunkt als Feder, Biegung als gedaempfte Schwingung. */
-interface ThreadState {
-  ax: number;
-  ay: number;
-  bx: number;
-  by: number;
-  vx: number;
-  vy: number;
-  tx: number;
-  ty: number;
-  bend: number;
-  bendVel: number;
-  last: number;
-  raf: number;
-}
-
-/**
- * Ein Halt am Ring: Kreis mit Verkehrsmittel-Symbol, Name und Ort darunter.
- * Bewusst ohne Abfahrtszeit — die Minuten dort brachten keinen Zusatzwert
- * und kosteten je Kreis einen eigenen EFA-Abruf (Wunsch 16.12.).
- */
-/*
-  EIN Satz Klassen fuer alle Kreise der Schnellwahl — Standort, Halte und
-  Plus. Vorher hatte der Standort eine eigene, breitere Umrandung
-  (`ring-4`), waehrend die Halte `ring-2` trugen; jetzt ist die Umrandung
-  ueberall dieselbe (gemeldet 18.12.).
-*/
-const NODE_BUTTON = `absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-1/2 ${STOP_NODE_BASE}`;
-const NODE_IDLE = STOP_NODE_IDLE;
-const NODE_HIGHLIGHT = STOP_NODE_HIGHLIGHT;
-const NODE_GOAL = "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)]";
-const NODE_GOAL_HIGHLIGHT =
-  "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-line)] ring-2 ring-[var(--brand-soft)]";
-
-function RingNode({
-  stop,
-  x,
-  y,
-  labelWidth,
-  small,
-  compact,
-  selected,
-  goal,
-  dimmed,
-  removing,
-  onRemove,
-  active,
-  source,
-  targeting,
-  snapped,
-  onDown,
-  onTap,
-}: {
-  stop: Stop;
-  /** Position in Prozent der Buehne — Ring oder (zugeklappt) Zeile. */
-  x: number;
-  y: number;
-  /** Zugeklappte Zeile: dort steht nur der Name, kein Ort darunter. */
-  compact: boolean;
-  /** Zugeklappt: Breite eines Platzes in der Zeile, damit die Namen passen. */
-  labelWidth?: number;
-  /** Zugeklappt: etwas kleinerer Kreis, damit alle in die Zeile passen. */
-  small?: boolean;
-  /** Halt der angezeigten Suche: bleibt eingekreist. */
-  selected?: boolean;
-  /** Ziel der Suche: gefuellt blau, Start bleibt hell (wie in der Perlenkette). */
-  goal?: boolean;
-  /** Nicht Teil der angezeigten Suche: tritt hinter den Faden zurueck. */
-  dimmed?: boolean;
-  /** Nach langem Halten: Minus zum Entfernen zeigen. */
-  removing?: boolean;
-  onRemove?: () => void;
-  active: boolean;
-  /** Aus diesem Kreis wird gerade gezogen (Ring wie Start/Ziel). */
-  source: boolean;
-  /** Ueber diesem Kreis steht der Finger beim Ziehen (nur Ring, keine Groesse). */
-  targeting: boolean;
-  /** Der Faden rastet hier ein (Ring wie Start/Ziel, keine Groesse). */
-  snapped: boolean;
-  onDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
-  onTap: (id: string) => void;
-}) {
-  /*
-    Favoriten liegen MIT Orts-Praefix im Speicher („Bozen, Busbahnhof") —
-    angezeigt wird wie in der Vorschlagsliste der kurze Name, der Ort steht
-    klein darunter. Fehlt `place` (aeltere Eintraege), wird er aus dem Praefix
-    gelesen.
-  */
-  const t = useT();
-  const place = stop.place ?? placePrefix(stop.name) ?? "";
-  const name = stripPlacePrefix(stop.name, place);
-  const label = withPlacePrefix(place, name);
-  /*
-    Aufgeklappt steht der Ort unter JEDEM Halt, auch unter Bahnhoefen
-    (Wunsch 18.12.). Nur in der zugeklappten Zeile entfaellt er, weil dort
-    kein Platz ist.
-  */
-  const placeSinnvoll = !compact;
-  /*
-    Umrandete/hervorgehobene Kreise bleiben VOR dem Faden (z-[26] > z-[25]):
-    der Faden soll zwar ueber normale Kugeln laufen, sich aber unter die
-    markierten Start-/Zielkreise legen (Wunsch 17.12.).
-  */
-  const hervorgehoben = selected || active || source || targeting || snapped || removing;
-  /*
-    Das Ziel sieht schon WAEHREND der Auswahl blau aus: unter dem Finger
-    (targeting) und nach der Wahl (snapped), nicht erst wenn `toId`
-    gesetzt ist (gemeldet 18.12.).
-  */
-  const goalLook = Boolean(goal || targeting || snapped);
-
-  return (
-    <div
-      data-ring-id={stop.id}
-      data-dim={dimmed ? "1" : undefined}
-      data-selected={selected || active ? "1" : undefined}
-      data-goal={goalLook ? "1" : undefined}
-      className={cn("ring-node absolute", dimmed ? DIM_NODE : hervorgehoben ? "z-[26]" : "z-20")}
-      style={{ left: `${x}%`, top: `${y}%` }}
-    >
-      {removing ? (
-        <button
-          type="button"
-          aria-label={`${t("ring.remove")} ${name}`}
-          title={t("ring.remove")}
-          onClick={onRemove}
-          style={{ left: small ? 14 : 17, top: small ? -14 : -17 }}
-          className="absolute z-30 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--cancel)] text-[var(--on-line)] shadow-[var(--shadow-panel)]"
-        >
-          <Icon name="minus" size={14} />
-        </button>
-      ) : null}
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        onPointerDown={(event) => onDown(event, stop.id)}
-        onClick={() => onTap(stop.id)}
-        className={cn(
-          NODE_BUTTON,
-          small ? "size-10" : "size-12",
-          goalLook
-            ? active || source || targeting || snapped || selected
-              ? NODE_GOAL_HIGHLIGHT
-              : NODE_GOAL
-            : active || source || targeting || snapped || selected
-              ? NODE_HIGHLIGHT
-              : NODE_IDLE,
-        )}
-      >
-        <Icon
-          name={stopIcon(stop)}
-          size={small ? 16 : 20}
-          className={goalLook ? "text-[var(--on-line)]" : "text-[var(--brand)]"}
-        />
-      </button>
-      {/*
-        Wie in der Vorschlagsliste: Name oben, Ort darunter. Bewusst NICHT
-        gekuerzt (mit „…" erkennt man den Halt nicht mehr) — lange Namen
-        brechen um, statt zu verschwinden.
-      */}
-      <div
-        className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center"
-        style={labelWidth ? { width: labelWidth } : undefined}
-      >
-        <p className="text-xs font-semibold leading-tight text-[var(--ink)]">{name}</p>
-        {place && placeSinnvoll ? (
-          <p className="ring-place text-[0.6875rem] leading-tight text-[var(--ink-muted)]">{place}</p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 /**
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) waehlen.
@@ -812,253 +596,31 @@ export function RingSearch({
   }, [whenSignatur]);
 
   /*
-    Positionen in Prozent der Buehne. Zwei Layouts: der Ring (Mitte plus
-    Radius) und — zugeklappt — die Zeile, in der Mitte und Halte
-    nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
-    deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
+    Positionen in Prozent der Buehne: Ring (Mitte plus Radius), zugeklappt die
+    Zeile. Die Rechnung steht in `ringLayout.ts` — sie braucht nur die
+    gemessene Breite, die Schriftgroesse und die beiden Texthoehen.
   */
-  /** Alle Plaetze am Ring — Lupe und ggf. Plus zaehlen mit. */
-  const actionCount = 1 + (canAdd ? 1 : 0);
-  const ringCount = nodes.length + actionCount;
-  /*
-    Alle Plaetze am Ring liegen gleichmaessig auf dem Kreis, der erste oben.
-    Zwei Aktionskugeln teilen sich die unteren Plaetze: das Plus behaelt seinen
-    bisherigen Platz „unten bis unten rechts" (Ziel 67,5°), die Lupe sitzt
-    daneben unten links (Ziel 112,5°). Zugeklappt gibt es nur die Lupe; sie
-    nimmt dann den Platz ein, den vorher das Plus hatte. Die Halte ruecken auf
-    die uebrigen Plaetze, der oberste bleibt mittig.
-  */
-  const slotCount = nodes.length + actionCount;
-  const slotAngle = (slot: number) => -90 + (slot * 360) / Math.max(1, slotCount);
-  const nearestFreeSlot = (goal: number, belegt: Set<number>): number => {
-    let best = -1;
-    let bestDistance = Infinity;
-    for (let slot = 0; slot < slotCount; slot += 1) {
-      if (belegt.has(slot)) continue;
-      const distance = Math.abs(((((slotAngle(slot) - goal) % 360) + 540) % 360) - 180);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = slot;
-      }
-    }
-    return best;
-  };
-  const actionSlots = new Set<number>();
-  const plusSlot = canAdd ? nearestFreeSlot(67.5, actionSlots) : -1;
-  if (plusSlot >= 0) actionSlots.add(plusSlot);
-  const searchSlot = nearestFreeSlot(canAdd ? 112.5 : 67.5, actionSlots);
-  if (searchSlot >= 0) actionSlots.add(searchSlot);
-  const stopSlots = Array.from({ length: slotCount }, (_, slot) => slot).filter(
-    (slot) => !actionSlots.has(slot),
-  );
-  const stopAngle = (index: number) => slotAngle(stopSlots[index] ?? index);
+  const layout = ringLayout({
+    stops: nodes.length,
+    canAdd,
+    compact,
+    stageSize,
+    remPx,
+    ringLabelHeightPx,
+    rowLabelHeightPx,
+  });
+  const {
+    ringHeight,
+    herePoint,
+    nodePoint,
+    searchPoint,
+    addPoint,
+    rowSmall,
+    laneWidth,
+    horizontal,
+    horizontalLane,
+  } = layout;
 
-  /*
-    Radius so waehlen, dass der Ring samt Beschriftung in dieselbe Hoehe passt
-    wie die aufgeklappte Suchmaske. Der tiefste Platz liegt je nach Anzahl der
-    Halte unterschiedlich weit unten (sin des Winkels); ohne diese Rechnung
-    waere der Ring bei vier Halten hoeher als bei fuenf.
-  */
-  const radiusPx = 1.5 * remPx;
-  /*
-    Der Ringradius nutzt etwas mehr von der Buehne als der alte Festplatz
-    (2,5 statt 3,75 rem reserviert) — die Kugeln sitzen dadurch ein Stueck
-    weiter aussen. Fuer die tatsaechliche Buehnenhoehe zaehlt weiterhin die
-    gemessene Texthoehe: Abstand Kreis -> Text (top-7 = 1,75 rem) plus
-    Textblock. So waechst die Buehne bei langen Namen nach unten, statt den
-    Ring zu schrumpfen oder den Text in die Filterleiste laufen zu lassen.
-  */
-  const radiusLabelRoom = 2.5 * remPx;
-  const fallbackRingLabelHeight =
-    RING_LABEL_ROOM_REM * remPx - ROW_LABEL_OFFSET_BIG_REM * remPx;
-  const labelRoom =
-    ROW_LABEL_OFFSET_BIG_REM * remPx +
-    (ringLabelHeightPx > 0 ? ringLabelHeightPx : fallbackRingLabelHeight);
-  const targetStageHeight = EXPANDED_STAGE_HEIGHT_REM * remPx;
-  const maxSin = Math.max(
-    0,
-    ...Array.from({ length: slotCount }, (_, slot) => Math.sin((slotAngle(slot) * Math.PI) / 180)),
-  );
-  const rawRadius =
-    stageSize > 0
-      ? ((targetStageHeight - radiusPx - radiusLabelRoom) * 100) /
-        (stageSize * (1 + maxSin))
-      : 32;
-  const ringRadius = Math.max(18, Math.min(40, rawRadius));
-
-  const pointAt = (angleDeg: number) => {
-    const angle = (angleDeg * Math.PI) / 180;
-    return {
-      x: RING_CENTER.x + ringRadius * Math.cos(angle),
-      y: RING_CENTER.y + ringRadius * Math.sin(angle),
-    };
-  };
-
-  /**
-   * Ringposition in Prozent der quadratischen Zeichenflaeche (`null` = Mitte).
-   * `index === nodes.length` ist die Lupe, `nodes.length + 1` (nur
-   * aufgeklappt) das Plus.
-   */
-  const ringSquare = (index: number | null) => {
-    if (index === null) return { x: RING_CENTER.x, y: RING_CENTER.y };
-    if (index === nodes.length) return pointAt(slotAngle(searchSlot));
-    if (canAdd && index === nodes.length + 1) return pointAt(slotAngle(plusSlot));
-    return pointAt(stopAngle(index));
-  };
-  /*
-    Die Buehne wird oben und unten auf den Ring zugeschnitten: sonst bleibt je
-    nach Anzahl der Halte eine weisse Flaeche uebrig (bei drei Kreisen lag der
-    tiefste bei 62 %, darunter war nichts). Gerechnet wird in Pixeln, weil der
-    Platz fuer den Namen darunter fest ist (Wunsch 17.12.).
-  */
-  const ringYs = [
-    (ringSquare(null).y / 100) * stageSize,
-    ...nodes.map((_, index) => (ringSquare(index).y / 100) * stageSize),
-    (ringSquare(nodes.length).y / 100) * stageSize,
-    ...(canAdd ? [(ringSquare(nodes.length + 1).y / 100) * stageSize] : []),
-  ];
-  /*
-    Der oberste Kreis braucht seinen Radius — sonst steht er oben ueber.
-    Ein negativer Versatz schiebt ihn gerade so weit nach unten in die Buehne
-    (bei wenigen Halten mit kleinerem Winkel).
-  */
-  const ringShift =
-    stageSize > 0 ? Math.min(...ringYs) - radiusPx - RING_PAD_TOP : 0;
-  const ringHeight =
-    stageSize > 0
-      ? Math.max(
-          targetStageHeight,
-          Math.round((Math.max(...ringYs) + labelRoom - ringShift) * 100) / 100,
-        )
-      : 0;
-  /** Ringkoordinaten (Prozent des Quadrats) auf die zugeschnittene Buehne legen. */
-  const toStage = (point: { x: number; y: number }) => {
-    if (stageSize === 0 || ringHeight === 0) return point;
-    return {
-      x: point.x,
-      y: (((point.y / 100) * stageSize - ringShift) / ringHeight) * 100,
-    };
-  };
-
-  /* Zeile: eigener Standort + Halte + Lupe (+ aufgeklappt das Plus). */
-  const rowCount = nodes.length + 1 + 1 + (canAdd ? 1 : 0);
-  /*
-    Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bis fuenf
-    Kreise bleiben sie gross — erst ab sechs wird verkleinert (Wunsch 18.12.).
-  */
-  const rowSmall = compact && rowCount > 5;
-  const largeCircle = ROW_DIAMETER_BIG_REM * remPx;
-  const rowCircle =
-    (rowSmall ? ROW_DIAMETER_SMALL_REM : ROW_DIAMETER_BIG_REM) * remPx;
-  const rowInset = ROW_INSET_REM * remPx;
-  const rowStageHeight = ROW_STAGE_HEIGHT * remPx;
-  /*
-    Vertikal die ganze Gruppe (Kreis + Beschriftung bis zur letzten Zeile)
-    mittig in die Buehne legen. Die Hoehe der Beschriftung wird nach dem
-    Layout gemessen (max. zwei Zeilen Name + Ort, siehe globals.css); der
-    Schaetzwert gilt nur fuer den allerersten Frame.
-  */
-  const rowLabelOffset =
-    (rowSmall ? ROW_LABEL_OFFSET_SMALL_REM : ROW_LABEL_OFFSET_BIG_REM) * remPx;
-  const fallbackLabelHeight = rowSmall
-    ? 3 * 9 * 1.15
-    : 2 * 0.75 * remPx * 1.25 + 11 * 1.25;
-  const rowLabelHeight =
-    compact && rowLabelHeightPx > 0 ? rowLabelHeightPx : fallbackLabelHeight;
-  const rowCenterY =
-    (rowStageHeight + rowCircle / 2 - rowLabelOffset - rowLabelHeight) / 2;
-  const rowY = (rowCenterY / rowStageHeight) * 100;
-  /*
-    Zeile: die Kreise nutzen die Panelbreite bis auf einen kleinen Rand und
-    verteilen sich gleichmaessig; der Abstand richtet sich nach dem
-    tatsaechlichen (rem-skalierten) Kreisdurchmesser, damit sie sich bei
-    grosser Schrift nicht ueberlappen (gemeldet 18.12.).
-  */
-  const rowStep =
-    rowCount > 1
-      ? Math.min(
-          ROW_STEP_MAX,
-          Math.max(0, (stageSize - rowInset * 2 - rowCircle) / (rowCount - 1)),
-        )
-      : 0;
-  /* Zugeklappt stehen die Kreise mittig, hoechstens `ROW_STEP_MAX` auseinander. */
-  const rowStart = (stageSize - (rowStep * (rowCount - 1) + rowCircle)) / 2 + rowCircle / 2;
-  const rowX = (slot: number) =>
-    stageSize > 0 ? ((rowStart + slot * rowStep) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100;
-  /*
-    Nur wenige Kreise (eigener Standort und die Lupe): Der Ring waere eine
-    senkrechte Reihe (oben, Mitte, unten). Dann lieber nebeneinander. Ab drei
-    aeusseren Kreisen steht die Mitte in der Mitte und die uebrigen liegen als
-    Dreieck darum (Wunsch 17.12.).
-  */
-  const horizontal = ringCount <= 2;
-  /*
-    Waagerechte Zeile: Kreismitte so legen, dass Kreis (oben 1,5 rem) und
-    Beschriftung (unten 1,75 rem Abstand plus gemessene Texthoehe) mittig in
-    der Buehne stehen. Die gemessene Hoehe kommt nach dem ersten Layout; bis
-    dahin gelten zwei Zeilen fuer „Favorit hinzufuegen".
-  */
-  const horizontalStageHeight = HORIZONTAL_STAGE_HEIGHT_REM * remPx;
-  const horizontalRadius = 1.5 * remPx;
-  const horizontalLabelHeight =
-    ringLabelHeightPx > 0 ? ringLabelHeightPx : 2 * remPx;
-  const horizontalCenterY =
-    (horizontalStageHeight +
-      horizontalRadius -
-      (ROW_LABEL_OFFSET_BIG_REM * remPx + horizontalLabelHeight)) /
-    2;
-  const horizontalY =
-    horizontalStageHeight > 0
-      ? (horizontalCenterY / horizontalStageHeight) * 100
-      : 32;
-  /**
-   * Zeile fuer wenige Kreise: mittig, hoechstens 110 px Abstand. Links und
-   * rechts bleibt Platz fuer den Namen (halbe Labelbreite), sonst schneidet
-   * der Kartenrand „Mein Standort" ab.
-   */
-  const H_LABEL_HALF = 48;
-  const hRow = (() => {
-    const usable = Math.max(largeCircle, stageSize - 2 * H_LABEL_HALF - largeCircle);
-    const step = rowCount > 1 ? Math.min(110, usable / (rowCount - 1)) : 0;
-    const total = step * (rowCount - 1) + largeCircle;
-    const start = (stageSize - total) / 2 + largeCircle / 2;
-    return {
-      x: (slot: number) =>
-        stageSize > 0 ? ((start + slot * step) / stageSize) * 100 : ((slot + 1) / (rowCount + 1)) * 100,
-      /** Namen duerfen sich nicht ueberlagern: ein Platz ist so breit wie der Abstand. */
-      lane: stageSize > 0 ? Math.max(largeCircle, Math.floor(step)) : undefined,
-    };
-  })();
-  const nodePoint = (index: number) =>
-    compact
-      ? { x: rowX(index + 1), y: rowY }
-      : horizontal
-        ? { x: hRow.x(index + 1), y: horizontalY }
-        : toStage(ringSquare(index));
-  /** Die Lupe sitzt direkt nach den Halten (Ring wie Zeile). */
-  const searchPoint = compact
-    ? { x: rowX(nodes.length + 1), y: rowY }
-    : horizontal
-      ? { x: hRow.x(nodes.length + 1), y: horizontalY }
-      : toStage(ringSquare(nodes.length));
-  /** Das Plus sitzt am letzten Platz — nur aufgeklappt (Ring wie Zeile). */
-  const addPoint = compact
-    ? { x: rowX(nodes.length + 2), y: rowY }
-    : horizontal
-      ? { x: hRow.x(nodes.length + 2), y: horizontalY }
-      : toStage(ringSquare(nodes.length + 1));
-  /**
-   * Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht
-   * ueberlagern, aber auch nicht ueber den Panelrand hinauslaufen. Bei sehr
-   * wenigen Kreisen bleibt dafuer Luft zum Kartenpolster (Wunsch 18.12.).
-   */
-  const laneWidth =
-    stageSize > 0
-      ? Math.min(
-          120,
-          Math.max(rowCircle, Math.floor(Math.min(rowStep, rowCircle + 4 * rowInset))),
-        )
-      : undefined;
   useIsoLayoutEffect(() => {
     if (!compact) {
       setRowLabelHeightPx(0);
@@ -1086,32 +648,17 @@ export function RingSearch({
     }
   }, [compact, horizontal, remPx, nodes, t]);
 
-  const positionOf = (id: string): { x: number; y: number } | null => {
-    if (isHere(id))
-      return compact
-        ? { x: rowX(0), y: rowY }
-        : horizontal
-          ? { x: hRow.x(0), y: horizontalY }
-          : toStage(ringSquare(null));
+  const positionOf = (id: string): Vec2 | null => {
+    if (isHere(id)) return herePoint;
     const index = nodes.findIndex((node) => node.id === id);
     return index < 0 ? null : nodePoint(index);
   };
 
   // --------------------------------------------------------------- Faden
+  /* Die Physik steht in `ringThread.ts`; hier haengen nur Ref, Frame und SVG. */
   const paint = (d: string) => {
     pathRef.current?.setAttribute("d", d);
     haloRef.current?.setAttribute("d", d);
-  };
-
-  const drawThread = (s: ThreadState) => {
-    const dx = s.bx - s.ax;
-    const dy = s.by - s.ay;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
-    const mx = (s.ax + s.bx) / 2 + nx * s.bend;
-    const my = (s.ay + s.by) / 2 + ny * s.bend;
-    paint(`M ${s.ax} ${s.ay} Q ${mx} ${my} ${s.bx} ${s.by}`);
   };
 
   function stopThread() {
@@ -1124,81 +671,26 @@ export function RingSearch({
   function tick(now: number) {
     const s = threadRef.current;
     if (!s) return;
-    const dt = Math.min(0.032, Math.max(0.001, (now - s.last) / 1000));
-    s.last = now;
-
-    /*
-      Endpunkt als gedaempfte Feder (semi-implizites Euler): K steuert die
-      Steifigkeit, C die Daempfung. Einheiten: Prozent der Buehne pro Sekunde.
-    */
-    const K = 200;
-    const C = 15;
-    s.vx += (K * (s.tx - s.bx) - C * s.vx) * dt;
-    s.vy += (K * (s.ty - s.by) - C * s.vy) * dt;
-    s.bx += s.vx * dt;
-    s.by += s.vy * dt;
-
-    /*
-      Biegung wie ein Faden: das seitliche Nachhinken des Endpunkts zieht die
-      Mitte zur Seite.
-    */
-    const dx = s.bx - s.ax;
-    const dy = s.by - s.ay;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
-    const lagPerp = (s.tx - s.bx) * nx + (s.ty - s.by) * ny;
-    const bendTarget = Math.max(-16, Math.min(16, -lagPerp * 0.9));
-    const KB = 120;
-    const CB = 8;
-    s.bendVel += (KB * (bendTarget - s.bend) - CB * s.bendVel) * dt;
-    s.bend += s.bendVel * dt;
-
-    drawThread(s);
+    stepThread(s, now);
+    paint(threadPath(s));
     s.raf = scheduleFrame(tick);
   }
 
   function startThread(ax: number, ay: number, tx: number, ty: number) {
     const running = threadRef.current;
     if (running) cancelFrame(running.raf);
-    threadRef.current = {
-      ax,
-      ay,
-      bx: ax,
-      by: ay,
-      vx: 0,
-      vy: 0,
-      tx,
-      ty,
-      bend: 0,
-      bendVel: 0,
-      last: performance.now(),
-      raf: 0,
-    };
+    threadRef.current = startThreadState(ax, ay, tx, ty, performance.now());
     threadRef.current.raf = scheduleFrame(tick);
   }
 
   function aimThread(tx: number, ty: number) {
     const s = threadRef.current;
-    if (!s) return;
-    s.tx = tx;
-    s.ty = ty;
+    if (s) aimThreadState(s, tx, ty);
   }
 
-  /**
-   * Erste Bewegung: den Endpunkt direkt an den Finger setzen statt ihn erst
-   * zur Feder auflaufen zu lassen. Sonst haengt der Faden beim Losziehen
-   * sichtbar hinterher und wirkt „erst spaeter da" (Wunsch 16.12.).
-   */
   function snapThread(tx: number, ty: number) {
     const s = threadRef.current;
-    if (!s) return;
-    s.tx = tx;
-    s.ty = ty;
-    s.bx = tx;
-    s.by = ty;
-    s.vx = 0;
-    s.vy = 0;
+    if (s) snapThreadState(s, tx, ty);
   }
 
   const finalize = (fromId: string, toId: string) => {
@@ -1871,12 +1363,12 @@ export function RingSearch({
           */
           style={{
             height: compact
-              ? ROW_STAGE_HEIGHT_CSS
+              ? STAGE_HEIGHT_CSS.row
               : horizontal
-                ? `${HORIZONTAL_STAGE_HEIGHT_REM}rem`
+                ? STAGE_HEIGHT_CSS.horizontal
                 : stageSize > 0 && ringHeight > 0
                   ? ringHeight
-                  : `${EXPANDED_STAGE_HEIGHT_REM}rem`,
+                  : STAGE_HEIGHT_CSS.ring,
           }}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -1893,8 +1385,8 @@ export function RingSearch({
               hereDimmed ? DIM_NODE : hereHervorgehoben ? "z-[26]" : "z-20",
             )}
             style={{
-              left: `${positionOf(HERE_ID)?.x ?? RING_CENTER.x}%`,
-              top: `${positionOf(HERE_ID)?.y ?? RING_CENTER.y}%`,
+              left: `${herePoint.x}%`,
+              top: `${herePoint.y}%`,
             }}
           >
             <button
@@ -1914,17 +1406,17 @@ export function RingSearch({
                 onTapClick(HERE_ID);
               }}
               className={cn(
-                NODE_BUTTON,
+                RING_NODE_BUTTON,
                 "disabled:opacity-40",
                 rowSmall ? "size-10" : "size-12",
                 // Eigener Standort hell; als Ziel (auch beim Ziehen) blau.
                 isHere(markTo) || hereTargeting || hereSnapped
                   ? hereHervorgehoben
-                    ? NODE_GOAL_HIGHLIGHT
-                    : NODE_GOAL
+                    ? RING_NODE_GOAL_HIGHLIGHT
+                    : RING_NODE_GOAL
                   : hereHervorgehoben
-                    ? NODE_HIGHLIGHT
-                    : NODE_IDLE,
+                    ? RING_NODE_HIGHLIGHT
+                    : RING_NODE_IDLE,
                 !here && "opacity-60",
               )}
             >
@@ -1932,7 +1424,7 @@ export function RingSearch({
             </button>
             <span
               className="ring-label absolute left-0 top-7 w-28 -translate-x-1/2 text-center text-xs font-semibold leading-tight text-[var(--ink)]"
-              style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
+              style={compact ? { width: laneWidth } : horizontal ? { width: horizontalLane } : undefined}
             >
               {t("ring.hereLabel")}
             </span>
@@ -1962,12 +1454,12 @@ export function RingSearch({
                 rowSmall ? "size-10" : "size-12",
                 /*
                   Zielen auf die Lupe: derselbe Ziel-Look wie bei den Halten
-                  (`NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
+                  (`RING_NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
                   Ruhe-, Offen- und Ziel-Zustand schliessen sich aus; `cn`
                   loest keine Tailwind-Konflikte auf (gemeldet 21.12.).
                 */
                 drag?.targetId === SEARCH_ID
-                  ? NODE_GOAL_HIGHLIGHT
+                  ? RING_NODE_GOAL_HIGHLIGHT
                   : picker === "search"
                     ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
                     : "bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
@@ -1978,7 +1470,7 @@ export function RingSearch({
             {/* Beschriftung wie bei den Halten (Wunsch 17.12.). */}
             <span
               className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center text-xs font-semibold text-[var(--ink-muted)]"
-              style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
+              style={compact ? { width: laneWidth } : horizontal ? { width: horizontalLane } : undefined}
             >
               {t("ring.searchLabel")}
             </span>
@@ -2009,7 +1501,7 @@ export function RingSearch({
                   rowSmall ? "size-10" : "size-12",
                   /*
                     Zielen auf das Plus: derselbe Ziel-Look wie bei den Halten
-                    (`NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
+                    (`RING_NODE_GOAL_HIGHLIGHT` — gefuelltes Blau mit weichem Ring).
 
                     Wichtig: Grund-, Rand- und Textfarbe stehen NUR im Ruhe- bzw.
                     Offen-Zustand. `cn` fuegt nur zusammen und loest keine
@@ -2019,7 +1511,7 @@ export function RingSearch({
                     (gemeldet 21.12.).
                   */
                   drag?.targetId === ADD_ID
-                    ? NODE_GOAL_HIGHLIGHT
+                    ? RING_NODE_GOAL_HIGHLIGHT
                     : picker === "favorite"
                       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
                       : "bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]",
@@ -2030,7 +1522,7 @@ export function RingSearch({
               {/* Beschriftung wie bei den Halten (Wunsch 17.12.). */}
               <span
                 className="ring-label absolute left-0 top-7 w-24 -translate-x-1/2 text-center text-xs font-semibold text-[var(--ink-muted)]"
-                style={compact ? { width: laneWidth } : horizontal ? { width: hRow.lane } : undefined}
+                style={compact ? { width: laneWidth } : horizontal ? { width: horizontalLane } : undefined}
               >
                 {t("ring.addLabel")}
               </span>
@@ -2043,7 +1535,7 @@ export function RingSearch({
               stop={stop}
               x={nodePoint(index).x}
               y={nodePoint(index).y}
-              labelWidth={compact ? laneWidth : horizontal ? hRow.lane : undefined}
+              labelWidth={compact ? laneWidth : horizontal ? horizontalLane : undefined}
               small={rowSmall}
               compact={compact}
               selected={stop.id === markFrom || stop.id === markTo}
