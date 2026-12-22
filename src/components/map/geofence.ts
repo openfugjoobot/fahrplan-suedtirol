@@ -38,7 +38,8 @@ function circleFeature(
     ring.push([lon2 / toRad, lat2 / toRad]);
   }
   // Polygon-Ring schliessen (erster Punkt = letzter Punkt).
-  ring.push([ring[0][0], ring[0][1]]);
+  const startpunkt = ring[0];
+  if (startpunkt) ring.push([startpunkt[0], startpunkt[1]]);
 
   return {
     type: "Feature",

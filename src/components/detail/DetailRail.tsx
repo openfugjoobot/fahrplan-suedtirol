@@ -475,8 +475,9 @@ function RideSegment({
  */
 function initialOpenLegs(connection: Connection): Record<number, boolean> {
   const index = connection.legs.findIndex((leg) => !isWalking(leg));
-  if (index < 0) return {};
-  return connection.legs[index].intermediateStops.length > 0 ? { [index]: true } : {};
+  const leg = index >= 0 ? connection.legs[index] : undefined;
+  if (!leg) return {};
+  return leg.intermediateStops.length > 0 ? { [index]: true } : {};
 }
 
 /** Umstieg: ruhige Lücke mit Wartezeit statt Linie. */

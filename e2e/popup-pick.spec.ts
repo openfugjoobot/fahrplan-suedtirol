@@ -25,7 +25,10 @@ async function zaehleAnfragen(page: Page) {
     const orig = window.fetch;
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("/api/")) window.__req?.push(url.split("/api/")[1].split("?")[0]);
+      if (url.includes("/api/")) {
+        const rest = url.split("/api/")[1];
+        if (rest) window.__req?.push(rest.split("?")[0] ?? "");
+      }
       return orig(input, init);
     };
   });

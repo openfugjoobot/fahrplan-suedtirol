@@ -124,8 +124,10 @@ export function nearestPathIndex(
   let bester = 0;
   let besterAbstand = Infinity;
   for (let index = 0; index < points.length; index += 1) {
-    const dLat = points[index][0] - coords.lat;
-    const dLon = points[index][1] - coords.lon;
+    const punkt = points[index];
+    if (!punkt) continue;
+    const dLat = punkt[0] - coords.lat;
+    const dLon = punkt[1] - coords.lon;
     const abstand = dLat * dLat + dLon * dLon;
     if (abstand < besterAbstand) {
       besterAbstand = abstand;

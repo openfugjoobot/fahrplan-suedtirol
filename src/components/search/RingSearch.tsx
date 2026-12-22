@@ -305,7 +305,10 @@ export function RingSearch({
     const messen = () => setStageSize(stage.getBoundingClientRect().width);
     messen();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setStageSize(entry.contentRect.width));
+    const observer = new ResizeObserver((eintraege) => {
+      const entry = eintraege[0];
+      if (entry) setStageSize(entry.contentRect.width);
+    });
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);

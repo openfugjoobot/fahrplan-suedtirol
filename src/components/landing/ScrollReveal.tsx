@@ -24,8 +24,9 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
     }
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      (eintraege) => {
+        const entry = eintraege[0];
+        if (entry?.isIntersecting) {
           el.classList.add("fp-reveal--visible");
           observer.unobserve(el);
         }

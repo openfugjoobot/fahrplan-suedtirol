@@ -61,18 +61,18 @@ export function iconPaths(markup: string): Path2D[] {
   const paths: Path2D[] = [];
 
   for (const match of markup.matchAll(/<path[^>]*d="([^"]+)"/g)) {
-    paths.push(new Path2D(match[1]));
+    paths.push(new Path2D(match[1] ?? ""));
   }
 
   for (const match of markup.matchAll(/<circle([^>]*)\/?>/g)) {
-    const attrs = match[1];
+    const attrs = match[1] ?? "";
     const path = new Path2D();
     path.arc(numberAttr(attrs, "cx"), numberAttr(attrs, "cy"), numberAttr(attrs, "r"), 0, Math.PI * 2);
     paths.push(path);
   }
 
   for (const match of markup.matchAll(/<rect([^>]*)\/?>/g)) {
-    const attrs = match[1];
+    const attrs = match[1] ?? "";
     const path = new Path2D();
     const radius = numberAttr(attrs, "rx") || numberAttr(attrs, "ry");
     if (typeof path.roundRect === "function") {
@@ -95,7 +95,7 @@ export function iconPaths(markup: string): Path2D[] {
   }
 
   for (const match of markup.matchAll(/<line([^>]*)\/?>/g)) {
-    const attrs = match[1];
+    const attrs = match[1] ?? "";
     const path = new Path2D();
     path.moveTo(numberAttr(attrs, "x1"), numberAttr(attrs, "y1"));
     path.lineTo(numberAttr(attrs, "x2"), numberAttr(attrs, "y2"));

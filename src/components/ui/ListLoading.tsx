@@ -34,7 +34,7 @@ function useRotatingText(steps: string[]): string {
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % steps.length), STEP_MS);
     return () => window.clearInterval(timer);
   }, [steps.length]);
-  return steps[index % steps.length];
+  return steps[index % steps.length] ?? "";
 }
 
 /** Ein grauer Balken; `--i` taktet das Atmen. */

@@ -159,12 +159,14 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
 function settleAppLayers() {
   const layers = map.getStyle().layers;
   if (!layers.length) return;
+  const anchorLayer = layers[layers.length - 1];
+  if (!anchorLayer) return;
 
   /*
     Anker ist der letzte Layer im Stil. Die App-Layer werden VOR ihn gehaengt
     und liegen damit hinter den Ortsnamen, die die Vorlage zuletzt anlegt.
   */
-  const anchor = layers[layers.length - 1].id;
+  const anchor = anchorLayer.id;
   if (anchor.startsWith("stops-") || anchor.startsWith("route-")) return;
 
   for (const id of [

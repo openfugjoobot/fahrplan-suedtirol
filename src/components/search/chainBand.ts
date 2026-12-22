@@ -180,15 +180,19 @@ export function bandPath(band: BandState, width: number, height: number): string
   points[0] = { x: band.ax, y: band.ay };
   points[points.length - 1] = { x: band.bx, y: band.by };
 
-  let d = `M ${format(toX(points[0].x))} ${format(toY(points[0].y))}`;
+  const anfang = points[0];
+  const ende = points[points.length - 1];
+  // Vorher standen hier die Enden fest (`points[0]`/`points[length-1]`).
+  if (!anfang || !ende) return "";
+  let d = `M ${format(toX(anfang.x))} ${format(toY(anfang.y))}`;
   for (let index = 1; index < points.length - 1; index += 1) {
     const control = points[index];
     const next = points[index + 1];
+    if (!control || !next) continue;
     const midX = (control.x + next.x) / 2;
     const midY = (control.y + next.y) / 2;
     d += ` Q ${format(toX(control.x))} ${format(toY(control.y))} ${format(toX(midX))} ${format(toY(midY))}`;
   }
-  const end = points[points.length - 1];
-  d += ` L ${format(toX(end.x))} ${format(toY(end.y))}`;
+  d += ` L ${format(toX(ende.x))} ${format(toY(ende.y))}`;
   return d;
 }

@@ -269,7 +269,7 @@ export function VehicleOverlay({
         { layers: [VEHICLES_CLUSTER_LAYER] },
       );
       if (clusterHit.length > 0) {
-        const props = clusterHit[0].properties as { count?: unknown } | undefined;
+        const props = clusterHit[0]?.properties as { count?: unknown } | undefined;
         const count = Number(props?.count);
         /*
           Tipp auf einen Sammelpunkt zoomt hinein, bis die Fahrzeuge

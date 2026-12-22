@@ -86,7 +86,9 @@ export function toDemoRoute(antwort: unknown): DemoRoute | null {
     const letzter = coords[coords.length - 1];
     const erster = teil[0];
     const anschluss =
-      letzter && letzter[0] === erster[0] && letzter[1] === erster[1] ? teil.slice(1) : teil;
+      letzter && erster && letzter[0] === erster[0] && letzter[1] === erster[1]
+        ? teil.slice(1)
+        : teil;
     coords.push(...anschluss);
     kinds.push(gattung(etappe));
   }
@@ -141,7 +143,7 @@ export function ersterTreffer(
       if (nach) return nach.id;
     }
   }
-  return treffer[0].id;
+  return treffer[0]?.id ?? "";
 }
 
 /**

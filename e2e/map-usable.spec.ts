@@ -43,7 +43,7 @@ async function freieKarte(page: Page): Promise<{ x: number; y: number } | null> 
     const oben = (maske?.bottom ?? 0) + 20;
     const unten = sheets.length ? Math.min(...sheets.map((r) => r.top)) - 20 : window.innerHeight - 20;
     const mitte = (oben + unten) / 2;
-    const punkte = [
+    const punkte: Array<[number, number]> = [
       [window.innerWidth - 40, mitte],
       [window.innerWidth - 70, oben + 30],
       [window.innerWidth - 30, unten - 30],

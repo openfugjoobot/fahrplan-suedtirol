@@ -310,10 +310,11 @@ export function decisionForPoints(
   options: PointsDecisionOptions = {},
 ): CameraMove {
   if (points.length === 0) return { kind: "none" };
-  if (points.length === 1) {
+  const einziger = points[0];
+  if (points.length === 1 && einziger) {
     return decisionForPoint(
       current,
-      { lon: points[0][0], lat: points[0][1] },
+      { lon: einziger[0], lat: einziger[1] },
       box,
       insets,
       {

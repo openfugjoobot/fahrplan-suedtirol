@@ -319,7 +319,16 @@ export function stopFeaturesOf(connection: unknown): Array<{
 }
 
 /** Hex-Farben je Gattung (MapLibre kennt kein `var(--x)`). */
-export function legColors(dark: boolean): Record<string, string> {
+/** Wie `pinColors` in `pins.ts`: benannte Felder statt `Record`, damit der Typ die Schluessel kennt. */
+export interface LegColors {
+  train: string;
+  bus: string;
+  cableway: string;
+  replacement: string;
+  walk: string;
+}
+
+export function legColors(dark: boolean): LegColors {
   const l = (dark ? DARK : LIGHT).lines;
   return {
     train: l.train,
@@ -350,9 +359,11 @@ export function endpointsOf(features: LegFeature[]): Array<{
   properties: { role: "start" | "end" };
 }> {
   if (features.length === 0) return [];
-  const first = features[0].geometry.coordinates[0];
-  const last = features[features.length - 1].geometry.coordinates;
-  const end = last[last.length - 1];
+  const first = features[0]?.geometry.coordinates[0];
+  const letzteLinie = features[features.length - 1]?.geometry.coordinates;
+  const end = letzteLinie?.[letzteLinie.length - 1];
+  // Ohne Anfangs- und Endpunkt gibt es nichts zu zeichnen.
+  if (!first || !end) return [];
   return [
     { type: "Feature", geometry: { type: "Point", coordinates: first }, properties: { role: "start" } },
     { type: "Feature", geometry: { type: "Point", coordinates: end }, properties: { role: "end" } },

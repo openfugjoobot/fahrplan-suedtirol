@@ -23,8 +23,9 @@ export function HeroIllustration() {
     }
     
     const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      (eintraege) => {
+        const entry = eintraege[0];
+        if (entry?.isIntersecting) {
           setVisible(true);
           obs.disconnect();
         }

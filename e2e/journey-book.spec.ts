@@ -138,7 +138,7 @@ function ridingCompanion() {
     destination: "Meran",
     lineName: "201",
     path: null,
-    stops: plan.legs[0].stops.map((stop) => ({
+    stops: (plan.legs[0]?.stops ?? []).map((stop) => ({
       id: stop.id,
       name: stop.name,
       time: stop.planned,

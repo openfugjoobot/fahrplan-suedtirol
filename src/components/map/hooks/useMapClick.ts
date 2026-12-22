@@ -124,7 +124,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       };
 
       if (cluster.length > 0) {
-        const props = cluster[0].properties as { cluster_id?: number } | undefined;
+        const props = cluster[0]?.properties as { cluster_id?: number } | undefined;
         const clusterId = props?.cluster_id;
         gemeldet.clusterId = typeof clusterId === "number" ? clusterId : null;
         pointClickRef.current?.(gemeldet);

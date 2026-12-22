@@ -1758,7 +1758,7 @@ export function TimetableApp() {
                         setFareChoice(next);
                         writeFareTicket(next);
                       }}
-                      title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
+                      title={`${fareConnections[0]?.depart ?? ""} – ${fareConnections[0]?.arrive ?? ""}`}
                       onClose={closeFares}
                     />
                   </div>
@@ -2032,7 +2032,7 @@ export function TimetableApp() {
                         setFareChoice(next);
                         writeFareTicket(next);
                       }}
-                      title={`${fareConnections[0].depart ?? ""} – ${fareConnections[0].arrive ?? ""}`}
+                      title={`${fareConnections[0]?.depart ?? ""} – ${fareConnections[0]?.arrive ?? ""}`}
                       onClose={closeFares}
                     />
                   </div>

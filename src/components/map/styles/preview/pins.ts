@@ -101,7 +101,19 @@ export async function fetchPins(
 }
 
 /** Hex-Farbe je Gattung aus der generierten Palette (MapLibre kennt kein var()). */
-export function pinColors(dark: boolean): Record<string, string> {
+/**
+ * Farben der Pins als benannte Felder — nicht als `Record<string, string>`:
+ * so weiss der Typ, dass es `train` & Co. gibt (die Palette ist `as const`).
+ */
+export interface PinColors {
+  train: string;
+  bus: string;
+  cableway: string;
+  replacement: string;
+  walk: string;
+}
+
+export function pinColors(dark: boolean): PinColors {
   const l = (dark ? DARK : LIGHT).lines;
   return {
     train: l.train,
@@ -113,6 +125,6 @@ export function pinColors(dark: boolean): Record<string, string> {
 }
 
 /** Gattung eines Pins — dieselbe Regel wie in der App, kein zweiter Satz Codes. */
-export function pinKind(mot: string): keyof ReturnType<typeof pinColors> {
-  return motKind(mot) as keyof ReturnType<typeof pinColors>;
+export function pinKind(mot: string): keyof PinColors {
+  return motKind(mot) as keyof PinColors;
 }

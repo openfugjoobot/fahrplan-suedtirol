@@ -1,6 +1,6 @@
 {
   /*
-    Zweite, strengere Typprüfung für die Kernschichten — als Ratsche.
+    Zweite, strengere Typprüfung für den ganzen Anwendungscode.
 
     `noUncheckedIndexedAccess` verlangt, dass jeder Zugriff auf `liste[i]`
     als „vielleicht nicht da" behandelt wird. Das ist der Unterschied zwischen
@@ -16,10 +16,9 @@
     Die Tests sind ausgenommen (`exclude`): sie bauen Fixtures und dürfen
     `fixtures[0]` schreiben, ohne null zu prüfen.
 
-    Geprüft wird alles außer `src/components` und `src/app`: Domäne, Server,
-    EFA, lib, i18n, hooks — und die paar Komponenten, die Hooks direkt
-    importieren. Ausweiten auf die Ansicht, wenn sie sauber ist: `src/components/**`
-    in `include` ergänzen (dort liegen die restlichen ~240 Stellen).
+    Geprüft wird `src/**` — Ansicht eingeschlossen. Ausgenommen sind nur die
+    Tests (`exclude`): sie bauen Fixtures und dürfen `fixtures[0]` schreiben,
+    ohne null zu prüfen; das ist dort sicher, weil die Fixture daneben steht.
   */
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -28,12 +27,9 @@
     "incremental": false
   },
   "include": [
-    "src/domain/**/*.ts",
-    "src/server/**/*.ts",
-    "src/efa/**/*.ts",
-    "src/lib/**/*.ts",
-    "src/i18n/**/*.ts",
-    "src/hooks/**/*.ts",
+    "next-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
     "src/types/**/*.d.ts"
   ],
   "exclude": ["node_modules", ".next", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"]

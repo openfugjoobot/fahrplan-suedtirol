@@ -46,6 +46,8 @@ export function tripRunWindowPoints(
 
   const first = windowPoints[0];
   const last = windowPoints[windowPoints.length - 1];
+  // `length > 1` oben garantiert beide Enden.
+  if (!first || !last) return windowPoints;
   const startIdx = nearestPathIndex(
     path.map(([lon, lat]) => [lat, lon] as [number, number]),
     { lat: first[1], lon: first[0] },

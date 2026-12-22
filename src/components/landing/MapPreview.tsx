@@ -357,5 +357,7 @@ function routeEnden(
 ): [[number, number] | null, [number, number] | null] {
   const coords = route?.features[0]?.geometry.coordinates;
   if (!coords || coords.length < 2) return [null, null];
-  return [coords[0], coords[coords.length - 1]];
+  const anfang = coords[0];
+  const ende = coords[coords.length - 1];
+  return [anfang ?? null, ende ?? null];
 }

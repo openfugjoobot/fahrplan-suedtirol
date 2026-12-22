@@ -12,7 +12,7 @@ Entscheidungen, `CONTRIBUTING.md` die Testpflichten.
 
 ```bash
 npm run dev            # http://localhost:3000
-npm run typecheck      # tsc --noEmit, dann tsconfig.core.json (strenger, s. u.)
+npm run typecheck      # tsc --noEmit, dann tsconfig.strict.json (strenge Index-Regel)
 npm run lint           # ESLint
 npm test               # Vitest, ein Lauf
 npm run test:e2e       # Playwright (Desktop + Mobile, inkl. axe)
@@ -22,14 +22,13 @@ npm run build          # next build
 Vor jedem Commit muss `npm run typecheck && npm run lint && npm test`
 grün sein. Ein roter Test ist ein Blocker, nicht ein Kommentar im Commit.
 
-**`noUncheckedIndexedAccess` gilt für die Kernschichten.** `tsconfig.core.json`
-prüft alles außer der Ansicht (`src/components`, `src/app`) mit der strengeren
-Regel: `liste[i]` ist `T | undefined`, jeder Zugriff muss geprüft werden.
-Über den ganzen Baum wären es 415 Stellen (gemessen 22.12.), außerhalb der
-Ansicht waren es 51 — die sind behoben (Domäne, Server, EFA, lib, i18n, hooks
-und die paar Komponenten, die Hooks importieren). Tests sind ausgenommen.
-Ausweiten, wenn die Ansicht sauber ist: `src/components/**` in `include`
-ergänzen (dort liegen die restlichen ~240 Stellen).
+**`noUncheckedIndexedAccess` gilt für den ganzen Anwendungscode.**
+`tsconfig.strict.json` prüft `src/**` mit der strengeren Regel: `liste[i]` ist
+`T | undefined`, jeder Zugriff muss geprüft werden. Über den ganzen Baum waren
+es 415 Stellen (gemessen 22.12.), davon ~250 in Tests — die sind behebbar, aber
+nicht nötig: die Tests stehen im `exclude`, weil sie Fixtures bauen und
+`fixtures[0]` dort sicher ist, wenn die Fixture daneben steht. Neuer Code in
+`src/` fällt unter die Regel, sobald er geschrieben ist.
 
 ## Sicherheit
 
