@@ -645,8 +645,8 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
         <Specimen label="Mobile sheet" hint="peek · full">
           <div className="stack" style={{ gap: "3mm" }}>
             {[
-              { title: "peek", height: "34mm", body: "handle · title · first row" },
-              { title: "full", height: "64mm", body: "handle · title · scrollable body · fixed footer" },
+              { title: "peek", height: "26mm", body: "handle · title · first row" },
+              { title: "full", height: "46mm", body: "handle · title · scrollable body · fixed footer" },
             ].map((step) => (
               <div key={step.title} style={{ position: "relative", height: step.height, border: "1px solid var(--line)", borderTopLeftRadius: 18, borderTopRightRadius: 18, background: "var(--surface)", boxShadow: "var(--shadow-sheet)", overflow: "hidden" }}>
                 <div style={{ display: "flex", justifyContent: "center", paddingTop: "2mm" }}>
@@ -666,7 +666,6 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
               { token: "handle", value: "36 × 4 px", use: "Grows to 1.15 on drag, turns --brand-light." },
               { token: "radius", value: value("--radius-sheet"), use: "Top corners only; the bottom sits 8 px off the edge." },
               { token: "shadow", value: "--shadow-sheet", use: "The sheet draws its own radius and shadow — the wrapper does not." },
-              { token: "head", value: "own touch-action", use: "Vertical drag belongs to the sheet, not the scroll area." },
               { token: "footer", value: "fixed", use: "Leg selector, actions: never scrolls away." },
               { token: "exit", value: "--motion-base", use: "Kept in the tree for the fade-out, then hidden." },
             ]}

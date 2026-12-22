@@ -59,6 +59,37 @@ try {
   const pages = await page.locator(".sheet-page, .cover").count();
   console.log(`${pages} Seiten gefunden`);
 
+  /*
+    Überlaufprüfung: `overflow: hidden` am Blatt verschluckt zu viel Inhalt still.
+    Deshalb meldet der Lauf jede Seite, deren Inhalt unter den Fuß reicht — sonst
+    fällt es erst beim Lesen des PDFs auf.
+  */
+  const overflows = await page.evaluate(() => {
+    const issues = [];
+    const sheets = [...document.querySelectorAll(".sheet-page, .cover")];
+    sheets.forEach((sheet, index) => {
+      const body = sheet.querySelector(".sheet-body");
+      if (!body) return;
+      const sheetRect = sheet.getBoundingClientRect();
+      const children = [...body.children];
+      const last = children[children.length - 1];
+      if (!last) return;
+      const bottom = last.getBoundingClientRect().bottom;
+      const limit = sheetRect.bottom - 46; // Fußzeile + Rand
+      if (bottom > limit) {
+        issues.push({ page: index + 1, overflowPx: Math.round(bottom - limit) });
+      }
+    });
+    return issues;
+  });
+  if (overflows.length) {
+    for (const issue of overflows) {
+      console.warn(`⚠ Seite ${issue.page} läuft ${issue.overflowPx}px in die Fußzeile`);
+    }
+  } else {
+    console.log("Keine Seite läuft über.");
+  }
+
   await mkdir(outDir, { recursive: true });
   await page.pdf({
     path: outFile,
