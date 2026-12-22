@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import type { Notice } from "@/domain/notice";
 import { Icon } from "@/components/ui/Icon";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { EfaRichText } from "@/components/ui/EfaRichText";
 
 /**
  * Meldungen, die an einer Fahrt haengen (Sperre, Ersatzverkehr, Umleitung).
@@ -59,10 +60,7 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
                   <p className="text-xs font-semibold text-[var(--ink)]">{notice.title}</p>
                 ) : null}
                 {/* Fremd-HTML von EFA — gleiche Behandlung wie in der Meldungsliste. */}
-                <div
-                  className="text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1"
-                  dangerouslySetInnerHTML={{ __html: notice.html }}
-                />
+                <EfaRichText html={notice.html} />
               </div>
             ))}
           </div>

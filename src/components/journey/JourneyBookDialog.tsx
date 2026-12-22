@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
@@ -93,14 +94,13 @@ export function JourneyBookDialog({
                   {t("journey.subtitle")}
                 </p>
               </div>
-              <button
-                type="button"
+              <IconButton
+                icon="x"
+                size="lg"
+                iconSize={18}
+                label={t("journey.close")}
                 onClick={onClose}
-                aria-label={t("journey.close")}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-              >
-                <Icon name="x" size={18} />
-              </button>
+              />
             </SheetHeader>
 
             <SheetBody className="px-4 pb-6 pt-3">
@@ -218,15 +218,14 @@ export function JourneyBookDialog({
                               ) : null}
                             </p>
                           </div>
-                          <button
-                            type="button"
+                          <IconButton
+                            icon="x"
+                            size="md"
+                            iconSize={15}
+                            tone="danger"
+                            label={t("journey.remove")}
                             onClick={() => removeJourneyPlan(entry.id)}
-                            aria-label={t("journey.remove")}
-                            title={t("journey.remove")}
-                            className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)] hover:text-[var(--delay)]"
-                          >
-                            <Icon name="x" size={15} />
-                          </button>
+                          />
                         </li>
                       ))}
                     </ul>

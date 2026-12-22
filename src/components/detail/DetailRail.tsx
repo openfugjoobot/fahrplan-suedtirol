@@ -6,6 +6,7 @@ import { isRideLeg } from "@/domain/connection";
 import { PunctualityLabel } from "@/components/ui/StatusDot";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { motColor, motKindForLeg } from "@/components/ui/mot";
 import { connectionMinutes } from "@/lib/duration";
 import { DurationText } from "@/components/ui/DurationText";
@@ -681,16 +682,14 @@ export function DetailRail({
             der Liste (Reload/X) — alle als quadratische Icon-Buttons. */}
         <div className="flex shrink-0 items-center gap-1">
           {onStartCompanion && canCompanion ? (
-            <button
-              type="button"
+            <IconButton
+              icon="route"
+              size="lg"
+              tone="soft"
+              label={t("companion.start")}
               data-testid="detail-companion"
               onClick={() => onStartCompanion(connection)}
-              aria-label={t("companion.start")}
-              title={t("companion.start")}
-              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-            >
-              <Icon name="route" size={17} />
-            </button>
+            />
           ) : null}
           <ShareButton connection={connection} context={shareContext} />
           <button

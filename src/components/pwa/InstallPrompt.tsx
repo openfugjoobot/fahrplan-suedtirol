@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { useT } from "@/i18n/provider";
 import {
   INSTALL_AVAILABLE_EVENT,
@@ -132,17 +133,18 @@ export function InstallBar() {
         <span className="font-semibold">{t("pwa.menuItem")}</span>
         {hinweis ? <span>{hinweis}</span> : null}
       </button>
-      <button
-        type="button"
+      <IconButton
+        icon="x"
+        size="xs"
+        iconSize={13}
+        tone="none"
+        label={t("pwa.close")}
+        className="hover:bg-[var(--surface)]"
         onClick={() => {
           setWeg(true);
           dismissInstallHint();
         }}
-        aria-label={t("pwa.close")}
-        className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-[var(--surface)]"
-      >
-        <Icon name="x" size={13} />
-      </button>
+      />
     </div>
   );
 }

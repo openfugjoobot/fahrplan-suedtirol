@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import type { Priority, TrafficMessage } from "@/domain/message";
 import { useMessages } from "@/hooks/useMessages";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { messageIcon } from "./messageIcon";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
@@ -12,6 +13,7 @@ import { DragSheet } from "@/components/ui/DragSheet";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { InputField } from "@/components/ui/InputField";
+import { EfaRichText } from "@/components/ui/EfaRichText";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 
 /*
@@ -188,15 +190,14 @@ export function MessageList({ onClose }: { onClose: () => void }) {
             <div className="min-w-0 flex-1">
               <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("messages.closeAria")}
+            <IconButton
+              icon="x"
+              size="lg"
+              iconSize={18}
+              label={t("messages.closeAria")}
               title={t("messages.close")}
-              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-            >
-              <Icon name="x" size={18} />
-            </button>
+              onClick={onClose}
+            />
           </SheetHeader>
 
           <div className="px-3 pt-2.5 pb-2.5">
@@ -279,10 +280,11 @@ export function MessageList({ onClose }: { onClose: () => void }) {
                   {/* Auf-/Zuklappen animiert, in beide Richtungen. */}
                   <Disclosure open={open}>
                     <div>
-                      <div
-                        className="px-2 pb-4 pt-1 text-sm leading-relaxed text-[var(--ink)] [&_a]:text-[var(--brand)] [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
-                        // provider-authored HTML from EFA (same source the original renders)
-                        dangerouslySetInnerHTML={{ __html: message.html }}
+                      <EfaRichText
+                        html={message.html}
+                        size="sm"
+                        tone="ink"
+                        className="px-2 pb-4 pt-1"
                       />
                     </div>
                   </Disclosure>

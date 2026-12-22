@@ -36,9 +36,11 @@ import { spokenDuration } from "@/components/ui/DurationText";
 import { minutesUntil } from "@/lib/timeLabel";
 import { DeltaText } from "@/components/ui/PunctualityNote";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
+import { EfaRichText } from "@/components/ui/EfaRichText";
 import {
   PEARL_AXIS,
   PEARL_AXIS_STYLE,
@@ -561,19 +563,11 @@ function CompanionNotice({ notice }: { notice: Notice }) {
         Fremd-HTML von EFA — im Mapper bereinigt (`sanitizeEfaHtml`),
         gleiche Behandlung wie in den Meldungen und Abfahrten.
       */}
-      <div
-        className={cn(
-          "mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)] [&_a]:text-[var(--brand)] [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-1",
-          kuerzbar && !offen && "line-clamp-3",
-        )}
-        /*
-          Gekuerzt: `line-clamp` schneidet nur visuell — der volle Text bliebe
-          im Accessibility-Tree, und „Mehr anzeigen" bewirkte für Screenreader
-          nichts. `inert`/`aria-hidden` machen das Zuklappen echt.
-        */
-        inert={kuerzbar && !offen ? true : undefined}
-        aria-hidden={(kuerzbar && !offen) || undefined}
-        dangerouslySetInnerHTML={{ __html: notice.html }}
+      <EfaRichText
+        html={notice.html}
+        clamp={3}
+        clamped={!kuerzbar || offen}
+        className="mt-0.5"
       />
       {kuerzbar ? (
         <button
@@ -794,14 +788,13 @@ export function CompanionView({
               {t("companion.title")}
             </h1>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon="x"
+            size="lg"
+            iconSize={18}
+            label={t("companion.close")}
             onClick={onClose}
-            aria-label={t("companion.close")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="x" size={18} />
-          </button>
+          />
         </SheetHeader>
         <SheetBody className="px-4 py-6">
           <EmptyTripCard onPlan={onClose} />
@@ -1106,8 +1099,11 @@ export function CompanionView({
             Halten (550 ms) oder am Doppeltipp; standardmaessig sind sie aus.
           */}
           {onLocationToggle || onGeofenceToggle ? (
-            <button
-              type="button"
+            <IconButton
+              icon="locate-fixed"
+              size="lg"
+              iconSize={16}
+              tone="none"
               data-testid="companion-location-toggle"
               onClick={onLocationClick}
               onPointerDown={onLocationPointerDown}
@@ -1116,45 +1112,43 @@ export function CompanionView({
               onPointerCancel={stopGeofenceHold}
               // Langer Druck soll kein Kontextmenue oeffnen (sonst bricht er ab).
               onContextMenu={(event) => event.preventDefault()}
-              aria-label={t(
-                locationOn ? "companion.locationHide" : "companion.locationShow",
-              )}
               aria-pressed={locationOn}
-              title={t(
+              label={t(
                 locationOn ? "companion.locationHide" : "companion.locationShow",
               )}
+              /*
+                Farben hier statt im Ton: an ist der Knopf selbst markiert
+                (Flaeche + Farbe), aus bleibt er ruhig. `touch-manipulation`
+                haelt den langen Druck davon ab, als Textauswahl zu gelten.
+              */
               className={cn(
-                "grid size-9 shrink-0 touch-manipulation select-none place-items-center rounded-full [-webkit-touch-callout:none] hover:bg-[var(--brand-soft)]",
+                "touch-manipulation select-none [-webkit-touch-callout:none] hover:bg-[var(--brand-soft)]",
                 locationOn
                   ? "bg-[var(--brand-soft)] text-[var(--brand)]"
                   : "text-[var(--ink-muted)]",
               )}
-            >
-              <Icon name="locate-fixed" size={16} className="shrink-0" />
-            </button>
+            />
           ) : null}
           {/*
             Automatische Aktualisierung: derselbe Dreh-Knopf wie im
             Abfahrtsfenster, hier mit dem Alter der letzten Auswertung. Ein
             Tipp holt sofort neu, ohne auf den 25-Sekunden-Takt zu warten.
           */}
-          <button
-            type="button"
+          <IconButton
+            icon="repeat"
+            size="lg"
+            iconSize={16}
+            tone="brand"
+            label={t("companion.refreshAria")}
             onClick={refresh}
-            aria-label={t("companion.refreshAria")}
-            title={t("companion.refreshAria")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
-          >
-            <Icon name="repeat" size={16} className="shrink-0" />
-          </button>
-          <button
-            type="button"
+          />
+          <IconButton
+            icon="x"
+            size="lg"
+            iconSize={18}
+            label={t("companion.close")}
             onClick={onClose}
-            aria-label={t("companion.close")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="x" size={18} />
-          </button>
+          />
         </div>
       </SheetHeader>
 
@@ -1479,15 +1473,15 @@ export function CompanionView({
                 {onShowMap || onShowCompass ? (
                   <div className="flex shrink-0 items-center gap-1">
                     {onShowMap && mapCoords ? (
-                      <button
-                        type="button"
+                      <IconButton
+                        icon="map"
+                        size="lg"
+                        iconSize={16}
+                        tone="brand"
+                        label={t("companion.showMap")}
+                        className="border border-[var(--line)] bg-[var(--surface)]"
                         onClick={() => onShowMap(mapCoords)}
-                        aria-label={t("companion.showMap")}
-                        title={t("companion.showMap")}
-                        className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                      >
-                        <Icon name="map" size={16} />
-                      </button>
+                      />
                     ) : null}
                     {/*
                       Kompass neben dem Karten-Knopf: holt die Karte nach vorn
@@ -1495,22 +1489,20 @@ export function CompanionView({
                       naechsten Halt darueber.
                     */}
                     {onShowCompass ? (
-                      <button
-                        type="button"
-                        data-testid="companion-compass-button"
-                        onClick={onShowCompass}
-                        aria-label={t("companion.compassOpen")}
-                        title={t("companion.compassOpen")}
+                      <IconButton
+                        icon="compass"
+                        size="lg"
+                        iconSize={16}
+                        tone="none"
+                        label={t("companion.compassOpen")}
                         aria-pressed={compassOpen}
+                        data-testid="companion-compass-button"
                         className={cn(
-                          "grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)] hover:bg-[var(--brand-soft)]",
-                          compassOpen
-                            ? "bg-[var(--brand-soft)] text-[var(--brand)]"
-                            : "bg-[var(--surface)] text-[var(--brand)]",
+                          "border border-[var(--line)] text-[var(--brand)] hover:bg-[var(--brand-soft)]",
+                          compassOpen ? "bg-[var(--brand-soft)]" : "bg-[var(--surface)]",
                         )}
-                      >
-                        <Icon name="compass" size={16} />
-                      </button>
+                        onClick={onShowCompass}
+                      />
                     ) : null}
                   </div>
                 ) : null}
@@ -1671,16 +1663,14 @@ export function CompanionView({
                 />
                 {t("companion.notices")}
               </h2>
-              <button
-                type="button"
+              <IconButton
+                icon="x"
+                size="md"
+                label={t("companion.noticesHide")}
                 data-testid="companion-notices-hide"
+                className="-mr-1"
                 onClick={() => setNoticesHidden(true)}
-                aria-label={t("companion.noticesHide")}
-                title={t("companion.noticesHide")}
-                className="-mr-1 grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-              >
-                <Icon name="x" size={16} />
-              </button>
+              />
             </div>
             <ul className="mt-1.5 space-y-2">
               {notices.map((notice) => (
@@ -1887,15 +1877,14 @@ export function CompanionView({
 
       <div className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => go(selected - 1)}
+          <IconButton
+            icon="arrow-left"
+            size="lg"
+            iconSize={16}
+            label={t("companion.prevLeg")}
             disabled={selected <= 0}
-            aria-label={t("companion.prevLeg")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
-          >
-            <Icon name="arrow-left" size={16} />
-          </button>
+            onClick={() => go(selected - 1)}
+          />
           <div className="min-w-0 flex-1">
             <p className="text-center text-xs font-semibold text-[var(--ink-muted)]">
               {t("companion.legOf", {
@@ -1957,15 +1946,14 @@ export function CompanionView({
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => go(selected + 1)}
+          <IconButton
+            icon="arrow-right"
+            size="lg"
+            iconSize={16}
+            label={t("companion.nextLeg")}
             disabled={selected >= plan.legs.length - 1}
-            aria-label={t("companion.nextLeg")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] disabled:opacity-40 hover:bg-[var(--canvas)]"
-          >
-            <Icon name="arrow-right" size={16} />
-          </button>
+            onClick={() => go(selected + 1)}
+          />
         </div>
       </div>
     </Sheet>

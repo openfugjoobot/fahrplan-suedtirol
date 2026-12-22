@@ -5,6 +5,7 @@ import type { Departure, TripRun } from "@/domain/departure";
 import type { TripStop } from "@/domain/connection";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SEL, SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DeltaText } from "@/components/ui/PunctualityNote";
@@ -283,25 +284,21 @@ export function TripRail({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {onStartCompanion && canCompanion ? (
-            <button
-              type="button"
+            <IconButton
+              icon="route"
+              size="lg"
+              label={t("companion.start")}
               data-testid="trip-companion"
               onClick={() => onStartCompanion(departure)}
-              aria-label={t("companion.start")}
-              title={t("companion.start")}
-              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-            >
-              <Icon name="route" size={17} />
-            </button>
+            />
           ) : null}
-          <button
-            type="button"
+          <IconButton
+            icon="x"
+            size="lg"
+            iconSize={18}
+            label={t("departures.runClose")}
             onClick={onClose}
-            aria-label={t("departures.runClose")}
-            className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="x" size={18} />
-          </button>
+          />
         </div>
       </SheetHeader>
 

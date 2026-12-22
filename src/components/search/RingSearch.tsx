@@ -13,6 +13,7 @@ import type { Stop } from "@/domain/stop";
 import { MAX_FAVORITES, storage } from "@/lib/storage";
 import { placePrefix, stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { STOP_NODE_BASE, STOP_NODE_HIGHLIGHT, STOP_NODE_IDLE } from "./stopNode";
 import { useT } from "@/i18n/provider";
@@ -1764,20 +1765,18 @@ export function RingSearch({
         */}
         {compact || picker ? null : (
           <div data-ring-info="" className="absolute right-1.5 top-1.5 z-30">
-            <button
-              type="button"
+            <IconButton
+              icon="info"
+              size="md"
+              label={t("ring.info")}
               aria-expanded={infoOpen}
               aria-controls="ring-info"
-              aria-label={t("ring.info")}
-              title={t("ring.info")}
               onClick={() => setInfoOpen((offen) => !offen)}
               className={cn(
-                "grid size-8 place-items-center rounded-full text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--canvas)]",
+                "transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)]",
                 infoOpen && "bg-[var(--brand-soft)] text-[var(--brand-strong)]",
               )}
-            >
-              <Icon name="info" size={17} />
-            </button>
+            />
             {infoOpen ? (
               <div
                 ref={infoRef}

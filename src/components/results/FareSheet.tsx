@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useT } from "@/i18n/provider";
-import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
@@ -123,14 +123,13 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title, onSheetTo
               {title ?? t("fare.subtitle")}
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon="x"
+            size="lg"
+            iconSize={18}
+            label={t("results.close")}
             onClick={onClose}
-            aria-label={t("results.close")}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="x" size={18} />
-          </button>
+          />
         </SheetHeader>
 
         <SheetBody className="px-4 pb-5">

@@ -5,6 +5,7 @@ import type { Stop } from "@/domain/stop";
 import { useStops } from "@/hooks/useStops";
 import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { MAX_FAVORITES, storage } from "@/lib/storage";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { groupStops, type StopGroup } from "./groupStops";
@@ -221,8 +222,19 @@ export function StopCombobox({
         leading={bare ? undefined : <Icon name="map-pin" size={20} className="text-[var(--brand)]" />}
         trailing={
           onLocate ? (
-            <button
-              type="button"
+            <IconButton
+              icon="locate-fixed"
+              size="md"
+              iconSize={17}
+              label={locating ? t("search.locating") : `${label}: ${t("search.currentPosition")}`}
+              title={locating ? t("search.locating") : t("search.currentPosition")}
+              aria-busy={locating}
+              disabled={locating}
+              /*
+                Rueckmeldung, solange GPS sucht — sonst wirkt das Feld
+                „haengend“. Der Frame pulsiert, nicht der Knopf.
+              */
+              className={locating ? "animate-pulse text-[var(--brand)]" : undefined}
               /*
                 Vor dem Abholen der Position die eigene Liste schliessen und den
                 Suchbegriff verwerfen. Sonst blieb die Vorschlagsliste mit dem
@@ -235,18 +247,7 @@ export function StopCombobox({
                 setActive(-1);
                 onLocate();
               }}
-              aria-label={locating ? t("search.locating") : `${label}: ${t("search.currentPosition")}`}
-              title={locating ? t("search.locating") : t("search.currentPosition")}
-              aria-busy={locating}
-              disabled={locating}
-              className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5",
-                // Rückmeldung, solange GPS sucht — sonst wirkt das Feld „hängend“.
-                locating && "animate-pulse text-[var(--brand)]",
-              )}
-            >
-              <Icon name="locate-fixed" size={17} />
-            </button>
+            />
           ) : null
         }
         onClear={() => {
@@ -388,19 +389,15 @@ export function StopCombobox({
                               ? t("search.removeFavorite")
                               : t("search.addFavorite");
                           return (
-                            <button
-                              type="button"
-                              tabIndex={0}
+                            <IconButton
+                              icon={istFavorit ? "star-filled" : "star"}
+                              size="md"
+                              /* Gewaehlt in Markenfarbe, „voll" ausgegraut —
+                                 den Rahmen setzt der Knopf selbst. */
+                              tone={istFavorit ? "strong" : "soft"}
+                              label={name}
                               disabled={voll}
-                              aria-label={name}
-                              title={name}
-                              className={
-                                istFavorit
-                                  ? "grid size-8 shrink-0 place-items-center rounded-full text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]"
-                                  : voll
-                                    ? "grid size-8 shrink-0 cursor-not-allowed place-items-center rounded-full text-[var(--ink-muted)] opacity-40"
-                                    : "grid size-8 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)]"
-                              }
+                              tabIndex={0}
                               onMouseDown={(event) => event.preventDefault()}
                               onClick={() => {
                                 if (voll) return;
@@ -408,9 +405,7 @@ export function StopCombobox({
                                 setFavoriteIds(new Set(next.map((entry) => entry.id)));
                                 onFavoriteToggle?.(stop, next);
                               }}
-                            >
-                              <Icon name={istFavorit ? "star-filled" : "star"} size={16} />
-                            </button>
+                            />
                           );
                         })() : null}
                       </div>

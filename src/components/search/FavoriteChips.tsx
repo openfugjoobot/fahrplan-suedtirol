@@ -14,6 +14,7 @@ import type { Stop } from "@/domain/stop";
 import { placePrefix, stripPlacePrefix } from "@/lib/efaPlace";
 import { storage } from "@/lib/storage";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { stopIcon } from "@/components/ui/stopIcon";
 import { cn } from "@/lib/cn";
 import { STOP_NODE_BASE, STOP_NODE_IDLE } from "./stopNode";
@@ -367,15 +368,14 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
             ) : null}
           </span>
         </button>
-        <button
-          type="button"
-          aria-label={t("search.favoritesRemove", { name: stop.name })}
-          title={t("search.favoritesRemove", { name: stop.name })}
+        <IconButton
+          icon="x"
+          size="sm"
+          iconSize={13}
+          tone="soft"
+          label={t("search.favoritesRemove", { name: stop.name })}
           onClick={() => setFavorites(storage.toggleFavorite(stop))}
-          className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-        >
-          <Icon name="x" size={13} />
-        </button>
+        />
       </div>
     );
   };

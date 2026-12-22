@@ -3,7 +3,7 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
-import { Icon } from "./Icon";
+import { IconButton } from "@/components/ui/IconButton";
 
 interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   leading?: ReactNode;
@@ -82,14 +82,13 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         {...rest}
       />
       {value ? (
-        <button
-          type="button"
+        <IconButton
+          icon="x"
+          size="xs"
+          iconSize={15}
+          label={t("search.clearInput")}
           onClick={onClear}
-          aria-label={t("search.clearInput")}
-          className="grid size-6 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-black/5"
-        >
-          <Icon name="x" size={15} />
-        </button>
+        />
       ) : null}
       {trailing}
     </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/provider";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import type { TrafficMessage } from "@/domain/message";
 import { localNow } from "@/lib/zone";
@@ -158,18 +159,16 @@ export function AlertBanner({ messages, onOpen }: Props) {
               {t("alert.more")}
             </span>
           </button>
-          <button
-            type="button"
-            aria-label={t("alert.dismiss")}
+          <IconButton
+            icon="x"
+            size="touchTight"
+            label={t("alert.dismiss")}
             onClick={() => {
               /* Nur DIESEN Streifen ausblenden, die anderen bleiben. */
               merken([meldung.id]);
               setWeggetippt((liste) => [...liste, meldung.id]);
             }}
-            className="grid size-11 md:size-7 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface)]"
-          >
-            <Icon name="x" size={14} />
-          </button>
+          />
         </div>
       ))}
     </div>

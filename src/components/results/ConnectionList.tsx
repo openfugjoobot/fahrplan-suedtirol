@@ -6,6 +6,7 @@ import { ConnectionRow } from "./ConnectionRow";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
 import { MAP_OVERLAY, SHEET_HEAD, SHEET_LIFT, SHEET_ROW } from "@/lib/sheetMarkers";
 import { placePrefix, shortStopName } from "@/lib/efaPlace";
@@ -161,40 +162,34 @@ export function ConnectionList({
             Beides gleichzeitig war doppelt gemoppelt — zwei gleiche Symbole.
           */}
           {departuresMode ? (
-            <button
-              type="button"
-              onClick={() => onAutoReloadChange?.(!autoReload)}
-              aria-label={autoReload ? t("results.autoDisable") : t("results.autoEnable")}
+            <IconButton
+              icon="repeat"
+              size="touch"
+              iconSize={16}
+              tone={autoReload ? "brand" : "muted"}
+              label={autoReload ? t("results.autoDisable") : t("results.autoEnable")}
               aria-pressed={autoReload}
               title={autoReload ? t("results.autoOn") : t("results.autoOff")}
-              className={
-                autoReload
-                  ? "grid size-11 md:size-9 place-items-center rounded-full text-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                  : "grid size-11 md:size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-              }
-            >
-              <Icon name="repeat" size={16} />
-            </button>
+              onClick={() => onAutoReloadChange?.(!autoReload)}
+            />
           ) : (
-            <button
-              type="button"
-              onClick={onRefresh}
-              aria-label={t("results.refreshAria")}
+            <IconButton
+              icon="repeat"
+              size="lg"
+              iconSize={16}
+              label={t("results.refreshAria")}
               title={t("results.refresh")}
-              className="grid size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-            >
-              <Icon name="repeat" size={16} />
-            </button>
+              onClick={onRefresh}
+            />
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("results.closeAria")}
+          <IconButton
+            icon="x"
+            size="touch"
+            iconSize={18}
+            label={t("results.closeAria")}
             title={t("results.close")}
-            className="grid size-11 md:size-9 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--canvas)]"
-          >
-            <Icon name="x" size={18} />
-          </button>
+            onClick={onClose}
+          />
         </div>
       </SheetHeader>
 
