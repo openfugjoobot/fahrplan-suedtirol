@@ -20,7 +20,16 @@ async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
 
 async function zuRing(page: Page) {
   await umschalten(page, "Schnellwahl");
-  await expect(page.getByTestId("ring-search")).toBeVisible();
+  const ring = page.getByTestId("ring-search");
+  await expect(ring).toBeVisible();
+  /*
+    Warten, bis die Buehne wirklich gemessen ist (`data-layout="ready"` setzt
+    `RingSearch` nach dem ersten Frame mit bekannter Breite). Vorher stehen die
+    Kreise auf Ersatzpositionen; wer sie dann antippt oder zieht, greift
+    daneben. Gemessen 22.12.: unter Last fielen „Ziehen auf das Plus" und
+    „Faden schwingt" um, einzeln liefen sie durch.
+  */
+  await expect(ring.locator('[data-layout="ready"]')).toBeVisible();
 }
 
 async function zuMaske(page: Page) {
