@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import LandingPage from "../[locale]/landing/page";
 import { withI18n } from "@/i18n/testing";
 
@@ -32,9 +32,61 @@ describe("Landing Page", () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const bilder = [...container.querySelectorAll("img")].map((x) => x.getAttribute("src") ?? "");
     // Alle Ansichten im Slider plus das Zeichen in der Kopfzeile.
-    for (const name of ["karte", "suche", "abfahrten", "verlauf", "verbindungen", "details", "meldungen"]) {
+    for (const name of [
+      "karte", "suche", "schnellwahl",
+      "umkreis", "abfahrten", "verlauf",
+      "verbindungen", "details", "filter",
+      "fahrbegleiter", "begleiter-karte", "fahrzeuge",
+      "tarife", "meldungen", "fahrtenbuch",
+    ]) {
       expect(bilder.some((b) => b.includes(name)), name).toBe(true);
     }
+  });
+
+  /*
+    Die Ansichten stehen in Dreiergruppen, und auf dem Desktop zeigt der
+    Slider drei Bilder je Seite. Die Punkte zaehlen deshalb SEITEN. Im Test
+    gibt es kein matchMedia, also ein Bild je Seite — 15 Punkte fuer 15
+    Ansichten. Gaebe es einen Punkt je Gruppe, waeren es fuenf.
+  */
+  test("zaehlt die Punkte nach Seiten, nicht nach Bildern", async () => {
+    render(withI18n(await seite("de"), "de"));
+    expect(screen.getAllByRole("button", { name: /^Bild \d+$/ })).toHaveLength(15);
+  });
+
+  /*
+    Mit Maus und breitem Fenster sind es drei Bilder je Seite: fuenf Punkte,
+    und die Unterschrift nennt die Gruppe statt des linken Bildes.
+  */
+  test("auf dem Desktop sind die Punkte die Gruppen", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    render(withI18n(await seite("de"), "de"));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /^Bild \d+$/ })).toHaveLength(5),
+    );
+    expect(screen.getByText("Suchen und finden")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  /*
+    Fuenfzehn Punkte passen nicht in 340 px. Vorher stauchte `flex-shrink`
+    sie auf 15 px — unter das eigene 24-px-Ziel, unbemerkt wegen
+    `overflow-x: clip` (gemessen 22.12.). Der Test haengt an den beiden
+    Stellschrauben, die das verhindern.
+  */
+  test("haelt die Punkte auf 24 px und laesst die Reihe umbrechen", () => {
+    const css = readFileSync("src/components/landing/landing.css", "utf8");
+    expect(css).toMatch(/\.fp-slider__dots \{[^}]*flex-wrap:\s*wrap;/);
+    expect(css).toMatch(/\.fp-slider__dot \{[^}]*flex:\s*0 0 24px;/);
   });
 
   test("bietet die Sprachen als Links an", async () => {
@@ -51,7 +103,7 @@ describe("Landing Page", () => {
     hoch wird.
   */
   test("deckelt die Breite der Slider-Bilder auf dem Desktop", () => {
-    const css = readFileSync("src/app/globals.css", "utf8");
+    const css = readFileSync("src/components/landing/landing.css", "utf8");
     /*
       Genau der Media-Block, in dem die Landing-Screens stehen — nicht der
       erste `min-width: 900px`-Block der Datei (davon gibt es mehrere).

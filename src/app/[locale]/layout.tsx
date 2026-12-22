@@ -10,6 +10,7 @@ import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
 import { Providers } from "./providers";
 import "../globals.css";
+import "@/components/landing/landing.css";
 
 /**
  * Die Sprache steht im ersten URL-Segment (`/de`, `/it`, `/en`). Damit ist sie

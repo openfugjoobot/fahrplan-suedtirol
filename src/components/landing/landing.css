@@ -1,0 +1,738 @@
+/* -------------------------------------------------------------------------
+   Landing Page.
+   Eigene Klassen wie bei der 404: so haengt die Seite nicht daran, welche
+   Utilities ein Buendel mitbringt, und alle Farben kommen aus den Tokens
+   (hell und dunkel stimmen damit von selbst).
+   ------------------------------------------------------------------------- */
+/*
+  `touch-action: manipulation` schaltet den 300-ms-Doppeltipp-Zoom ab. Ohne
+  das wartet der Browser auf Mobilgeraeten beim ersten Tipp, ob ein zweiter
+  folgt (Zoom), und verschluckt ihn — man musste zweimal tippen, damit ein
+  Link ausloeste. Die Seite braucht keinen Doppeltipp-Zoom; ein Fingerzoom
+  per Pinch bleibt erlaubt.
+*/
+.fp-landing {
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  touch-action: manipulation;
+  /*
+    Die Hero-Illustration ist absichtlich randlos breiter als die Textspalte
+    (340 px in einem 296-px-Satz auf 320-px-Geraeten). Ohne Clip entstand
+    daraus ein waagerechter Scrollbereich von 10 px — die Seite liess sich
+    seitlich schieben. `clip` beschneidet, ohne einen Scrollcontainer zu
+    bauen (anders als `hidden`).
+  */
+  overflow-x: clip;
+}
+/*
+  Links und Knoepfe auf der Landing: kein Tipp-Highlight (der graue Blitz)
+  und kein Verzögern. `-webkit-touch-callout` verhindert das iOS-Menue beim
+  langen Druck — auf einer Uebersichtsseite stoert es nur.
+*/
+.fp-landing a,
+.fp-landing button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fp-landing__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+/*
+  Gleiche Hoehe wie die App-Kopfzeile (56 px): die Marke ist 28 px hoch, bei
+  14 px Polsterung oben und unten kommt genau das heraus. Vorher stand hier
+  16 px, damit war die Leiste 6 px hoeher als in der App — sichtbar, sobald
+  man zwischen Landing und Fahrplanauskunft wechselt.
+*/
+.fp-landing__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /*
+    Feste Hoehe wie die App-Leiste — mobil 52, ab `md` 56. Vorher stand hier
+    nur `var(--bar-height)` (56): auf dem Telefon war die Landing-Leiste 4 px
+    hoeher als die App-Leiste, und beim Wechsel sprang der Inhalt (gemessen
+    31.10.).
+  */
+  height: var(--bar-height-mobile);
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .fp-landing__bar {
+    height: var(--bar-height);
+  }
+}
+.fp-landing__langs {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+.fp-landing__langs a {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+/*
+  Sehr schmale Geraete (320 px): Marke + Sprachumschalter passten nicht
+  nebeneinander — die Leiste war 342 px breit in einem 320-px-Fenster, „EN"
+  wurde abgeschnitten und die Seite scrollte seitlich (gemessen 07.12.).
+  Enger setzen statt umbrechen: die Leiste muss genau so hoch bleiben wie die
+  App-Kopfzeile, sonst springt der Inhalt beim Wechsel.
+*/
+@media (max-width: 359px) {
+  .fp-landing__inner {
+    padding: 0 12px;
+  }
+  .fp-landing__langs {
+    gap: 2px;
+    font-size: 0.75rem;
+  }
+  .fp-landing__langs a {
+    padding: 6px 4px;
+  }
+}
+.fp-landing__langs a[aria-current="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.fp-landing__hero {
+  padding: 56px 0 8px;
+}
+
+.fp-landing__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/*
+  Das Badge traegt seit 12.11. den ersten Satz der Seite. Es ist ein Absatz,
+  kein Klickziel — Abstand nach unten statt oben, damit es an der Headline
+  klebt.
+*/
+.fp-landing__badge {
+  margin: 0 0 14px;
+}
+.fp-landing__title {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 6vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.fp-landing__sub {
+  margin: 16px 0 0;
+  max-width: 48ch;
+  font-size: clamp(0.9375rem, 2vw, 1.125rem);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.fp-landing__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-line);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+/*
+  Installations-Block vor den FAQs: ruhige Flaeche mit Rand, damit der Knopf
+  nicht wie eine zweite Hauptaktion wirkt. Auf breiten Schirmen Text links,
+  Knopf rechts; auf schmalen untereinander.
+*/
+.fp-landing__install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+  margin-top: 8px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.fp-landing__installText {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.fp-landing__installText .fp-landing__h2 {
+  margin: 0;
+}
+.fp-landing__installSub {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+/* Der Install-Knopf steht hier allein: volle Markenfarbe statt Ghost. */
+.fp-landing__install .fp-landing__cta--ghost {
+  flex: 0 0 auto;
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-line);
+}
+
+/* Hinweis unter dem Install-Knopf, wenn der Browser keinen Dialog anbietet. */
+.fp-landing__installHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.fp-landing__cta--ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+/*
+  Der Hero endet nach dem Aufruf (12.11.): der Merkmals-Streifen sagte dreimal,
+  was der Abschnitt darunter zeigt. Kein Ersatz — wer mehr wissen will, folgt
+  dem zweiten Knopf.
+*/
+.fp-landing__section {
+  padding-top: 56px;
+}
+.fp-landing__h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 3.4vw, 2rem);
+  letter-spacing: -0.01em;
+}
+.fp-landing__lead {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+.fp-landing__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+/* "Demnächst"-Karten: drei pro Reihe ab Desktop. */
+@media (min-width: 900px) {
+  .fp-landing__grid--soon {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+/*
+  Funktionen als Liste statt als Kartenraster: sechs Zeilen, zwei Spalten ab
+  900 px, getrennt durch Haarlinien. Keine Kaesten, keine Schatten — die
+  Aussage steht im Text, nicht im Rahmen.
+*/
+.fp-landing__features {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.fp-landing__features .fp-reveal {
+  height: auto;
+}
+@media (min-width: 900px) {
+  .fp-landing__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+  }
+}
+.fp-landing__feature {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fp-landing__featureIcon {
+  margin-top: 3px;
+  color: var(--brand);
+}
+.fp-landing__featureTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.fp-landing__featureBody {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 18px;
+  /* Gleiche Höhe in einer Reihe: kurze Texte strecken sich mit. */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.fp-landing__cardBody {
+  flex: 1 1 auto;
+}
+.fp-landing__card--soon {
+  border-style: dashed;
+  /*
+    Keine `opacity` mehr: bei 0.72 fiel der Fliesstext auf 3.1:1 (WCAG AA
+    verlangt 4.5:1, gemessen 05.11.). „Demnächst" zeigt jetzt der gestrichelte
+    Rahmen plus das Badge.
+  */
+}
+.fp-landing__cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fp-landing__badgeSoon {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+  color: var(--surface);
+  /* 11px statt 10px: funktionale Beschriftung, nicht Kleingedrucktes. */
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fp-landing__cardTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.fp-landing__cardBody {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+/*
+  Kartenvorschau auf der Landing Page: ein Rahmen wie die Screens darunter,
+  darin die echte Karte. Feste Hoehe statt `aspect-ratio`: MapLibre braucht
+  einen gemessenen Kasten, sonst startet sie mit Hoehe 0.
+
+  `touch-action` bleibt bei der Karte: Ziehen und Zoomen sollen gehen, deshalb
+  keine Sperre. Die Klick-Sperre sitzt in der Komponente (MapLibre-Interaktion).
+*/
+.fp-landing__mapFrame {
+  position: relative;
+  margin-top: 26px;
+  height: clamp(320px, 46vw, 520px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+  box-shadow: var(--shadow-panel);
+}
+.fp-landing__map {
+  width: 100%;
+  height: 100%;
+}
+/*
+  Ladezustand der Kartenvorschau: die Routenlinie aus dem Hero als Platzhalter.
+  Ohne ihn stand die Karte nach 2,5 s noch weiss da (gemessen 07.12.) — auf der
+  Seite, deren Leitmotiv „Die Karte ist der Plan" ist.
+*/
+.fp-landing__mapLoading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--canvas);
+  color: var(--ink-muted);
+}
+.fp-mapMotif {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 8px;
+}
+.fp-mapMotif__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--brand-faded);
+}
+.fp-mapMotif__dot {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 999px;
+  background: var(--brand);
+  animation: fp-mapdot 1.4s var(--ease-in-out) infinite;
+}
+.fp-mapMotif__dot:nth-child(3) {
+  animation-delay: 0.18s;
+}
+.fp-mapMotif__dot:nth-child(4) {
+  animation-delay: 0.36s;
+}
+@keyframes fp-mapdot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.fp-landing__mapLoadingText {
+  font-size: 0.8125rem;
+}
+/* Die Attributionsleiste der Karte nicht in die Markenfarbe ziehen. */
+.fp-landing__mapFrame .maplibregl-ctrl-attrib {
+  font-size: 0.6875rem;
+}
+
+.fp-landing__screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 22px;
+  margin-top: 26px;
+}
+/* data-theme-Override: source im picture hat kein dark-Media mehr */
+
+/* Carousel dots */
+.fp-landing__faq {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.fp-landing__faq details {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.fp-landing__faq summary {
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  /* Browser-Dreieck weg: die Seite hat ein eigenes Chevron (wie die App). */
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fp-landing__faq summary::-webkit-details-marker {
+  display: none;
+}
+.fp-faq-chevron {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.fp-landing__faq details[open] .fp-faq-chevron {
+  transform: rotate(180deg);
+}
+.fp-landing__faq p {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-landing__footer {
+  margin-top: 56px;
+  padding: 22px 0 44px;
+  border-top: 1px solid var(--line);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 899px) {
+  .fp-landing__hero {
+    padding: 24px 0 0;
+    /* volle Breite: Innenabstand der Seite aufheben */
+    margin-inline: -22px;
+    width: calc(100% + 44px);
+  }
+  .fp-landing__hero > div:first-child {
+    padding-inline: 22px;
+  }
+  .fp-landing__illo {
+    margin-top: 22px;
+    margin-inline: 0;
+    width: 100%;
+    max-width: none;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .fp-landing__illoSvg {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    /* viewBox ist links/rechts beschnitten: Zeichnung reicht mittig bis zum Rand */
+  }
+  .fp-landing__illo svg { border-radius: 0; display: block; }
+}
+
+@media (min-width: 900px) {
+  .fp-landing__hero {
+    display: grid;
+    /* 0.92fr statt 0.95fr: die Illustration traegt das Hero (05.11.), sie war
+       auf ein Drittel der Breite geschrumpft und wirkte wie Beigabe. */
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+    padding: 76px 0 20px;
+  }
+}
+
+.fp-landing__illo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fp-landing__illoSvg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Hero illustration animation */
+.fp-landing__illo--play .fp-illo__mtn1 { animation: fpIlloMtn 0.8s ease-out both; }
+.fp-landing__illo--play .fp-illo__mtn2 { animation: fpIlloMtn 0.8s 0.15s ease-out both; }
+.fp-landing__illo--play .fp-illo__route { stroke-dasharray: 600; stroke-dashoffset: 600; animation: fpIlloDash 1.2s 0.3s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.fp-landing__illo--play .fp-illo__stop[data-dir="l"] { animation: fpStopInL 0.55s 0.85s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop[data-dir="t"] { animation: fpStopInT 0.55s 1.05s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__stop[data-dir="r"] { animation: fpStopInR 0.55s 1.25s ease-out forwards; }
+
+.fp-landing__illo--play .fp-illo__bus { opacity: 0; animation: fpIlloIn 0.4s 1.6s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__cable { opacity: 0; animation: fpIlloIn 0.4s 1.75s ease-out forwards; }
+.fp-landing__illo--play .fp-illo__train { opacity: 0; animation: fpIlloIn 0.4s 1.9s ease-out forwards; }
+
+@keyframes fpIlloMtn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fpIlloDash { to { stroke-dashoffset: 0; } }
+@keyframes fpIlloPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fpIlloIn { from { opacity: 0; } to { opacity: 1; } }
+
+
+/* ---- Bild-Slider ---- */
+.fp-slider { margin: 0; }
+.fp-slider__viewport {
+  overflow: hidden;
+  /* Kein Rahmen, kein Fuellhintergrund: die runden Ecken der Mockups liegen frei. */
+  border: 0;
+  background: transparent;
+  --fp-slider-gap: 16px;
+  /*
+    Der Slider war hoeher als der Bildschirm (gemessen 12.11.: 795 px bei
+    1440 px Breite, ein Bild 743 px). Die drei Ansichten nebeneinander waren
+    damit fast eine Bildschirmhoehe hoch und schluckten den Abschnitt
+    darunter. Ab 900 px deckelt `--fp-slider-max` die Breite der Kacheln: der
+    Slider bleibt auf voller Seitenbreite, die Bilder werden kleiner und
+    damit auch der Slider kuerzer. Die Hoehe folgt automatisch, weil das
+    Bildformat (740×1532) fest ist. Auf dem Telefon bleibt das Bild so breit
+    wie der Slider — dort ist es ohnehin nur eines.
+  */
+  --fp-slider-max: none;
+}
+.fp-slider__slide img {
+  /* Nie breiter als die Kachel, aber auch nie ueber `--fp-slider-max`. */
+  max-width: var(--fp-slider-max);
+  margin-inline: auto;
+}
+.fp-slider__track {
+  display: flex;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+/*
+  Ein Bild nimmt genau seinen Anteil der Spur ein. `max-width` verhindert,
+  dass ein Bild je breiter wird als die Spur — das war die Ursache dafuer,
+  dass mobil etwas seitlich rauslief.
+*/
+.fp-slider__slide {
+  flex: 0 0 calc((100% - (var(--fp-per-view) - 1) * var(--fp-slider-gap)) / var(--fp-per-view));
+  max-width: 100%;
+  min-width: 0;
+}
+.fp-slider__slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fp-slider__slide picture { display: block; }
+.fp-slider__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  /*
+    Fuenfzehn Punkte (15 Ansichten auf dem Telefon) passen nicht in die
+    340 px des Sliders. Vorher stauchte `flex-shrink` sie auf 15 px — unter
+    das eigene 24-px-Ziel, und weil `.fp-landing` `overflow-x: clip` hat,
+    sah man den Schwund nicht (gemessen 22.12.). Jetzt bricht die Reihe um.
+  */
+  flex-wrap: wrap;
+  row-gap: 4px;
+  margin-top: 12px;
+}
+/* 7-px-Punkt in einem 24-px-Klickziel (WCAG 2.2) — die Breite ist fix. */
+.fp-slider__dot {
+  position: relative;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+}
+.fp-slider__dot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+  transform: translate(-50%, -50%);
+  transition: background 0.25s, transform 0.25s;
+}
+.fp-slider__dot--on::before {
+  background: var(--brand);
+  transform: translate(-50%, -50%) scale(1.3);
+}
+.fp-slider__toggle {
+  /* Der Knopf behaelt seine Breite; umbrechen darf nur die Punktreihe. */
+  flex: 0 0 auto;
+  margin-left: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.fp-slider__toggle:hover {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+@keyframes fpStopInL {
+  from { opacity: 0; transform: translate(-40px, 0) scale(0.4); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes fpStopInR {
+  from { opacity: 0; transform: translate(40px, 0) scale(0.4); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes fpStopInT {
+  from { opacity: 0; transform: translate(0, -40px) scale(0.4); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes fpStopInB {
+  from { opacity: 0; transform: translate(0, 40px) scale(0.4); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+/* ---- Ein Slider für alle Ansichten ---- */
+.fp-landing__screens--single {
+  display: block;
+  width: 100%;
+  /* Mobil: ein Bild, etwas schmaler als die Seite damit Rand bleibt.
+     Die Breite des Sliders richtet sich nach dem Platz, nie nach festen px. */
+  max-width: 340px;
+  margin: 28px auto 0;
+  box-sizing: border-box;
+}
+@media (min-width: 900px) {
+  .fp-landing__screens--single {
+    max-width: none;
+    margin-top: 32px;
+  }
+  /*
+    Auf dem Desktop drei Bilder nebeneinander. Mit `--fp-slider-max: 250px`
+    bleibt die Kachel schmaler als ein Drittel der Seite, deshalb rueckt die
+    Spur zusammen statt auseinanderzulaufen: der Slider wird zentriert und
+    so breit wie drei Kacheln plus Luecken.
+  */
+  .fp-slider__viewport {
+    --fp-slider-max: 250px;
+  }
+  .fp-slider {
+    width: fit-content;
+    margin-inline: auto;
+  }
+}
+.fp-slider__viewport { margin: 0; }
+.fp-landing__screens--single .fp-landing__caption {
+  margin-top: 12px;
+  min-height: 1.4em;
+  /* Unter der zentrierten Spur steht die Bildunterschrift mittig. */
+  text-align: center;
+}
+
+/* Die Aufnahmen waehlt `ScreenCarousel` nach `data-theme`; `<source>`-Regeln
+   gibt es nicht mehr. */
+
+/* ---- Kachel-Animation beim Scrollen ---- */
+.fp-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  /* Karten im Grid: Wrapper streckt sich, damit height:100% greift. */
+  height: 100%;
+}
+.fp-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  /* Landing-Illustration: alle Animationen und Transitions abschalten. */
+  .fp-landing__illo--play *,
+  .fp-landing__illo--play,
+  .fp-slider__track {
+    animation: none !important;
+    transition: none !important;
+  }
+}
