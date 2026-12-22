@@ -144,7 +144,7 @@ export const BASE_COLORS: ColorToken[] = [
 export const STATUS_COLORS: ColorToken[] = [
   colorToken("--delay", "Verspätung: Text, Badge-Zahl, Warndreieck. Nie als Fläche mit Text darauf."),
   colorToken("--delay-soft", "Fläche hinter der Verspätung (Badge, Fehlerkreis im StatePanel)."),
-  colorToken("--on-delay", "Schrift auf --delay-soft. Hell weiß, dunkel fast schwarz."),
+  colorToken("--on-delay", "Schrift auf dem Verzögerungs-Badge (--delay). Hell weiß, dunkel fast schwarz."),
   colorToken("--cancel", "Ausfall und Fehler: Chip, Statuspunkt, ungültiges Feld."),
   colorToken("--on-cancel", "Schrift auf dem Ausfall-Chip."),
   colorToken("--ok", "Pünktlich, „jetzt“, Geofence aktiv: bestätigte Gegenwart."),
@@ -208,7 +208,7 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   { label: "delay auf surface", fg: "--delay", bg: "--surface", min: 4.5 },
   { label: "ok auf surface", fg: "--ok", bg: "--surface", min: 4.5 },
   { label: "cancel auf surface", fg: "--cancel", bg: "--surface", min: 4.5 },
-  { label: "on-delay auf delay-soft", fg: "--on-delay", bg: "--delay-soft", min: 4.5, note: "Zähler-Badge" },
+  { label: "on-delay auf delay", fg: "--on-delay", bg: "--delay", min: 4.5, note: "Zähler-Badge" },
   { label: "on-cancel auf cancel", fg: "--on-cancel", bg: "--cancel", min: 4.5, note: "Ausfall-Chip" },
   { label: "map-label auf map-land", fg: "--map-label", bg: "--map-land", min: 4.5, note: "Karte, nicht App" },
   { label: "map-stop auf map-land", fg: "--map-stop", bg: "--map-land", min: 3, note: "Punkt, kein Text" },

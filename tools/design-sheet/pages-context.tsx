@@ -43,10 +43,20 @@ export function ContextPage({ n, total }: { n: number; total: number }) {
           </div>
         ))}
       </Grid>
-      <Note>
-        The browser chrome and the status bar are painted with <Tok>--chrome-color</Tok> in both themes:
-        same brand blue, no seam between system bar and app.
-      </Note>
+      <Grid cols={3}>
+        <Callout title="Same geometry">
+          Nothing jumps between the themes: the dark screens differ in colour, not in layout. Compare
+          the departure rows at the same position.
+        </Callout>
+        <Callout title="Chrome colour">
+          The browser chrome and the status bar are painted with <Tok>--chrome-color</Tok> in both
+          themes: same brand blue, no seam between system bar and app.
+        </Callout>
+        <Callout title="Line colours flip">
+          On the dark screens the train badge is violet and the bus badge light blue; the badge text
+          turns dark with them (<Tok>--on-line</Tok>).
+        </Callout>
+      </Grid>
     </Page>
   );
 }
@@ -119,15 +129,29 @@ export function RulesPage({ n, total }: { n: number; total: number }) {
         </div>
         <div className="stack">
           <H3>Gates before a commit</H3>
-          <pre className="doc-code">npm run typecheck   # tsc + strict config
+          <pre className="doc-code" style={{ whiteSpace: "pre" }}>{`npm run typecheck   # tsc + strict config
 npm run lint        # eslint
 npm test            # vitest, one run
-npm run build       # next build</pre>
+npm run build       # next build`}</pre>
           <Note>
             Tests run against fixtures, never against the live EFA server. A new EFA field is captured as
             a fixture first, then mapped.
           </Note>
         </div>
+      </div>
+
+      <div className="stack">
+        <H3>Decisions already taken (docs/adr)</H3>
+        <TokenTable
+          rows={[
+            { token: "0001", value: "App Router", use: "Next.js App Router, one locale segment per language." },
+            { token: "0002", value: "SQLite cache", use: "Server cache with TTL; on Vercel the CDN does the work." },
+            { token: "0003", value: "No accounts", use: "localStorage, no login, keys are a contract." },
+            { token: "0004", value: "Punctuality", use: "The known/unknown union that forbids a false “on time”." },
+            { token: "0006", value: "Place names", use: "Only from EFA, never translated." },
+            { token: "0007", value: "Companion", use: "Pure reducer, position stays on the device." },
+          ]}
+        />
       </div>
 
       <Grid cols={3}>
@@ -136,7 +160,7 @@ npm run build       # next build</pre>
           <Tok>tokens.css</Tok> and components are the real ones — never edit the PDF by hand.
         </Callout>
         <Callout title="Radii and sizes">
-          Field {value("--radius-field")} · card {value("--radius-card")} · sheet{" "}
+          Field radius {value("--radius-field")} · card {value("--radius-card")} · sheet{" "}
           {value("--radius-sheet")} · badge {value("--radius-badge")} · pill 999 px.
         </Callout>
         <Callout title="Motion budget">

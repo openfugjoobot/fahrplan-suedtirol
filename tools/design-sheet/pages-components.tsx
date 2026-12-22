@@ -116,26 +116,52 @@ export function ButtonsPage({ n, total }: { n: number; total: number }) {
         </div>
       </SpecimenPair>
 
-      <Specimen label="IconButton — six sizes" hint="size = box, icon follows">
-        <div className="row" style={{ gap: "4mm" }}>
+      <Specimen label="IconButton — six sizes" hint="dashed box = hit area at 36 px">
+        <div className="row" style={{ gap: "4mm", alignItems: "flex-end" }}>
           {sizes.map((size, index) => (
-            <div key={size} className="stack" style={{ alignItems: "center", gap: "1mm" }}>
-              <IconButton icon={icons[index] ?? "x"} label={size} size={size} />
-              <span className="doc-note" style={{ fontSize: 7.5 }}>
+            <div key={size} className="stack" style={{ alignItems: "center", gap: "1.5mm" }}>
+              <span
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 44,
+                  height: 44,
+                  border: "1px dashed var(--border-strong)",
+                  borderRadius: 8,
+                }}
+              >
+                <IconButton icon={icons[index] ?? "x"} label={size} size={size} />
+              </span>
+              <span className="doc-note" style={{ fontSize: 7.5, textAlign: "center" }}>
                 {size}
+                <br />
+                {["24", "28", "32", "36", "44 / 36", "44 / 28"][index]} px
               </span>
             </div>
           ))}
         </div>
       </Specimen>
 
-      <Specimen label="IconButton — six tones" hint="colour only, shape stays">
-        <div className="row" style={{ gap: "4mm" }}>
+      <Specimen label="IconButton — six tones" hint="icon colour only, shape stays">
+        <div className="row" style={{ gap: "4mm", alignItems: "flex-end" }}>
           {tones.map((tone, index) => (
-            <div key={tone} className="stack" style={{ alignItems: "center", gap: "1mm" }}>
-              <IconButton icon={icons[index] ?? "x"} label={tone} tone={tone} size="touch" />
-              <span className="doc-note" style={{ fontSize: 7.5 }}>
+            <div key={tone} className="stack" style={{ alignItems: "center", gap: "1.5mm" }}>
+              <span
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 44,
+                  height: 44,
+                  border: "1px dashed var(--border-strong)",
+                  borderRadius: 8,
+                }}
+              >
+                <IconButton icon={icons[index] ?? "x"} label={tone} tone={tone} size="lg" />
+              </span>
+              <span className="doc-note" style={{ fontSize: 7.5, textAlign: "center" }}>
                 {tone}
+                <br />
+                {["ink-muted", "ink-muted", "brand", "brand-strong", "ink-muted → delay", "inherit"][index]}
               </span>
             </div>
           ))}
@@ -337,9 +363,6 @@ export function FeedbackPage({ n, total }: { n: number; total: number }) {
                 <span style={{ fontSize: 12, fontWeight: 600 }}>
                   <PunctualityLabel punctuality={item.punctuality} />
                 </span>
-                <span className="doc-note" style={{ fontSize: 8 }}>
-                  {item.text}
-                </span>
               </div>
             ))}
             <div className="row" style={{ gap: "3mm" }}>
@@ -353,7 +376,7 @@ export function FeedbackPage({ n, total }: { n: number; total: number }) {
                 <DeltaText minutes={12} muted />
               </span>
               <span className="doc-note" style={{ fontSize: 8 }}>
-                muted = past stop
+                muted = the stop is already behind you
               </span>
             </div>
           </div>
@@ -384,24 +407,34 @@ export function FeedbackPage({ n, total }: { n: number; total: number }) {
         </Specimen>
       </Grid>
 
-      <div className="grid grid-3">
-        <StatePanel
-          kind="loading"
-          title="Searching connections"
-          description="Asking the timetable for departures between Bozen and Meran."
-        />
-        <StatePanel
-          kind="empty"
-          title="No connections"
-          description="Try a different time or allow one more change."
-        />
-        <StatePanel
-          kind="error"
-          title="Timetable not reachable"
-          description="The server did not answer. Your last search is still here."
-          action={{ label: "Try again", onClick: () => undefined }}
-        />
-      </div>
+      <Specimen label="StatePanel" hint="loading · empty · error" flush>
+        <div className="grid grid-3">
+          <StatePanel
+            kind="loading"
+            title="Searching connections"
+            description="Asking the timetable for departures between Bozen and Meran."
+          />
+          <StatePanel
+            kind="empty"
+            title="No connections"
+            description="Try a different time or allow one more change."
+          />
+          <StatePanel
+            kind="error"
+            title="Timetable not reachable"
+            description="The server did not answer. Your last search is still here."
+            action={{ label: "Try again", onClick: () => undefined }}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen label="Notice strip" hint="delay colour, one line, chevron">
+        <div className="row" style={{ gap: "2mm", color: "var(--delay)", fontSize: 11 }}>
+          <Icon name="triangle-alert" size={13} />
+          <span>2 notices for this trip</span>
+          <Icon name="chevron-down" size={16} style={{ marginLeft: "auto" }} />
+        </div>
+      </Specimen>
 
       <Callout title="One state, one pattern">
         Loading, empty and error always use <Tok>StatePanel</Tok>: circle, title, one sentence, optional
@@ -515,6 +548,49 @@ export function RowsPage({ n, total }: { n: number; total: number }) {
         </Specimen>
       </Grid>
 
+      <Grid cols={2}>
+        <Specimen label="Trip rail" hint="detail view, vertical axis">
+          <div className="row" style={{ gap: "3mm", alignItems: "stretch" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: "1mm" }}>
+              <span style={{ width: "3.2mm", height: "3.2mm", borderRadius: 999, border: "1.5px solid var(--brand)", background: "var(--surface)" }} />
+              <span style={{ width: "0.6mm", flex: 1, minHeight: "10mm", background: "var(--line)" }} />
+              <span style={{ width: "2.4mm", height: "2.4mm", borderRadius: 999, background: "var(--line-walk)" }} />
+              <span style={{ width: "0.6mm", flex: 1, minHeight: "8mm", background: "var(--line)", backgroundImage: "repeating-linear-gradient(to bottom, var(--line) 0 2px, transparent 2px 4px)" }} />
+              <span style={{ width: "3.2mm", height: "3.2mm", borderRadius: 999, background: "var(--brand)" }} />
+            </div>
+            <div className="stack" style={{ gap: "3mm", flex: 1 }}>
+              <div>
+                <p style={{ margin: 0, fontSize: 10.5, fontWeight: 600 }}>Bozen, Waltherplatz</p>
+                <p className="doc-note" style={{ fontSize: 8 }}>departure 07:42 · platform A</p>
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 10.5, fontWeight: 600 }}>Meran, Theaterplatz</p>
+                <p className="doc-note" style={{ fontSize: 8 }}>walk 4 min · no realtime</p>
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 10.5, fontWeight: 600 }}>Lana, Busbahnhof</p>
+                <p className="doc-note" style={{ fontSize: 8 }}>arrival 08:31</p>
+              </div>
+            </div>
+          </div>
+        </Specimen>
+
+        <Specimen label="Journey book row" hint="saved trip, deletable">
+          <div className="stack" style={{ gap: "2mm" }}>
+            <div className="row" style={{ gap: "2.5mm" }}>
+              <span className="doc-note" style={{ fontSize: 9, width: "14mm" }}>12.12.</span>
+              <span style={{ flex: 1, fontSize: 10.5, fontWeight: 600 }}>Bozen → Meran</span>
+              <IconButton icon="book" label="Open" size="sm" tone="soft" />
+              <IconButton icon="x" label="Remove" size="sm" tone="danger" />
+            </div>
+            <div className="row" style={{ gap: "1.5mm", flexWrap: "wrap" }}>
+              <LineBadge line="201" product="Bus" mot="3" icon />
+              <span className="doc-note" style={{ fontSize: 8 }}>07:42 → 08:31 · 49 min</span>
+            </div>
+          </div>
+        </Specimen>
+      </Grid>
+
       <Note>
         Row height stays 44 px including padding — the same target as a button. Rows are buttons, so
         tapping anywhere in the row opens it; dragging is reserved for the sheet around them.
@@ -592,6 +668,60 @@ export function SurfacesPage({ n, total }: { n: number; total: number }) {
             ]}
           />
         </div>
+      </Grid>
+
+      <Grid cols={2}>
+        <Specimen label="Dialog" hint="scrim · card · heading focus">
+          <div style={{ position: "relative", height: "36mm", borderRadius: "var(--radius-card)", background: "var(--scrim)", overflow: "hidden" }}>
+            <div
+              style={{
+                position: "absolute",
+                left: "8mm",
+                right: "8mm",
+                top: "5mm",
+                borderRadius: "var(--radius-sheet)",
+                background: "var(--surface)",
+                boxShadow: "var(--shadow-sheet)",
+                padding: "3mm",
+              }}
+            >
+              <div className="row-between">
+                <p style={{ margin: 0, fontSize: 11, fontWeight: 700 }}>Settings</p>
+                <IconButton icon="x" label="Close" size="sm" tone="muted" />
+              </div>
+              <p className="doc-note" style={{ fontSize: 8, marginTop: "1.5mm" }}>
+                Theme, text size, language, notifications. Focus starts on the heading.
+              </p>
+            </div>
+          </div>
+        </Specimen>
+
+        <Specimen label="Layer stack" hint="one history entry per layer">
+          <div className="stack" style={{ gap: "0" }}>
+            {[
+              ["results", "top layer: back closes it"],
+              ["detail", "opened from a row"],
+              ["fares", "opens over the detail"],
+            ].map(([name, note], index) => (
+              <div
+                key={name}
+                className="row"
+                style={{
+                  gap: "2.5mm",
+                  padding: "2mm 2.5mm",
+                  marginLeft: `${index * 3}mm`,
+                  border: "1px solid var(--line)",
+                  borderRadius: "var(--radius-field)",
+                  background: index === 0 ? "var(--brand-soft)" : "var(--surface)",
+                }}
+              >
+                <span className="doc-note" style={{ fontSize: 8, width: "4mm" }}>{index + 1}</span>
+                <span style={{ fontSize: 10, fontWeight: 600 }}>{name}</span>
+                <span className="doc-note" style={{ fontSize: 8 }}>{note}</span>
+              </div>
+            ))}
+          </div>
+        </Specimen>
       </Grid>
 
       <div className="grid grid-3">
@@ -750,6 +880,31 @@ export function MapPage({ n, total }: { n: number; total: number }) {
         </div>
       </Grid>
 
+      <Grid cols={2}>
+        <div className="stack">
+          <H3>Theme to map style</H3>
+          <TokenTable
+            rows={[
+              { token: "light", value: "standard", use: "Theme switch sets data-theme=light." },
+              { token: "dark", value: "contrast", use: "Dark basemap, labels stay readable." },
+              { token: "satellite", value: "satellite", use: "Stays satellite in both themes." },
+              { token: "rotation", value: "north/heading/free", use: "Session only, never stored." },
+            ]}
+          />
+        </div>
+        <div className="stack">
+          <H3>Data and assets</H3>
+          <TokenTable
+            rows={[
+              { token: "tiles", value: "protomaps", use: "api.protomaps.com, vector tiles." },
+              { token: "glyphs", value: "openmaptiles", use: "Map labels and POI icons." },
+              { token: "satellite", value: "arcgis", use: "Aerial imagery only in satellite mode." },
+              { token: "stops", value: "EFA", use: "Same entities as the list, no second source." },
+            ]}
+          />
+        </div>
+      </Grid>
+
       <Note>
         Sources and layers live in <Tok>addLayers()</Tok>, not in the <Tok>load</Tok> handler:{" "}
         <Tok>setStyle</Tok> throws them away and <Tok>load</Tok> never fires again. Never bail out with{" "}
@@ -800,7 +955,7 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
                 />
                 <span style={{ width: "1.5mm", height: "1px", background: "var(--line)" }} />
                 <LineBadge
-                  line={leg.kind === "walk" ? "" : leg.label}
+                  line={leg.kind === "walk" ? "" : leg.kind === "train" ? "16734" : leg.label}
                   product={leg.kind === "train" ? "Regionalzug" : "Bus"}
                   symbol={leg.kind === "train" ? "REG" : undefined}
                   modeType={leg.kind === "train" ? "2" : leg.kind === "cable" ? "12" : leg.kind === "walk" ? "99" : "3"}
@@ -837,6 +992,41 @@ export function CompanionPage({ n, total }: { n: number; total: number }) {
       </Grid>
 
       <Grid cols={2}>
+        <Specimen label="Fences" hint="stop radius, hidden by default">
+          <div className="row" style={{ gap: "4mm", alignItems: "stretch" }}>
+            <div className="stack" style={{ alignItems: "center", gap: "1mm", flex: 1 }}>
+              <div
+                style={{
+                  position: "relative",
+                  width: "26mm",
+                  height: "26mm",
+                  borderRadius: 999,
+                  border: "1.5px solid var(--map-geofence)",
+                  background: "color-mix(in srgb, var(--map-geofence) 12%, transparent)",
+                }}
+              >
+                <span style={{ position: "absolute", top: "50%", left: "50%", width: "3mm", height: "3mm", marginLeft: "-1.5mm", marginTop: "-1.5mm", borderRadius: 999, background: "var(--map-geofence)" }} />
+              </div>
+              <p className="doc-note" style={{ fontSize: 8 }}>on the way</p>
+            </div>
+            <div className="stack" style={{ alignItems: "center", gap: "1mm", flex: 1 }}>
+              <div
+                style={{
+                  position: "relative",
+                  width: "26mm",
+                  height: "26mm",
+                  borderRadius: 999,
+                  border: "1.5px solid var(--map-geofence-active)",
+                  background: "color-mix(in srgb, var(--map-geofence-active) 18%, transparent)",
+                }}
+              >
+                <span style={{ position: "absolute", top: "50%", left: "50%", width: "3mm", height: "3mm", marginLeft: "-1.5mm", marginTop: "-1.5mm", borderRadius: 999, background: "var(--map-geofence-active)" }} />
+              </div>
+              <p className="doc-note" style={{ fontSize: 8 }}>inside</p>
+            </div>
+          </div>
+        </Specimen>
+
         <Specimen label="Compass ring" hint="cardinal letters, focus arrow">
           <div style={{ position: "relative", height: "58mm", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ position: "absolute", width: "52mm", height: "52mm", borderRadius: 999, border: "1px solid var(--border-strong)" }} />

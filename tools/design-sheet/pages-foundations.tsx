@@ -94,6 +94,38 @@ export function Cover({ total }: { total: number }) {
         </div>
       </div>
 
+      <div style={{ marginTop: "7mm" }}>
+        <H3>Contents</H3>
+        <ul className="toc">
+          {[
+            ["01", "Cover", "how to read"],
+            ["02", "Brand, text and surfaces", "colour"],
+            ["03", "Status colours and contrast", "colour"],
+            ["04", "Line colours by mode", "colour"],
+            ["05", "Map palette", "colour"],
+            ["06", "Two families, one scale", "typography"],
+            ["07", "Grid, radii, shadows, sizes", "form"],
+            ["08", "Motion explains state", "motion"],
+            ["09", "Buttons and icon buttons", "components"],
+            ["10", "Fields and the search mask", "components"],
+            ["11", "Status, loading, empty, error", "components"],
+            ["12", "Row anatomy", "components"],
+            ["13", "Sheets, header, layers", "components"],
+            ["14", "Map UI", "components"],
+            ["15", "The trip companion", "components"],
+            ["16", "Icon set", "elements"],
+            ["17", "In context", "screens"],
+            ["18", "Do and do not", "rules"],
+          ].map(([num, title, tag]) => (
+            <li key={num}>
+              <span>{num}</span>
+              <span style={{ marginLeft: 0, color: "var(--ink)" }}>{title}</span>
+              <span>{tag}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div style={{ marginTop: "auto" }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
           <div className="stack" style={{ gap: "1mm" }}>
@@ -330,22 +362,51 @@ export function MapColorsPage({ n, total }: { n: number; total: number }) {
         is independent of the app theme; it follows it through a mutation observer.
       </Lead>
       <ColorGrid tokens={MAP_COLORS} cols={4} />
-      <div className="grid grid-2">
-        <Callout title="Outline stays light">
-          <Tok>--map-line-outline</Tok> and <Tok>--map-pin-stroke</Tok> are white in <b>both</b>{" "}
-          themes. They separate a line or stop from the map underneath — also from a dark map.
-        </Callout>
-        <Callout title="Generated, not committed by hand" tone="warn">
-          Change a map token, then run <Tok>npm run gen:map-palette</Tok>. A stale palette file makes
-          the map keep the old colour while the rest of the UI changes.
-        </Callout>
+      <div className="grid grid-2" style={{ alignItems: "stretch" }}>
+        <Specimen label="The palette at work" hint="land · vegetation · water · roads · label · stop">
+          <div
+            style={{
+              position: "relative",
+              height: "42mm",
+              borderRadius: "var(--radius-card)",
+              background: "var(--map-land)",
+              border: "1px solid var(--line)",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ position: "absolute", left: 0, right: 0, top: "27mm", height: "9mm", background: "var(--map-water)" }} />
+            <div style={{ position: "absolute", left: 0, right: 0, top: "36mm", height: "12mm", background: "var(--map-vegetation)" }} />
+            <div style={{ position: "absolute", left: 0, right: "55%", top: "37mm", height: "11mm", background: "var(--map-vegetation-soft)" }} />
+            <div style={{ position: "absolute", left: "-10mm", right: "-10mm", top: "10mm", height: "2.6mm", background: "var(--map-road)", boxShadow: "0 0 0 0.5mm var(--map-road-casing)", transform: "rotate(-3deg)" }} />
+            <div style={{ position: "absolute", left: "-10mm", right: "40%", top: "20mm", height: "1.6mm", background: "var(--map-road-major)", boxShadow: "0 0 0 0.4mm var(--map-road-casing)", transform: "rotate(6deg)" }} />
+            <div style={{ position: "absolute", left: "8mm", top: "4mm", fontSize: 9, fontWeight: 600, color: "var(--map-label)", textShadow: "0 0 0.8mm var(--map-label-halo), 0 0 0.8mm var(--map-label-halo), 0 0 0.8mm var(--map-label-halo)" }}>
+              Bozen
+            </div>
+            <div style={{ position: "absolute", left: "34mm", top: "27.5mm", fontSize: 6.5, color: "var(--map-waterway-label)", fontStyle: "italic" }}>
+              Eisack
+            </div>
+            <div style={{ position: "absolute", left: "52mm", top: "8.5mm", display: "flex", alignItems: "center", gap: "1.2mm" }}>
+              <span style={{ width: "2.4mm", height: "2.4mm", borderRadius: 999, background: "var(--map-stop)", boxShadow: "0 0 0 0.5mm var(--map-pin-stroke)" }} />
+              <span style={{ fontSize: 6.5, color: "var(--map-label-muted)" }}>Waltherplatz</span>
+            </div>
+          </div>
+        </Specimen>
+        <div className="stack">
+          <Callout title="Outline stays light">
+            <Tok>--map-line-outline</Tok> and <Tok>--map-pin-stroke</Tok> are white in <b>both</b>{" "}
+            themes. They separate a line or stop from the map underneath — also from a dark map.
+          </Callout>
+          <Callout title="Generated, not committed by hand" tone="warn">
+            Change a map token, then run <Tok>npm run gen:map-palette</Tok>. A stale palette file makes
+            the map keep the old colour while the rest of the UI changes.
+          </Callout>
+        </div>
       </div>
     </Page>
   );
 }
 
 /* ------------------------------------------------------ Page 6 — type */
-
 function TypeRow({
   family,
   meta,
@@ -490,6 +551,35 @@ export function TypographyPage({ n, total }: { n: number; total: number }) {
         />
       </div>
 
+      <Grid cols={2}>
+        <div className="stack">
+          <H3>Role to class</H3>
+          <TokenTable
+            rows={[
+              { token: "brand wordmark", value: "display 700", use: "46 px on the landing, 15 px in the header" },
+              { token: "surface heading", value: "display 600", use: "clamp(1.375rem, 3.4vw, 2rem)" },
+              { token: "body", value:"--text-md", use: "0.9375rem, lh 1.45 — set on <body>" },
+              { token: "row title", value: "--text-sm", use: "0.8125rem, weight 500" },
+              { token: "meta / caption", value: "--text-xs", use: "0.75rem, muted, weight 500" },
+              { token: "time / badge", value: "--text-xs 700", use: "tabular, leading-none" },
+              { token: "section label", value: "0.6875rem 700", use: "uppercase, tracking 0.06em" },
+            ]}
+          />
+        </div>
+        <div className="stack">
+          <H3>Rules</H3>
+          <Bullets
+            items={[
+              <><b>Numbers get weight, not size.</b> A time is 700 and tabular; it does not grow to shout.</>,
+              <><b>One weight per level.</b> 500 is a row title, 600 is emphasis inside a sentence, 700 is data.</>,
+              <><b>No letter-spacing on body text.</b> Only uppercase labels get 0.06–0.14em.</>,
+              <><b>No font below 0.6875rem.</b> Small caps labels are 11 px, the footer of a sheet 8 px — the sheet is print only.</>,
+              <><b>Never a second family.</b> Display is Bricolage; everything else is Archivo.</>,
+            ]}
+          />
+        </div>
+      </Grid>
+
       <div className="grid grid-2">
         <Callout title="Times are tabular">
           Every time and number sets <Tok>font-variant-numeric: tabular-nums</Tok>. Without it the
@@ -560,38 +650,44 @@ export function FormPage({ n, total }: { n: number; total: number }) {
         card, a sheet, a pill, a badge — nothing invents a sixth radius.
       </Lead>
 
-      <Grid cols={2}>
-        <div className="stack">
-          <H3>Radii</H3>
-          <div className="row" style={{ gap: "4mm", alignItems: "flex-start" }}>
-            <RadiusSample name="radius-field" value={value("--radius-field")} />
-            <RadiusSample name="radius-card" value={value("--radius-card")} />
-            <RadiusSample name="radius-sheet" value={value("--radius-sheet")} />
-            <RadiusSample name="radius-badge" value={value("--radius-badge")} />
-            <RadiusSample name="radius-pill" value="999px" />
+      <div className="stack">
+        <H3>Radii</H3>
+        <div className="row" style={{ gap: "4mm", alignItems: "flex-start" }}>
+          <RadiusSample name="radius-field" value={value("--radius-field")} />
+          <RadiusSample name="radius-card" value={value("--radius-card")} />
+          <RadiusSample name="radius-sheet" value={value("--radius-sheet")} />
+          <RadiusSample name="radius-badge" value={value("--radius-badge")} />
+          <RadiusSample name="radius-pill" value="999px" />
+          <div style={{ marginLeft: "auto", maxWidth: "62mm" }}>
+            <p className="doc-note" style={{ fontSize: 8.5 }}>
+              The field radius is 12 px on buttons and rows, the input field itself uses 24 px. A sheet
+              only rounds its top corners; the badge rounds 6 px, never a pill.
+            </p>
           </div>
         </div>
-        <div className="stack">
-          <H3>Shadows and scrim</H3>
-          <div className="grid grid-3">
-            <ShadowSample name="shadow-panel" shadow={value("--shadow-panel")} note="popover, card on card" />
-            <ShadowSample name="shadow-sheet" shadow={value("--shadow-sheet")} note="sheets, dialogs" />
-            <div className="stack" style={{ gap: "1.5mm" }}>
-              <div
-                style={{
-                  height: "14mm",
-                  borderRadius: "var(--radius-card)",
-                  background: "var(--scrim)",
-                  border: "1px solid var(--line)",
-                }}
-              />
-              <p className="doc-note" style={{ fontSize: 8 }}>
-                <code className="tok">--scrim</code> — under dialogs
-              </p>
-            </div>
+      </div>
+
+      <div className="stack">
+        <H3>Elevation</H3>
+        <div className="grid grid-3">
+          <ShadowSample name="shadow-panel" shadow={value("--shadow-panel")} note="popover, card on card" />
+          <ShadowSample name="shadow-sheet" shadow={value("--shadow-sheet")} note="sheets, dialogs" />
+          <div className="stack" style={{ gap: "1.5mm" }}>
+            <div
+              style={{
+                height: "14mm",
+                borderRadius: "var(--radius-card)",
+                background: "var(--scrim)",
+                border: "1px solid var(--line)",
+              }}
+            />
+            <p className="doc-note" style={{ fontSize: 8 }}>
+              <code className="tok">--scrim</code> — under dialogs. Lighter in light mode because the
+              contrast is there anyway.
+            </p>
           </div>
         </div>
-      </Grid>
+      </div>
 
       <Grid cols={2}>
         <div className="stack">
@@ -633,6 +729,40 @@ export function FormPage({ n, total }: { n: number; total: number }) {
           />
         </div>
       </Grid>
+
+      <div className="stack">
+        <H3>Component heights</H3>
+        <div className="row" style={{ gap: "6mm", alignItems: "flex-end" }}>
+          {[
+            ["badge", "24", "24"],
+            ["chip", "36", "36"],
+            ["button", "40", "40"],
+            ["field / touch", "44", "44"],
+            ["header", "56", "56"],
+          ].map(([name, px, mm]) => (
+            <div key={name} className="stack" style={{ gap: "1.2mm", alignItems: "center" }}>
+              <div
+                style={{
+                  width: "12mm",
+                  height: mm,
+                  borderRadius: name === "badge" ? 6 : name === "header" ? "var(--radius-card)" : "var(--radius-field)",
+                  background: name === "header" ? "var(--brand)" : "var(--brand-soft)",
+                  border: "1px solid var(--brand)",
+                }}
+              />
+              <p className="doc-note" style={{ fontSize: 7.5, textAlign: "center" }}>
+                {name}
+                <br />
+                {px} px
+              </p>
+            </div>
+          ))}
+          <p className="doc-note" style={{ fontSize: 8.5, marginLeft: "auto", maxWidth: "70mm" }}>
+            Heights in px at the 16-px root. Values written in rem (bar, sheet) grow with the text-size
+            setting; fixed targets stay fixed.
+          </p>
+        </div>
+      </div>
 
       <Grid cols={3}>
         <div className="card">
@@ -783,6 +913,33 @@ export function MotionPage({ n, total }: { n: number; total: number }) {
           ]}
         />
       </div>
+
+      <Grid cols={2}>
+        <div className="stack">
+          <H3>Animates</H3>
+          <Bullets
+            items={[
+              "A row arrives (4 px from the bottom, staggered)",
+              "A sheet opens or closes (opacity, 200 ms)",
+              "A leg changes (18 px from the swipe direction)",
+              "A value changes (+N bumps 2 px)",
+              "A panel expands (0fr → 1fr, no measured height)",
+            ]}
+          />
+        </div>
+        <div className="stack">
+          <H3>Does not animate</H3>
+          <Bullets
+            items={[
+              "Hover and focus as motion — they only change colour",
+              "A height on desktop; the sheet is a fixed column",
+              "Anything above 320 ms, or anything that keeps the page busy",
+              "A loop on a surface the user is reading",
+              "Text scaling, sliding or bouncing",
+            ]}
+          />
+        </div>
+      </Grid>
     </Page>
   );
 }
