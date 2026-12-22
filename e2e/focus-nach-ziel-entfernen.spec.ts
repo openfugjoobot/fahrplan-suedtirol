@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions } from "./helpers/app";
 
 /**
  * Ziel entfernen: die Kamera gehoert wieder der Start-Haltestelle.
@@ -54,6 +54,7 @@ async function haltPosition(page: Page, name: string) {
 test("Ziel entfernen fokussiert die Start-Haltestelle", async ({ page, isMobile }) => {
   test.skip(isMobile, "Mobil ist die Maske nach der Suche zugeklappt; der Weg ist derselbe.");
 
+  await mockStopSuggestions(page);
   await page.goto(APP_PATH);
 
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions } from "./helpers/app";
 
 /*
   Bewegung aus: Die Audits messen Farben, nicht Animationsphasen.
@@ -51,6 +51,7 @@ test.describe("Barrierefreiheit", () => {
   });
 
   test("Ergebnisse und Detail", async ({ page }) => {
+    await mockStopSuggestions(page);
     await page.goto(APP_PATH);
     await page.waitForTimeout(4000);
 

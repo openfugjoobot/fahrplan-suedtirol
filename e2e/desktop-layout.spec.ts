@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, mockStopSuggestions } from "./helpers/app";
 
 /**
  * Schmale Desktop-Fenster (gemeldet 07.12., „Desktop-Ansicht" auf dem Telefon:
@@ -14,6 +14,7 @@ import { APP_PATH } from "./helpers/app";
  */
 
 async function preiseOeffnen(page: Page): Promise<void> {
+  await mockStopSuggestions(page);
   await page.goto(APP_PATH);
   await page.getByRole("combobox", { name: "Start" }).fill("Bozen");
   await page.locator("[role=option]").first().click();

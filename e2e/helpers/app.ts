@@ -18,6 +18,70 @@ export function appUrl(query = ""): string {
 }
 
 /**
+ * Haltestellen-Vorschlaege fuer die Suchfelder — aus der Fixture, nicht von EFA.
+ *
+ * Die Specs tippen einen Ort und klicken den ersten Vorschlag. Mit dem echten
+ * EFA-Server hing das an der Antwortzeit: unter Last kam `[role=option]` nicht
+ * rechtzeitig, und `a11y.spec` („Ergebnisse und Detail"),
+ * `focus-nach-ziel-entfernen` und `desktop-layout` liefen in den Timeout
+ * (gemessen 22.12.). `AGENTS.md` verlangt Fixtures statt EFA — hier ist es
+ * eingeloest. Die *Suche* selbst bleibt live: die Tests wollen ja eine echte
+ * Verbindung und echte Preise.
+ *
+ * Die Namen sind stabil und werden in den Specs als Text verwendet; die
+ * Felder entsprechen `domain/stop.ts` (`/api/stops` liefert genau diese Form).
+ */
+export const HALT_FIXTURES = [
+  {
+    id: "66000468",
+    name: "Bahnhof Bozen",
+    fullName: "Bozen, Bahnhof Bozen",
+    place: "Bozen",
+    coords: "11.358386,46.496637",
+    modes: "0,6,7",
+    kind: "stop",
+    quality: 720,
+  },
+  {
+    id: "66000210",
+    name: "Bahnhof Meran",
+    fullName: "Meran, Bahnhof Meran",
+    place: "Meran",
+    coords: "11.159000,46.671000",
+    modes: "0,1,2,3,5,6,7",
+    kind: "stop",
+    quality: 700,
+  },
+  {
+    id: "66000939",
+    name: "G. Rossini-Straße 12",
+    fullName: "Leifers, G. Rossini-Straße 12",
+    place: "Leifers",
+    coords: "11.300000,46.420000",
+    modes: "0,6,7",
+    kind: "address",
+    quality: 500,
+  },
+] as const;
+
+/**
+ * Fängt die Vorschlagsliste der Suchfelder ab. Wie der Server: nur Treffer zum
+ * Suchbegriff, damit „Meran" nicht den ersten Bozner Halt liefert.
+ */
+export async function mockStopSuggestions(page: Page): Promise<void> {
+  await page.route("**/api/stops?*", async (route) => {
+    const q = (new URL(route.request().url()).searchParams.get("q") ?? "").toLowerCase();
+    const stops = HALT_FIXTURES.filter(
+      (stop) =>
+        stop.fullName.toLowerCase().includes(q) ||
+        stop.name.toLowerCase().includes(q) ||
+        stop.place.toLowerCase().includes(q),
+    );
+    await route.fulfill({ json: { stops } });
+  });
+}
+
+/**
  * Wartet, bis die gemessene Box eines Elements zur Ruhe gekommen ist.
  *
  * `boundingBox()` liefert sofort einen Wert — auch mitten in einer Bewegung.
