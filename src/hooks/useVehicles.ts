@@ -4,14 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import type { Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
+import { apiGet } from "@/lib/apiClient";
 
 /** Takt der Karte: Vorgabe 5 s (Ivan). */
 export const VEHICLE_POLL_MS = 5_000;
 
 async function loadVehicles(locale: Locale): Promise<Vehicle[]> {
-  const response = await fetch(`/api/vehicles?locale=${locale}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`vehicles ${response.status}`);
-  const body = (await response.json()) as { vehicles: Vehicle[] };
+  const body = await apiGet<{ vehicles: Vehicle[] }>(
+    "/api/vehicles",
+    { locale },
+    { locale, cache: "no-store" },
+  );
   return body.vehicles;
 }
 

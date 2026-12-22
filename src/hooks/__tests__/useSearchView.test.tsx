@@ -268,6 +268,7 @@ describe("useSearchView.runSearch vom eigenen Standort", () => {
     expect(result.current.form?.from?.coords).toBe("11.200000,46.200000");
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("from=11.200000%2C46.200000"),
+      expect.objectContaining({ method: "GET" }),
     );
   });
 });

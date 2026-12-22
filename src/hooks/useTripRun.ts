@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "@/i18n/provider";
 import type { Departure, TripRun } from "@/domain/departure";
+import { apiGet } from "@/lib/apiClient";
 
 /** Ergebnis von `useTripRun`: die Fahrt (oder `null`) und ob das Laden scheiterte. */
 export interface TripRunResult {
@@ -48,14 +49,11 @@ export function useTripRun(departure: Departure | null): TripRunResult {
     const controller = new AbortController();
     setRun(null);
     setIsError(false);
-    const params = new URLSearchParams({ stop, tripKey, line, locale });
-    if (date) params.set("date", date);
-    if (time) params.set("time", time);
-    fetch(`/api/trip-run?${params.toString()}`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`trip-run: HTTP ${response.status}`);
-        return response.json() as Promise<TripRun | null>;
-      })
+    apiGet<TripRun | null>(
+      "/api/trip-run",
+      { stop, tripKey, line, locale, date: date || null, time },
+      { locale, signal: controller.signal },
+    )
       .then((data: TripRun | null) => {
         // Abgebrochene Anfragen (Ansicht schon gewechselt) nicht mehr setzen.
         if (controller.signal.aborted) return;

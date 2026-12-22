@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "@/i18n/provider";
 import type { DeparturesResult } from "@/domain/departure";
 import type { TransportMode } from "@/domain/transportModes";
+import { apiGet } from "@/lib/apiClient";
 
 /**
  * Abfahrten einer Haltestelle oder — mit `coord` — aller Haltestellen im
@@ -29,22 +30,22 @@ export function useDepartures(
     // Schalter aus: kein 30-s-Intervall mehr, die Liste bleibt stehen.
     refetchInterval: autoReload ? 30_000 : false,
     queryFn: async (): Promise<DeparturesResult> => {
-      const params = new URLSearchParams({ limit: String(limit), locale });
+      const params: Record<string, string | null> = { limit: String(limit), locale };
       // Bei Umkreissuche geht nur `coord` mit — `stop` bleibt leer.
-      if (stopId) params.set("stop", stopId);
-      if (arrivals) params.set("arrivals", "1");
-      if (modesKey && filters.modes && filters.modes.length < 3) params.set("modes", modesKey);
+      if (stopId) params.stop = stopId;
+      if (arrivals) params.arrivals = "1";
+      if (modesKey && filters.modes && filters.modes.length < 3) params.modes = modesKey;
       // Zeit nur senden, wenn eine gewählt ist — sonst gilt „jetzt“ (EFA-Zone).
-      if (filters.date) params.set("date", filters.date.replace(/-/g, ""));
-      if (filters.time) params.set("time", filters.time.replace(":", ""));
+      if (filters.date) params.date = filters.date.replace(/-/g, "");
+      if (filters.time) params.time = filters.time.replace(":", "");
       if (coord) {
-        params.set("coord", coord);
-        params.set("radius", String(radius));
+        params.coord = coord;
+        params.radius = String(radius);
       }
-      const response = await fetch(`/api/departures?${params.toString()}`);
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.message ?? "Abfahrten nicht abrufbar");
-      return body as DeparturesResult;
+      return apiGet<DeparturesResult>("/api/departures", params, {
+        locale,
+        errorKey: "error.departures",
+      });
     },
   });
 }

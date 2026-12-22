@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Locale } from "@/i18n/config";
 import type { Connection } from "@/domain/connection";
 import type { FareTicket } from "@/domain/fare";
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
+import { apiGet } from "@/lib/apiClient";
 
 /**
  * Gewaehlter Fahrschein: Art und — beim Suedtirol-Pass — die Stufe.
@@ -45,7 +47,7 @@ interface Params {
   date: string;
   time: string;
   arrival: boolean;
-  locale: string;
+  locale: Locale;
 }
 
 /** Datum nach EFA: `2026-10-27` -> `20261027`, `27.10.2026` -> `20261027`. */
@@ -98,18 +100,19 @@ export function useFares({ connections, from, to, date, time, arrival, locale }:
       */
       const settled = await Promise.allSettled(
         connections.map(async (_, index) => {
-          const query = new URLSearchParams({
-            locale,
-            from,
-            to,
-            date: efaDate(date || connections[index]?.legs[0]?.departure?.date || ""),
-            time: efaTime(time || connections[index]?.legs[0]?.departure?.planned || ""),
-            arrival: arrival ? "1" : "0",
-            index: String(index),
-          });
-          const response = await fetch(`/api/fares?${query}`);
-          if (!response.ok) return { index, tickets: [] as FareTicket[] };
-          const body = (await response.json()) as { tickets?: FareTicket[] };
+          const body = await apiGet<{ tickets?: FareTicket[] }>(
+            "/api/fares",
+            {
+              locale,
+              from,
+              to,
+              date: efaDate(date || connections[index]?.legs[0]?.departure?.date || ""),
+              time: efaTime(time || connections[index]?.legs[0]?.departure?.planned || ""),
+              arrival: arrival ? "1" : "0",
+              index: String(index),
+            },
+            { locale },
+          );
           return { index, tickets: body.tickets ?? [] };
         }),
       );

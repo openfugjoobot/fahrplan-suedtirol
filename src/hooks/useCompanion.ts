@@ -24,6 +24,7 @@ import {
   writeCompanion,
   type StoredCompanion,
 } from "@/lib/companionStorage";
+import { apiGet, apiSend } from "@/lib/apiClient";
 import { currentPushEndpoint } from "@/lib/messagePush";
 import { recordJourneyPlan } from "@/lib/journeyStorage";
 import { arrivalAllowsJourney } from "@/domain/journeyLog";
@@ -88,15 +89,8 @@ export interface CompanionController {
 }
 
 async function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE"): Promise<void> {
-  try {
-    await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    /* Der naechste Phasenwechsel versucht es erneut. */
-  }
+  // Bewusst ohne Fehleranzeige: der naechste Phasenwechsel versucht es erneut.
+  await apiSend(url, method, body).catch(() => {});
 }
 
 function clockNow(): number | null {
@@ -432,19 +426,17 @@ export function useCompanion(
       if (!leg.walk) {
         if (!leg.from.id || !leg.tripKey || !leg.lineStateless) return;
 
-        const params = new URLSearchParams({
+        const params: Record<string, string | null> = {
           stop: leg.from.id,
           tripKey: leg.tripKey,
           line: leg.lineStateless,
           locale: localeRef.current,
-        });
-        if (leg.date) params.set("date", leg.date.replaceAll("-", ""));
-        if (leg.from.planned) params.set("time", leg.from.planned.replace(":", ""));
+        };
+        if (leg.date) params.date = leg.date.replaceAll("-", "");
+        if (leg.from.planned) params.time = leg.from.planned.replace(":", "");
 
         try {
-          const response = await fetch(`/api/trip-run?${params.toString()}`);
-          if (!response.ok) throw new Error(`trip-run ${response.status}`);
-          run = (await response.json()) as TripRun;
+          run = await apiGet<TripRun>("/api/trip-run", params, { locale: localeRef.current });
         } catch {
           setError(true);
           return;
@@ -455,18 +447,14 @@ export function useCompanion(
           current.state.phase === "waiting-transfer"
         ) {
           try {
-            const query = new URLSearchParams({
-              stop: leg.from.id,
-              limit: "60",
-              locale: localeRef.current,
-            });
-            const response = await fetch(`/api/departures?${query.toString()}`);
-            if (response.ok) {
-              const departures = (await response.json()) as DeparturesResult;
-              const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
-              cancelled = match?.cancelled === true;
-              platform = match?.platform ?? null;
-            }
+            const departures = await apiGet<DeparturesResult>(
+              "/api/departures",
+              { stop: leg.from.id, limit: "60", locale: localeRef.current },
+              { locale: localeRef.current, errorKey: "error.departures" },
+            );
+            const match = departures.departures.find((entry) => matchesDeparture(entry, leg));
+            cancelled = match?.cancelled === true;
+            platform = match?.platform ?? null;
           } catch {
             /* ohne Abfahrten bleibt die Prognose aus dem Verlauf */
           }

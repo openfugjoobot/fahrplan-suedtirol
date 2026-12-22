@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/provider";
 import type { ConnectionsResult } from "@/domain/connection";
 import type { SearchOptions } from "@/domain/searchOptions";
+import { apiGet } from "@/lib/apiClient";
 
 export interface SearchRequest {
   /** Sprache des Nutzers fuer EFA und Fehlertexte. */
@@ -18,7 +19,7 @@ export interface SearchRequest {
   options: SearchOptions;
 }
 
-function toQuery(request: SearchRequest): string {
+function toQuery(request: SearchRequest): URLSearchParams {
   const params = new URLSearchParams({
     from: request.from,
     to: request.to,
@@ -38,14 +39,14 @@ function toQuery(request: SearchRequest): string {
   if (options.modes && options.modes.length > 0) {
     params.set("modes", options.modes.join(","));
   }
-  return params.toString();
+  return params;
 }
 
 async function postSearch(request: SearchRequest): Promise<ConnectionsResult> {
-  const response = await fetch(`/api/connections?${toQuery(request)}`);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body?.message ?? "Suche fehlgeschlagen");
-  return body as ConnectionsResult;
+  return apiGet<ConnectionsResult>("/api/connections", toQuery(request), {
+    locale: request.locale,
+    errorKey: "error.search",
+  });
 }
 
 export function useConnectionSearch() {

@@ -5,13 +5,10 @@ import { useLocale } from "@/i18n/provider";
 import type { Locale } from "@/i18n/config";
 import { useQuery } from "@tanstack/react-query";
 import type { Stop } from "@/domain/stop";
+import { apiGet } from "@/lib/apiClient";
 
 async function loadStops(query: string, locale: Locale): Promise<Stop[]> {
-  const response = await fetch(
-    `/api/stops?q=${encodeURIComponent(query)}&locale=${locale}`,
-  );
-  if (!response.ok) return [];
-  const body = (await response.json()) as { stops: Stop[] };
+  const body = await apiGet<{ stops: Stop[] }>("/api/stops", { q: query, locale }, { locale });
   return body.stops;
 }
 
