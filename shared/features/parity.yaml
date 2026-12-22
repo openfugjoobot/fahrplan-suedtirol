@@ -75,7 +75,7 @@ features:
   - id: fares
     name: Fahrpreise
     web: done
-    android: planned
+    android: done
     ios: planned
   - id: companion
     name: Fahrtbegleiter
