@@ -7,12 +7,10 @@ import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
 import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
-import { SearchSheet } from "@/components/search/SearchSheet";
-import { RingSearch } from "@/components/search/RingSearch";
 import { parseDeepLink } from "@/components/search/deepLink";
+import { SearchCard } from "@/components/timetable/SearchCard";
 import { readSearchMode, writeSearchMode, type SearchMode } from "@/components/search/searchMode";
 import { useSearchModeSwipe } from "@/components/search/useSearchModeSwipe";
-import { SearchModeIndicator } from "@/components/search/SearchModeIndicator";
 
 /** `useLayoutEffect` im Browser, `useEffect` beim Server-Rendern (kein Warnhinweis). */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -1556,6 +1554,13 @@ export function TimetableApp() {
                 Mobil: Suchmaske oben (zugeklappt), Sheets unten — sie
                 überdecken sich nicht.
               */}
+              {/*
+                Desktop: Suchkarte und Ergebnisliste in EINER Spalte untereinander.
+                Der Abstand entsteht damit im Layout statt aus einer Messung — die
+                Liste kann die Maske nicht mehr überdecken.
+                Mobil: Suchmaske oben (zugeklappt), Sheets unten — sie
+                überdecken sich nicht.
+              */}
               <div
                 className={cn(
                   // `md:flex` erst ohne Begleiter: sonst ueberstimmt die
@@ -1564,170 +1569,82 @@ export function TimetableApp() {
                   companionOpen ? "hidden" : "md:flex",
                 )}
               >
-                {/*
-                  Bei offenen Meldungen ist die Suchmaske komplett aus (Wunsch
-                  31.10.): die Meldungen nehmen den ganzen Blattbereich ein,
-                  ein halb sichtbares Formular darueber waere nur im Weg. Das
-                  Ausblenden statt Deaktivieren ist auch die ehrlichere Loesung
-                  fuer Screenreader: nicht vorhanden statt „deaktiviert".
-                */}
-                {!messagesOpen ? (
-                <div ref={searchCardRef} className="w-full p-2 md:p-0">
-                  {/*
-                    Das weisse Panel bleibt stehen; nur der Inhalt darin wischt.
-                    Beschnitten wird nur waehrend der Geste/Animation, damit
-                    Vorschlagslisten im Normalzustand ueber die Karte ragen
-                    duerfen.
-                  */}
-                  <div
-                    data-testid="search-panel"
-                    className={cn(
-                      "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-                      (modeSwitched || modeSwipe.dragging || modeSwipe.settling) &&
-                        "overflow-hidden",
-                    )}
-                  >
-                    <div
-                      key={searchMode}
-                      data-mode={searchMode}
-                      data-dir={modeDirection}
-                      {...{ [MAP_OVERLAY]: "" }}
-                      {...modeSwipe.bind}
-                      style={modeSwipe.style}
-                      onAnimationEnd={(event) => {
-                        if (event.target === event.currentTarget) setModeSwitched(false);
-                      }}
-                      className={cn(
-                        "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
-                        modeSwitched && "fp-mode-in",
-                        modeSwipe.dragging && "transition-none",
-                      )}
-                    >
-                    {searchMode === "ring" ? (
-                      <RingSearch
-                        here={ringHere}
-                        /* Zuklappen NUR wenn eine Suche angezeigt wird — nicht beim
-                           Start-Ortungs-Collapse (der den Ring sonst sofort zuklappt). */
-                        compact={ringCompact}
-                        /* Zugeklappt bleiben Start/Ziel eingekreist und verbunden. */
-                        fromId={form?.from?.id ?? null}
-                        toId={form?.to?.id ?? null}
-                        /*
-                          Die Halte selbst mitgeben: „Uhrzeit/Filter
-                          geaendert" sucht damit auch dann neu, wenn Start
-                          oder Ziel nicht am Ring liegt (aus Maske/Karte).
-                        */
-                        fromStop={form?.from ?? null}
-                        toStop={form?.to ?? null}
-                        onExpand={() => {
-                          setRingCollapsed(false);
-                          expandSearch();
-                        }}
-                        onSwitchMode={() => chooseSearchMode("mask")}
-                        onTrayOpen={handleTrayOpen}
-                        onShowMask={() => chooseSearchMode("mask")}
-                        /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
-                        /* Mitte noch unbekannt: erneut orten statt suchen. */
-                        onLocateHere={() => void refreshLocation()}
-                        locationError={locationError}
-                        onDepartures={(stop, suche) => {
-                          const value = {
-                            from: stop,
-                            to: null,
-                            via: null,
-                            date: suche.date,
-                            time: suche.time,
-                            arrival: suche.arrival,
-                            options: suche.options,
-                          };
-                          changeForm(value);
-                          onTriggered(false);
-                        }}
-                        onSearch={(from, to, suche) => {
-                          /* Uhrzeit und Filter aus der Schnellwahl gelten. */
-                          const value = {
-                            from,
-                            to,
-                            via: null,
-                            date: suche.date,
-                            time: suche.time,
-                            arrival: suche.arrival,
-                            options: suche.options,
-                          };
-                          changeForm(value);
-                          runSearch(value, false);
-                        }}
-                        /* Verkehrsmittelfilter: mit dem aktuellen Start/Ziel
-                           sofort neu suchen, wie in der Maske. */
-                        onOptionsChange={(suche) => {
-                          if (!form?.from) return;
-                          const value = {
-                            from: form.from,
-                            to: form.to ?? null,
-                            via: form.via ?? null,
-                            date: suche.date,
-                            time: suche.time,
-                            arrival: suche.arrival,
-                            options: suche.options,
-                          };
-                          changeForm(value);
-                          runSearch(value, false);
-                        }}
-                      />
-                    ) : (
-                    <SearchSheet
-                    // Kontrolliert: was in form steht, steht in den Feldern.
-                    initial={form ?? undefined}
-                    onChange={changeForm}
-                    onSubmit={runSearch}
-                    onTriggered={onTriggered}
-                    onTriggeredStill={onTriggeredStill}
-                    /* Uhrzeit oder Filter offen: Sheets weg, Maske hat den Platz. */
-                    onTrayOpen={handleTrayOpen}
-                    onSwitchMode={() => chooseSearchMode("ring")}
-                    onLocate={locate}
-                    /*
-                      X im Startfeld: Karte zurueck auf den eigenen Standort.
-                      Ohne diesen Weg blieb sie auf der alten Haltestelle stehen
-                      (gemeldet 30.10.).
-                    */
+                <SearchCard
+                  messagesOpen={messagesOpen}
+                  cardRef={searchCardRef}
+                  searchMode={searchMode}
+                  searchExpanded={searchExpanded}
+                  ringCompact={ringCompact}
+                  maskCompact={maskCompact}
+                  modeSwitched={modeSwitched}
+                  modeDirection={modeDirection}
+                  modeSwipe={modeSwipe}
+                  onModeSwitchEnd={() => setModeSwitched(false)}
+                  onSwitchMode={chooseSearchMode}
+                  ringHere={ringHere}
+                  form={form}
+                  locationError={locationError}
+                  locating={locating}
+                  onLocate={(feld) => void locate(feld)}
+                  onLocateHere={() => void refreshLocation()}
                     onClearStart={backToMyLocation}
-                    /*
-                      Welches Feld zuletzt beruehrt wurde, entscheidet beim
-                      naechsten Kartenpunkt, wohin er geht (Wunsch 31.10.).
-                    */
-                    onFeldWechsel={(feld) => merkeFeld(feld)}
-                    locating={locating}
-                    locationError={locationError}
-                    compact={maskCompact}
-                    // Tipp auf die Maske: aufklappen, Sheets auf peek.
-                    // Zuklappen laeuft ueber den Tipp auf die Karte.
-                      onExpandRequest={expandSearch}
-                    />
-                    )}
-                    </div>
-                    {/*
-                      Der Indikator liegt ausserhalb des gewischten Inhalts im
-                      festen Panel: er bleibt stehen, waehrend die Maske
-                      darueber hin und her gleitet.
-                    */}
-                    {searchExpanded ? (
-                      <SearchModeIndicator
-                        mode={searchMode}
-                        onSwitch={() =>
-                          chooseSearchMode(searchMode === "ring" ? "mask" : "ring")
-                        }
-                      />
-                    ) : null}
-                  </div>
-                </div>
-                ) : null}
-
-              {showResult && search.isError && (
-                <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--cancel)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--cancel)]">
-                  {(search.error as Error).message}
-                </div>
-              )}
+                  onFormChange={changeForm}
+                  onSearch={runSearch}
+                  onTriggers={onTriggered}
+                  onTriggeredStill={onTriggeredStill}
+                  onRingSearch={(from, to, suche) => {
+                    /* Uhrzeit und Filter aus der Schnellwahl gelten. */
+                    const value = {
+                      from,
+                      to,
+                      via: null,
+                      date: suche.date,
+                      time: suche.time,
+                      arrival: suche.arrival,
+                      options: suche.options,
+                    };
+                    changeForm(value);
+                    runSearch(value, false);
+                  }}
+                  onRingDepartures={(stop, suche) => {
+                    const value = {
+                      from: stop,
+                      to: null,
+                      via: null,
+                      date: suche.date,
+                      time: suche.time,
+                      arrival: suche.arrival,
+                      options: suche.options,
+                    };
+                    changeForm(value);
+                    onTriggered(false);
+                  }}
+                  onRingOptionsChange={(suche) => {
+                    if (!form?.from) return;
+                    const value = {
+                      from: form.from,
+                      to: form.to ?? null,
+                      via: form.via ?? null,
+                      date: suche.date,
+                      time: suche.time,
+                      arrival: suche.arrival,
+                      options: suche.options,
+                    };
+                    changeForm(value);
+                    runSearch(value, false);
+                  }}
+                  onTrayOpen={handleTrayOpen}
+                  onRingExpand={() => {
+                  /* Zuklappen ist kein Zustand, den der Ring selbst kennt. */
+                  setRingCollapsed(false);
+                  expandSearch();
+                }}
+                onMaskExpand={expandSearch}
+                  onRememberField={merkeFeld}
+                  errorMessage={
+                    showResult && search.isError ? (search.error as Error).message : null
+                  }
+                />
 
               {/* Auch während der Abfrage offen: dann steht die Skizzenkarte
                   im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}

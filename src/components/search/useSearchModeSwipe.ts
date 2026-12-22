@@ -64,13 +64,21 @@ interface SwipeState {
  * dem Finger (transform), beim Loslassen ueber der Schwelle wird umgeschaltet;
  * darunter gleitet sie zurueck. Nur aktiv, solange die Karte aufgeklappt ist.
  */
+/** Was der Hook zurückgibt — die Schnittstelle der Suchkarte. */
+export interface SearchModeSwipe {
+  bind: { onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void };
+  style: React.CSSProperties | undefined;
+  dragging: boolean;
+  settling: boolean;
+}
+
 export function useSearchModeSwipe({
   enabled,
   onSwipe,
 }: {
   enabled: boolean;
   onSwipe: (direction: SwipeDirection) => void;
-}) {
+}): SearchModeSwipe {
   const stateRef = useRef<SwipeState | null>(null);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
