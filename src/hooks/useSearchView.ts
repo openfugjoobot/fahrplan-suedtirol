@@ -12,13 +12,6 @@ import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
 
 /**
- * Ein Standort-Fix dieser Guete gilt als aktuell: der naechste Tipp auf den
- * Ortungs-Knopf verwendet ihn direkt, statt GPS erneut zu starten. Laenger
- * zurueckliegende Fixes werden immer neu ermittelt (gemeldet 02.12.).
- */
-const LOCATION_FRESH_MS = 10_000;
-
-/**
  * Datum/Zeit für eine Abfrage festlegen. Leere Werte heißen „jetzt" — die
  * Suchmaske hält im Live-Betrieb bewusst nichts fest, damit der minütliche
  * Tick nicht jeden Query-Schlüssel ändert.
@@ -37,6 +30,7 @@ import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
 import { SHEET_MOTION_MS, sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
 import { localNow } from "@/lib/zone";
+import { useGeolocation, type LocationField } from "@/hooks/useGeolocation";
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
 function blurActive(): void {
@@ -166,60 +160,18 @@ export function useSearchView() {
   }, [applySheetInset]);
 
   const [extra, setExtra] = useState<Connection[]>([]);
-  const [locating, setLocating] = useState<"start" | "target" | null>(null);
-  /**
-   * Ein laufender Ortungsvorgang. Der `locating`-State taugt als Sperre
-   * nicht: beide Felder haben einen Knopf, und im async-Rumpf ist der State
-   * aus dem Closure veraltet. Beim Doppeltipp liefen sonst zwei Abfragen.
-   */
-  const locatingRef = useRef(false);
-  /**
-   * Noch laufende Positionsabfrage. Start-Effekt und Ortungs-Knopf teilen sie
-   * sich: zwei parallele `getCurrentPosition`-Aufrufe — etwa waehrend der
-   * Berechtigungsdialog noch offen ist — laufen auf manchen Geraeten in
-   * einen Timeout (Code 3).
-   */
-  const positionRef = useRef<Promise<GeolocationPosition | null> | null>(null);
-  /**
-   * Letzter bekannter eigener Standort ("lon,lat"). Speist den pulsierenden
-   * Punkt auf der Karte — gesetzt beim Start (wenn GPS schon freigegeben ist)
-   * und beim Ortungs-Knopf der Suchmaske.
-   */
-  const [myLocation, setMyLocation] = useState<string | null>(null);
-  /*
+      /*
     „In der Naehe" beim Start: einmal beim Mount gelesen. Eine spaetere
     Aenderung in den Einstellungen gilt bewusst erst beim naechsten Start.
   */
   const startupNearbyAtStart = useRef(getStoredItem(STORAGE_KEYS.nearbyOnStart) !== "0");
-  /**
-   * Wann `myLocation` ermittelt wurde. Ein frischer Fix (< 10 s) wird beim
-   * naechsten Tipp wiederverwendet — dann liefert der Browser ohnehin fast
-   * dieselbe Koordinate, und ein Doppeltipp startet kein zweites GPS.
-   */
-  const myLocationAtRef = useRef(0);
-  /**
-   * Frische Ortung fehlgeschlagen (Timeout, Berechtigung entzogen). Die Maske
-   * zeigt das als kurze Meldung — vorher tat der Knopf stumm nichts.
-   */
-  const [locationError, setLocationError] = useState(false);
-  /**
-   * Punkt, auf den die Karte schaut. Nur beim ERSTEN Fix und beim
-   * Ortungs-Knopf gesetzt — die Karte soll nicht jedem GPS-Update folgen.
-   */
-  const [focusMyLocation, setFocusMyLocation] = useState<string | null>(null);
-  /**
+        /**
    * Laeuft schon eine Verbindungssuche? Dann gehoert die Kamera der Route, und
    * der Startfix darf nicht mehr zentrieren. Als Ref, weil der
    * Ortungs-Effekt nur einmal laeuft und den aktuellen Wert sehen muss.
    */
 
-  /**
-   * Fokuspunkt verbraucht: die Karte ist dorthin gezogen, der Wert wird
-   * geloescht. Sonst zoege der naechste Render die Karte erneut dorthin — das
-   * war der Sprung zum eigenen Standort, wenn beide Felder geleert wurden.
-   */
-  const consumeFocusMyLocation = useCallback(() => setFocusMyLocation(null), []);
-  /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
+    /** X in der Start-Umkreisliste: nicht wieder aufblenden. */
   const [startupNearbyClosed, setStartupNearbyClosed] = useState(false);
   /**
    * Zuletzt getippter Kartenpunkt. Anders als `myLocation` (GPS) muss er beim
@@ -240,30 +192,74 @@ export function useSearchView() {
   const search = useConnectionSearch();
 
   /**
-   * Frische Position vom Browser. `maximumAge: 0` schliesst den Cache aus —
-   * sonst liefert der Browser beim zweiten Tipp dieselbe alte Koordinate.
-   * Eine laufende Abfrage wird geteilt (siehe `positionRef`).
+   * Der Standort ist da (auch ein alter Rueckfall): als eigenen Ort eintragen.
+   * Ortung, Fehler und Fokus liegen in `useGeolocation`; hier wird daraus ein
+   * Formularwert und — wenn Start und Ziel stehen — eine Suche.
    */
-  const requestPosition = useCallback((): Promise<GeolocationPosition | null> => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      return Promise.resolve(null);
-    }
-    if (positionRef.current) return positionRef.current;
-    const request = new Promise<GeolocationPosition | null>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve(pos),
-        () => resolve(null),
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-      );
-    });
-    positionRef.current = request;
-    void request.finally(() => {
-      if (positionRef.current === request) positionRef.current = null;
-    });
-    return request;
-  }, []);
+  const onLocationPick = (field: LocationField, coords: string) => {
+    /*
+      Manuell geortet: der spaete Startfix darf die Karte nicht mehr
+      zentrieren oder die Maske zuklappen.
+    */
+    userActedRef.current = true;
+    // Standort loest den Kartenpunkt ab — sonst kaeme nach dem Verbrauchen des
+    // Standort-Fokus wieder der alte Punkt zum Zug.
+    setMapPoint(null);
+    // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
+    const here: Stop = {
+      id: coords,
+      name: t("place.ownLocation"),
+      place: "",
+      coords,
+      /*
+        Eigenstaendig markiert: Karte, Suchfeld und Listenkopf zeigen dafuer
+        das Ortungs-Symbol statt eines Haltestellen-/Adress-Pins.
+      */
+      kind: "location",
+    };
 
-  /*
+    const current = form;
+    const now = localNow();
+    const next: SearchFormValue = {
+      from: field === "start" ? here : (current?.from ?? null),
+      to: field === "target" ? here : (current?.to ?? null),
+      via: current?.via ?? null,
+      date: current?.date ?? now.date,
+      time: current?.time ?? now.time,
+      arrival: current?.arrival ?? false,
+      options: current?.options ?? {},
+    };
+
+    setForm(next);
+    setSelected(null);
+    setActive(null);
+    blurActive();
+
+    if (next.from && next.to) {
+      /* Standort als Start: Liste bleibt klein, die Karte gehoert dem Ort. */
+      runSearch(next, true);
+    } else if (next.from) {
+      // Nur Start: Abfahrten rund um die Position, Maske zu, Liste klein.
+      setShowResult(true);
+      setSearchCompact(true);
+      settlePeek();
+    }
+  };
+
+  const {
+    myLocation,
+    focusMyLocation,
+    locationError,
+    locating,
+    clearFocus,
+    focusOn,
+    rememberFix,
+    locate,
+    refreshLocation,
+    requestPosition,
+  } = useGeolocation({ onPick: onLocationPick });
+
+    /*
     Auto-Reload der Abfahrtsliste (Schalter im Kopf des Abfahrtsfensters).
     Standard AN: die Liste folgt alle 30 s. Aus heißt wirklich aus — dann
     unterbleibt das Intervall im Query-Hook.
@@ -379,10 +375,9 @@ export function useSearchView() {
             kind: "location",
           };
           from = here;
-          setMyLocation(coords);
-          myLocationAtRef.current = Date.now();
+          rememberFix(coords);
           setMapPoint(null);
-          setFocusMyLocation(coords);
+          focusOn(coords);
           setForm((current) => {
             if (!current || current.from?.id !== value.from?.id) return current;
             return { ...current, from: here };
@@ -436,7 +431,7 @@ export function useSearchView() {
         options: value.options,
       });
     },
-    [search, applySheetInset, requestPosition, t, myLocation],
+    [search, applySheetInset, requestPosition, t, myLocation, focusOn, rememberFix],
   );
 
   /**
@@ -717,17 +712,17 @@ export function useSearchView() {
     const hier = myLocation;
     if (!hier) {
       /* Kein Standort bekannt: Kartenmitte zeigen, Listen zu. */
-      setFocusMyLocation(null);
+      clearFocus();
       setStartupNearbyClosed(true);
       setListSnap("peek");
       setDetailSnap("peek");
       applySheetInset("peek");
       return;
     }
-    setFocusMyLocation(hier);
+    focusOn(hier);
     setSearchCompact(true);
     settlePeek();
-  }, [form?.to, myLocation, search, settlePeek, applySheetInset]);
+  }, [form?.to, myLocation, search, settlePeek, applySheetInset, focusOn, clearFocus]);
 
   /**
    * Kartenklick: Suche zuklappen, beide Sheets klein.
@@ -888,125 +883,6 @@ export function useSearchView() {
    * noch unbekannt ist. Fragt die Berechtigung erneut an (der Browser zeigt
    * den Dialog nur, wenn sie noch nicht endgueltig verweigert wurde).
    */
-  const refreshLocation = useCallback(async (): Promise<{
-    lat: number;
-    lon: number;
-  } | null> => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocationError(true);
-      return null;
-    }
-    setLocationError(false);
-    const position = await requestPosition();
-    if (!position) {
-      setLocationError(true);
-      return null;
-    }
-    const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
-    userActedRef.current = true;
-    setMapPoint(null);
-    setMyLocation(coords);
-    myLocationAtRef.current = Date.now();
-    return { lat: position.coords.latitude, lon: position.coords.longitude };
-  }, [requestPosition]);
-
-  /**
-   * GPS-Knopf in einem Feld: Position holen, als Standort eintragen und die
-   * Abfrage sofort ausloesen — unten erscheinen die Abfahrten (bzw. beim Ziel
-   * die Verbindungen ab dieser Position).
-   */
-  const locate = useCallback(
-    async (kind: "start" | "target") => {
-      if (locatingRef.current) return;
-      if (typeof navigator === "undefined" || !navigator.geolocation) return;
-      locatingRef.current = true;
-      setLocating(kind);
-      try {
-        setLocationError(false);
-        /*
-          Frisch orten, ausser der letzte Fix ist wenige Sekunden alt. Frueher
-          wurde ein vorhandenes `myLocation` immer wiederverwendet — seit dem
-          einen Fix beim Start war es damit dauerhaft gesetzt, und der Knopf
-          lieferte die Position vom Seitenaufruf (gemeldet 02.12.).
-        */
-        const nowMs = Date.now();
-        const lastFixIsFresh =
-          Boolean(myLocation) && nowMs - myLocationAtRef.current < LOCATION_FRESH_MS;
-        const position = lastFixIsFresh ? null : await requestPosition();
-        const fresh = position
-          ? `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`
-          : null;
-        /*
-          Kein frischer Fix: der letzte bekannte Standort bleibt als Rueckfall
-          (Timeout, entzogene Berechtigung). Gibt es auch den nicht, bleibt das
-          Formular unveraendert — und die Maske sagt, dass es nicht ging.
-        */
-        const coords = fresh ?? myLocation;
-        if (!coords) {
-          setLocationError(true);
-          return;
-        }
-        if (!fresh && !lastFixIsFresh) setLocationError(true);
-        if (fresh) myLocationAtRef.current = nowMs;
-        /*
-          Manuell geortet: der spaete Startfix darf die Karte nicht mehr
-          zentrieren oder die Maske zuklappen (siehe Ortungs-Effekt unten).
-        */
-        userActedRef.current = true;
-
-        const [lon, lat] = coords.split(",");
-        setMyLocation(coords);
-        // Standort loest den Kartenpunkt ab — sonst kaeme nach dem Verbrauchen
-        // des Standort-Fokus wieder der alte Punkt zum Zug.
-        setMapPoint(null);
-        // Karte einmal dorthin ziehen; kein Dauerfolgen (siehe Ortungs-Effekt).
-        setFocusMyLocation(coords);
-        // Position als eigener Ort: Name "Dein Standort", Koordinaten fuer die Karte.
-        const here: Stop = {
-          id: `${lon},${lat}`,
-          name: t("place.ownLocation"),
-          place: "",
-          coords: `${lon},${lat}`,
-          // Eigenständig markiert: Karte, Suchfeld und Listenkopf zeigen dafür
-          // das Ortungs-Symbol statt eines Haltestellen-/Adress-Pins.
-          kind: "location",
-        };
-
-        const current = form;
-        const now = localNow();
-        const next: SearchFormValue = {
-          from: kind === "start" ? here : (current?.from ?? null),
-          to: kind === "target" ? here : (current?.to ?? null),
-          via: current?.via ?? null,
-          date: current?.date ?? now.date,
-          time: current?.time ?? now.time,
-          arrival: current?.arrival ?? false,
-          options: current?.options ?? {},
-        };
-
-        setForm(next);
-        setSelected(null);
-        setActive(null);
-        blurActive();
-
-        if (next.from && next.to) {
-          /* Standort als Start: Liste bleibt klein, die Karte gehoert dem Ort. */
-          runSearch(next, true);
-        } else if (next.from) {
-          // Nur Start: Abfahrten rund um die Position, Maske zu, Liste klein.
-          setShowResult(true);
-          setSearchCompact(true);
-          settlePeek();
-        }
-      } finally {
-        locatingRef.current = false;
-        setLocating(null);
-      }
-    },
-    // `t` uebersetzt Fehlertexte im Rumpf; fehlt es hier, bliebe die Meldung
-    // nach einem Sprachwechsel in der alten Sprache stehen.
-    [form, runSearch, settlePeek, myLocation, t, requestPosition],
-  );
 
   /**
    * Karte angetippt: von DIESEM Punkt aus die naechsten Haltestellen suchen.
@@ -1086,12 +962,11 @@ export function useSearchView() {
       */
       if (userActedRef.current) return;
       const coords = `${position.coords.longitude.toFixed(6)},${position.coords.latitude.toFixed(6)}`;
-      setMyLocation(coords);
-      myLocationAtRef.current = Date.now();
+      rememberFix(coords);
       // Nur wenn „In der Naehe" beim Start aktiviert ist: Karte dorthin und
       // Maske zuklappen. Sonst bleibt die Karte, wo sie ist.
       if (startupNearbyAtStart.current) {
-        setFocusMyLocation(coords);
+        focusOn(coords);
         collapseAll();
       }
     };
@@ -1106,7 +981,7 @@ export function useSearchView() {
     return () => {
       cancelled = true;
     };
-  }, [collapseAll, requestPosition, locale]);
+  }, [collapseAll, requestPosition, locale, focusOn, rememberFix]);
 
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   /**
@@ -1206,7 +1081,7 @@ export function useSearchView() {
    */
   function focusMapPoint(coords: string | null) {
     if (!coords) return;
-    setFocusMyLocation(null);
+    clearFocus();
     setMapPoint(coords);
   }
 
@@ -1245,7 +1120,7 @@ export function useSearchView() {
     mapPoint,
     focusMyLocation,
     focusMapPoint,
-    consumeFocusMyLocation,
+    consumeFocusMyLocation: clearFocus,
     runSearch,
     goPage,
     changeForm,
