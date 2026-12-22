@@ -2,6 +2,17 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { APP_PATH } from "./helpers/app";
 
+/*
+  Bewegung aus: Die Audits messen Farben, nicht Animationsphasen.
+
+  Ohne das erwischt axe regelmaessig einen Text mitten in einer Einblendung
+  (`fp-status-swap`, 260 ms) und meldet einen Kontrast von 2,24:1 — gemessen
+  wird dann die halbtransparente Mischung, nicht die Endfarbe. Das CSS kennt
+  „Bewegung reduzieren" laengst (`prefers-reduced-motion`), hier wird es fuer
+  den Lauf gesetzt. Nebeneffekt: der Pfad wird gleich mitgeprueft.
+*/
+test.use({ reducedMotion: "reduce" });
+
 /**
  * Barrierefreiheits-Audit über alle Zustände. Jeder Test prüft einen Zustand
  * mit axe und schlägt bei jeder Verletzung fehl — die Meldung nennt Regel und

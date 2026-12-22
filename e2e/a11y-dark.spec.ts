@@ -11,6 +11,17 @@ import { APP_PATH, appUrl } from "./helpers/app";
  */
 test.use({ colorScheme: "dark" });
 
+/*
+  Bewegung aus: Die Audits messen Farben, nicht Animationsphasen.
+
+  Ohne das erwischt axe regelmaessig einen Text mitten in einer Einblendung
+  (`fp-status-swap`, 260 ms) und meldet einen Kontrast von 2,24:1 — gemessen
+  wird dann die halbtransparente Mischung, nicht die Endfarbe (gemeldet
+  22.12. im Lauf mit beiden Projekten). Das CSS kennt „Bewegung reduzieren"
+  laengst, hier wird es fuer den Lauf gesetzt.
+*/
+test.use({ reducedMotion: "reduce" });
+
 const ZUSTAENDE: Array<{ name: string; url: string; meldungen?: boolean }> = [
   { name: "Start", url: APP_PATH },
   { name: "Meldungen", url: APP_PATH, meldungen: true },
