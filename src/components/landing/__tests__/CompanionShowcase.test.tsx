@@ -9,14 +9,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const seite = () => render(withI18n(<CompanionShowcase locale="de" />, "de"));
+
 describe("CompanionShowcase", () => {
   test("erzaehlt die Fahrt in vier Etappen und nennt den Datenschutz", () => {
-    render(withI18n(<CompanionShowcase locale="de" />, "de"));
+    const { container } = seite();
     for (const titel of ["Losgehen", "Einsteigen", "Umsteigen", "Ankommen"]) {
       expect(screen.getByText(titel)).toBeInTheDocument();
     }
     expect(screen.getByText("Dein Standort bleibt auf deinem Gerät.")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    /* Vier Zeilen der Kette — dieselbe Achse und dieselben Knoten wie in der App. */
+    expect(container.querySelectorAll(".fp-comp__stage")).toHaveLength(4);
+    expect(container.querySelector('[data-testid="companion-node-start"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="companion-node-destination"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="companion-node-interchange"]')).not.toBeNull();
   });
 
   test("zeigt bei reduzierter Bewegung alles fertig, ohne Scroll-Listener", () => {
@@ -31,11 +37,9 @@ describe("CompanionShowcase", () => {
       dispatchEvent: () => false,
     }));
     const zuhoerer = vi.spyOn(window, "addEventListener");
-    render(withI18n(<CompanionShowcase locale="de" />, "de"));
-    const etappen = screen.getAllByRole("listitem");
-    for (const etappe of etappen) {
-      expect(etappe).toHaveAttribute("data-lit", "true");
-    }
+    const { container } = seite();
+    /* Fertig: die mittlere Etappe ist gefahren (kleiner gefuellter Knoten). */
+    expect(container.querySelector('[data-testid="companion-node-passed"]')).not.toBeNull();
     expect(screen.getByText("Einsteigen: Linie 10A")).toBeInTheDocument();
     expect(zuhoerer.mock.calls.some(([typ]) => typ === "scroll")).toBe(false);
   });
@@ -43,7 +47,7 @@ describe("CompanionShowcase", () => {
   test("haengt den Scroll-Zuhoerer ein und beim Unmount wieder aus", () => {
     const dazu = vi.spyOn(window, "addEventListener");
     const weg = vi.spyOn(window, "removeEventListener");
-    const { unmount } = render(withI18n(<CompanionShowcase locale="de" />, "de"));
+    const { unmount } = seite();
     expect(dazu.mock.calls.some(([typ]) => typ === "scroll")).toBe(true);
     unmount();
     expect(weg.mock.calls.some(([typ]) => typ === "scroll")).toBe(true);

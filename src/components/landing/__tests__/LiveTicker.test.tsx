@@ -34,7 +34,13 @@ function antwortOk(data: DeparturesResult = ANTWORT) {
   return { ok: true, status: 200, json: async () => data } as Response;
 }
 
-const ticker = () => render(withI18n(<LiveTicker stopId="66000468" locale="de" pollMs={45_000} />, "de"));
+const ticker = () =>
+  render(
+    withI18n(
+      <LiveTicker stopId="66000468" locale="de" appHref="/de/fahrplan" pollMs={45_000} />,
+      "de",
+    ),
+  );
 
 describe("LiveTicker", () => {
   beforeEach(() => {
@@ -43,18 +49,26 @@ describe("LiveTicker", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    /* Der Sichtbarkeits-Stub aus dem Tab-Test darf nicht in andere Tests lecken. */
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
   });
 
-  test("zeigt Linie, Ziel und Echtzeit aus der Antwort", async () => {
+  test("zeigt die Abfahrten mit den Zeilen der App", async () => {
     ticker();
     await waitFor(() => expect(screen.getByText("10A")).toBeInTheDocument());
     expect(screen.getByText("Ritten, Seilbahn")).toBeInTheDocument();
-    // Echtzeit statt Planzeit, sobald EFA sie liefert.
-    expect(screen.getByText("14:32")).toBeInTheDocument();
-    expect(screen.queryByText("14:30")).not.toBeInTheDocument();
     expect(screen.getByText("Bahnhof Bozen")).toBeInTheDocument();
+    /*
+      Keine nachgebaute Zeile: es sind die Abfahrtszeilen der App
+      (`DepartureRow`, Merkmal `data-animate-row`), samt Verspaetungs-Chip.
+    */
+    expect(document.querySelectorAll('[data-animate-row="departure"]')).toHaveLength(2);
     expect(screen.getByText("+2")).toBeInTheDocument();
-    // Ohne Echtzeit keine Puenktlichkeitsaussage (ADR 0004).
+    // Ohne Echtzeit gilt die Planzeit; „puenktlich" steht nirgends (ADR 0004).
+    expect(screen.getByText("14:35")).toBeInTheDocument();
     expect(screen.queryByText(/pünktlich/i)).not.toBeInTheDocument();
   });
 
@@ -67,21 +81,36 @@ describe("LiveTicker", () => {
     expect(screen.getByText("Keine Echtzeit — EFA antwortet gerade nicht.")).toBeInTheDocument();
   });
 
-  test("behaelt die letzten Zeilen, wenn ein spaeterer Abruf scheitert", async () => {
+  test("behauptet vor der ersten Antwort keine Frische", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    ticker();
+    expect(screen.getByText("Lade Abfahrten …")).toBeInTheDocument();
+    // Ohne Daten keine „aktualisiert"-Luege und kein Frischezustand.
+    expect(screen.queryByText(/aktualisiert vor/)).not.toBeInTheDocument();
+  });
+
+  test("behaelt echte Zeilen bei spaeterem Ausfall und nennt sie nicht Beispiel", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     const abruf = vi
       .fn()
       .mockResolvedValueOnce(antwortOk())
       .mockRejectedValue(new Error("offline"));
     vi.stubGlobal("fetch", abruf);
-    render(withI18n(<LiveTicker stopId="66000468" locale="de" pollMs={45_000} />, "de"));
+    render(
+      withI18n(
+        <LiveTicker stopId="66000468" locale="de" appHref="/de/fahrplan" pollMs={45_000} />,
+        "de",
+      ),
+    );
     await act(async () => {});
     expect(screen.getByText("10A")).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(45_000);
     });
     expect(screen.getByText("10A")).toBeInTheDocument();
-    expect(screen.getByText("Beispieldaten")).toBeInTheDocument();
+    // Alte echte Zeilen sind alt, nicht erfunden: kein Beispiel-Badge.
+    expect(screen.queryByText("Beispieldaten")).not.toBeInTheDocument();
+    expect(screen.getByText("Keine Echtzeit — EFA antwortet gerade nicht.")).toBeInTheDocument();
   });
 
   test("pausiert das Polling bei verstecktem Tab", async () => {
@@ -93,7 +122,12 @@ describe("LiveTicker", () => {
     });
     const abruf = vi.fn().mockResolvedValue(antwortOk());
     vi.stubGlobal("fetch", abruf);
-    render(withI18n(<LiveTicker stopId="66000468" locale="de" pollMs={45_000} />, "de"));
+    render(
+      withI18n(
+        <LiveTicker stopId="66000468" locale="de" appHref="/de/fahrplan" pollMs={45_000} />,
+        "de",
+      ),
+    );
     await act(async () => {});
     expect(abruf).toHaveBeenCalledTimes(1);
 
@@ -115,7 +149,10 @@ describe("LiveTicker", () => {
     const abruf = vi.fn().mockResolvedValue(antwortOk());
     vi.stubGlobal("fetch", abruf);
     const { unmount } = render(
-      withI18n(<LiveTicker stopId="66000468" locale="de" pollMs={45_000} />, "de"),
+      withI18n(
+        <LiveTicker stopId="66000468" locale="de" appHref="/de/fahrplan" pollMs={45_000} />,
+        "de",
+      ),
     );
     await act(async () => {});
     unmount();

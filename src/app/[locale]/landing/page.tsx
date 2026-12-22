@@ -149,23 +149,20 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </div>
               {/* Der Live-Ticker: echte Abfahrten, Polling nur bei sichtbarer Seite. */}
               <div className="fp-landing__tickerSlot">
-                <LiveTicker locale={locale} />
+                <LiveTicker locale={locale} appHref={appHref} />
               </div>
             </div>
             <HeroIllustration />
           </header>
 
-          {/*
-            Schnellwahl: die Ring-Vorschau. Bis die Komponente steht, traegt
-            die Sektion ihre Ueberschrift und einen Satz.
-          */}
+          {/* Schnellwahl: der Ring der App, mit fuenf festen Halten. */}
           <section className="fp-landing__section" id="schnellwahl">
             <ScrollReveal>
               <p className="fp-landing__eyebrow">{t("landing.ringEyebrow")}</p>
               <h2 className="fp-landing__h2">{t("landing.ringTitle")}</h2>
               <p className="fp-landing__lead">{t("landing.ringLead")}</p>
             </ScrollReveal>
-            <SchnellwahlPreview locale={locale} />
+            <SchnellwahlPreview locale={locale} appHref={appHref} />
           </section>
 
           {/* Fahrtbegleiter: die erzaehlte Fahrt (Perlenkette). */}
@@ -178,13 +175,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <CompanionShowcase locale={locale} />
           </section>
 
-          {/*
-            Funktionen: drei Highlights plus kurze Liste. Bis die Komponente
-            steht, stehen hier Ueberschrift und Lead.
-          */}
+          {/* Funktionen: drei Highlights plus kurze Liste. */}
           <section className="fp-landing__section" id="funktionen">
             <ScrollReveal>
-              <p className="fp-landing__eyebrow">{t("landing.badge")}</p>
+              <p className="fp-landing__eyebrow">{t("landing.featuresEyebrow")}</p>
               <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
               <p className="fp-landing__lead">{t("landing.featuresLead")}</p>
             </ScrollReveal>

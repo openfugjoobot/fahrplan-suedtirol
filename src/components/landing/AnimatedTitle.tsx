@@ -10,7 +10,7 @@ import { Fragment, type CSSProperties } from "react";
 export function AnimatedTitle({ text }: { text: string }) {
   const woerter = text.split(" ");
   return (
-    <h1 className="fp-landing__title fp-title">
+    <h1 className="fp-landing__title">
       {woerter.map((wort, i) => (
         <Fragment key={`${wort}-${i}`}>
           <span

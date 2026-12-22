@@ -318,6 +318,7 @@ export const en: Messages = {
   "landing.f5Title": "Connections on your terms",
   "landing.f9Title": "What does the trip cost?",
   "landing.faqTitle": "Questions? Answers.",
+  "landing.featuresEyebrow": "Features",
   "landing.featuresLead": "Three things that make the difference on the road — plus the rest that is simply there.",
   "landing.featuresRest": "And also:",
   "landing.featuresTitle": "Everything for the trip. Nothing around it.",

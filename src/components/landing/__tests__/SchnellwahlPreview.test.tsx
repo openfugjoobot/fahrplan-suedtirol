@@ -5,7 +5,7 @@ import { withI18n } from "@/i18n/testing";
 import type { DeparturesResult } from "@/domain/departure";
 
 const ANTWORT: DeparturesResult = {
-  stop: "Bahnhof Bozen",
+  stop: "Bozen, Bahnhof Bozen",
   departures: [
     {
       line: "10A",
@@ -22,8 +22,11 @@ const ANTWORT: DeparturesResult = {
 
 const OK = { ok: true, status: 200, json: async () => ANTWORT } as Response;
 
-/** Alle fuenf Ringhalte als Knoepfe (die Mitte ist Deko, kein Knopf). */
-const knoten = () => screen.getAllByRole("button", { name: /^Bahnhof / });
+const seite = () =>
+  render(withI18n(<SchnellwahlPreview locale="de" appHref="/de/fahrplan" />, "de"));
+
+/** Die fuenf Halte tragen den App-Namen „Ort, Haltestelle". */
+const knoten = () => screen.getAllByRole("button", { name: /, Bahnhof / });
 
 describe("SchnellwahlPreview", () => {
   beforeEach(() => {
@@ -34,22 +37,33 @@ describe("SchnellwahlPreview", () => {
     vi.useRealTimers();
   });
 
-  test("zeigt fuenf Halte als Ring-Knoepfe", () => {
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+  test("zeichnet den Ring mit den Kreisen der App", () => {
+    const { container } = seite();
+    /*
+      Dieselben Kreise wie in der Auskunft (`RingNode`): runde Knoepfe mit
+      Haltestellen-Symbol, Name und Ort — keine nachgebauten Pillen.
+    */
+    expect(container.querySelectorAll(".ring-node [data-ring-id], [data-ring-id]").length).toBeGreaterThanOrEqual(5);
     expect(knoten()).toHaveLength(5);
-    expect(screen.getByText("Tippe einen Kreis an.")).toBeInTheDocument();
+    // Die Mitte ist der eigene Standort, wie in der App.
+    expect(screen.getByText("Dein Standort")).toBeInTheDocument();
+    // Die Lupe fuehrt in die Auskunft (dort sucht man wirklich).
+    const suche = screen.getByRole("link", { name: "Ort suchen" });
+    expect(suche).toHaveAttribute("href", "/de/fahrplan");
+    expect(screen.getByText("Suchen")).toBeInTheDocument();
   });
 
   test("wandert im Takt von Kreis zu Kreis", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
-    const alle = knoten();
-    expect(alle[0]).toHaveAttribute("data-active", "true");
+    const { container } = seite();
+    const meran = container.querySelector('[data-ring-id="66000210"]');
+    const bozen = container.querySelector('[data-ring-id="66000468"]');
+    expect(bozen).toHaveAttribute("data-selected", "1");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2400);
     });
-    expect(knoten()[1]).toHaveAttribute("data-active", "true");
-    expect(knoten()[0]).toHaveAttribute("data-active", "false");
+    expect(meran).toHaveAttribute("data-selected", "1");
+    expect(bozen).not.toHaveAttribute("data-selected");
   });
 
   test("steht bei reduzierter Bewegung still", () => {
@@ -64,27 +78,59 @@ describe("SchnellwahlPreview", () => {
       dispatchEvent: () => false,
     }));
     vi.useFakeTimers();
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    const { container } = seite();
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
-    expect(knoten()[0]).toHaveAttribute("data-active", "true");
-    expect(knoten()[1]).toHaveAttribute("data-active", "false");
+    expect(container.querySelector('[data-ring-id="66000468"]')).toHaveAttribute("data-selected", "1");
+    expect(container.querySelector('[data-ring-id="66000210"]')).not.toHaveAttribute("data-selected");
+  });
+
+  test("holt die Ortsnamen der Halte in der Sprache des Abschnitts", async () => {
+    const namen: Record<string, string> = {
+      "66000468": "Bolzano, Stazione di Bolzano",
+      "66000210": "Merano, Stazione di Merano",
+      "66000998": "Bressanone, Stazione di Bressanone",
+      "66001194": "Brunico, Stazione di Brunico",
+      "66000102": "Silandro, Stazione di Silandro",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          stop: namen[new URL(url, "http://x").searchParams.get("stop") ?? ""] ?? null,
+          departures: [],
+        }),
+      })),
+    );
+    render(withI18n(<SchnellwahlPreview locale="it" appHref="/it/orari" />, "it"));
+    /*
+      Die Namen kommen aus EFA (hier gemockt), nicht aus einer deutschen
+      Konstante — sonst staende auf /it/landing „Bahnhof Meran" statt
+      „Stazione di Merano".
+    */
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Stazione di Merano/ })).toBeInTheDocument(),
+    );
   });
 
   test("holt beim Antippen die echten Abfahrten des Halts", async () => {
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    seite();
     fireEvent.click(knoten()[0]!);
     await waitFor(() => expect(screen.getByText("10A")).toBeInTheDocument());
     expect(screen.getByText("Ritten, Seilbahn")).toBeInTheDocument();
     // Die Adresse traegt die Haltestelle der Schnellwahl, nicht irgendeine.
-    const aufruf = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string;
-    expect(aufruf).toContain("stop=66000468");
+    const aufrufe = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => String(call[0]),
+    );
+    expect(aufrufe.some((url) => url.includes("stop=66000468"))).toBe(true);
   });
 
   test("sagt es, wenn der Halt gerade keine Echtzeit hat", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    seite();
     fireEvent.click(knoten()[0]!);
     await waitFor(() =>
       expect(screen.getByText("Für diesen Halt gibt es gerade keine Echtzeit.")).toBeInTheDocument(),
@@ -92,15 +138,23 @@ describe("SchnellwahlPreview", () => {
   });
 
   test("schliesst die Vorschau mit Escape", async () => {
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    seite();
     fireEvent.click(knoten()[0]!);
     await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  test("schliesst die Vorschau bei einem Tipp daneben", async () => {
+    seite();
+    fireEvent.click(knoten()[0]!);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   test("gibt den Fokus nach dem Schliessen an den Kreis zurueck", async () => {
-    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    seite();
     const erster = knoten()[0]!;
     fireEvent.click(erster);
     await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());

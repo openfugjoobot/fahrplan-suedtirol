@@ -338,6 +338,7 @@ export const de = {
   "landing.f5Title": "Verbindung nach deinen Regeln",
   "landing.f9Title": "Was kostet die Fahrt?",
   "landing.faqTitle": "Fragen? Antworten.",
+  "landing.featuresEyebrow": "Funktionen",
   "landing.featuresLead": "Drei Dinge, die unterwegs den Unterschied machen — und der Rest, der einfach da ist.",
   "landing.featuresRest": "Und außerdem:",
   "landing.featuresTitle": "Alles für die Fahrt. Nichts drumherum.",

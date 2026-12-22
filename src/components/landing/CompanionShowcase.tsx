@@ -2,8 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import {
+  PEARL_AXIS,
+  PEARL_AXIS_STYLE,
+  PEARL_NAME_MAIN,
+  PEARL_ROW,
+  PEARL_TEXT_CENTER_MAIN,
+  PEARL_TIME_MAIN,
+  pearlNodeOffsetRem,
+} from "@/components/ui/pearlChain";
+import { Node } from "@/components/companion/companionRows";
+import type { NodeRole } from "@/components/companion/rowModel";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/cn";
 import { REDUCED_MOTION_QUERY, prefersReducedMotion } from "@/lib/motion";
 import { useT } from "@/i18n/provider";
 import type { Locale } from "@/i18n/config";
@@ -12,8 +24,9 @@ import type { MessageKey } from "@/i18n/messages";
 interface Etappe {
   titel: MessageKey;
   text: MessageKey;
-  icon: "footprints" | "bus" | "repeat" | "map-pin";
   zeit: string;
+  /** Farbe des Abschnitts — dieselbe Zuordnung wie in der App (Fußweg, Bus …). */
+  farbe: string;
 }
 
 /**
@@ -21,10 +34,30 @@ interface Etappe {
  * wie der Begleiter denkt, nicht die echte Fahrt eines Lesers.
  */
 const ETAPPEN: readonly Etappe[] = [
-  { titel: "landing.compStage1Title", text: "landing.compStage1Body", icon: "footprints", zeit: "14:20" },
-  { titel: "landing.compStage2Title", text: "landing.compStage2Body", icon: "bus", zeit: "14:28" },
-  { titel: "landing.compStage3Title", text: "landing.compStage3Body", icon: "repeat", zeit: "14:41" },
-  { titel: "landing.compStage4Title", text: "landing.compStage4Body", icon: "map-pin", zeit: "14:52" },
+  {
+    titel: "landing.compStage1Title",
+    text: "landing.compStage1Body",
+    zeit: "14:20",
+    farbe: "var(--line-walk)",
+  },
+  {
+    titel: "landing.compStage2Title",
+    text: "landing.compStage2Body",
+    zeit: "14:28",
+    farbe: "var(--line-bus)",
+  },
+  {
+    titel: "landing.compStage3Title",
+    text: "landing.compStage3Body",
+    zeit: "14:41",
+    farbe: "var(--brand)",
+  },
+  {
+    titel: "landing.compStage4Title",
+    text: "landing.compStage4Body",
+    zeit: "14:52",
+    farbe: "var(--line-walk)",
+  },
 ];
 
 interface Props {
@@ -34,10 +67,11 @@ interface Props {
 /**
  * Fahrtbegleiter als erzaehlte Fahrt.
  *
- * Die Etappen leuchten nacheinander auf, waehrend die Sektion durchs Bild
- * wandert (Fortschritt aus der Scroll-Position, ein rAF pro Bewegung). Bei
- * „Bewegung reduzieren" ist alles sofort fertig und es haengt kein Zuhoerer
- * am Fenster — die Inhalte sind identisch.
+ * Die Kette besteht aus den Bausteinen der App (Perlenachse, Knoten und
+ * Typografie aus `ui/pearlChain`, Knoten aus `companionRows`) — sie sieht
+ * damit aus wie die Etappenkette im Begleiter, nicht wie eine Nachbildung.
+ * Die Etappen leuchten mit dem Scroll-Fortschritt auf; bei „Bewegung
+ * reduzieren" ist alles sofort fertig und kein Zuhoerer haengt am Fenster.
  */
 export function CompanionShowcase({ locale }: Props) {
   const t = useT();
@@ -75,27 +109,54 @@ export function CompanionShowcase({ locale }: Props) {
     };
   }, [reduzieren]);
 
+  const rolle = (index: number): NodeRole => {
+    if (index === 0) return "start";
+    if (index === ETAPPEN.length - 1) return "destination";
+    if (index === 2) return "interchange";
+    return fortschritt >= 0.45 ? "passed" : "next";
+  };
+
   return (
     <div className="fp-comp">
       <div className="fp-comp__chain" ref={ketteRef}>
-        <ol className="fp-comp__stages">
-          {ETAPPEN.map((etappe, i) => (
-            <li
-              key={etappe.titel}
-              className="fp-comp__stage"
-              data-lit={fortschritt >= (i + 1) / 5 ? "true" : "false"}
-            >
-              <span className="fp-comp__pearl" aria-hidden="true">
-                <Icon name={etappe.icon} size={16} />
-              </span>
-              <div className="fp-comp__text">
-                <p className="fp-comp__time">{etappe.zeit}</p>
-                <h3 className="fp-comp__title">{t(etappe.titel)}</h3>
-                <p className="fp-comp__body">{t(etappe.text)}</p>
+        {ETAPPEN.map((etappe, i) => {
+          const nodeRolle = rolle(i);
+          const oben = i === 0;
+          const unten = i === ETAPPEN.length - 1;
+          /* Hauptknoten (Start, Ziel, Umstieg) sind gross — wie in der App. */
+          const gross = nodeRolle === "start" || nodeRolle === "destination" || nodeRolle === "interchange";
+          return (
+            <div key={etappe.titel} className={cn(PEARL_ROW, "fp-comp__stage")}>
+              <div className="relative flex justify-center self-stretch">
+                <span
+                  aria-hidden
+                  className={PEARL_AXIS}
+                  style={{
+                    ...PEARL_AXIS_STYLE,
+                    background: etappe.farbe,
+                    ...(oben ? { top: `${PEARL_TEXT_CENTER_MAIN}rem` } : {}),
+                    ...(unten
+                      ? { top: "0", bottom: "auto", height: `${PEARL_TEXT_CENTER_MAIN}rem` }
+                      : {}),
+                  }}
+                />
+                <span
+                  className="flex shrink-0"
+                  style={{ marginTop: `${pearlNodeOffsetRem(true, gross)}rem` }}
+                >
+                  <Node role={nodeRolle} color={etappe.farbe} />
+                </span>
               </div>
-            </li>
-          ))}
-        </ol>
+              <div className="min-w-0 pb-4">
+                <p className={PEARL_NAME_MAIN}>{t(etappe.titel)}</p>
+                <p className="mt-1 text-sm leading-snug text-[var(--ink-muted)]">{t(etappe.text)}</p>
+              </div>
+              <div className={cn(PEARL_TIME_MAIN, "whitespace-nowrap text-right")}>
+                {etappe.zeit}
+              </div>
+            </div>
+          );
+        })}
 
         {/* Die Meldungen des Begleiters, wie sie auf dem Telefon ankommen. */}
         <div className="fp-comp__bubbles" aria-hidden="true">

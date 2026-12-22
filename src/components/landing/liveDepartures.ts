@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import type { Departure, DeparturesResult } from "@/domain/departure";
+import type { Stop } from "@/domain/stop";
 
 /**
  * Live-Daten der Landing Page.
@@ -20,13 +21,16 @@ export const TICKER_LIMIT = 5;
  * Antwort (EFA liefert sie in der Sprache der Abfrage); hier steht nur die
  * Notreserve, falls der Abruf scheitert.
  */
-export const RING_DEMO_STOPS: ReadonlyArray<{ id: string; name: string }> = [
-  { id: "66000468", name: "Bahnhof Bozen" },
-  { id: "66000210", name: "Bahnhof Meran" },
-  { id: "66000998", name: "Bahnhof Brixen" },
-  { id: "66001194", name: "Bahnhof Bruneck" },
-  { id: "66000102", name: "Bahnhof Schlanders" },
+export const RING_DEMO_STOPS: readonly Stop[] = [
+  { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", modes: "0,5,6,7", kind: "stop" },
+  { id: "66000210", name: "Bahnhof Meran", place: "Meran", modes: "0,5", kind: "stop" },
+  { id: "66000998", name: "Bahnhof Brixen", place: "Brixen", modes: "0,5", kind: "stop" },
+  { id: "66001194", name: "Bahnhof Bruneck", place: "Bruneck", modes: "0,5", kind: "stop" },
+  { id: "66000102", name: "Bahnhof Schlanders", place: "Schlanders", modes: "0,5", kind: "stop" },
 ];
+
+/** Nach so vielen Millisekunden gilt der Abruf als gescheitert. */
+export const ABRUF_TIMEOUT_MS = 8000;
 
 export async function fetchDepartures(
   stopId: string,
@@ -34,7 +38,16 @@ export async function fetchDepartures(
   limit = TICKER_LIMIT,
 ): Promise<DeparturesResult> {
   const url = `/api/departures?stop=${encodeURIComponent(stopId)}&limit=${limit}&locale=${locale}`;
-  const antwort = await fetch(url);
+  /*
+    Mit Zeitlimit: ohne Signal blieb der erste Bildschirm bei langsamer EFA
+    beliebig lange leer und behauptete trotzdem „aktualisiert vor 0 s".
+    Ein haengender Abruf wird so zum Fehler und damit zum ehrlichen Fallback.
+  */
+  const signal =
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(ABRUF_TIMEOUT_MS)
+      : undefined;
+  const antwort = await fetch(url, signal ? { signal } : undefined);
   if (!antwort.ok) throw new Error(`Abfahrten: HTTP ${antwort.status}`);
   return (await antwort.json()) as DeparturesResult;
 }

@@ -316,6 +316,7 @@ export const it: Messages = {
   "landing.f5Title": "Collegamenti secondo le tue regole",
   "landing.f9Title": "Quanto costa il viaggio?",
   "landing.faqTitle": "Domande? Risposte.",
+  "landing.featuresEyebrow": "Funzioni",
   "landing.featuresLead": "Tre cose che fanno la differenza in viaggio — e il resto che c'è, semplicemente.",
   "landing.featuresRest": "E inoltre:",
   "landing.featuresTitle": "Tutto per il viaggio. Niente intorno.",

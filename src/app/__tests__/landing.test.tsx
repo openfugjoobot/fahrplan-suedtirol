@@ -129,6 +129,20 @@ describe("Landing Page", () => {
     expect(css).toMatch(/\.fp-slider__dot \{[^}]*flex:\s*0 0 24px;/);
   });
 
+  /*
+    Die Titel-Staffelung ist reine CSS-Bewegung. Bei „Bewegung reduzieren"
+    muss sie aus sein, sonst blitzt der Hero im a11y-Lauf (der genau in
+    diesem Modus laeuft) in halber Deckkraft auf.
+  */
+  test("schaltet die Titel-Animation bei reduzierter Bewegung ab", () => {
+    const css = readFileSync("src/components/landing/landing.css", "utf8");
+    const start = css.indexOf(".fp-title__word {");
+    expect(start).toBeGreaterThan(-1);
+    const media = css.indexOf("@media (prefers-reduced-motion: reduce)", start);
+    expect(media).toBeGreaterThan(-1);
+    expect(css.slice(media, media + 400)).toMatch(/\.fp-title__word \{ animation: none; \}/);
+  });
+
   test("bietet die Sprachen als Links an", async () => {
     render(withI18n(await seite("en"), "en"));
     expect(screen.getByRole("link", { name: "DE" })).toHaveAttribute("href", "/de/landing");

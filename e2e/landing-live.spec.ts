@@ -56,7 +56,7 @@ test("Ringknoten oeffnet die Abfahrten des Halts und Escape schliesst sie", asyn
   await page.goto("/de/landing");
   const ring = page.getByRole("group", { name: "Vorschau der Schnellwahl" });
   await ring.scrollIntoViewIfNeeded();
-  await ring.getByRole("button", { name: "Bahnhof Bozen" }).click();
+  await ring.getByRole("button", { name: /Bahnhof Bozen/ }).first().click();
   const vorschau = page.getByRole("dialog");
   await expect(vorschau).toBeVisible();
   await expect(vorschau.getByText("10A")).toBeVisible();
@@ -70,9 +70,8 @@ test("reduzierte Bewegung: alle Etappen stehen fertig da", async ({ page }) => {
   await page.goto("/de/landing");
   const etappen = page.locator(".fp-comp__stage");
   await expect(etappen).toHaveCount(4);
-  for (const etappe of await etappen.all()) {
-    await expect(etappe).toHaveAttribute("data-lit", "true");
-  }
+  /* Fertig heißt: die mittlere Etappe ist gefahren (gefüllter Knoten der App). */
+  await expect(page.locator('[data-testid="companion-node-passed"]')).toHaveCount(1);
   /* Der Push-Moment ist ohne Bewegung sofort sichtbar, nicht versteckt. */
   await expect(page.getByText("Einsteigen: Linie 10A")).toBeVisible();
 });
