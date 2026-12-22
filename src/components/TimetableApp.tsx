@@ -5,13 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
-import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM, type Layer } from "@/components/map/mapLayer";
-import {
-  DEFAULT_MAP_VIEW_MODE,
-  mapViewModeSpec,
-  nextMapViewMode,
-  type MapViewMode,
-} from "@/components/map/mapViewMode";
+import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
 import { SearchSheet } from "@/components/search/SearchSheet";
 import { RingSearch } from "@/components/search/RingSearch";
@@ -32,7 +26,6 @@ import { useCompanion } from "@/hooks/useCompanion";
 import { companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
 import { CompanionCompass } from "@/components/companion/CompanionCompass";
-import { useDeviceHeading } from "@/hooks/useDeviceHeading";
 import { connectionFromPlan } from "@/lib/companionRoute";
 import { MessageList } from "@/components/messages/MessageList";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
@@ -50,7 +43,6 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
     </div>
   ),
 });
-import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
 import { DragSheet } from "@/components/ui/DragSheet";
@@ -61,6 +53,7 @@ import {
 } from "@/lib/sheetGeometry";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
+import { useMapLayer, useMapOrientation, useVehiclesLayer } from "@/hooks/useMapChrome";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useBackLayer } from "@/hooks/useBackLayer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -130,8 +123,13 @@ export function TimetableApp() {
    * die Ausrichtung vor — der Knopf unten rechts schaltet durch, das Drehen per
    * Geste ist deshalb aus (siehe `mapViewMode.ts`). Gilt nur fuer die Sitzung.
    */
-  const [mapViewMode, setMapViewMode] = useState<MapViewMode>(DEFAULT_MAP_VIEW_MODE);
-  const mapViewSpec = mapViewModeSpec(mapViewMode);
+  const {
+    mode: mapViewMode,
+    spec: mapViewSpec,
+    bearing: mapBearing,
+    heading: deviceHeading,
+    toggle: toggleMapViewMode,
+  } = useMapOrientation();
 
   /*
     Fahrzeugschicht: Zustand aus dem Einstellungsmenue (gleicher Key),
@@ -145,31 +143,14 @@ export function TimetableApp() {
     ANDEREN Tabs; im eigenen Tab meldet `AppShell` die Aenderung ueber das
     `fahrplan:vehicles`-Ereignis (`VEHICLES_CHANGE_EVENT`).
   */
-  const [vehiclesOn, setVehiclesOn] = useState(false);
+  const vehiclesOn = useVehiclesLayer();
   const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
   /** Steigt, wenn das Haltestellen-Popup aufgeht — dann geht das Fahrzeug-Popup zu. */
   const [stopPopupSeq, setStopPopupSeq] = useState(0);
   /** Haltestelle, deren Steige die Karte zeigt (Klick auf den Halt). */
   const [mapPlatformStop, setMapPlatformStop] = useState<MapStop | null>(null);
-  useEffect(() => {
-    const lesen = () => setVehiclesOn(getStoredItem(VEHICLES_KEY) === "1");
-    lesen();
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === VEHICLES_KEY) lesen();
-    };
-    const onChange = () => lesen();
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(VEHICLES_CHANGE_EVENT, onChange);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(VEHICLES_CHANGE_EVENT, onChange);
-    };
-  }, []);
+  const [layer, setLayer] = useMapLayer();
 
-  const [layer, setLayer] = useState<Layer>(() => {
-    if (typeof document === "undefined") return "standard";
-    return document.documentElement.dataset.theme === "dark" ? "contrast" : "standard";
-  });
   const {
     form,
     active,
@@ -456,42 +437,6 @@ export function TimetableApp() {
   }, [queryClient, locale]);
 
   /*
-    Die Karte folgt dem Modus, laesst aber Satellit in Ruhe.
-
-    Regel (A):
-      hell    -> standard
-      dunkel  -> contrast
-      Satellit bleibt Satellit, in beiden Modi
-
-    Beobachtet wird `data-theme` am <html>, das der Schalter in der Kopfzeile
-    setzt — so folgt die Karte auch, wenn das Geraet selbst umschaltet.
-
-    Vorher setzte der Effekt IMMER `contrast` oder `standard` und warf damit
-    jede bewusste Satellit-Wahl weg, sobald der Modus wechselte (gemeldet
-    29.10.). Jetzt wird nur getauscht, wenn der aktuelle Satz ueberhaupt ein
-    Theme-Satz ist.
-  */
-  useEffect(() => {
-    const apply = () => {
-      if (typeof document === "undefined") return;
-      const dunkel = document.documentElement.dataset.theme === "dark";
-      /*
-        `setLayer` mit Updater statt mit einem konstanten Wert: der Effekt
-        laeuft in `[]` und wuerde sonst den Stand vom ersten Render sehen.
-        Der Updater entscheidet am AKTUELLEN Satz.
-      */
-      setLayer((aktuell) => {
-        if (aktuell === "satellite") return aktuell;
-        return dunkel ? "contrast" : "standard";
-      });
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-
-  /*
     Haltestelle aus der Naehe-Liste uebernehmen: als Start setzen — dadurch
     zeigt die Liste die Abfahrten genau dieser Haltestelle.
   */
@@ -740,25 +685,7 @@ export function TimetableApp() {
    * Schliessen des Begleiters faellt er zurueck (siehe `onClose`).
    */
   const [companionCompass, setCompanionCompass] = useState(false);
-  const deviceHeading = useDeviceHeading();
 
-  /*
-    Ausrichtung, die an die Karte geht: „Norden oben" ist 0, „Kurs folgen"
-    ist der Geraetekurs. Ohne Sensorwert (Desktop, abgelehnte Erlaubnis)
-    bleibt die Karte nach Norden stehen — dieselbe Einschraenkung kennt der
-    Kompass des Begleiters.
-  */
-  const mapBearing = mapViewMode === "heading" ? (deviceHeading.heading ?? 0) : 0;
-
-  const toggleMapViewMode = () => {
-    const next = nextMapViewMode(mapViewMode);
-    /*
-      „Kurs folgen" braucht den Geraetekurs. Die Abfrage muss aus der Geste
-      heraus passieren (iOS), deshalb hier und nicht in einem Effekt.
-    */
-    if (next === "heading") deviceHeading.enable();
-    setMapViewMode(next);
-  };
   useEffect(() => {
     if (!companionOpen) return;
     setCompanionLeg(companion.state?.legIndex ?? null);
