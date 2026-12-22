@@ -98,4 +98,13 @@ describe("SchnellwahlPreview", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
+
+  test("gibt den Fokus nach dem Schliessen an den Kreis zurueck", async () => {
+    render(withI18n(<SchnellwahlPreview locale="de" />, "de"));
+    const erster = knoten()[0]!;
+    fireEvent.click(erster);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(erster));
+  });
 });

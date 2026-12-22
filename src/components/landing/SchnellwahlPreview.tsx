@@ -40,6 +40,9 @@ export function SchnellwahlPreview({ locale }: Props) {
   const [fehler, setFehler] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const schliessenRef = useRef<HTMLButtonElement>(null);
+  /** Die Knoten, um den Fokus nach dem Schliessen zurueckzugeben. */
+  const knotenRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const zuletztGeoeffnet = useRef<number | null>(null);
 
   /* Das Licht wandert nur, solange niemand eine Vorschau geoeffnet hat. */
   useEffect(() => {
@@ -52,13 +55,22 @@ export function SchnellwahlPreview({ locale }: Props) {
   }, [reduzieren, offen]);
 
   const oeffnen = (index: number) => {
+    zuletztGeoeffnet.current = index;
     setOffen(index);
     setZeilen(null);
     setFehler(false);
     setLaedt(true);
   };
 
-  const schliessen = useCallback(() => setOffen(null), []);
+  const schliessen = useCallback(() => {
+    setOffen(null);
+    /* Der Fokus gehoert zurueck auf den Kreis, von dem die Vorschau kam —
+       sonst landet er nach dem Schliessen im Nichts und Tastaturnutzer
+       muessen die Seite neu ablaufen. */
+    const index = zuletztGeoeffnet.current;
+    if (index !== null) knotenRefs.current[index]?.focus();
+    zuletztGeoeffnet.current = null;
+  }, []);
 
   /* Abfahrten des gewaehlten Halts — erst beim Oeffnen, nicht vorab. */
   useEffect(() => {
@@ -132,6 +144,9 @@ export function SchnellwahlPreview({ locale }: Props) {
             key={halt.id}
             type="button"
             className="fp-ring__node"
+            ref={(el) => {
+              knotenRefs.current[i] = el;
+            }}
             style={{
               left: `${x}%`,
               top: `${y}%`,
