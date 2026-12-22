@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { useState } from "react";
 import type { Stop } from "@/domain/stop";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
 import type { RingSearchMeta } from "@/components/search/RingSearch";
@@ -97,6 +98,13 @@ export function SearchCard({
   onRememberField,
   errorMessage,
 }: SearchCardProps) {
+  /*
+    Suchfeld der Schnellwahl offen: der Modus-Indikator am Kartenfuss weicht.
+    Ein Wechsel wuerde die laufende Eingabe verwerfen; ausserdem stand er mit
+    der Liste darunter wie ein Fremdkoerper (Sichtcheck 22.12.).
+  */
+  const [pickerOpen, setPickerOpen] = useState(false);
+
   return (
     <>
       {/*
@@ -156,6 +164,7 @@ export function SearchCard({
                     onExpand={onRingExpand}
                     onSwitchMode={() => onSwitchMode("mask")}
                     onTrayOpen={onTrayOpen}
+                    onPickerOpen={setPickerOpen}
                     onShowMask={() => onSwitchMode("mask")}
                     /* Doppeltipp auf einen Kreis: Abfahrten von dort. */
                     /* Mitte noch unbekannt: erneut orten statt suchen. */
@@ -203,7 +212,7 @@ export function SearchCard({
                 festen Panel: er bleibt stehen, waehrend die Maske
                 darueber hin und her gleitet.
               */}
-              {searchExpanded ? (
+              {searchExpanded && !pickerOpen ? (
                 <SearchModeIndicator
                   mode={searchMode}
                   onSwitch={() => onSwitchMode(searchMode === "ring" ? "mask" : "ring")}

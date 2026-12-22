@@ -157,22 +157,17 @@ test("Plus sucht einen Favoriten, langes Halten entfernt ihn", async ({ page }) 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(3);
 
   /*
-    Mobil waechst die Karte fuer das Feld nach oben, statt die Kreise nach
-    unten zu schieben (Wunsch 17.12.). Auf dem Desktop steht die Karte im
-    Fluss der Spalte und darf mitwachsen.
+    Mit dem Suchfeld tritt der Ring zurueck: er ist ausgeblendet (`inert`,
+    `aria-hidden`) und darum auch nicht ueber die Rolle erreichbar. Frueher
+    blieb er bedienbar und die Karte wuchs nach oben (Vorgabe 22.12.).
   */
-  const kreisVorher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
   await ring.getByRole("button", { name: "Neuer Favorit" }).click();
-  const kreisNachher = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
-  if (!kreisVorher || !kreisNachher) throw new Error("Kreis nicht gefunden");
-  if (test.info().project.name === "mobile") {
-    expect(Math.abs(kreisNachher.y - kreisVorher.y)).toBeLessThan(2);
-  }
+  await expect(ring.getByRole("button", { name: /Bahnhof Bozen/ })).toHaveCount(0);
 
   const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await expect(feld).toBeVisible();
   await feld.fill("Waltherplatz");
-  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+  await ring.getByRole("option", { name: /Waltherplatz/ }).first().click();
 
   await expect(ring.locator("[data-ring-id]")).toHaveCount(4);
   /*
@@ -236,30 +231,39 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
   await expect(feld).toBeFocused();
 
   /*
-    Das Feld geht nach unten im Panel auf, nicht nach oben darueber hinaus:
-    Die Karte bleibt an ihrem Platz, das Feld sitzt im Innenabstand der
-    Karte und darf den Ring ueberdecken (Wunsch 18.12.).
+    Das Feld steht IM Kartenfluss (Vorgabe 22.12.): kein Overlay, kein
+    seitenweiter Blur. Der Ring tritt dafuer zurueck — die Karte wird mit
+    Feld deutlich flacher, das Panel sitzt buendig im Innenabstand.
   */
+  await page.waitForTimeout(400);
   const geometrie = await page.evaluate(() => {
     const card = document.querySelector("[data-search-card]")!;
     const menu = document.querySelector('[data-testid="ring-picker-menu"]')!;
+    const stage = document.querySelector(".ring-stage")!;
     const c = card.getBoundingClientRect();
     const m = menu.getBoundingClientRect();
     return {
       pad: parseFloat(getComputedStyle(card).paddingLeft),
       card: { left: c.left, right: c.right, top: c.top, bottom: c.bottom, height: c.height },
       menu: { left: m.left, right: m.right, top: m.top, bottom: m.bottom },
+      ringAusgeblendet: stage.closest("[inert]") !== null,
+      ringHoehe: stage.closest("[inert]")?.getBoundingClientRect().height ?? -1,
+      indikator: document.querySelector('[data-testid="search-mode-indicator"]') !== null,
     };
   });
   expect(Math.abs(geometrie.card.top - karteVorher.y)).toBeLessThan(0.5);
-  expect(Math.abs(geometrie.card.height - karteVorher.height)).toBeLessThan(0.5);
+  expect(geometrie.card.height).toBeLessThan(karteVorher.height - 100);
+  expect(geometrie.ringAusgeblendet).toBe(true);
+  expect(geometrie.ringHoehe).toBeLessThan(1);
+  // Der Modus-Indikator weicht mit dem Ring: kein Wechsel mitten im Tippen.
+  expect(geometrie.indikator).toBe(false);
   expect(Math.abs(geometrie.menu.left - (geometrie.card.left + geometrie.pad))).toBeLessThan(1.5);
   expect(Math.abs(geometrie.card.right - geometrie.pad - geometrie.menu.right)).toBeLessThan(1.5);
   expect(Math.abs(geometrie.menu.top - (geometrie.card.top + geometrie.pad))).toBeLessThan(1.5);
   expect(geometrie.menu.bottom).toBeLessThan(geometrie.card.bottom);
 
   await feld.fill("Waltherplatz");
-  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+  await ring.getByRole("option", { name: /Waltherplatz/ }).first().click();
 
   // Neuer Favorit und Verbindungssuche von Bahnhof Bozen dorthin.
   await expect(page.locator("[data-sheet-row]").first()).toBeVisible({ timeout: 45_000 });
@@ -289,7 +293,7 @@ test("Lupe legt einen Halt nur temporaer an und sucht dorthin", async ({ page })
   await ring.getByRole("button", { name: "Ort suchen" }).click();
   const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await feld.fill("Waltherplatz");
-  await ring.getByRole("button", { name: /Waltherplatz/ }).first().click();
+  await ring.getByRole("option", { name: /Waltherplatz/ }).first().click();
 
   // Die Kugel steht am Ring, gespeichert wird aber nichts.
   await expect(ring.locator("[data-ring-id]")).toHaveCount(4);

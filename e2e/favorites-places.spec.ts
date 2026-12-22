@@ -45,11 +45,12 @@ test("Suchmaske: Adresse und Strasse per Stern als Favorit speichern", async ({ 
   await feld.fill("Hauptplatz");
   await expect(page.getByRole("option").first()).toBeVisible({ timeout: 10_000 });
 
-  const adresse = page.getByRole("option").filter({ hasText: "Neumarkt" }).first();
+  // Der Stern steht NEBEN dem `option`-Knopf in derselben Zeile.
+  const adresse = page.locator("li").filter({ hasText: "Neumarkt" }).first();
   await adresse.getByRole("button", { name: "Zu Favoriten hinzufügen" }).click();
   await expect(adresse.getByRole("button", { name: "Aus Favoriten entfernen" })).toBeVisible();
 
-  const strasse = page.getByRole("option").filter({ hasText: "Auer" }).first();
+  const strasse = page.locator("li").filter({ hasText: "Auer" }).first();
   await strasse.getByRole("button", { name: "Zu Favoriten hinzufügen" }).click();
 
   await expect
@@ -126,7 +127,7 @@ test("Suchmaske: kompakte Favoriten, Drag and Drop und Hoechstgrenze zehn", asyn
   // Elf geht nicht: bei zehn Favoriten ist der Stern gesperrt.
   const feld = page.getByRole("combobox", { name: "Start" });
   await feld.fill("Hauptplatz");
-  const adresse = page.getByRole("option").filter({ hasText: "Neumarkt" }).first();
+  const adresse = page.locator("li").filter({ hasText: "Neumarkt" }).first();
   await expect(adresse).toBeVisible({ timeout: 10_000 });
   await expect(
     adresse.getByRole("button", { name: "Höchstens 10 Favoriten speicherbar" }),
@@ -166,7 +167,7 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
   await feld.fill("Hauptplatz");
   const adresse = ring.getByRole("option").filter({ hasText: "Neumarkt" }).first();
   await expect(adresse).toBeVisible({ timeout: 10_000 });
-  await adresse.getByRole("button").first().click();
+  await adresse.click();
 
   await expect(ring.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeVisible();
 
@@ -175,7 +176,7 @@ test("Schnellwahl: Adresse und Strasse ueber das Plus als Favorit speichern", as
   await feld2.fill("Hauptplatz");
   const strasse = ring.getByRole("option").filter({ hasText: "Auer" }).first();
   await expect(strasse).toBeVisible({ timeout: 10_000 });
-  await strasse.getByRole("button").first().click();
+  await strasse.click();
 
   await expect(ring.getByRole("button", { name: /Auer, Hauptplatz/ })).toBeVisible();
   await expect
@@ -208,8 +209,12 @@ test("Schnellwahl: Stern im Suchfeld speichert den Favoriten", async ({ page }) 
   await ring.getByRole("button", { name: "Ort suchen" }).click();
   const feld = ring.getByPlaceholder("Haltestelle, Adresse, Straße");
   await feld.fill("Hauptplatz");
-  const adresse = ring.getByRole("option").filter({ hasText: "Neumarkt" }).first();
-  await adresse.getByRole("button", { name: "Zu Favoriten hinzufügen" }).click();
+  // Der Stern steht neben dem Option-Knopf in derselben Zeile, nicht darin.
+  await ring
+    .locator("li")
+    .filter({ hasText: "Neumarkt" })
+    .getByRole("button", { name: "Zu Favoriten hinzufügen" })
+    .click();
 
   await expect(ring.locator('[data-ring-id="streetID:28:1"]')).toHaveCount(1);
   await expect

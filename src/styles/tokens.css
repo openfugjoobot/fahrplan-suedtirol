@@ -181,7 +181,7 @@
   --chrome-top: 188px;
   --sheet-max-mobile-full: calc(100dvh - var(--chrome-top) - 8px);
   --list-max-mobile: 55dvh;                    /* Abfahrtsliste intern scrollbar */
-  --suggest-max: 20rem;                        /* Haltestellen-Vorschläge */
+  --suggest-max: 22rem;                        /* Haltestellen-Vorschlaege: 6 Zeilen ohne Scrollbalken */
 }
 
 /*

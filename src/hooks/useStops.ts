@@ -20,6 +20,13 @@ async function loadStops(query: string, locale: Locale): Promise<Stop[]> {
  */
 const DEBOUNCE_MS = 300;
 
+/**
+ * Ab wie vielen Zeichen EFA ueberhaupt sucht. Unterhalb dieser Grenze gibt es
+ * keine Vorschlaege — die List darf dann auch nicht als leerer Kasten
+ * aufziehen (siehe `StopCombobox`).
+ */
+export const MIN_STOP_QUERY = 3;
+
 export function useStops(query: string, enabled: boolean) {
   const locale = useLocale();
   const trimmed = query.trim();
@@ -32,10 +39,10 @@ export function useStops(query: string, enabled: boolean) {
   }, [trimmed]);
 
   const key = debounced.toLowerCase();
-  return useQuery({
+  const abfrage = useQuery({
     queryKey: ["stops", locale, key],
     queryFn: () => loadStops(debounced, locale),
-    enabled: enabled && debounced.length >= 3,
+    enabled: enabled && debounced.length >= MIN_STOP_QUERY,
     staleTime: 5 * 60_000,
     placeholderData: (previous, previousQuery) => {
       // Platzhalter nur, wenn derselbe Begriff erneut gefragt wird (Refetch).
@@ -44,4 +51,10 @@ export function useStops(query: string, enabled: boolean) {
       return previousKey === key ? previous : undefined;
     },
   });
+  /*
+    Der Begriff, fuer den die Treffer gelten (nach dem Debounce). Die Ansicht
+    braucht ihn, um „Keine Haltestelle gefunden" nicht schon in den 300 ms
+    anzuzeigen, in denen die Anfrage noch gar nicht raus ist.
+  */
+  return { ...abfrage, suchbegriff: debounced };
 }

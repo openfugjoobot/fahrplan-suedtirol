@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Stop } from "@/domain/stop";
-import { useStops } from "@/hooks/useStops";
+import { MIN_STOP_QUERY, useStops } from "@/hooks/useStops";
 import { InputField } from "@/components/ui/InputField";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { MAX_FAVORITES, storage } from "@/lib/storage";
+import { stripPlacePrefix, withPlacePrefix } from "@/lib/efaPlace";
 import { stopIcon } from "@/components/ui/stopIcon";
-import { groupStops, type StopGroup } from "./groupStops";
+import { flattenStops, kindLabelKey, splitMatch } from "./stopSuggestions";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/provider";
 
@@ -28,11 +29,6 @@ interface StopComboboxProps {
   onLocate?: () => void;
   locating?: boolean;
   /**
-   * Zuletzt gesuchte Haltestellen, neueste zuerst. Ohne Wert zeigt das leere
-   * Feld nichts (Tests, Aufrufer ohne Verlauf).
-   */
-  recentStops?: Stop[];
-  /**
    * Feld wurde geleert (X). Der Aufrufer entscheidet, was mit der Karte
    * passiert — beim Start rueckt sie auf den eigenen Standort.
    */
@@ -41,6 +37,15 @@ interface StopComboboxProps {
    * Randlos (Suchmaske): Die Herkunft zeigt die Schiene, nicht der Pin im Feld.
    */
   bare?: boolean;
+  /**
+   * Vorschlaege im Fluss statt als schwebende Liste (Schnellwahl).
+   *
+   * Die Maske braucht das Dropdown ueber der Karte — dort darf nichts
+   * nachruecken, sonst wandert das Zielfeld unter dem Finger weg. In der
+   * Schnellwahl dagegen waechst die Karte mit: kein Overlay ueber der Karte,
+   * und die Tastatur kann keine Treffer verdecken (Vorgabe 22.12.).
+   */
+  inline?: boolean;
   /**
    * Stern je Treffer anbieten (Favorit an/aus) — für Halte, Adressen,
    * Straßen und POIs. Auch im Suchfeld der Schnellwahl: dort merkt der Stern
@@ -55,8 +60,17 @@ interface StopComboboxProps {
 }
 
 /**
- * Stop picker with full keyboard support (↑ ↓ Enter Escape), a star action for
- * favourites and the three-character threshold of the original app.
+ * Haltestellen-, Adress- und Ortssuche mit Vorschlagsliste.
+ *
+ * Die Liste erscheint NUR nach eigener Eingabe und erst ab
+ * `MIN_STOP_QUERY` Zeichen — nicht beim Fokussieren. Vorher zog der Fokus
+ * einen leeren Kasten auf (EFA sucht nicht unter drei Zeichen), und in der
+ * Suchmaske war das genau die Unruhe, die dort niemand wollte. Unterhalb der
+ * Grenze steht eine einzelne ruhige Zeile statt einer Liste.
+ *
+ * Innerhalb der Liste: eine flache Relevanzliste statt vier Gruppenbloecke,
+ * der getippte Teil ist hervorgehoben, der aktive Treffer bleibt beim
+ * Pfeilweg sichtbar.
  */
 export function StopCombobox({
   label,
@@ -68,10 +82,10 @@ export function StopCombobox({
   onFocusField,
   onLocate,
   onClearField,
-  recentStops,
   /** Ortung läuft gerade für dieses Feld — Rückmeldung zeigen statt leer wirken. */
   locating = false,
   bare = false,
+  inline = false,
   showFavoriteToggle = true,
   onFavoriteToggle,
 }: StopComboboxProps) {
@@ -81,8 +95,24 @@ export function StopCombobox({
   const [active, setActive] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const hintId = useId();
 
-  const { data: results = [], isFetching } = useStops(query, open && !value);
+  const getippt = query.trim().length >= MIN_STOP_QUERY;
+  /*
+    `value` sperrt die Liste: nach einer Wahl steht der Halt im Feld, und eine
+    erneute Suche nach dem vollen Namen brachte nur den Leerzustand
+    („Keine Haltestelle gefunden") ueber der eigenen Auswahl.
+  */
+  const showList = open && !value && getippt;
+  const zuKurz = open && !value && query.trim().length > 0 && !getippt;
+
+  const { data: results = [], isFetching, suchbegriff } = useStops(query, showList);
+  /*
+    Gelten die Treffer schon fuer das, was im Feld steht? Zwischen Tastendruck
+    und Anfrage liegen 300 ms Debounce. Ohne diese Pruefung stand in genau
+    diesem Fenster „Keine Haltestelle gefunden", bevor ueberhaupt gesucht war.
+  */
+  const bereit = suchbegriff.trim().toLowerCase() === query.trim().toLowerCase();
   // Favoriten nur zur Anzeige des Stern-Zustands (Stern gefüllt = gespeichert).
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
 
@@ -113,47 +143,22 @@ export function StopCombobox({
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
-  // Nie mehr als zwölf Treffer: die Liste bleibt unter der Suchkarte lesbar.
-  // Haltestellen stehen als Gruppe oben, innerhalb der Gruppe sortiert quality.
-  // Favoriten erscheinen hier grundsätzlich nicht — sie leben als Pills auf der
-  // Suchkarte und im Autocomplete nur als Stern-Aktion an der Zeile.
   /*
-    Mehr Treffer durchreichen als vorher (12). EFA liefert oft 30+ Vorschläge,
-    und der gesuchte Ort steht nicht immer oben: „Vintl“ etwa brachte den
-    Bahnhof erst an Position 33, weil zuerst alle Orte mit „Vintl“ im
-    Ortsnamen kamen. Die Gruppen sortieren nach `quality`, die Liste ist
-    scrollbar.
+    Die aktive Zeile bleibt im Blick. Ohne das lief die Markierung beim
+    Pfeilweg unter den Rand der scrollenden Liste, waehrend die Tastatur
+    weiterzaehlte (gemessen an der alten 32-Zeilen-Liste).
   */
-  const groups: StopGroup[] = useMemo(
-    /*
-      Erst sortieren, dann abschneiden: sonst fällt ein passender Treffer weg,
-      der nur wegen der EFA-Rohreihenfolge weit hinten stand („Bahnhof Vintl“
-      kam dort an Position 33).
-    */
-    () => groupStops(results).map((group) => ({ ...group, items: group.items.slice(0, 8) })),
-    [results],
-  );
-  /*
-    Zuletzt gesuchte Haltestellen, wenn das Feld leer ist (Wunsch 31.10.): wer
-    die Vorschlagsliste ohne Suchbegriff oeffnet, will meist die zuletzt
-    gesuchte Haltestelle wiederverwenden. Nur EIN Eintrag (Wunsch 20.12.) —
-    vorher drei, die zusammen mit dem Ortsnamen ein gutes Stueck der ohnehin
-    knappen Kartenflaeche ueberdeckt haben.
-  */
-  const zuletzt = useMemo(() => {
-    if (!recentStops || query.trim().length > 0) return [];
-    return recentStops.slice(0, 1);
-  }, [recentStops, query]);
+  useEffect(() => {
+    if (active < 0) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [active, listId]);
 
   /*
-    Tastaturweg: Vorschläge UND zuletzt gesuchte Halte stehen in `options`.
-    Vorher zählten nur die Gruppen — der Verlauf war damit ausschliesslich mit
-    der Maus erreichbar (gemessen 07.12.).
+    Eine flache Liste statt Gruppen: Haltestellen, Adressen und Orte werden
+    reihum gemischt, damit keine Art die anderen aus dem Blick draengt. Die
+    frueheren Gruppenueberschriften kosteten fast die halbe Karte.
   */
-  const options = useMemo(
-    () => (groups.length > 0 ? groups.flatMap((group) => group.items) : zuletzt),
-    [groups, zuletzt],
-  );
+  const options: Stop[] = useMemo(() => flattenStops(results), [results]);
 
   const pick = (stop: Stop) => {
     onChange(stop);
@@ -175,17 +180,23 @@ export function StopCombobox({
       setActive(-1);
       return;
     }
-    if (!open || options.length === 0) return;
+    if (!showList || options.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActive((i) => (i + 1) % options.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((i) => (i <= 0 ? options.length - 1 : i - 1));
-    } else if (event.key === "Enter" && active >= 0) {
+    } else if (event.key === "Enter") {
+      /*
+        Enter ohne Markierung nimmt den ersten Treffer. Vorher passierte
+        nichts — das Feld ist kein Absende-Formular, und wer tippt und Enter
+        drueckt, meint den naechstliegenden Vorschlag.
+      */
+      const gewaehlt = options[active >= 0 ? active : 0];
+      if (!gewaehlt) return;
       event.preventDefault();
-      const gewaehlt = options[active];
-      if (gewaehlt) pick(gewaehlt);
+      pick(gewaehlt);
     }
   };
 
@@ -196,10 +207,11 @@ export function StopCombobox({
         placeholder={locating ? t("search.locating") : placeholder}
         aria-label={label}
         role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
+        aria-expanded={showList}
+        aria-controls={showList ? listId : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+        aria-describedby={zuKurz ? hintId : undefined}
         /*
           Ohne diese Angaben bietet die Android-Tastatur hier Passwoerter an:
           sie kennt das Feld nicht und raet auf Zugangsdaten. Mit Namen,
@@ -233,14 +245,14 @@ export function StopCombobox({
               disabled={locating}
               /*
                 Rueckmeldung, solange GPS sucht — sonst wirkt das Feld
-                „haengend“. Der Frame pulsiert, nicht der Knopf.
+                „haengend". Der Frame pulsiert, nicht der Knopf.
               */
               className={locating ? "animate-pulse text-[var(--brand)]" : undefined}
               /*
                 Vor dem Abholen der Position die eigene Liste schliessen und den
                 Suchbegriff verwerfen. Sonst blieb die Vorschlagsliste mit dem
-                alten Begriff („Dein Standort“) offen und lief in den
-                Leerzustand „Keine Haltestelle gefunden“.
+                alten Begriff („Dein Standort") offen und lief in den
+                Leerzustand „Keine Haltestelle gefunden".
               */
               onClick={() => {
                 setQuery("");
@@ -255,7 +267,7 @@ export function StopCombobox({
           /*
             X leert das Feld und schließt die Liste; ein Klick ins Feld oeffnet
             sie wieder. Meldet der Aufrufer zusaetzlich `onClear`, weiss er
-            davon — der Start ruekt dann auf den eigenen Standort zurueck
+            davon — der Start rueckt dann auf den eigenen Standort zurueck
             (Wunsch 30.10.).
           */
           setQuery("");
@@ -277,159 +289,168 @@ export function StopCombobox({
         onKeyDown={handleKey}
       />
 
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={t("search.suggestions")}
+      {zuKurz || showList ? (
+        <div
           /*
-            z-[1200]: die Suche steht auf dem Desktop als Spalte über der
-            Ergebnisliste (Sheet z-30). z-40 war ein eigener Stacking-Kontext
-            darunter — die Vorschläge verschwanden hinter dem Sheet.
-            Leaflet endet bei 700, also liegt das Feld-Overlay sicher darüber.
+            z-[1200] gilt nur fuer das schwebende Dropdown: die Suche steht auf
+            dem Desktop als Spalte über der Ergebnisliste (Sheet z-30). z-40 war
+            ein eigener Stacking-Kontext darunter — die Vorschläge verschwanden
+            hinter dem Sheet. Leaflet endet bei 700, also liegt das Feld-Overlay
+            sicher darüber.
           */
           className={cn(
-            "absolute top-full z-[1200] mt-1 overflow-auto rounded-[var(--radius-field)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
-            // Randlos: die Vorschläge folgen der Feldfläche, nicht dem Text.
-            bare ? "-inset-x-2" : "inset-x-0",
-            /*
-              Nur der Verlauf offen (leeres Feld): hoehere Grenze waere hier
-              falsch — ein Eintrag, mehr nicht.
-            */
-            groups.length === 0 && zuletzt.length > 0 ? "max-h-64" : "max-h-[var(--suggest-max)]",
+            "max-h-[var(--suggest-max)] overflow-auto bg-[var(--surface)]",
+            inline
+              ? // Im Kartenfluss: Trennlinie statt Karte im Kasten, kein Schatten.
+                "relative z-0 mt-1 border-t border-[var(--line)]"
+              : cn(
+                  "absolute top-full z-[1200] mt-1 rounded-[var(--radius-field)] shadow-[var(--shadow-sheet)]",
+                  // Randlos: die Vorschläge folgen der Feldfläche, nicht dem Text.
+                  bare ? "-inset-x-2" : "inset-x-0",
+                ),
           )}
         >
-          {zuletzt.length > 0 ? (
-            <li>
-              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                {t("search.groupRecent")}
-              </p>
-              <ul role="presentation">
-                {zuletzt.map((stop, index) => (
-                  <li
-                    key={`recent-${stop.id}`}
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={index === active}
-                    onMouseEnter={() => setActive(index)}
-                  >
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => pick(stop)}
+          {/* Unter drei Zeichen: eine ruhige Zeile statt einer leeren Liste. */}
+          {zuKurz ? (
+            <p id={hintId} className="px-4 py-3 text-sm text-[var(--ink-muted)]">
+              {t("search.minChars", { count: MIN_STOP_QUERY })}
+            </p>
+          ) : null}
+
+          {showList && options.length === 0 && (!bereit || isFetching) ? (
+            <p role="status" className="px-4 py-3 text-sm text-[var(--ink-muted)]">
+              {t("search.searching")}
+            </p>
+          ) : null}
+
+          {showList && bereit && !isFetching && options.length === 0 ? (
+            <p role="status" className="px-4 py-3 text-sm text-[var(--ink-muted)]">
+              {t("search.noStopFound")}
+            </p>
+          ) : null}
+
+          {showList && options.length > 0 ? (
+            <ul id={listId} role="listbox" aria-label={t("search.suggestions")}>
+              {options.map((stop, index) => {
+                const teile = splitMatch(stop.name, query);
+                const art = t(kindLabelKey(stop));
+                const zeile = stop.place ? `${stop.place} · ${art}` : art;
+                /*
+                  Vorlesetext ausdruecklich setzen: Der sichtbare Name ist fuer
+                  das Hervorheben in mehrere Knoten zerlegt, und die
+                  Namensberechnung des Browsers klebt die Teile dann ohne
+                  Leerzeichen zusammen („Neumarkt,Hauptplatz1"). Mit Ort davor
+                  wie am Ring — „Neumarkt, Hauptplatz 1, Adresse".
+                */
+                const vorlese = `${withPlacePrefix(
+                  stop.place,
+                  stripPlacePrefix(stop.name, stop.place ?? ""),
+                )}, ${art}`;
+                return (
+                  <li key={stop.id} role="presentation">
+                    {/*
+                      Zeile = `div` mit zwei gleichrangigen Knoepfen. Der Stern
+                      lag vorher als `span role="button"` IM Zeilenknopf —
+                      verschachtelte Bedienelemente sind invalides HTML, und
+                      Screenreader erreichten den Stern gar nicht (WCAG 4.1.2).
+                      Jetzt ist die Zeile selbst der `option`-Knopf, der Stern
+                      steht daneben statt darin.
+                    */}
+                    <div
+                      onMouseEnter={() => setActive(index)}
                       className={cn(
-                        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-base text-[var(--ink)] hover:bg-[var(--brand-soft)]",
+                        "flex w-full items-center gap-1 pr-1 text-base text-[var(--ink)]",
                         index === active && "bg-[var(--brand-soft)]",
                       )}
                     >
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--canvas)] text-[var(--ink-muted)]">
-                        <Icon name="history" size={14} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span title={stop.name} className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
-                        {stop.place ? (
-                          <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span>
-                        ) : null}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ) : null}
-          {groups.map((group) => (
-            <li key={group.kind}>
-              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t(group.label)}</p>
-              <ul role="presentation">
-                {group.items.map((stop) => {
-                  const index = options.indexOf(stop);
-                  return (
-                    <li key={`${group.kind}-${stop.id}`} id={`${listId}-${index}`} role="option" aria-selected={index === active}>
-                      {/*
-                        Zeile = `div` mit zwei gleichrangigen Knoepfen. Der Stern
-                        lag vorher als `span role="button"` IM Zeilenknopf —
-                        verschachtelte Bedienelemente sind invalides HTML, und
-                        Screenreader erreichten den Stern gar nicht (WCAG 4.1.2).
-                      */}
-                      <div
-                        onMouseEnter={() => setActive(index)}
-                        className={cn(
-                          "flex w-full items-center gap-1 pr-2 text-base text-[var(--ink)]",
-                          index === active && "bg-[var(--brand-soft)]",
-                        )}
+                      <button
+                        type="button"
+                        role="option"
+                        id={`${listId}-${index}`}
+                        aria-selected={index === active}
+                        aria-label={vorlese}
+                        tabIndex={-1}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => pick(stop)}
+                        className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left text-base text-[var(--ink)]"
                       >
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => pick(stop)}
-                          className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 pr-2 text-left text-base text-[var(--ink)]"
+                        <span
+                          className={cn(
+                            "grid size-6 shrink-0 place-items-center rounded-full",
+                            stop.kind === "stop" || !stop.kind
+                              ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
+                              : "bg-[var(--canvas)] text-[var(--ink-muted)]",
+                          )}
                         >
+                          <Icon name={stopIcon(stop)} size={14} />
+                        </span>
+                        <span className="min-w-0 flex-1">
                           <span
-                            className={cn(
-                              "grid size-6 shrink-0 place-items-center rounded-full",
-                              stop.kind === "stop" || !stop.kind
-                                ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-                                : "bg-[var(--canvas)] text-[var(--ink-muted)]",
-                            )}
+                            title={stop.name}
+                            className="block truncate text-base font-medium text-[var(--ink)]"
                           >
-                            <Icon name={stopIcon(stop)} size={14} />
+                            {teile.map((teil, teilIndex) =>
+                              teil.hit ? (
+                                /*
+                                  Getippter Teil fett UND in der Markenfarbe:
+                                  Farbe allein traegt die Information nicht
+                                  (WCAG 1.4.1). `bg-transparent` nimmt dem
+                                  `mark`-Element den gelben Standardgrund.
+                                */
+                                <mark
+                                  key={teilIndex}
+                                  className="bg-transparent font-semibold text-[var(--brand-strong)]"
+                                >
+                                  {teil.text}
+                                </mark>
+                              ) : (
+                                <span key={teilIndex}>{teil.text}</span>
+                              ),
+                            )}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span title={stop.name} className="block truncate text-base font-medium text-[var(--ink)]">{stop.name}</span>
-                            {stop.place ? <span className="block truncate text-xs text-[var(--ink-muted)]">{stop.place}</span> : null}
+                          <span className="block truncate text-xs text-[var(--ink-muted)]">
+                            {zeile}
                           </span>
-                        </button>
-                        {showFavoriteToggle ? (() => {
-                          const istFavorit = favoriteIds.has(stop.id);
-                          const voll = !istFavorit && favoriteIds.size >= MAX_FAVORITES;
-                          const name = voll
-                            ? t("search.favoriteLimit", { count: MAX_FAVORITES })
-                            : istFavorit
-                              ? t("search.removeFavorite")
-                              : t("search.addFavorite");
-                          return (
-                            <IconButton
-                              icon={istFavorit ? "star-filled" : "star"}
-                              size="md"
-                              /* Gewaehlt in Markenfarbe, „voll" ausgegraut —
-                                 den Rahmen setzt der Knopf selbst. */
-                              tone={istFavorit ? "strong" : "soft"}
-                              label={name}
-                              disabled={voll}
-                              tabIndex={0}
-                              onMouseDown={(event) => event.preventDefault()}
-                              onClick={() => {
-                                if (voll) return;
-                                const next = storage.toggleFavorite(stop);
-                                setFavoriteIds(new Set(next.map((entry) => entry.id)));
-                                onFavoriteToggle?.(stop, next);
-                              }}
-                            />
-                          );
-                        })() : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          ))}
-          {/*
-            Leerzustand nur, wenn wirklich gesucht wurde: Begriff lang genug,
-            keine feste Auswahl. Vorher stand „Keine Haltestelle gefunden“
-            auch bei „Dein Standort“ im Feld — ein Ortsname, der nie gesucht
-            werden konnte.
-          */}
-          {options.length === 0 && !isFetching && !value && query.trim().length >= 3 && (
-            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">{t("search.noStopFound")}</li>
-          )}
-          {isFetching && !value && query.trim().length >= 3 && (
-            <li className="px-4 py-3 text-sm text-[var(--ink-muted)]">{t("search.searching")}</li>
-          )}
-        </ul>
-      )}
+                        </span>
+                      </button>
+                      {showFavoriteToggle ? (() => {
+                        const istFavorit = favoriteIds.has(stop.id);
+                        const voll = !istFavorit && favoriteIds.size >= MAX_FAVORITES;
+                        const sternName = voll
+                          ? t("search.favoriteLimit", { count: MAX_FAVORITES })
+                          : istFavorit
+                            ? t("search.removeFavorite")
+                            : t("search.addFavorite");
+                        return (
+                          <IconButton
+                            icon={istFavorit ? "star-filled" : "star"}
+                            /* Mobiles 44-px-Ziel: 32 px lagen im Vorbeiwischen
+                               neben der Trefferzeile (gemessen 22.12.). */
+                            size="touch"
+                            /* Gewaehlt in Markenfarbe, „voll" ausgegraut —
+                               den Rahmen setzt der Knopf selbst. */
+                            tone={istFavorit ? "strong" : "soft"}
+                            label={sternName}
+                            disabled={voll}
+                            tabIndex={0}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => {
+                              if (voll) return;
+                              const next = storage.toggleFavorite(stop);
+                              setFavoriteIds(new Set(next.map((entry) => entry.id)));
+                              onFavoriteToggle?.(stop, next);
+                            }}
+                          />
+                        );
+                      })() : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

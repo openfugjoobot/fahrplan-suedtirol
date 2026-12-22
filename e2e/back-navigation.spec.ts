@@ -129,6 +129,33 @@ test("Zurueck verlaesst die Schnellwahl, ohne die Vorliebe zu aendern", async ({
   expect(page.url()).toContain(APP_PATH);
 });
 
+test("Zurueck schliesst das Suchfeld der Schnellwahl, nicht die Schnellwahl", async ({ page }) => {
+  /*
+    Das offene Suchfeld ist eine eigene Ebene (Vorgabe 22.12.). Ohne sie
+    verliess Zurueck mitten im Tippen die Schnellwahl.
+  */
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(3000);
+
+  await oeffneEinstellungen(page);
+  await page.getByRole("menuitem", { name: "Suche" }).click();
+  await page.getByRole("menuitemradio", { name: "Schnellwahl" }).click();
+  const ring = page.getByTestId("ring-search");
+  await expect(ring).toBeVisible();
+
+  await ring.getByRole("button", { name: "Ort suchen" }).click();
+  await expect(page.getByTestId("ring-picker-menu")).toBeVisible();
+
+  await zurueck(page);
+
+  await expect(page.getByTestId("ring-picker-menu")).toHaveCount(0, { timeout: 5000 });
+  await expect(ring).toBeVisible();
+  expect(await marker(page)).toBe("ring");
+
+  await zurueck(page);
+  await expect(page.locator("form[data-search-form]")).toBeVisible({ timeout: 5000 });
+});
+
 test("Zurueck schliesst das Einstellungsmenue", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);

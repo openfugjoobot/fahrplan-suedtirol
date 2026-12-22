@@ -98,10 +98,19 @@ describe("StopCombobox", () => {
 
     await userEvent.type(screen.getByRole("combobox", { name: "Ziel" }), "Hauptplatz");
     await screen.findAllByRole("option");
-    const option = (text: string) => screen.getAllByRole("option").find((el) => el.textContent?.includes(text))!;
+    /*
+      Der Stern steht NEBEN dem `option`-Knopf, nicht darin: verschachtelte
+      Bedienelemente waren invalides HTML. Gesucht wird deshalb in der Zeile
+      (`li`), nicht im Option-Knoten.
+    */
+    const zeile = (text: string) => {
+      const option = screen.getAllByRole("option").find((el) => el.textContent?.includes(text));
+      if (!option?.closest("li")) throw new Error(`Zeile ${text} fehlt`);
+      return option.closest("li") as HTMLElement;
+    };
 
-    await userEvent.click(within(option("Neumarkt, Hauptplatz 1")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
-    await userEvent.click(within(option("Auer")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
+    await userEvent.click(within(zeile("Neumarkt, Hauptplatz 1")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
+    await userEvent.click(within(zeile("Auer")).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
 
     const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
       id: string;
@@ -115,7 +124,7 @@ describe("StopCombobox", () => {
     );
     // Stern ist jetzt gefüllt und heisst „entfernen".
     expect(
-      within(option("Auer")).getByRole("button", { name: "Aus Favoriten entfernen" }),
+      within(zeile("Auer")).getByRole("button", { name: "Aus Favoriten entfernen" }),
     ).toBeInTheDocument();
   });
 
@@ -133,7 +142,9 @@ describe("StopCombobox", () => {
     render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
     await userEvent.type(screen.getByRole("combobox", { name: "Start" }), "Bahnhof Bo");
     const option = (await screen.findAllByRole("option"))[0];
-    const stern = within(option).getByRole("button", { name: "Höchstens 10 Favoriten speicherbar" });
+    const stern = within(option.closest("li") as HTMLElement).getByRole("button", {
+      name: "Höchstens 10 Favoriten speicherbar",
+    });
     expect(stern).toBeDisabled();
   });
 
@@ -150,34 +161,118 @@ describe("StopCombobox", () => {
     expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String) }));
   });
 
-  test("zeigt im leeren Feld nur EINEN zuletzt gesuchten Halt", async () => {
+  test("Fokus allein oeffnet keine Vorschlagsliste", async () => {
     /*
-      Wunsch 20.12.: vorher standen bis zu drei Eintraege im Verlauf des leeren
-      Feldes und deckten ein gutes Stueck der Karte zu.
+      Vorgabe 22.12.: In der Suchmaske soll beim Antippen kein Kasten
+      aufgehen — das Bild war zu unruhig. Die Liste erscheint erst beim
+      Tippen. Vorher meldete das Feld beim Fokus `aria-expanded="true"` und
+      zog eine leere Listbox auf (EFA sucht erst ab drei Zeichen).
     */
-    const recent = [
-      { id: "1", name: "Bahnhof Bozen", place: "Bozen" },
-      { id: "2", name: "Therme Meran", place: "Meran" },
-      { id: "3", name: "Kaltern, Bahnhof", place: "Kaltern" },
-    ];
-    render(
-      wrap(
-        <StopCombobox
-          label="Start"
-          placeholder="Wo bist du?"
-          value={null}
-          recentStops={recent}
-          onChange={() => {}}
-        />,
-      ),
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
+
+    const feld = screen.getByRole("combobox", { name: "Start" });
+    await userEvent.click(feld);
+
+    expect(feld).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
+  test("unter drei Zeichen: Hinweis statt Liste, ab drei Zeichen Treffer", async () => {
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
+
+    const feld = screen.getByRole("combobox", { name: "Start" });
+    await userEvent.type(feld, "ba");
+
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(screen.getByText("Mindestens 3 Zeichen")).toBeInTheDocument();
+    expect(feld).toHaveAttribute("aria-expanded", "false");
+    // Der Hinweis haengt am Feld, damit Screenreader ihn mitlesen.
+    expect(feld.getAttribute("aria-describedby")).toBe(
+      screen.getByText("Mindestens 3 Zeichen").id,
     );
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Start" }));
+    await userEvent.type(feld, "h");
+    await screen.findAllByRole("option");
+    expect(feld).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByText("Mindestens 3 Zeichen")).not.toBeInTheDocument();
+  });
 
+  test("Enter ohne Markierung nimmt den ersten Treffer", async () => {
+    /*
+      Das Feld ist kein Absende-Formular: Wer tippt und Enter drueckt, meint
+      den naechstliegenden Vorschlag. Vorher passierte nichts.
+    */
+    const onSelect = vi.fn();
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={onSelect} />));
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Start" }), "Bahnhof Bo");
+    await screen.findAllByRole("option");
+    await userEvent.keyboard("{Enter}");
+
+    // Beim Tippen meldet das Feld `null`; der letzte Aufruf ist die Wahl.
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "1" }));
+  });
+
+  test("kein falsches „Keine Haltestelle gefunden\" waehrend des Debounce", async () => {
+    /*
+      Zwischen dem dritten Zeichen und der Anfrage liegen 300 ms. Vorher stand
+      in diesem Fenster schon der Leerzustand, obwohl noch gar nicht gesucht
+      war — ein Flackern, das wie ein Fehler aussah.
+    */
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ stops: [] }), { status: 200 })),
+    );
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Start" }), "xyz");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Suche…");
+    expect(screen.queryByText("Keine Haltestelle gefunden")).not.toBeInTheDocument();
+    expect(await screen.findByText("Keine Haltestelle gefunden")).toBeInTheDocument();
+  });
+
+  test("die Liste ist flach: hoechstens sechs Treffer, keine Gruppenkoepfe", async () => {
+    /*
+      Vorher standen bis zu acht Treffer JE Art in einem 320-px-Kasten (32
+      Zeilen). Jetzt sechs gemischte Zeilen — ohne die vier Ueberschriften,
+      die fast die halbe Karte belegten.
+    */
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              stops: [
+                ...Array.from({ length: 8 }, (_, i) => ({
+                  id: `s${i}`,
+                  name: `Halt ${i}`,
+                  place: "Bozen",
+                  kind: "stop",
+                })),
+                ...Array.from({ length: 8 }, (_, i) => ({
+                  id: `a${i}`,
+                  name: `Adresse ${i}`,
+                  place: "Bozen",
+                  kind: "address",
+                })),
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    render(wrap(<StopCombobox label="Start" placeholder="Wo bist du?" value={null} onChange={() => {}} />));
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Start" }), "Bozen");
     const optionen = await screen.findAllByRole("option");
-    expect(optionen).toHaveLength(1);
-    expect(optionen[0]).toHaveTextContent("Bahnhof Bozen");
-    // Neueste zuerst: der zweite und dritte Halt tauchen nicht auf.
-    expect(screen.queryByText("Therme Meran")).not.toBeInTheDocument();
+
+    expect(optionen).toHaveLength(6);
+    expect(screen.queryByText("Haltestellen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Adressen")).not.toBeInTheDocument();
+    // Die Art steht klein in der zweiten Zeile, nicht als Gruppenkopf.
+    expect(optionen[0]).toHaveTextContent("Bozen · Haltestelle");
   });
 });

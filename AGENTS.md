@@ -182,8 +182,10 @@ Kein Reload, kein Query-Parameter — die Auskunftsseiten müssen statisch
 bleiben (siehe „PWA-Manifest").
 
 Ebenen: Tarife, Meldungen, Kompass, Fahrtbegleiter, Uhrzeit/Filter, Detail
-(Verbindung bzw. Fahrzeugverlauf), Ergebnisse, Schnellwahl (nur wenn aktiv
-umgeschaltet; der Rückweg überschreibt die gespeicherte Vorliebe **nicht**),
+(Verbindung bzw. Fahrzeugverlauf), Ergebnisse, Suchfeld der Schnellwahl
+(`schnellwahl-suche`: Lupe/Plus offen — Zurück schließt nur das Feld),
+Schnellwahl (nur wenn aktiv umgeschaltet; der Rückweg überschreibt die
+gespeicherte Vorliebe **nicht**),
 Haltestellen-Popup (`MapView.maplibre`), Fahrzeug-Popup (`VehicleOverlay`)
 sowie Einstellungen und Fahrtenbuch (`AppShell`). Am Wurzelpunkt bleibt es
 beim Browser-Verhalten.
@@ -238,6 +240,32 @@ Canvas-Position (`getBoundingClientRect`) hinzu und pruefen den Treffer ueber
 gerendert hat — `__stops` allein ist nur der App-Zustand.
 
 ## Karte und Darstellung
+
+**Suchfeld in Maske und Schnellwahl:** Die Vorschlagsliste erscheint erst
+**nach eigener Eingabe** und ab drei Zeichen (`MIN_STOP_QUERY`,
+`StopCombobox`). Beim Fokussieren darf kein Kasten aufgehen — auch kein
+leerer: EFA sucht unter drei Zeichen gar nicht, und in der Suchmaske war genau
+das die Unruhe, die dort niemand wollte (Vorgabe 22.12.). Unterhalb der Grenze
+steht eine einzelne Zeile („Mindestens 3 Zeichen") statt einer Liste.
+
+Die Liste ist **eine flache Relevanzliste** (höchstens sechs Treffer,
+Haltestellen/Adressen/Orte reihum gemischt, `stopSuggestions.ts`), keine
+Gruppenblöcke: vier Überschriften kosteten fast die halbe Karte, und Baymard
+misst, dass ohnehin aus den ersten vier bis acht gewählt wird. Der getippte
+Teil ist hervorgehoben (fett **und** Markenfarbe, nicht Farbe allein). Der
+Stern steht **neben** dem `option`-Knopf, nicht darin — verschachtelte
+Bedienelemente waren invalides HTML und für Screenreader unerreichbar.
+
+In der Schnellwahl steht das Feld **im Kartenfluss**, nie als Overlay: Der Ring
+tritt per Raster (`grid-rows-[0fr]` + `inert`) zur Seite, die Liste wächst in
+der Karte. Deshalb gibt es keinen seitenweiten Blur mehr, und die Tastatur kann
+keine Treffer verdecken. Die Höhe kommt aus `useVisualViewportHeight`
+(`--suggest-max`), weil iOS das Layout-Viewport bei offener Tastatur nicht
+verkleinert. Titelzeile „Ort suchen" bzw. „Neuer Favorit" — vorher
+unterschieden sich Lupe und Plus nur durch ein Datenattribut. Der Zurück-Pfeil
+links schließt das Feld (derselbe Schritt wie die Zurück-Taste), das X im Feld
+leert nur den Text; solange das Feld offen ist, weicht auch der
+Modus-Indikator am Kartenfuß.
 
 Der Umschalter setzt `data-theme` am `<html>`. Die Karte folgt über einen
 MutationObserver in `TimetableApp`: hell → `standard`, dunkel → `contrast`,

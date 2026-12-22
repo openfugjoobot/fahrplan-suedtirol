@@ -16,13 +16,13 @@ test.describe("search flow", () => {
       Vorschlaege kommen; 20 s sind die grosszuegige Obergrenze.
     */
     expect(Date.now() - start).toBeLessThan(20_000);
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     await expect(boxes).toHaveCount(2);
     await boxes.nth(1).click();
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const cards = page.locator('section[aria-label="Verbindungen"] [data-testid=connection-row]');
     await expect(cards.first()).toBeVisible({ timeout: 45_000 });
@@ -68,11 +68,11 @@ test.describe("search flow", () => {
     await boxes.first().click();
     await boxes.first().fill("Boz");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
     await boxes.nth(1).click();
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const section = page.locator('section[aria-label="Verbindungen"]').first();
     await expect(page.getByTestId("connection-row").first()).toBeVisible({ timeout: 45_000 });
@@ -136,7 +136,7 @@ test.describe("search flow", () => {
     await box.click();
     await box.fill("Bozen Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const rows = page.locator('section[aria-label="Abfahrten"] li');
     await expect(rows.first()).toBeVisible({ timeout: 45_000 });
@@ -155,12 +155,12 @@ test.describe("search flow", () => {
     await boxes.first().click();
     await boxes.first().fill("Bozen Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     await boxes.nth(1).click();
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const rows = page.getByTestId("connection-row");
     await expect(rows.first()).toBeVisible({ timeout: 45_000 });

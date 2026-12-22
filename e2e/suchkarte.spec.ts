@@ -40,11 +40,11 @@ test.describe("Suchkarte", () => {
     await boxes.first().click();
     await boxes.first().fill("Bozen Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
     await boxes.nth(1).click();
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const zeilen = page.getByTestId("connection-row");
     await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });
@@ -135,11 +135,11 @@ test.describe("Suchkarte", () => {
     await boxes.first().click();
     await boxes.first().fill("Boz");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
     await boxes.nth(1).click();
     await boxes.nth(1).fill("Meran Bahnhof");
     await page.waitForSelector("[role=option]");
-    await page.locator("[role=option] button").first().click();
+    await page.getByRole("option").first().click();
 
     const zeilen = page.getByTestId("connection-row");
     await expect(zeilen.first()).toBeVisible({ timeout: 45_000 });

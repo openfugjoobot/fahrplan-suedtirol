@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -16,6 +17,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { prefersReducedMotion } from "@/lib/motion";
+import { useBackLayer } from "@/hooks/useBackLayer";
+import { useVisualViewportHeight } from "@/hooks/useVisualViewportHeight";
 import { localNow } from "@/lib/zone";
 import { buildRingNodes } from "./ringNodes";
 import {
@@ -142,6 +145,12 @@ export interface RingSearchProps {
    */
   onTrayOpen?: (open: boolean) => void;
   /**
+   * Suchfeld (Lupe/Plus) offen bzw. wieder zu. Der Aufrufer blendet dann den
+   * Modus-Indikator am Kartenfuß aus — er wuerde mitten im Tippen die Ansicht
+   * wechseln.
+   */
+  onPickerOpen?: (open: boolean) => void;
+  /**
    * Doppelklick auf eine leere Stelle des Rings: zur Suchmaske wechseln
    * (Wunsch 17.12.). Kreise, Lupe und Plus sind ausgenommen — dort ist der
    * Doppeltipp schon die Abfrage.
@@ -187,6 +196,7 @@ export function RingSearch({
   compact,
   onExpand,
   onTrayOpen,
+  onPickerOpen,
   onSwitchMode,
   onOptionsChange,
 }: RingSearchProps) {
@@ -200,6 +210,13 @@ export function RingSearch({
    * Kugel angelegt), `favorite` = Plus (Auswahl wird Favorit, wie bisher).
    */
   const [picker, setPicker] = useState<PickerMode | null>(null);
+  /**
+   * Sichtbare Hoehe ohne Tastatur und die daraus gerechnete Obergrenze der
+   * Vorschlagsliste. `null` = unbekannt (kein `visualViewport`, z. B. in
+   * jsdom); dann gilt der CSS-Rueckfall aus `--suggest-max`.
+   */
+  const viewportHeight = useVisualViewportHeight();
+  const [listMax, setListMax] = useState<number | null>(null);
   /** Start, der beim Öffnen des Suchfelds schon gewählt war. */
   const [pickerSourceId, setPickerSourceId] = useState<string | null>(null);
   /**
@@ -408,6 +425,24 @@ export function RingSearch({
   const canAdd = !compact && nodes.length < RING_MAX;
   const pickerPanelRef = useRef<HTMLDivElement | null>(null);
 
+  /*
+    Liste auf die sichtbare Hoehe begrenzen: vom unteren Feldrand bis 16 px
+    ueber der Tastatur. Ohne das lagen die unteren Treffer auf dem Telefon
+    hinter der Tastatur — iOS verkleinert das Layout-Viewport nicht, `100dvh`
+    luegt dort.
+  */
+  useIsoLayoutEffect(() => {
+    if (!picker) {
+      setListMax(null);
+      return;
+    }
+    const feld = pickerPanelRef.current?.querySelector<HTMLInputElement>("input");
+    const unten = feld?.getBoundingClientRect().bottom ?? 0;
+    if (!viewportHeight || unten <= 0) return;
+    // Mindestens 160 px: darunter ist die Liste nicht mehr benutzbar.
+    setListMax(Math.max(160, Math.round(viewportHeight - unten - 16)));
+  }, [picker, viewportHeight]);
+
 
   // Unmount: rAF und Longpress-Timer sauber beenden.
   useEffect(() => () => {
@@ -417,13 +452,21 @@ export function RingSearch({
     window.clearTimeout(pressTimerRef.current);
   }, []);
 
-  // Escape geht zurueck zur Maske — es sei denn, das Info-Popover ist offen:
-  // dann schliesst der erste Escape nur das Popover.
+  // Escape schliesst zuerst das Suchfeld, dann das Info-Popover — erst danach
+  // geht es zurueck zur Maske. Vorher wechselte Escape MITTEN im Tippen die
+  // Ansicht, weil der Tastendruck vom Feld bis hierher durchschlug.
   const infoOpenRef = useRef(false);
   infoOpenRef.current = infoOpen;
+  const pickerRef = useRef<PickerMode | null>(null);
+  pickerRef.current = picker;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (pickerRef.current) {
+        setPicker(null);
+        setPickerSourceId(null);
+        return;
+      }
       if (infoOpenRef.current) {
         setInfoOpen(false);
         return;
@@ -503,7 +546,7 @@ export function RingSearch({
     kein Ort zum Umschalten, ein Tipp klappt sie auf.
   */
   const wechsleBeiDoppelklick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (compact) return;
+    if (compact || picker) return;
     const ziel = event.target as HTMLElement | null;
     if (
       ziel?.closest(
@@ -905,11 +948,29 @@ export function RingSearch({
     setPicker(mode);
   }
 
-  /** Suchfeld schliessen (Tipp daneben oder erneut auf die Aktionskugel). */
+  /** Suchfeld schliessen (Tipp daneben oder X in der Titelzeile). */
   function closePicker() {
     setPicker(null);
     setPickerSourceId(null);
   }
+
+  /*
+    Das offene Suchfeld ist eine eigene Ebene: Android-Zurueck schliesst es,
+    statt die ganze Schnellwahl zu verlassen.
+  */
+  useBackLayer("schnellwahl-suche", picker !== null, closePicker);
+
+  /*
+    Der Modus-Indikator am Kartenfuss weicht, solange das Feld offen ist: ein
+    Wechsel wuerde die laufende Eingabe verwerfen. Beim Verlassen des Rings
+    wird zurueckgesetzt, sonst bliebe er ausgeblendet.
+  */
+  const pickerOpenRef = useRef(onPickerOpen);
+  pickerOpenRef.current = onPickerOpen;
+  useEffect(() => {
+    pickerOpenRef.current?.(picker !== null);
+  }, [picker]);
+  useEffect(() => () => pickerOpenRef.current?.(false), []);
 
   /**
    * Halt aus dem Plus-Dropdown uebernehmen: als Favorit merken und die Auswahl
@@ -1184,9 +1245,8 @@ export function RingSearch({
    * Info-Popover offen: der Rest des Panels tritt geblurrt zurueck
    * (Wunsch 18.12./19.12.).
    *
-   * Die Suche (Lupe/Plus) blurrt dagegen die GANZE Seite ueber ein eigenes
-   * Overlay (`ring-picker-backdrop`, Wunsch 21.12.) — das Panel wird dann
-   * nicht zusaetzlich lokal geblurrt.
+   * Das Suchfeld blurrt nichts mehr: es nimmt den Platz der Karte ein und
+   * klappt den Ring ueber das Raster darunter weg, statt ihn zu ueberdecken.
    */
   const restGeblurrt = cn(
     "transition-[filter,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)]",
@@ -1220,7 +1280,7 @@ export function RingSearch({
             Kreisen, dem Plus oder dem Dropdown nicht — die haben ihre eigene
             Aufgabe.
           */
-          if (!compact) return;
+          if (!compact || picker) return;
           const ziel = event.target as HTMLElement | null;
           if (ziel?.closest("[data-ring-id], [data-add], [data-search], [data-testid='ring-picker-menu']")) {
             return;
@@ -1234,7 +1294,7 @@ export function RingSearch({
           Screenreader bleibt ein unsichtbarer Knopf, der erst beim Fokus
           sichtbar wird.
         */}
-        {compact ? (
+        {compact && !picker ? (
           <button
             type="button"
             onClick={onExpand}
@@ -1289,67 +1349,87 @@ export function RingSearch({
         )}
 
         {/*
-          Suchfeld (Lupe oder Plus) offen: die GANZE Seite tritt weichgezeichnet
-          zurueck (Wunsch 21.12.), nicht nur das Panel.
-
-          Das Overlay liegt ueber Karte, Blaettern und Ring, aber UNTER dem
-          Suchfeld (`z-[45]`) und unter der Kopfzeile (die als eigener
-          Stacking-Kontext ueber der Such-Ebene steht und darum scharf bleibt).
-          `fixed inset-0` deckt den ganzen Bildschirm; `backdrop-blur` zeichnet
-          alles dahinter unscharf. Tippen daneben faengt das Overlay ab und der
-          bestehende „daneben"-Handler schliesst die Suche.
+          Suchfeld offen: es nimmt den Platz der Karte ein, statt ueber ihr zu
+          schweben. Kein seitenweiter Blur, kein Overlay — die Trefferliste
+          waechst IM Kartenfluss und kann darum nicht hinter der
+          Bildschirmtastatur verschwinden. Der Ring tritt solange zurueck
+          (siehe unten), die untere Leiste ebenfalls.
         */}
         {picker ? (
-          <div
-            data-testid="ring-picker-backdrop"
-            aria-hidden="true"
-            className="fixed inset-0 z-40 backdrop-blur-[3px]"
-          />
-        ) : null}
-
-        {picker ? (
-          /*
-            Suchfeld OBEN IM Panel, oeffnet nach unten und darf den Ring
-            ueberdecken (Wunsch 18.12.): Die Karte bleibt an ihrem Platz,
-            statt nach oben ueber sich hinauszuwachsen. Das Feld sitzt
-            buendig im Innenabstand (p-2) der Karte, nutzt dasselbe CSS-Layout
-            wie die Felder der Suchmaske (`bare`) und deckt den Ring mit der
-            Panel-Flaeche ab; Vorschlaege klappen darunter auf. Halte,
-            Adressen, Strassen und POIs lassen sich per Stern als Favorit
-            merken. Die Lupe legt die Auswahl nur temporaer an, das Plus
-            speichert sie (Wunsch 21.12.).
-
-            `z-[45]`: ueber dem Blur-Overlay (`z-40`), damit das Feld samt
-            Vorschlaegen scharf bleibt.
-          */
           <div
             ref={pickerPanelRef}
             data-ring-picker-panel=""
             data-picker={picker}
             data-testid="ring-picker-menu"
-            className="absolute inset-x-2 top-2 z-[45] rounded-[10px] bg-[var(--surface)]"
+            /*
+              `--suggest-max` kommt aus `useVisualViewportHeight`: die Liste
+              endet 16 px ueber der Tastatur. Ohne `visualViewport` gilt der
+              Wert aus `tokens.css`.
+            */
+            style={
+              listMax ? ({ "--suggest-max": `${listMax}px` } as CSSProperties) : undefined
+            }
+            className="relative rounded-[10px] bg-[var(--surface)]"
           >
+            {/*
+              Titelzeile statt unsichtbarem Modus: Vorher unterschieden sich
+              Lupe und Plus nur durch ein Datenattribut — man sah nicht, ob die
+              Auswahl nur als Kugel erscheint oder gespeichert wird.
+            */}
+            <div className="flex items-center gap-1 pl-1 pr-2 pt-1">
+              {/*
+                Zurueck-Pfeil links statt eines zweiten X rechts: das Loesch-X
+                im Feld sitzt ebenfalls rechts, zwei X untereinander luden zum
+                Vertippen ein (Sichtcheck 22.12.). Der Pfeil ist derselbe
+                Schritt wie die Zurueck-Taste.
+              */}
+              <IconButton
+                icon="arrow-left"
+                size="md"
+                label={t("ring.pickerBack")}
+                onClick={closePicker}
+              />
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--ink)]">
+                {t(picker === "search" ? "ring.search" : "ring.add")}
+              </p>
+            </div>
             <StopCombobox
-              label={t("ring.searchField")}
+              label={t(picker === "search" ? "ring.search" : "ring.add")}
               name="ring-picker"
               placeholder={t("ring.searchField")}
               value={null}
               onChange={(stop) => {
                 if (stop) pickStop(stop);
               }}
-              recentStops={[]}
               onFavoriteToggle={() => setFavorites(storage.favorites())}
+              /* Liste im Kartenfluss: die Karte waechst mit den Treffern. */
+              inline
               bare
             />
           </div>
         ) : null}
 
+        {/*
+          Ring und Leiste treten zurueck, solange das Suchfeld offen ist.
+          `inert` nimmt die Kreise aus Fokus und Screenreader, das Raster
+          klappt sie weich weg. Gemountet bleibt die Buehne: sonst misst der
+          `ResizeObserver` beim Zurueckkommen neu, und die Kreise springen.
+        */}
+        <div
+          inert={picker ? true : undefined}
+          aria-hidden={picker ? true : undefined}
+          className={cn(
+            "grid overflow-hidden transition-[grid-template-rows,opacity] duration-[var(--motion-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
+            picker ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+          )}
+        >
+        <div className="min-h-0 overflow-hidden">
         <div
           ref={stageRef}
           data-blurred={infoOpen ? "1" : undefined}
           data-layout={layoutReady ? "ready" : undefined}
           className={cn(
-            "ring-stage relative mx-auto aspect-square w-full max-w-[380px] touch-none select-none",
+            "ring-stage relative mx-auto aspect-square min-h-0 w-full max-w-[380px] touch-none select-none",
             infoOpen && "blur-[3px] opacity-50",
           )}
           /*
@@ -1584,9 +1664,10 @@ export function RingSearch({
             ) : null}
           </svg>
         </div>
+        </div>
+        </div>
 
-
-        {compact ? null : (
+        {compact || picker ? null : (
           <>
             {!here && locationError ? (
               <p

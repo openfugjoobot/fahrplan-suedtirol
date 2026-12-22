@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { withI18n } from "@/i18n/testing";
+import { backStackZuruecksetzen } from "@/lib/backStack";
 import type { Stop } from "@/domain/stop";
 import { RingSearch } from "../RingSearch";
 
@@ -37,6 +38,8 @@ describe("RingSearch", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem("fahrplan:favorites", JSON.stringify(FAVORITES));
+    // Das Suchfeld ist eine eigene Zurueck-Ebene — Stapel je Test neu.
+    backStackZuruecksetzen();
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -610,15 +613,16 @@ describe("RingSearch", () => {
     expect(menu).toHaveAttribute("data-picker", "favorite");
     expect(within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße")).toBeInTheDocument();
     /*
-      Die GANZE Seite tritt hinter dem Suchfeld zurueck (Wunsch 21.12.): ein
-      eigenes Blur-Overlay statt der frueheren Panel-Weichzeichnung. Das Feld
-      liegt darueber (`z-[45]`) und bleibt scharf.
+      Das Feld steht IM Kartenfluss (Vorgabe 22.12.): kein Overlay, kein
+      seitenweiter Blur. Der Ring tritt dafuer zurueck — `inert` nimmt ihn aus
+      Fokus und Screenreader, die Titelzeile sagt die Absicht.
     */
-    expect(screen.getByTestId("ring-picker-backdrop")).toBeInTheDocument();
-    expect(menu.className).toContain("z-[45]");
-    const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
-    expect(stage).not.toHaveAttribute("data-blurred");
-    expect(stage?.className).not.toContain("blur-[3px]");
+    expect(screen.queryByTestId("ring-picker-backdrop")).not.toBeInTheDocument();
+    expect(menu.className).not.toContain("z-[45]");
+    expect(screen.getByText("Neuer Favorit", { selector: "p" })).toBeInTheDocument();
+    // Der Ring ist waehrend der Suche nicht bedienbar (aria-hidden + inert).
+    expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ort suchen" })).not.toBeInTheDocument();
     /*
       Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
       schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.
@@ -636,6 +640,26 @@ describe("RingSearch", () => {
     expect(menu.className).not.toContain("border-t");
   });
 
+  test("Escape schliesst das Suchfeld, aber nicht die Schnellwahl", async () => {
+    /*
+      Vorher schlug der Tastendruck vom Feld bis zum Dokument durch: Escape
+      schloss die Liste UND wechselte zur Maske. Jetzt schliesst der erste
+      Escape nur das Feld, der zweite verlaesst die Schnellwahl.
+    */
+    const onShowMask = vi.fn();
+    render(<RingSearch {...base} here={null} onShowMask={onShowMask} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ort suchen" }));
+    expect(screen.getByTestId("ring-picker-menu")).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("ring-picker-menu")).not.toBeInTheDocument();
+    expect(onShowMask).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    expect(onShowMask).toHaveBeenCalledTimes(1);
+  });
+
   test("Adresse und Straße lassen sich ueber das Plus als Favorit speichern", async () => {
     /*
       Wunsch 17.12.: Beide Masken sollen auch Adressen und Straßen als Favorit
@@ -648,7 +672,7 @@ describe("RingSearch", () => {
       const menu = screen.getByTestId("ring-picker-menu");
       const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
       await userEvent.type(feld, "Hauptplatz");
-      await userEvent.click(await within(menu).findByRole("button", { name: treffer }));
+      await userEvent.click(await within(menu).findByRole("option", { name: treffer }));
     };
 
     await add(/Neumarkt/);
@@ -681,7 +705,7 @@ describe("RingSearch", () => {
 
     const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
     await userEvent.type(feld, "Hauptplatz");
-    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    await userEvent.click(await within(menu).findByRole("option", { name: /Neumarkt/ }));
 
     expect(screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ })).toBeInTheDocument();
     const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
@@ -701,7 +725,7 @@ describe("RingSearch", () => {
     const menu = screen.getByTestId("ring-picker-menu");
     const feld = within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße");
     await userEvent.type(feld, "Hauptplatz");
-    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    await userEvent.click(await within(menu).findByRole("option", { name: /Neumarkt/ }));
 
     expect(onSearch).toHaveBeenCalledTimes(1);
     expect(onSearch.mock.calls[0][0].id).toBe("1");
@@ -721,7 +745,7 @@ describe("RingSearch", () => {
       within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
       "Hauptplatz",
     );
-    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    await userEvent.click(await within(menu).findByRole("option", { name: /Neumarkt/ }));
     expect(onSearch).not.toHaveBeenCalled();
 
     // Danach ganz normal: Start antippen, Temp-Kugel als Ziel antippen.
@@ -769,7 +793,7 @@ describe("RingSearch", () => {
       within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
       "Hauptplatz",
     );
-    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    await userEvent.click(await within(menu).findByRole("option", { name: /Neumarkt/ }));
 
     expect(onSearch).toHaveBeenCalledTimes(1);
     expect(onSearch.mock.calls[0][0].id).toBe("1");
@@ -789,7 +813,9 @@ describe("RingSearch", () => {
       within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
       "Hauptplatz",
     );
-    const zeile = (await within(menu).findByRole("option", { name: /Neumarkt, Hauptplatz 1/ })) as HTMLElement;
+    const option = (await within(menu).findByRole("option", { name: /Neumarkt, Hauptplatz 1/ })) as HTMLElement;
+    // Der Stern steht neben dem Option-Knopf in derselben Zeile.
+    const zeile = option.closest("li") as HTMLElement;
     await userEvent.click(within(zeile).getByRole("button", { name: "Zu Favoriten hinzufügen" }));
 
     const saved = JSON.parse(window.localStorage.getItem("fahrplan:favorites") ?? "[]") as Array<{
@@ -797,9 +823,8 @@ describe("RingSearch", () => {
     }>;
     expect(saved.map((eintrag) => eintrag.id)).toEqual(["streetID:28:1", "1", "2"]);
     /*
-      Das Suchfeld bleibt beim Stern offen — die Kugel erscheint dahinter am
-      Ring. Deshalb direkt am Ringknoten prüfen, nicht über den Namen (der
-      steht auch in der Vorschlagsliste).
+      Das Suchfeld bleibt beim Stern offen; der Ring ist solange `inert`,
+      steht aber schon mit der neuen Kugel im DOM.
     */
     expect(document.querySelector('[data-ring-id="streetID:28:1"] button')).toBeInTheDocument();
   });
@@ -813,7 +838,7 @@ describe("RingSearch", () => {
       within(menu).getByPlaceholderText("Haltestelle, Adresse, Straße"),
       "Hauptplatz",
     );
-    await userEvent.click(await within(menu).findByRole("button", { name: /Neumarkt/ }));
+    await userEvent.click(await within(menu).findByRole("option", { name: /Neumarkt/ }));
     const temp = screen.getByRole("button", { name: /Neumarkt, Hauptplatz 1/ });
 
     vi.useFakeTimers();
