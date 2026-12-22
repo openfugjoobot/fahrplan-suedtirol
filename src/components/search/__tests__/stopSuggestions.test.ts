@@ -11,45 +11,63 @@ const stop = (id: string, name: string, kind: Stop["kind"], quality = 0): Stop =
 });
 
 describe("flattenStops", () => {
-  test("mischt die Arten reihum und kappt bei der Hoechstzahl", () => {
+  test("sortiert die ganze Liste nach quality absteigend, nicht nach Art", () => {
     /*
-      Vorher: acht Treffer JE Art (bis 32 Zeilen). Jetzt: eine flache Liste,
-      in der jede Art vorkommt — Haltestellen zuerst, dann Adressen, dann
-      Orte, danach die jeweils zweiten.
+      Vorher wurden die Arten reihum gemischt: der beste Halt stand vor einer
+      Adresse mit hoeherer EFA-quality. Jetzt entscheidet `quality` allein —
+      gemessen am Mitschnitt vom 22.12. (Halte 439–480, Adressen 423–588,
+      Strassen 379–426).
     */
     const stops = [
-      ...Array.from({ length: 8 }, (_, i) => stop(`s${i}`, `Halt ${i}`, "stop", 100 - i)),
-      ...Array.from({ length: 8 }, (_, i) => stop(`a${i}`, `Adresse ${i}`, "address", 80 - i)),
-      ...Array.from({ length: 8 }, (_, i) => stop(`p${i}`, `Ort ${i}`, "poi", 60 - i)),
+      stop("halt", "Halt", "stop", 480),
+      stop("adresse", "Adresse", "address", 588),
+      stop("strasse", "Strasse", "street", 426),
+      stop("ort", "Ort", "poi", 534),
     ];
 
-    const liste = flattenStops(stops);
-
-    expect(liste).toHaveLength(MAX_SUGGESTIONS);
-    expect(liste.map((eintrag) => eintrag.id)).toEqual(["s0", "a0", "p0", "s1", "a1", "p1"]);
-  });
-
-  test("ohne Treffer bleibt die Liste leer, eine Art fuellt allein auf", () => {
-    expect(flattenStops([])).toEqual([]);
-    const nurHalte = Array.from({ length: 9 }, (_, i) => stop(`s${i}`, `Halt ${i}`, "stop", 9 - i));
-    expect(flattenStops(nurHalte).map((eintrag) => eintrag.id)).toEqual([
-      "s0",
-      "s1",
-      "s2",
-      "s3",
-      "s4",
-      "s5",
+    expect(flattenStops(stops).map((eintrag) => eintrag.id)).toEqual([
+      "adresse",
+      "ort",
+      "halt",
+      "strasse",
     ]);
   });
 
-  test("Straße und Adresse sind eine Art, Doppelte fallen weg", () => {
+  test("kappt bei der Hoechstzahl und behaelt die Reihenfolge des Servers bei Gleichstand", () => {
+    const gleich = [
+      stop("erst", "Halt erst", "stop", 500),
+      stop("zweit", "Halt zweit", "stop", 500),
+    ];
+    expect(flattenStops(gleich).map((eintrag) => eintrag.id)).toEqual(["erst", "zweit"]);
+
+    const viele = [
+      ...Array.from({ length: 8 }, (_, i) => stop(`s${i}`, `Halt ${i}`, "stop", 100 - i)),
+      ...Array.from({ length: 8 }, (_, i) => stop(`a${i}`, `Adresse ${i}`, "address", 80 - i)),
+    ];
+    const liste = flattenStops(viele);
+    expect(liste).toHaveLength(MAX_SUGGESTIONS);
+    expect(liste.map((eintrag) => eintrag.id)).toEqual(["s0", "s1", "s2", "s3", "s4", "s5"]);
+  });
+
+  test("fehlende quality landet hinten, leere Liste bleibt leer", () => {
+    expect(flattenStops([])).toEqual([]);
     const stops = [
-      stop("streetID:67::", "Hauptplatz", "street"),
-      stop("streetID:28:1", "Hauptplatz 1", "address"),
-      stop("streetID:28:1", "Hauptplatz 1", "address"),
+      stop("ohne", "Ohne Wert", "stop", 0),
+      { id: "ohne2", name: "Ohne Feld", kind: "stop" as const },
+      stop("mit", "Mit Wert", "stop", 10),
+    ];
+    // `stop("ohne", …)` traegt explizit 0, `ohne2` gar keinen Wert — beide hinter 10.
+    expect(flattenStops(stops).map((eintrag) => eintrag.id)).toEqual(["mit", "ohne", "ohne2"]);
+  });
+
+  test("Doppelte Treffer fallen weg", () => {
+    const stops = [
+      stop("streetID:67::", "Hauptplatz", "street", 500),
+      stop("streetID:28:1", "Hauptplatz 1", "address", 600),
+      stop("streetID:28:1", "Hauptplatz 1", "address", 600),
     ];
     const liste = flattenStops(stops);
-    expect(liste.map((eintrag) => eintrag.id)).toEqual(["streetID:67::", "streetID:28:1"]);
+    expect(liste.map((eintrag) => eintrag.id)).toEqual(["streetID:28:1", "streetID:67::"]);
   });
 });
 

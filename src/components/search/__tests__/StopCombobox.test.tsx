@@ -236,8 +236,8 @@ describe("StopCombobox", () => {
   test("die Liste ist flach: hoechstens sechs Treffer, keine Gruppenkoepfe", async () => {
     /*
       Vorher standen bis zu acht Treffer JE Art in einem 320-px-Kasten (32
-      Zeilen). Jetzt sechs gemischte Zeilen — ohne die vier Ueberschriften,
-      die fast die halbe Karte belegten.
+      Zeilen). Jetzt sechs Zeilen nach EFA-quality — ohne die vier
+      Ueberschriften, die fast die halbe Karte belegten.
     */
     vi.stubGlobal(
       "fetch",

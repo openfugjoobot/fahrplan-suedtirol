@@ -260,9 +260,13 @@ das die Unruhe, die dort niemand wollte (Vorgabe 22.12.). Unterhalb der Grenze
 steht eine einzelne Zeile („Mindestens 3 Zeichen") statt einer Liste.
 
 Die Liste ist **eine flache Relevanzliste** (höchstens sechs Treffer,
-Haltestellen/Adressen/Orte reihum gemischt, `stopSuggestions.ts`), keine
+sortiert nach EFAs `quality` absteigend, `stopSuggestions.ts`), keine
 Gruppenblöcke: vier Überschriften kosteten fast die halbe Karte, und Baymard
-misst, dass ohnehin aus den ersten vier bis acht gewählt wird. Der getippte
+misst, dass ohnehin aus den ersten vier bis acht gewählt wird. `quality` ist
+EFAs Relevanzwert über alle Arten hinweg (höher = besser); gleiche Werte
+behalten die Server-Reihenfolge, fehlende `quality` landet hinten. Vorher
+wurden die Arten reihum gemischt, dann stand eine sehr gute Adresse (588)
+hinter einem mittelmäßigen Halt (480). Der getippte
 Teil ist hervorgehoben (fett **und** Markenfarbe, nicht Farbe allein). Der
 Stern steht **neben** dem `option`-Knopf, nicht darin — verschachtelte
 Bedienelemente waren invalides HTML und für Screenreader unerreichbar.

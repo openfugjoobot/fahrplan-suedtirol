@@ -1,6 +1,5 @@
 import type { Stop, StopKind } from "@/domain/stop";
 import type { MessageKey } from "@/i18n/messages";
-import { groupStops } from "./groupStops";
 
 /**
  * Wie viele Treffer die Vorschlagsliste hoechstens zeigt.
@@ -14,33 +13,29 @@ import { groupStops } from "./groupStops";
 export const MAX_SUGGESTIONS = 6;
 
 /**
- * Flache Trefferliste statt Gruppenbloecke.
+ * Flache Relevanzliste, sortiert nach der EFA-`quality`.
  *
- * Die Arten werden reihum gemischt (erst der beste Halt, die beste Adresse,
- * der beste Ort, dann die zweiten …). So bleibt jede Art sichtbar, ohne dass
- * eine Gruppe die anderen aus der Liste draengt — und ohne die vier
- * Ueberschriften, die vorher fast die halbe Liste belegten.
- *
- * Innerhalb einer Art sortiert `groupStops` nach `quality`; die Reihenfolge
- * der Arten ist `STOP_KIND_ORDER` (Haltestellen zuerst).
+ * `quality` ist EFAs Relevanzwert über alle Arten hinweg (höher = besser):
+ * im Mitschnitt vom 22.12. lagen Halte bei 439–480, Adressen bei 423–588
+ * und Straßen bei 379–426. Deshalb entscheidet allein dieser Wert, nicht die
+ * Art — vorher wurden die Arten reihum gemischt, und eine sehr gute Adresse
+ * (588) stand hinter einem mittelmäßigen Halt (480). Gleiche Werte behalten
+ * die Reihenfolge des Servers (stabiler Sort), fehlende `quality` landet
+ * hinten. Doppelte Treffer (gleiche `id`) fallen weg — EFA liefert denselben
+ * Halt gelegentlich zweimal.
  */
 export function flattenStops(stops: Stop[], max: number = MAX_SUGGESTIONS): Stop[] {
-  const groups = groupStops(stops).map((group) => group.items);
-  const out: Stop[] = [];
-  let runde = 0;
-  while (out.length < max) {
-    let getroffen = false;
-    for (const items of groups) {
-      const stop = items[runde];
-      if (!stop) continue;
-      out.push(stop);
-      getroffen = true;
-      if (out.length >= max) break;
-    }
-    if (!getroffen) break;
-    runde += 1;
-  }
-  return out;
+  const seen = new Set<string>();
+  const unique = stops.filter((stop) => {
+    if (seen.has(stop.id)) return false;
+    seen.add(stop.id);
+    return true;
+  });
+  return unique
+    .map((stop, index) => ({ stop, index, quality: stop.quality ?? 0 }))
+    .sort((a, b) => b.quality - a.quality || a.index - b.index)
+    .slice(0, max)
+    .map((entry) => entry.stop);
 }
 
 export interface MatchPart {
@@ -113,7 +108,7 @@ export function splitMatch(text: string, query: string): MatchPart[] {
 
 /**
  * Art des Treffers als Einzelwort fuer die zweite Zeile. `street` faellt wie
- * in `groupStops` mit `address` zusammen — EFA trennt Hausnummer und Strasse,
+ * bei der Suche mit `address` zusammen — EFA trennt Hausnummer und Strasse,
  * fuer die Suche ist beides eine Adresse.
  */
 const KIND_LABEL: Record<StopKind, MessageKey> = {

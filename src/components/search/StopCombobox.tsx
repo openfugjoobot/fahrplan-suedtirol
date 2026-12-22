@@ -154,9 +154,10 @@ export function StopCombobox({
   }, [active, listId]);
 
   /*
-    Eine flache Liste statt Gruppen: Haltestellen, Adressen und Orte werden
-    reihum gemischt, damit keine Art die anderen aus dem Blick draengt. Die
-    frueheren Gruppenueberschriften kosteten fast die halbe Karte.
+    Eine flache Liste, sortiert nach EFAs `quality` (höher = besser). Vorher
+    wurden die Arten reihum gemischt; dann stand eine sehr gute Adresse hinter
+    einem mittelmäßigen Halt. Die früheren Gruppenüberschriften kosteten fast
+    die halbe Karte.
   */
   const options: Stop[] = useMemo(() => flattenStops(results), [results]);
 

@@ -21,7 +21,7 @@ export interface Stop {
   modes?: string;
   /** Art des Treffers; ältere Aufrufer lassen es weg und meinen eine Haltestelle. */
   kind?: StopKind;
-  /** EFA quality, höher ist besser; nur für die Sortierung innerhalb einer Gruppe. */
+  /** EFA quality, höher ist besser; sortiert die Vorschlagsliste (alle Arten). */
   quality?: number;
 }
 
