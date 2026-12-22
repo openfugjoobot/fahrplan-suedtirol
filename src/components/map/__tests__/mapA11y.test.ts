@@ -15,7 +15,12 @@ function fakeMap() {
     <div class="maplibregl-popup"><button type="button">Popup</button></div>
   `;
   return {
-    map: { getCanvas: () => canvas, getContainer: () => container } as unknown as ml.Map,
+    map: {
+      getCanvas: () => canvas,
+      getContainer: () => container,
+      // Der Beobachter haengt an der Karte und verschwindet mit ihr.
+      once: () => undefined,
+    } as unknown as ml.Map,
     canvas,
     container,
   };
@@ -45,5 +50,34 @@ describe("hideMapFurniture", () => {
     const popup = container.querySelector(".maplibregl-popup")!;
     expect(popup).not.toHaveAttribute("aria-hidden");
     expect(popup.querySelector("button")).not.toHaveAttribute("tabindex");
+  });
+
+  it("härtet die Attribution nach, die MapLibre erst beim Laden einsetzt", async () => {
+    /*
+      Befund 22.12.: MapLibre baut die kompakte Attribution erst mit dem Stil
+      auf. Der einmalige Durchlauf zur Bauzeit sah nur das leere Gerüst, danach
+      stand der OpenStreetMap-Link wieder in der Tab-Reihenfolge — mitten in
+      einem `aria-hidden`-Baum (axe `aria-hidden-focus` auf der Landing Page).
+    */
+    const { map, container } = fakeMap();
+    container.innerHTML = "";
+    hideMapFurniture(map);
+
+    // Wie MapLibre: der Kasten entsteht später, mit Link und Zusammenfassung.
+    container.innerHTML = `
+      <details class="maplibregl-ctrl-attrib maplibregl-compact" open>
+        <summary>i</summary>
+        <div class="maplibregl-ctrl-attrib-inner">
+          Protomaps © <a href="https://openstreetmap.org">OpenStreetMap</a>
+        </div>
+      </details>
+    `;
+    // MutationObserver läuft als Mikrotask.
+    await Promise.resolve();
+
+    const attrib = container.querySelector(".maplibregl-ctrl-attrib")!;
+    expect(attrib).toHaveAttribute("aria-hidden", "true");
+    expect(attrib.querySelector("a")).toHaveAttribute("tabindex", "-1");
+    expect(attrib.querySelector("summary")).toHaveAttribute("tabindex", "-1");
   });
 });
