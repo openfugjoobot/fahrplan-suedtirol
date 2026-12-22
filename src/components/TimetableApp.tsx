@@ -53,6 +53,7 @@ import {
 } from "@/lib/sheetGeometry";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
+import { bottomSheetVisible, cardLayout } from "@/components/timetable/layers";
 import { useMapLayer, useMapOrientation, useVehiclesLayer } from "@/hooks/useMapChrome";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useBackLayer } from "@/hooks/useBackLayer";
@@ -312,9 +313,13 @@ export function TimetableApp() {
     ist die schmale Leiste kein Ort dafuer. Derselbe Zustand steuert den
     kleinen Indikator unter der Karte (zwei Punkte fuer die zwei Masken).
   */
-  const ringCompact = isMobile && (ringCollapsed || (searchCompact && showResult));
-  const maskCompact = isMobile && searchCompact;
-  const searchExpanded = searchMode === "ring" ? !ringCompact : !maskCompact;
+  const { ringCompact, maskCompact, searchExpanded } = cardLayout({
+    searchMode,
+    isMobile,
+    searchCompact,
+    showResult,
+    ringCollapsed,
+  });
   const modeSwipe = useSearchModeSwipe({
     enabled: searchExpanded,
     onSwipe: (direction) =>
@@ -968,17 +973,19 @@ export function TimetableApp() {
     Detail, Tarife, Begleiter und Meldungen. Der Desktop ignoriert das (dort
     stehen die Knoepfe immer unten rechts).
   */
-  const bottomSheetVisible =
-    isMobile &&
-    (messagesOpen ||
-      companionOpen ||
-      (fareIndex !== null && Boolean(fareConnections[0])) ||
-      ((detailOpen || sheetPraesent) && !messagesOpen && fareIndex === null && !trayOpen) ||
-      (!messagesOpen &&
-        (showResult || startupNearby) &&
-        Boolean(search.data || departuresShown || search.isPending) &&
-        !detailOpen &&
-        !trayOpen));
+  const sheetVisible = bottomSheetVisible({
+    isMobile,
+    messagesOpen,
+    companionOpen,
+    fareIndex,
+    fareShown: Boolean(fareConnections[0]),
+    detailOpen,
+    sheetPraesent,
+    trayOpen,
+    showResult,
+    startupNearby,
+    listFilled: Boolean(search.data || departuresShown || search.isPending),
+  });
 
   /*
     Eine Route braucht Start und Ziel. Fehlt eines der Felder (z. B. beide per X
@@ -1207,7 +1214,7 @@ export function TimetableApp() {
           }
         });
       }}
-      bottomSheetVisible={bottomSheetVisible}
+      bottomSheetVisible={sheetVisible}
       onPlanJourney={() => {
         /*
           „Jetzt planen“ im Fahrtenbuch: Dialog und offene Overlays zu, dann
