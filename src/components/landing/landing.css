@@ -238,48 +238,6 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
-/*
-  Funktionen als Liste statt als Kartenraster: sechs Zeilen, zwei Spalten ab
-  900 px, getrennt durch Haarlinien. Keine Kaesten, keine Schatten — die
-  Aussage steht im Text, nicht im Rahmen.
-*/
-.fp-landing__features {
-  margin-top: 26px;
-  border-top: 1px solid var(--line);
-}
-.fp-landing__features .fp-reveal {
-  height: auto;
-}
-@media (min-width: 900px) {
-  .fp-landing__features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 56px;
-  }
-}
-.fp-landing__feature {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
-}
-.fp-landing__featureIcon {
-  margin-top: 3px;
-  color: var(--brand);
-}
-.fp-landing__featureTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.fp-landing__featureBody {
-  margin: 4px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
 .fp-landing__card {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -791,7 +749,7 @@
 }
 .fp-ticker__row {
   display: grid;
-  grid-template-columns: 3.4em minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(3.4em, 6.5em) minmax(0, 1fr) auto auto;
   align-items: baseline;
   gap: 10px;
   font-size: 0.9375rem;
@@ -806,6 +764,10 @@
 .fp-ticker__line {
   font-weight: 700;
   color: var(--brand-strong);
+  /* EFA liefert auch "R 16711": eine Zeile, nie zwei — sonst springt die Karte. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fp-ticker__dest {
   overflow: hidden;
