@@ -5,20 +5,28 @@ import { ListLoading } from "../ListLoading";
 
 describe("ListLoading", () => {
   /*
-    Der Ladetext und die Sekunden waren das letzte Element im Skeleton und
-    rutschten bei einem kurzen Blatt (mobil `peek`) aus dem Bild. Jetzt klebt
-    die Statuszeile unten am Blatt, deshalb wird hier ihre Verankerung geprueft —
-    nicht nur, dass die Knoten im DOM liegen.
+    Ladetext und Sekunden standen zuletzt als Klebestreifen am unteren Blattrand.
+    Sie sitzen jetzt oben rechts — auf der Zeile, die bei den Abfahrten nach dem
+    Laden „vor X s aktualisiert" traegt (`Freshness` in `NearbyDepartures`); bei
+    den Verbindungen gibt es diesen Zaehler nicht, die Zeile steht trotzdem dort
+    (Wunsch 22.12.). Hier wird genau diese Verankerung geprueft, nicht nur, dass
+    die Knoten im DOM liegen.
   */
-  it("haelt Ladetext und Sekunden unten am Blatt fest", () => {
+  it("setzt Ladetext und Sekunden auf die Zeile des Aktualisiert-Zaehlers", () => {
     render(withI18n(<ListLoading label="Verbindungen werden gesucht" />));
 
     const status = screen.getByText("prüft Verbindung …");
     expect(status).toBeInTheDocument();
     expect(screen.getByText("0s")).toBeInTheDocument();
 
-    const bar = status.closest("div");
-    expect(bar).toHaveClass("sticky", "bottom-0");
+    const strip = status.closest("div");
+    // Rechtsbuendig in der Zeile, in der nach dem Laden der Zaehler steht.
+    expect(strip).toHaveClass("justify-end", "px-4", "py-1.5");
+    // Kein Kleben mehr am unteren Rand.
+    expect(strip).not.toHaveClass("sticky", "bottom-0", "mt-auto");
+    // Die Statuszeile steht VOR den Skeleton-Zeilen, nicht darunter.
+    const skeleton = strip?.parentElement;
+    expect(skeleton?.firstElementChild).toBe(strip);
 
     // Klartext fuer Screenreader liegt am Statusbereich, nicht an der Zeile.
     expect(screen.getByRole("status")).toHaveAttribute(

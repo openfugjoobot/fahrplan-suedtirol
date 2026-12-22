@@ -198,20 +198,13 @@ export function ConnectionList({
         (full) — außer auf einer Zeile mit eigener Aktion. Klicks im Kopf heben
         nichts an.
 
-        Im Verbindungs-Ladezustand unten keinen Innenabstand (`pb-0`): die
-        Statuszeile des Skeletons soll buendig am unteren Rand kleben, nicht
-        6 px darueber schweben.
+        Der Innenabstand bleibt auch im Ladezustand gleich: Abfahrten fuellen
+        die Breite (`""`, die Zeilen bringen `px-4` und die Trennlinien
+        laufen bis zum Rand), Verbindungen bekommen `p-1.5`. Das frueher
+        eigene `pb-0` im Ladezustand ist entfallen — die Statuszeile des
+        Skeletons steht seit 22.12. oben, nicht mehr buendig am unteren Rand.
       */}
-      <SheetBody
-        className={
-          departuresMode
-            ? ""
-            : (isLoading || locating) && !connections.length
-              ? "p-1.5 pb-0"
-              : "p-1.5"
-        }
-        {...{ [SHEET_LIFT]: "" }}
-      >
+      <SheetBody className={departuresMode ? "" : "p-1.5"} {...{ [SHEET_LIFT]: "" }}>
         {departuresMode && locating && !(departures ?? []).length ? (
           <ListLoading label={t("results.locating")} variant="departure" rows={6} />
         ) : null}

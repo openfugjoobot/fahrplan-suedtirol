@@ -52,10 +52,10 @@ function Bar({ className, index = 0 }: { className?: string; index?: number }) {
  * Ladezustand der Ergebnisliste.
  *
  * Füllt das Sheet mit Zeilen im Format der echten Verbindungen, nur ohne
- * Inhalt: Zeitblock, Linien-Badges, Zielzeile, Ankunftszeit. Darüber läuft
- * ein einzelnes Licht über die ganze Liste, darunter der wechselnde Status.
- * Beim Eintreffen der Ergebnisse springt nichts, weil Geometrie und Aufbau
- * identisch sind.
+ * Inhalt: Zeitblock, Linien-Badges, Zielzeile, Ankunftszeit. Darüber steht der
+ * wechselnde Status (Text + Sekunden), über der ganzen Liste läuft ein
+ * einzelnes Licht. Beim Eintreffen der Ergebnisse springt nichts, weil
+ * Geometrie und Aufbau identisch sind.
  */
 export function ListLoading({
   label,
@@ -83,15 +83,36 @@ export function ListLoading({
   return (
     /*
       `min-h-full`: die Skelettflaeche ist mindestens so hoch wie der
-      Scrollbereich des Blatts. Ohne das war sie nur so hoch wie ihr Inhalt
-      (wenige Zeilen) — die Statuszeile blieb dann oben auf halber Hoehe
-      stehen statt am unteren Rand. Kein `h-full`: auf dem Desktop ist die
-      Blatthoehe inhaltsabhaengig, eine Prozent-Hoehe kollabierte dort.
-      Kein `overflow-hidden` am Wurzelknoten: das machte ihn selbst zum
-      Scroll-Container und verhinderte das Kleben (`sticky`). Die Zeilen
-      werden im Zeilen-Container beschnitten.
+      Scrollbereich des Blatts, damit das Blatt im Ladezustand nicht
+      zusammenschrumpft. Kein `h-full`: auf dem Desktop ist die Blatthoehe
+      inhaltsabhaengig, eine Prozent-Hoehe kollabierte dort. Die Zeilen
+      werden im Zeilen-Container beschnitten (`overflow-hidden`).
     */
     <div className="relative flex min-h-full flex-1 flex-col">
+      {/*
+        Statuszeile oben rechts, ueber den Zeilen (Wunsch 22.12.). Fruehere
+        Fassung: sticky am unteren Blattrand — dort war sie in einem kurzen
+        Blatt nur noch Beiwerk zur Zeile darunter.
+
+        Die Stelle ist bewusst die der Abfahrts-Zeile „vor X s aktualisiert"
+        (`Freshness` in `NearbyDepartures`): gleiches `px-4 py-1.5`, gleiche
+        Schriftgroesse, rechtsbuendig, Punkt davor, Zaehler dahinter. Beim
+        Eintreffen der Daten springt dort nichts. Bei den Verbindungen gibt es
+        diesen Zaehler nach dem Laden nicht — die Zeile steht trotzdem an
+        derselben Stelle, damit beide Ansichten gleich aussehen.
+
+        Kein `sticky`/`bg` mehr: sie ueberlappt keine Zeilen.
+      */}
+      <div className="flex shrink-0 items-center justify-end gap-2 px-4 py-1.5 text-xs text-[var(--ink-muted)]">
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
+          <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] fp-bar" aria-hidden />
+          <span key={status} className="truncate fp-status-swap">
+            {status}
+          </span>
+        </span>
+        <span className="shrink-0 font-semibold tabular text-[var(--brand)]">{seconds}s</span>
+      </div>
+
       {/*
         Kein eigenes `px`/`py` mehr: das kam zusätzlich zum Innenabstand des
         Ergebnisfeldes und rückte die Skeleton-Zeilen 6 px weiter nach innen
@@ -151,25 +172,6 @@ export function ListLoading({
 
       {/* Ein Licht über der ganzen Liste — nicht pro Zeile. */}
       <div aria-hidden className="sketch-shimmer pointer-events-none absolute inset-0" />
-
-      {/*
-        Statuszeile unten am Blatt festgehalten: Ladetext und Sekunden sollen
-        IMMER sichtbar sein, auch wenn das Sheet kurz ist und die Zeilen
-        darueber beschnitten werden. Sie ist ein schmaler Streifen mit
-        Abstand oben und OHNE Abstand unten (`pt-1.5 pb-0`): der Text sitzt
-        buendig auf dem unteren Rand. Keine eigene Trennlinie — die Linie
-        ueber dem Fuss darunter reicht. `mt-auto` haelt sie bei viel Platz
-        unten, `sticky bottom-0` bei wenig Platz.
-      */}
-      <div className="sticky bottom-0 z-10 mt-auto flex shrink-0 items-center justify-between gap-2 bg-[var(--surface)] px-4 pt-1.5 pb-0">
-        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--ink-muted)]">
-          <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] fp-bar" aria-hidden />
-          <span key={status} className="truncate fp-status-swap">
-            {status}
-          </span>
-        </span>
-        <span className="shrink-0 text-xs font-semibold tabular text-[var(--brand)]">{seconds}s</span>
-      </div>
     </div>
   );
 }
