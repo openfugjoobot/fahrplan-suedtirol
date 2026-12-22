@@ -754,13 +754,6 @@
   margin-top: 28px;
   max-width: 380px;
 }
-.fp-landing__tickerCard {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-panel);
-  padding: 14px 16px;
-}
 .fp-landing__tickerTitle {
   margin: 0;
   font-size: 0.8125rem;
@@ -853,4 +846,31 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fp-ticker__row { animation: none; }
+}
+
+/* ---- Hero: Headline-Woerter und fahrender Punkt ---- */
+.fp-title__word {
+  display: inline-block;
+  animation: fpWordIn 550ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes fpWordIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.fp-illo__runner {
+  /* Dieselbe Linie wie .fp-illo__route: M56 230 L152 130 L208 180 L300 82 L352 138 L456 230 */
+  offset-path: path("M56 230 L152 130 L208 180 L300 82 L352 138 L456 230");
+  offset-rotate: 0deg;
+  animation: fpIlloRun 14s linear infinite;
+}
+@keyframes fpIlloRun {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-title__word { animation: none; }
+  .fp-illo__runner { display: none; }
 }

@@ -82,6 +82,17 @@ export function HeroIllustration() {
             <path d="M10 3h.01"/><path d="M14 2h.01"/><path d="m2 9 20-5"/><path d="M12 12V6.5"/><rect width="16" height="10" x="4" y="12" rx="3"/><path d="M9 12v5"/><path d="M15 12v5"/><path d="M4 17h16"/>
           </g>
         </g>
+        {/*
+          Der Punkt faehrt die Route ab (CSS `offset-path`, dieselbe Linie wie
+          `.fp-illo__route`). Das Attribut haelt den Pfad fuer den Test und fuer
+          jeden, der die Route aendert: Linie und Fahrt gehoeren zusammen.
+        */}
+        <circle
+          className="fp-illo__runner"
+          r="9"
+          fill="var(--brand-strong)"
+          data-path="M56 230 L152 130 L208 180 L300 82 L352 138 L456 230"
+        />
       </svg>
     </div>
   );
