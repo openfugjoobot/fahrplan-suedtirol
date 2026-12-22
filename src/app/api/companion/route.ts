@@ -4,9 +4,10 @@ import { LOCALES, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { localeFromRequest, noStoreJson, validationError } from "@/lib/http";
 import {
-  companionKey,
-  createCompanionStore,
-} from "@/server/companion/store";
+  registerJourney,
+  removeJourney,
+  updateJourneyState,
+} from "@/server/companion/syncUseCase";
 
 export const dynamic = "force-dynamic";
 
@@ -108,17 +109,7 @@ export async function POST(request: NextRequest) {
     return validationError(Register.safeParse({}).error!, locale);
   }
   try {
-    const store = createCompanionStore();
-    const now = Date.now();
-    await store.saveJourney(companionKey(endpoint), {
-      plan,
-      state,
-      locale: journeyLocale,
-      createdAt: now,
-      updatedAt: now,
-      clientSeenAt: now,
-      lastEvaluatedAt: 0,
-    });
+    await registerJourney({ endpoint, plan, state, locale: journeyLocale });
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
@@ -137,16 +128,7 @@ export async function PATCH(request: NextRequest) {
   const parsed = Patch.safeParse(body);
   if (!parsed.success) return validationError(parsed.error, locale);
   try {
-    const store = createCompanionStore();
-    const key = companionKey(parsed.data.endpoint);
-    const data = await store.read();
-    const journey = data.journeys[key];
-    if (journey && journey.plan.id === parsed.data.state.planId) {
-      journey.state = parsed.data.state;
-      journey.updatedAt = Date.now();
-      journey.clientSeenAt = Date.now();
-      await store.write(data);
-    }
+    await updateJourneyState(parsed.data.endpoint, parsed.data.state);
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
@@ -165,8 +147,7 @@ export async function DELETE(request: NextRequest) {
   const parsed = Remove.safeParse(body);
   if (!parsed.success) return validationError(parsed.error, locale);
   try {
-    const store = createCompanionStore();
-    await store.deleteJourney(companionKey(parsed.data.endpoint), parsed.data.planId);
+    await removeJourney(parsed.data.endpoint, parsed.data.planId);
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);

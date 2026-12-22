@@ -18,6 +18,9 @@
 import type { Connection, Leg } from "@/domain/connection";
 import { isRideLeg } from "@/domain/connection";
 import type { FareTicket, FareResult, FareKind } from "@/domain/fare";
+import { cache, TTL } from "../cache";
+import { searchConnections } from "./connections";
+import { efaLanguage, type Locale } from "@/i18n/config";
 
 // Re-Export für bestehende Importe aus dem Use-Case.
 export type { FarePrice, FareTicket, FareKind, FareResult } from "@/domain/fare";
@@ -184,4 +187,46 @@ export async function fetchFares(
     /* Netzfehler, Zeitueberschreitung: kein Preis, aber auch kein Abbruch. */
     return { tickets: [], originZone, destinationZone };
   }
+}
+
+/**
+ * Fahrpreise zur `index`-ten Verbindung einer Suche.
+ *
+ * Der Aufrufer kennt nur Start, Ziel, Zeit und Index — die Verbindung selbst
+ * wird hier erneut geholt (kommt aus dem Cache) und daraus der Preis erfragt.
+ * So muss die Verbindung nicht als JSON durch die URL wandern.
+ *
+ * Der Preis haengt an der konkreten Verbindung (Etappen, Zonen), deshalb
+ * stehen Start, Ziel, Zeit und Index im Cache-Schluessel.
+ */
+export async function getFares(input: {
+  from: string;
+  to: string;
+  /** EFA-Format: YYYYMMDD. */
+  date: string;
+  /** EFA-Format: HHMM. */
+  time: string;
+  arrival: boolean;
+  /** Welche der gefundenen Verbindungen (Index in der Liste). */
+  index: number;
+  locale: Locale;
+}): Promise<FareResult> {
+  const result = await searchConnections({
+    from: input.from,
+    to: input.to,
+    date: input.date,
+    time: input.time,
+    arrival: input.arrival,
+    language: efaLanguage(input.locale),
+  });
+  const connection = result.connections[input.index];
+  // Kein Treffer an dieser Stelle: leere Liste, kein Fehler — der Aufrufer
+  // zeigt dann eben keinen Preis.
+  if (!connection) return { tickets: [], originZone: null, destinationZone: null };
+
+  return cache.wrap(
+    `fare:${input.from}:${input.to}:${input.date}:${input.time}:${input.arrival}:${input.index}:${input.locale}`,
+    TTL.connections,
+    () => fetchFares(connection, input.locale),
+  );
 }
