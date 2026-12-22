@@ -90,20 +90,21 @@ export function ListLoading({
     */
     <div className="relative flex min-h-full flex-1 flex-col">
       {/*
-        Statuszeile oben rechts, ueber den Zeilen (Wunsch 22.12.). Fruehere
-        Fassung: sticky am unteren Blattrand — dort war sie in einem kurzen
-        Blatt nur noch Beiwerk zur Zeile darunter.
+        Statuszeile oben, ueber den Zeilen (Wunsch 22.12.). Fruehere Fassung:
+        sticky am unteren Blattrand — dort war sie in einem kurzen Blatt nur
+        noch Beiwerk zur Zeile darunter.
 
-        Die Stelle ist bewusst die der Abfahrts-Zeile „vor X s aktualisiert"
+        Die Zeile ist die der Abfahrts-Anzeige „vor X s aktualisiert"
         (`Freshness` in `NearbyDepartures`): gleiches `px-4 py-1.5`, gleiche
-        Schriftgroesse, rechtsbuendig, Punkt davor, Zaehler dahinter. Beim
-        Eintreffen der Daten springt dort nichts. Bei den Verbindungen gibt es
-        diesen Zaehler nach dem Laden nicht — die Zeile steht trotzdem an
-        derselben Stelle, damit beide Ansichten gleich aussehen.
+        Schriftgroesse, Punkt davor. Innerhalb der Zeile steht der Text links,
+        der Sekundenzaehler rechts (Wunsch 22.12.) — die Zeile selbst bleibt
+        aber oben. Bei den Verbindungen gibt es diesen Zaehler nach dem Laden
+        nicht; die Zeile steht trotzdem an derselben Stelle, damit beide
+        Ansichten gleich aussehen.
 
         Kein `sticky`/`bg` mehr: sie ueberlappt keine Zeilen.
       */}
-      <div className="flex shrink-0 items-center justify-end gap-2 px-4 py-1.5 text-xs text-[var(--ink-muted)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-1.5 text-xs text-[var(--ink-muted)]">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
           <span className="size-1.5 shrink-0 rounded-full bg-[var(--brand)] fp-bar" aria-hidden />
           <span key={status} className="truncate fp-status-swap">
