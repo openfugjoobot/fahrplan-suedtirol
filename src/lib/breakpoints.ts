@@ -15,5 +15,5 @@
  */
 export const THREE_COLUMN_MIN = 1332;
 
-/** Ab hier zeigt die Landing Page drei Aufnahmen nebeneinander statt einer. */
+/** Ab hier stehen die fuenf App-Ansichten nebeneinander statt im Wischstreifen. */
 export const LANDING_WIDE_MIN = 900;

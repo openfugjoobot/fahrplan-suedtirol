@@ -1,19 +1,19 @@
 import { notFound } from "next/navigation";
-import { Icon } from "@/components/ui/Icon";
 import { BrandLink } from "@/components/shell/BrandLink";
+import { Icon } from "@/components/ui/Icon";
 import { appPath, isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
-import { ScreenCarousel } from "@/components/landing/ScreenCarousel";
-import { MapPreview } from "@/components/landing/MapPreview";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { AppEntryRedirect } from "@/components/pwa/AppEntryRedirect";
-import { HeroIllustration } from "@/components/landing/HeroIllustration";
-import { ScrollReveal } from "@/components/landing/ScrollReveal";
 import { AnimatedTitle } from "@/components/landing/AnimatedTitle";
 import { LiveTicker } from "@/components/landing/LiveTicker";
 import { SchnellwahlPreview } from "@/components/landing/SchnellwahlPreview";
 import { CompanionShowcase } from "@/components/landing/CompanionShowcase";
 import { FeatureHighlights } from "@/components/landing/FeatureHighlights";
+import { MapPreview } from "@/components/landing/MapPreview";
+import { ScreenStrip, type StripGroup } from "@/components/landing/ScreenStrip";
+import { SectionHead } from "@/components/landing/SectionHead";
+import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -24,70 +24,18 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   const appHref = `/${appPath(locale)}`;
 
   /*
-    Kommende Funktionen. Was hier steht, ist beim Umsetzen mit dem Ist
-    abgeglichen — der Fahrtbegleiter und die Preise sind fertig und stehen
-    weiter unten auf der Seite, nicht mehr hier.
+    Die Ansichten als Filmstreifen: fuenf Gruppen, je eine Aufnahme. Die Zahl
+    daneben sagt, dass es drei sind — gezeigt wird die, die die Gruppe traegt.
+    Die Reihenfolge erzaehlt die Fahrt: suchen, an der Haltestelle, planen,
+    unterwegs, danach.
   */
-  const demnaechst: Array<{
-    titel: "landing.f12Title" | "landing.f14Title";
-    text: "landing.f12Body" | "landing.f14Body";
-    icon: "info" | "route" | "locate-fixed" | "phone" | "map" | "arrow-down";
-    testing?: boolean;
-  }> = [
-    { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
-    { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
+  const ansichten: readonly StripGroup[] = [
+    { name: "suche", alt: "landing.screen6", label: "landing.group1" },
+    { name: "abfahrten", alt: "landing.screen1", label: "landing.group2" },
+    { name: "verbindungen", alt: "landing.screen3", label: "landing.group3" },
+    { name: "fahrbegleiter", alt: "landing.screen11", label: "landing.group4" },
+    { name: "meldungen", alt: "landing.screen5", label: "landing.group5" },
   ];
-
-  /*
-    Die Ansichten stehen in Dreiergruppen: auf dem Desktop zeigt der Slider
-    drei Bilder nebeneinander (`ScreenCarousel`, ab 900 px mit Maus), dort
-    ist eine Seite genau eine Gruppe. Die Reihenfolge erzaehlt die Fahrt:
-    suchen, an der Haltestelle, planen, unterwegs, danach.
-  */
-  const gruppen: Array<{ titel: MessageKey; bilder: Array<{ name: string; alt: MessageKey }> }> = [
-    {
-      titel: "landing.group1",
-      bilder: [
-        { name: "karte", alt: "landing.screen0" },
-        { name: "suche", alt: "landing.screen6" },
-        { name: "schnellwahl", alt: "landing.screen10" },
-      ],
-    },
-    {
-      titel: "landing.group2",
-      bilder: [
-        { name: "umkreis", alt: "landing.screen8" },
-        { name: "abfahrten", alt: "landing.screen1" },
-        { name: "verlauf", alt: "landing.screen2" },
-      ],
-    },
-    {
-      titel: "landing.group3",
-      bilder: [
-        { name: "verbindungen", alt: "landing.screen3" },
-        { name: "details", alt: "landing.screen4" },
-        { name: "filter", alt: "landing.screen7" },
-      ],
-    },
-    {
-      titel: "landing.group4",
-      bilder: [
-        { name: "fahrbegleiter", alt: "landing.screen11" },
-        { name: "begleiter-karte", alt: "landing.screen12" },
-        { name: "fahrzeuge", alt: "landing.screen9" },
-      ],
-    },
-    {
-      titel: "landing.group5",
-      bilder: [
-        { name: "tarife", alt: "landing.screen13" },
-        { name: "meldungen", alt: "landing.screen5" },
-        { name: "fahrtenbuch", alt: "landing.screen14" },
-      ],
-    },
-  ];
-
-  const ansichten = gruppen.flatMap((gruppe) => gruppe.bilder);
 
   const fragen = [
     { frage: "landing.q1", antwort: "landing.a1" },
@@ -132,165 +80,181 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           meldete `landmark-one-main` und 34-mal `region` (gemessen 07.12.).
         */}
         <main>
-          <header className="fp-landing__hero">
-            <div className="fp-landing__heroCopy">
-              <p className="fp-landing__badge">{t("landing.badge")}</p>
+          {/*
+            Der Hero ist die These, kein Kopfbereich: der Satz links, die
+            Abfahrtstafel rechts. Sie ist das einzige Bild im ersten Bildschirm
+            und zeigt das Produkt bei der Arbeit.
+          */}
+          <header className="fp-hero">
+            <div className="fp-hero__copy">
               <AnimatedTitle text={t("landing.title")} />
-              <p className="fp-landing__sub">{t("landing.subtitle")}</p>
-              <div className="fp-landing__actions">
+              <p className="fp-hero__sub">{t("landing.subtitle")}</p>
+              <div className="fp-hero__actions">
                 {/* Echtes <a>: Wechsel der Anwendung, kein Seitenwechsel. */}
-                <a className="fp-landing__cta" href={appHref}>
+                <a className="fp-cta" href={appHref}>
                   {t("landing.cta")}
                   <Icon name="arrow-right" size={17} />
                 </a>
-                <a className="fp-landing__cta fp-landing__cta--ghost" href="#funktionen">
+                <a className="fp-cta fp-cta--ghost" href="#funktionen">
                   {t("landing.ctaSecondary")}
                 </a>
               </div>
-              {/* Der Live-Ticker: echte Abfahrten, Polling nur bei sichtbarer Seite. */}
-              <div className="fp-landing__tickerSlot">
-                <LiveTicker locale={locale} appHref={appHref} />
-              </div>
+              {/* Drei Zusagen, eine Zeile — vorher stand dieselbe Aussage als Pille. */}
+              <p className="fp-hero__facts">{t("landing.facts")}</p>
             </div>
-            <HeroIllustration />
+            <div className="fp-hero__board">
+              {/* Der Live-Ticker: echte Abfahrten, Polling nur bei sichtbarer Seite. */}
+              <LiveTicker locale={locale} appHref={appHref} />
+            </div>
           </header>
 
-          {/* Schnellwahl: der Ring der App, mit fuenf festen Halten. */}
-          <section className="fp-landing__section" id="schnellwahl">
-            <ScrollReveal>
-              <p className="fp-landing__eyebrow">{t("landing.ringEyebrow")}</p>
-              <h2 className="fp-landing__h2">{t("landing.ringTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.ringLead")}</p>
-            </ScrollReveal>
-            <SchnellwahlPreview locale={locale} appHref={appHref} />
+          {/* 01 Schnellwahl: der Ring der App, mit fuenf festen Halten. */}
+          <section className="fp-section" id="schnellwahl">
+            {/*
+              Kopf und Ring stehen nebeneinander: der Ring ist schmal, und
+              unter einer vollen Textspalte haette er in einem 1100-px-Kasten
+              geschwommen.
+            */}
+            <div className="fp-spread">
+              <SectionHead
+                nummer="01"
+                rubrik={t("landing.ringEyebrow")}
+                titel={t("landing.ringTitle")}
+                lead={t("landing.ringLead")}
+              />
+              <div className="fp-section__body">
+                <ScrollReveal>
+                  <figure className="fp-figure">
+                    <div className="fp-plate fp-plate--ring">
+                      <SchnellwahlPreview locale={locale} appHref={appHref} />
+                    </div>
+                    <figcaption className="fp-figure__caption">
+                      {t("landing.ringCaption")}
+                    </figcaption>
+                  </figure>
+                </ScrollReveal>
+              </div>
+            </div>
           </section>
 
-          {/* Fahrtbegleiter: die erzaehlte Fahrt (Perlenkette). */}
-          <section className="fp-landing__section" id="begleiter">
-            <ScrollReveal>
-              <p className="fp-landing__eyebrow">{t("landing.compEyebrow")}</p>
-              <h2 className="fp-landing__h2">{t("landing.compTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.compLead")}</p>
-            </ScrollReveal>
-            <CompanionShowcase locale={locale} />
-          </section>
-
-          {/* Funktionen: drei Highlights plus kurze Liste. */}
-          <section className="fp-landing__section" id="funktionen">
-            <ScrollReveal>
-              <p className="fp-landing__eyebrow">{t("landing.featuresEyebrow")}</p>
-              <h2 className="fp-landing__h2">{t("landing.featuresTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.featuresLead")}</p>
-            </ScrollReveal>
-            <FeatureHighlights />
+          {/* 02 Fahrtbegleiter: die erzaehlte Fahrt (Perlenkette). */}
+          <section className="fp-section" id="begleiter">
+            <SectionHead
+              nummer="02"
+              rubrik={t("landing.compEyebrow")}
+              titel={t("landing.compTitle")}
+              lead={t("landing.compLead")}
+            />
+            <div className="fp-section__body">
+              <CompanionShowcase locale={locale} />
+            </div>
           </section>
 
           {/*
-            Kartenvorschau: die echte Karte, nur ansehen und schieben. Klicks
-            sind aus (Wunsch 31.10.).
+            03 Karte: die echte Karte, nur ansehen und schieben. Klicks sind
+            aus (Wunsch 31.10.). Keine schwebenden Etiketten mehr — sie
+            ueberdeckten den Linienverlauf und lasen sich wie Beschriftungen
+            eines Entwurfs.
           */}
-          <section className="fp-landing__section" id="karte">
-            <ScrollReveal>
-              <h2 className="fp-landing__h2">{t("landing.mapTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.mapNote")}</p>
-            </ScrollReveal>
-            <ScrollReveal>
-              <div className="fp-landing__mapFrame">
-                {/* Schwebende Etiketten — Deko, die Karte bleibt unbedienbar. */}
-                <div className="fp-landing__mapChips" aria-hidden="true">
-                  <span>{t("landing.mapChip1")}</span>
-                  <span>{t("landing.mapChip2")}</span>
-                  <span>{t("landing.mapChip3")}</span>
-                </div>
-                <MapPreview />
-              </div>
-            </ScrollReveal>
-          </section>
-
-          <section className="fp-landing__section">
-            <ScrollReveal>
-              <h2 className="fp-landing__h2">{t("landing.screensTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.screensNote")}</p>
-            </ScrollReveal>
-            <div className="fp-landing__screens fp-landing__screens--single">
+          <section className="fp-section" id="karte">
+            <SectionHead
+              nummer="03"
+              rubrik={t("landing.mapEyebrow")}
+              titel={t("landing.mapTitle")}
+              lead={t("landing.mapNote")}
+            />
+            <div className="fp-section__body">
               <ScrollReveal>
-                <ScreenCarousel
-                  names={ansichten.map((e) => e.name)}
-                  /* Screenshots in der Sprache dieses Abschnitts. */
-                  locale={locale}
-                  alt={t("landing.screensTitle")}
-                  captions={ansichten.map((e) => t(e.alt))}
-                  /* Desktop: eine Unterschrift je Dreiergruppe. */
-                  groups={gruppen.map((gruppe) => t(gruppe.titel))}
-                  interval={4000}
-                />
+                <figure className="fp-figure">
+                  <div className="fp-plate fp-plate--map">
+                    <MapPreview />
+                  </div>
+                  <figcaption className="fp-figure__caption">
+                    {t("landing.mapCaption")}
+                  </figcaption>
+                </figure>
               </ScrollReveal>
             </div>
           </section>
 
-          <section className="fp-landing__section">
-            <ScrollReveal>
-              <h2 className="fp-landing__h2">{t("landing.comingSoonTitle")}</h2>
-              <p className="fp-landing__lead">{t("landing.comingSoonLead")}</p>
-            </ScrollReveal>
-            <div className="fp-landing__grid fp-landing__grid--soon">
-              {demnaechst.map((eintrag) => (
-                <ScrollReveal key={eintrag.titel}>
-                  <article className="fp-landing__card fp-landing__card--soon">
-                    <div className="fp-landing__cardHead">
-                      <Icon name={eintrag.icon} size={18} className="text-[var(--brand)]" />
-                      <span className="fp-landing__badgeSoon">
-                        {t(eintrag.testing ? "landing.testing" : "landing.comingSoon")}
-                      </span>
-                    </div>
-                    <h3 className="fp-landing__cardTitle" style={{ marginTop: 10 }}>
-                      {t(eintrag.titel)}
-                    </h3>
-                    <p className="fp-landing__cardBody">{t(eintrag.text)}</p>
-                  </article>
-                </ScrollReveal>
-              ))}
+          {/* 04 Funktionen: drei Zeilen mit Haarlinien, der Rest als eine Zeile. */}
+          <section className="fp-section" id="funktionen">
+            <SectionHead
+              nummer="04"
+              rubrik={t("landing.featuresEyebrow")}
+              titel={t("landing.featuresTitle")}
+              lead={t("landing.featuresLead")}
+            />
+            <div className="fp-section__body">
+              <ScrollReveal>
+                <FeatureHighlights />
+              </ScrollReveal>
+            </div>
+          </section>
+
+          {/* 05 Ansichten: ein Filmstreifen, kein laufendes Karussell. */}
+          <section className="fp-section" id="ansichten">
+            <SectionHead
+              nummer="05"
+              rubrik={t("landing.screensEyebrow")}
+              titel={t("landing.screensTitle")}
+              lead={t("landing.screensNote")}
+            />
+            <div className="fp-section__body">
+              <ScrollReveal>
+                <ScreenStrip locale={locale} groups={ansichten} />
+              </ScrollReveal>
             </div>
           </section>
 
           {/*
-            Installations-Block vor den Fragen: hier ist der Leser schon
-            ueberzeugt und die Seite fast zu Ende.
+            06 Installieren: die letzte Handlung vor den Fragen. Hier ist der
+            Leser ueberzeugt und die Seite fast zu Ende.
           */}
-          <section className="fp-landing__section">
-            <ScrollReveal>
-              <div className="fp-landing__install">
-                <div className="fp-landing__installText">
-                  <h2 className="fp-landing__h2">{t("landing.installTitle")}</h2>
-                  <p className="fp-landing__installSub">{t("landing.installSub")}</p>
-                </div>
-                <InstallButton />
+          <section className="fp-section" id="installieren">
+            <div className="fp-install">
+              <div className="fp-install__text">
+                <p className="fp-sechead__index">
+                  <span className="fp-sechead__num">06</span>
+                  <span className="fp-sechead__rule" aria-hidden="true" />
+                  <span className="fp-sechead__label">{t("landing.installEyebrow")}</span>
+                </p>
+                <h2 className="fp-sechead__title">{t("landing.installTitle")}</h2>
+                <p className="fp-sechead__lead">{t("landing.installSub")}</p>
               </div>
-            </ScrollReveal>
+              <InstallButton />
+            </div>
           </section>
 
-          <section className="fp-landing__section">
-            <ScrollReveal>
-              <h2 className="fp-landing__h2">{t("landing.faqTitle")}</h2>
-            </ScrollReveal>
-            <div className="fp-landing__faq">
-              {fragen.map((eintrag) => (
-                <ScrollReveal key={eintrag.frage}>
-                  <details>
+          {/* 07 Fragen */}
+          <section className="fp-section" id="fragen">
+            <SectionHead
+              nummer="07"
+              rubrik={t("landing.faqEyebrow")}
+              titel={t("landing.faqTitle")}
+            />
+            <div className="fp-section__body">
+              <div className="fp-faq">
+                {fragen.map((eintrag) => (
+                  <details key={eintrag.frage}>
                     <summary>
                       <span>{t(eintrag.frage)}</span>
                       <Icon name="chevron-down" size={16} className="fp-faq-chevron" />
                     </summary>
                     <p>{t(eintrag.antwort)}</p>
                   </details>
-                </ScrollReveal>
-              ))}
+                ))}
+              </div>
             </div>
           </section>
         </main>
 
         <footer className="fp-landing__footer">
-          <p style={{ margin: 0 }}>{t("landing.disclaimer")}</p>
+          <p className="fp-landing__footerText">{t("landing.disclaimer")}</p>
+          <a className="fp-landing__footerLink" href={appHref}>
+            {t("landing.cta")}
+            <Icon name="arrow-right" size={14} />
+          </a>
         </footer>
       </div>
     </div>

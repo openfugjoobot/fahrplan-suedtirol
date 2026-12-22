@@ -94,9 +94,11 @@ Die App ist unter `/<locale>` erreichbar: `/de`, `/it`, `/en`. Middleware setzt
 die Sprache nach Browsersprache und Cookie, Rückfall ist Englisch.
 
 - **Fahrplanauskunft** — die eigentliche App (`/<locale>`)
-- **Landing Page** — `/<locale>/landing`, eigene Seite mit Auftakt, Funktions-
-  karten, Screenshot-Slider, Fragen und Fußzeile. Eigene CSS-Klassen
-  (`fp-landing*`), weil hier nicht die App-Oberfläche steht.
+- **Landing Page** — `/<locale>/landing`, gesetzt wie ein Fahrplanblatt: Auftakt
+  mit Live-Abfahrtstafel, sieben nummerierte Rubriken (Schnellwahl,
+  Fahrtbegleiter, Karte, Funktionen, Ansichten, Installieren, Fragen) und
+  Fußzeile. Eigene CSS-Klassen (`fp-landing*`, `fp-section*`, `fp-strip*`),
+  weil hier nicht die App-Oberfläche steht.
 - **404** — `/<locale>/not-found`, dreisprachig, mit dem Schild-Icon aus den
   Meldungen als Anker.
 
@@ -192,9 +194,10 @@ fertigen WebP-Bilder mit Gehäuse und transparenten Ecken, 15 Ansichten ×
 2 Schemata × 3 Sprachen.
 
 Die Reihenfolge ist in Dreiergruppen sortiert (suchen, Haltestelle,
-Verbindung, unterwegs, danach). Der Slider zeigt mobil ein Bild, ab 900 px und
-mit Maus drei — dort ist eine Seite genau eine Gruppe, und die Punkte zählen
-Seiten, nicht Bilder.
+Verbindung, unterwegs, danach). Der Filmstreifen der Landing Page zeigt je
+Gruppe die Aufnahme, die sie trägt, und nennt daneben „3 Ansichten"; die
+übrigen Bilder bleiben für die Aufnahme erhalten. Mobil wischt der Streifen
+mit Snap, ab 900 px stehen alle fünf nebeneinander.
 
 Jede Ansicht wird beim Aufnehmen geprüft (`zeigeNurWenn`, Vorschlagsliste,
 Fahrzeug-Layer): ein Klick, der still fehlschlägt, erzeugt kein Bild, sondern
