@@ -736,3 +736,121 @@
     transition: none !important;
   }
 }
+
+/* -------------------------------------------------------------------------
+   Neue Story: Rubrikzeile und Live-Ticker-Karte.
+   Die Ticker-Karte reserviert ihre Hoehe (Platzhalter unter der Headline),
+   damit der Hero nicht springt, sobald die Daten eintreffen.
+   ------------------------------------------------------------------------- */
+.fp-landing__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-strong);
+}
+.fp-landing__tickerSlot {
+  margin-top: 28px;
+  max-width: 380px;
+}
+.fp-landing__tickerCard {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  padding: 14px 16px;
+}
+.fp-landing__tickerTitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.fp-landing__tickerSub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+/* ---- Live-Ticker im Hero ---- */
+.fp-ticker {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  padding: 14px 16px 12px;
+}
+.fp-ticker__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fp-ticker__rows {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  /* Platz fuer fuenf Zeilen: der Hero springt nicht, waehrend Daten laden. */
+  min-height: calc(5 * 1.35em + 4 * 8px);
+}
+.fp-ticker__row {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  animation: fpTickerIn var(--motion-base) var(--ease-out) both;
+}
+.fp-ticker__row[data-cancelled] {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--ink-muted);
+}
+.fp-ticker__line {
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+.fp-ticker__dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.fp-ticker__time {
+  font-weight: 650;
+  color: var(--ink);
+}
+.fp-ticker__delay {
+  padding: 1px 6px;
+  border-radius: var(--radius-badge);
+  background: var(--delay-soft);
+  color: var(--delay);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fp-ticker__note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.fp-ticker__demo {
+  padding: 1px 6px;
+  border-radius: var(--radius-badge);
+  border: 1px dashed var(--line);
+  color: var(--ink-muted);
+  font-weight: 650;
+}
+@keyframes fpTickerIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-ticker__row { animation: none; }
+}
