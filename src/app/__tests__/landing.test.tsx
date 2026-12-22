@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import LandingPage from "../[locale]/landing/page";
@@ -14,12 +14,52 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {} }) }))
 const seite = (locale: string) => LandingPage({ params: Promise.resolve({ locale }) });
 
 describe("Landing Page", () => {
+  /*
+    Ticker und Ring fragen Abfahrten ab. Im Test gibt es keinen Server — eine
+    leere, aber gueltige Antwort haelt die Effekte ruhig (sonst warnt React
+    ueber Zustandsaenderungen nach dem Unmount).
+  */
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ stop: "Bahnhof Bozen", departures: [] }),
+      }),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("führt in die Fahrplanauskunft und nennt die Sprache der Adresse", async () => {
     render(withI18n(await seite("it"), "it"));
     // Der Hauptknopf zeigt in die App, und zwar in denselben Sprachabschnitt.
     const haupt = screen.getByRole("link", { name: /Cerca un collegamento/i });
     expect(haupt).toHaveAttribute("href", "/it/orari");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bus e treni in Alto Adige");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "L'Alto Adige si muove. Tu sai quando.",
+    );
+  });
+
+  /*
+    Die drei neuen Sektionen tragen die Seite: Live-Ticker, Schnellwahl,
+    Fahrtbegleiter. Ihre Überschriften kommen aus dem Katalog, nie als Rohtext.
+  */
+  test("zeigt Ticker, Schnellwahl und Fahrtbegleiter in allen Sprachen", async () => {
+    for (const [locale, texte] of [
+      ["de", ["Gerade jetzt", "Ein Tipp statt Suchen.", "Deine Fahrt begleitet sich selbst."]],
+      ["it", ["Proprio ora", "Un tocco invece di cercare.", "Il viaggio si accompagna da solo."]],
+      ["en", ["Right now", "One tap instead of searching.", "Your trip keeps you company."]],
+    ] as const) {
+      const { unmount } = render(withI18n(await seite(locale), locale));
+      for (const text of texte) {
+        expect(screen.getByText(text), `${locale}: ${text}`).toBeInTheDocument();
+      }
+      expect(document.body.textContent).not.toContain("landing.");
+      unmount();
+    }
   });
 
   test("der Slider laesst sich dauerhaft pausieren", async () => {

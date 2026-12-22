@@ -1029,3 +1029,152 @@
   .fp-ring__thread polyline { animation: none; }
   .fp-ring__node { transition: none; }
 }
+
+/* -------------------------------------------------------------------------
+   Fahrtbegleiter: Perlenkette der Etappen, Push-Moment, Telefon-Aufnahme.
+   ------------------------------------------------------------------------- */
+.fp-comp {
+  display: grid;
+  gap: 18px 32px;
+  margin-top: 26px;
+}
+.fp-comp__stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.fp-comp__stage {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 18px;
+  position: relative;
+}
+/* Der Faden zwischen den Perlen. */
+.fp-comp__stage::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 40px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+  transition: background var(--motion-slow) var(--ease-out);
+}
+.fp-comp__stage:last-child::before {
+  display: none;
+}
+.fp-comp__stage[data-lit="true"]::before {
+  background: var(--brand-light);
+}
+.fp-comp__pearl {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+  transition:
+    background var(--motion-slow) var(--ease-out),
+    color var(--motion-slow) var(--ease-out),
+    border-color var(--motion-slow) var(--ease-out);
+}
+.fp-comp__stage[data-lit="true"] .fp-comp__pearl {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-line);
+}
+.fp-comp__time {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.fp-comp__title {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.fp-comp__body {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-comp__bubbles {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+}
+.fp-comp__bubble {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-panel);
+  font-size: 0.8125rem;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  transition:
+    opacity var(--motion-slow) var(--ease-out),
+    transform var(--motion-slow) var(--ease-out);
+}
+.fp-comp__bubble[data-show="false"] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.fp-comp__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.fp-comp__phone {
+  justify-self: center;
+  width: min(260px, 70vw);
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+}
+.fp-comp__phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fp-comp__privacy {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+@media (min-width: 900px) {
+  .fp-comp {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-comp__stage::before,
+  .fp-comp__pearl,
+  .fp-comp__bubble { transition: none; }
+  .fp-comp__bubble[data-show="false"] {
+    opacity: 1;
+    transform: none;
+  }
+}

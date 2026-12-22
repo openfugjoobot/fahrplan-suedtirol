@@ -12,6 +12,7 @@ import { ScrollReveal } from "@/components/landing/ScrollReveal";
 import { AnimatedTitle } from "@/components/landing/AnimatedTitle";
 import { LiveTicker } from "@/components/landing/LiveTicker";
 import { SchnellwahlPreview } from "@/components/landing/SchnellwahlPreview";
+import { CompanionShowcase } from "@/components/landing/CompanionShowcase";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -173,7 +174,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <h2 className="fp-landing__h2">{t("landing.compTitle")}</h2>
               <p className="fp-landing__lead">{t("landing.compLead")}</p>
             </ScrollReveal>
-            <div data-slot="companion" />
+            <CompanionShowcase locale={locale} />
           </section>
 
           {/*
