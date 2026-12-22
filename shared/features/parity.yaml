@@ -45,7 +45,7 @@ features:
   - id: map.stops
     name: Haltestellen auf der Karte
     web: done
-    android: planned
+    android: done
     ios: planned
   - id: map.routes
     name: Verbindungsverlauf auf der Karte
