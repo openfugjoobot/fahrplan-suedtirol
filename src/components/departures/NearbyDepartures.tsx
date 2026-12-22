@@ -466,60 +466,69 @@ export function NearbyDepartures({
   }
 
   return (
-    <div className="divide-y divide-[var(--line)]">
+    /*
+      Die Statuszeile („vor X s aktualisiert") steht AUSSERHALB des
+      `divide-y`-Blocks (Wunsch 22.12.): als erstes Kind bekam sie darin eine
+      Trennlinie nach unten, die im Ladezustand fehlt — beim Eintreffen der
+      Daten erschien dort eine Linie unter dem Zaehler. Trennlinien gibt es
+      jetzt nur noch ZWISCHEN den Bloecken darunter (Meldungen, Haltestellen).
+    */
+    <div>
       <p className="flex items-center justify-end px-4 py-1.5 text-xs text-[var(--ink-muted)]">
         <Freshness updatedAt={updatedAt} isFetching={isFetching} live={autoReload} />
       </p>
-      {/*
-        Eine Zeile für alle gemeinsamen Meldungen — kompakt, damit sie die
-        Abfahrten nicht verdrängt. Aufgeklappt wie bisher.
-      */}
-      {oben.length > 0 && (
-        <div className="border-b border-[var(--line)] bg-[var(--canvas)] px-4">
-          <NoticeList notices={oben} />
-        </div>
-      )}
-      {groups.map((group: NearbyGroup) => (
-        <section key={group.stopName} aria-label={t("departures.stopAria", { name: group.stopName })}>
-          {!singleStop && (
-            <button
-              type="button"
-              onClick={() => pickStopAsStart(group)}
-              className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
-            >
-              {group.stopName}
-              {(() => {
-                const meters = groupDistance(group);
-                if (meters == null) return null;
-                const minutes = groupWalkMinutes(group);
-                return (
-                  <span className="font-normal tabular">
-                    {meters} m
-                    {minutes == null ? null : ` · ${minutes} min`}
-                  </span>
-                );
-              })()}
-              <Icon name="arrow-up-right" size={13} />
-            </button>
-          )}
-          <ul>
-            {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
-              <Fragment key={departureKey(departure)}>
-                <DepartureRow departure={departure} index={index} onSelect={onSelect} />
-                {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
+      <div className="divide-y divide-[var(--line)]">
+        {/*
+          Eine Zeile für alle gemeinsamen Meldungen — kompakt, damit sie die
+          Abfahrten nicht verdrängt. Aufgeklappt wie bisher.
+        */}
+        {oben.length > 0 && (
+          <div className="border-b border-[var(--line)] bg-[var(--canvas)] px-4">
+            <NoticeList notices={oben} />
+          </div>
+        )}
+        {groups.map((group: NearbyGroup) => (
+          <section key={group.stopName} aria-label={t("departures.stopAria", { name: group.stopName })}>
+            {!singleStop && (
+              <button
+                type="button"
+                onClick={() => pickStopAsStart(group)}
+                className="flex w-full items-center gap-1.5 bg-[var(--canvas)] px-4 py-1.5 text-left text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]"
+              >
+                {group.stopName}
                 {(() => {
-                  const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));
-                  return eigene.length ? <NoticeRow notices={eigene} /> : null;
+                  const meters = groupDistance(group);
+                  if (meters == null) return null;
+                  const minutes = groupWalkMinutes(group);
+                  return (
+                    <span className="font-normal tabular">
+                      {meters} m
+                      {minutes == null ? null : ` · ${minutes} min`}
+                    </span>
+                  );
                 })()}
-              </Fragment>
-            ))}
-          </ul>
-          {/* Nur bei einer gewaehlten Haltestelle gibt es etwas nachzuladen. */}
-          {singleStop && group.departures.length > limitFor(group.stopName) ? (
-            <LoadMoreSentinel onVisible={() => showMore(group.stopName)} />
-          ) : null}
-        </section>
-      ))}
+                <Icon name="arrow-up-right" size={13} />
+              </button>
+            )}
+            <ul>
+              {group.departures.slice(0, limitFor(group.stopName)).map((departure: Departure, index: number) => (
+                <Fragment key={departureKey(departure)}>
+                  <DepartureRow departure={departure} index={index} onSelect={onSelect} />
+                  {/* Nur Meldungen, die NUR diese Fahrt betreffen — der Rest steht oben. */}
+                  {(() => {
+                    const eigene = (departure.notices ?? []).filter((n) => !obenKeys.has(noticeKey(n)));
+                    return eigene.length ? <NoticeRow notices={eigene} /> : null;
+                  })()}
+                </Fragment>
+              ))}
+            </ul>
+            {/* Nur bei einer gewaehlten Haltestelle gibt es etwas nachzuladen. */}
+            {singleStop && group.departures.length > limitFor(group.stopName) ? (
+              <LoadMoreSentinel onVisible={() => showMore(group.stopName)} />
+            ) : null}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
