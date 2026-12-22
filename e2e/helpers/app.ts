@@ -8,13 +8,52 @@
  *
  * Deutsch, weil die Specs deutsche Labels und Rollennamen pruefen.
  */
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const APP_PATH = "/de/fahrplan";
 
 /** `appUrl("?stop=…")` — Query bleibt an der Auskunft. */
 export function appUrl(query = ""): string {
   return `${APP_PATH}${query}`;
+}
+
+/**
+ * Wartet, bis die gemessene Box eines Elements zur Ruhe gekommen ist.
+ *
+ * `boundingBox()` liefert sofort einen Wert — auch mitten in einer Bewegung.
+ * Die Kreise der Schnellwahl wandern aber nach der ersten Messung noch einmal
+ * (die Hoehe der Beschriftung kommt dazu, der Ring wird neu zugeschnitten), und
+ * ein Ziehen, das auf der alten Position beginnt, greift ins Leere: der Faden
+ * startet nie. Gemessen 22.12.: „Ziehen auf das Plus" und „Faden schwingt"
+ * fielen unter Last um, einzeln liefen sie durch.
+ */
+export async function warteAufStabileBox(locator: Locator): Promise<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}> {
+  const gleich = (
+    a: { x: number; y: number; width: number; height: number } | null,
+    b: { x: number; y: number; width: number; height: number } | null,
+  ) =>
+    Boolean(
+      a &&
+        b &&
+        Math.abs(a.x - b.x) < 1 &&
+        Math.abs(a.y - b.y) < 1 &&
+        Math.abs(a.width - b.width) < 1 &&
+        Math.abs(a.height - b.height) < 1,
+    );
+
+  let vorher = await locator.boundingBox();
+  for (let versuch = 0; versuch < 30; versuch += 1) {
+    await locator.page().waitForTimeout(80);
+    const jetzt = await locator.boundingBox();
+    if (gleich(vorher, jetzt)) return jetzt!;
+    vorher = jetzt;
+  }
+  throw new Error("Element kommt nicht zur Ruhe — Layout schwingt dauerhaft");
 }
 
 /**

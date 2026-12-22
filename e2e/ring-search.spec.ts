@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen, warteAufStabileBox } from "./helpers/app";
 import { abstandZurMitte, freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -220,8 +220,8 @@ test("Ziehen auf das Plus sucht einen neuen Halt als Ziel", async ({ page }) => 
 
   const ring = page.getByTestId("ring-search");
   const karteVorher = (await ring.boundingBox())!;
-  const start = await ring.locator('[data-ring-id="66000468"] button').boundingBox();
-  const plus = await ring.getByRole("button", { name: "Neuer Favorit" }).boundingBox();
+  const start = await warteAufStabileBox(ring.locator('[data-ring-id="66000468"] button'));
+  const plus = await warteAufStabileBox(ring.getByRole("button", { name: "Neuer Favorit" }));
   if (!start || !plus) throw new Error("Kreise nicht gefunden");
 
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -416,13 +416,13 @@ test("Faden schwingt beim Loslassen wie eine Gitarrensaite und wird gerade", asy
 
   const ring = page.getByTestId("ring-search");
   const stage = ring.locator(".ring-stage");
-  const stageBox = await stage.boundingBox();
-  if (!stageBox) throw new Error("Buehne nicht gefunden");
+  const stageBox = await warteAufStabileBox(stage);
 
   // Loslassen ohne Ziel: der Faden verschwindet weiterhin sofort.
   const loslassen = ring.locator(".ring-stage > svg path.ring-line:not([data-chain])");
-  const start = await ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }).boundingBox();
-  if (!start) throw new Error("Kreis nicht gefunden");
+  const start = await warteAufStabileBox(
+    ring.getByRole("button", { name: /G\. Rossini-Straße 12/ }),
+  );
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(stageBox.x + 24, stageBox.y + 24, { steps: 6 });
@@ -433,8 +433,7 @@ test("Faden schwingt beim Loslassen wie eine Gitarrensaite und wird gerade", asy
     .toBe("");
 
   // Jetzt auf einen anderen Kreis ziehen und dort loslassen.
-  const ziel = await ring.getByRole("button", { name: /Bahnhof Bozen/ }).boundingBox();
-  if (!ziel) throw new Error("Zielkreis nicht gefunden");
+  const ziel = await warteAufStabileBox(ring.getByRole("button", { name: /Bahnhof Bozen/ }));
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(ziel.x + ziel.width / 2, ziel.y + ziel.height / 2, { steps: 10 });
