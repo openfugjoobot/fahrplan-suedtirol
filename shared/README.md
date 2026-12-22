@@ -9,6 +9,7 @@ shared/
   content/de.json          Texte Deutsch
   content/it.json          Texte Italienisch
   content/en.json          Texte Englisch
+  content/native/*.json    Zusätzliche Texte, die nur die native App braucht
   features/parity.yaml     Funktionsstand je Plattform
 ```
 
@@ -31,6 +32,7 @@ Die Dateien sind aus den bestehenden Web-Quellen extrahiert:
 
 - `design/tokens.json` aus `src/styles/tokens.css`
 - `content/*.json` aus `src/i18n/messages/{de,it,en}.ts`
+- `content/native/*.json` für Oberflächentexte, die es nur in der App gibt
 
 Die Web-App liest noch die alten Dateien. Der nächste Schritt stellt sie auf
 die JSON-Quellen um und erzeugt daraus `tokens.css` und die i18n-Kataloge.

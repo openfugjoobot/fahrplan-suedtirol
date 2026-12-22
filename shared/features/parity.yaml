@@ -122,7 +122,8 @@ features:
   - id: settings.languages
     name: Deutsch, Italienisch, Englisch
     web: done
-    android: planned
+    android: done
+    note: folgt der Android-Sprache, Wechsel öffnet die App-Sprache
     ios: planned
   - id: deep-links
     name: Geteilte Links und Push-Ziele
