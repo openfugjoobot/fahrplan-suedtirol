@@ -1,0 +1,134 @@
+# Funktions-Parität der drei Oberflächen.
+#
+# Status:
+#   done     — umgesetzt und geprüft
+#   partial  — vorhanden, aber noch nicht auf dem Stand der Web-App
+#   planned  — beschlossen, noch nicht umgesetzt
+#   n/a      — für diese Plattform nicht vorgesehen
+#
+# Neue Funktionen werden hier zuerst eingetragen. Ein Release gilt erst als
+# fertig, wenn alle geplanten Plattformen denselben fachlichen Fall bestehen.
+version: 1
+updated: 2026-12-22
+platforms: [web, android, ios]
+features:
+  - id: search.stops
+    name: Haltestellensuche
+    web: done
+    android: done
+    ios: planned
+  - id: search.nearby
+    name: Haltestellen in der Nähe
+    web: done
+    android: partial
+    ios: planned
+  - id: connections.search
+    name: Verbindungssuche
+    web: done
+    android: done
+    ios: planned
+  - id: connections.details
+    name: Verbindungsdetails
+    web: done
+    android: done
+    ios: planned
+  - id: departures.live
+    name: Abfahrten mit Echtzeit
+    web: done
+    android: done
+    ios: planned
+  - id: departures.filters
+    name: Verkehrsmittel- und Optionsfilter
+    web: done
+    android: planned
+    ios: planned
+  - id: map.stops
+    name: Haltestellen auf der Karte
+    web: done
+    android: planned
+    ios: planned
+  - id: map.routes
+    name: Verbindungsverlauf auf der Karte
+    web: done
+    android: planned
+    ios: planned
+  - id: vehicles
+    name: Fahrzeugpositionen
+    web: done
+    android: planned
+    ios: planned
+  - id: messages.list
+    name: Verkehrsmeldungen
+    web: done
+    android: done
+    ios: planned
+  - id: messages.detail
+    name: Meldungsdetail
+    web: done
+    android: done
+    ios: planned
+  - id: push.messages
+    name: Push für wichtige Meldungen
+    web: done
+    android: planned
+    ios: planned
+  - id: fares
+    name: Fahrpreise
+    web: done
+    android: planned
+    ios: planned
+  - id: companion
+    name: Fahrtbegleiter
+    web: done
+    android: planned
+    ios: planned
+  - id: journey-log
+    name: Fahrtenbuch
+    web: done
+    android: planned
+    ios: planned
+  - id: favorites
+    name: Favoriten
+    web: done
+    android: done
+    ios: planned
+  - id: history
+    name: Verlauf
+    web: done
+    android: done
+    ios: planned
+  - id: settings.theme
+    name: Hell, Dunkel, System
+    web: done
+    android: done
+    ios: planned
+  - id: settings.text-size
+    name: Schriftgröße
+    web: done
+    android: planned
+    ios: planned
+  - id: settings.languages
+    name: Deutsch, Italienisch, Englisch
+    web: done
+    android: planned
+    ios: planned
+  - id: deep-links
+    name: Geteilte Links und Push-Ziele
+    web: done
+    android: planned
+    ios: planned
+  - id: pwa.install
+    name: Installierbare Web-App
+    web: done
+    android: n/a
+    ios: n/a
+  - id: accessibility
+    name: Tastatur, Screenreader, große Schrift
+    web: done
+    android: partial
+    ios: planned
+  - id: offline
+    name: Offline-Betrieb
+    web: n/a
+    android: n/a
+    ios: n/a
