@@ -309,6 +309,8 @@ ul.doc-list li::marker {
 /* --------------------------------------------------------------- Farbkarten */
 
 .color-card {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line);
   border-radius: 2.5mm;
   overflow: hidden;
@@ -318,30 +320,42 @@ ul.doc-list li::marker {
 .color-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  height: 13mm;
+  flex: 0 0 auto;
+  height: 14mm;
 }
 
 .color-half {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 2mm;
-  padding: 1.5mm 2mm;
-  font-size: 8px;
+  gap: 1mm;
+  min-width: 0;
+  padding: 1.4mm 2mm;
+  font-size: 7.5px;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .color-half span:first-child {
   font-family: var(--font-ui);
-  font-size: 7.5px;
+  font-size: 7px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  opacity: 0.75;
+  opacity: 0.72;
+}
+
+.color-half span:last-child {
+  font-size: 7.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .color-meta {
+  flex: 1 1 auto;
   padding: 2mm;
   border-top: 1px solid var(--line);
 }
@@ -576,8 +590,8 @@ table.tokens td.mid {
 
 .icon-grid {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 1.5mm;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2mm;
 }
 
 .icon-cell {
@@ -585,8 +599,8 @@ table.tokens td.mid {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.2mm;
-  padding: 2mm 0.5mm;
+  gap: 1.6mm;
+  padding: 3.2mm 0.5mm;
   border: 1px solid var(--line);
   border-radius: 1.6mm;
   color: var(--ink);
@@ -594,7 +608,7 @@ table.tokens td.mid {
 }
 
 .icon-cell span {
-  font-size: 6.4px;
+  font-size: 6.8px;
   line-height: 1.1;
   color: var(--ink-muted);
   word-break: break-word;

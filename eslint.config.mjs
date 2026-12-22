@@ -20,6 +20,8 @@ const eslintConfig = [
       "next-env.d.ts",
       // Vendored MapLibre-Worker (Kopie aus node_modules, kein Projektcode).
       "public/**",
+      // Design-Sheet: eigenes Vite-Projekt, kein App-Code (tools/design-sheet).
+      "tools/**",
     ],
   },
 ];

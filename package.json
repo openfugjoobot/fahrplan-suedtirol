@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "gen:map-palette": "node scripts/gen-map-palette.mjs",
     "preview:map": "vite --config src/components/map/styles/vite.preview.config.ts",
+    "design:sheet": "node tools/design-sheet/render.mjs",
     "pretypecheck": "npm run --silent gen:map-palette -- --check || (npm run --silent gen:map-palette && echo \"palette regeneriert\" )"
   },
   "dependencies": {

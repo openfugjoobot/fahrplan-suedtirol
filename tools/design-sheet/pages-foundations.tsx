@@ -137,7 +137,7 @@ export function BaseColorsPage({ n, total }: { n: number; total: number }) {
       right="both themes on every card"
     >
       <Lead>
-        Fifteen values carry the whole surface. Theme switching is one attribute:{" "}
+        Thirteen values carry the whole surface. Theme switching is one attribute:{" "}
         <Tok>data-theme=&quot;dark&quot;</Tok> on the root element swaps the same names to the dark
         column. Nothing in a component knows which theme is active.
       </Lead>
@@ -155,10 +155,31 @@ export function BaseColorsPage({ n, total }: { n: number; total: number }) {
           light value stays and the element quietly looks wrong in the dark.
         </Callout>
       </div>
-      <Note>
-        Structural values (radii, motion, spacing) live in the light block only, because they do not
-        change with the theme.
-      </Note>
+      <div className="grid grid-2">
+        <div className="stack">
+          <H3>How the switch works</H3>
+          <pre className="doc-code" style={{ whiteSpace: "pre" }}>{`:root {
+  --surface: ${lightValue("--surface")};
+  --ink:     ${lightValue("--ink")};
+}
+
+[data-theme="dark"] {
+  --surface: ${darkValue("--surface")};
+  --ink:     ${darkValue("--ink")};
+}`}</pre>
+          <Note>Same names, other values. No component branches on the theme.</Note>
+        </div>
+        <div className="stack">
+          <H3>What the theme does not touch</H3>
+          <Bullets
+            items={[
+              <>Radii, motion, spacing and type sizes: defined once in the light block.</>,
+              <>The map style: it follows the theme through a mutation observer in <Tok>TimetableApp</Tok> (light → standard, dark → contrast, satellite stays satellite).</>,
+              <>The chrome colour: <Tok>--chrome-color</Tok> is the brand blue in both themes, so the system bar never seams.</>,
+            ]}
+          />
+        </div>
+      </div>
     </Page>
   );
 }
@@ -181,11 +202,16 @@ export function StatusPage({ n, total }: { n: number; total: number }) {
       </Lead>
       <ColorGrid tokens={STATUS_COLORS} cols={4} />
       <Callout title="Punctuality is a union, not a number">
-        &quot;On time&quot; may only be rendered when <Tok>Punctuality.kind === &quot;known&quot;</Tok>.
-        The type makes the false statement impossible; never shortcut it with{" "}
-        <Tok>delayMin === 0</Tok>. When realtime data is missing the UI says so.
+        “On time” may only be rendered when <Tok>Punctuality.kind === &quot;known&quot;</Tok>. The type
+        makes the false statement impossible; never shortcut it with <Tok>delayMin === 0</Tok>. When
+        realtime data is missing the UI says so.
       </Callout>
       <ContrastTable pairs={CONTRAST_PAIRS} />
+      <Note>
+        Ratio = (L1 + 0.05) / (L2 + 0.05) over WCAG relative luminance, computed from the hex values
+        above while the sheet is built. 4,5:1 is the floor for text up to 18,66 px and for every badge
+        number; 3:1 is the floor for a graphic that only has to be seen, like a map dot.
+      </Note>
     </Page>
   );
 }
@@ -254,6 +280,34 @@ export function LineColorsPage({ n, total }: { n: number; total: number }) {
           />
         </div>
       </div>
+      <Grid cols={4}>
+        {[
+          ["Badge", "filled badge, 24 px"],
+          ["Map line", "3 px polyline, white outline"],
+          ["Detail axis", "2 px thread between nodes"],
+          ["Vehicle popup", "badge in the popup head"],
+        ].map(([where, what]) => (
+          <div key={where} className="card stack" style={{ gap: "1.5mm" }}>
+            <H3>{where}</H3>
+            <div style={{ height: "5mm", display: "flex", alignItems: "center" }}>
+              {where === "Badge" ? (
+                <LineBadge line="201" product="Bus" mot="3" />
+              ) : where === "Map line" ? (
+                <span style={{ display: "block", width: "100%", height: "1mm", borderRadius: 999, background: "var(--line-bus)", boxShadow: "0 0 0 0.5mm var(--map-line-outline)" }} />
+              ) : where === "Detail axis" ? (
+                <span style={{ display: "flex", alignItems: "center", gap: "1mm" }}>
+                  <span style={{ width: "2mm", height: "2mm", borderRadius: 999, background: "var(--line-bus)" }} />
+                  <span style={{ width: "14mm", height: "0.5mm", background: "var(--line-bus)" }} />
+                  <span style={{ width: "2mm", height: "2mm", borderRadius: 999, background: "var(--line-bus)" }} />
+                </span>
+              ) : (
+                <LineBadge line="201" product="Bus" mot="3" compact />
+              )}
+            </div>
+            <p className="doc-note" style={{ fontSize: 8 }}>{what}</p>
+          </div>
+        ))}
+      </Grid>
     </Page>
   );
 }
