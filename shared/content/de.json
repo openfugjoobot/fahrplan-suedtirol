@@ -345,6 +345,7 @@
   "map.locate": "Standort ermitteln",
   "map.minutesEarly": "-{min} min",
   "map.minutesLate": "+{min} min",
+  "map.modeToFree": "Frei drehen (mit zwei Fingern)",
   "map.modeToHeading": "Mit dem Gerätekurs drehen",
   "map.modes": "Verkehrsmittel: {modes}",
   "map.nextStop": "Nächster Halt",

@@ -16,6 +16,7 @@ declare global {
       }) => unknown;
       dragRotate: { isEnabled: () => boolean };
       touchZoomRotate: { isEnabled: () => boolean };
+      setBearing: (bearing: number) => unknown;
     };
   }
 }
@@ -150,11 +151,33 @@ test.describe("Kartenbedienung", () => {
       .poll(async () => Math.abs((await kartenKurs(page)) - 270), { timeout: 10_000 })
       .toBeLessThan(2);
 
-    // Zurueck auf „Norden oben": die Karte dreht wieder gerade.
+    /*
+      Weiter auf „frei drehen": der Modus gibt keine Ausrichtung mehr vor,
+      die Geste ist wieder erlaubt (gemeldet 22.12.: „ich kann die Karte nicht
+      mehr mit den Fingern rotieren"). Zoomen bleibt in allen Modi erlaubt.
+    */
+    await nordKnopf.click();
+    await expect
+      .poll(async () => page.evaluate(() => window.__map?.dragRotate.isEnabled()), { timeout: 5_000 })
+      .toBe(true);
+    /*
+      Ob die Zwei-Finger-Drehung scharf ist, laesst sich in MapLibre 6 nicht
+      abfragen (der Handler kennt nur `isEnabled`). Geprueft wird deshalb, was
+      zaehlt: die Karte laesst sich drehen und keiner zieht sie zurueck.
+    */
+    expect(await page.evaluate(() => window.__map?.touchZoomRotate.isEnabled())).toBe(true);
+    // Eine gedrehte Karte bleibt gedreht: kein Modus zieht sie zurueck.
+    await page.evaluate(() => window.__map?.setBearing(-40));
+    await page.waitForTimeout(300);
+    // `kartenDrehung` liefert -180…180 — die gedrehte Karte bleibt bei -40.
+    expect(Math.abs((await kartenDrehung(page)) + 40)).toBeLessThan(2);
+
+    // Und weiter auf „Norden oben": die Karte dreht wieder gerade.
     await nordKnopf.click();
     await expect
       .poll(async () => Math.abs(await kartenDrehung(page)), { timeout: 5_000 })
       .toBeLessThan(1);
+    expect(await page.evaluate(() => window.__map?.dragRotate.isEnabled())).toBe(false);
   });
 
   test.describe("mit sichtbarem unteren Sheet", () => {

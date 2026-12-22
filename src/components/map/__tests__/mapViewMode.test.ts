@@ -9,7 +9,8 @@ import {
 describe("nextMapViewMode", () => {
   it("schaltet weiter und faengt nach dem letzten wieder von vorn an", () => {
     expect(nextMapViewMode("north")).toBe("heading");
-    expect(nextMapViewMode("heading")).toBe("north");
+    expect(nextMapViewMode("heading")).toBe("free");
+    expect(nextMapViewMode("free")).toBe("north");
   });
 
   it("durchlaeuft die ganze Reihe", () => {
@@ -26,10 +27,13 @@ describe("nextMapViewMode", () => {
 });
 
 describe("mapViewModeSpec", () => {
-  it("sperrt das Drehen per Geste: der Modus gibt die Ausrichtung vor", () => {
-    for (const entry of MAP_VIEW_MODES) {
-      expect(mapViewModeSpec(entry.id).rotationLocked).toBe(true);
-    }
+  it("sperrt das Drehen in Norden und Kurs, laesst es frei in „frei drehen“", () => {
+    // Mit den Modi war die Geste in BEIDEN Modi gesperrt — ohne Ausweg
+    // (gemeldet 22.12.: „ich kann die Karte nicht mehr mit den Fingern
+    // rotieren"). Der dritte Modus ist der Weg zurueck.
+    expect(mapViewModeSpec("north").rotationLocked).toBe(true);
+    expect(mapViewModeSpec("heading").rotationLocked).toBe(true);
+    expect(mapViewModeSpec("free").rotationLocked).toBe(false);
   });
 
   it("faellt bei unbekanntem Modus auf den ersten Eintrag zurueck", () => {

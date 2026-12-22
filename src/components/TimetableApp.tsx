@@ -128,8 +128,10 @@ export function TimetableApp() {
     mode: mapViewMode,
     spec: mapViewSpec,
     bearing: mapBearing,
+    displayBearing: mapDisplayBearing,
     heading: deviceHeading,
     toggle: toggleMapViewMode,
+    onBearingChange: onMapBearingChange,
   } = useMapOrientation();
 
   /*
@@ -1150,7 +1152,7 @@ export function TimetableApp() {
       onSearchModeChange={chooseSearchMode}
       nearbyOnStart={nearbyOnStart}
       onNearbyOnStartChange={chooseNearbyOnStart}
-      bearing={mapBearing}
+      bearing={mapDisplayBearing}
       mapViewMode={mapViewMode}
       onMapViewModeToggle={toggleMapViewMode}
       onNavOpenChange={(offen) => {
@@ -1353,6 +1355,7 @@ export function TimetableApp() {
                     : null
             }
             bearing={mapBearing}
+            onBearingChange={onMapBearingChange}
             rotationLocked={mapViewSpec.rotationLocked}
             // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
             // Felder wieder auf den eigenen Standort.
@@ -1494,7 +1497,7 @@ export function TimetableApp() {
             <CompanionCompass
               heading={deviceHeading.heading}
               denied={deviceHeading.denied}
-              mapBearing={mapBearing}
+              mapBearing={mapDisplayBearing}
               leftInset={mapLeftInset}
               topInset={mapTopInset}
               bottomInset={mapBottomInset ?? 0}

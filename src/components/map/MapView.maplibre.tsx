@@ -158,7 +158,11 @@ export interface MapViewProps {
    * (Kartenmodus "Norden" oder "Kurs folgen") und bietet dafuer einen Knopf an;
    * hier wird er nur angewandt.
    */
-  bearing?: number;
+  /**
+   * Ausrichtung in Grad, die die Karte einnehmen soll. `null` heisst: nicht
+   * ausrichten — im Modus „frei drehen" gehoert die Ausrichtung dem Finger.
+   */
+  bearing?: number | null;
   /** Karte wurde gedreht (Geste oder `easeTo`) — der Aufrufer merkt es sich. */
   onBearingChange?: (bearing: number) => void;
   /**
@@ -390,7 +394,7 @@ export function MapView({
     hinterher.
   */
   useEffect(() => {
-    if (!map) return;
+    if (!map || bearing == null) return;
     const delta = Math.abs(map.getBearing() - bearing);
     if (delta < 0.5) return;
     map.easeTo({ bearing, duration: delta > 30 ? 300 : 120 });

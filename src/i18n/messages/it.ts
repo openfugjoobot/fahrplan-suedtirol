@@ -208,6 +208,7 @@ export const it: Messages = {
  "map.modes": "Mezzi: {modes}",
  "map.ownLocation": "La tua posizione",
   "map.north": "Orienta a nord",
+  "map.modeToFree": "Ruotare liberamente (con due dita)",
   "map.modeToHeading": "Ruota con la direzione del dispositivo",
  "map.zoomIn": "Ingrandisci",
  "map.zoomOut": "Riduci",

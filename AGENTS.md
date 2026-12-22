@@ -265,12 +265,18 @@ zeichnet Radius und Schatten — die Karte selbst, nicht zusätzlich der
 Positions-Wrapper (doppelter Schatten im Dunkelmodus, gemeldet 07.12.).
 
 **Kartenmodus statt Nord-Knopf:** Die Kartenbedienung hat EINEN Knopf, der
-durchschaltet — `north` (Karte fest nach Norden) und `heading` (Karte dreht mit
-dem Gerätekurs über `useDeviceHeading`). In beiden Modi ist das Drehen per
-Geste gesperrt (`rotationLocked` an `MapView`), weil der Modus die Ausrichtung
-vorgibt; er gilt nur für die Sitzung. Die Reihe liegt in
-`src/components/map/mapViewMode.ts` — ein Modus „frei drehen" wäre dort ein
-weiterer Eintrag mit `rotationLocked: false`.
+durchschaltet — `north` (Karte fest nach Norden), `heading` (Karte dreht mit
+dem Gerätekurs über `useDeviceHeading`) und `free` (frei drehen). In `north`
+und `heading` ist das Drehen per Geste gesperrt (`rotationLocked` an
+`MapView`), weil der Modus die Ausrichtung vorgibt; in `free` fällt beides weg:
+kein `bearing` an die Karte (`null` — sonst zöge jeder Render sie zurück) und
+keine Sperre. Die Nadel im Knopf zeigt dort die gedrehte Karte
+(`onBearingChange`). Der Modus gilt nur für die Sitzung. Die Reihe liegt in
+`src/components/map/mapViewMode.ts`.
+
+Den freien Modus gab es anfangs nicht — die Sperre war mit den Modi
+eingeführt worden, ohne einen Ausweg anzubieten (gemeldet 22.12.: „ich kann
+die Karte nicht mehr mit den Fingern rotieren").
 
 **Aufklappen der Kartenbedienung verkleinert die Suchkarten:** `onNavOpenChange`
 ruft beim Aufklappen `collapseSearchCard()` — Maske schmal, im Ring zusätzlich

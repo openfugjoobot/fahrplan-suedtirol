@@ -345,6 +345,7 @@
   "map.locate": "Rileva posizione",
   "map.minutesEarly": "-{min} min",
   "map.minutesLate": "+{min} min",
+  "map.modeToFree": "Ruotare liberamente (con due dita)",
   "map.modeToHeading": "Ruota con la direzione del dispositivo",
   "map.modes": "Mezzi: {modes}",
   "map.nextStop": "Prossima fermata",

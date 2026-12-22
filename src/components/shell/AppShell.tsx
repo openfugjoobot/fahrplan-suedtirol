@@ -1261,16 +1261,29 @@ export function AppShell({
                   tabIndex={-1}
                   data-testid="map-view-mode"
                   onClick={onMapViewModeToggle}
+                  /*
+                    Drei Modi, ein Knopf: die Beschriftung sagt, was der
+                    naechste Tipp TUT, nicht was gerade gilt.
+                  */
                   aria-label={t(
-                    mapViewMode === "north" ? "map.modeToHeading" : "map.north",
+                    mapViewMode === "north"
+                      ? "map.modeToHeading"
+                      : mapViewMode === "heading"
+                        ? "map.modeToFree"
+                        : "map.north",
                   )}
                   title={t(
-                    mapViewMode === "north" ? "map.modeToHeading" : "map.north",
+                    mapViewMode === "north"
+                      ? "map.modeToHeading"
+                      : mapViewMode === "heading"
+                        ? "map.modeToFree"
+                        : "map.north",
                   )}
-                  aria-pressed={mapViewMode === "heading"}
+                  /* Gedrueckt heisst: die Karte ist aus der Nordfixierung geloest. */
+                  aria-pressed={mapViewMode !== "north"}
                   className={cn(
                     "pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border shadow-[var(--shadow-panel)]",
-                    mapViewMode === "heading"
+                    mapViewMode !== "north"
                       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
                       : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
                   )}

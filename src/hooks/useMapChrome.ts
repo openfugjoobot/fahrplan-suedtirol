@@ -105,12 +105,19 @@ export function useVehiclesLayer(): boolean {
 export interface MapOrientation {
   mode: MapViewMode;
   spec: MapViewModeSpec;
-  /** Kurs fuer die Karte: im Modus „Kurs folgen" der Geraetekurs, sonst 0. */
-  bearing: number;
+  /**
+   * Ausrichtung fuer die Karte: 0 in „Norden oben", der Geraetekurs in „Kurs
+   * folgen", `null` in „frei drehen" (dann gehoert sie dem Finger).
+   */
+  bearing: number | null;
+  /** Was die Nadel im Knopf zeigt — in „frei drehen" die gedrehte Karte selbst. */
+  displayBearing: number;
   /** Geraetekurs und Erlaubnis — der Kompass braucht beides direkt. */
   heading: DeviceHeading;
   /** Naechster Modus. Aus einer Geste heraus, weil iOS die Erlaubnis so will. */
   toggle: () => void;
+  /** Meldet die gedrehte Karte (`rotateend`) — nur fuer die Nadel. */
+  onBearingChange: (bearing: number) => void;
 }
 
 /**
@@ -124,6 +131,12 @@ export interface MapOrientation {
 export function useMapOrientation(): MapOrientation {
   const [mode, setMode] = useState<MapViewMode>(DEFAULT_MAP_VIEW_MODE);
   const heading = useDeviceHeading();
+  /**
+   * Ausrichtung, die der Finger eingestellt hat. Nur im Modus „frei drehen"
+   * von Belang: dort zeigt die Nadel sonst immer nach oben, obwohl die Karte
+   * gedreht ist.
+   */
+  const [gedreht, setGedreht] = useState(0);
 
   const toggle = () => {
     const next = nextMapViewMode(mode);
@@ -135,11 +148,16 @@ export function useMapOrientation(): MapOrientation {
     setMode(next);
   };
 
+  const bearing =
+    mode === "free" ? null : mode === "heading" ? (heading.heading ?? 0) : 0;
+
   return {
     mode,
     spec: mapViewModeSpec(mode),
-    bearing: mode === "heading" ? (heading.heading ?? 0) : 0,
+    bearing,
+    displayBearing: bearing ?? gedreht,
     heading,
     toggle,
+    onBearingChange: setGedreht,
   };
 }

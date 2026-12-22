@@ -345,6 +345,7 @@
   "map.locate": "Find my location",
   "map.minutesEarly": "-{min} min",
   "map.minutesLate": "+{min} min",
+  "map.modeToFree": "Rotate freely (two fingers)",
   "map.modeToHeading": "Rotate with device heading",
   "map.modes": "Modes: {modes}",
   "map.nextStop": "Next stop",

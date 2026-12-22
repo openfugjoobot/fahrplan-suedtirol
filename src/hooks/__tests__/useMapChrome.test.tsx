@@ -112,6 +112,30 @@ describe("useMapOrientation", () => {
     expect(enable).toHaveBeenCalledTimes(1);
   });
 
+  it("gibt im Modus „frei drehen“ keine Ausrichtung vor", () => {
+    // Sonst zoege jeder Render die Karte zurueck und das Drehen per Geste
+    // waere wirkungslos.
+    const { result } = renderHook(() => useMapOrientation());
+    act(() => result.current.toggle()); // north -> heading
+    act(() => result.current.toggle()); // heading -> free
+
+    expect(result.current.mode).toBe("free");
+    expect(result.current.bearing).toBeNull();
+    expect(result.current.spec.rotationLocked).toBe(false);
+  });
+
+  it("zeigt in „frei drehen“ die gedrehte Karte auf der Nadel", () => {
+    const { result } = renderHook(() => useMapOrientation());
+    act(() => result.current.toggle());
+    act(() => result.current.toggle());
+
+    act(() => result.current.onBearingChange(-37));
+
+    // Die Karte bleibt, wie der Finger sie gelassen hat — die Nadel folgt.
+    expect(result.current.bearing).toBeNull();
+    expect(result.current.displayBearing).toBe(-37);
+  });
+
   it("nimmt den Geraetekurs als Ausrichtung, sobald er da ist", () => {
     headingWert = 137;
     const { result } = renderHook(() => useMapOrientation());

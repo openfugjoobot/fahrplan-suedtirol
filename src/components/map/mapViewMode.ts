@@ -2,22 +2,28 @@
  * Ausrichtung der Karte — die Modi der Kartenbedienung (Knopf unten rechts).
  *
  * Ein Knopf schaltet durch: `north` haelt die Karte nach Norden, `heading`
- * dreht sie mit dem Geraetekurs (Kompass). In beiden gibt der Modus die
- * Ausrichtung vor, das Drehen per Geste ist also aus; ein spaeterer Modus
- * "frei drehen" braucht nur einen weiteren Eintrag mit
- * `rotationLocked: false`.
+ * dreht sie mit dem Geraetekurs (Kompass), `free` laesst sie in Ruhe — dann
+ * dreht man sie wieder selbst mit zwei Fingern (gemeldet 22.12.: „ich kann die
+ * Karte nicht mehr mit den Fingern rotieren"; die Sperre war mit den Modi
+ * eingefuehrt worden, ohne einen freien Modus anzubieten).
+ *
+ * In `north` und `heading` gibt der Modus die Ausrichtung vor, das Drehen per
+ * Geste ist dort aus. In `free` faellt beides weg: kein `bearing` an die Karte
+ * (sonst zoege jeder Render sie zurueck) und keine Sperre.
  */
-export type MapViewMode = "north" | "heading";
+export type MapViewMode = "north" | "heading" | "free";
 
 export interface MapViewModeSpec {
   id: MapViewMode;
-  /** Drehen per Geste gesperrt? Der Modus gibt die Ausrichtung vor. */
+  /** Drehen per Geste gesperrt? In `north`/`heading` gibt der Modus sie vor. */
   rotationLocked: boolean;
 }
 
 export const MAP_VIEW_MODES: readonly MapViewModeSpec[] = [
   { id: "north", rotationLocked: true },
   { id: "heading", rotationLocked: true },
+  /** Frei drehen: weder Norden noch Geraetekurs geben die Ausrichtung vor. */
+  { id: "free", rotationLocked: false },
 ];
 
 /** Der Modus, in dem die App startet (gilt nur fuer die Sitzung). */
