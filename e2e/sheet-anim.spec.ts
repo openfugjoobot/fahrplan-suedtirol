@@ -41,11 +41,22 @@ test("Meldungen treten ein und aus", async ({ page }) => {
     [...document.querySelectorAll("[data-sheet-state]")].map((el) => el.getAttribute("data-sheet-state")));
   expect(waehrendExit, "waehrend des Austritts muss `exit` gesetzt sein").toContain("exit");
 
-  // ... und ist danach weg. 900 statt 600 ms: im vollen Lauf (beide Projekte,
-  // laufender Dev-Server) war 600 ms zu knapp, der Test kippte gelegentlich.
-  await page.waitForTimeout(900);
-  const danach = await page.evaluate(() => document.querySelectorAll("[data-sheet-state]").length);
-  expect(danach).toBe(0);
+  /*
+    ... und ist danach weg.
+
+    Vorher stand hier `waitForTimeout(900)` — erst 600, dann 900 ms, weil der
+    Test im vollen Lauf gelegentlich kippte. Eine feste Wartezeit ist aber
+    immer nur so gut wie die Maschine: schliesst man waehrend der
+    260-ms-Eintrittsanimation, beginnt der Austritt spaeter, und unter Last
+    verschiebt sich der Timer noch weiter. Deshalb warten, bis der Zustand da
+    ist — mit Grenze, damit ein echter Haenger auffaellt.
+  */
+  await expect
+    .poll(async () => page.evaluate(() => document.querySelectorAll("[data-sheet-state]").length), {
+      timeout: 5_000,
+      message: "Meldungen bleiben im Baum",
+    })
+    .toBe(0);
 });
 
 test("Meldungen haben einen Griff wie die anderen Blaetter", async ({ page, isMobile }) => {
