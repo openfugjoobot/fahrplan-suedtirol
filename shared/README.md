@@ -40,6 +40,10 @@ Quelle.
 ## Prüfen
 
 - Alle drei Sprachkataloge müssen dieselben Schlüssel haben.
+- **`content/*.json` und `src/i18n/messages/*.ts` müssen deckungsgleich sein**
+  (Schlüssel und Werte), solange es keinen Generator gibt. Das erzwingt
+  `src/i18n/__tests__/contentParity.test.ts` — der Test lädt den TS-Katalog und
+  vergleicht ihn mit der JSON. Fällt er, wurde nur eine Seite geändert.
 - Jeder Wert muss ein String sein.
 - `features/parity.yaml` muss für jede Funktion alle drei Plattformen nennen.
 - Tokens dürfen keine Farb-Literale in Komponenten erzwingen; die Plattformen
