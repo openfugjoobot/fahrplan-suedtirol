@@ -24,9 +24,10 @@ import { useTripRun } from "@/hooks/useTripRun";
 import { useCompanion } from "@/hooks/useCompanion";
 import { companionStopRadii } from "@/domain/companion";
 import { CompanionView } from "@/components/companion/CompanionView";
+import { CompanionOverlay } from "@/components/companion/CompanionOverlay";
 import { CompanionCompass } from "@/components/companion/CompanionCompass";
 import { connectionFromPlan } from "@/lib/companionRoute";
-import { MessageList } from "@/components/messages/MessageList";
+import { MessagesOverlay } from "@/components/messages/MessagesOverlay";
 import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1523,17 +1524,7 @@ export function TimetableApp() {
         Schliessen-Knopf der Meldungen auf y=28 und wurde vom `z-30`-Header
         ueberdeckt (gemessen 28.11.); die Liste war nicht schliessbar.
       */}
-      <div className="pointer-events-none fixed inset-0 z-40 md:top-[var(--bar-height)]">
-        <SheetStage offen={messagesOpen}>
-          {({ state }) =>
-            state && (
-              <div data-sheet-state={state}>
-                <MessageList onClose={() => setMessagesOpen(false)} />
-              </div>
-            )
-          }
-        </SheetStage>
-      </div>
+      <MessagesOverlay open={messagesOpen} onClose={() => setMessagesOpen(false)} />
       {/*
         Diese Ebene deckt die ganze Karte ab und ist grundsätzlich
         klickdurchlässig. Nur ihre Kinder (`[data-map-overlay]` an Suchkarte
@@ -1995,32 +1986,15 @@ export function TimetableApp() {
         mobil die ganze Flaeche unter der Kopfzeile. Der Eintrag in der
         Kopfzeile oeffnet und schliesst sie.
       */}
-      {companionOpen ? (
-        isMobile ? (
-          <DragSheet
-            snap={companionSnap}
-            onSheetTouch={collapseSearchCard}
-            onSnapChange={setCompanionSnap}
-            onSnapSettled={setCompanionSnap}
-            noMask
-            handle
-            className="z-40"
-          >
-            {/* Der Griff ist ein eigenes Flex-Kind; `flex-1` gibt dem Sheet
-                genau die Resthoehe, sonst ragte es um die Griffhoehe hinaus. */}
-            <div className="flex min-h-0 flex-1 flex-col">{companionView}</div>
-          </DragSheet>
-        ) : (
-          <div className="pointer-events-none absolute inset-0 z-40">
-            <div
-              {...{ [MAP_OVERLAY]: "" }}
-              className="pointer-events-auto absolute bottom-4 left-6 top-4 flex w-[420px] max-w-[calc(100vw-480px)] min-h-0 min-w-0 flex-col"
-            >
-              {companionView}
-            </div>
-          </div>
-        )
-      ) : null}
+      <CompanionOverlay
+        open={companionOpen}
+        isMobile={isMobile}
+        snap={companionSnap}
+        onSheetTouch={collapseSearchCard}
+        onSnapChange={setCompanionSnap}
+      >
+        {companionView}
+      </CompanionOverlay>
 
     </AppShell>
   );
