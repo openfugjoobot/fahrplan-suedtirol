@@ -28,9 +28,10 @@ import { useDepartures } from "@/hooks/useDepartures";
 import { sortDepartures } from "@/components/departures/departureView";
 import { appendUnique } from "@/components/results/appendUnique";
 import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
-import { SHEET_MOTION_MS, sheetInsetFor, type SheetSnap } from "@/lib/sheetGeometry";
+import { SHEET_MOTION_MS, type SheetSnap } from "@/lib/sheetGeometry";
 import { localNow } from "@/lib/zone";
 import { useGeolocation, type LocationField } from "@/hooks/useGeolocation";
+import { useSheetState } from "@/hooks/useSheetState";
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
 function blurActive(): void {
@@ -88,76 +89,18 @@ export function useSearchView() {
   */
   const [aktivesFeld, setAktivesFeld] = useState<"start" | "target">("start");
   const merkeFeld = useCallback((feld: "start" | "target") => setAktivesFeld(feld), []);
-  // Sheets starten immer klein (peek). Aufgezogen wird bewusst: Tipp oder
-  // Griff — nicht automatisch, sonst verdeckt das Sheet die Karte.
-  const [listSnap, setListSnap] = useState<SheetSnap>("peek");
-  const [detailSnap, setDetailSnap] = useState<SheetSnap>("peek");
-  const [sheetInset, setSheetInset] = useState(0);
-
-  /**
-   * Noch laufende Nachmessung. Ohne diesen Griff blieb der alte Timer stehen:
-   * wer in den 300 ms zweimal umschaltet (Liste auf, Detail auf), bekam 300 ms
-   * nach dem ERSTEN Umschalten ein Inset, das zur schon veralteten Stufe
-   * gehörte — die Route zentrierte dann auf dem falschen Streifen.
-   */
-  const insetTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(insetTimer.current), []);
-
-  /**
-   * Karten-Inset setzen und nach der Sheet-Animation nachmessen: die Höhe
-   * animiert (`--motion-slow`, 320 ms), direkt nach dem Umschalten wäre die
-   * Messung noch alt. Vorher stand hier hart 300 — also 20 ms VOR dem Ende der
-   * Animation, und die Karte rechnete ein Zwischenbild als Endstand.
-   */
-  const applySheetInset = useCallback((snap: SheetSnap) => {
-    window.clearTimeout(insetTimer.current);
-    /*
-      Nicht EINE Messung nach fester Zeit: die Höhe animiert 200 ms, und eine
-      Messung bei 240 ms traf gelegentlich noch ein Zwischenbild. Dann passte
-      die Kamera die Route auf einen Rand ein, den es nicht mehr gab — die
-      Route hing sichtbar zu hoch und wurde nie nachgezogen (gemessen 12.12.).
-      Deshalb messen, bis zwei Werte in Folge gleich bleiben.
-    */
-    let letzte = -1;
-    let vorher: number | null = null;
-    let stabil = 0;
-    let versuche = 0;
-    const messen = () => {
-      const wert = sheetInsetFor(snap);
-      if (wert !== letzte) {
-        letzte = wert;
-        setSheetInset(wert);
-      }
-      stabil = vorher != null && Math.abs(wert - vorher) <= 1 ? stabil + 1 : 0;
-      vorher = wert;
-      if (stabil >= 2 || versuche >= 14) return;
-      versuche += 1;
-      insetTimer.current = window.setTimeout(messen, 60);
-    };
-    messen();
-  }, []);
-
-  /**
-   * Klein aufgehen, ohne dass jemand es nachtraeglich wieder gross macht.
-   *
-   * Gemeldet: „mein Standort, Kartenpunkt, in der Naehe sollten auf peek
-   * starten — tun sie aber nicht." Ursache waren zwei Effekte, die die Stufe
-   * NACH diesen Pfaden noch einmal setzten: der Fahrten-Effekt
-   * (`showStartupNearby`) und der Abfahrts-Effekt (`departuresMode`). Beide
-   * schauten nur auf „Start gesetzt, Ziel leer" — und jeder Kartenpunkt ist
-   * genau das. Sie sind jetzt auf das Abfahrts-SHEET festgelegt; hier wird
-   * ausserdem die Stufe nach der Einblend-Animation noch einmal gesetzt, weil
-   * die Hoehe dann erst wirklich gemessen ist.
-   */
-  const settlePeek = useCallback(() => {
-    setListSnap("peek");
-    setDetailSnap("peek");
-    applySheetInset("peek");
-    window.setTimeout(() => {
-      setListSnap("peek");
-      applySheetInset("peek");
-    }, SHEET_MOTION_MS + 60);
-  }, [applySheetInset]);
+  const {
+    listSnap,
+    detailSnap,
+    sheetInset,
+    setListSnap,
+    setDetailSnap,
+    applySheetInset,
+    settlePeek,
+    onSnapChange,
+    settleList,
+    settleDetail,
+  } = useSheetState();
 
   const [extra, setExtra] = useState<Connection[]>([]);
       /*
@@ -431,7 +374,7 @@ export function useSearchView() {
         options: value.options,
       });
     },
-    [search, applySheetInset, requestPosition, t, myLocation, focusOn, rememberFix],
+    [search, applySheetInset, requestPosition, t, myLocation, focusOn, rememberFix, setDetailSnap, setListSnap],
   );
 
   /**
@@ -512,7 +455,7 @@ export function useSearchView() {
       setDetailSnap("peek");
       applySheetInset("peek");
     }
-  }, [form?.to, search, applySheetInset]);
+  }, [form?.to, search, applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Abfahrtsmodus: die Haltestelle wurde selbst gewaehlt (Suchfeld, Verlauf,
@@ -567,7 +510,7 @@ export function useSearchView() {
     setDetailSnap("peek");
     setListSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /** Zurueck aus dem Fahrzeugverlauf: Liste wieder zeigen. */
   const closeDeparture = useCallback(() => {
@@ -575,7 +518,7 @@ export function useSearchView() {
     setDetailSnap("peek");
     setListSnap("full");
     applySheetInset("full");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Etappe angetippt: Detail auf "peek" (Karte frei) und Karte auf genau diese
@@ -602,7 +545,7 @@ export function useSearchView() {
       setDetailSnap("peek");
       applySheetInset("peek");
     }, SHEET_MOTION_MS + 120);
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   const selectConnection = useCallback((connection: Connection, index: number) => {
     /*
@@ -626,7 +569,7 @@ export function useSearchView() {
     setDetailSnap("peek");
     setListSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Zurück aus dem Detail: Liste wieder zeigen, Route bleibt auf der Karte.
@@ -642,7 +585,7 @@ export function useSearchView() {
     // aufgezogen erscheinen, nicht nur als Streifen (peek).
     setListSnap("full");
     applySheetInset("full");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Tarif-Sheet oeffnen: Detail bleibt, Liste weg (mobil), Preise darueber.
@@ -661,7 +604,7 @@ export function useSearchView() {
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Start-Feld geleert (X im Suchfeld): die Karte gehoert wieder dem eigenen
@@ -722,7 +665,7 @@ export function useSearchView() {
     focusOn(hier);
     setSearchCompact(true);
     settlePeek();
-  }, [form?.to, myLocation, search, settlePeek, applySheetInset, focusOn, clearFocus]);
+  }, [form?.to, myLocation, search, settlePeek, applySheetInset, focusOn, clearFocus, setDetailSnap, setListSnap]);
 
   /**
    * Kartenklick: Suche zuklappen, beide Sheets klein.
@@ -739,7 +682,7 @@ export function useSearchView() {
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap, setListSnap]);
 
   /**
    * Nur die Sheets klein stellen, die Maske bleibt offen. Der Filter braucht
@@ -748,7 +691,7 @@ export function useSearchView() {
   const collapseSheets = useCallback(() => {
     setListSnap("peek");
     setDetailSnap("peek");
-  }, []);
+  }, [setDetailSnap, setListSnap]);
 
   /**
    * Ergebnisse und Route schliessen, Formular stehen lassen. Beim Tipp auf
@@ -784,14 +727,14 @@ export function useSearchView() {
     setListSnap("peek");
     setDetailSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset, dismissResults, search]);
+  }, [applySheetInset, dismissResults, search, setDetailSnap, setListSnap]);
 
   /** Tipp auf die Maske: aufklappen, Sheets klein, damit nichts überdeckt. */
   const expandSearch = useCallback(() => {
     setSearchCompact(false);
     setListSnap("peek");
     setDetailSnap("peek");
-  }, []);
+  }, [setDetailSnap, setListSnap]);
 
   /**
    * Nur die Suchkarte einklappen (Sheets bleiben, wie sie sind). Sobald ein
@@ -802,36 +745,6 @@ export function useSearchView() {
     setSearchCompact(true);
   }, []);
 
-  /** Sheet-Stufe geändert: Karten-Inset für die Routen-Zentrierung nachziehen. */
-  const onSnapChange = useCallback((snap: SheetSnap) => {
-    applySheetInset(snap);
-  }, [applySheetInset]);
-
-  /**
-   * Nutzer hat am Blatt gezogen: Stufe übernehmen und Inset nachziehen.
-   * Die Liste ist das Sheet, das die Karte unten begrenzt — auch wenn das
-   * Detail darüber liegt, ist ihre Kante die untere für die Karte.
-   */
-  const settleList = useCallback(
-    (snap: SheetSnap) => {
-      setListSnap(snap);
-      onSnapChange(snap);
-    },
-    [onSnapChange],
-  );
-
-  const settleDetail = useCallback(
-    (snap: SheetSnap) => {
-      setDetailSnap(snap);
-      /*
-        Der Karten-Inset muss der Stufe folgen: vorher blieb er beim Ziehen des
-        Details unverändert, die Kamera passte die Route auf den alten Rand ein
-        (Route hing zu hoch, gemessen 12.12.).
-      */
-      applySheetInset(snap);
-    },
-    [applySheetInset],
-  );
 
   /**
    * Abfrage ausgelöst (automatisch nach Eingabe, Enter oder GPS): Maske zu.
@@ -861,7 +774,7 @@ export function useSearchView() {
       Zeile ist damit ueberfluessig und schaedlich.
     */
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setDetailSnap]);
 
   /**
    * Dasselbe wie `onTriggered`, aber mit vorgegebener Stufe.
@@ -876,7 +789,7 @@ export function useSearchView() {
     setShowResult(true);
     setListSnap("peek");
     applySheetInset("peek");
-  }, [applySheetInset]);
+  }, [applySheetInset, setListSnap]);
 
   /**
    * Nur orten, ohne Formular oder Suche: fuer die Schnellwahl, wenn die Mitte
@@ -1071,7 +984,7 @@ export function useSearchView() {
         applySheetInset("peek");
       }
     },
-    [applySheetInset, runSearch],
+    [applySheetInset, runSearch, setDetailSnap, setListSnap],
   );
 
   /**
