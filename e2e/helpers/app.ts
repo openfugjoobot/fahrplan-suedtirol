@@ -121,6 +121,27 @@ export async function warteAufStabileBox(locator: Locator): Promise<{
 }
 
 /**
+ * Meldungen oeffnen — mit derselben Wiederholung wie `oeffneEinstellungen`.
+ *
+ * Gleicher Mechanismus: der Knopf steht im Server-HTML, reagiert aber erst
+ * nach der Hydration. Gemessen 22.12. fiel `back-navigation` („Schliessen ueber
+ * das X") darueber um, waehrend ein anderes Projekt kompilierte.
+ */
+export async function oeffneMeldungen(page: Page): Promise<void> {
+  const trigger = page.getByRole("button", { name: /Meldungen/ }).first();
+  await trigger.click();
+  const offen = await expect(trigger)
+    .toHaveAttribute("aria-expanded", "true", { timeout: 2_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!offen) await trigger.click();
+  // Der Knopf sagt selbst, ob der Klick angekommen ist — nicht das Sheet,
+  // dessen Inhalt erst nach der Anfrage steht.
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("dialog", { name: "Meldungen" }).last()).toBeVisible();
+}
+
+/**
  * Einstellungen oeffnen — und den Klick wiederholen, wenn er verloren ging.
  *
  * Der Knopf steht schon im Server-HTML, `<button>` ist also sofort „sichtbar",

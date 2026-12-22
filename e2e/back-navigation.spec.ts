@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen, oeffneMeldungen } from "./helpers/app";
 import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -46,7 +46,7 @@ test("Zurueck schliesst die Meldungen, statt die Seite zu verlassen", async ({ p
   });
   const vorher = await page.evaluate(() => history.length);
 
-  await page.getByRole("button", { name: /Meldungen/ }).first().click();
+  await oeffneMeldungen(page);
   const meldungen = page.getByRole("dialog", { name: "Meldungen" }).last();
   await expect(meldungen).toBeVisible();
   expect(await marker(page)).toBe("meldungen");
@@ -68,8 +68,7 @@ test("Schliessen ueber das X verbraucht genau einen Verlaufsschritt", async ({ p
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
 
-  await page.getByRole("button", { name: /Meldungen/ }).first().click();
-  await expect(page.getByRole("dialog", { name: "Meldungen" }).last()).toBeVisible();
+  await oeffneMeldungen(page);
   expect(await marker(page)).toBe("meldungen");
 
   await page.getByRole("button", { name: "Meldungen schließen" }).click();
