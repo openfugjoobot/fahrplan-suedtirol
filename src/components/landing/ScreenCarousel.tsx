@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** Ab dieser Breite und nur mit Maus/Stift: drei Bilder nebeneinander. */
-const BREITE_DREI = 900;
+import { LANDING_WIDE_MIN } from "@/lib/breakpoints";
 
 /**
  * Slider fuer die App-Ansichten.
@@ -60,7 +60,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   useEffect(() => {
     // Ohne matchMedia (jsdom in Tests, sehr alte Browser): ein Bild pro Ansicht.
     if (typeof window.matchMedia !== "function") return;
-    const breit = window.matchMedia(`(min-width: ${BREITE_DREI}px)`);
+    const breit = window.matchMedia(`(min-width: ${LANDING_WIDE_MIN}px)`);
     const zeiger = window.matchMedia("(pointer: fine)");
     const pruefen = () => setPerView(breit.matches && zeiger.matches ? 3 : 1);
     pruefen();

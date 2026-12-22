@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LANDING_WIDE_MIN } from "@/lib/breakpoints";
 
 /**
  * Triggert die SVG-Animation erst, wenn das Hero-Bild im sichtbaren
@@ -36,7 +37,7 @@ export function HeroIllustration() {
     
     let heroTimer: number | undefined;
     // Desktop: sofort triggern nach kurzem Delay
-    const mq = window.matchMedia("(min-width: 900px)");
+    const mq = window.matchMedia(`(min-width: ${LANDING_WIDE_MIN}px)`);
     if (mq.matches) {
       heroTimer = window.setTimeout(() => setVisible(true), 100);
       obs.disconnect();

@@ -33,6 +33,7 @@ import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
 import { VehicleOverlay } from "@/components/map/VehicleOverlay";
+import { Spinner } from "@/components/ui/Spinner";
 
 // MapLibre ist der groesste Chunk (~500 KB gzipped). Lazy laden, damit die
 // Landing Page und die Auskunft ohne Karte schneller starten.
@@ -40,7 +41,7 @@ const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.M
   ssr: false,
   loading: () => (
     <div className="flex h-full w-full items-center justify-center bg-[var(--canvas)]">
-      <div className="size-8 animate-spin rounded-full border-2 border-[var(--line)] border-t-[var(--brand)]" />
+      <Spinner />
     </div>
   ),
 });
@@ -76,7 +77,7 @@ import { localNow } from "@/lib/zone";
  * Dieselbe Zahl steht in CSS als `min-[1332px]:`/`max-[1331px]:`; fuer die
  * Karten-Insets braucht JS sie ebenfalls, deshalb hier einmal benannt.
  */
-const THREE_COLUMN_MIN = 1332;
+import { THREE_COLUMN_MIN } from "@/lib/breakpoints";
 
 export function TimetableApp() {
   const t = useT();
