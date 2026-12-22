@@ -80,7 +80,9 @@ test.describe("Barrierefreiheit", () => {
     await page.getByRole("combobox", { name: "Start" }).fill("Bahnhof Bozen");
     await page.waitForTimeout(1500);
     await page.locator("[role=option]").first().click();
-    await page.waitForSelector("[data-animate-row='departure']", { timeout: 20_000 });
+    // `button`: die Platzhalter der Ladeliste tragen dasselbe Merkmal auf einem
+    // div — ein Audit darauf pruefte eine leere Huelle.
+    await page.waitForSelector("button[data-animate-row='departure']", { timeout: 20_000 });
     await page.waitForTimeout(1500);
     await audit(page, "Abfahrten");
   });
