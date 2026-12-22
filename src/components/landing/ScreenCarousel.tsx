@@ -10,6 +10,14 @@ interface Props {
   names: string[];
   alt: string;
   captions?: string[];
+  /**
+   * Titel je Dreiergruppe, in derselben Reihenfolge wie `names`.
+   *
+   * Auf dem Desktop stehen drei Bilder nebeneinander; dort nennt die
+   * Unterschrift die Gruppe statt des linken Bildes. Mobil ist jedes Bild
+   * seine eigene Seite und traegt weiter seinen eigenen Text.
+   */
+  groups?: string[];
   interval?: number;
   /**
    * Sprache des Abschnitts. Die Screenshots gibt es je Sprache, damit auf
@@ -25,15 +33,29 @@ import { LANDING_WIDE_MIN } from "@/lib/breakpoints";
  * Slider fuer die App-Ansichten.
  *
  * Aufbau bewusst einfach:
- *   - mobil (schmal oder Touch): EIN Bild pro Ansicht, Track = n Bilder
- *   - Desktop (breit + Zeiger): DREI Bilder pro Ansicht
+ *   - mobil (schmal oder Touch): EIN Bild pro Seite, Seiten = Bilder
+ *   - Desktop (breit + Zeiger): DREI Bilder pro Seite
  *
- * Wie viele Bilder gleichzeitig passen, entscheidet `perView`. Der Track
- * verschiebt sich dann um genau ein Bild. Alle Breiten kommen aus einem
- * Faktor (`100 / perView`), damit Bild und Kachel nie auseinanderlaufen.
+ * Die Ansichten sind inhaltlich in Dreiergruppen sortiert (suchen, Haltestelle,
+ * Verbindung, unterwegs, Bilanz). Auf dem Desktop ist eine Seite deshalb genau
+ * eine Gruppe; auf dem Telefon ist jedes Bild eine Seite. Die Punkte zaehlen
+ * SEITEN, nicht Bilder — sonst haette der Desktop 13 Punkte fuer fuenf
+ * Gruppen und ruecke bei jedem Tipp nur ein Bild weiter.
+ *
+ * Wie viele Bilder gleichzeitig passen, entscheidet `perView`. Alle Breiten
+ * kommen aus einem Faktor (`100 / perView`), damit Bild und Kachel nie
+ * auseinanderlaufen.
  */
-export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }: Props) {
+export function ScreenCarousel({
+  names,
+  alt,
+  captions,
+  groups,
+  interval = 4000,
+  locale,
+}: Props) {
   const t = useT();
+  /** Seite, nicht Bild: auf dem Desktop eine Dreiergruppe. */
   const [idx, setIdx] = useState(0);
   const [perView, setPerView] = useState(1);
   /** Hält das Weiterlaufen an, solange jemand hinsieht oder bedient. */
@@ -58,7 +80,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
     lief seitlich raus. `pointer: fine` schliesst Touch aus.
   */
   useEffect(() => {
-    // Ohne matchMedia (jsdom in Tests, sehr alte Browser): ein Bild pro Ansicht.
+    // Ohne matchMedia (jsdom in Tests, sehr alte Browser): ein Bild pro Seite.
     if (typeof window.matchMedia !== "function") return;
     const breit = window.matchMedia(`(min-width: ${LANDING_WIDE_MIN}px)`);
     const zeiger = window.matchMedia("(pointer: fine)");
@@ -80,9 +102,14 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
     return () => beobachter.disconnect();
   }, []);
 
-  // Hoechster erreichbarer Startpunkt: bei drei Bildern bleibt der Track stehen,
-  // sobald die letzten drei sichtbar sind.
-  const maxIdx = Math.max(0, names.length - perView);
+  // Seitenzahl: bei drei Bildern je Seite sind 15 Ansichten fuenf Seiten.
+  const seiten = Math.max(1, Math.ceil(names.length / perView));
+  const maxIdx = seiten - 1;
+  /*
+    Erstes sichtbares Bild der Seite. Auf der letzten Seite wird geklemmt,
+    damit eine angebrochene Dreiergruppe nicht ins Leere schiebt.
+  */
+  const erste = Math.min(idx * perView, Math.max(0, names.length - perView));
 
   useEffect(() => {
     setIdx((i) => Math.min(i, maxIdx));
@@ -93,16 +120,16 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   }, [maxIdx]);
 
   useEffect(() => {
-    if (names.length <= perView) return;
+    if (seiten <= 1) return;
     /*
       „Bewegung reduzieren" und „ich sehe gerade hin" halten den Slider an.
       Ohne das springt er bei reduce weiterhin alle 4 s hart um, und
-      automatisch laufender Inhalt braucht eine Pause (WCAG 2.2.2).
+      automatisch laufender Inhalt braucht eine Pause (WCAG 2.2).
     */
     if (reduceMotion || pausiert || manuellPausiert) return;
     timer.current = setInterval(weiter, interval);
     return () => clearInterval(timer.current);
-  }, [weiter, names.length, perView, interval, reduceMotion, pausiert, manuellPausiert]);
+  }, [weiter, seiten, interval, reduceMotion, pausiert, manuellPausiert]);
 
   const go = (i: number) => {
     setIdx(Math.min(i, maxIdx));
@@ -111,6 +138,9 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
   // Ein Bild ist `100 / perView` breit; der Abstand wird ueber `gap` geregelt
   // und in der Verschiebung mitgerechnet, damit die Bilder buendig sitzen.
   const schritt = `calc((100% + var(--fp-slider-gap)) / ${perView})`;
+
+  /** Unterschrift der aktuellen Seite: Gruppe auf dem Desktop, Bild mobil. */
+  const untertitel = perView === 1 ? captions?.[idx] : groups?.[idx];
 
   return (
     <div
@@ -126,9 +156,10 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
           className="fp-slider__track"
           style={{
             "--fp-idx": idx,
+            "--fp-first": erste,
             "--fp-per-view": perView,
             gap: "var(--fp-slider-gap)",
-            transform: `translateX(calc(var(--fp-idx) * -1 * ${schritt}))`,
+            transform: `translateX(calc(var(--fp-first) * -1 * ${schritt}))`,
           } as React.CSSProperties}
         >
           {names.map((name, i) => (
@@ -149,7 +180,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/landing/mockups/${name}-${dunkel ? "dark" : "light"}-${locale}.webp`}
-                alt={i >= idx && i < idx + perView ? (captions?.[i] ?? alt) : ""}
+                alt={i >= erste && i < erste + perView ? (captions?.[i] ?? alt) : ""}
                 width={740}
                 height={1532}
                 loading={i === 0 ? "eager" : "lazy"}
@@ -159,11 +190,11 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
         </div>
       </figure>
 
-      <p className="fp-landing__caption">{captions?.[idx] ?? alt}</p>
+      <p className="fp-landing__caption">{untertitel ?? alt}</p>
 
-      {names.length > perView && (
+      {seiten > 1 && (
         <div className="fp-slider__dots">
-          {Array.from({ length: maxIdx + 1 }, (_, i) => (
+          {Array.from({ length: seiten }, (_, i) => (
             <button
               key={i}
               type="button"
@@ -173,7 +204,7 @@ export function ScreenCarousel({ names, alt, captions, interval = 4000, locale }
               onClick={() => go(i)}
             />
           ))}
-          {names.length > perView && !reduceMotion && (
+          {seiten > 1 && !reduceMotion && (
             <button
               type="button"
               className="fp-slider__toggle"

@@ -6,13 +6,25 @@
  *   schema:   light | dark
  *   sprache:  de | it | en
  *
+ * Fuenfzehn Ansichten, in Dreiergruppen (die Reihenfolge auf der Landing Page
+ * ist dieselbe):
+ *   Suchen       karte · suche · schnellwahl
+ *   Haltestelle  umkreis · abfahrten · verlauf
+ *   Verbindung   verbindungen · details · filter
+ *   Unterwegs    fahrbegleiter · begleiter-karte · fahrzeuge
+ *   Danach       tarife · meldungen · fahrtenbuch
+ *
  * Aufruf (Dev-Server muss laufen, Standardport 3200):
- *   node scripts/capture-landing-v2.mjs
- *   BASE=http://127.0.0.1:3200 node scripts/capture-landing-v2.mjs
+ *   BASE=http://127.0.0.1:3000 node scripts/capture-landing-v2.mjs
+ *   SPRACHEN=de BASE=http://127.0.0.1:3000 node scripts/capture-landing-v2.mjs
  *
  * Warum je Sprache: die Landing Page zeigt die Screenshots in der Sprache des
  * Abschnitts. Mit deutschen Bildern auf `/it/landing` stand die halbe Oberfläche
  * auf Deutsch (gemeldet 31.10.).
+ *
+ * Zwei Durchgänge je Sprache und Schema: der erste ohne Standort (Karte, Suche,
+ * Abfahrten, Verbindungen, Begleiter, Fahrtenbuch), der zweite MIT Standort
+ * (`umkreis` und `schnellwahl` brauchen „In der Nähe" bzw. den eigenen Punkt).
  */
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -21,10 +33,13 @@ const BASE = process.env.BASE ?? "http://127.0.0.1:3200";
 const OUT = "public/landing/raw";
 const VIEWPORT = { width: 390, height: 844 };
 const SPRACHEN = (process.env.SPRACHEN ?? "de,it,en").split(",");
-const SCHEMATA = ["light", "dark"];
+const SCHEMATA = (process.env.SCHEMATA ?? "light,dark").split(",");
 
 /* Pfad der Auskunft je Sprache — muss zu `APP_PATH` in `src/i18n/config.ts` passen. */
 const APP = { de: "/de/fahrplan", it: "/it/orari", en: "/en/timetable" };
+
+/** Eigener Standort: Bahnhof Bozen. */
+const GEO = { latitude: 46.496637, longitude: 11.358386, accuracy: 25 };
 
 /* Woerter, mit denen die Skripte die Felder fuellen. */
 /*
@@ -36,18 +51,28 @@ const APP = { de: "/de/fahrplan", it: "/it/orari", en: "/en/timetable" };
 const WOERTER = {
   de: {
     start: { q: "Bahnhof Bozen", name: "Bahnhof Bozen" },
-    halt: { q: "Bahnhof Mals", name: "Bahnhof Mals" },
+    /* Die Vorschlagsliste zeigt echte Halte aus dem Schnalstal (Vernagt,
+       Kurzras, Karthaus …) — „Melag" allein liefert in der App nur einen
+       Treffer, das waere ein zu leeres Bild. */
+    suche: "Schnals",
+    /* Dieselbe Haltestelle traegt die Abfahrten: „Bahnhof Meran" hat echte
+       Abfahrten und einen vollen Bahnhofsknoten auf der Karte. „Bahnhof Mals"
+       war zu klein — im Bild standen zwei Zeilen ueber einer leeren Karte. */
+    halt: { q: "Bahnhof Meran", name: "Bahnhof Meran" },
     ziel: { q: "Bahnhof Brixen", name: "Bahnhof Brixen" },
-    suche: "Meldungen",
+    meldungen: "Meldungen",
   },
-  /* Italienisch heisst die Haltestelle in EFA "Stazione di Malles" (nicht
-     "Stazione Malles") — die API liefert bei der kuerzeren Form keinen Treffer,
-     deshalb blieb abfahrten-it bisher leer. */
+  /*
+    Italienisch heisst die Haltestelle in EFA "Stazione di Merano" (nicht
+    "Stazione Merano") — die API liefert bei der kuerzeren Form keinen Treffer,
+    deshalb blieb abfahrten-it bisher leer.
+  */
   it: {
     start: { q: "Stazione di Bolzano", name: "Stazione di Bolzano" },
-    halt: { q: "Stazione di Malles", name: "Stazione di Malles" },
+    suche: "Senales",
+    halt: { q: "Stazione di Merano", name: "Stazione di Merano" },
     ziel: { q: "Stazione di Bressanone", name: "Stazione di Bressanone" },
-    suche: "Avvisi",
+    meldungen: "Avvisi",
   },
   /*
     EN sucht englisch, die Haltestellen heissen in EFA aber italienisch.
@@ -58,17 +83,118 @@ const WOERTER = {
   */
   en: {
     start: { q: "Bolzano station", name: "Stazione di Bolzano" },
-    halt: { q: "Malles station", name: "Stazione di Malles" },
+    suche: "Senales",
+    halt: { q: "Meran station", name: "Stazione di Merano" },
     ziel: { q: "Bressanone station", name: "Stazione di Bressanone" },
-    suche: "Alerts",
+    meldungen: "Alerts",
   },
 };
+
+/**
+ * Favoriten, die vor dem Laden in `fahrplan:favorites` liegen.
+ *
+ * Echte Treffer aus `/api/stops`, damit Ring und Suchkarte etwas zu zeigen
+ * haben: der Ring zeigt nur Favoriten (`buildRingNodes`), hoechstens fuenf.
+ * Bewusst gemischt — Bahnhof, Haltestelle, Adresse, Strasse und ein Dorf im
+ * Vinschgau: Favoriten koennen seit dem 17.12. alles sein, was die Suche
+ * findet, und die Kugeln tragen je Art ein eigenes Symbol.
+ *
+ * Fuer EN liefert EFA gemischt deutsch/italienische Namen — deshalb steht dort
+ * dieselbe italienische Liste wie bei IT, passend zur Suche.
+ */
+const FAVORITEN = {
+  de: [
+    { id: "66000468", name: "Bahnhof Bozen", place: "Bozen", kind: "stop", modes: "0,5,6,7,17", coords: "11.358386,46.496637" },
+    { id: "66002084", name: "Waltherplatz", place: "Bozen", kind: "stop", modes: "5", coords: "11.354139,46.497877" },
+    {
+      id: "streetID:50:13:22021008:-1:Italienallee:Bozen:Italienallee::Italienallee:39100:ANY:DIVA_SINGLEHOUSE:679557:347690:APBV:APB:0",
+      name: "Bozen, Italienallee 13",
+      place: "Bozen",
+      kind: "address",
+      coords: "11.340108,46.500415",
+    },
+    {
+      id: "streetID:24::22021008:-1:Laubengasse:Bozen:Laubengasse::Laubengasse: 39100:ANY:DIVA_STREET:680707:347740:APBV:APB:0",
+      name: "Laubengasse",
+      place: "Bozen",
+      kind: "street",
+      coords: "11.355063,46.499658",
+    },
+    { id: "66000026", name: "Melag", place: "Graun im Vinschgau", kind: "stop", modes: "6", coords: "10.655605,46.836798" },
+  ],
+  it: [
+    { id: "66000468", name: "Stazione di Bolzano", place: "Bolzano", kind: "stop", modes: "0,5,6,7,17", coords: "11.358386,46.496637" },
+    { id: "66002084", name: "Piazza Walther", place: "Bolzano", kind: "stop", modes: "5", coords: "11.354139,46.497877" },
+    {
+      id: "streetID:55:1:22021008:-1:Piazza Domenicani:Bolzano:Piazza Domenicani::Piazza Domenicani:39100:ANY:DIVA_SINGLEHOUSE:680520:347958:APBV:APB:0",
+      name: "Bolzano, Piazza Domenicani 1",
+      place: "Bolzano",
+      kind: "address",
+      coords: "11.352544,46.497748",
+    },
+    {
+      id: "streetID:24::22021008:-1:Via dei Portici:Bolzano:Via dei Portici::Via dei Portici: 39100:ANY:DIVA_STREET:680707:347740:APBV:APB:0",
+      name: "Via dei Portici",
+      place: "Bolzano",
+      kind: "street",
+      coords: "11.355063,46.499658",
+    },
+    { id: "66000026", name: "Melago", place: "Curon Venosta", kind: "stop", modes: "6", coords: "10.655605,46.836798" },
+  ],
+};
+FAVORITEN.en = FAVORITEN.it;
+
+/** "YYYY-MM-DD" in Europe/Rome, `tage` zurueck. */
+function tagVor(tage) {
+  const teile = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(Date.now() - tage * 86_400_000));
+  const wert = Object.fromEntries(teile.map((teil) => [teil.type, teil.value]));
+  return `${wert.year}-${wert.month}-${wert.day}`;
+}
+
+/**
+ * Fahrtenbuch fuers Bild: `fahrplan:journey`.
+ *
+ * Erfundene, aber plausible Fahrten — der Screenshot zeigt, was die App mit
+ * echten Daten anzeigt (Bilanz, Tage in Folge, Abzeichen). Die Unterschrift
+ * behauptet deshalb nichts ueber diese konkreten Fahrten.
+ */
+function fahrtenbuch() {
+  const heute = tagVor(0);
+  const eintraege = [
+    { id: "seed-1", day: heute, origin: "Bozen, Bahnhof", destination: "Meran, Bahnhof", lines: ["201"], kinds: ["bus"], rides: 1 },
+    { id: "seed-2", day: tagVor(1), origin: "Meran, Bahnhof", destination: "Bozen, Bahnhof", lines: ["201"], kinds: ["bus"], rides: 1 },
+    { id: "seed-3", day: tagVor(2), origin: "Bozen, Bahnhof", destination: "Brixen, Bahnhof", lines: ["R"], kinds: ["train"], rides: 1 },
+    { id: "seed-4", day: tagVor(2), origin: "Brixen, Bahnhof", destination: "Bozen, Bahnhof", lines: ["R"], kinds: ["train"], rides: 1 },
+    { id: "seed-5", day: tagVor(4), origin: "Bozen, Waltherplatz", destination: "Leifers, Bahnhof", lines: ["10A", "120"], kinds: ["bus"], rides: 2 },
+    { id: "seed-6", day: tagVor(5), origin: "Bozen, Bahnhof", destination: "Meran, Bahnhof", lines: ["201"], kinds: ["bus"], rides: 1 },
+  ].map((eintrag, index) => ({
+    ...eintrag,
+    completedAt: Date.now() - (index * 3600_000 + 900_000),
+  }));
+  const tage = [...new Set(eintraege.map((eintrag) => eintrag.day))].sort();
+  return {
+    version: 1,
+    totalTrips: 24,
+    entries: eintraege,
+    days: tage,
+    lines: ["201", "R", "120", "10A", "202"],
+    kinds: ["bus", "train"],
+    hasTransfer: true,
+    badges: ["trips", "lines", "streak", "train", "bus", "transfer"],
+    lastUnlocked: null,
+  };
+}
 
 /**
  * Blendet Karten-Bedienelemente und Dev-Overlays aus.
  *
  * Wird vor JEDEM Bild gesetzt, nicht nur einmal: nach `page.goto` ist ein
- * frueher injiziertes `addStyleTag` weg, und dann standen Kompass, Massstab
+ * frueh injiziertes `addStyleTag` weg, und dann standen Kompass, Massstab
  * und Attribution wieder im Bild (gesehen an alten Mockups: N-Kreis unten
  * links, „500 m" rechts). Ein Marketing-Screenshot zeigt die App, nicht ihre
  * Debug-Werkzeuge.
@@ -89,6 +215,11 @@ async function bedienungAusblenden(page) {
       button[aria-label="Nach Norden ausrichten"],
       button[aria-label="Face north"],
       button[aria-label="Orienta a nord"] { display: none !important; }
+      /*
+        Seit dem dritten Kartenmodus (22.12.) traegt der Knopf je Modus eine
+        andere Beschriftung. Der Testid ist stabil, die Labels sind es nicht.
+      */
+      [data-testid="map-view-mode"] { display: none !important; }
 
       /* Installations-Hinweis („Als App installieren"), falls er trotz
          nobanner-Parameter einmal erscheint. */
@@ -129,6 +260,33 @@ async function aufnehmen(name, page, schema, sprache) {
 }
 
 /**
+ * Favoriten und Fahrtenbuch vor dem ersten Laden setzen.
+ *
+ * `localStorage` liegt im Kontext und ueberlebt jedes `goto`; geschrieben wird
+ * nur, wenn noch nichts da ist, damit ein spaeter gesetzter Wert (z. B. der
+ * Suchmodus) nicht bei jedem Laden ueberschrieben wird.
+ */
+async function seeden(context, sprache) {
+  const favoriten = JSON.stringify(FAVORITEN[sprache]);
+  const buch = JSON.stringify(fahrtenbuch());
+  await context.addInitScript(
+    ([favoritenJson, buchJson]) => {
+      try {
+        if (!window.localStorage.getItem("fahrplan:favorites")) {
+          window.localStorage.setItem("fahrplan:favorites", favoritenJson);
+        }
+        if (!window.localStorage.getItem("fahrplan:journey")) {
+          window.localStorage.setItem("fahrplan:journey", buchJson);
+        }
+      } catch {
+        /* privater Modus — dann bleiben die Bilder eben ohne Favoriten. */
+      }
+    },
+    [favoriten, buch],
+  );
+}
+
+/**
  * Prueft VOR dem Ausloesen, ob die Ansicht wirklich das zeigt, was der Name
  * behauptet. Ohne diese Pruefung entstanden Bilder, die nur die Startansicht
  * zeigten, weil ein Klick still fehlschlug (gemessen 05.11.: `abfahrten` war
@@ -137,21 +295,40 @@ async function aufnehmen(name, page, schema, sprache) {
  * `muster` sind reguläre Ausdrücke, die im sichtbaren Text ALLE zutreffen
  * müssen; `verboten` keine.
  */
+/**
+ * Sichtbare Blaetter als Text.
+ *
+ * Die App haelt geschlossene Blaetter im DOM (Austrittsanimation), und je nach
+ * Zustand liegen mehrere uebereinander (Suchmaske, Ergebnisse, Detail). Ein
+ * einzelnes `.last()` traf deshalb schon ein leeres oder verdecktes Blatt —
+ * daran sind die Pruefungen am 22.12. gescheitert.
+ */
+async function sichtbareBlaetter(page) {
+  const blaetter = page.locator(".fp-sheet");
+  const anzahl = await blaetter.count().catch(() => 0);
+  const texte = [];
+  for (let i = 0; i < anzahl; i += 1) {
+    const blatt = blaetter.nth(i);
+    if (await blatt.isVisible().catch(() => false)) {
+      texte.push(await blatt.innerText().catch(() => ""));
+    }
+  }
+  return texte;
+}
+
 async function zeigeNurWenn(page, name, muster, verboten = []) {
   /*
-    Bewusst der Sheet-Bereich, nicht `body`: im Body stehen Kopfzeile,
-   Meldungs-Badge und Banner — deren Uhrzeiten bestehen ein Muster wie
-    `\d{1,2}:\d{2}` auch dann, wenn gar kein Blatt offen ist. Genau daran ist
-    die erste Fassung dieser Pruefung gescheitert (05.11.: `abfahrten` zeigte
-    weiter die Startansicht und galt als "ok").
+    Bewusst die Blätter, nicht `body`: im Body stehen Kopfzeile, Meldungs-Badge
+    und Banner — deren Uhrzeiten bestehen ein Muster wie `\d{1,2}:\d{2}` auch
+    dann, wenn gar kein Blatt offen ist. Genau daran ist die erste Fassung
+    dieser Pruefung gescheitert (05.11.: `abfahrten` zeigte weiter die
+    Startansicht und galt als "ok").
   */
-  const sheet = page.locator(".fp-sheet").first();
-  const hatSheet = await sheet.isVisible({ timeout: 1500 }).catch(() => false);
-  const text = hatSheet
-    ? await sheet.innerText().catch(() => "")
-    : await page.locator("body").innerText().catch(() => "");
-  const fehlt = muster.filter((r) => !r.test(text));
-  const da = verboten.filter((r) => r.test(text));
+  const texte = await sichtbareBlaetter(page);
+  if (texte.length === 0) texte.push(await page.locator("body").innerText().catch(() => ""));
+  const alle = texte.join("\n");
+  const fehlt = muster.filter((r) => !r.test(alle));
+  const da = verboten.filter((r) => r.test(alle));
   if (fehlt.length || da.length) {
     console.warn(
       `  ! ${name} uebersprungen — Ansicht zeigt nicht, was der Name sagt ` +
@@ -160,6 +337,55 @@ async function zeigeNurWenn(page, name, muster, verboten = []) {
     return false;
   }
   return true;
+}
+
+/**
+ * Warten, bis die Verbindungsliste wirklich steht.
+ *
+ * Am 22.12. war die Liste nach 4 s noch am Rechnen („prüft Verspätungen …"):
+ * die Aufnahme zeigte das Abfahrtsblatt von vorher, die Pruefung hielt es fuer
+ * das Detail, und `tarife` fielen aus. Die Trefferzeilen tragen einen eigenen
+ * Testid (`connection-row`) — verlaesslicher als Uhrzeiten im Text, die im
+ * Screenreader-Text in Einzelteilen stehen („19:32 | Abfahrt 19:32 | 30 min").
+ */
+async function warteAufVerbindungen(page, ms = 45_000) {
+  /*
+    Zaehlen statt `waitFor`: `waitFor` haengt an genau dem Element, das beim
+    Aufruf gefunden wurde — und geschlossene Blaetter bleiben mit ihren
+    Trefferzeilen im DOM (gemessen 22.12.: 30 s gewartet, obwohl die Liste
+    laengst stand). `:visible` schliesst die verdeckten aus.
+
+    Kein Text-Ersatzmass mehr: „drei Uhrzeiten und kein ,prüft'" galt auch fuer
+    das Abfahrtsblatt, das nach der Startwahl offen liegt. Dann klickte das
+    Skript eine Abfahrtszeile an, und `details` zeigte den Fahrzeugverlauf
+    (gesehen 22.12. im dunklen Lauf).
+  */
+  const ende = Date.now() + ms;
+  let zuletzt = "";
+  while (Date.now() < ende) {
+    const sichtbar = await page.locator('[data-testid="connection-row"]:visible').count().catch(() => 0);
+    if (sichtbar >= 2) {
+      await page.waitForTimeout(1500);
+      return true;
+    }
+    zuletzt = (await sichtbareBlaetter(page)).join(" | ").replace(/\n/g, " ");
+    await page.waitForTimeout(600);
+  }
+  console.warn(`  ! Verbindungsliste blieb im Ladezustand: ${zuletzt.slice(0, 160)}`);
+  return false;
+}
+
+/**
+ * Auf die Vorschlagsliste warten.
+ *
+ * Seit dem Umbau vom 22.12. erscheint sie erst nach eigener Eingabe und ab drei
+ * Zeichen — und EFA braucht dafuer je nach Last bis zu vier Sekunden. Ein festes
+ * `waitForTimeout(2500)` war zu kurz: die Aufnahme `suche` fiel im dunklen Lauf
+ * aus, obwohl die Antwort 3,7 s spaeter eintraf.
+ */
+async function warteVorschlaege(page, ms = 12_000) {
+  const option = page.locator('[role="option"]:visible').first();
+  return option.waitFor({ state: "visible", timeout: ms }).then(() => true).catch(() => false);
 }
 
 /**
@@ -172,35 +398,33 @@ async function zeigeNurWenn(page, name, muster, verboten = []) {
  * entfernt) — damit stand in `verbindungen`/`details` nur „No connection
  * found", und `details` fehlte ganz (gemessen 08.12.).
  *
- * Ohne exakten Treffer gilt weiter die alte Regel: ein Treffer, der wie eine
- * Haltestelle aussieht („Stazione di …", „Bahnhof …"), sonst der erste.
+ * Gesucht wird ueber den Namen, nicht ueber den Index: die Liste baut sich nach
+ * jedem Zeichen neu auf, ein gemerkter Index traf die Nachbarzeile (gemessen
+ * 22.12.: „Bahnhof Bozen Kaiserau" statt „Bahnhof Bozen").
+ *
+ * Erfolg heisst: die Liste ist ZU. Der Feldwert taugt nicht als Beweis — `fill`
+ * hat ihn schon gesetzt, auch wenn der Klick daneben ging.
  */
-async function waehleVorschlag(page, erwartet) {
-  const optionen = page.locator('[role="option"]');
-  if (!(await optionen.first().isVisible({ timeout: 5000 }).catch(() => false))) return false;
-  const texte = await optionen.allInnerTexts().catch(() => []);
-  const ersteZeile = (t) => (t.split("\n")[0] ?? "").trim();
+async function waehleVorschlag(page, feld, erwartet) {
+  if (!(await warteVorschlaege(page))) {
+    console.warn(`  ! keine Vorschlaege zu "${erwartet}" — EFA antwortet nicht.`);
+    return false;
+  }
+  const optionen = page.locator('[role="option"]:visible');
+  const treffer = page
+    .getByRole("option", { name: new RegExp(erwartet.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })
+    .first();
 
-  const exakt = texte.findIndex((t) => ersteZeile(t) === erwartet);
-  if (exakt >= 0) {
-    await optionen.nth(exakt).click();
+  for (let versuch = 1; versuch <= 2; versuch += 1) {
+    const ziel = (await treffer.isVisible({ timeout: 1500 }).catch(() => false)) ? treffer : optionen.first();
+    await ziel.click().catch(() => {});
     await page.waitForTimeout(2500);
-    return true;
+    if ((await optionen.count().catch(() => 0)) === 0) return true;
+    console.warn(`  ! Auswahl "${erwartet}" nicht angenommen (Versuch ${versuch}).`);
+    await page.waitForTimeout(600);
   }
-
-  console.warn(`  ! exakter Vorschlag "${erwartet}" fehlt — nehme die erste Haltestelle.`);
-  const anzahl = texte.length;
-  let ziel = 0;
-  for (let i = 0; i < Math.min(anzahl, 6); i += 1) {
-    const text = texte[i] ?? "";
-    if (/Stazione|Bahnhof|Station/i.test(text)) {
-      ziel = i;
-      break;
-    }
-  }
-  await optionen.nth(ziel).click();
-  await page.waitForTimeout(2500);
-  return true;
+  await feld.press("Escape").catch(() => {});
+  return false;
 }
 
 /**
@@ -259,8 +483,58 @@ async function zurueck(page) {
   }
 }
 
-async function lauf(browser, sprache, schema) {
-  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, colorScheme: schema, locale: sprache === "de" ? "de-DE" : sprache === "it" ? "it-IT" : "en-GB" });
+/**
+ * Suchkarte zuklappen, ohne das Blatt zu verschieben.
+ *
+ * Ein Tipp ins Blatt loest `onSheetTouch` aus (`collapseSearchCard`). Damit
+ * steht in `details`/`begleiter-karte` die Karte hoeher im Bild — vorher lag
+ * die ausgeklappte Maske ueber einem Drittel davon (gesehen 22.12.).
+ */
+async function suchkarteZuklappen(page) {
+  const titel = page.locator(".fp-sheet [data-dialog-focus], .fp-sheet h1").last();
+  if (!(await titel.isVisible({ timeout: 1200 }).catch(() => false))) return;
+  await titel.click({ position: { x: 6, y: 6 } }).catch(() => {});
+  await page.waitForTimeout(800);
+}
+
+/**
+ * Blatt ganz aufziehen (`peek` → `full`).
+ *
+ * Ein Tipp auf die Kopfzeile hebt es NICHT an — `onSheetTouch` klappt nur die
+ * Suchkarte zusammen. Deshalb wirklich am Griff ziehen (gemessen 22.12.).
+ */
+async function blattAufziehen(page) {
+  const griff = page.locator('[data-testid="drag-sheet"]').last();
+  const box = await griff.boundingBox().catch(() => null);
+  if (!box) return false;
+  await page.mouse.move(box.x + box.width / 2, box.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, 120, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(1400);
+  return true;
+}
+
+/** Einstellungen oeffnen (Zahnrad in der Kopfzeile). */
+async function einstellungenOeffnen(page) {
+  const knopf = page.getByRole("button", { name: /Einstellungen|Impostazioni|Settings/i }).first();
+  if (!(await knopf.isVisible({ timeout: 3000 }).catch(() => false))) return false;
+  await knopf.click().catch(() => {});
+  await page.waitForTimeout(1200);
+  return true;
+}
+
+/**
+ * Erster Durchgang: alles, was ohne Standort funktioniert.
+ */
+async function laufApp(browser, sprache, schema) {
+  const ctx = await browser.newContext({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 2,
+    colorScheme: schema,
+    locale: sprache === "de" ? "de-DE" : sprache === "it" ? "it-IT" : "en-GB",
+  });
+  await seeden(ctx, sprache);
   const page = await ctx.newPage();
   /*
     `?nobanner`: Der Installations-Hinweis („Als App installieren") erscheint
@@ -272,33 +546,38 @@ async function lauf(browser, sprache, schema) {
   const app = `${BASE}${APP[sprache]}?nobanner=1`;
   const w = WOERTER[sprache];
 
-  console.log(`\n=== ${sprache} / ${schema} ===`);
+  console.log(`\n=== ${sprache} / ${schema} / App ===`);
 
-  /* --- Karte + Suche: Startansicht --- */
-  await oeffne(page, app, 5000);
+  /* --- Karte + Suche: Startansicht (mit den Favoriten-Kugeln) --- */
+  await oeffne(page, app, 6000);
   await aufnehmen("karte", page, schema, sprache);
-  /*
-    `umkreis` war bis 05.11. eine zweite Aufnahme derselben Ansicht (byte-gleich
-    mit `karte`), trug aber die Beschriftung "Haltestelle mit Abfahrten".
-    Wird jetzt weiter unten mit den echten Abfahrten aufgenommen.
-  */
 
   const from = page.getByRole("combobox").first();
   await from.click();
   await page.waitForTimeout(400);
-  await from.fill(w.halt.q);
-  await page.waitForTimeout(2500);
+  await from.fill(w.suche);
+  await warteVorschlaege(page);
   /*
     Screenshot erst MIT Vorschlagsliste (so heisst die Ansicht "Suche mit
-    Vorschlaegen"), danach direkt den ersten Vorschlag waehlen.
+    Vorschlaegen"), danach die Haltestelle fuer die Abfahrten waehlen.
 
     Frueher stand hier Escape, um die Liste zu schliessen — seit dem
     Suchblatt-Umbau schliesst Escape das ganze Blatt, danach war das Feld weg
     und die Haltestelle wurde nie geoeffnet (gemessen 05.11.: `abfahrten` und
     `verlauf` zeigten die Startansicht).
+
+    Geprueft wird an den Vorschlaegen selbst: seit dem 22.12. erscheint die
+    Liste erst nach eigener Eingabe und ab drei Zeichen, ein Textmuster im
+    Blatt waere dafuer der falsche Griff.
   */
-  await aufnehmen("suche", page, schema, sprache);
-  if (!(await waehleVorschlag(page, w.halt.name))) {
+  if ((await page.locator('[role="option"]:visible').count()) >= 2) {
+    await aufnehmen("suche", page, schema, sprache);
+  } else {
+    console.warn("  ! suche uebersprungen — keine Vorschlagsliste sichtbar.");
+  }
+  await from.fill(w.halt.q);
+  await warteVorschlaege(page);
+  if (!(await waehleVorschlag(page, from, w.halt.name))) {
     console.warn("  ! kein Vorschlag waehlbar — Haltestelle nicht geoeffnet.");
   }
 
@@ -318,9 +597,11 @@ async function lauf(browser, sprache, schema) {
   await page.waitForTimeout(800);
   /* Ohne diese Pruefung landete hier die Startansicht (05.11.). */
   if (await zeigeNurWenn(page, "abfahrten", [/Abfahrten|Partenze|Departures/i, /\d{1,2}:\d{2}/])) {
+    /* Ganz aufziehen: bei `peek` standen unter „4 Meldungen" nur anderthalb
+       Abfahrten im Bild, und die Suchkarte darueber blieb ausgeklappt. Beim
+       Ziehen klappt sie zu (`onSheetTouch`). */
+    await blattAufziehen(page);
     await aufnehmen("abfahrten", page, schema, sprache);
-    /* Dieselbe Ansicht, eigenstaendiger Name: Haltestelle mit Abfahrten. */
-    await aufnehmen("umkreis", page, schema, sprache);
   }
 
   /* --- Fahrzeugverlauf: eine Abfahrtszeile im Blatt antippen --- */
@@ -343,14 +624,175 @@ async function lauf(browser, sprache, schema) {
     console.warn("  ! verlauf nicht aufgenommen — keine Abfahrtszeile liess sich oeffnen.");
   }
 
+  /* --- Verbindungssuche --- */
+  await oeffne(page, app, 4000);
+  const f2 = page.getByRole("combobox").first();
+  await f2.click();
+  await f2.fill(w.start.q);
+  await warteVorschlaege(page);
+  await waehleVorschlag(page, f2, w.start.name);
+  const t2 = page.getByRole("combobox").nth(1);
+  await t2.click();
+  await t2.fill(w.ziel.q);
+  await warteVorschlaege(page);
+  await waehleVorschlag(page, t2, w.ziel.name);
+  /* Ohne dieses Warten stand das Abfahrtsblatt von vorher im Bild
+     (gemessen 22.12.: „prüft Verspätungen …", 4 s reichten nicht). */
+  if (!(await warteAufVerbindungen(page))) {
+    /* Einmal nachfassen: die Auswahl des Ziels ging im dunklen Lauf still
+       verloren, die Liste baute sich nie auf. */
+    await t2.click().catch(() => {});
+    await t2.fill(w.ziel.q).catch(() => {});
+    if (await warteVorschlaege(page, 8000)) {
+      await waehleVorschlag(page, t2, w.ziel.name);
+      await warteAufVerbindungen(page);
+    }
+  }
+  if (await page.locator('[data-testid="connection-row"]:visible').count()) {
+    /* Wie in der App nach einer Suche: Maske zu, Liste auf. Bei `peek` standen
+       zwei Treffer im Bild, waehrend die ausgeklappte Maske ein Drittel
+       einnahm. */
+    await blattAufziehen(page);
+    await aufnehmen("verbindungen", page, schema, sprache);
+  } else {
+    console.warn("  ! verbindungen nicht aufgenommen — Liste blieb im Ladezustand.");
+  }
+
+  /* --- Verbindungsdetail: erste Trefferzeile --- */
+  /*
+    Gezielt die Trefferzeile (`connection-row`), nicht „erster Knopf mit
+    Uhrzeit": im offenen Abfahrtsblatt gibt es davon viele, und der Klick
+    landete im Fahrzeugverlauf (gemessen 22.12.).
+  */
+  const treffer = page.locator('[data-testid="connection-row"]:visible');
+  let imDetail = false;
+  if ((await treffer.count()) > 0) {
+    await treffer.first().click();
+    await page.waitForTimeout(5000);
+    /*
+      Ein Detail erkennt man am Zeitraum in der Kopfzeile („20:02 – 20:32")
+      — nicht an „Steig". Das steht auch in jeder Abfahrtszeile und im
+      Fahrzeugverlauf; genau daran ist die Pruefung am 22.12. gescheitert.
+    */
+    imDetail = await zeigeNurWenn(page, "details", [
+      /\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}/,
+      /Gleis|Steig|Binario|Platform|Umstieg|Cambio|Change/i,
+    ]);
+    if (imDetail) await aufnehmen("details", page, schema, sprache);
+  } else {
+    /* Frueher schwieg das Skript hier — `details` fehlte, ohne dass es auffiel
+       (EN am 08.12.). */
+    console.warn("  ! details uebersprungen — keine Verbindung in der Liste.");
+  }
+
+  /*
+    --- Fahrpreise im Vergleich ---
+
+    Der Knopf sitzt im Detailkopf (`fare.openSheet`, „Fahrpreise ansehen: …").
+    Die Landing Page verspricht den Vergleich in `landing.f9`, im Slider stand
+    er bis 22.12. nirgends.
+  */
+  if (imDetail) {
+    await suchkarteZuklappen(page);
+    /*
+      Die Preise kommen aus einer eigenen Abfrage und treffen spaeter ein als
+      das Detail — bis zu ~10 s warten, bevor das Bild ohne Preis entsteht
+      (gemessen 22.12.: erster Lauf hatte den Knopf, zweiter nicht).
+    */
+    let preise = null;
+    for (let i = 0; i < 6; i += 1) {
+      const kandidat = page
+        .locator('button[aria-label*="Fahrpreise" i], button[aria-label*="Prezzi" i], button[aria-label*="fares" i]')
+        .first();
+      if (await kandidat.isVisible({ timeout: 1200 }).catch(() => false)) {
+        preise = kandidat;
+        break;
+      }
+      await page.waitForTimeout(1800);
+    }
+    if (preise) {
+      await preise.click().catch(() => {});
+      await page.waitForTimeout(2500);
+      if (
+        await zeigeNurWenn(page, "tarife", [/Fahrpreis|Preis|Tarif|Prezzi|Prezzo|Fares|Fare/i])
+      ) {
+        await aufnehmen("tarife", page, schema, sprache);
+      }
+      await zurueck(page);
+      await page.waitForTimeout(900);
+    } else {
+      console.warn("  ! tarife uebersprungen — kein Preis-Knopf im Detail.");
+    }
+  }
+
+  /*
+    --- Fahrtbegleiter ---
+
+    Echte Fahrt: Symbol neben „Teilen" im Detailkopf. Damit haengt das Bild an
+    einer Verbindung, die noch nicht begonnen hat — genau der Zustand, den die
+    Unterschrift zeigt. Ist die Fahrt schon im Gang, zeigt die Ansicht das
+    auch, dann faellt es nur am Text auf, nicht am Bild.
+  */
+  if (imDetail) {
+    const begleiter = page.locator('[data-testid="detail-companion"]').first();
+    if (await begleiter.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await begleiter.click().catch(() => {});
+      await page.waitForTimeout(3500);
+      if (
+        await zeigeNurWenn(page, "fahrbegleiter", [
+          /Fahrtbegleiter|Accompagnatore di viaggio|Trip companion/i,
+        ])
+      ) {
+        await aufnehmen("fahrbegleiter", page, schema, sprache);
+        /* Karte nach vorn: mobil geht das Blatt auf `peek`, die Karte
+           uebernimmt das Bild. */
+        const karte = page
+          .getByRole("button", { name: /Auf der Karte zeigen|Mostra sulla mappa|Show on map/i })
+          .first();
+        if (await karte.isVisible({ timeout: 2500 }).catch(() => false)) {
+          await karte.click().catch(() => {});
+          await page.waitForTimeout(4500);
+          await aufnehmen("begleiter-karte", page, schema, sprache);
+        } else {
+          console.warn("  ! begleiter-karte uebersprungen — Karten-Knopf fehlt.");
+        }
+      }
+    } else {
+      console.warn("  ! fahrbegleiter uebersprungen — Begleiter-Knopf nicht gefunden.");
+    }
+  }
+
+  /*
+    Filter: der Knopf steckt in der Maske und ist nur sichtbar, wenn sie offen
+    ist. Auf dem Telefon klappt sie nach der Suche zu — deshalb hier zuerst
+    aufweiten (Tipp auf die Suchkarte).
+  */
+  await oeffne(page, app, 4000);
+  const aufweiten = page.locator("form[data-search-form]").first();
+  if (await aufweiten.isVisible({ timeout: 1500 }).catch(() => false)) {
+    await aufweiten.click({ position: { x: 40, y: 20 } }).catch(() => {});
+    await page.waitForTimeout(900);
+  }
+  const filter = page.locator('button[aria-label*="ilter" i], button[aria-label*="iltri" i]').first();
+  if (await filter.isVisible({ timeout: 2500 }).catch(() => false)) {
+    await filter.click();
+    await page.waitForTimeout(2500);
+    await aufnehmen("filter", page, schema, sprache);
+    await zurueck(page);
+  } else {
+    console.warn("  ! filter uebersprungen — Filter-Knopf nicht sichtbar.");
+  }
+
   /* --- Meldungen --- */
-  const meld = page.locator("header button").filter({ hasText: new RegExp(w.suche, "i") }).first();
+  const meld = page.locator("header button").filter({ hasText: new RegExp(w.meldungen, "i") }).first();
   if (await meld.isVisible({ timeout: 2000 }).catch(() => false)) {
     await meld.click();
     await page.waitForTimeout(3000);
     await aufnehmen("meldungen", page, schema, sprache);
     await meld.click();
     await page.waitForTimeout(800);
+  } else {
+    console.warn("  ! meldungen uebersprungen — Meldungs-Knopf nicht gefunden.");
   }
 
   /*
@@ -367,18 +809,23 @@ async function lauf(browser, sprache, schema) {
   await oeffne(page, app, 5000);
   await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(600);
-  const einstellungen = page
-    .getByRole("button", { name: /Einstellungen|Impostazioni|Settings/i })
-    .first();
-  if (await einstellungen.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await einstellungen.click().catch(() => {});
-    await page.waitForTimeout(1200);
-    const fahrzeuge = page
-      .getByRole("menuitemcheckbox", { name: /Fahrzeuge|Mezzi|Veicoli|Vehicles/i })
-      .first();
+  if (await einstellungenOeffnen(page)) {
+    /*
+      Zwei Stufen seit dem Menue-Umbau: erst der Eintrag „Fahrzeuge", dann die
+      Wahl „Anzeigen" (`menuitemradio`). Vorher war es ein einziger
+      `menuitemcheckbox` — den gibt es nicht mehr (gemessen 22.12.).
+    */
+    const fahrzeuge = page.getByRole("menuitem", { name: /Fahrzeuge|Mezzi|Veicoli|Vehicles/i }).first();
     if (await fahrzeuge.isVisible({ timeout: 2500 }).catch(() => false)) {
-      const an = await fahrzeuge.getAttribute("aria-checked");
-      if (an !== "true") await fahrzeuge.click().catch(() => {});
+      await fahrzeuge.click().catch(() => {});
+      await page.waitForTimeout(800);
+      const anzeigen = page
+        .getByRole("menuitemradio", { name: /Anzeigen|Mostra|Show/i })
+        .first();
+      if (await anzeigen.isVisible({ timeout: 2000 }).catch(() => false)) {
+        const an = await anzeigen.getAttribute("aria-checked");
+        if (an !== "true") await anzeigen.click().catch(() => {});
+      }
       await page.keyboard.press("Escape").catch(() => {});
       await page.waitForTimeout(7000);
       /* Pruefen statt hoffen: Fahrzeuge sind GeoJSON in der WebGL-Flaeche,
@@ -410,48 +857,95 @@ async function lauf(browser, sprache, schema) {
     }
   }
 
-  /* --- Verbindungssuche --- */
-  await oeffne(page, app, 4000);
-  const f2 = page.getByRole("combobox").first();
-  await f2.click();
-  await f2.fill(w.start.q);
-  await page.waitForTimeout(2500);
-  await waehleVorschlag(page, w.start.name);
-  const t2 = page.getByRole("combobox").nth(1);
-  await t2.click();
-  await t2.fill(w.ziel.q);
-  await page.waitForTimeout(2500);
-  await waehleVorschlag(page, w.ziel.name);
-  await page.waitForTimeout(4000);
-  await aufnehmen("verbindungen", page, schema, sprache);
+  /*
+    --- Fahrtenbuch ---
 
-  /* --- Verbindungsdetail: erste Trefferzeile --- */
-  const treffer = page.locator(".fp-sheet button").filter({ hasText: /\d{1,2}:\d{2}/ });
-  if ((await treffer.count()) > 0) {
-    await treffer.first().click();
-    await page.waitForTimeout(4000);
-    await aufnehmen("details", page, schema, sprache);
-  } else {
-    /* Frueher schwieg das Skript hier — `details` fehlte, ohne dass es auffiel
-       (EN am 08.12.). */
-    console.warn("  ! details uebersprungen — keine Verbindung in der Liste.");
+    Bilanz, Tage in Folge und Abzeichen aus `fahrplan:journey` (oben geseedet).
+    Aufnahme erst, wenn wirklich Einträge da sind — sonst zeigt das Bild den
+    leeren Zustand, und die Unterschrift waere falsch.
+  */
+  if (await einstellungenOeffnen(page)) {
+    const buch = page
+      .getByRole("menuitem", { name: /Fahrtenbuch|Diario di viaggio|Journey log/i })
+      .first();
+    if (await buch.isVisible({ timeout: 2500 }).catch(() => false)) {
+      await buch.click().catch(() => {});
+      await page.waitForTimeout(2000);
+      const hatBilanz = await page
+        .locator('[data-testid="journey-stat-trips"]')
+        .first()
+        .isVisible({ timeout: 2500 })
+        .catch(() => false);
+      if (hatBilanz) {
+        await aufnehmen("fahrtenbuch", page, schema, sprache);
+      } else {
+        console.warn("  ! fahrtenbuch uebersprungen — kein Fahrtenbuch-Eintrag im Speicher.");
+      }
+    } else {
+      await page.keyboard.press("Escape").catch(() => {});
+      console.warn("  ! fahrtenbuch uebersprungen — Menuepunkt nicht gefunden.");
+    }
+  }
+
+  await ctx.close();
+}
+
+/**
+ * Zweiter Durchgang: Ansichten, die einen Standort brauchen.
+ *
+ *   `umkreis`     „In der Nähe" beim Start (mehrere Halte mit Abfahrten)
+ *   `schnellwahl` der Ring mit den Favoriten rund um den eigenen Punkt
+ */
+async function laufKarte(browser, sprache, schema) {
+  const ctx = await browser.newContext({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 2,
+    colorScheme: schema,
+    locale: sprache === "de" ? "de-DE" : sprache === "it" ? "it-IT" : "en-GB",
+    permissions: ["geolocation"],
+    geolocation: GEO,
+  });
+  await seeden(ctx, sprache);
+  const page = await ctx.newPage();
+  const app = `${BASE}${APP[sprache]}?nobanner=1`;
+
+  console.log(`\n=== ${sprache} / ${schema} / Karte ===`);
+
+  /* --- In der Nähe: Blatt mit den Abfahrten rundherum --- */
+  await oeffne(page, app, 7000);
+  /*
+    Bewusst `peek`: die Karte mit dem eigenen Punkt bleibt sichtbar, darunter
+    steht „In der Nähe" mit Entfernung und der ersten Haltestelle. Aufgezogen
+    waere es eine reine Liste — die gibt es mit `abfahrten` schon.
+  */
+  if (
+    await zeigeNurWenn(page, "umkreis", [
+      /In der Nähe|Nelle vicinanze|Nearby/i,
+      /\d{1,2}:\d{2}|\bmin\b/i,
+    ])
+  ) {
+    await aufnehmen("umkreis", page, schema, sprache);
   }
 
   /*
-    Filter: der Knopf steckt in der Maske und ist nur sichtbar, wenn sie offen
-    ist. Auf dem Telefon klappt sie nach der Suche zu — deshalb hier zuerst
-    aufweiten (Tipp auf die Suchkarte).
+    --- Schnellwahl (Ring) ---
+
+    Der Modus liegt in `fahrplan:search-mode` und wird beim Laden gelesen
+    (`SEARCH_MODE_BOOT_SCRIPT`). Das „In der Nähe"-Blatt beim Start wird dafuer
+    abgeschaltet, sonst liegt es ueber dem Ring.
   */
-  const aufweiten = page.locator("form[data-search-form]").first();
-  if (await aufweiten.isVisible({ timeout: 1500 }).catch(() => false)) {
-    await aufweiten.click({ position: { x: 40, y: 20 } }).catch(() => {});
-    await page.waitForTimeout(900);
-  }
-  const filter = page.locator('button[aria-label*="ilter" i], button[aria-label*="iltri" i]').first();
-  if (await filter.isVisible({ timeout: 2500 }).catch(() => false)) {
-    await filter.click();
-    await page.waitForTimeout(2500);
-    await aufnehmen("filter", page, schema, sprache);
+  await page.evaluate(() => {
+    window.localStorage.setItem("fahrplan:search-mode", "ring");
+    window.localStorage.setItem("fahrplan:nearby-on-start", "0");
+  });
+  await oeffne(page, app, 6000);
+  /* Der Ring traegt keinen sichtbaren Titel (`ring.title` steht nur im
+     aria-label) — geprueft wird deshalb am Testid, nicht am Text. */
+  const ring = page.locator('[data-testid="ring-search"]').first();
+  if (await ring.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await aufnehmen("schnellwahl", page, schema, sprache);
+  } else {
+    console.warn("  ! schnellwahl uebersprungen — Ring nicht sichtbar.");
   }
 
   await ctx.close();
@@ -472,9 +966,14 @@ async function main() {
   for (const sprache of SPRACHEN) {
     for (const schema of SCHEMATA) {
       try {
-        await lauf(browser, sprache, schema);
+        await laufApp(browser, sprache, schema);
       } catch (fehler) {
-        console.error(`  FEHLER ${sprache}/${schema}:`, fehler.message);
+        console.error(`  FEHLER ${sprache}/${schema}/App:`, fehler.message);
+      }
+      try {
+        await laufKarte(browser, sprache, schema);
+      } catch (fehler) {
+        console.error(`  FEHLER ${sprache}/${schema}/Karte:`, fehler.message);
       }
     }
   }

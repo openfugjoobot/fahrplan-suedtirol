@@ -12,8 +12,9 @@
  *
  * Ausgabe: Tabelle „datei | erwartet | gesehen | urteil".
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const RAW = "public/landing/raw";
 
@@ -21,19 +22,32 @@ const RAW = "public/landing/raw";
  * Was jede Ansicht enthalten muss. Die Muster werden auf den OCR-Text des
  * Bildes angewendet (tesseract, deutsch). Fehlt tesseract, wird nur die
  * Bildgröße und die Datei-Herkunft geprüft.
+ *
+ * Die Liste folgt den Dreiergruppen der Landing Page. Wo eine Ansicht keinen
+ * eigenen Titel traegt (Ring, Karte), pruefen die Muster ersatzweise den
+ * sichtbaren Inhalt — sonst waere die Regel nur eine Behauptung.
  */
 const ERWARTUNG = {
-  karte:      { muss: [/Haltestelle|Favorit|Suche/i], darfNicht: [/Haltestellenfolge/i] },
-  suche:      { muss: [/Bozen|Bolzano|Brixen/i], darfNicht: [] },
+  /* Suchen und finden */
+  karte:      { muss: [/Haltestelle|Favorit|Suche|Wohin/i], darfNicht: [/Haltestellenfolge/i] },
+  suche:      { muss: [/Meran|Bozen|Brixen|Bolzano|Merano|Bressanone/i], darfNicht: [] },
+  schnellwahl: { muss: [/Bahnhof|Stazione|Suchen|Cerca|Bozen|Meran/i], darfNicht: [/Abfahrten|Partenze/i] },
+  /* An der Haltestelle */
+  umkreis:    { muss: [/In der N|Nelle vicinanze|Nearby|Abfahrten|Partenze/i], darfNicht: [] },
   abfahrten:  { muss: [/\d{1,2}:\d{2}|\bmin\b|jetzt/i], darfNicht: [] },
-  verlauf:    { muss: [/Steig|Haltestellenfolge|Richtung/i], darfNicht: [] },
-  verbindungen: { muss: [/\d{1,2}:\d{2}/], darfNicht: [] },
-  details:    { muss: [/\d{1,2}:\d{2}/], darfNicht: [] },
-  meldungen:  { muss: [/Meldung|Avvisi|Alerts|Störung|Bau/i], darfNicht: [] },
-  filter:     { muss: [/Umstieg|Verkehrsmittel|Filter|schnell/i], darfNicht: [] },
-  /* `umkreis` wird im Capture-Script als Kopie von `karte` aufgenommen —
-     die Beschriftung verspricht aber Abfahrten. Das ist der bekannte Fall. */
-  umkreis:    { muss: [/\d{1,2}:\d{2}|\bmin\b/i], darfNicht: [/Favorit/i] },
+  verlauf:    { muss: [/Steig|Haltestellenfolge|Richtung|Binario|Direzione/i], darfNicht: [] },
+  /* Von A nach B */
+  verbindungen: { muss: [/\d{1,2}:\d{2}/, /Früher|Später|Earlier|Later|Precedenti/i], darfNicht: [] },
+  details:    { muss: [/Gleis|Steig|Binario|Umstieg|Change|Cambio/i], darfNicht: [] },
+  filter:     { muss: [/Umstieg|Verkehrsmittel|Filter|schnell|Cambio|Mezzi/i], darfNicht: [] },
+  /* Unterwegs */
+  fahrbegleiter: { muss: [/Fahrtbegleiter|Accompagnatore|Trip companion/i], darfNicht: [] },
+  "begleiter-karte": { muss: [/Fahrtbegleiter|Accompagnatore|Trip companion|Brixen|Bressanone/i], darfNicht: [] },
+  fahrzeuge:  { muss: [/Bozen|Bolzano|Brixen|Bressanone|Wohin|Where|Dove/i], darfNicht: [/Steig|Gleis/i] },
+  /* Danach */
+  tarife:     { muss: [/Fahrpreis|Preis|Einzelfahr|Prezzi|Prezzo|Fares/i], darfNicht: [] },
+  meldungen:  { muss: [/Meldung|Avvisi|Alerts|Störung|Bau|Guasto|Cantiere/i], darfNicht: [] },
+  fahrtenbuch: { muss: [/Fahrtenbuch|Diario|Journey log|Fahrten|Abzeichen|Distintivi/i], darfNicht: [] },
 };
 
 function ocr(datei) {
@@ -89,4 +103,39 @@ for (const f of dateien) {
 
 console.log(`\n${probleme} von ${dateien.length} Bildern passen nicht.`);
 if (ohneOcr) console.log(`(${ohneOcr} Bilder ohne OCR-Text — tesseract installiert?)`);
-process.exitCode = probleme > 0 ? 2 : 0;
+
+/*
+  Doppelungen finden — ohne OCR, weil tesseract hier nicht installiert ist.
+  Genau dieser Fall war der teuerste: `umkreis` war byte-gleich mit
+  `abfahrten` und trug trotzdem eine andere Unterschrift (gefunden 22.12.).
+  Verglichen wird innerhalb einer Sprache und eines Schemas: dass hell und
+  dunkel sich unterscheiden, ist der Punkt der Uebung.
+*/
+const hashes = new Map();
+for (const f of dateien) {
+  const m = f.match(/^(.+)-(dark|light)-(de|it|en)\.png$/);
+  if (!m) continue;
+  const [, name, schema, sprache] = m;
+  const hash = createHash("md5").update(readFileSync(`${RAW}/${f}`)).digest("hex");
+  const schluessel = `${schema}-${sprache}`;
+  const liste = hashes.get(schluessel) ?? new Map();
+  if (!liste.has(hash)) liste.set(hash, []);
+  liste.get(hash).push(name);
+  hashes.set(schluessel, liste);
+}
+
+let doppelt = 0;
+for (const [schluessel, liste] of hashes) {
+  for (const namen of liste.values()) {
+    if (namen.length < 2) continue;
+    doppelt += 1;
+    console.log(`GLEICHES BILD (${schluessel}): ${namen.join(" = ")}`);
+  }
+}
+if (doppelt) {
+  console.log(`\n${doppelt} Ansichten sind doppelt aufgenommen.`);
+} else {
+  console.log("Keine doppelten Aufnahmen.");
+}
+
+process.exitCode = probleme > 0 || doppelt > 0 ? 2 : 0;

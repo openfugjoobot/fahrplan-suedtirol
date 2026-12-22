@@ -24,6 +24,13 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { titel: "landing.f3Title", text: "landing.f3Body", icon: "bus" },
     { titel: "landing.f4Title", text: "landing.f4Body", icon: "traffic-cone" },
     { titel: "landing.f5Title", text: "landing.f5Body", icon: "sliders-horizontal" },
+    /*
+      Der Fahrtbegleiter stand hier bis 22.12. unter „demnächst", obwohl er
+      seit dem 18.12. laeuft. Neben einem Screenshot davon waere die Karte
+      unglaubwuerdig geworden.
+    */
+    { titel: "landing.f11Title", text: "landing.f11Body", icon: "locate-fixed" },
+    { titel: "landing.f15Title", text: "landing.f15Body", icon: "star-filled" },
     { titel: "landing.f8Title", text: "landing.f8Body", icon: "arrow-down" },
   ] as const;
 
@@ -32,37 +39,70 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     laufen und deshalb das Badge "testing" tragen statt "demnächst".
   */
   const demnaechst: Array<{
-    titel:
-      | "landing.f9Title" | "landing.f10Title" | "landing.f11Title"
-      | "landing.f12Title" | "landing.f13Title" | "landing.f14Title";
-    text:
-      | "landing.f9Body" | "landing.f10Body" | "landing.f11Body"
-      | "landing.f12Body" | "landing.f13Body" | "landing.f14Body";
+    titel: "landing.f12Title" | "landing.f14Title";
+    text: "landing.f12Body" | "landing.f14Body";
     icon: "info" | "route" | "locate-fixed" | "phone" | "map" | "arrow-down";
     testing?: boolean;
   }> = [
     /*
-      Drei Punkte statt sechs (31.10.): die Preise sind gebaut und stehen jetzt
-      bei „Von A nach B", Kartenstile gibt es schon. Was hier steht, ist
-      wirklich noch nicht da.
+      Zwei Punkte (22.12.): die Preise sind gebaut und stehen jetzt bei „Von A
+      nach B", der Fahrtbegleiter ist fertig und steht bei den Funktionen.
+      Was hier steht, ist wirklich noch nicht da.
     */
-    { titel: "landing.f11Title", text: "landing.f11Body", icon: "route" },
     { titel: "landing.f12Title", text: "landing.f12Body", icon: "phone" },
     { titel: "landing.f14Title", text: "landing.f14Body", icon: "arrow-down" },
   ];
 
-  const ansichten = [
-    { name: "karte", alt: t("landing.screen0") },
-    { name: "suche", alt: t("landing.screen6") },
-    { name: "abfahrten", alt: t("landing.screen1") },
-    { name: "verlauf", alt: t("landing.screen2") },
-    { name: "verbindungen", alt: t("landing.screen3") },
-    { name: "details", alt: t("landing.screen4") },
-    { name: "meldungen", alt: t("landing.screen5") },
-    { name: "filter", alt: t("landing.screen7") },
-    { name: "umkreis", alt: t("landing.screen8") },
-    { name: "fahrzeuge", alt: t("landing.screen9") },
+  /*
+    Die Ansichten stehen in Dreiergruppen: auf dem Desktop zeigt der Slider
+    drei Bilder nebeneinander (`ScreenCarousel`, ab 900 px mit Maus), dort
+    ist eine Seite genau eine Gruppe. Die Reihenfolge erzaehlt die Fahrt:
+    suchen, an der Haltestelle, planen, unterwegs, danach.
+  */
+  const gruppen: Array<{ titel: MessageKey; bilder: Array<{ name: string; alt: MessageKey }> }> = [
+    {
+      titel: "landing.group1",
+      bilder: [
+        { name: "karte", alt: "landing.screen0" },
+        { name: "suche", alt: "landing.screen6" },
+        { name: "schnellwahl", alt: "landing.screen10" },
+      ],
+    },
+    {
+      titel: "landing.group2",
+      bilder: [
+        { name: "umkreis", alt: "landing.screen8" },
+        { name: "abfahrten", alt: "landing.screen1" },
+        { name: "verlauf", alt: "landing.screen2" },
+      ],
+    },
+    {
+      titel: "landing.group3",
+      bilder: [
+        { name: "verbindungen", alt: "landing.screen3" },
+        { name: "details", alt: "landing.screen4" },
+        { name: "filter", alt: "landing.screen7" },
+      ],
+    },
+    {
+      titel: "landing.group4",
+      bilder: [
+        { name: "fahrbegleiter", alt: "landing.screen11" },
+        { name: "begleiter-karte", alt: "landing.screen12" },
+        { name: "fahrzeuge", alt: "landing.screen9" },
+      ],
+    },
+    {
+      titel: "landing.group5",
+      bilder: [
+        { name: "tarife", alt: "landing.screen13" },
+        { name: "meldungen", alt: "landing.screen5" },
+        { name: "fahrtenbuch", alt: "landing.screen14" },
+      ],
+    },
   ];
+
+  const ansichten = gruppen.flatMap((gruppe) => gruppe.bilder);
 
   const fragen = [
     { frage: "landing.q1", antwort: "landing.a1" },
@@ -203,7 +243,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 /* Screenshots in der Sprache dieses Abschnitts. */
                 locale={locale}
                 alt={t("landing.screensTitle")}
-                captions={ansichten.map((e) => e.alt)}
+                captions={ansichten.map((e) => t(e.alt))}
+                /* Desktop: eine Unterschrift je Dreiergruppe. */
+                groups={gruppen.map((gruppe) => t(gruppe.titel))}
                 interval={4000}
               />
             </ScrollReveal>
