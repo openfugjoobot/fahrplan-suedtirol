@@ -33,7 +33,13 @@ describe("TripRail", () => {
   });
 
   it("schreibt lange Countdowns in Stunden wie bei Verbindungen", () => {
-    vi.useFakeTimers({ now: new Date(2026, 0, 15, 8, 0) });
+    /*
+      Zeitpunkt MIT Zeitzone: `new Date(2026, 0, 15, 8, 0)` ist Ortszeit des
+      Rechners. CI läuft in UTC, die App rechnet aber in Europe/Rome
+      (`lib/zone.ts`) — dann war „jetzt" 09:00 und der Test erwartete 6:21
+      statt 7:21 (CI rot am 22.12.).
+    */
+    vi.useFakeTimers({ now: new Date("2026-01-15T08:00:00+01:00") });
     try {
       render(<TripRail departure={departure} onClose={vi.fn()} />);
       /* 08:00 bis 15:21 = 441 min -> "7:21 h" statt "in 441 min". */

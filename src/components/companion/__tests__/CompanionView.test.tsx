@@ -348,7 +348,9 @@ describe("CompanionView", () => {
   });
 
   it("zeigt lange Countdowns in Stunden wie bei Verbindungen", () => {
-    vi.useFakeTimers({ now: new Date(2026, 0, 15, 3, 6) });
+    /* Zeitzone explizit (Europe/Rome, wie `lib/zone.ts`) — Ortszeit des
+       Rechners wäre in CI (UTC) eine Stunde früher. */
+    vi.useFakeTimers({ now: new Date("2026-01-15T03:06:00+01:00") });
     try {
       render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
       /* 03:06 bis Ausstieg 10:42 (10:40 + 2) = 456 min -> "7:36 h". */
