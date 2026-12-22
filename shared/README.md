@@ -44,6 +44,12 @@ Quelle.
   (Schlüssel und Werte), solange es keinen Generator gibt. Das erzwingt
   `src/i18n/__tests__/contentParity.test.ts` — der Test lädt den TS-Katalog und
   vergleicht ihn mit der JSON. Fällt er, wurde nur eine Seite geändert.
+- **`design/tokens.json` und `src/styles/tokens.css` müssen deckungsgleich
+  sein.** `light` enthält alle Variablen aus `:root`, `dark` nur die, die
+  `[data-theme="dark"]` überschreibt. Das erzwingt
+  `src/styles/__tests__/tokensParity.test.ts`. Fällt er, steht ein Kontrast-Fix
+  in der CSS und nicht in der JSON — die native App baute dann ein anderes
+  Bild als das Web.
 - Jeder Wert muss ein String sein.
 - `features/parity.yaml` muss für jede Funktion alle drei Plattformen nennen.
 - Tokens dürfen keine Farb-Literale in Komponenten erzwingen; die Plattformen
