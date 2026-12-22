@@ -22,7 +22,11 @@
 /** `"lon,lat"` → Punkt. Unbrauchbare Werte ergeben `null`. */
 export function parseCoords(coords?: string | null): { lat: number; lon: number } | null {
   if (!coords) return null;
-  const [lon, lat] = coords.split(",").map(Number);
+  const teile = coords.split(",");
+  // Ohne zweite Zahl gibt es keinen Punkt (Number(undefined) ist NaN und
+  // faellt unten durch dieselbe Pruefung).
+  const lon = Number(teile[0]);
+  const lat = Number(teile[1]);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   // EFA liefert "lon,lat". Projektierte Koordinaten aus alten Antworten sind
   // keine gültigen WGS84-Werte und werden verworfen, statt zu raten.

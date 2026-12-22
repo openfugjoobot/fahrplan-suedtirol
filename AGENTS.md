@@ -12,7 +12,7 @@ Entscheidungen, `CONTRIBUTING.md` die Testpflichten.
 
 ```bash
 npm run dev            # http://localhost:3000
-npm run typecheck      # tsc --noEmit
+npm run typecheck      # tsc --noEmit, dann tsconfig.core.json (strenger, s. u.)
 npm run lint           # ESLint
 npm test               # Vitest, ein Lauf
 npm run test:e2e       # Playwright (Desktop + Mobile, inkl. axe)
@@ -21,6 +21,14 @@ npm run build          # next build
 
 Vor jedem Commit muss `npm run typecheck && npm run lint && npm test`
 grün sein. Ein roter Test ist ein Blocker, nicht ein Kommentar im Commit.
+
+**`noUncheckedIndexedAccess` gilt für die Kernschichten.** `tsconfig.core.json`
+prüft `src/domain` und `src/server` mit der strengeren Regel: `liste[i]` ist
+`T | undefined`, jeder Zugriff muss geprüft werden. Über den ganzen Baum wären
+es 415 Stellen (gemessen 22.12.), in den Kernschichten waren es 18 — die sind
+behoben, und die Regel bleibt dort. Tests sind ausgenommen. Ausweiten, wenn
+eine Schicht sauber ist: Pfad in `include` ergänzen (`src/efa`, `src/lib`,
+`src/hooks`, zuletzt `src/components`).
 
 ## Sicherheit
 

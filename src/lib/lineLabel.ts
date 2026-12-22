@@ -11,7 +11,7 @@
 /** EFA nennt Fernzüge "R 17149 Treno regionale"; gezeigt wird die Nummer. */
 export function shortLine(line: string): string {
   const match = /^([A-Z]{0,3}\s?\d+[A-Z]?)/.exec(line);
-  return (match ? match[1] : line).trim() || "—";
+  return (match?.[1] ?? line).trim() || "—";
 }
 
 /**

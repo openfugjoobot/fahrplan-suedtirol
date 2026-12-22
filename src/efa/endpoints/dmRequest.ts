@@ -82,11 +82,15 @@ export async function fetchDepartures(
     sonst fehlt die Angabe ausgerechnet bei einigen Gruppen.
   */
   if (byCoord) {
-    const [lon, lat] = coordParam.split(",").map(Number);
+    const mitte = coordParam.split(",");
+    const lon = Number(mitte[0]);
+    const lat = Number(mitte[1]);
     if (Number.isFinite(lon) && Number.isFinite(lat)) {
       for (const departure of departures) {
         if (departure.distanceMeters != null || !departure.stopCoords) continue;
-        const [stopLon, stopLat] = departure.stopCoords.split(",").map(Number);
+        const teile = departure.stopCoords.split(",");
+        const stopLon = Number(teile[0]);
+        const stopLat = Number(teile[1]);
         if (!Number.isFinite(stopLon) || !Number.isFinite(stopLat)) continue;
         const meters = distanceMeters({ lat, lon }, { lat: stopLat, lon: stopLon });
         departure.distanceMeters = meters;

@@ -8,7 +8,7 @@
     "build:ci": "CACHE_DB_PATH=/tmp/build-cache.db next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "test:e2e": "playwright test",

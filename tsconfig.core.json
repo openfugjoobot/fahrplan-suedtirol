@@ -1,0 +1,31 @@
+{
+  /*
+    Zweite, strengere Typprüfung für die Kernschichten — als Ratsche.
+
+    `noUncheckedIndexedAccess` verlangt, dass jeder Zugriff auf `liste[i]`
+    als „vielleicht nicht da" behandelt wird. Das ist der Unterschied zwischen
+    „der Typ behauptet, es gäbe ein Element" und „der Code prüft es". Über den
+    ganzen Baum wären es 415 Stellen (Stand 22.12.); hier sind es die
+    Kernschichten, wo die Regeln liegen — Domäne, Use-Cases, Stores.
+
+    Was mitschwingt: die Dateien, die diese Schichten importieren (efa-Mapper,
+    lib-Helfer, i18n). Sie werden mitgeprüft, weil sie im Programm liegen. Wer
+    eine Datei „hineinzieht", macht sie damit strenger — das ist gewollt, aber
+    es kann sein, dass ein Fehler in `lib/…` auftaucht und nicht in `domain/…`.
+
+    Die Tests sind ausgenommen (`exclude`): sie bauen Fixtures und dürfen
+    `fixtures[0]` schreiben, ohne null zu prüfen.
+
+    Ausweiten, wenn eine Schicht sauber ist: Pfad in `include` ergänzen
+    (`src/efa/**`, dann `src/lib/**`, `src/hooks/**`, zuletzt
+    `src/components/**` — dort liegen die meisten Stellen).
+  */
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": ["src/domain/**/*.ts", "src/server/**/*.ts", "src/types/**/*.d.ts"],
+  "exclude": ["node_modules", ".next", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"]
+}

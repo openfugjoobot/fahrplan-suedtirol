@@ -291,6 +291,9 @@ export function planFromConnection(
 
   const first = legs[0];
   const last = legs[legs.length - 1];
+  // Der Aufrufer hat oben schon auf leere Etappen geprueft; hier steht es noch
+  // einmal, damit der Typ es weiss (und ein spaeterer Umbau es nicht verliert).
+  if (!first || !last) return null;
   const noticeKeys = connection.legs
     .flatMap((leg) => leg.notices ?? [])
     .map(noticeKey);
@@ -411,11 +414,11 @@ export function stopIndexOf(stops: TripStop[], ref: CompanionStopRef, from = 0):
   if (stops.length === 0) return -1;
   if (ref.id) {
     for (let index = from; index < stops.length; index += 1) {
-      if (stops[index].id === ref.id) return index;
+      if (stops[index]?.id === ref.id) return index;
     }
   }
   for (let index = from; index < stops.length; index += 1) {
-    if (stops[index].name === ref.name) return index;
+    if (stops[index]?.name === ref.name) return index;
   }
   return -1;
 }
@@ -838,7 +841,12 @@ export function reduceCompanion(
         });
         next.phase = "done";
       } else {
+        /*
+          Naechste Etappe. `isLast` oben garantiert, dass es sie gibt — hier
+          wird sie einmal geholt, statt bei jedem Zugriff neu zu hoffen.
+        */
         const following = plan.legs[leg.index + 1];
+        if (!following) return { state: next, events };
         const arrivalAt = arrival ?? observation.clockMin;
         const nextDeparture =
           clockMinutes(following.from.planned) ?? null;

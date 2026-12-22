@@ -137,8 +137,9 @@ abstract class BaseCompanionStore implements CompanionStore {
 
   async deleteJourney(key: string, planId?: string): Promise<void> {
     const data = await this.read();
-    if (!(key in data.journeys)) return;
-    if (planId && data.journeys[key].plan.id !== planId) return;
+    const journey = data.journeys[key];
+    if (!journey) return;
+    if (planId && journey.plan.id !== planId) return;
     delete data.journeys[key];
     await this.write(data);
   }

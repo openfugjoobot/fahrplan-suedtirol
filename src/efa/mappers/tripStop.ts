@@ -4,8 +4,9 @@ import { asWire, num, str } from "../wire";
 /** EFA-Zeitstempel "20261025 14:59" -> "14:59". */
 export function clockFromStamp(value: unknown): string | null {
   const match = /^\d{8}\s+(\d{1,2}:\d{2})$/.exec(str(value).trim());
-  if (!match) return null;
-  return match[1].padStart(5, "0");
+  const zeit = match?.[1];
+  if (!zeit) return null;
+  return zeit.padStart(5, "0");
 }
 
 /**

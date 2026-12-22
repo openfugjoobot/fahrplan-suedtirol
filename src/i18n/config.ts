@@ -65,7 +65,7 @@ export function detectLocale(acceptLanguage: string | null | undefined): Locale 
   const eintraege = header
     .split(",")
     .map((teil) => {
-      const [tag, ...params] = teil.trim().split(";");
+      const [tag = "", ...params] = teil.trim().split(";");
       const q = params
         .map((p) => p.trim())
         .find((p) => p.startsWith("q="));
