@@ -21,6 +21,7 @@ features:
     name: Haltestellen in der Nähe
     web: done
     android: partial
+    note: Standortfix und echte Geräteprüfung fehlen
     ios: planned
   - id: connections.search
     name: Verbindungssuche
@@ -31,6 +32,11 @@ features:
     name: Verbindungsdetails
     web: done
     android: done
+    ios: planned
+  - id: connections.options
+    name: Via, barrierefrei, Fahrrad, früher/später
+    web: done
+    android: planned
     ios: planned
   - id: departures.live
     name: Abfahrten mit Echtzeit
@@ -51,6 +57,12 @@ features:
     name: Verbindungsverlauf auf der Karte
     web: done
     android: done
+    ios: planned
+  - id: map.satellite
+    name: Satellitenansicht
+    web: done
+    android: planned
+    note: braucht eine eigene Rasterquelle, nicht in PMTiles
     ios: planned
   - id: vehicles
     name: Fahrzeugpositionen
@@ -126,6 +138,7 @@ features:
     name: Tastatur, Screenreader, große Schrift
     web: done
     android: partial
+    note: große Schrift und Kontrast vorhanden, TalkBack-Audit fehlt
     ios: planned
   - id: offline
     name: Offline-Betrieb
