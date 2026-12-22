@@ -186,10 +186,23 @@ BASE=http://127.0.0.1:3000 node scripts/capture-landing-v2.mjs     # Rohaufnahme
 node scripts/build-phone-mockups-v2.mjs                            # Mockups      -> public/landing/mockups/
 ```
 
-`SPRACHEN=de` beschränkt die Aufnahme auf eine Sprache. `raw/` ist nicht
-eingecheckt und geht nicht live; `mockups/` enthält die fertigen WebP-Bilder
-mit Gehäuse und transparenten Ecken, 10 Ansichten × 2 Schemata × 3 Sprachen.
-Der Slider zeigt mobil ein Bild, ab 900 px und mit Maus drei.
+`SPRACHEN=de` und `SCHEMATA=light` beschränken die Aufnahme (zum Ausprobieren).
+`raw/` ist nicht eingecheckt und geht nicht live; `mockups/` enthält die
+fertigen WebP-Bilder mit Gehäuse und transparenten Ecken, 15 Ansichten ×
+2 Schemata × 3 Sprachen.
+
+Die Reihenfolge ist in Dreiergruppen sortiert (suchen, Haltestelle,
+Verbindung, unterwegs, danach). Der Slider zeigt mobil ein Bild, ab 900 px und
+mit Maus drei — dort ist eine Seite genau eine Gruppe, und die Punkte zählen
+Seiten, nicht Bilder.
+
+Jede Ansicht wird beim Aufnehmen geprüft (`zeigeNurWenn`, Vorschlagsliste,
+Fahrzeug-Layer): ein Klick, der still fehlschlägt, erzeugt kein Bild, sondern
+eine Warnung. Zwei Ansichten brauchen einen Standort (`umkreis` = „In der
+Nähe", `schnellwahl` = Ring um den eigenen Punkt); dafür läuft je Sprache und
+Schema ein zweiter Durchgang mit freigegebenen Geodaten. Der Fahrtbegleiter
+entsteht aus einer echten Verbindung — ist gerade keine offen, bleibt das Bild
+aus, statt einen anderen Zustand zu zeigen.
 
 ## API
 
