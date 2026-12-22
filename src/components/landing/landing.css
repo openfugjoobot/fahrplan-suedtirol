@@ -874,3 +874,158 @@
   .fp-title__word { animation: none; }
   .fp-illo__runner { display: none; }
 }
+
+/* -------------------------------------------------------------------------
+   Schnellwahl-Vorschau: Ring aus fuenf Halten, Faden dazwischen.
+   ------------------------------------------------------------------------- */
+.fp-ring {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+  margin: 26px auto 0;
+}
+.fp-ring__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 420px;
+  margin-inline: auto;
+}
+.fp-ring__thread {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+  pointer-events: none;
+}
+.fp-ring__thread polyline {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+  stroke-dasharray: 3 2.2;
+  animation: fpRingThread 46s linear infinite;
+}
+@keyframes fpRingThread {
+  to { stroke-dashoffset: -200; }
+}
+.fp-ring__center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  border: 1px solid var(--line);
+}
+.fp-ring__node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 84px;
+  padding: 9px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    background var(--motion-fast) linear,
+    border-color var(--motion-fast) linear,
+    color var(--motion-fast) linear;
+}
+.fp-ring__node[data-active="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-line);
+  transform: translate(-50%, -50%) scale(1.07);
+}
+.fp-ring__node:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+.fp-ring__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+.fp-ring__panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  padding: 12px 14px;
+  max-width: 380px;
+  margin-inline: auto;
+  width: 100%;
+}
+.fp-ring__panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fp-ring__stop {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fp-ring__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.fp-ring__rows {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.fp-ring__row {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) auto;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.fp-ring__line {
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+.fp-ring__dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fp-ring__time {
+  font-weight: 650;
+}
+.fp-ring__note {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-ring__thread polyline { animation: none; }
+  .fp-ring__node { transition: none; }
+}

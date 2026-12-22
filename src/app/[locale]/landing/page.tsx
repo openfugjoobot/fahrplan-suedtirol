@@ -11,6 +11,7 @@ import { HeroIllustration } from "@/components/landing/HeroIllustration";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 import { AnimatedTitle } from "@/components/landing/AnimatedTitle";
 import { LiveTicker } from "@/components/landing/LiveTicker";
+import { SchnellwahlPreview } from "@/components/landing/SchnellwahlPreview";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -162,7 +163,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <h2 className="fp-landing__h2">{t("landing.ringTitle")}</h2>
               <p className="fp-landing__lead">{t("landing.ringLead")}</p>
             </ScrollReveal>
-            <div data-slot="schnellwahl" />
+            <SchnellwahlPreview locale={locale} />
           </section>
 
           {/* Fahrtbegleiter: die erzaehlte Fahrt (Perlenkette). */}
