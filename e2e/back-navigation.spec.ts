@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
 import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -116,7 +116,7 @@ test("Zurueck verlaesst die Schnellwahl, ohne die Vorliebe zu aendern", async ({
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
 
-  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await oeffneEinstellungen(page);
   await page.getByRole("menuitem", { name: "Suche" }).click();
   await page.getByRole("menuitemradio", { name: "Schnellwahl" }).click();
   await expect(page.getByTestId("ring-search")).toBeVisible();
@@ -134,7 +134,7 @@ test("Zurueck schliesst das Einstellungsmenue", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
 
-  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await oeffneEinstellungen(page);
   await expect(page.getByRole("menu")).toBeVisible();
   expect(await marker(page)).toBe("einstellungen");
 

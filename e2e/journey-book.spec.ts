@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { APP_PATH } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen } from "./helpers/app";
 
 /**
  * Fahrtenbuch: Bilanz und Abzeichen im Einstellungsmenue, und die Aufnahme
@@ -193,7 +193,7 @@ test.describe("Fahrtenbuch", () => {
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(2000);
 
-    await page.getByRole("button", { name: "Einstellungen" }).click();
+    await oeffneEinstellungen(page);
     const item = page.getByRole("menuitem", { name: /Fahrtenbuch/ });
     await expect(item).toContainText("Noch leer");
     await expect(item).toHaveAttribute("aria-haspopup", "dialog");
@@ -238,7 +238,7 @@ test.describe("Fahrtenbuch", () => {
     await expect(page.getByRole("button", { name: "Einstellungen" })).toBeFocused();
 
     // „Jetzt planen“ schliesst den Dialog und bringt die Suche mit Fokus.
-    await page.getByRole("button", { name: "Einstellungen" }).click();
+    await oeffneEinstellungen(page);
     await page.getByRole("menuitem", { name: /Fahrtenbuch/ }).click();
     await page
       .getByRole("dialog", { name: "Fahrtenbuch" })
@@ -263,7 +263,7 @@ test.describe("Fahrtenbuch", () => {
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(2000);
 
-    await page.getByRole("button", { name: "Einstellungen" }).click();
+    await oeffneEinstellungen(page);
     const item = page.getByRole("menuitem", { name: /Fahrtenbuch/ });
     await expect(item).toContainText("6 Fahrten");
     await item.click();
@@ -320,7 +320,7 @@ test.describe("Fahrtenbuch", () => {
 });
 
 async function recognizeJourneyInSettings(page: Page) {
-  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await oeffneEinstellungen(page);
   await expect(page.getByRole("menuitem", { name: /Fahrtenbuch/ })).toContainText("1 Fahrt");
 }
 
