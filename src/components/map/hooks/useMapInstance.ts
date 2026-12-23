@@ -12,12 +12,15 @@ export interface MapInstanceOptions {
   /** Sprache der Kartenbeschriftung (de/it/en). */
   lang?: MapLang;
   /**
+   * Beschriftung der MapLibre-Controls (`mapUiLocale`). Muss beim Bau der Karte
+   * mitgegeben werden: gelesen wird sie nur im Konstruktor.
+   */
+  locale?: Record<string, string>;
+  /**
    * Nach dem Aufbau — der Aufrufer bekommt das MapLibre-Objekt (Fahrzeug-
    * schicht haengt daran).
    */
   onMapReady?: (map: ml.Map) => void;
-  /** Meldet die Drehung nach einer Geste (Knopf „nach Norden"). */
-  onBearingChange?: (bearing: number) => void;
   /**
    * Zentrieren von aussen (Fahrzeugschicht) — dieselbe Rechnung mit denselben
    * Insets wie ein Haltestellen-Tipp. Bekommt die Karte als `map.centerOn`.
@@ -55,8 +58,6 @@ export function useMapInstance(
    *  trotzdem mit jedem Render aendern. */
   const onMapReadyRef = useRef(options.onMapReady);
   onMapReadyRef.current = options.onMapReady;
-  const bearingChangeRef = useRef(options.onBearingChange);
-  bearingChangeRef.current = options.onBearingChange;
   const centerOnRef = useRef(options.centerOn);
   centerOnRef.current = options.centerOn;
   const onLoadRef = useRef(options.onLoad);
@@ -66,6 +67,8 @@ export function useMapInstance(
   layerRef.current = layer;
   const langRef = useRef<MapLang>(options.lang ?? "de");
   langRef.current = options.lang ?? "de";
+  const localeRef = useRef(options.locale);
+  localeRef.current = options.locale;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -94,6 +97,7 @@ export function useMapInstance(
       center: [11.3548, 46.4983],
       zoom: 13,
       attributionControl: { compact: true },
+      locale: localeRef.current,
     });
     mapRef.current = map;
     // Debug-Handle wie `window.__cam`: im WebGL lässt sich sonst nicht prüfen,
@@ -107,25 +111,13 @@ export function useMapInstance(
     onMapReadyRef.current?.(map);
 
     /*
-      Nur der Massstab bleibt bei MapLibre (unten links, damit die eigene
-      Karten-Navigation rechts ihren Platz behaelt). Die Zoom-, Nord- und
-      Standort-Knoepfe sitzen als eigene Reihe ueber ihm (`AppShell`), damit
-      sie mobil mit dem unteren Sheet verschwinden koennen und auf dem Desktop
-      immer unten rechts stehen (Wunsch 19.12.).
+      Nur der Massstab bleibt hier; Zoom, Kompass und Standort kommen als
+      MapLibre-eigene Controls dazu (`useMapControls`, unten rechts). Der
+      Massstab sitzt links, damit die Knopfreihe rechts ihren Platz behaelt.
     */
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
-    // Maßstab, Attribution und eingebaute Kartenknöpfe nicht vorlesen.
+    // Maßstab und Attribution nicht vorlesen (siehe `mapA11y`).
     hideMapFurniture(map);
-
-    /*
-      Drehung melden: nach einer Geste steht die Karte schief, und der Knopf
-      "nach Norden" soll sie zurueckholen koennen. Ohne diese Meldung bliebe
-      der Zustand im Aufrufer auf 0 und der Knopf taete nichts.
-    */
-    const onRotateEnd = () => {
-      bearingChangeRef.current?.(Math.round(map.getBearing()));
-    };
-    map.on("rotateend", onRotateEnd);
 
     let abgemeldet = false;
     const markReady = () => {
@@ -137,7 +129,6 @@ export function useMapInstance(
 
     return () => {
       abgemeldet = true;
-      map.off("rotateend", onRotateEnd);
       map.off("load", markReady);
       readyRef.current = false;
       map.remove();

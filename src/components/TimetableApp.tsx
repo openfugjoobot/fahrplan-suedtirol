@@ -55,7 +55,8 @@ import {
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import { useSearchView } from "@/hooks/useSearchView";
 import { bottomSheetVisible, cardLayout } from "@/components/timetable/layers";
-import { useMapLayer, useMapOrientation, useVehiclesLayer } from "@/hooks/useMapChrome";
+import { useMapBearing, useMapLayer, useVehiclesLayer } from "@/hooks/useMapChrome";
+import { useDeviceHeading } from "@/hooks/useDeviceHeading";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useBackLayer } from "@/hooks/useBackLayer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -119,20 +120,6 @@ export function TimetableApp() {
     Der Lazy-Initialisierer liest das Merkmal genau einmal. Im Dunkeln startet
     die Karte also direkt mit `contrast`.
   */
-  /**
-   * Kartenmodus (Ausrichtung): „Norden oben" oder „Kurs folgen". Der Modus gibt
-   * die Ausrichtung vor — der Knopf unten rechts schaltet durch, das Drehen per
-   * Geste ist deshalb aus (siehe `mapViewMode.ts`). Gilt nur fuer die Sitzung.
-   */
-  const {
-    mode: mapViewMode,
-    spec: mapViewSpec,
-    bearing: mapBearing,
-    displayBearing: mapDisplayBearing,
-    heading: deviceHeading,
-    toggle: toggleMapViewMode,
-    onBearingChange: onMapBearingChange,
-  } = useMapOrientation();
 
   /*
     Fahrzeugschicht: Zustand aus dem Einstellungsmenue (gleicher Key),
@@ -148,6 +135,13 @@ export function TimetableApp() {
   */
   const vehiclesOn = useVehiclesLayer();
   const [mapInstance, setMapInstance] = useState<ml.Map | null>(null);
+  /**
+   * Kompass des Fahrtbegleiters: Geraetekurs, sonst die Drehung der Karte als
+   * Ersatz (Desktop, abgelehnte iOS-Erlaubnis). Die Karte selbst richtet sich
+   * nicht mehr nach einem Modus — die Bedienung ist nativ (23.12.).
+   */
+  const deviceHeading = useDeviceHeading();
+  const mapBearing = useMapBearing(mapInstance);
   /** Steigt, wenn das Haltestellen-Popup aufgeht — dann geht das Fahrzeug-Popup zu. */
   const [stopPopupSeq, setStopPopupSeq] = useState(0);
   /** Haltestelle, deren Steige die Karte zeigt (Klick auf den Halt). */
@@ -204,6 +198,8 @@ export function TimetableApp() {
     collapseSearch,
     locate,
     refreshLocation,
+    rememberFixAt,
+    noteLocationError,
     onSnapChange,
     settleList,
     settleDetail,
@@ -944,8 +940,8 @@ export function TimetableApp() {
   );
 
   /*
-    Mobil: liegt unten ein Sheet ueber der Karte? Dann weichen Zoom- und
-    Nord-Knoepfe, denn sie wuerden im Blatt stehen (Wunsch 19.12.). Die
+    Mobil: liegt unten ein Sheet ueber der Karte? Dann weichen die
+    Kartenknoepfe, denn sie wuerden im Blatt stehen (Wunsch 19.12.). Die
     Bedingung spiegelt die Render-Bedingungen der Blaetter darunter: Liste,
     Detail, Tarife, Begleiter und Meldungen. Der Desktop ignoriert das (dort
     stehen die Knoepfe immer unten rechts).
@@ -1152,46 +1148,6 @@ export function TimetableApp() {
       onSearchModeChange={chooseSearchMode}
       nearbyOnStart={nearbyOnStart}
       onNearbyOnStartChange={chooseNearbyOnStart}
-      bearing={mapDisplayBearing}
-      mapViewMode={mapViewMode}
-      onMapViewModeToggle={toggleMapViewMode}
-      onNavOpenChange={(offen) => {
-        /*
-          Kartenbedienung aufgeklappt: die Suchkarte weicht (Wunsch 21.12.) —
-          wer die Kartenknoepfe holt, will die Karte sehen, nicht das Formular.
-          Derselbe Griff wie beim beruehrten Sheet; Ergebnisse und Karten-Inset
-          bleiben unangetastet.
-        */
-        if (offen) collapseSearchCard();
-      }}
-      onZoomIn={() => {
-        mapInstance?.zoomIn();
-      }}
-      onZoomOut={() => {
-        mapInstance?.zoomOut();
-      }}
-      onLocate={() => {
-        void refreshLocation().then((target) => {
-          if (!target || !mapInstance) return;
-          const centerOn = (
-            mapInstance as unknown as {
-              centerOn?: (target: { lat: number; lon: number; zoom?: number }) => void;
-            }
-          ).centerOn;
-          if (centerOn) {
-            // Eigener Standort: `LOCATION_FOCUS_ZOOM` (15) — nahe genug fuer den
-            // Punkt, weit genug fuer die Umgebung (siehe `mapLayer`).
-            centerOn({ ...target, zoom: LOCATION_FOCUS_ZOOM });
-          } else {
-            mapInstance.easeTo({
-              center: [target.lon, target.lat],
-              zoom: LOCATION_FOCUS_ZOOM,
-              duration: 400,
-            });
-          }
-        });
-      }}
-      bottomSheetVisible={sheetVisible}
       onPlanJourney={() => {
         /*
           „Jetzt planen“ im Fahrtenbuch: Dialog und offene Overlays zu, dann
@@ -1246,6 +1202,12 @@ export function TimetableApp() {
               Provider (und beim Server-Render gar nicht kann).
             */
             lang={locale}
+            /*
+              Mobil weichen die Kartenknöpfe dem unteren Blatt — dieselbe
+              Bedingung wie früher für die eigene Reihe (`hidden md:flex`),
+              jetzt als Merkmal am Kartencontainer (`data-sheet`).
+            */
+            bottomSheetVisible={sheetVisible}
             onMapReady={setMapInstance}
             onStopPopupOpen={(stop) => {
               setStopPopupSeq((n) => n + 1);
@@ -1354,9 +1316,10 @@ export function TimetableApp() {
                     ? LOCATION_FOCUS_ZOOM
                     : null
             }
-            bearing={mapBearing}
-            onBearingChange={onMapBearingChange}
-            rotationLocked={mapViewSpec.rotationLocked}
+            // Eigener Standort: der native Knopf faehrt die Kamera, hier bleibt
+            // nur der Punkt (und seine Frische) — siehe `useMapControls`.
+            onLocateFix={({ lat, lon }) => rememberFixAt(lat, lon)}
+            onLocateError={noteLocationError}
             // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
             // Felder wieder auf den eigenen Standort.
             onFocusDone={consumeFocusMyLocation}
@@ -1497,7 +1460,7 @@ export function TimetableApp() {
             <CompanionCompass
               heading={deviceHeading.heading}
               denied={deviceHeading.denied}
-              mapBearing={mapDisplayBearing}
+              mapBearing={mapBearing}
               leftInset={mapLeftInset}
               topInset={mapTopInset}
               bottomInset={mapBottomInset ?? 0}

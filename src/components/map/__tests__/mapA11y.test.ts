@@ -27,20 +27,33 @@ function fakeMap() {
 }
 
 describe("hideMapFurniture", () => {
-  it("nimmt Maßstab, Attribution und Kartenknöpfe aus dem Accessibility-Baum", () => {
+  it("nimmt Maßstab und Attribution aus dem Accessibility-Baum", () => {
     const { map, canvas, container } = fakeMap();
     hideMapFurniture(map);
 
     expect(canvas).toHaveAttribute("aria-hidden", "true");
     expect(canvas.tabIndex).toBe(-1);
 
-    for (const el of container.querySelectorAll(".maplibregl-ctrl-scale, .maplibregl-ctrl-attrib, .maplibregl-ctrl-group")) {
+    for (const el of container.querySelectorAll(".maplibregl-ctrl-scale, .maplibregl-ctrl-attrib")) {
       expect(el).toHaveAttribute("aria-hidden", "true");
     }
     // Fokussierbares Zubehör fliegt aus der Tab-Reihenfolge (aria-hidden-focus).
     expect(container.querySelector("summary")).toHaveAttribute("tabindex", "-1");
     expect(container.querySelector(".maplibregl-ctrl-attrib a")).toHaveAttribute("tabindex", "-1");
-    expect(container.querySelector(".maplibregl-ctrl-group button")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("lässt die Kartenknöpfe bedienbar und beschriftet", () => {
+    /*
+      Seit die Bedienung nativ ist (23.12.), sind Zoom, Kompass und Standort
+      echte Buttons mit `title`/`aria-label`. Sie dürfen nicht im
+      `aria-hidden`-Baum landen — sonst wären sie per Tastatur unerreichbar.
+    */
+    const { map, container } = fakeMap();
+    hideMapFurniture(map);
+
+    const gruppe = container.querySelector(".maplibregl-ctrl-group")!;
+    expect(gruppe).not.toHaveAttribute("aria-hidden");
+    expect(gruppe.querySelector("button")).not.toHaveAttribute("tabindex");
   });
 
   it("lässt Popups und ihre Knöpfe lesbar", () => {

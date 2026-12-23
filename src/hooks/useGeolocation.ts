@@ -49,10 +49,22 @@ export interface Geolocation {
    * und Zeitstempel, damit der naechste Tipp ihn wiederverwenden darf.
    */
   rememberFix: (coords: string) => void;
+  /**
+   * Dasselbe in Zahlen — fuer den nativen Standort-Knopf der Karte, der seinen
+   * Fix als `{lat, lon}` meldet. Die Koordinatenform (`"lon,lat"`) bleibt hier
+   * und wird nicht im Aufrufer nachgebaut.
+   */
+  rememberFixAt: (lat: number, lon: number) => void;
   /** Ortet, sofern nicht schon eins laeuft; meldet den Standort an `onPick`. */
   locate: (field: LocationField) => Promise<void>;
   /** Frische Position in Zahlen (Kompass, Karte); `null` bei Fehler. */
   refreshLocation: () => Promise<{ lat: number; lon: number } | null>;
+  /**
+   * Ortung gescheitert, ohne dass wir sie selbst angestossen haben — der
+   * native Standort-Knopf meldet seinen Fehler hierher, damit die Maske
+   * weiterhin „Standort nicht ermittelbar" sagen kann.
+   */
+  noteLocationError: () => void;
   /** Nur fuer den Start-Fix des Aufrufers: eine (geteilte) Positionsabfrage. */
   requestPosition: () => Promise<GeolocationPosition | null>;
 }
@@ -118,6 +130,21 @@ export function useGeolocation({
     },
     [setMyLocation],
   );
+
+  const rememberFixAt = useCallback(
+    (lat: number, lon: number) => {
+      setMyLocation(`${lon.toFixed(6)},${lat.toFixed(6)}`);
+      myLocationAtRef.current = Date.now();
+    },
+    [setMyLocation],
+  );
+
+  /*
+    Fehler von aussen: der native Standort-Knopf ortet selbst und meldet nur
+    das Ergebnis. `refreshLocation` ist damit nicht mehr der einzige Weg, den
+    Fehlerzustand der Maske zu setzen.
+  */
+  const noteLocationError = useCallback(() => setLocationError(true), []);
 
   const refreshLocation = useCallback(async (): Promise<{ lat: number; lon: number } | null> => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -186,8 +213,10 @@ export function useGeolocation({
     clearFocus,
     focusOn,
     rememberFix,
+    rememberFixAt,
     locate,
     refreshLocation,
+    noteLocationError,
     requestPosition,
   };
 }

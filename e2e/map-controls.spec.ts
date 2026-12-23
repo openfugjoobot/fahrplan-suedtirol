@@ -30,154 +30,116 @@ async function kartenDrehung(page: Page): Promise<number> {
 }
 
 /**
- * Kurs der Karte, auf 0–360 normiert. MapLibre liefert die Drehung als
- * -180…180 — „Kurs 270" kommt dort als -90 an.
+ * Kartenbedienung = MapLibres eigene Controls (Zoom, Kompass, Standort).
+ *
+ * Seit 23.12. gibt es die frueher eigene Knopfreihe in `AppShell` nicht mehr:
+ * kein Aufklapp-Schalter, kein Nord-/Kurs-Knopf, kein eigenes Fadenkreuz. Was
+ * hier steht, ist deshalb bewusst gegenlaeufig zum alten Spec formuliert —
+ * `map-zoom-in` und `map-view-mode` gibt es nicht mehr.
  */
-async function kartenKurs(page: Page): Promise<number> {
-  const bearing = await kartenDrehung(page);
-  return ((bearing % 360) + 360) % 360;
-}
-
 test.describe("Kartenbedienung", () => {
-  test("Zoom-Knoepfe und Kartenmodus stehen ueber dem Massstab und steuern die Karte", async ({ page }) => {
-    /*
-      Bildschirmausrichtung festnageln: Chromium meldet im Playwright-Profil
-      „mobile" `angle: 90` (landscape-primary) trotz Hochformat-Viewport. Die
-      Kursrechnung korrigiert das (siehe `screenAngle` in compass.ts) — fuer
-      einen eindeutigen Erwartungswert hier Hochformat erzwingen.
-    */
-    await page.addInitScript(() => {
-      Object.defineProperty(window.screen, "orientation", {
-        configurable: true,
-        value: { angle: 0, type: "portrait-primary" },
-      });
-    });
+  test("native Zoom-Knoepfe und Kompass stehen unten rechts und steuern die Karte", async ({
+    page,
+  }) => {
     await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
     await warteAufKarte(page);
 
-    // Die MapLibre-Navigation oben rechts ist weg, es gibt nur die eigene Reihe.
-    await expect(page.locator(".maplibregl-ctrl-zoom-in")).toHaveCount(0);
-    await expect(page.locator(".maplibregl-ctrl-zoom-out")).toHaveCount(0);
+    const zoomIn = page.locator(".maplibregl-ctrl-zoom-in");
+    const zoomOut = page.locator(".maplibregl-ctrl-zoom-out");
+    const kompass = page.locator(".maplibregl-ctrl-compass");
+    await expect(zoomIn).toBeVisible();
+    await expect(zoomOut).toBeVisible();
+    await expect(kompass).toBeVisible();
 
-    const nav = page.getByTestId("map-nav");
-    await expect(nav).toBeVisible();
-    // Die Reihe ist reine Sichtbedienung: nicht im Accessibility-Baum.
-    await expect(nav).toHaveAttribute("aria-hidden", "true");
-    // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Klick.
-    const schalter = page.getByTestId("map-nav-toggle");
-    await expect(schalter).toBeVisible();
-    await expect(
-      page.locator('[data-testid="map-nav-actions"]').locator(".."),
-    ).toHaveAttribute("aria-hidden", "true");
-    await schalter.click();
-    await expect(page.getByTestId("map-zoom-in")).toBeVisible();
-    await expect(page.getByTestId("map-zoom-out")).toBeVisible();
+    // Keine eigene Reihe mehr.
+    await expect(page.locator('[data-testid="map-nav"]')).toHaveCount(0);
+
     /*
-      Kartenmodus statt Nord-Knopf: im Modus „Norden oben" bietet der Knopf den
-      Kurs-Modus an, in „Kurs folgen" das Zurueck auf Norden.
+      Lage: unten rechts, oberhalb der Attributionsleiste. Die Attribution wird
+      von MapLibre beim Bau der Karte einghaengt, also VOR den Controls; die
+      Ecke ist per `column-reverse` gedreht, damit die Knoepfe oben stehen.
     */
-    const modusKnopf = page.getByTestId("map-view-mode");
-    await expect(modusKnopf).toBeVisible();
-    await expect(page.getByTestId("map-locate")).toBeVisible();
-
     const lage = await page.evaluate(() => {
-      const nav = document.querySelector("[data-testid='map-nav']")?.getBoundingClientRect();
+      const gruppe = document
+        .querySelector(".maplibregl-ctrl-zoom-in")
+        ?.closest(".maplibregl-ctrl-group")
+        ?.getBoundingClientRect();
       const scale = document.querySelector(".maplibregl-ctrl-scale")?.getBoundingClientRect();
       const attrib = document.querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect();
       return {
-        nav: nav ? { left: nav.left, right: nav.right, top: nav.top, bottom: nav.bottom } : null,
-        scale: scale ? { left: scale.left, right: scale.right, top: scale.top, bottom: scale.bottom } : null,
-        attrib: attrib ? { top: attrib.top, bottom: attrib.bottom } : null,
+        gruppe: gruppe
+          ? { left: gruppe.left, right: gruppe.right, top: gruppe.top, bottom: gruppe.bottom }
+          : null,
+        scale: scale ? { left: scale.left } : null,
+        attrib: attrib ? { top: attrib.top } : null,
         breite: window.innerWidth,
       };
     });
-    expect(lage.nav, "Kartenbedienung nicht gefunden").not.toBeNull();
+    expect(lage.gruppe, "Kartenbedienung nicht gefunden").not.toBeNull();
     expect(lage.scale, "Massstab nicht gefunden").not.toBeNull();
-    if (!lage.nav || !lage.scale) return;
-    // Kartenknopf unten rechts, oberhalb der Attributionsleiste; Massstab links.
-    expect(lage.nav.left).toBeGreaterThan(lage.breite / 2);
+    if (!lage.gruppe || !lage.scale) return;
+
+    expect(lage.gruppe.left).toBeGreaterThan(lage.breite / 2);
+    expect(lage.breite - lage.gruppe.right).toBeLessThan(40);
     expect(lage.scale.left).toBeLessThan(lage.breite / 2);
-    expect(lage.scale.left).toBeGreaterThanOrEqual(0);
-    expect(lage.breite - lage.nav.right).toBeLessThan(40);
     if (lage.attrib) {
-      expect(lage.nav.bottom).toBeLessThanOrEqual(lage.attrib.top - 4);
+      expect(lage.gruppe.bottom).toBeLessThanOrEqual(lage.attrib.top);
     }
 
     const vorher = await kartenZoom(page);
-    await page.getByTestId("map-zoom-in").click();
+    await zoomIn.click();
     await expect
       .poll(async () => await kartenZoom(page), { timeout: 10_000 })
       .toBeGreaterThan(vorher + 0.1);
 
     const nachHinein = await kartenZoom(page);
-    await page.getByTestId("map-zoom-out").click();
+    await zoomOut.click();
     await expect
       .poll(async () => await kartenZoom(page), { timeout: 10_000 })
       .toBeLessThan(nachHinein - 0.1);
+  });
+
+  test("die Karte dreht frei, der Kompass holt sie nach Norden", async ({ page }) => {
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    await warteAufKarte(page);
 
     /*
-      Kartenmodus: „Norden oben" haelt die Karte gerade UND sperrt das Drehen
-      per Geste — die Ausrichtung gibt der Modus vor. Zoomen bleibt erlaubt.
+      Grundzustand ist frei drehen: kein Modus gibt die Ausrichtung vor. Frueher
+      war das Drehen per Geste in „Norden oben" gesperrt und der freie Modus ein
+      eigener dritter Zustand (gemeldet 22.12.).
     */
-    expect(await page.evaluate(() => window.__map?.dragRotate.isEnabled())).toBe(false);
+    expect(await page.evaluate(() => window.__map?.dragRotate.isEnabled())).toBe(true);
     expect(await page.evaluate(() => window.__map?.touchZoomRotate.isEnabled())).toBe(true);
-    expect(Math.abs(await kartenDrehung(page))).toBeLessThan(1);
 
-    // Synthetischer Geraetekurs 90° -> Kurs 270° (360 - alpha).
-    const kursSenden = () =>
-      page.evaluate(() => {
-        const event = new DeviceOrientationEvent("deviceorientation", {
-          alpha: 90,
-          beta: 0,
-          gamma: 0,
-        });
-        Object.defineProperty(event, "absolute", { value: true });
-        window.dispatchEvent(event);
-      });
-
-    // Im Modus „Norden oben" aendert der Kurs nichts.
-    await kursSenden();
-    await page.waitForTimeout(400);
-    expect(Math.abs(await kartenDrehung(page))).toBeLessThan(1);
-
-    // Umschalten auf „Kurs folgen": der Knopf ist gedrueckt und bietet Norden an.
-    await modusKnopf.click();
-    const nordKnopf = page.getByTestId("map-view-mode");
-    await expect(nordKnopf).toHaveAttribute("aria-pressed", "true");
-    // Sensor lauscht jetzt — Wert erneut senden, dann dreht die Karte mit.
-    await page.waitForTimeout(300);
-    await kursSenden();
-    await expect
-      .poll(async () => Math.abs((await kartenKurs(page)) - 270), { timeout: 10_000 })
-      .toBeLessThan(2);
-
-    /*
-      Weiter auf „frei drehen": der Modus gibt keine Ausrichtung mehr vor,
-      die Geste ist wieder erlaubt (gemeldet 22.12.: „ich kann die Karte nicht
-      mehr mit den Fingern rotieren"). Zoomen bleibt in allen Modi erlaubt.
-    */
-    await nordKnopf.click();
-    await expect
-      .poll(async () => page.evaluate(() => window.__map?.dragRotate.isEnabled()), { timeout: 5_000 })
-      .toBe(true);
-    /*
-      Ob die Zwei-Finger-Drehung scharf ist, laesst sich in MapLibre 6 nicht
-      abfragen (der Handler kennt nur `isEnabled`). Geprueft wird deshalb, was
-      zaehlt: die Karte laesst sich drehen und keiner zieht sie zurueck.
-    */
-    expect(await page.evaluate(() => window.__map?.touchZoomRotate.isEnabled())).toBe(true);
-    // Eine gedrehte Karte bleibt gedreht: kein Modus zieht sie zurueck.
     await page.evaluate(() => window.__map?.setBearing(-40));
-    await page.waitForTimeout(300);
-    // `kartenDrehung` liefert -180…180 — die gedrehte Karte bleibt bei -40.
+    await expect
+      .poll(async () => Math.abs((await kartenDrehung(page)) + 40), { timeout: 5_000 })
+      .toBeLessThan(2);
+    // Eine gedrehte Karte bleibt gedreht: niemand zieht sie zurueck.
+    await page.waitForTimeout(400);
     expect(Math.abs((await kartenDrehung(page)) + 40)).toBeLessThan(2);
 
-    // Und weiter auf „Norden oben": die Karte dreht wieder gerade.
-    await nordKnopf.click();
+    // Der Kompass ist der Rueckweg nach Norden.
+    await page.locator(".maplibregl-ctrl-compass").click();
     await expect
       .poll(async () => Math.abs(await kartenDrehung(page)), { timeout: 5_000 })
       .toBeLessThan(1);
-    expect(await page.evaluate(() => window.__map?.dragRotate.isEnabled())).toBe(false);
+  });
+
+  test("Kompass und Zoom sind beschriftet und per Tastatur erreichbar", async ({ page }) => {
+    /*
+      Die Knoepfe sind echte MapLibre-Buttons. MapLibre liest seine
+      Uebersetzungstabelle nur im Konstruktor — die Beschriftung reicht deshalb
+      `useMapControls` nach. Vorher war die eigene Reihe aus dem
+      Accessibility-Baum genommen (Wunsch 21.12.).
+    */
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    await warteAufKarte(page);
+
+    await expect(page.getByRole("button", { name: "Hineinzoomen" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Herauszoomen" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nach Norden ausrichten" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Standort ermitteln" })).toBeVisible();
   });
 
   test.describe("mit sichtbarem unteren Sheet", () => {
@@ -199,29 +161,29 @@ test.describe("Kartenbedienung", () => {
       const sheet = page.getByTestId("drag-sheet");
       await expect(sheet.first()).toBeVisible({ timeout: 30_000 });
 
-      const nav = page.getByTestId("map-nav");
+      const zoomIn = page.locator(".maplibregl-ctrl-zoom-in");
       if (testInfo.project.name === "mobile") {
-        await expect(nav).toBeHidden();
+        await expect(zoomIn).toBeHidden();
         await page.getByRole("button", { name: "Ergebnisse schließen" }).click();
         await expect(sheet).toHaveCount(0, { timeout: 10_000 });
-        await expect(nav).toBeVisible();
+        await expect(zoomIn).toBeVisible();
       } else {
         // Desktop: auch mit offener Ergebnisliste immer unten rechts.
-        await expect(nav).toBeVisible();
+        await expect(zoomIn).toBeVisible();
       }
 
       // Desktop: Standort-Knopf zieht die Karte zur aktuellen GPS-Position.
       // (Mobil hat der Startup-Fix die Karte ggf. noch im Fokus; die Sichtbarkeit
-      // des Knopfs deckt der erste Test fuer beide Projekte ab.)
+      // des Knopfs deckt der Test darueber fuer beide Projekte ab.)
       if (testInfo.project.name === "desktop") {
-        await page.getByTestId("map-nav-toggle").click();
         await page.evaluate(() =>
           window.__map?.easeTo({ center: [11.6, 46.6], zoom: 13, duration: 0 }),
         );
         await expect
           .poll(async () => await page.evaluate(() => window.__map?.getCenter().lng ?? 0))
           .toBeGreaterThan(11.5);
-        await page.getByTestId("map-locate").click();
+
+        await page.locator(".maplibregl-ctrl-geolocate").click();
         await expect
           .poll(
             async () =>
@@ -236,6 +198,12 @@ test.describe("Kartenbedienung", () => {
             { timeout: 10_000 },
           )
           .toBe(true);
+        /*
+          Der Zoom bleibt, wie ihn das Control vorfindet (strikt nativ, siehe
+          ADR 0008) — hier wird er aber nicht geprueft: der Start-Fokus der App
+          zoomt beim ersten Fix selbst auf `LOCATION_FOCUS_ZOOM` (15), und
+          welcher der beiden Laeufe zuletzt drankommt, haengt am Timing.
+        */
       }
     });
   });

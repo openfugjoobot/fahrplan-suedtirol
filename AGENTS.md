@@ -307,24 +307,46 @@ Spalte (`Sheet` hat `md:w-full`, nicht mehr fix 420 px) und dürfen schrumpfen
 zeichnet Radius und Schatten — die Karte selbst, nicht zusätzlich der
 Positions-Wrapper (doppelter Schatten im Dunkelmodus, gemeldet 07.12.).
 
-**Kartenmodus statt Nord-Knopf:** Die Kartenbedienung hat EINEN Knopf, der
-durchschaltet — `north` (Karte fest nach Norden), `heading` (Karte dreht mit
-dem Gerätekurs über `useDeviceHeading`) und `free` (frei drehen). In `north`
-und `heading` ist das Drehen per Geste gesperrt (`rotationLocked` an
-`MapView`), weil der Modus die Ausrichtung vorgibt; in `free` fällt beides weg:
-kein `bearing` an die Karte (`null` — sonst zöge jeder Render sie zurück) und
-keine Sperre. Die Nadel im Knopf zeigt dort die gedrehte Karte
-(`onBearingChange`). Der Modus gilt nur für die Sitzung. Die Reihe liegt in
-`src/components/map/mapViewMode.ts`.
+**Die Kartenbedienung ist nativ** (seit 23.12.): `NavigationControl` (Zoom +
+Kompass) und `GeolocateControl` aus MapLibre, unten rechts über der
+Attribution, angebunden in `useMapControls`. Vorher baute `AppShell` dieselben
+Knöpfe selbst nach — mit Nord-/Kurs-Knopf (`north`/`heading`/`free`), eigenem
+Fadenkreuz und Aufklapp-Schalter. Das ist ersatzlos weg (Wunsch 23.12.:
+„native MapLibre/Protomaps-Kartenbedienung, nicht die nachgebaute").
+Konsequenzen, die man kennen muss:
 
-Den freien Modus gab es anfangs nicht — die Sperre war mit den Modi
-eingeführt worden, ohne einen Ausweg anzubieten (gemeldet 22.12.: „ich kann
-die Karte nicht mehr mit den Fingern rotieren").
+- **Die Karte dreht frei.** Es gibt keinen Modus, der die Ausrichtung vorgibt,
+  also auch keine Rotationssperre; der Kompass ist der Rückweg nach Norden.
+  Der Gerätekurs-Modus ist entfallen — der Kompass im Fahrtbegleiter
+  (`CompanionCompass`) dreht weiterhin mit dem Kurs, ersatzweise mit der
+  Kartenausrichtung (`useMapBearing`).
+- **Beschriftung über `MapOptions.locale`** (`mapLocale.ts`), nicht am DOM:
+  MapLibre liest die Tabelle nur im Konstruktor und beschriftet den
+  Standort-Knopf erst asynchron nach. Nachträgliches Setzen von `title` wird
+  überschrieben.
+- **Kein zweiter Standortpunkt:** `showUserLocation: false` — der Punkt kommt
+  aus `useMapUserLocation` und hängt auch am Begleiter. `trackUserLocation`
+  ist aus, es gibt kein Dauerfolgen.
+- **Die Kamera fährt das Control** (`trackUserLocation: false`, kein
+  `fitBoundsOptions`-Eingriff): der Standort-Knopf zentriert auf die Position
+  und lässt den Zoom, wie er ist. Bewusst nativ — die frühere eigene Zentrierung
+  mit `LOCATION_FOCUS_ZOOM` und Insets ist damit weg.
+- **Beschriftet und fokussierbar:** die Knöpfe stehen im Accessibility-Baum
+  und in der Tab-Reihenfolge. `mapA11y` versteckt nur noch Maßstab und
+  Attribution; die Karte liegt deshalb im DOM weiterhin NACH dem Inhalt.
+- **Mobil weichen die Knöpfe dem Blatt:** `MapView` setzt `data-sheet` am
+  Kartencontainer, die Regel steht in `styles/maplibre-popup.css` (`max-width:
+  767px`, Desktop immer). MapLibres `maplibre-gl.css` lädt NACH unseren Regeln —
+  gleich spezifische Maße brauchen `!important`. Der Kompass-Pfeil ist eine
+  Maske in `--ink-muted`; invertiert wäre die Nordspitze im Dunkelmodus
+  unsichtbar.
+- Zur Reihenfolge in der Ecke ist nichts zu tun: bei `bottom`-Positionen hängt
+  MapLibre jeden neuen Control VOR die vorhandenen ein, die Attribution steht
+  also unten. (`column-reverse` wäre falsch — es dreht eine bereits richtige
+  Reihenfolge um.)
 
-**Aufklappen der Kartenbedienung verkleinert die Suchkarten:** `onNavOpenChange`
-ruft beim Aufklappen `collapseSearchCard()` — Maske schmal, im Ring zusätzlich
-die Zeile. Derselbe Griff wie beim berührten Sheet; Ergebnisse und Karten-Inset
-bleiben unangetastet (Wunsch 21.12.).
+Der Aufklapp-Schalter ist mit der eigenen Reihe entfallen; die Regel „Aufklappen
+verkleinert die Suchkarten" (Wunsch 21.12.) gilt nicht mehr.
 
 ## PWA-Manifest
 

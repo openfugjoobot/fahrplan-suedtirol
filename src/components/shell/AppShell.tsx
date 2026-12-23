@@ -33,7 +33,6 @@ import { JourneyBookDialog } from "@/components/journey/JourneyBookDialog";
 import { SheetStage } from "@/components/ui/useSheetPresence";
 import type { MessageKey } from "@/i18n/messages";
 import type { Layer } from "@/components/map/mapLayer";
-import type { MapViewMode } from "@/components/map/mapViewMode";
 import type { SearchMode } from "@/components/search/searchMode";
 
 /**
@@ -195,31 +194,6 @@ interface AppShellProps {
   alertCount?: number;
   /** The map fills the stage; panels float above it. */
   map: React.ReactNode;
-  /**
-   * Aktuelle Kartendrehung in Grad. Gehoert hierher, nicht in die Suchspalte:
-   * der Modus-Knopf sitzt auf der Karte und muss in jeder Ansicht erreichbar
-   * sein (gemeldet 30.10.). Die Nadel darin zeigt damit, wo Norden liegt.
-   */
-  bearing: number;
-  /** Aktueller Kartenmodus (Ausrichtung) — „Norden oben" oder „Kurs folgen". */
-  mapViewMode: MapViewMode;
-  /** Ein Tipp schaltet den naechsten Kartenmodus ein. */
-  onMapViewModeToggle: () => void;
-  /**
-   * Kartenbedienung auf-/zugeklappt. Beim Aufklappen weichen die Suchmasken
-   * (Wunsch 21.12.): wer die Kartenknoepfe holt, will die Karte sehen.
-   */
-  onNavOpenChange?: (open: boolean) => void;
-  /** Karte vergroessern bzw. verkleinern (Knoepfe ueber dem Massstab). */
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  /** Standort ermitteln und die Karte dorthin ziehen (Druckknopf). */
-  onLocate: () => void;
-  /**
-   * Mobil ist unten ein Sheet sichtbar: dann weichen Zoom und Nord-Knopf dem
-   * Blatt. Auf dem Desktop stehen sie immer unten rechts (`md:flex`).
-   */
-  bottomSheetVisible?: boolean;
   /** „Jetzt planen“ im Fahrtenbuch: zurueck in die Verbindungssuche. */
   onPlanJourney?: () => void;
   children: React.ReactNode;
@@ -886,14 +860,6 @@ export function AppShell({
   onCompanionToggle,
   alertCount = 0,
   map,
-  bearing,
-  onZoomIn,
-  onZoomOut,
-  onLocate,
-  mapViewMode,
-  onMapViewModeToggle,
-  onNavOpenChange,
-  bottomSheetVisible = false,
   onPlanJourney,
   children,
 }: AppShellProps) {
@@ -912,14 +878,13 @@ export function AppShell({
   const [pushState, setPushState] = useState<MessagePushState>("off");
   const [pushError, setPushError] = useState("");
   const [journeyOpen, setJourneyOpen] = useState(false);
-  /** Karten-Navigation eingeklappt (nur der Schalter ist sichtbar). */
-  const [navOpen, setNavOpen] = useState(false);
   const journeyLog = useJourneyLog();
 
   /*
     Zurueck-Taste: Einstellungen und Fahrtenbuch sind Ebenen wie die Sheets
-    in `TimetableApp` (siehe `lib/backStack.ts`). Die Kartenbedienung bleibt
-    aussen vor — sie ist eine Werkzeugleiste, kein Blatt ueber der Seite.
+    in `TimetableApp` (siehe `lib/backStack.ts`). Die native Kartenbedienung
+    bleibt aussen vor — sie ist eine Werkzeugleiste, kein Blatt ueber der
+    Seite.
   */
   useBackLayer("einstellungen", settingsOpen, () => {
     setSettingsOpen(false);
@@ -1178,174 +1143,15 @@ export function AppShell({
           >
             {children}
           </div>
-          {/*
-            Kartennavigation: hinein, heraus, nach Norden und Standort —
-            senkrecht ueber dem Massstab unten rechts. Anfangs ist nur ein
-            Schalter sichtbar; er klappt die Knoepfe darueber auf/zu.
-
-            Auf dem Desktop stehen sie immer da. Mobil weichen
-            sie, sobald unten ein Sheet sichtbar ist (`hidden md:flex`), und
-            kommen zurueck, sobald die Karte unten wieder frei liegt.
-
-            Gemessen (30.10., 1440x900): Attribut 866–890. Der Schalter sitzt
-            jetzt unten rechts bei `bottom: 40` (Unterkante 860) und haelt damit
-            Abstand zur Attributionsleiste; der Massstab liegt links unten
-            (`useMapInstance`). Die Knoepfe sind minimal kleiner (mobil 40 px,
-            Desktop 32 px), die Unterkante bleibt gleich.
-
-            `z-[5]`: ueber der Karte (`z-0`), aber UNTER der Such-/Overlay-Ebene
-            (`z-10`, mit Karte und Sheets) — sonst liegen die Kartenknoepfe
-            ueber einer aufgeklappten Suchmaske. Unter Kopfzeile (`z-30`) und
-            Meldungen (`z-40`). Vorher lag der Nord-Knopf mit `z-0` hinter der
-            Kartenfläche.
-          */}
-          <div
-            data-testid="map-nav"
-            /*
-              Reine Sichtbedienung: Screenreader sollen die Kartenknöpfe nicht
-              vorlesen (Wunsch 21.12.). Die Bedienung bleibt für Maus und
-              Finger da; die Tab-Reihenfolge lässt sie aus, sonst landete der
-              Fokus auf namenlosen Zielen.
-            */
-            aria-hidden="true"
-            data-bottom-sheet-visible={bottomSheetVisible || journeyOpen ? "1" : undefined}
-            className={cn(
-              "pointer-events-none absolute z-[5] flex-col items-end gap-2",
-              bottomSheetVisible || journeyOpen ? "hidden md:flex" : "flex",
-            )}
-            style={{ right: 12, bottom: 40 }}
-          >
-            <div
-              aria-hidden={!navOpen}
-              inert={!navOpen}
-              className={cn(
-                "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
-                navOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-              )}
-            >
-              <div
-                id="map-nav-actions"
-                data-testid="map-nav-actions"
-                className="flex min-h-0 flex-col items-end gap-2 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-testid="map-zoom-in"
-                  onClick={onZoomIn}
-                  aria-label={t("map.zoomIn")}
-                  title={t("map.zoomIn")}
-                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-testid="map-zoom-out"
-                  onClick={onZoomOut}
-                  aria-label={t("map.zoomOut")}
-                  title={t("map.zoomOut")}
-                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-                >
-                  <Icon name="minus" size={16} />
-                </button>
-                {/*
-                  Kartenmodus: EIN Knopf schaltet durch — „Norden oben" und
-                  „Kurs folgen" (Karte dreht mit dem Geraetekurs). Die Nadel
-                  zeigt, wo Norden liegt; im Kurs-Modus traegt der Knopf die
-                  Markenfarbe.
-                */}
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-testid="map-view-mode"
-                  onClick={onMapViewModeToggle}
-                  /*
-                    Drei Modi, ein Knopf: die Beschriftung sagt, was der
-                    naechste Tipp TUT, nicht was gerade gilt.
-                  */
-                  aria-label={t(
-                    mapViewMode === "north"
-                      ? "map.modeToHeading"
-                      : mapViewMode === "heading"
-                        ? "map.modeToFree"
-                        : "map.north",
-                  )}
-                  title={t(
-                    mapViewMode === "north"
-                      ? "map.modeToHeading"
-                      : mapViewMode === "heading"
-                        ? "map.modeToFree"
-                        : "map.north",
-                  )}
-                  /* Gedrueckt heisst: die Karte ist aus der Nordfixierung geloest. */
-                  aria-pressed={mapViewMode !== "north"}
-                  className={cn(
-                    "pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border shadow-[var(--shadow-panel)]",
-                    mapViewMode !== "north"
-                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
-                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
-                  )}
-                >
-                  {/*
-                    Nadel als SVG: zeigt nach oben = Norden. Der ganze Knopf
-                    dreht mit, damit die Abweichung sichtbar ist.
-                  */}
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    aria-hidden="true"
-                    style={{ transform: `rotate(${-bearing}deg)` }}
-                  >
-                    <path d="M12 2 16 13 12 11 8 13z" fill="currentColor" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-testid="map-locate"
-                  onClick={onLocate}
-                  aria-label={t("map.locate")}
-                  title={t("map.locate")}
-                  className="pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] shadow-[var(--shadow-panel)] hover:bg-[var(--brand-soft)]"
-                >
-                  <Icon name="locate-fixed" size={16} />
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              tabIndex={-1}
-              data-testid="map-nav-toggle"
-              onClick={() => {
-                const offen = !navOpen;
-                setNavOpen(offen);
-                onNavOpenChange?.(offen);
-              }}
-              aria-expanded={navOpen}
-              aria-controls="map-nav-actions"
-              aria-label={t(navOpen ? "map.controlsHide" : "map.controlsShow")}
-              title={t(navOpen ? "map.controlsHide" : "map.controlsShow")}
-              className={cn(
-                "pointer-events-auto flex size-10 md:size-8 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--line)] shadow-[var(--shadow-panel)]",
-                navOpen
-                  ? "bg-[var(--brand-soft)] text-[var(--brand)]"
-                  : "bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--brand-soft)]",
-              )}
-            >
-              <Icon name={navOpen ? "x" : "locate-fixed"} size={16} />
-            </button>
-          </div>
 
           {/*
           Die Karte steht im DOM NACH dem Inhalt, obwohl sie optisch dahinter
           liegt (z-0 gegen z-10). Grund: die Tastatur lief erst durch die
-          Kartenfläche und vier Kartenknöpfe, bevor sie „Start" erreichte
-          (gemessen 07.12.). Wer nichts sieht, soll nicht erst an der Karte
-          vorbei. Optisch ändert die Reihenfolge nichts — beide Ebenen sind
-          absolut positioniert.
+          Kartenfläche und ihre Knöpfe, bevor sie „Start" erreichte
+          (gemessen 07.12.). Seit die Kartenbedienung nativ ist, sind deren
+          Knöpfe echte Tab-Ziele — die Reihenfolge bleibt deshalb besonders
+          wichtig. Optisch ändert sie nichts: beide Ebenen sind absolut
+          positioniert.
         */}
           <div className="absolute inset-0 z-0">{map}</div>
         </main>

@@ -197,8 +197,10 @@ export function useSearchView() {
     clearFocus,
     focusOn,
     rememberFix,
+    rememberFixAt,
     locate,
     refreshLocation,
+    noteLocationError,
     requestPosition,
   } = useGeolocation({ onPick: onLocationPick });
 
@@ -1048,6 +1050,9 @@ export function useSearchView() {
     collapseSearch,
     locate,
     refreshLocation,
+    rememberFix,
+    rememberFixAt,
+    noteLocationError,
     onSnapChange,
     settleList,
     settleDetail,

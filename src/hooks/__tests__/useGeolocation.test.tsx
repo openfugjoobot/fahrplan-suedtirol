@@ -164,6 +164,32 @@ describe("refreshLocation", () => {
   });
 });
 
+describe("Fix und Fehler von aussen (nativer Standort-Knopf)", () => {
+  it("merkt einen gemeldeten Fix in derselben Koordinatenform", () => {
+    /*
+      Die Karte meldet `{lat, lon}` aus `GeolocateControl`; die Form `"lon,lat"`
+      mit sechs Nachkommastellen bleibt in diesem Hook, damit sie nicht in
+      `TimetableApp` nachgebaut wird.
+    */
+    const { result } = renderHook(() => useGeolocation({ onPick: vi.fn() }));
+
+    act(() => result.current.rememberFixAt(46.4972123, 11.3506123));
+
+    expect(result.current.myLocation).toBe("11.350612,46.497212");
+    // Kein Fokus: die Kamera hat das Control schon gefahren.
+    expect(result.current.focusMyLocation).toBeNull();
+  });
+
+  it("setzt den Fehlerzustand der Maske, ohne selbst zu orten", () => {
+    const { result } = renderHook(() => useGeolocation({ onPick: vi.fn() }));
+
+    act(() => result.current.noteLocationError());
+
+    expect(result.current.locationError).toBe(true);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+});
+
 describe("consumeFocusMyLocation", () => {
   it("loescht den Fokuspunkt, damit die Karte nicht erneut dorthin zieht", async () => {
     const { result } = renderHook(() => useGeolocation({ onPick: vi.fn() }));

@@ -32,12 +32,6 @@ function renderShell() {
         nearbyOnStart
         onNearbyOnStartChange={() => {}}
         map={<div />}
-        bearing={0}
-        mapViewMode="north"
-        onMapViewModeToggle={() => {}}
-        onZoomIn={() => {}}
-        onZoomOut={() => {}}
-        onLocate={() => {}}
       >
         Panel
       </AppShell>,

@@ -126,10 +126,35 @@
   left: var(--map-left-inset, 0px);
 }
 
-/* Die Zoom-Knoepfe der NavigationControl, gleiche Behandlung. */
+/*
+  Kartenbedienung: MapLibre-eigene `NavigationControl` (Zoom + Kompass) und
+  `GeolocateControl`, unten rechts ueber der Attribution.
+
+  Zur Reihenfolge ist nichts zu tun: bei `bottom`-Ecken haengt MapLibre jeden
+  neuen Control VOR die vorhandenen ein, die Attribution (im Konstruktor
+  angelegt) steht also unten, darueber der Zoom und ganz oben der Standort.
+
+  Groesse: MapLibre zeichnet 29 px. Die frueher eigene Reihe hatte mobil 40 px
+  (Trefferflaeche) und ab `md` 32 px; das bleibt, die Icons sitzen zentriert.
+  `!important` ist hier noetig, weil `maplibre-gl.css` im Client-Bundle NACH
+  dieser Datei geladen wird und bei gleicher Spezifitaet gewinnt.
+*/
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+@media (min-width: 768px) {
+  .maplibregl-ctrl-group button {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
+
 .maplibregl-ctrl-group {
   background: var(--surface) !important;
   box-shadow: var(--shadow-panel) !important;
+  border-radius: var(--radius-field);
 }
 
 .maplibregl-ctrl-group button + button {
@@ -137,22 +162,47 @@
 }
 
 /*
-  Im Dunkelmodus sind die Icons schwarz auf hellem Grund -> invertieren, sonst
-  waeren sie auf `--surface` (dunkel) unsichtbar.
+  Der Fokusring kommt von MapLibre als festes Blau (spaeter geladen, gleiche
+  Spezifitaet) — hier die Markenfarbe.
 */
-[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+.maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: 0 0 0 2px var(--brand) !important;
+}
+
+/*
+  Im Dunkelmodus sind die Icons schwarz auf hellem Grund -> invertieren, sonst
+  waeren sie auf `--surface` (dunkel) unsichtbar. Gilt nur fuer die einfarbigen
+  Glyphen (Zoom, Standort).
+*/
+[data-theme="dark"] .maplibregl-ctrl-group button:not(.maplibregl-ctrl-compass) .maplibregl-ctrl-icon {
   filter: invert(1);
 }
 
 /*
-  Kompass-Symbol der NavigationControl: MapLibre liefert es als PNG ueber
-  `background-image` im CSS. Im Dunkelmodus war die Ecke des Icons hell
-  sichtbar (`maplibregl-ctrl-compass-arrow` ist ein Bild mit weissem Rand) —
-  deshalb hier ausblenden und durch ein sauberes Dreieck ersetzen waere ein
-  eigener Icon-Satz; einfacher: das Bild invertieren kommt mit dem hellen Rand
-  nicht klar. Wir nehmen es raus und lassen den Knopf leer, weil Kompass und
-  Zoom ohnehin nicht gebraucht werden (siehe unten).
+  Kompass: MapLibre liefert den Pfeil als Bild mit heller Unterseite. Invertiert
+  wird daraus ein dunkler Nordpfeil auf dunkler Flaeche — unsichtbar. Stattdessen
+  die Form als Maske und die Farbe aus dem Token; die Drehung setzt MapLibre
+  selbst per `transform` auf das Kindelement.
 */
-.maplibregl-ctrl-compass {
-  display: none;
+.maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  background-image: none;
+  background-color: var(--ink-muted);
+  -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Cpath d='m10.5 14 4-8 4 8z'/%3E%3Cpath d='m10.5 16 4 8 4-8z' fill-opacity='.35'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Cpath d='m10.5 14 4-8 4 8z'/%3E%3Cpath d='m10.5 16 4 8 4-8z' fill-opacity='.35'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 50%;
+  mask-position: 50%;
+  -webkit-mask-size: 29px 29px;
+  mask-size: 29px 29px;
+}
+
+/*
+  Mobil weichen die Knoepfe dem unteren Blatt (`MapView` setzt `data-sheet`).
+  Der Desktop behaelt sie immer.
+*/
+@media (max-width: 767px) {
+  [data-sheet="1"] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+    display: none;
+  }
 }

@@ -32,12 +32,6 @@ function renderShell(
         nearbyOnStart
         onNearbyOnStartChange={() => {}}
         map={<div />}
-        bearing={0}
-        mapViewMode="north"
-        onMapViewModeToggle={() => {}}
-        onZoomIn={() => {}}
-        onZoomOut={() => {}}
-        onLocate={() => {}}
         {...props}
       >
         {children}
@@ -306,112 +300,6 @@ describe("AppShell", () => {
 
     await userEvent.click(schnellwahl);
     expect(onSearchModeChange).toHaveBeenCalledWith("ring");
-  });
-
-  test("Kartenbedienung klappt auf, zoomt, ortet und schaltet den Kartenmodus", async () => {
-    const onZoomIn = vi.fn();
-    const onZoomOut = vi.fn();
-    const onMapViewModeToggle = vi.fn();
-    const onLocate = vi.fn();
-    renderShell({
-      onZoomIn,
-      onZoomOut,
-      onMapViewModeToggle,
-      onLocate,
-      bearing: 35,
-    });
-
-    const nav = screen.getByTestId("map-nav");
-    expect(nav).toBeInTheDocument();
-    expect(nav).not.toHaveAttribute("data-bottom-sheet-visible");
-
-    // Die Kartenbedienung ist reine Sichtbedienung: nicht im Accessibility-Baum.
-    expect(nav).toHaveAttribute("aria-hidden", "true");
-
-    // Anfangs nur der Schalter; die Knoepfe erscheinen erst nach dem Aufklappen.
-    const schalter = screen.getByTestId("map-nav-toggle");
-    expect(schalter).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByTestId("map-nav-actions").parentElement).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-
-    await userEvent.click(schalter);
-    expect(screen.getByTestId("map-nav-toggle")).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(screen.getByTestId("map-zoom-in"));
-    await userEvent.click(screen.getByTestId("map-zoom-out"));
-    /*
-      Der Modus-Knopf bietet im Modus „Norden oben" das Umschalten auf den
-      Kurs-Modus an; die Nadel darin zeigt, wo Norden liegt (hier 35° gedreht).
-    */
-    const modusKnopf = screen.getByTestId("map-view-mode");
-    expect(modusKnopf).toHaveAttribute("aria-pressed", "false");
-    expect(modusKnopf.querySelector("svg")).toHaveStyle({
-      transform: "rotate(-35deg)",
-    });
-    await userEvent.click(modusKnopf);
-    await userEvent.click(screen.getByTestId("map-locate"));
-
-    expect(onZoomIn).toHaveBeenCalledOnce();
-    expect(onZoomOut).toHaveBeenCalledOnce();
-    expect(onMapViewModeToggle).toHaveBeenCalledOnce();
-    expect(onLocate).toHaveBeenCalledOnce();
-
-    await userEvent.click(screen.getByTestId("map-nav-toggle"));
-    expect(screen.getByTestId("map-nav-toggle")).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("im Kurs-Modus bietet der Knopf Norden an und ist gedrueckt", async () => {
-    renderShell({ mapViewMode: "heading", bearing: 20 });
-
-    await userEvent.click(screen.getByTestId("map-nav-toggle"));
-    const modusKnopf = screen.getByTestId("map-view-mode");
-    expect(modusKnopf).toHaveAttribute("aria-pressed", "true");
-    expect(modusKnopf.querySelector("svg")).toHaveStyle({
-      transform: "rotate(-20deg)",
-    });
-  });
-
-  test("Aufklappen der Kartenbedienung meldet den neuen Zustand", async () => {
-    /*
-      Der Aufrufer klappt beim Aufklappen die Suchmasken ein (Wunsch 21.12.).
-    */
-    const onNavOpenChange = vi.fn();
-    renderShell({ onNavOpenChange });
-
-    await userEvent.click(screen.getByTestId("map-nav-toggle"));
-    expect(onNavOpenChange).toHaveBeenLastCalledWith(true);
-
-    await userEvent.click(screen.getByTestId("map-nav-toggle"));
-    expect(onNavOpenChange).toHaveBeenLastCalledWith(false);
-  });
-
-  test("Kartenbedienung weicht mobil dem unteren Sheet, bleibt aber auf dem Desktop", async () => {
-    renderShell({ bottomSheetVisible: true });
-
-    const nav = screen.getByTestId("map-nav");
-    expect(nav).toHaveAttribute("data-bottom-sheet-visible", "1");
-    /*
-      `hidden md:flex`: auf schmalen Bildschirmen weg, sobald ein Sheet unten
-      steht; ab `md` (Desktop) trotzdem sichtbar.
-    */
-    expect(nav).toHaveClass("hidden");
-    expect(nav).toHaveClass("md:flex");
-    expect(nav).not.toHaveClass("flex");
-  });
-
-  test("Kartenbedienung spricht Englisch", async () => {
-    renderShell({}, "en");
-
-    await userEvent.click(screen.getByTestId("map-nav-toggle"));
-    expect(screen.getByTestId("map-zoom-in")).toHaveAttribute("title", "Zoom in");
-    expect(screen.getByTestId("map-zoom-out")).toHaveAttribute("title", "Zoom out");
-    // Kartenmodus: im Modus "north" bietet der Knopf den Kurs-Modus an.
-    expect(screen.getByTestId("map-view-mode")).toHaveAttribute(
-      "title",
-      "Rotate with device heading",
-    );
-    expect(screen.getByTestId("map-locate")).toHaveAttribute("title", "Find my location");
   });
 
   test("Fahrtenbuch im Einstellungsmenue: leerer Zustand, Dialog und Fokus zurueck", async () => {

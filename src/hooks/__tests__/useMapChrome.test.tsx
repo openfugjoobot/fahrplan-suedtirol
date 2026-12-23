@@ -1,20 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VEHICLES_CHANGE_EVENT, VEHICLES_KEY } from "@/components/shell/AppShell";
 
-/** Der Sensor wird ersetzt: im Test gibt es keine Geraetebewegung. */
-const enable = vi.fn();
-let headingWert: number | null = null;
-
-vi.mock("../useDeviceHeading", () => ({
-  useDeviceHeading: () => ({ heading: headingWert, denied: false, enable }),
-}));
-
-import { useMapLayer, useMapOrientation, useVehiclesLayer } from "../useMapChrome";
+import { useMapBearing, useMapLayer, useVehiclesLayer } from "../useMapChrome";
 
 beforeEach(() => {
-  enable.mockClear();
-  headingWert = null;
   delete document.documentElement.dataset.theme;
   window.localStorage.clear();
 });
@@ -94,61 +84,34 @@ describe("useVehiclesLayer", () => {
   });
 });
 
-describe("useMapOrientation", () => {
-  it("startet nach Norden", () => {
-    const { result } = renderHook(() => useMapOrientation());
-    expect(result.current.mode).toBe("north");
-    expect(result.current.bearing).toBe(0);
-    expect(result.current.spec.rotationLocked).toBe(true);
+describe("useMapBearing", () => {
+  /** Minimale Karte: nur die Ereignisse, die der Hook abonniert. */
+  function fakeMap() {
+    const handler = new Set<() => void>();
+    return {
+      map: {
+        getBearing: () => -37,
+        on: (_: string, fn: () => void) => handler.add(fn),
+        off: (_: string, fn: () => void) => handler.delete(fn),
+      } as unknown as Parameters<typeof useMapBearing>[0],
+      /** Wie MapLibre am Ende einer Drehung. */
+      drehen: () => {
+        for (const fn of handler) fn();
+      },
+    };
+  }
+
+  it("startet nach Norden, solange niemand dreht", () => {
+    const { result } = renderHook(() => useMapBearing(null));
+    expect(result.current).toBe(0);
   });
 
-  it("schaltet auf Kurs folgen und fragt dabei den Sensor an", () => {
-    const { result } = renderHook(() => useMapOrientation());
+  it("meldet die gedrehte Karte am Ende der Drehung", () => {
+    const { map, drehen } = fakeMap();
+    const { result } = renderHook(() => useMapBearing(map));
 
-    act(() => result.current.toggle());
-
-    expect(result.current.mode).toBe("heading");
-    // Die Erlaubnis-Anfrage muss aus der Geste kommen (iOS).
-    expect(enable).toHaveBeenCalledTimes(1);
-  });
-
-  it("gibt im Modus „frei drehen“ keine Ausrichtung vor", () => {
-    // Sonst zoege jeder Render die Karte zurueck und das Drehen per Geste
-    // waere wirkungslos.
-    const { result } = renderHook(() => useMapOrientation());
-    act(() => result.current.toggle()); // north -> heading
-    act(() => result.current.toggle()); // heading -> free
-
-    expect(result.current.mode).toBe("free");
-    expect(result.current.bearing).toBeNull();
-    expect(result.current.spec.rotationLocked).toBe(false);
-  });
-
-  it("zeigt in „frei drehen“ die gedrehte Karte auf der Nadel", () => {
-    const { result } = renderHook(() => useMapOrientation());
-    act(() => result.current.toggle());
-    act(() => result.current.toggle());
-
-    act(() => result.current.onBearingChange(-37));
-
-    // Die Karte bleibt, wie der Finger sie gelassen hat — die Nadel folgt.
-    expect(result.current.bearing).toBeNull();
-    expect(result.current.displayBearing).toBe(-37);
-  });
-
-  it("nimmt den Geraetekurs als Ausrichtung, sobald er da ist", () => {
-    headingWert = 137;
-    const { result } = renderHook(() => useMapOrientation());
-    act(() => result.current.toggle());
-    expect(result.current.bearing).toBe(137);
-  });
-
-  it("bleibt nach Norden, solange der Sensor nichts liefert", () => {
-    headingWert = null;
-    const { result } = renderHook(() => useMapOrientation());
-    act(() => result.current.toggle());
-    // Im Modus „Kurs folgen" ohne Sensorwert: Norden, nicht irgendein Kurs.
-    expect(result.current.mode).toBe("heading");
-    expect(result.current.bearing).toBe(0);
+    expect(result.current).toBe(-37);
+    act(() => drehen());
+    expect(result.current).toBe(-37);
   });
 });

@@ -17,6 +17,8 @@ import { useMapUserLocation } from "./hooks/useMapUserLocation";
 import { useMapTripRun } from "./hooks/useMapTripRun";
 import { useMapPlatforms } from "./hooks/useMapPlatforms";
 import { useMapGeofence } from "./hooks/useMapGeofence";
+import { useMapControls } from "./hooks/useMapControls";
+import { mapUiLocale } from "./mapLocale";
 import { createCameraController, type CameraController } from "./camera/controller";
 import type { MapHit } from "./mapHit";
 import type { Connection } from "@/domain/connection";
@@ -154,24 +156,20 @@ export interface MapViewProps {
   /** Kompletter Fahrzeugverlauf: echte Fahrspur plus Einpassen. */
   tripRun?: TripRun | null;
   /**
-   * Drehung der Karte in Grad (0 = Norden oben). Der Aufrufer haelt den Wert
-   * (Kartenmodus "Norden" oder "Kurs folgen") und bietet dafuer einen Knopf an;
-   * hier wird er nur angewandt.
+   * Standort ermittelt (nativer Standort-Knopf). Die Kamera hat bereits das
+   * `GeolocateControl` gefahren; hier wird nur der Punkt gemerkt.
    */
-  /**
-   * Ausrichtung in Grad, die die Karte einnehmen soll. `null` heisst: nicht
-   * ausrichten — im Modus „frei drehen" gehoert die Ausrichtung dem Finger.
-   */
-  bearing?: number | null;
-  /** Karte wurde gedreht (Geste oder `easeTo`) — der Aufrufer merkt es sich. */
-  onBearingChange?: (bearing: number) => void;
-  /**
-   * Drehen per Geste sperren. Die Kartenmodi geben die Ausrichtung vor
-   * (Norden bzw. Geraetekurs), ein Drehen mit der Hand liefe dagegen.
-   */
-  rotationLocked?: boolean;
+  onLocateFix?: (fix: { lat: number; lon: number }) => void;
+  /** Ortung gescheitert (Zeitlimit, Berechtigung entzogen). */
+  onLocateError?: () => void;
   /** Anteil der Kartenhoehe, den das mobile Sheet unten belegt. */
   bottomInset?: number;
+  /**
+   * Mobil ist unten ein Sheet sichtbar: die Kartenknöpfe weichen ihm
+   * (`data-sheet` + Regel in `maplibre-popup.css`). Auf dem Desktop bleiben
+   * sie stehen.
+   */
+  bottomSheetVisible?: boolean;
   /** Hoehe, die die Suchmaske oben belegt (mobil). */
   topInset?: number;
   className?: string;
@@ -199,9 +197,8 @@ export function MapView({
   leftInset = 0,
   lang = "de",
   platformStop = null,
-  bearing = 0,
-  onBearingChange,
-  rotationLocked = false,
+  onLocateFix,
+  onLocateError,
   tripStopId = null,
   onStopPopupOpen,
   onMapReady,
@@ -210,6 +207,7 @@ export function MapView({
   tripRun = null,
   geofence = null,
   bottomInset,
+  bottomSheetVisible = false,
   topInset = 0,
   className,
 }: MapViewProps) {
@@ -266,8 +264,12 @@ export function MapView({
 
   const instance = useMapInstance(layer, {
     lang,
+    /*
+      Beschriftung der Kartenknöpfe. Objekt je Render ist unschaedlich: die
+      Karte wird einmal gebaut, gelesen wird die Tabelle nur dort.
+    */
+    locale: mapUiLocale(t),
     onMapReady,
-    onBearingChange,
     /*
       Layer beim ERSTEN Laden bauen. `useMapStyleSwitch` baut nur bei einem
       Stilwechsel neu — ohne diesen Lauf existierten die Quellen/Layer bis
@@ -385,38 +387,12 @@ export function MapView({
   const geofenceControl = useMapGeofence(map, geofence);
 
   /*
-    Kartenausrichtung. `rotateTo` animiert nur bei tatsaechlicher Aenderung —
-    ein Aufruf mit demselben Wert kostet nichts.
-
-    Zwei Geschwindigkeiten: der Moduswechsel (grosse Drehung) faehrt ruhig in
-    300 ms, das Nachfuehren des Geraetekurses (kleine Schritte, bis zu achtmal
-    pro Sekunde) in 120 ms. Mit 300 ms haengte die Karte beim Mitdrehen sichtbar
-    hinterher.
+    Kartenbedienung: natives `NavigationControl` (Zoom + Kompass) und
+    `GeolocateControl`, beide unten rechts ueber der Attribution. Der
+    Geraetekurs-Modus ist damit weg — freies Drehen ist der Grundzustand, der
+    Kompass holt die Karte zurueck nach Norden.
   */
-  useEffect(() => {
-    if (!map || bearing == null) return;
-    const delta = Math.abs(map.getBearing() - bearing);
-    if (delta < 0.5) return;
-    map.easeTo({ bearing, duration: delta > 30 ? 300 : 120 });
-  }, [map, bearing]);
-
-  /*
-    Drehen per Geste sperren: in den Kartenmodi gibt der Modus die Ausrichtung
-    vor (Norden bzw. Geraetekurs). `disableRotation` laesst das Zoomen per
-    Zwei-Finger-Geste unberuehrt.
-  */
-  useEffect(() => {
-    if (!map) return;
-    if (rotationLocked) {
-      map.dragRotate.disable();
-      map.touchZoomRotate.disableRotation();
-      map.keyboard.disableRotation();
-      return;
-    }
-    map.dragRotate.enable();
-    map.touchZoomRotate.enableRotation();
-    map.keyboard.enableRotation();
-  }, [map, rotationLocked]);
+  useMapControls(map, { onLocateFix, onLocateError });
 
   /*
     Stilwechsel: nach `styledata` alles neu aufbauen und die aktuellen Daten
@@ -517,6 +493,7 @@ export function MapView({
   return (
     <div
       ref={containerRef}
+      data-sheet={bottomSheetVisible ? "1" : undefined}
       className={className}
       style={
         {
