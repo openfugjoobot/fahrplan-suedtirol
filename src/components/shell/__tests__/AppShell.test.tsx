@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import type { Locale } from "@/i18n/config";
 import { AppShell } from "../AppShell";
 import { withI18n } from "@/i18n/testing";
+import { emptyCounts } from "@/domain/journeyLog";
 import { writeJourneyLog } from "@/lib/journeyStorage";
 
 type ShellProps = ComponentProps<typeof AppShell>;
@@ -350,13 +351,13 @@ describe("AppShell", () => {
   test("Fahrtenbuch zeigt die Anzahl in der Uebersicht", async () => {
     window.localStorage.clear();
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: 3,
       entries: [],
       days: ["2026-12-19"],
       lines: ["201"],
       kinds: ["bus"],
-      hasTransfer: false,
+      counts: { ...emptyCounts(), bus: 1 },
       badges: ["trips", "bus"],
       lastUnlocked: null,
     });

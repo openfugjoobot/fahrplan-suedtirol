@@ -13,12 +13,10 @@ import {
   badgeLevel,
   badgeProgress,
   currentStreak,
-  isLevelBadge,
-  nextBadgeLevel,
-  nextTripLevel,
-  tripLevel,
+  nextOverallLevel,
+  overallLevel,
+  overallPoints,
 } from "@/domain/journeyLog";
-import type { BadgeId } from "@/domain/journeyLog";
 import { removeJourneyPlan } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
@@ -42,6 +40,7 @@ function LevelBar({ ratio }: { ratio: number }) {
   return (
     <span
       aria-hidden="true"
+      data-level-bar=""
       className="mt-1 block h-1.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-[var(--canvas)]"
     >
       <span
@@ -75,21 +74,16 @@ export function JourneyBookDialog({
   const [snap, setSnap] = useState<SheetSnap>("full");
   const log = useJourneyLog();
   const streak = currentStreak(log.days, localNow().date);
-  const earned = new Set(log.badges);
-  const level = tripLevel(log.totalTrips);
-  const nextLevel = nextTripLevel(log.totalTrips);
+  // Gesamtlevel = Summe der Stufen aller Abzeichen, nicht nur der Fahrten.
+  const points = overallPoints(log);
+  const level = overallLevel(log);
+  const nextLevel = nextOverallLevel(log);
 
-  const badgeStatus = (id: BadgeId, met: boolean): string => {
-    if (isLevelBadge(id)) {
-      const stufe = badgeLevel(id, log);
-      const next = nextBadgeLevel(id, log);
-      if (next == null) return t("journey.badgeLevelMax", { level: stufe });
-      // Stufe 0 hat noch keinen Level zum Anzeigen — dort nur das Ziel.
-      if (stufe <= 0) return t("journey.badgeLevelGoal", { count: next });
-      return t("journey.badgeLevelNext", { level: stufe, count: next });
-    }
-    return t(met ? "journey.badgeEarned" : "journey.badgeLocked");
-  };
+  /*
+    Jedes Abzeichen ist ein Zaehler-Abzeichen: der Status nennt immer Level
+    und den Stand (z. B. „Level 2 · 6/10“). Stufe 0 hat noch keinen Level zum
+    Anzeigen — dort steht nur das naechste Ziel.
+  */
 
   const stats = [
     { key: "trips", icon: "star-filled" as const, label: t("journey.trips"), value: log.totalTrips },
@@ -165,21 +159,17 @@ export function JourneyBookDialog({
                   <div className="border-t border-[var(--line)] px-3 py-2.5">
                     <p className="flex items-baseline justify-between gap-2 text-xs">
                       <span className="min-w-0 text-[var(--ink-muted)]">
-                        {nextLevel == null
-                          ? t("journey.levelMax")
-                          : t("journey.levelNext", {
-                              level,
-                              count: nextLevel - log.totalTrips,
-                              next: level + 1,
-                            })}
+                        {t("journey.overallNext", {
+                          level,
+                          count: nextLevel - points,
+                          next: level + 1,
+                        })}
                       </span>
-                      {nextLevel == null ? null : (
-                        <span className="shrink-0 font-semibold tabular text-[var(--brand-strong)]">
-                          {`${log.totalTrips}/${nextLevel}`}
-                        </span>
-                      )}
+                      <span className="shrink-0 font-semibold tabular text-[var(--brand-strong)]">
+                        {`${points}/${nextLevel}`}
+                      </span>
                     </p>
-                    <LevelBar ratio={nextLevel == null ? 1 : log.totalTrips / nextLevel} />
+                    <LevelBar ratio={points / nextLevel} />
                   </div>
                 </section>
 
@@ -203,25 +193,41 @@ export function JourneyBookDialog({
                         <ul className="mt-1.5 grid auto-rows-fr grid-cols-2 gap-2">
                           {group.badgeIds.map((id) => {
                             /*
-                              Level-Abzeichen aus der Bilanz ableiten, nicht aus
+                              Stufe immer aus der Bilanz ableiten, nicht aus
                               dem gespeicherten `badges`: nach Migration oder
                               einem entfernten Eintrag kann die Liste hinterher-
                               hinken, die Stufe ist die Wahrheit.
                             */
-                            const met = isLevelBadge(id)
-                              ? badgeLevel(id, log) >= 1
-                              : earned.has(id);
+                            const stufe = badgeLevel(id, log);
+                            const met = stufe >= 1;
                             const meta = BADGE_META[id];
-                            const progress = isLevelBadge(id)
-                              ? badgeProgress(id, log)
-                              : null;
+                            const progress = badgeProgress(id, log);
+                            const status =
+                              stufe <= 0
+                                ? t("journey.badgeLevelGoal", {
+                                    count: progress.target,
+                                  })
+                                : t("journey.badgeLevelNext", {
+                                    level: stufe,
+                                    current: progress.current,
+                                    target: progress.target,
+                                  });
                             return (
                               <li
                                 key={id}
                                 data-badge={id}
                                 data-earned={met ? "true" : "false"}
                                 className={cn(
-                                  "flex h-full min-h-[7.25rem] min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border p-2.5",
+                                  /*
+                                    Gleiche Kachelhoehe in allen Gruppen: das
+                                    Raster setzt die Zeilenhoehe, die Mindest-
+                                    hoehe haelt auch die letzte Zeile bei der
+                                    Stufen-Gruppe mit. Unter 360 px braucht der
+                                    Text zwei Zeilen mehr — dort waechst die
+                                    Mindesthoehe mit, sonst waeren die Gruppen
+                                    unterschiedlich hoch.
+                                  */
+                                  "flex h-full min-h-[8.25rem] min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border p-2.5 max-[359px]:min-h-[9.25rem]",
                                   met
                                     ? "border-[var(--brand)] bg-[var(--brand-soft)]"
                                     : "border-dashed border-[var(--line)] bg-[var(--surface)]",
@@ -260,11 +266,9 @@ export function JourneyBookDialog({
                                       : "text-[var(--ink-muted)]",
                                   )}
                                 >
-                                  {badgeStatus(id, met)}
+                                  {status}
                                 </p>
-                                {progress ? (
-                                  <LevelBar ratio={progress.current / progress.target} />
-                                ) : null}
+                                <LevelBar ratio={progress.current / progress.target} />
                               </li>
                             );
                           })}

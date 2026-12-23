@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CompanionPlan } from "@/domain/companion";
+import { emptyCounts } from "@/domain/journeyLog";
 import { STORAGE_KEYS } from "../storageKeys";
 import {
   JOURNEY_CHANGE_EVENT,
@@ -101,7 +102,7 @@ describe("journeyStorage", () => {
 
   it("normalisiert zu grosse Werte beim Lesen", () => {
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: 0,
       entries: [
         {
@@ -118,7 +119,7 @@ describe("journeyStorage", () => {
       days: ["2026-12-19"],
       lines: ["201"],
       kinds: ["bus"],
-      hasTransfer: false,
+      counts: emptyCounts(),
       badges: ["trips"],
       lastUnlocked: { planId: "fremd", badges: ["trips"] },
     });
@@ -126,5 +127,59 @@ describe("journeyStorage", () => {
     // Ein eingetragener Eintrag hebt totalTrips mindestens auf die Anzahl.
     expect(log.totalTrips).toBe(1);
     expect(log.lastUnlocked).toEqual({ planId: "fremd", badges: ["trips"] });
+  });
+
+  it("migriert ein Fahrtenbuch ohne Zaehler auf Version 2", () => {
+    /*
+      Version 1 kannte nur `hasTransfer` und die Verkehrsmittel-Liste. Die
+      Zaehler werden aus den Eintraegen nachgerechnet und mit dem belegt, was
+      die alten Kennzeichen sicher sagen — sonst faengt ein migriertes Buch
+      bei null an, obwohl die Fahrt schon passiert ist.
+    */
+    window.localStorage.setItem(
+      STORAGE_KEYS.journey,
+      JSON.stringify({
+        version: 1,
+        totalTrips: 4,
+        entries: [
+          {
+            id: "alt-2",
+            completedAt: 2,
+            day: "2026-12-18",
+            origin: "Bozen, Bahnhof",
+            destination: "Meran, Bahnhof",
+            lines: ["201"],
+            kinds: ["bus"],
+            rides: 1,
+          },
+          {
+            id: "alt-1",
+            completedAt: 1,
+            day: "2026-12-18",
+            origin: "Meran, Bahnhof",
+            destination: "Bozen, Bahnhof",
+            lines: ["201"],
+            kinds: ["bus"],
+            rides: 1,
+          },
+        ],
+        days: ["2026-12-18"],
+        lines: ["201"],
+        kinds: ["train", "bus"],
+        hasTransfer: true,
+        badges: ["trips", "transfer", "train", "bus", "roundTrip"],
+        lastUnlocked: null,
+      }),
+    );
+
+    const log = readJourneyLog();
+    expect(log.version).toBe(2);
+    // Die beiden Eintraege sind ein Rueckfahrt-Paar am selben Tag.
+    expect(log.counts.roundTrip).toBe(1);
+    // `hasTransfer` sagt nur „mindestens einmal"; die Eintraege zeigen keinen.
+    expect(log.counts.transfer).toBe(1);
+    expect(log.counts.train).toBe(1);
+    expect(log.counts.bus).toBe(2);
+    expect(log.counts.allModes).toBe(0);
   });
 });

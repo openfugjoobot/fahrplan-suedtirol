@@ -272,13 +272,17 @@ test.describe("Fahrtenbuch", () => {
     await expect(dialog).toBeVisible();
     await expect(page.getByTestId("journey-stat-trips")).toContainText("6");
     await expect(page.getByTestId("journey-stat-lines")).toContainText("3");
+    // Gesamtlevel = Summe aller Abzeichen-Stufen (hier 2+1+1+1+1 = 6).
+    await expect(dialog).toContainText("Gesamtlevel 1 · noch 1 bis Level 2");
 
     const trips = dialog.locator('[data-badge="trips"]');
     const roundTrip = dialog.locator('[data-badge="roundTrip"]');
     await expect(trips).toHaveAttribute("data-earned", "true");
-    await expect(trips).toContainText("Level 2 · nächstes Ziel: 10");
+    await expect(trips).toContainText("Level 2 · 6/10");
     await expect(roundTrip).toHaveAttribute("data-earned", "false");
-    await expect(roundTrip).toContainText("Noch offen");
+    // Auch die frueheren Ja/Nein-Abzeichen sind Zaehler mit Ziel und Balken.
+    await expect(roundTrip).toContainText("Nächstes Ziel: 1");
+    await expect(dialog.locator('[data-badge] [data-level-bar]')).toHaveCount(10);
 
     // Nach Thema gruppiert, jedes Abzeichen mit einer Zeile dazu.
     await expect(dialog.getByRole("heading", { name: "Stufen" })).toBeVisible();

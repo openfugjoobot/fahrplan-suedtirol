@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withI18n } from "@/i18n/testing";
+import { emptyCounts } from "@/domain/journeyLog";
 import { writeJourneyLog } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { JourneyBookDialog } from "../JourneyBookDialog";
@@ -45,7 +46,7 @@ describe("JourneyBookDialog", () => {
   it("zeigt Bilanz, Abzeichen und letzte Fahrten aus dem Speicher", () => {
     const today = localNow().date;
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: 3,
       entries: [
         {
@@ -62,7 +63,7 @@ describe("JourneyBookDialog", () => {
       days: [today],
       lines: ["201", "202"],
       kinds: ["bus"],
-      hasTransfer: true,
+      counts: { ...emptyCounts(), transfer: 1, bus: 1 },
       badges: ["trips", "transfer", "bus"],
       lastUnlocked: null,
     });
@@ -72,14 +73,21 @@ describe("JourneyBookDialog", () => {
     expect(screen.getByTestId("journey-stat-trips")).toHaveTextContent("3");
     expect(screen.getByTestId("journey-stat-lines")).toHaveTextContent("2");
     expect(screen.getByTestId("journey-stat-streak")).toHaveTextContent("1");
+    // Darunter steht das Gesamtlevel (Summe aller Abzeichen-Stufen). Je nach
+    // Wochentag bringt das Wochenende einen Punkt — Level 1 ist beides.
+    expect(
+      screen.getByText(/Gesamtlevel 1 · noch [34] bis Level 2/, { selector: "span" }),
+    ).toBeInTheDocument();
 
     const badges = screen.getByRole("heading", { name: "Abzeichen" }).parentElement!;
     const trips = badges.querySelector<HTMLElement>('[data-badge="trips"]');
     const roundTrip = badges.querySelector<HTMLElement>('[data-badge="roundTrip"]');
     expect(trips).toHaveAttribute("data-earned", "true");
-    expect(trips).toHaveTextContent("Level 1 · nächstes Ziel: 5");
+    expect(trips).toHaveTextContent("Level 1 · 3/5");
     expect(roundTrip).toHaveAttribute("data-earned", "false");
-    expect(roundTrip).toHaveTextContent("Noch offen");
+    // Auch Zaehler-Abzeichen nennen auf Stufe 0 das naechste Ziel.
+    expect(roundTrip).toHaveTextContent("Nächstes Ziel: 1");
+    expect(roundTrip!.querySelector("[data-level-bar]")).not.toBeNull();
 
     // Nach Thema gruppiert, jedes Abzeichen mit einer Zeile dazu, wie es geht.
     expect(screen.getByRole("heading", { name: "Stufen" })).toBeInTheDocument();
@@ -108,13 +116,13 @@ describe("JourneyBookDialog", () => {
       rides: 1,
     }));
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: entries.length,
       entries,
       days: ["2026-12-19"],
       lines: entries.flatMap((entry) => entry.lines),
       kinds: ["bus"],
-      hasTransfer: false,
+      counts: { ...emptyCounts(), bus: entries.length },
       badges: ["trips", "bus"],
       lastUnlocked: null,
     });
@@ -141,7 +149,7 @@ describe("JourneyBookDialog", () => {
 
   it("entfernt einen falsch eingetragenen Eintrag", async () => {
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: 2,
       entries: [
         {
@@ -168,7 +176,7 @@ describe("JourneyBookDialog", () => {
       days: ["2026-12-19"],
       lines: ["120", "122", "130", "131"],
       kinds: ["bus"],
-      hasTransfer: true,
+      counts: { ...emptyCounts(), transfer: 1, bus: 2 },
       badges: ["trips", "transfer", "bus"],
       lastUnlocked: null,
     });

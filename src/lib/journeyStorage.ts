@@ -3,11 +3,14 @@ import {
   BADGE_IDS,
   JOURNEY_LIMITS,
   LEGACY_BADGE_MAP,
+  addJourneyCounts,
+  emptyCounts,
   emptyJourneyLog,
   journeyEntryFromPlan,
   recordJourney,
   removeJourneyEntry,
   type BadgeId,
+  type JourneyCounts,
   type JourneyEntry,
   type JourneyKind,
   type JourneyLog,
@@ -31,6 +34,23 @@ function strings(value: unknown, max: number): string[] {
     if (out.length >= max) break;
   }
   return out;
+}
+
+function counter(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0;
+}
+
+/** Zaehler aus den (gekappten) Eintraegen nachrechnen, aelteste zuerst. */
+function derivedCounts(entries: readonly JourneyEntry[]): JourneyCounts {
+  let counts = emptyCounts();
+  const seen: JourneyEntry[] = [];
+  for (const entry of [...entries].reverse()) {
+    counts = addJourneyCounts(counts, seen, entry);
+    seen.push(entry);
+  }
+  return counts;
 }
 
 function normaliseEntry(value: unknown): JourneyEntry | null {
@@ -89,6 +109,38 @@ function normalise(value: unknown): JourneyLog {
   // Die konkrete Stufe ergibt sich aus der Bilanz (badgeLevel).
   const badges = BADGE_IDS.filter((id) => badgeSet.has(id));
 
+  /*
+    Zaehler: gespeicherte Werte gewinnen, nachgerechnet wird aus den
+    Eintraegen und aus dem, was alte Staende (Version 1) sicher sagen —
+    `hasTransfer`, die Verkehrsmittel-Liste. So startet ein migriertes
+    Fahrtenbuch nicht bei null, obwohl die Fahrt schon passiert ist.
+  */
+  const stored = raw.counts;
+  const derived = derivedCounts(entries);
+  const minimum = emptyCounts();
+  const hasTransfer = (value as { hasTransfer?: unknown }).hasTransfer === true;
+  if (hasTransfer) minimum.transfer = 1;
+  for (const kind of kinds) {
+    if (kind === "train" || kind === "bus" || kind === "cableway") {
+      minimum[kind] = Math.max(minimum[kind], 1);
+    }
+  }
+  if (
+    kinds.includes("train") &&
+    kinds.includes("bus") &&
+    kinds.includes("cableway")
+  ) {
+    minimum.allModes = 1;
+  }
+  const counts: JourneyCounts = {
+    transfer: Math.max(counter(stored?.transfer), derived.transfer, minimum.transfer),
+    roundTrip: Math.max(counter(stored?.roundTrip), derived.roundTrip, minimum.roundTrip),
+    train: Math.max(counter(stored?.train), derived.train, minimum.train),
+    bus: Math.max(counter(stored?.bus), derived.bus, minimum.bus),
+    cableway: Math.max(counter(stored?.cableway), derived.cableway, minimum.cableway),
+    allModes: Math.max(counter(stored?.allModes), derived.allModes, minimum.allModes),
+  };
+
   let lastUnlocked: JourneyLog["lastUnlocked"] = null;
   if (raw.lastUnlocked && typeof raw.lastUnlocked === "object") {
     const planId = (raw.lastUnlocked as { planId?: unknown }).planId;
@@ -108,13 +160,13 @@ function normalise(value: unknown): JourneyLog {
   }
 
   return {
-    version: 1,
+    version: 2,
     totalTrips: Math.max(totalTrips, entries.length),
     entries,
     days,
     lines,
     kinds,
-    hasTransfer: raw.hasTransfer === true,
+    counts,
     badges,
     lastUnlocked,
   };

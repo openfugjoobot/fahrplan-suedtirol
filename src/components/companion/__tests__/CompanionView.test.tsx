@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CompanionPlan, CompanionState } from "@/domain/companion";
 import { initialCompanionState } from "@/domain/companion";
+import { emptyCounts } from "@/domain/journeyLog";
 import { withI18n } from "@/i18n/testing";
 import type { CompanionController } from "@/hooks/useCompanion";
 import { CompanionView } from "../CompanionView";
@@ -1211,7 +1212,7 @@ describe("CompanionView", () => {
       legIndex: donePlan.legs.length - 1,
     };
     writeJourneyLog({
-      version: 1,
+      version: 2,
       totalTrips: 2,
       entries: [
         {
@@ -1228,7 +1229,7 @@ describe("CompanionView", () => {
       days: ["2026-12-19"],
       lines: ["201", "202"],
       kinds: ["bus"],
-      hasTransfer: true,
+      counts: { ...emptyCounts(), transfer: 1, bus: 1 },
       badges: ["trips", "transfer", "bus"],
       lastUnlocked: { planId: donePlan.id, badges: ["transfer"] },
     });
