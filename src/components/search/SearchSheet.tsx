@@ -5,7 +5,7 @@ import type { Stop } from "@/domain/stop";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { StopCombobox } from "./StopCombobox";
 import { FavoriteChips } from "./FavoriteChips";
-import { RouteChip } from "./ChipRow";
+import { RouteChip } from "@/components/ui/RouteChip";
 import { DEFAULT_FILTERS, activeFilterCount, chosenFilters } from "./filters";
 import { FilterControls } from "./FilterControls";
 import { ModeButtons } from "./ModeButtons";

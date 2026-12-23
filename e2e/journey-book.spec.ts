@@ -280,6 +280,13 @@ test.describe("Fahrtenbuch", () => {
     await expect(roundTrip).toHaveAttribute("data-earned", "false");
     await expect(roundTrip).toContainText("Noch offen");
 
+    // Nach Thema gruppiert, jedes Abzeichen mit einer Zeile dazu.
+    await expect(dialog.getByRole("heading", { name: "Stufen" })).toBeVisible();
+    await expect(dialog).toContainText("Jede Fahrt mit dem Begleiter zählt.");
+
+    // Fahrten als Chips wie „Zuletzt gesucht", alle Eintraege mit eigenem X.
+    await expect(dialog.getByRole("button", { name: /Fahrt entfernen/ })).toHaveCount(2);
+
     await expect(dialog).toContainText("Bozen, Bahnhof");
     await expect(dialog).toContainText("Mals, Bahnhof");
     await expect(dialog).toContainText("251 · R1");

@@ -7,20 +7,24 @@ import { IconButton } from "@/components/ui/IconButton";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { EmptyTripCard } from "@/components/ui/EmptyTripCard";
+import { RouteChip } from "@/components/ui/RouteChip";
 import { useJourneyLog } from "@/hooks/useJourneyLog";
 import {
-  BADGE_IDS,
   badgeLevel,
+  badgeProgress,
   currentStreak,
   isLevelBadge,
   nextBadgeLevel,
+  nextTripLevel,
+  tripLevel,
 } from "@/domain/journeyLog";
+import type { BadgeId } from "@/domain/journeyLog";
 import { removeJourneyPlan } from "@/lib/journeyStorage";
 import { localNow } from "@/lib/zone";
 import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import type { SheetSnap } from "@/lib/sheetGeometry";
 import { cn } from "@/lib/cn";
-import { BADGE_META } from "./badgeMeta";
+import { BADGE_GROUPS, BADGE_META } from "./badgeMeta";
 
 /** "2026-12-19" → "19.12.2026" (Sprache egal: reines Zahlenformat). */
 function formatDay(day: string): string {
@@ -30,10 +34,34 @@ function formatDay(day: string): string {
 }
 
 /**
+ * Fortschrittsbalken ohne eigene Aussage: Wert und Ziel stehen als Text
+ * daneben, der Balken ist reine Veranschaulichung (`aria-hidden`).
+ */
+function LevelBar({ ratio }: { ratio: number }) {
+  const width = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+  return (
+    <span
+      aria-hidden="true"
+      className="mt-1 block h-1.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-[var(--canvas)]"
+    >
+      <span
+        className="block h-full rounded-[var(--radius-pill)] bg-[var(--brand)] transition-[width] duration-[var(--motion-base)] ease-[var(--ease-out)]"
+        style={{ width: `${width}%` }}
+      />
+    </span>
+  );
+}
+
+/**
  * Fahrtenbuch als Sheet wie Meldungen und Fahrtbegleiter: mobil dasselbe
  * ziehbare Bottom-Sheet, auf dem Desktop die Karte in der linken Spalte.
  * Alles lokal aus `fahrplan:journey`; die Anzeige erfindet nichts, wenn noch
  * keine Fahrt abgeschlossen wurde.
+ *
+ * Abzeichen stehen nach Thema gruppiert und als gleich grosse Kacheln: eine
+ * Zeile sagt, wie man sie bekommt, der Status darunter nur Level und Ziel.
+ * Die Fahrten darunter sind dieselben Chips wie „Zuletzt gesucht" in der
+ * Suchmaske (Wunsch 23.12.).
  */
 export function JourneyBookDialog({
   onClose,
@@ -48,22 +76,25 @@ export function JourneyBookDialog({
   const log = useJourneyLog();
   const streak = currentStreak(log.days, localNow().date);
   const earned = new Set(log.badges);
-  const badgeStatus = (id: (typeof BADGE_IDS)[number], met: boolean): string => {
+  const level = tripLevel(log.totalTrips);
+  const nextLevel = nextTripLevel(log.totalTrips);
+
+  const badgeStatus = (id: BadgeId, met: boolean): string => {
     if (isLevelBadge(id)) {
-      const level = badgeLevel(id, log);
-      if (level <= 0) return t("journey.badgeLocked");
-      const nextLevel = nextBadgeLevel(id, log);
-      return nextLevel == null
-        ? t("journey.badgeLevelMax", { level })
-        : t("journey.badgeLevelNext", { level, count: nextLevel });
+      const stufe = badgeLevel(id, log);
+      const next = nextBadgeLevel(id, log);
+      if (next == null) return t("journey.badgeLevelMax", { level: stufe });
+      // Stufe 0 hat noch keinen Level zum Anzeigen — dort nur das Ziel.
+      if (stufe <= 0) return t("journey.badgeLevelGoal", { count: next });
+      return t("journey.badgeLevelNext", { level: stufe, count: next });
     }
     return t(met ? "journey.badgeEarned" : "journey.badgeLocked");
   };
 
   const stats = [
-    { key: "trips", label: t("journey.trips"), value: log.totalTrips },
-    { key: "lines", label: t("journey.lines"), value: log.lines.length },
-    { key: "streak", label: t("journey.streak"), value: streak },
+    { key: "trips", icon: "star-filled" as const, label: t("journey.trips"), value: log.totalTrips },
+    { key: "lines", icon: "route" as const, label: t("journey.lines"), value: log.lines.length },
+    { key: "streak", icon: "calendar" as const, label: t("journey.streak"), value: streak },
   ];
 
   return (
@@ -108,23 +139,51 @@ export function JourneyBookDialog({
               <EmptyTripCard onPlan={onPlan} />
             ) : (
               <>
-                <dl className="grid grid-cols-3 gap-2">
-                  {stats.map((stat) => (
-                    <div
-                      key={stat.key}
-                      data-testid={`journey-stat-${stat.key}`}
-                      className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--canvas)] px-2.5 py-2.5 text-center"
-                    >
-                      <dt className="text-[0.6875rem] font-semibold leading-tight text-[var(--ink-muted)]">
-                        {stat.label}
-                      </dt>
-                      <dd className="mt-1 text-xl font-bold tabular text-[var(--ink)]">
-                        {stat.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                {/* -------------------------------------------------- Bilanz */}
+                <section className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
+                  <dl className="grid grid-cols-3 divide-x divide-[var(--line)]">
+                    {stats.map((stat) => (
+                      <div
+                        key={stat.key}
+                        data-testid={`journey-stat-${stat.key}`}
+                        className="flex min-w-0 flex-col items-center gap-0.5 px-2 py-3 text-center"
+                      >
+                        <Icon
+                          name={stat.icon}
+                          size={14}
+                          className="text-[var(--brand)]"
+                        />
+                        <dt className="mt-0.5 text-[0.6875rem] font-semibold leading-tight text-[var(--ink-muted)]">
+                          {stat.label}
+                        </dt>
+                        <dd className="text-xl font-bold leading-tight tabular text-[var(--ink)]">
+                          {stat.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="border-t border-[var(--line)] px-3 py-2.5">
+                    <p className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="min-w-0 text-[var(--ink-muted)]">
+                        {nextLevel == null
+                          ? t("journey.levelMax")
+                          : t("journey.levelNext", {
+                              level,
+                              count: nextLevel - log.totalTrips,
+                              next: level + 1,
+                            })}
+                      </span>
+                      {nextLevel == null ? null : (
+                        <span className="shrink-0 font-semibold tabular text-[var(--brand-strong)]">
+                          {`${log.totalTrips}/${nextLevel}`}
+                        </span>
+                      )}
+                    </p>
+                    <LevelBar ratio={nextLevel == null ? 1 : log.totalTrips / nextLevel} />
+                  </div>
+                </section>
 
+                {/* ----------------------------------------------- Abzeichen */}
                 <section
                   aria-labelledby="journey-badges-title"
                   className="mt-5"
@@ -135,96 +194,123 @@ export function JourneyBookDialog({
                   >
                     {t("journey.badge")}
                   </h2>
-                  <ul className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
-                    {BADGE_IDS.map((id) => {
-                      const met = earned.has(id);
-                      const meta = BADGE_META[id];
-                      return (
-                        <li
-                          key={id}
-                          data-badge={id}
-                          data-earned={met ? "true" : "false"}
-                          className={cn(
-                            "flex min-w-0 items-center gap-2 rounded-[var(--radius-card)] border px-2.5 py-2",
-                            met
-                              ? "border-[var(--brand)] bg-[var(--brand-soft)]"
-                              : "border-dashed border-[var(--line)] bg-[var(--surface)]",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "grid size-7 shrink-0 place-items-center rounded-full",
-                              met
-                                ? "bg-[var(--brand)] text-[var(--on-line)]"
-                                : "bg-[var(--canvas)] text-[var(--ink-muted)]",
-                            )}
-                          >
-                            <Icon name={meta.icon} size={15} />
-                          </span>
-                          <span className="min-w-0">
-                            <span
-                              className={cn(
-                                "block text-xs font-semibold leading-tight",
-                                met
-                                  ? "text-[var(--ink)]"
-                                  : "text-[var(--ink-muted)]",
-                              )}
-                            >
-                              {t(meta.label)}
-                            </span>
-                            <span
-                              className={cn(
-                                "mt-0.5 block text-[0.625rem] leading-tight",
-                                met
-                                  ? "font-semibold text-[var(--brand-strong)]"
-                                  : "text-[var(--ink-muted)]",
-                              )}
-                            >
-                              {badgeStatus(id, met)}
-                            </span>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="mt-2 space-y-3.5">
+                    {BADGE_GROUPS.map((group) => (
+                      <div key={group.id}>
+                        <h3 className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--brand-strong)]">
+                          {t(group.label)}
+                        </h3>
+                        <ul className="mt-1.5 grid auto-rows-fr grid-cols-2 gap-2">
+                          {group.badgeIds.map((id) => {
+                            /*
+                              Level-Abzeichen aus der Bilanz ableiten, nicht aus
+                              dem gespeicherten `badges`: nach Migration oder
+                              einem entfernten Eintrag kann die Liste hinterher-
+                              hinken, die Stufe ist die Wahrheit.
+                            */
+                            const met = isLevelBadge(id)
+                              ? badgeLevel(id, log) >= 1
+                              : earned.has(id);
+                            const meta = BADGE_META[id];
+                            const progress = isLevelBadge(id)
+                              ? badgeProgress(id, log)
+                              : null;
+                            return (
+                              <li
+                                key={id}
+                                data-badge={id}
+                                data-earned={met ? "true" : "false"}
+                                className={cn(
+                                  "flex h-full min-h-[7.25rem] min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border p-2.5",
+                                  met
+                                    ? "border-[var(--brand)] bg-[var(--brand-soft)]"
+                                    : "border-dashed border-[var(--line)] bg-[var(--surface)]",
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span
+                                    className={cn(
+                                      "grid size-7 shrink-0 place-items-center rounded-full",
+                                      met
+                                        ? "bg-[var(--brand)] text-[var(--on-line)]"
+                                        : "bg-[var(--canvas)] text-[var(--ink-muted)]",
+                                    )}
+                                  >
+                                    <Icon name={meta.icon} size={15} />
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "min-w-0 text-xs font-semibold leading-tight",
+                                      met
+                                        ? "text-[var(--ink)]"
+                                        : "text-[var(--ink-muted)]",
+                                    )}
+                                  >
+                                    {t(meta.label)}
+                                  </span>
+                                </div>
+                                <p className="text-[0.6875rem] leading-snug text-[var(--ink-muted)]">
+                                  {t(meta.desc)}
+                                </p>
+                                <p
+                                  className={cn(
+                                    "mt-auto text-[0.625rem] font-semibold leading-tight",
+                                    met
+                                      ? "text-[var(--brand-strong)]"
+                                      : "text-[var(--ink-muted)]",
+                                  )}
+                                >
+                                  {badgeStatus(id, met)}
+                                </p>
+                                {progress ? (
+                                  <LevelBar ratio={progress.current / progress.target} />
+                                ) : null}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
                 </section>
 
+                {/* -------------------------------------------------- Fahrten */}
                 {log.entries.length > 0 ? (
-                  <section className="mt-5">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-                      {t("journey.recent")}
+                  <section
+                    aria-labelledby="journey-trips-title"
+                    className="mt-5"
+                  >
+                    <h2
+                      id="journey-trips-title"
+                      className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]"
+                    >
+                      {t("journey.allTrips")}
                     </h2>
-                    <ul className="mt-2 divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)]">
-                      {log.entries.slice(0, 5).map((entry) => (
-                        <li
-                          key={entry.id}
-                          className="flex items-center gap-2 px-3 py-2.5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-medium leading-snug text-[var(--ink)]">
-                              {entry.origin}{" "}
-                              <span aria-hidden className="text-[var(--brand)]">
-                                →
-                              </span>{" "}
-                              {entry.destination}
-                            </p>
-                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-                              <span className="inline-flex items-center gap-1">
-                                <Icon name="calendar" size={11} />
-                                {formatDay(entry.day)}
-                              </span>
-                              {entry.lines.length > 0 ? (
-                                <span>· {entry.lines.join(" · ")}</span>
-                              ) : null}
-                            </p>
-                          </div>
-                          <IconButton
-                            icon="x"
-                            size="md"
-                            iconSize={15}
-                            tone="danger"
-                            label={t("journey.remove")}
-                            onClick={() => removeJourneyPlan(entry.id)}
+                    {/*
+                      Alle gespeicherten Fahrten (max. 30) in einem intern
+                      scrollenden Bereich — sonst schoebe die Liste die
+                      Abzeichen aus dem Bild. `tabIndex` macht den Scroller
+                      per Tastatur erreichbar (axe: scrollable-region-focusable);
+                      `SheetBody` deckt den inneren Kasten nicht ab.
+                    */}
+                    <ul
+                      tabIndex={0}
+                      aria-label={t("journey.allTrips")}
+                      className="mt-2 max-h-[15rem] space-y-1.5 overflow-y-auto overscroll-contain pr-1"
+                    >
+                      {log.entries.map((entry) => (
+                        <li key={entry.id} className="min-w-0">
+                          <RouteChip
+                            className="w-full"
+                            from={entry.origin}
+                            to={entry.destination}
+                            meta={
+                              entry.lines.length > 0
+                                ? `${formatDay(entry.day)} · ${entry.lines.join(" · ")}`
+                                : formatDay(entry.day)
+                            }
+                            removeLabel={`${t("journey.remove")}: ${entry.origin} → ${entry.destination}`}
+                            onRemove={() => removeJourneyPlan(entry.id)}
                           />
                         </li>
                       ))}

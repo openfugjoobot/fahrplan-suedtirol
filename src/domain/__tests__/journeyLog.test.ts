@@ -3,6 +3,7 @@ import type { CompanionEvent, CompanionLeg, CompanionPlan } from "@/domain/compa
 import {
   BADGE_IDS,
   arrivalAllowsJourney,
+  badgeProgress,
   currentStreak,
   earnedBadges,
   emptyJourneyLog,
@@ -305,6 +306,23 @@ describe("Serien", () => {
         entries: [roundTripEntries[0]],
       }),
     ).not.toContain("weekend");
+  });
+
+  it("nennt fuer Level-Abzeichen Ist-Wert und naechste Schwelle", () => {
+    const log = {
+      totalTrips: 6,
+      lines: ["1", "2"],
+      kinds: ["bus" as const],
+      days: ["2026-12-19"],
+      hasTransfer: false,
+      entries: [],
+    };
+    expect(badgeProgress("trips", log)).toEqual({ current: 6, target: 10 });
+    expect(badgeProgress("lines", log)).toEqual({ current: 2, target: 5 });
+    expect(badgeProgress("streak", log)).toEqual({ current: 1, target: 3 });
+    expect(badgeProgress("weekend", log)).toEqual({ current: 1, target: 3 });
+    // Maximalstufe: kein naechstes Ziel.
+    expect(badgeProgress("trips", { ...log, totalTrips: 50 })).toBeNull();
   });
 });
 

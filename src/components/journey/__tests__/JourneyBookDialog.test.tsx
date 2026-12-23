@@ -81,9 +81,62 @@ describe("JourneyBookDialog", () => {
     expect(roundTrip).toHaveAttribute("data-earned", "false");
     expect(roundTrip).toHaveTextContent("Noch offen");
 
+    // Nach Thema gruppiert, jedes Abzeichen mit einer Zeile dazu, wie es geht.
+    expect(screen.getByRole("heading", { name: "Stufen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fahrverhalten" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Verkehrsmittel" })).toBeInTheDocument();
+    expect(screen.getByText("Jede Fahrt mit dem Begleiter zählt.")).toBeInTheDocument();
+    expect(screen.getByText("Steige unterwegs auf eine andere Linie um.")).toBeInTheDocument();
+    // Erreichte Stufe 0 nennt trotzdem das naechste Ziel statt nur „Noch offen".
+    const streak = badges.querySelector<HTMLElement>('[data-badge="streak"]');
+    expect(streak).toHaveTextContent("Nächstes Ziel: 3");
+
     expect(screen.getByText(/Bozen, Bahnhof/)).toBeInTheDocument();
     expect(screen.getByText(/Meran, Bahnhof/)).toBeInTheDocument();
     expect(screen.getByText(/201 · 202/)).toBeInTheDocument();
+  });
+
+  it("zeigt alle Fahrten als Chips wie in der Suchmaske", () => {
+    const entries = Array.from({ length: 7 }, (_, index) => ({
+      id: `plan-${index}`,
+      completedAt: 1_700_000_000_000 - index,
+      day: "2026-12-19",
+      origin: `Start ${index}`,
+      destination: `Ziel ${index}`,
+      lines: [`10${index}`],
+      kinds: ["bus" as const],
+      rides: 1,
+    }));
+    writeJourneyLog({
+      version: 1,
+      totalTrips: entries.length,
+      entries,
+      days: ["2026-12-19"],
+      lines: entries.flatMap((entry) => entry.lines),
+      kinds: ["bus"],
+      hasTransfer: false,
+      badges: ["trips", "bus"],
+      lastUnlocked: null,
+    });
+
+    render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={() => {}} />));
+
+    const liste = screen.getByRole("list", { name: "Alle Fahrten" });
+    // Alle gespeicherten Fahrten, nicht nur die letzten fuenf.
+    expect(
+      within(liste).getAllByRole("button", { name: /Fahrt entfernen/ }),
+    ).toHaveLength(entries.length);
+    expect(within(liste).getByText("Start 6")).toBeInTheDocument();
+    expect(within(liste).getByText("19.12.2026 · 106")).toBeInTheDocument();
+    // Jeder Entfernen-Knopf nennt seine Fahrt — 30-mal „Fahrt entfernen" waere
+    // fuer Screenreader nicht unterscheidbar.
+    expect(
+      within(liste).getByRole("button", {
+        name: "Fahrt entfernen: Start 6 → Ziel 6",
+      }),
+    ).toBeInTheDocument();
+    // Der innere Scroller ist per Tastatur erreichbar (axe).
+    expect(liste).toHaveAttribute("tabindex", "0");
   });
 
   it("entfernt einen falsch eingetragenen Eintrag", async () => {
@@ -121,7 +174,7 @@ describe("JourneyBookDialog", () => {
     });
 
     render(withI18n(<JourneyBookDialog onClose={() => {}} onPlan={() => {}} />));
-    const buttons = screen.getAllByRole("button", { name: "Fahrt entfernen" });
+    const buttons = screen.getAllByRole("button", { name: /Fahrt entfernen/ });
     expect(buttons).toHaveLength(2);
     await userEvent.click(buttons[0]);
 

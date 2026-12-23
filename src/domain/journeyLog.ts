@@ -91,6 +91,20 @@ export function nextBadgeLevel(id: LevelBadgeId, log: BadgeMetrics): number | nu
   return BADGE_LEVELS[id].find((threshold) => metric < threshold) ?? null;
 }
 
+/**
+ * Fortschritt eines Level-Abzeichens: gemessener Wert und naechste Schwelle.
+ * `null` auf der Maximalstufe — dort gibt es kein naechstes Ziel, und der
+ * Balken in der UI waere eine Luege.
+ */
+export function badgeProgress(
+  id: LevelBadgeId,
+  log: BadgeMetrics,
+): { current: number; target: number } | null {
+  const target = nextBadgeLevel(id, log);
+  if (target === null) return null;
+  return { current: levelMetric(id, log), target };
+}
+
 /** Stufen des Fahrten-Abzeichens: 1 → 5 → 10 → 25 → 50 Fahrten. */
 export const TRIP_LEVELS = BADGE_LEVELS.trips;
 
