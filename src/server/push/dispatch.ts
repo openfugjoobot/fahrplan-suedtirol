@@ -3,6 +3,7 @@ import { appPath, type Locale } from "@/i18n/config";
 import { getMessages as getCatalog } from "@/i18n/messages";
 import type { PushSubscriptionRecord, PushStore } from "./store";
 import { PUSH_RETENTION_MS } from "./store";
+import type { DeviceRecord, DeviceStore } from "./devices";
 
 /** Welche Meldungen eine Benachrichtigung ausloesen (Wunsch 18.12.). */
 export const PUSH_PRIORITIES: ReadonlySet<Priority> = new Set(["high", "veryHigh"]);
@@ -15,6 +16,12 @@ export interface DispatchDeps {
   store: PushStore;
   fetchMessages: (locale: Locale) => Promise<TrafficMessage[]>;
   send: (subscription: PushSubscriptionRecord, payload: string) => Promise<PushSendResult>;
+  /**
+   * Native Geraete (FCM). Ohne Store bleibt der Versand an Browser-Abos
+   * unveraendert — Web-Push darf nicht davon abhaengen.
+   */
+  deviceStore?: DeviceStore;
+  sendDevice?: (device: DeviceRecord, data: Record<string, string>) => Promise<PushSendResult>;
   now?: () => number;
 }
 
@@ -44,6 +51,21 @@ function plainText(html: string): string {
 function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * Inhalt einer Meldung als Schluessel-Werte fuer FCM (data-only). Android
+ * baut die Notification daraus selbst; Texte bleiben beim Server, damit die
+ * Sprache aus der Registrierung gilt.
+ */
+export function buildPushData(message: TrafficMessage, locale: Locale): Record<string, string> {
+  const payload = JSON.parse(buildPushPayload(message, locale)) as {
+    title: string;
+    body: string;
+    url: string;
+    tag: string;
+  };
+  return { title: payload.title, body: payload.body, url: payload.url, tag: payload.tag };
 }
 
 export function buildPushPayload(message: TrafficMessage, locale: Locale): string {
@@ -102,11 +124,20 @@ export async function dispatchMessagePushes(deps: DispatchDeps): Promise<Dispatc
 
   const result: DispatchResult = { seeded: false, sent: 0, removed: 0, failed: 0 };
 
+  const deviceData = deps.deviceStore ? await deps.deviceStore.read() : null;
+
   if (!data.seeded) {
     data.seeded = true;
     for (const subscription of Object.values(data.subscriptions)) {
       for (const id of currentIds) subscription.notified[id] = now;
       prune(subscription.notified);
+    }
+    if (deviceData) {
+      for (const device of Object.values(deviceData.devices)) {
+        for (const id of currentIds) device.notified[id] = now;
+        prune(device.notified);
+      }
+      await deps.deviceStore?.write(deviceData);
     }
     await store.write(data);
     return { ...result, seeded: true };
@@ -135,6 +166,35 @@ export async function dispatchMessagePushes(deps: DispatchDeps): Promise<Dispatc
       }
     }
     if (gone) continue;
+  }
+
+  if (deviceData && deps.sendDevice) {
+    let devicesDirty = false;
+    for (const [deviceId, device] of Object.entries(deviceData.devices)) {
+      prune(device.notified);
+      const messages = byLocale.get(device.locale) ?? [];
+      let gone = false;
+      for (const message of messages) {
+        if (message.id in device.notified) continue;
+        const outcome = await deps.sendDevice(device, buildPushData(message, device.locale));
+        if (outcome === "gone") {
+          delete deviceData.devices[deviceId];
+          result.removed += 1;
+          devicesDirty = true;
+          gone = true;
+          break;
+        }
+        if (outcome === "ok") {
+          device.notified[message.id] = now;
+          result.sent += 1;
+          devicesDirty = true;
+        } else {
+          result.failed += 1;
+        }
+      }
+      if (gone) continue;
+    }
+    if (devicesDirty) await deps.deviceStore?.write(deviceData);
   }
 
   if (dirty) await store.write(data);

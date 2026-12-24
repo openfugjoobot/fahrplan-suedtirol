@@ -3,6 +3,8 @@ import { getMessages } from "@/server/usecases/messages";
 import { dispatchMessagePushes, type DispatchResult } from "./dispatch";
 import { createPushStore } from "./store";
 import { sendPushNotification } from "./send";
+import { createDeviceStore } from "./devices";
+import { sendFcm } from "./fcm";
 
 /** Produktiver Prueflauf: echte EFA-Meldungen, echter Store, echter Versand. */
 export async function runPushDispatch(): Promise<DispatchResult> {
@@ -10,6 +12,10 @@ export async function runPushDispatch(): Promise<DispatchResult> {
     store: createPushStore(),
     fetchMessages: (locale) => getMessages(locale),
     send: sendPushNotification,
+    // Fehlt der Service Account, meldet der FCM-Versand „error“ und die
+    // Browser-Abos bekommen ihre Meldung trotzdem.
+    deviceStore: createDeviceStore(),
+    sendDevice: sendFcm,
   });
 }
 
