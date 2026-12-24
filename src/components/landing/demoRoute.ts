@@ -1,117 +1,54 @@
+import type { Connection } from "@/domain/connection";
+
 /**
  * Beispielverbindung für die Karte auf der Landing Page.
  *
  * Die Landing Page zeigt die echte Karte der Fahrplanauskunft. Damit man
  * sieht, wie eine Verbindung darauf aussieht, wird bei jedem Aufruf EINE
- * Fahrt live berechnet (Bozen Bahnhof → Eurac) und nur gezeichnet.
+ * Fahrt live berechnet (Bozen Bahnhof → Feuerwehr) und nur gezeichnet.
  * Nichts ist bedienbar: die Linie ist ein Beispiel, kein Ergebnis.
  *
- * Bewusst kein eigener Zeichenweg: die Umformung hier liefert dasselbe
- * GeoJSON wie `legsToFeatures` in der App (das auch `MapView` benutzt), und
- * gezeichnet wird sie mit derselben Farbe je Gattung. Zwei Bauweisen derselben
- * Sache laufen immer auseinander.
+ * Bewusst kein eigener Zeichenweg: die Antwort von `/api/connections` ist
+ * bereits die `Connection` der App. Sie geht unverändert durch dieselben
+ * Funktionen (`applyConnection`, `applyDim`) wie eine echte Suche — zwei
+ * Bauweisen derselben Sache laufen immer auseinander.
  */
 
-/** So viel Geometrie braucht die Karte — nur diese Felder werden gelesen. */
-interface Etappe {
-  path?: string;
-  mot?: string;
-  modeType?: string;
-  mode?: { type?: string; code?: string };
-  code?: string;
-}
-
-export interface DemoRouteFeature {
-  type: "Feature";
-  geometry: { type: "LineString"; coordinates: Array<[number, number]> };
-  properties: { kind: string };
-}
-
-export interface DemoRoute {
-  type: "FeatureCollection";
-  features: DemoRouteFeature[];
-}
-
-/** EFA-Pfad („lon,lat lon,lat …") → GeoJSON-Koordinaten, kaputte Paare raus. */
-function pathToCoords(path: string | undefined): Array<[number, number]> {
-  if (!path) return [];
-  const out: Array<[number, number]> = [];
-  for (const paar of path.trim().split(/\s+/)) {
-    const teile = paar.split(",");
-    if (teile.length !== 2) continue;
-    const lon = Number(teile[0]);
-    const lat = Number(teile[1]);
-    if (Number.isFinite(lon) && Number.isFinite(lat)) out.push([lon, lat]);
-  }
-  return out;
-}
-
 /**
- * Gattung der Etappe — dieselbe Reihenfolge wie in der App:
- * Ersatzbus-Code 17 vor `mode.type` vor `motType`. Die Werte sind die
- * Schlüssel, die `legColors` in eine Farbe übersetzt.
- */
-function gattung(etappe: Etappe): string {
-  const code = etappe.code ?? etappe.mode?.code;
-  const typ = String(etappe.modeType ?? etappe.mode?.type ?? "");
-  const mot = String(etappe.mot ?? "").toLowerCase();
-  if (code === "17" || mot === "replacement") return "replacement";
-  if (mot === "train" || typ === "5" || typ === "6") return "train";
-  if (mot === "cableway" || typ === "4") return "cableway";
-  if (mot === "walk" || typ === "98" || typ === "99") return "walk";
-  return "bus";
-}
-
-/**
- * Erste Verbindung der Antwort als EINE Linie.
+ * Erste Verbindung der Antwort — oder `null`.
  *
- * Mehrere Etappen (Bus + Umstieg + Bus) kommen in einen einzigen LineString:
- * als getrennte Features zeichnete MapLibre harte Enden mitten auf der Karte,
- * und die Umrandung sähe an jedem Umstieg aus wie ein Absatz.
+ * Die Antwort ist die Domain-Form (`ConnectionsResult`), `legs[].path` und
+ * die Haltestellen-IDs inklusive. Deshalb wird hier nichts mehr umgebaut:
+ * früher entstand eine eigene, verschmolzene Demo-Linie, die sich von der
+ * App unterschied (keine Fussweg-Punktierung, keine Zwischenhalte).
  */
-export function toDemoRoute(antwort: unknown): DemoRoute | null {
+export function ersteVerbindung(antwort: unknown): Connection | null {
   const verbindungen = (antwort as { connections?: unknown })?.connections;
-  if (!Array.isArray(verbindungen) || verbindungen.length === 0) return null;
+  if (!Array.isArray(verbindungen)) return null;
+  const erste = verbindungen[0] as Connection | undefined;
+  if (!erste || !Array.isArray(erste.legs) || erste.legs.length === 0) return null;
+  return erste;
+}
 
-  const legs = (verbindungen[0] as { legs?: unknown })?.legs;
-  if (!Array.isArray(legs) || legs.length === 0) return null;
-
-  const coords: Array<[number, number]> = [];
-  const kinds: string[] = [];
-  for (const roh of legs) {
-    const etappe = roh as Etappe;
-    const teil = pathToCoords(etappe.path);
-    if (teil.length < 2) continue;
-    /* Letzter Punkt der vorigen Etappe nicht doppeln. */
-    const letzter = coords[coords.length - 1];
-    const erster = teil[0];
-    const anschluss =
-      letzter && erster && letzter[0] === erster[0] && letzter[1] === erster[1]
-        ? teil.slice(1)
-        : teil;
-    coords.push(...anschluss);
-    kinds.push(gattung(etappe));
+/**
+ * Haltestellen-IDs der Verbindung — die „aktiven" Punkte auf der Karte.
+ *
+ * Dieselbe Rolle wie die Start/Ziel-IDs der Suche in der Auskunft: nur diese
+ * Halte bleiben voll deckend, der Rest wird gedämpft (`applyDim`). Ohne die
+ * IDs stünde die Beispielverbindung auf einer Landkarte voller gleich
+ * lauter Punkte.
+ */
+export function halteIds(connection: Connection | null): string[] {
+  if (!connection) return [];
+  const ids = new Set<string>();
+  for (const leg of connection.legs ?? []) {
+    if (leg.departure?.id) ids.add(leg.departure.id);
+    if (leg.arrival?.id) ids.add(leg.arrival.id);
+    for (const stop of leg.intermediateStops ?? []) {
+      if (stop.id) ids.add(stop.id);
+    }
   }
-
-  if (coords.length < 2) return null;
-
-  /*
-    Farbe richtet sich nach der Hauptetappe: die längste Linie bestimmt, wie
-    der Weg aussieht. Bei einer reinen Busverbindung ist das schlicht „bus";
-    bei Bus + Bahn wäre jedes Feature-Farbfeld geraten.
-  */
-  const kind = kinds.includes("train") ? "train" : kinds[0] ?? "bus";
-
-  return {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: coords },
-        properties: { kind },
-      },
-    ],
-  };
+  return [...ids];
 }
 
 /**
@@ -164,7 +101,7 @@ export const DEMO_ROUTE = {
 } as const;
 
 /**
- * Holt die Beispielverbindung live und gibt ihre Linie zurück.
+ * Holt die Beispielverbindung live.
  *
  * Wird bei JEDEM Seitenaufruf neu aufgerufen — keine Cache-Datei, kein
  * festes Bild. Die API cacht nur kurz, damit ein Seitenaufruf nicht jedes
@@ -173,7 +110,7 @@ export const DEMO_ROUTE = {
  * Liefert `null` statt zu werfen: die Landing Page soll ohne Netz ruhig
  * bleiben, nur halt ohne Linie.
  */
-export async function demoRouteHolen(locale: string): Promise<DemoRoute | null> {
+export async function demoRouteHolen(locale: string): Promise<Connection | null> {
   try {
     const suche = async (q: string) => {
       const r = await fetch(`/api/stops?q=${encodeURIComponent(q)}&locale=${locale}`, {
@@ -213,7 +150,7 @@ export async function demoRouteHolen(locale: string): Promise<DemoRoute | null> 
       { signal: AbortSignal.timeout(12_000) },
     );
     if (!antwort.ok) return null;
-    return toDemoRoute(await antwort.json());
+    return ersteVerbindung(await antwort.json());
   } catch {
     return null;
   }

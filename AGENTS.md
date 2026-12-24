@@ -348,6 +348,15 @@ Konsequenzen, die man kennen muss:
 Der Aufklapp-Schalter ist mit der eigenen Reihe entfallen; die Regel „Aufklappen
 verkleinert die Suchkarten" (Wunsch 21.12.) gilt nicht mehr.
 
+**Die Kartenvorschau auf der Landing Page baut nichts nach.** `MapPreview`
+ruft `addLayers` und `settleAppLayers` aus `components/map` auf, lädt die Halte
+über `loadStopsInBounds` und schickt die Demo-Verbindung durch
+`applyConnection`/`applyDim` — dieselben Ebenen, Farben und derselbe gedämpfte
+Zustand wie in der Auskunft. Eigene `map.addLayer`-Aufrufe dort sind verboten
+(`src/components/landing/__tests__/mapPreviewLayers.test.ts`): als Kopie hatte
+die Vorschau schon Cluster, Beschriftung und zuletzt die Fussweg-Punktierung
+verloren, und alle Halte waren bus-blau.
+
 ## PWA-Manifest
 
 Es gibt genau EIN Manifest: `src/app/[locale]/manifest.webmanifest/route.ts`,

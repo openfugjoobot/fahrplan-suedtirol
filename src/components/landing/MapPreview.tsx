@@ -1,34 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor } from "@/components/map/styles";
-import { legColors, LEG_OUTLINE_COLOR } from "@/components/map/styles/preview/route";
-import { demoRouteHolen, type DemoRoute } from "./demoRoute";
+import { addLayers, settleAppLayers } from "@/components/map/hooks/useMapLayers";
+import { applyConnection, applyStops } from "@/components/map/hooks/sources";
+import { applyDim } from "@/components/map/hooks/useMapRoute";
+import { loadStopsInBounds } from "@/components/map/useMapStops";
+import { connectionPoints } from "@/components/map/libreCamera";
+import { paletteFor } from "@/components/map/stopsLayers";
+import { STOPS_ZOOM } from "@/components/map/mapLayer";
+import { hideMapFurniture } from "@/components/map/mapA11y";
+import { demoRouteHolen, halteIds } from "./demoRoute";
 import { useLocale, useT } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
 import type { Layer } from "@/components/map/mapLayer";
-import { addStopLayers, paletteFor, stopsSourceSpec } from "@/components/map/stopsLayers";
-import { hideMapFurniture } from "@/components/map/mapA11y";
-import { toMapStops } from "@/components/map/toMapStops";
-
-/*
-  Die Vorschau laedt erst ab z11: sie holt nur einen 25-km-Kreis um Bozen, und
-  bei kleinerem Zoom waere das ein einzelner Punkt in der Bildmitte. Die
-  Fahrplanauskunft hat dafuer den festen Ueberblick (siehe `useMapStops`).
-*/
-const PREVIEW_STOPS_ZOOM = 11;
+import type { MapStop } from "@/components/map/toMapStops";
+import type { Connection } from "@/domain/connection";
 
 /**
  * Kartenvorschau auf der Landing Page — dieselbe Karte wie in der
  * Fahrplanauskunft, nur ohne Aktionen.
  *
- * Aufbau bewusst NICHT nachgebaut: Quelle (`stopsSourceSpec`), Layer
- * (`addStopLayers`), Palette (`paletteFor`) und Stil (`styleFor`) kommen aus
- * `MapView`. Zwei Bauweisen derselben Sache laufen immer auseinander — die
- * Vorschau hatte am 31.10. als eigene Kopie schon keine Cluster und keine
- * Beschriftung.
+ * Aufbau bewusst NICHT nachgebaut: Quellen und Layer (`addLayers`),
+ * Reihenfolge (`settleAppLayers`), Palette (`paletteFor`), Stil (`styleFor`),
+ * Haltestellen (`loadStopsInBounds`/`applyStops`) und die Beispielverbindung
+ * (`applyConnection`/`applyDim`) kommen aus `MapView`. Zwei Bauweisen
+ * derselben Sache laufen immer auseinander — die Vorschau hatte am 31.10. als
+ * eigene Kopie schon keine Cluster und keine Beschriftung, und am 24.12. noch
+ * eine eigene Demo-Linie ohne Fussweg-Punktierung.
  *
  * Bedienung: Ziehen und Zoomen an. Klicks, Doppelklick, Tastatur, Rollen und
  * Drehen aus — niemand soll hier versehentlich einen Kartenpunkt setzen.
@@ -67,20 +68,47 @@ export function MapPreview() {
     eigenen Effekt läuft: kommt die Antwort vor `load`, muss der Aufbau sie
     nachziehen (dasselbe Muster wie `latestData` in der App).
   */
-  const demoRouteRef = useRef<DemoRoute | null>(null);
+  const demoRouteRef = useRef<Connection | null>(null);
+  /** Zuletzt gezeichnete Haltestellen — die `active`-Marke hängt an der Route. */
+  const stopsRef = useRef<MapStop[]>([]);
+  /** Haltestellen der Beispielverbindung: nur sie bleiben voll deckend. */
+  const aktiveRef = useRef<string[]>([]);
+  /** Laufende Haltestellen-Anfrage: nur die letzte Antwort darf zeichnen. */
+  const stopsRunRef = useRef(0);
+  /** Aktueller Stil — die Route wird auch nach einem Theme-Wechsel neu gemalt. */
+  const stilRef = useRef<Layer>(dunkel ? "contrast" : "standard");
+  stilRef.current = dunkel ? "contrast" : "standard";
+
+  /**
+   * Beispielverbindung zeichnen (oder wegräumen) — dieselben Ebenen wie in
+   * der Auskunft, inklusive Dämpfung der Umgebung.
+   */
+  const zeichne = useCallback((map: ml.Map, stil: Layer, connection: Connection | null) => {
+    aktiveRef.current = halteIds(connection);
+    applyConnection(map, connection);
+    applyDim(map, Boolean(connection), paletteFor(stil));
+    /*
+      Die `active`-Marke sitzt in der Haltestellen-Quelle, nicht im Layer:
+      nach dem ersten Laden der Demo-Linie müssen die Punkte neu geschrieben
+      werden, sonst bliebe die Dämpfung wirkungslos.
+    */
+    applyStops(map, stopsRef.current, aktiveRef.current);
+    verbindungEinpassen(map, connection);
+  }, []);
+
   /* Einmal je Sprache holen; bei jedem Seitenaufruf ist es ohnehin neu. */
   useEffect(() => {
     let abbruch = false;
-    void demoRouteHolen(locale).then((route) => {
+    void demoRouteHolen(locale).then((verbindung) => {
       if (abbruch) return;
-      demoRouteRef.current = route;
+      demoRouteRef.current = verbindung;
       const map = mapRef.current;
-      if (map) demoRouteZeichnen(map, dunkel ? "contrast" : "standard", route);
+      if (map) zeichne(map, stilRef.current, verbindung);
     });
     return () => {
       abbruch = true;
     };
-  }, [locale, dunkel]);
+  }, [locale, zeichne]);
 
   useEffect(() => {
     if (!bereit || !containerRef.current) return;
@@ -114,6 +142,9 @@ export function MapPreview() {
     }
 
     map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+    // Debug-Handle wie in `useMapInstance`: im WebGL laesst sich sonst nicht
+    // pruefen, ob eine Quelle Daten hat oder ein Layer existiert.
+    (window as unknown as { __map?: ml.Map }).__map = map;
     // Die Vorschau ist ein Bild der Karte: Maßstab, Logo und Zoomknöpfe
     // sollen Screenreader nicht vorlesen.
     hideMapFurniture(map);
@@ -122,45 +153,46 @@ export function MapPreview() {
     if (map.isStyleLoaded()) meldeGeladen();
     else map.once("load", meldeGeladen);
 
-    /** Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen. */
+    /**
+     * Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen.
+     *
+     * Dieselbe Rechnung wie in der Auskunft (`loadStopsInBounds`: 1,5×
+     * Vorlauf, Mindest- und Höchstradius), damit Vorschau und App denselben
+     * Satz Punkte clustern. Unter `STOPS_ZOOM` bleibt die Quelle leer.
+     */
     const nachladen = async () => {
-      if (map.getZoom() < PREVIEW_STOPS_ZOOM) return;
+      const run = ++stopsRunRef.current;
+      const zoom = map.getZoom();
+      if (zoom < STOPS_ZOOM) {
+        stopsRef.current = [];
+        applyStops(map, [], aktiveRef.current);
+        return;
+      }
       const b = map.getBounds();
-      const lat = (b.getSouth() + b.getNorth()) / 2;
-      const lon = (b.getWest() + b.getEast()) / 2;
-      /* Radius aus der Diagonale: deckt den Ausschnitt, ohne das halbe Land zu
-         laden — dieselbe Groessenordnung wie `radiusForBounds` in der App. */
-      const dLat = (b.getNorth() - b.getSouth()) * 111_320;
-      const dLon = (b.getEast() - b.getWest()) * 111_320 * Math.cos((lat * Math.PI) / 180);
-      const radius = Math.round(Math.min(25_000, Math.max(1_500, Math.hypot(dLat, dLon) / 2 * 1.25)));
+      const bounds = {
+        minLat: b.getSouth(),
+        minLon: b.getWest(),
+        maxLat: b.getNorth(),
+        maxLon: b.getEast(),
+      };
       try {
-        const antwort = await fetch(
-          `/api/map-pins?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${radius}&locale=${locale}`,
-        );
-        if (!antwort.ok) return;
-        const body = (await antwort.json()) as { pins?: Parameters<typeof toMapStops>[0] };
-        const stops = toMapStops(body.pins ?? []);
-        const quelle = map.getSource("stops") as { setData?: (d: unknown) => void } | undefined;
-        quelle?.setData?.({
-          type: "FeatureCollection",
-          features: stops.map((s) => ({
-            type: "Feature" as const,
-            geometry: { type: "Point" as const, coordinates: [s.lon, s.lat] },
-            properties: { id: s.id, name: s.name, kind: s.mot, lat: s.lat, lon: s.lon, active: true },
-          })),
-        });
+        const stops = await loadStopsInBounds(bounds, zoom, locale);
+        // Ein neuerer Lauf hat übernommen — diese Antwort ist veraltet.
+        if (run !== stopsRunRef.current) return;
+        stopsRef.current = stops;
+        applyStops(map, stops, aktiveRef.current);
       } catch {
-        /* Ohne Haltestellen bleibt der Stadtplan — kein Grund fuer eine
-           Fehlermeldung auf der Landing Page. */
+        /*
+          Ohne Haltestellen bleibt der Stadtplan — kein Grund für eine
+          Fehlermeldung auf der Landing Page. Alte Punkte stehen weiter.
+        */
       }
     };
 
     const aufbauen = () => {
-      if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
-      addStopLayers(map, paletteFor(stil));
-      /* Die Beispielverbindung liegt UEBER den Haltestellen (wie in der App),
-         damit die Linie nicht hinter Punkten verschwindet. */
-      demoRouteZeichnen(map, stil, demoRouteRef.current);
+      addLayers(map, paletteFor(stil));
+      settleAppLayers(map);
+      zeichne(map, stil, demoRouteRef.current);
       void nachladen();
     };
 
@@ -169,17 +201,20 @@ export function MapPreview() {
 
     /* Nachladen beim Verschieben und Zoomen — wie in der App, ohne Entprellung
        reicht hier: die Karte ist eine Vorschau, kein Werkzeug. */
-    map.on("moveend", () => void nachladen());
+    const onMoveEnd = () => void nachladen();
+    map.on("moveend", onMoveEnd);
 
     mapRef.current = map;
     return () => {
-      map.off("moveend", nachladen);
+      map.off("moveend", onMoveEnd);
+      // Laufende Haltestellen-Antwort darf die entfernte Karte nicht mehr schreiben.
+      stopsRunRef.current += 1;
       map.remove();
       mapRef.current = null;
     };
     // `dunkel` bewusst NICHT dabei: Stilwechsel macht der eigene Effekt unten.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bereit, locale]);
+  }, [bereit, locale, zeichne]);
 
   /*
     Theme-Wechsel: nur den Stil tauschen, nicht die Karte neu bauen — sonst
@@ -193,19 +228,19 @@ export function MapPreview() {
     if (map.getStyle()?.name === stil) return;
     map.setStyle(styleFor(stil, locale as MapLang));
     map.once("styledata", () => {
-      if (!map.getSource("stops")) map.addSource("stops", stopsSourceSpec());
-      addStopLayers(map, paletteFor(stil));
-      demoRouteZeichnen(map, stil, demoRouteRef.current);
+      addLayers(map, paletteFor(stil));
+      settleAppLayers(map);
+      zeichne(map, stil, demoRouteRef.current);
       map.fire("moveend");
     });
-  }, [dunkel, locale]);
+  }, [dunkel, locale, zeichne]);
 
   return (
     <>
       {/*
         Ladezustand in der Sprache der App: die Routenlinie aus dem Hero als
         Platzhalter, darunter ein Status. Verschwindet, sobald der Stil steht —
-        die Karte selbst bleibt darunter unveraendert.
+        die Karte selbst bleibt darunter unverändert.
       */}
       {!geladen ? (
         <div className="fp-landing__mapLoading" role="status" aria-live="polite">
@@ -228,136 +263,36 @@ export function MapPreview() {
   );
 }
 
-/** Quelle und Layer-IDs der Beispielverbindung — eigenes Paar, nicht `route`
-    der App, damit sich beide Karten nicht in die Quere kommen. */
-const DEMO_SOURCE = "landing-demo-route";
-
 /**
- * Zeichnet die Beispielverbindung (oder räumt sie weg).
+ * Ausschnitt auf die Beispielverbindung legen — aber nur EINMAL.
  *
- * Farbe und Breite kommen aus derselben Quelle wie in der App
- * (`legColors`, `LEG_OUTLINE_COLOR`): eine weiße Umrandung, darüber die
- * farbige Linie. Zwei Bauweisen derselben Sache laufen immer auseinander —
- * die Linie auf der Landing Page soll aussehen wie die in der Auskunft.
- *
- * Bedienung bleibt unberührt: hier wird nur gezeichnet. Klicks, Popups und
- * Auswahl gibt es auf dieser Karte weiterhin nicht.
+ * Sonst springt die Karte bei jedem Theme-Wechsel und jeder neuen Antwort
+ * zurueck nach Bozen, waehrend der Nutzer gerade woanders hinschaut. Die
+ * Markierung sitzt am Map-Objekt, nicht am React-Ref: sie muss einen
+ * Stilwechsel ueberleben.
  */
-function demoRouteZeichnen(map: ml.Map, stil: Layer, route: DemoRoute | null): void {
-  if (!map.getStyle()) return;
-  const colors = legColors(stil === "contrast");
+function verbindungEinpassen(map: ml.Map, connection: Connection | null): void {
+  const punkte = connectionPoints(connection);
+  if (punkte.length < 2) return;
+  const flag = map as unknown as { _demoPadded?: boolean };
+  if (flag._demoPadded) return;
+  flag._demoPadded = true;
 
-  if (!map.getSource(DEMO_SOURCE)) {
-    map.addSource(DEMO_SOURCE, { type: "geojson", data: EMPTY });
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of punkte) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
   }
-
-  if (!map.getLayer("landing-demo-outline")) {
-    map.addLayer({
-      id: "landing-demo-outline",
-      type: "line",
-      source: DEMO_SOURCE,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": LEG_OUTLINE_COLOR,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.5, 14, 8.6, 17, 12],
-        "line-opacity": 0.9,
-      },
-    });
-  }
-  if (!map.getLayer("landing-demo-line")) {
-    map.addLayer({
-      id: "landing-demo-line",
-      type: "line",
-      source: DEMO_SOURCE,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": [
-          "match",
-          ["get", "kind"],
-          "train", colors.train,
-          "bus", colors.bus,
-          "cableway", colors.cableway,
-          "replacement", colors.replacement,
-          "walk", colors.walk,
-          colors.bus,
-        ],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.2, 14, 5.8, 17, 8.4],
-        "line-opacity": 0.9,
-      },
-    });
-  }
-
-  /* Punkte an Start und Ziel: ohne sie endet die Linie im Nichts. */
-  if (!map.getLayer("landing-demo-ends")) {
-    const [start, ziel] = routeEnden(route);
-    map.addSource("landing-demo-ends", {
-      type: "geojson",
-      data: {
-        type: "FeatureCollection",
-        features: start && ziel
-          ? [
-              { type: "Feature", geometry: { type: "Point", coordinates: start }, properties: {} },
-              { type: "Feature", geometry: { type: "Point", coordinates: ziel }, properties: {} },
-            ]
-          : [],
-      },
-    });
-    map.addLayer({
-      id: "landing-demo-ends",
-      type: "circle",
-      source: "landing-demo-ends",
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 14, 6, 17, 8],
-        "circle-color": LEG_OUTLINE_COLOR,
-        "circle-stroke-color": colors.bus,
-        "circle-stroke-width": 3,
-      },
-    });
-  }
-
-  const quelle = map.getSource(DEMO_SOURCE) as { setData?: (d: unknown) => void } | undefined;
-  quelle?.setData?.(route ?? EMPTY);
-
-  const enden = map.getSource("landing-demo-ends") as { setData?: (d: unknown) => void } | undefined;
-  const [start, ziel] = routeEnden(route);
-  enden?.setData?.({
-    type: "FeatureCollection",
-    features:
-      start && ziel
-        ? [
-            { type: "Feature", geometry: { type: "Point", coordinates: start }, properties: {} },
-            { type: "Feature", geometry: { type: "Point", coordinates: ziel }, properties: {} },
-          ]
-        : [],
-  });
-
-  /*
-    Ausschnitt auf die Linie legen — aber nur EINMAL. Sonst springt die Karte
-    bei jedem Theme-Wechsel und jeder neuen Antwort zurueck nach Bozen,
-    waehrend der Nutzer gerade woanders hinschaut. Die Markierung sitzt am
-    Map-Objekt, nicht am React-Ref: sie muss einen Stilwechsel ueberleben.
-  */
-  if (route && start && ziel && !(map as unknown as { _demoPadded?: boolean })._demoPadded) {
-    (map as unknown as { _demoPadded?: boolean })._demoPadded = true;
-    map.fitBounds(
-      [
-        [Math.min(start[0], ziel[0]), Math.min(start[1], ziel[1])],
-        [Math.max(start[0], ziel[0]), Math.max(start[1], ziel[1])],
-      ],
-      { padding: 48, duration: 0, maxZoom: 15.5 },
-    );
-  }
-}
-
-const EMPTY = { type: "FeatureCollection" as const, features: [] };
-
-/** Erster und letzter Punkt der Linie — `null`, solange keine da ist. */
-function routeEnden(
-  route: DemoRoute | null,
-): [[number, number] | null, [number, number] | null] {
-  const coords = route?.features[0]?.geometry.coordinates;
-  if (!coords || coords.length < 2) return [null, null];
-  const anfang = coords[0];
-  const ende = coords[coords.length - 1];
-  return [anfang ?? null, ende ?? null];
+  map.fitBounds(
+    [
+      [minLon, minLat],
+      [maxLon, maxLat],
+    ],
+    { padding: 48, duration: 0, maxZoom: 15.5 },
+  );
 }

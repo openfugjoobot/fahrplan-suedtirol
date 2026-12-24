@@ -1,74 +1,86 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEMO_ROUTE, ersterTreffer, toDemoRoute } from "../demoRoute";
+import {
+  DEMO_ROUTE,
+  demoRouteHolen,
+  ersterTreffer,
+  ersteVerbindung,
+  halteIds,
+} from "../demoRoute";
 
 /**
  * Die Beispielverbindung auf der Landing-Karte.
  *
  * Sie wird bei jedem Seitenaufruf neu berechnet (`/api/connections`) und nur
- * gezeichnet — die Karte bleibt ohne Aktionen. Getestet wird hier die
- * Umformung: EFA-Pfad („lon,lat lon,lat …") → GeoJSON-Linie, und was
- * passiert, wenn die Antwort leer oder kaputt ist.
+ * gezeichnet — die Karte bleibt ohne Aktionen. Die Antwort ist bereits die
+ * `Connection` der App; getestet wird, dass sie unverändert durchgereicht
+ * wird, und was passiert, wenn die Antwort leer oder kaputt ist.
  */
 
-const pfad = "11.3583,46.4966 11.3520,46.4975 11.3440,46.4972 11.3401,46.4971";
+describe("ersteVerbindung", () => {
+  it("nimmt die erste Verbindung der Antwort", () => {
+    const verbindung = { legs: [{ path: "11.35,46.49 11.36,46.50" }] };
+    expect(ersteVerbindung({ connections: [verbindung] })).toBe(verbindung);
+  });
 
-describe("toDemoRoute", () => {
-  it("macht aus der ersten Verbindung eine Linie mit den richtigen Endpunkten", () => {
-    const antwort = {
-      connections: [
+  it("liefert null, wenn keine brauchbare Verbindung da ist", () => {
+    expect(ersteVerbindung({ connections: [] })).toBeNull();
+    expect(ersteVerbindung({})).toBeNull();
+    expect(ersteVerbindung(null)).toBeNull();
+    expect(ersteVerbindung({ connections: [{ legs: [] }] })).toBeNull();
+    expect(ersteVerbindung({ connections: [{}] })).toBeNull();
+  });
+});
+
+describe("halteIds", () => {
+  it("sammelt Abfahrt, Ankunft und Zwischenhalte ohne Doppelungen", () => {
+    const connection = {
+      legs: [
         {
-          legs: [
-            { mot: "bus", modeType: "3", path: pfad },
-          ],
+          departure: { id: "66000468" },
+          arrival: { id: "66002084" },
+          intermediateStops: [{ id: "66002099" }, { id: "66002084" }],
         },
+        { departure: { id: "66002084" }, arrival: { id: "66002202" }, intermediateStops: [] },
       ],
     };
-    const route = toDemoRoute(antwort);
-    expect(route).not.toBeNull();
-    const [linie] = route!.features;
-    expect(linie.geometry.type).toBe("LineString");
-    // EFA liefert lon,lat — GeoJSON will lon,lat. Punktzahl muss vollstaendig sein.
-    expect(linie.geometry.coordinates).toHaveLength(4);
-    expect(linie.geometry.coordinates[0]).toEqual([11.3583, 46.4966]);
-    expect(linie.geometry.coordinates[3]).toEqual([11.3401, 46.4971]);
-    expect(linie.properties.kind).toBe("bus");
+    expect(halteIds(connection as never)).toEqual(["66000468", "66002084", "66002099", "66002202"]);
   });
 
-  it("setzt mehrere Etappen aneinander, ohne Luecken zu erfinden", () => {
-    const antwort = {
-      connections: [
-        {
-          legs: [
-            { mot: "bus", path: "11.3583,46.4966 11.3520,46.4975" },
-            { mot: "train", path: "11.3520,46.4975 11.3401,46.4971" },
-          ],
-        },
-      ],
-    };
-    const route = toDemoRoute(antwort);
-    expect(route!.features).toHaveLength(1);
-    // Ein LineString, nicht zwei: sonst zeichnet MapLibre zwei Linien.
-    expect(route!.features[0].geometry.coordinates).toHaveLength(3);
+  it("laesst Halte ohne ID weg und vertraegt null", () => {
+    expect(halteIds(null)).toEqual([]);
+    expect(halteIds({ legs: [{ departure: { name: "ohne id" }, arrival: null }] } as never)).toEqual([]);
+  });
+});
+
+describe("demoRouteHolen", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  it("liefert null, wenn keine Verbindung da ist", () => {
-    expect(toDemoRoute({ connections: [] })).toBeNull();
-    expect(toDemoRoute({})).toBeNull();
-    expect(toDemoRoute(null)).toBeNull();
-    expect(toDemoRoute({ connections: [{ legs: [] }] })).toBeNull();
-    expect(toDemoRoute({ connections: [{ legs: [{ path: "" }] }] })).toBeNull();
+  it("reicht die erste Verbindung der API unveraendert durch", async () => {
+    const verbindung = { legs: [{ path: "11.35,46.49 11.36,46.50" }] };
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ connections: [verbindung] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(demoRouteHolen("de")).resolves.toBe(verbindung);
+    /* Die IDs sind gepinnt — es braucht nur die Verbindungsanfrage. */
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String((fetchMock.mock.calls[0] as unknown[] | undefined)?.[0])).toContain("/api/connections");
   });
 
-  it("verwirft Punkte, die keine Zahlen sind", () => {
-    const antwort = {
-      connections: [{ legs: [{ mot: "bus", path: "11.3583,46.4966 kaputt, 11.3401,46.4971" }] }],
-    };
-    const route = toDemoRoute(antwort);
-    expect(route!.features[0].geometry.coordinates).toEqual([
-      [11.3583, 46.4966],
-      [11.3401, 46.4971],
-    ]);
+  it("liefert null, wenn die Anfrage scheitert oder leer bleibt", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    await expect(demoRouteHolen("de")).resolves.toBeNull();
+
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ connections: [] }) })));
+    await expect(demoRouteHolen("it")).resolves.toBeNull();
+
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    await expect(demoRouteHolen("en")).resolves.toBeNull();
   });
 });
 
