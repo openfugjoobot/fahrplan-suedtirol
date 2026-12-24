@@ -1,0 +1,70 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchConnections } from "@/efa/endpoints/tripRequest";
+import { fetchDepartures } from "@/efa/endpoints/dmRequest";
+
+/*
+  Vertrags-Fixtures: die API-Antwort, wie der native Client sie sieht.
+
+  Die Plattformen duerfen nicht dieselben Annahmen doppelt treffen. Deshalb
+  wird hier einmal aus den EFA-Fixtures die oeffentliche Antwort erzeugt und
+  als Datei unter `shared/fixtures/` festgehalten; Android prueft seinen
+  Mapper gegen genau diese Dateien (`scripts/sync-contract-fixtures.mjs`).
+
+  Fortschreiben: `npx vitest run -u src/efa/__tests__/contractFixtures.test.ts`
+  — nur nach einer bewussten Vertragsaenderung, nie zum Gruenschreiben.
+*/
+
+const here = import.meta.dirname;
+
+async function efaFixture(name: string): Promise<unknown> {
+  return JSON.parse(await readFile(resolve(here, "..", "__fixtures__", name), "utf8"));
+}
+
+/** EFA antwortet auf genau eine Anfrage; der Stub liefert immer dieselbe Fixture. */
+function stubEfa(body: unknown) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })),
+  );
+}
+
+function fixturePath(name: string): string {
+  return resolve(here, "../../../shared/fixtures", name);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("Vertrags-Fixtures", () => {
+  it("Verbindungen", async () => {
+    stubEfa(await efaFixture("trip.ok.json"));
+
+    const result = await fetchConnections({
+      from: "Bozen, Busbahnhof",
+      to: "Meran, Therme",
+      date: "20261222",
+      time: "0730",
+      arrival: false,
+    });
+
+    await expect(`${JSON.stringify(result, null, 2)}\n`).toMatchFileSnapshot(
+      fixturePath("connections.ok.json"),
+    );
+  });
+
+  it("Abfahrten", async () => {
+    stubEfa(await efaFixture("dm.ok.json"));
+
+    const result = await fetchDepartures("66000468", 10, { date: "20261018", time: "1140" });
+
+    await expect(`${JSON.stringify(result, null, 2)}\n`).toMatchFileSnapshot(
+      fixturePath("departures.ok.json"),
+    );
+  });
+});
