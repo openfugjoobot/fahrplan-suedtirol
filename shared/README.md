@@ -11,6 +11,7 @@ shared/
   content/en.json          Texte Englisch
   content/native/*.json    Zusätzliche Texte, die nur die native App braucht
   features/parity.yaml     Funktionsstand je Plattform
+  fixtures/*.json          Vertrags-Fixtures: die API-Antwort, wie der native Client sie sieht
 ```
 
 ## Regeln
@@ -25,6 +26,10 @@ shared/
 - **Platzhalter** stehen in geschweiften Klammern: `in {min} min`.
 - **Ortsnamen** gehören nicht hierher. Sie kommen aus EFA.
 - **Keine Geheimnisse.** Keine Keys, Tokens oder Zugangsdaten.
+- **Fixtures sind Antworten, keine Wünsche.** `fixtures/` enthält, was die API
+  aus den EFA-Fixtures wirklich liefert (`npx vitest run -u
+  src/efa/__tests__/contractFixtures.test.ts`). Android prüft seine Mapper
+  gegen dieselben Dateien.
 
 ## Stand
 
