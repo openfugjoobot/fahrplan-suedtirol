@@ -88,7 +88,6 @@ features:
     name: Fahrpreise
     web: done
     android: done
-    note: Bei aktiven Suchfiltern zeigt Android keine Preise; /api/fares rechnet ohne Filter nach
     ios: planned
   - id: companion
     name: Fahrtbegleiter

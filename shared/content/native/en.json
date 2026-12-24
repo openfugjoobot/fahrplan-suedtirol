@@ -3,7 +3,6 @@
   "native.common.search": "Search",
   "native.connection.bike": "Bicycle",
   "native.connection.errorTitle": "Search failed",
-  "native.connection.faresFiltered": "Fares are currently shown only without filters.",
   "native.connection.required": "Enter origin and destination.",
   "native.connection.show": "Show",
   "native.connection.showOnMap": "Show on map",

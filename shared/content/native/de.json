@@ -3,7 +3,6 @@
   "native.common.search": "Suchen",
   "native.connection.bike": "Fahrrad",
   "native.connection.errorTitle": "Suche nicht möglich",
-  "native.connection.faresFiltered": "Preise gibt es derzeit nur ohne Filter.",
   "native.connection.required": "Bitte Start und Ziel eingeben.",
   "native.connection.show": "Anzeigen",
   "native.connection.showOnMap": "Auf Karte",
