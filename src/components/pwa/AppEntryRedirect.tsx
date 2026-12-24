@@ -20,6 +20,12 @@ export function AppEntryRedirect({ href }: { href: string }) {
   const router = useRouter();
 
   useEffect(() => {
+    /*
+      Aus der App heraus geoeffnet („Über diese App“ in den Einstellungen):
+      stehen bleiben. Auf iOS laeuft auch das neue Fenster als App-Fenster,
+      ohne diesen Ausstieg waere die Landing Page sofort wieder weg.
+    */
+    if (new URLSearchParams(window.location.search).has("browse")) return;
     const alsApp =
       window.matchMedia?.("(display-mode: standalone)").matches === true ||
       (window.navigator as { standalone?: boolean }).standalone === true;

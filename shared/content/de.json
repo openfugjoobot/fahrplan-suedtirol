@@ -532,6 +532,8 @@
   "share.linkCopied": "Link kopiert",
   "share.share": "Teilen",
   "share.unavailable": "Nicht möglich",
+  "shell.about": "Über diese App",
+  "shell.aboutNewTab": "Über diese App (öffnet in neuem Tab)",
   "shell.ariaAppearance": "Darstellung",
   "shell.ariaLayerType": "Kartentyp",
   "shell.ariaMap": "Karte",

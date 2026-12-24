@@ -454,6 +454,47 @@ function SettingsRow({
   );
 }
 
+/**
+ * Link in der Uebersicht: derselbe Aufbau wie `SettingsRow`, aber kein Menue
+ * mit Unterseite (deshalb echtes <a> statt <button> und kein `aria-haspopup`).
+ *
+ * Neuer Tab, weil der Eintrag die App verlaesst — die laufende Suche bleibt
+ * stehen (Wunsch 24.12.). `browse` haelt die Landing Page auch dann, wenn das
+ * neue Fenster wieder als App-Fenster laeuft (iOS) — dort wuerde
+ * `AppEntryRedirect` sonst sofort zurueck in die Auskunft springen.
+ */
+function SettingsLinkRow({
+  icon,
+  label,
+  ariaLabel,
+  href,
+}: {
+  icon: IconName;
+  label: string;
+  /** Sagt Screenreadern den neuen Tab; der sichtbare Text nennt ihn nicht. */
+  ariaLabel: string;
+  href: string;
+}) {
+  return (
+    <a
+      role="menuitem"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={ariaLabel}
+      className="flex w-full items-center gap-2 border-t border-[var(--line)] px-3 py-2.5 text-left text-sm text-[var(--ink)] hover:bg-[var(--brand-soft)]"
+    >
+      <Icon name={icon} size={16} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <Icon
+        name="external-link"
+        size={15}
+        className="shrink-0 text-[var(--ink-muted)]"
+      />
+    </a>
+  );
+}
+
 /** Zweite Stufe: ein Wert zur Auswahl, Haken am gewaehlten. */
 function SettingsChoiceRow({
   icon,
@@ -644,6 +685,17 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
             label={t("shell.language")}
             value={SPRACHNAMEN[state.locale]}
             onOpen={() => state.setSection("language")}
+          />
+          {/*
+            Zuletzt, weil es die App verlaesst: die Landing Page erklaert, was
+            die App ist (Ansichten, Funktionen, Fragen). Neuer Tab, damit die
+            laufende Suche stehen bleibt (Wunsch 24.12.).
+          */}
+          <SettingsLinkRow
+            icon="info"
+            label={t("shell.about")}
+            ariaLabel={t("shell.aboutNewTab")}
+            href={`/${state.locale}/landing?browse=1`}
           />
         </>
       ) : (

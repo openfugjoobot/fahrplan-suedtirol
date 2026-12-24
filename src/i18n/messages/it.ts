@@ -247,6 +247,8 @@ export const it: Messages = {
  "shell.search": "Ricerca",
  "shell.nearbyOnStart": "Nelle vicinanze all'avvio",
  "shell.nearbyOn": "Attivo",
+ "shell.about": "Informazioni sull'app",
+ "shell.aboutNewTab": "Informazioni sull'app (si apre in una nuova scheda)",
  "shell.nearbyOff": "Disattivo",
  "shell.journeyBook": "Diario di viaggio",
  "shell.journeyEmpty": "Ancora vuoto",

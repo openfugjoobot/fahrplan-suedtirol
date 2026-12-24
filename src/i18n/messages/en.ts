@@ -249,6 +249,8 @@ export const en: Messages = {
  "shell.search": "Search",
  "shell.nearbyOnStart": "Nearby on start",
  "shell.nearbyOn": "On",
+ "shell.about": "About this app",
+ "shell.aboutNewTab": "About this app (opens in a new tab)",
  "shell.nearbyOff": "Off",
  "shell.journeyBook": "Journey log",
  "shell.journeyEmpty": "Empty",

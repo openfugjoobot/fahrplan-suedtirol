@@ -263,6 +263,27 @@ describe("AppShell", () => {
     }
   });
 
+  test("„Über diese App“ ist ein Link zur Landing Page in einem neuen Tab", async () => {
+    /*
+      Der einzige Eintrag in den Einstellungen, der die App verlaesst. Neuer
+      Tab, damit die laufende Suche stehen bleibt; `browse` haelt die Landing
+      Page auch im App-Fenster stehen (Wunsch 24.12.).
+    */
+    renderShell();
+
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    const eintrag = screen.getByRole("menuitem", {
+      name: "Über diese App (öffnet in neuem Tab)",
+    });
+
+    // Echtes <a>: ein <button> koennte kein neues Fenster oeffnen.
+    expect(eintrag.tagName).toBe("A");
+    expect(eintrag).toHaveAttribute("href", "/de/landing?browse=1");
+    expect(eintrag).toHaveAttribute("target", "_blank");
+    expect(eintrag.getAttribute("rel")).toContain("noopener");
+    expect(eintrag.querySelector('svg path[d^="M15 3h6v6"]')).not.toBeNull();
+  });
+
   test("Fahrzeuge-Zeile spricht Englisch", async () => {
     window.localStorage.clear();
     renderShell({}, "en");

@@ -261,6 +261,8 @@ export const de = {
  "map.minutesEarly": "-{min} min",
  "map.operator": "Betreiber",
  "map.loading": "Karte lädt …",
+ "shell.about": "Über diese App",
+ "shell.aboutNewTab": "Über diese App (öffnet in neuem Tab)",
  "shell.vehicles": "Fahrzeuge",
  "shell.vehiclesShow": "Anzeigen",
  "shell.vehiclesHide": "Nicht anzeigen",
