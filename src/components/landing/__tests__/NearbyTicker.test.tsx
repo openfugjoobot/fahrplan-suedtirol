@@ -110,7 +110,7 @@ describe("NearbyTicker", () => {
     await waitFor(() => expect(screen.getByText("Beispieldaten")).toBeInTheDocument());
     // Die Tafel bleibt gefuellt: vier Beispielzeilen in zwei Gruppen.
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByText("Keine Echtzeit — der Fahrplan-Server antwortet nicht.")).toBeInTheDocument();
+    expect(screen.getByText("Keine Echtzeit — der Fahrplan gilt.")).toBeInTheDocument();
   });
 
   test("behauptet vor der ersten Antwort keine Frische", () => {
@@ -139,7 +139,7 @@ describe("NearbyTicker", () => {
     expect(screen.getByText("10A")).toBeInTheDocument();
     // Alte echte Zeilen sind alt, nicht erfunden: kein Beispiel-Badge.
     expect(screen.queryByText("Beispieldaten")).not.toBeInTheDocument();
-    expect(screen.getByText("Keine Echtzeit — der Fahrplan-Server antwortet nicht.")).toBeInTheDocument();
+    expect(screen.getByText("Keine Echtzeit — der Fahrplan gilt.")).toBeInTheDocument();
   });
 
   test("pausiert das Polling bei verstecktem Tab", async () => {

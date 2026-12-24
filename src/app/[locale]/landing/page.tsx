@@ -103,6 +103,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                   {t("landing.ctaSecondary")}
                 </a>
               </div>
+              {/* Kosten, Konto, Werbung: eine Zeile statt eines Satzes im Fließtext. */}
+              <p className="fp-hero__trust">{t("landing.heroTrust")}</p>
             </div>
             <div className="fp-hero__mark">
               <HeroIllustration />
@@ -210,6 +212,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <SectionHead
               nummer="07"
               titel={t("landing.faqTitle")}
+              lead={t("landing.faqLead")}
             />
             <div className="fp-section__body">
               <div className="fp-faq">

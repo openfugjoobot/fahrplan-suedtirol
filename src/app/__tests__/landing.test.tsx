@@ -36,11 +36,23 @@ describe("Landing Page", () => {
   test("führt in die Fahrplanauskunft und nennt die Sprache der Adresse", async () => {
     render(withI18n(await seite("it"), "it"));
     // Der Hauptknopf zeigt in die App, und zwar in denselben Sprachabschnitt.
-    const haupt = screen.getAllByRole("link", { name: /Cerca un collegamento/i })[0];
+    const haupt = screen.getAllByRole("link", { name: /Trova un collegamento/i })[0];
     expect(haupt).toHaveAttribute("href", "/it/orari");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "L'Alto Adige si muove. Tu sali e basta.",
+      "L'Alto Adige si muove. E tu sai come arrivarci.",
     );
+  });
+
+  /*
+    Unter den Knöpfen steht die Zeile, die die drei Einwände vorwegnimmt. Sie
+    ist eigener Text und nicht mehr Teil des Vorspanns — sonst stünde sie
+    zweimal.
+  */
+  test("nennt Kosten, Konto und Werbung als eigene Zeile", async () => {
+    const { container } = render(withI18n(await seite("de"), "de"));
+    const zeile = container.querySelector(".fp-hero__trust");
+    expect(zeile).toHaveTextContent("Kostenlos · Ohne Anmeldung · Ohne Werbung");
+    expect(screen.getByText(/Finde deine Verbindung/)).not.toHaveTextContent("Kostenlos");
   });
 
   /*
@@ -52,25 +64,25 @@ describe("Landing Page", () => {
       [
         "de",
         [
-          "In der Nähe",
-          "Halt auf Halt.",
-          "Er sagt, wann du ein- und aussteigst.",
+          "Der nächste Bus ist näher, als du denkst.",
+          "Zwei Haltestellen. Dein Weg ist gefunden.",
+          "Einsteigen, umsteigen, ankommen. Er begleitet dich.",
         ],
       ],
       [
         "it",
         [
-          "Nelle vicinanze",
-          "Fermata su fermata.",
-          "Dice quando salire e quando scendere.",
+          "Il prossimo autobus è più vicino di quanto pensi.",
+          "Due fermate. Il tuo percorso è pronto.",
+          "Salire, cambiare, arrivare. Lui ti accompagna.",
         ],
       ],
       [
         "en",
         [
-          "Nearby",
-          "Stop to stop.",
-          "It tells you when to get on and off.",
+          "The next bus is closer than you think.",
+          "Two stops. Your route is found.",
+          "Get on, change, arrive. It takes you there.",
         ],
       ],
     ] as const) {
@@ -187,6 +199,8 @@ describe("Landing Page", () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     expect(container.querySelectorAll(".fp-faq details")).toHaveLength(6);
     expect(screen.getByText("Kann ich eine Verbindung teilen?")).toBeInTheDocument();
-    expect(screen.getByText("Was passiert ohne Netz?")).toBeInTheDocument();
+    expect(screen.getByText("Funktioniert die App auch ohne Internet?")).toBeInTheDocument();
+    // Der Vorspann steht im Sektionskopf, nicht als erste Frage.
+    expect(screen.getByText(/Du hast noch Fragen\?/)).toBeInTheDocument();
   });
 });

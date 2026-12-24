@@ -114,10 +114,16 @@
 .fp-landing__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5.4vw, 3.9rem);
+  /*
+    3.6rem statt 3.9rem: Bei diesem Maß passt „Südtirol bewegt sich." als
+    erster Satz in eine Zeile, und der Hero bricht an der Satzgrenze statt
+    mitten im Satz („bewegt / sich."). `pretty` statt `balance`, weil
+    `balance` die Zeilenlängen ausgleicht und den Satz dafür wieder zerlegt.
+  */
+  font-size: clamp(2.1rem, 5.4vw, 3.6rem);
   line-height: 1.02;
   letter-spacing: -0.03em;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .fp-hero__sub {
   margin: 18px 0 0;
@@ -131,6 +137,17 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 26px;
+}
+/*
+  „Kostenlos · Ohne Anmeldung · Ohne Werbung" steht als eigene, leise Zeile
+  unter den Knöpfen. Im Vorspann war derselbe Satz eine dritte Aussage zu viel;
+  hier trägt er die Einwände, die vor dem ersten Tipp zählen.
+*/
+.fp-hero__trust {
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
 }
 .fp-cta,
 .fp-landing__cta {

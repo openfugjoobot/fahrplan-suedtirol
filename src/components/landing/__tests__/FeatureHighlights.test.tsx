@@ -7,9 +7,9 @@ describe("FeatureHighlights", () => {
   test("nennt drei Stichworte mit ihrem Satz", () => {
     render(withI18n(<FeatureHighlights />, "de"));
     for (const titel of [
-      "Verspätung, Ausfall, Steigwechsel",
-      "Bus, Bahn, Seilbahn",
-      "Störungen vor der Abfahrt",
+      "Aktuelle Abfahrten und Änderungen",
+      "Alle Verkehrsmittel. Eine Auskunft.",
+      "Wissen, bevor du losfährst.",
     ]) {
       expect(screen.getByText(titel)).toBeInTheDocument();
     }

@@ -53,7 +53,7 @@ export function ScreenStrip({ locale, slides }: Props) {
         className="fp-strip"
         /* Der Streifen scrollt: ohne Fokus kommt man mit der Tastatur nicht an die Bilder. */
         tabIndex={0}
-        aria-label={t("landing.screensTitle")}
+        aria-label={t("landing.screensAria")}
       >
         {slides.map((slide, i) => (
           <li key={slide.name} className="fp-strip__item">
