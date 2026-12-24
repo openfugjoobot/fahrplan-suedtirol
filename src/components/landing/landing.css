@@ -648,22 +648,125 @@
   animation: fpIlloRun 14s linear infinite;
 }
 /*
-  Der Puls des Standortpunkts: derselbe Ring, derselbe Takt und dieselben
-  Keyframes wie `.user-dot__pulse` in `globals.css`. `transform-box: fill-box`
-  gibt dem SVG-Kreis seinen eigenen Mittelpunkt — sonst skaliert er um den
-  Ursprung der Zeichnung und wandert dabei aus dem Bild.
+  Der Punkt fährt nicht durch, er hält an den drei Halten. Erst damit erzählt
+  die Bewegung eine Fahrt statt einer Schleife: ankommen, kurz stehen, weiter.
+
+  Die Zahlen sind aus der Route gerechnet, nicht geschätzt. Die Halte liegen bei
+  24,61 %, 61,79 % und 75,35 % der Weglänge (Segmente 138,6 / 75,1 / 134,4 /
+  76,4 / 138,9 Einheiten, zusammen 563,4). Bei 14 s Laufzeit und je 1,2 s Halt
+  (3,6 s) bleiben 10,4 s Fahrt für 563,4 Einheiten — also gleiche Geschwindigkeit
+  überall. Daraus die Zeitmarken der Ankunft: 2,56 s, 7,63 s, 10,24 s
+  (18,28 %, 54,47 %, 73,12 %), Halt bis 26,85 %, 63,04 %, 81,69 %.
+*/
+@keyframes fpIlloRun {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  /* Am Ende kurz ausblenden und am Anfang einblenden: sonst springt der Punkt
+     beim Neustart von rechts nach links. */
+  1.5%,
+  97.5% {
+    opacity: 1;
+  }
+  18.28% {
+    offset-distance: 24.61%;
+  }
+  26.85% {
+    offset-distance: 24.61%;
+  }
+  54.47% {
+    offset-distance: 61.79%;
+  }
+  63.04% {
+    offset-distance: 61.79%;
+  }
+  73.12% {
+    offset-distance: 75.35%;
+  }
+  81.69% {
+    offset-distance: 75.35%;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+/*
+  Der Puls gehört zum Halt: er läuft genau in den drei Standzeiten (je 1,2 s)
+  und ist dazwischen unsichtbar. Auf derselben 14-s-Uhr wie `fpIlloRun`, damit
+  Punkt und Ring nicht auseinanderlaufen.
+
+  Gedeckelt auf 2-fach: In der App wächst der Ring auf das 2,6-fache, hier
+  wäre er dann breiter als nötig; so läuft er knapp über den Halt hinaus.
+  `transform-box: fill-box` gibt dem SVG-Kreis seinen eigenen Mittelpunkt —
+  sonst skaliert der Ring um den Ursprung der Zeichnung.
 */
 .fp-illo__pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: fp-user-ping 2.6s var(--ease-out) infinite;
+  animation: fpIlloPing 14s linear infinite;
 }
-@keyframes fpIlloRun {
-  from {
-    offset-distance: 0%;
+@keyframes fpIlloPing {
+  /* Unsichtbar zwischen den Halten. */
+  0%,
+  18.2% {
+    opacity: 0;
+    transform: scale(1);
   }
-  to {
-    offset-distance: 100%;
+  /* Halt 1 (24,61 % der Route): Ring läuft aus dem Punkt heraus und verblasst. */
+  18.28% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  22.5% {
+    opacity: 0.42;
+    transform: scale(1.55);
+  }
+  26.85% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  26.9%,
+  54.4% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  /* Halt 2 (61,79 %) */
+  54.47% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  58.7% {
+    opacity: 0.42;
+    transform: scale(1.55);
+  }
+  63.04% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  63.1%,
+  73.05% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  /* Halt 3 (75,35 %) */
+  73.12% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  77.4% {
+    opacity: 0.42;
+    transform: scale(1.55);
+  }
+  81.69% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  81.75%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
   }
 }
 

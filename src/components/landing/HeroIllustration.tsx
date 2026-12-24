@@ -42,29 +42,38 @@ export function HeroIllustration() {
         </g>
         {/*
           Der Punkt fährt die Route ab (CSS `offset-path`, dieselbe Linie wie
-          `.fp-illo__route`) — und sieht dabei aus wie der eigene Standort in
-          der App (`.user-dot`): gefüllter Kern, heller Ring, ein Ring, der
-          nach außen läuft (dieselben Keyframes `fp-user-ping`).
+          `.fp-illo__route`) und sieht aus wie der eigene Standort in der App
+          (`.user-dot`): gefüllter Kern, heller Ring, Pulsring.
 
-          Der Kern ist `--brand-strong` statt `--brand`: In der App sitzt der
-          Punkt auf einer hellen Karte, hier auf der 22 px breiten Brand-Linie.
-          Mit `--brand` verschmölze die Mitte mit der Linie, und es bliebe ein
-          weißer Ring. `--brand-strong` ist in beiden Themes der kontrastreichere
-          Ton derselben Familie.
+          An den drei Halten hält er an und pulsiert dort — die Bewegung
+          erzählt damit eine Fahrt statt einer Schleife. Die Zeitmarken stehen
+          in `landing.css` bei `fpIlloRun` und `fpIlloPing`.
+
+          Farbe: `--brand-strong` für Kern und Puls, nicht `--brand` wie in der
+          App. Der Punkt hält jetzt an den Halten — und die sind selbst
+          `--brand` mit hellem Loch. In `--brand` verschmilzt er dort mit dem
+          Halt, der Ring in Flächenfarbe schneidet nur ein zweites Loch hinein.
+          `--brand-strong` ist derselbe Blauton, eine Stufe kräftiger, und
+          bleibt auf Linie und Halt sichtbar.
         */}
         <g
           className="fp-illo__runner"
           data-path="M56 230 L152 130 L208 180 L300 82 L352 138 L456 230"
         >
+          {/*
+            Der Puls sitzt genau auf dem Rand des Kerns und läuft nur bis
+            knapp über die Linie (1,6-fach) — nicht bis zur Größe eines Halts
+            wie in der App (2,6-fach). Auf einer 22 Einheiten breiten Linie
+            wäre ein Ring von 80 Einheiten lauter als die Halte selbst.
+          */}
           <circle
             className="fp-illo__pulse"
-            r="14"
+            r="17"
             fill="none"
-            stroke="var(--brand)"
-            strokeWidth="2.6"
+            stroke="var(--brand-strong)"
+            strokeWidth="1.8"
           />
-          <circle r="14" fill="var(--brand-strong)" stroke="var(--surface)" strokeWidth="3.5" />
-          <circle className="fp-illo__rim" r="16.5" fill="none" stroke="var(--brand-strong)" strokeWidth="1.6" />
+          <circle r="15" fill="var(--brand-strong)" stroke="var(--surface)" strokeWidth="3" />
         </g>
       </svg>
     </div>

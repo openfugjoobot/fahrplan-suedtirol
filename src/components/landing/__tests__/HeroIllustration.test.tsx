@@ -13,12 +13,12 @@ describe("HeroIllustration", () => {
   });
 
   /*
-    Der Punkt ist der Standortpunkt aus der App: gefüllter Kern, heller Ring
-    und ein Ring, der nach aussen läuft. Damit die beiden nicht auseinander
-    laufen, wenn jemand `.user-dot` umbaut, hängt der Puls an denselben
-    Keyframes (`fp-user-ping`) statt an einer eigenen Kopie.
+    Der Punkt ist der Standortpunkt aus der App: gefüllter Kern und ein Ring,
+    der nach aussen läuft. Der Ring ist hier aber gedeckelt (1,55-fach statt
+    2,6-fach wie in `.user-dot__pulse`), weil er sonst größer würde als ein
+    Halt und die Zeichnung übertönen.
   */
-  test("pulsiert mit denselben Keyframes wie der Standortpunkt in der App", () => {
+  test("pulsiert als Standortpunkt, aber gedeckelt", () => {
     const { container } = render(<HeroIllustration />);
     const puls = container.querySelector(".fp-illo__pulse");
     expect(puls, "Pulsring fehlt").not.toBeNull();
@@ -26,11 +26,14 @@ describe("HeroIllustration", () => {
 
     const css = readFileSync("src/components/landing/landing.css", "utf8");
     const block = css.slice(css.indexOf(".fp-illo__pulse {"));
-    expect(block.slice(0, 260)).toMatch(/animation:\s*fp-user-ping/);
+    expect(block.slice(0, 300)).toMatch(/animation:\s*fpIlloPing/);
     // Ohne eigenen Mittelpunkt skaliert der Ring um den Ursprung des Bildes.
-    expect(block.slice(0, 260)).toMatch(/transform-box:\s*fill-box/);
+    expect(block.slice(0, 300)).toMatch(/transform-box:\s*fill-box/);
 
-    const global = readFileSync("src/app/globals.css", "utf8");
-    expect(global).toMatch(/@keyframes fp-user-ping/);
+    const keyframes = css.slice(css.indexOf("@keyframes fpIlloPing"));
+    const ende = keyframes.slice(0, 200).match(/scale\(([\d.]+)\)/g) ?? [];
+    expect(ende.length, "Puls ohne Skalierung").toBeGreaterThan(0);
+    const groesster = Math.max(...ende.map((s) => Number(s.match(/[\d.]+/)?.[0] ?? "0")));
+    expect(groesster).toBeLessThanOrEqual(2);
   });
 });
