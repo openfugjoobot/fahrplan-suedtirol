@@ -67,7 +67,8 @@ features:
   - id: vehicles
     name: Fahrzeugpositionen
     web: done
-    android: planned
+    android: partial
+    note: Positionen und Detailkarte; Sammelpunkte, Fahrzeug-Symbole und "Folgen" fehlen
     ios: planned
   - id: messages.list
     name: Verkehrsmeldungen
