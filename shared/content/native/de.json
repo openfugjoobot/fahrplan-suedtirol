@@ -34,6 +34,7 @@
   "native.search.intro": "Suche eine Haltestelle oder nutze deinen Standort. Die Abfahrten kommen direkt aus EFA.",
   "native.search.locationUnavailable": "Standort ist gerade nicht verfügbar. Suche nach Namen.",
   "native.search.minChars": "Bitte mindestens drei Zeichen eingeben.",
+  "native.search.modes": "Verkehrsmittel",
   "native.search.noResultsHint": "Versuche einen anderen Namen oder einen größeren Ort.",
   "native.search.stopLabel": "Haltestelle oder Ort",
   "native.search.stopPlaceholder": "z. B. Bozen, Bahnhof",

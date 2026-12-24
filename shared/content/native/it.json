@@ -34,6 +34,7 @@
   "native.search.intro": "Cerca una fermata o usa la tua posizione. Le partenze arrivano direttamente da EFA.",
   "native.search.locationUnavailable": "La posizione non è disponibile. Cerca per nome.",
   "native.search.minChars": "Inserisci almeno tre caratteri.",
+  "native.search.modes": "Mezzi",
   "native.search.noResultsHint": "Prova un altro nome o un luogo più ampio.",
   "native.search.stopLabel": "Fermata o luogo",
   "native.search.stopPlaceholder": "ad es. Bolzano, stazione",

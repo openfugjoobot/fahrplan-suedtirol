@@ -34,6 +34,7 @@
   "native.search.intro": "Search for a stop or use your location. Departures come directly from EFA.",
   "native.search.locationUnavailable": "Location is currently unavailable. Search by name.",
   "native.search.minChars": "Enter at least three characters.",
+  "native.search.modes": "Transport",
   "native.search.noResultsHint": "Try another name or a larger place.",
   "native.search.stopLabel": "Stop or place",
   "native.search.stopPlaceholder": "e.g. Bozen, station",

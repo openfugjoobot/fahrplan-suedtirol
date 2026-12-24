@@ -34,7 +34,7 @@ features:
     android: done
     ios: planned
   - id: connections.options
-    name: Via, barrierefrei, Fahrrad, früher/später
+    name: Verkehrsmittel, Verbindungsart, Umstiege, früher/später
     web: done
     android: done
     ios: planned
