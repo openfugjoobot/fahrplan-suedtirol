@@ -6,6 +6,7 @@ import { useLocale } from "@/i18n/provider";
 import type { ConnectionsResult } from "@/domain/connection";
 import type { SearchOptions } from "@/domain/searchOptions";
 import { apiGet } from "@/lib/apiClient";
+import { appendSearchOptions } from "@/lib/searchOptionParams";
 
 export interface SearchRequest {
   /** Sprache des Nutzers fuer EFA und Fehlertexte. */
@@ -29,16 +30,7 @@ function toQuery(request: SearchRequest): URLSearchParams {
   params.set("locale", request.locale ?? "en");
   if (request.via) params.set("via", request.via);
   if (request.arrival) params.set("arr", "1");
-  const options = request.options;
-  if (options.routeType && options.routeType !== "leasttime") params.set("routeType", options.routeType);
-  if (options.maxChanges != null) params.set("maxChanges", String(options.maxChanges));
-  if (options.walkingSpeed && options.walkingSpeed !== "normal") params.set("walkingSpeed", options.walkingSpeed);
-  for (const key of ["noStairs", "noEscalators", "noElevators", "lowPlatformOnly", "wheelchair", "bikeTakeAlong", "longDistance"] as const) {
-    if (options[key]) params.set(key, "1");
-  }
-  if (options.modes && options.modes.length > 0) {
-    params.set("modes", options.modes.join(","));
-  }
+  appendSearchOptions(params, request.options);
   return params;
 }
 

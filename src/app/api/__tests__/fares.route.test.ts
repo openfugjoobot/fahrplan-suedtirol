@@ -40,11 +40,13 @@ describe("GET /api/fares", () => {
     expect(getFares).toHaveBeenCalledWith({
       from: "66000468",
       to: "66000210",
+      via: null,
       date: "20261222",
       time: "0730",
       arrival: false,
       index: 1,
       locale: "de",
+      options: { modes: undefined },
     });
     const body = (await response.json()) as { tickets: Array<{ name: string }> };
     expect(body.tickets[0].name).toBe("Einzelfahrschein");
@@ -53,6 +55,29 @@ describe("GET /api/fares", () => {
   it("uebersetzt arrival=1 in einen Wahrheitswert", async () => {
     await GET(request(`${gueltig}&arrival=1`));
     expect(getFares).toHaveBeenCalledWith(expect.objectContaining({ arrival: true }));
+  });
+
+  /*
+    Die Preissuche holt die Verbindungsliste erneut. Ohne dieselben Filter
+    zeigt `index` auf eine andere Fahrt und der Preis gehoert zu ihr.
+  */
+  it("reicht die Suchoptionen mit durch", async () => {
+    await GET(
+      request(`${gueltig}&via=66000123&routeType=leastwalking&maxChanges=1&wheelchair=1&bikeTakeAlong=true&modes=bus`),
+    );
+
+    expect(getFares).toHaveBeenCalledWith(
+      expect.objectContaining({
+        via: "66000123",
+        options: {
+          routeType: "leastwalking",
+          maxChanges: 1,
+          wheelchair: true,
+          bikeTakeAlong: true,
+          modes: ["bus"],
+        },
+      }),
+    );
   });
 
   it("nimmt den Index ohne Angabe als 0", async () => {

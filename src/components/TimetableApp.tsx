@@ -359,9 +359,11 @@ export function TimetableApp() {
     connections: fareConnections,
     from: form?.from?.id ?? "",
     to: form?.to?.id ?? "",
+    via: form?.via?.id ?? null,
     date: form?.date ?? "",
     time: form?.time ?? "",
     arrival: form?.arrival ?? false,
+    options: form?.options,
     locale,
   });
   /** Preis der offenen Verbindung, auf den gewählten Tarif gefiltert. */

@@ -18,6 +18,7 @@
 import type { Connection, Leg } from "@/domain/connection";
 import { isRideLeg } from "@/domain/connection";
 import type { FareTicket, FareResult, FareKind } from "@/domain/fare";
+import type { SearchOptions } from "@/domain/searchOptions";
 import { cache, TTL } from "../cache";
 import { searchConnections } from "./connections";
 import { efaLanguage, type Locale } from "@/i18n/config";
@@ -202,6 +203,7 @@ export async function fetchFares(
 export async function getFares(input: {
   from: string;
   to: string;
+  via?: string | null;
   /** EFA-Format: YYYYMMDD. */
   date: string;
   /** EFA-Format: HHMM. */
@@ -210,14 +212,18 @@ export async function getFares(input: {
   /** Welche der gefundenen Verbindungen (Index in der Liste). */
   index: number;
   locale: Locale;
+  /** Dieselben Optionen wie die Suche, sonst zeigt `index` auf eine andere Fahrt. */
+  options?: SearchOptions;
 }): Promise<FareResult> {
   const result = await searchConnections({
     from: input.from,
     to: input.to,
+    via: input.via ?? null,
     date: input.date,
     time: input.time,
     arrival: input.arrival,
     language: efaLanguage(input.locale),
+    options: input.options,
   });
   const connection = result.connections[input.index];
   // Kein Treffer an dieser Stelle: leere Liste, kein Fehler — der Aufrufer
@@ -225,7 +231,7 @@ export async function getFares(input: {
   if (!connection) return { tickets: [], originZone: null, destinationZone: null };
 
   return cache.wrap(
-    `fare:${input.from}:${input.to}:${input.date}:${input.time}:${input.arrival}:${input.index}:${input.locale}`,
+    `fare:${input.from}:${input.to}:${input.via ?? ""}:${input.date}:${input.time}:${input.arrival}:${input.index}:${input.locale}:${JSON.stringify(input.options ?? {})}`,
     TTL.connections,
     () => fetchFares(connection, input.locale),
   );

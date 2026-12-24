@@ -5,26 +5,7 @@ import { searchConnections } from "@/server/usecases/connections";
 import { parseModes } from "@/domain/transportModes";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
-
-/** Query-Booleans: "1"/"true" sind wahr, "0"/"false" und fehlend sind falsch. */
-const queryBoolean = z.preprocess(
-  (value) => (value === undefined ? undefined : value === "1" || value === "true"),
-  z.boolean().optional(),
-);
-
-const Options = z.object({
-  routeType: z.enum(["leasttime", "leastinterchange", "leastwalking", "direct"]).optional(),
-  maxChanges: z.coerce.number().int().min(0).max(9).optional(),
-  walkingSpeed: z.enum(["normal", "slow", "fast"]).optional(),
-  noStairs: queryBoolean,
-  noEscalators: queryBoolean,
-  noElevators: queryBoolean,
-  lowPlatformOnly: queryBoolean,
-  wheelchair: queryBoolean,
-  bikeTakeAlong: queryBoolean,
-  longDistance: queryBoolean,
-  modes: z.string().optional(),
-});
+import { SearchOptionParams } from "@/app/api/searchOptionParams";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -35,7 +16,7 @@ const Query = z.object({
   date: z.string().regex(/^\d{8}$/, "YYYYMMDD"),
   time: z.string().regex(/^\d{4}$/, "HHMM"),
   arr: z.enum(["0", "1"]).optional(),
-}) .merge(Options);
+}) .merge(SearchOptionParams);
 
 export async function GET(request: NextRequest) {
   const params = Object.fromEntries(request.nextUrl.searchParams.entries());

@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Connection } from "@/domain/connection";
+import type { SearchOptions } from "@/domain/searchOptions";
 import type { FareTicket } from "@/domain/fare";
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import { apiGet } from "@/lib/apiClient";
+import { appendSearchOptions } from "@/lib/searchOptionParams";
 
 /**
  * Gewaehlter Fahrschein: Art und — beim Suedtirol-Pass — die Stufe.
@@ -44,9 +46,13 @@ interface Params {
   connections: Connection[];
   from: string;
   to: string;
+  /** Zwischenhalt der Suche; er veraendert die Trefferliste wie die Filter. */
+  via?: string | null;
   date: string;
   time: string;
   arrival: boolean;
+  /** Dieselben Filter wie die Suche — sonst zeigt `index` auf eine andere Fahrt. */
+  options?: SearchOptions;
   locale: Locale;
 }
 
@@ -74,7 +80,7 @@ function stufeVon(name: string): number | null {
  * Holt die Fahrpreise fuer die uebergebenen Verbindungen (in der Praxis: die
  * eine, die in den Details offen ist) und haelt sie lokal.
  */
-export function useFares({ connections, from, to, date, time, arrival, locale }: Params) {
+export function useFares({ connections, from, to, via, date, time, arrival, options, locale }: Params) {
   const [byIndex, setByIndex] = useState<Record<number, FareTicket[]>>({});
   const [loading, setLoading] = useState(false);
 
@@ -100,19 +106,18 @@ export function useFares({ connections, from, to, date, time, arrival, locale }:
       */
       const settled = await Promise.allSettled(
         connections.map(async (_, index) => {
-          const body = await apiGet<{ tickets?: FareTicket[] }>(
-            "/api/fares",
-            {
-              locale,
-              from,
-              to,
-              date: efaDate(date || connections[index]?.legs[0]?.departure?.date || ""),
-              time: efaTime(time || connections[index]?.legs[0]?.departure?.planned || ""),
-              arrival: arrival ? "1" : "0",
-              index: String(index),
-            },
-            { locale },
-          );
+          const query = new URLSearchParams({
+            locale,
+            from,
+            to,
+            date: efaDate(date || connections[index]?.legs[0]?.departure?.date || ""),
+            time: efaTime(time || connections[index]?.legs[0]?.departure?.planned || ""),
+            arrival: arrival ? "1" : "0",
+            index: String(index),
+          });
+          if (via) query.set("via", via);
+          appendSearchOptions(query, options);
+          const body = await apiGet<{ tickets?: FareTicket[] }>("/api/fares", query, { locale });
           return { index, tickets: body.tickets ?? [] };
         }),
       );
@@ -128,7 +133,7 @@ export function useFares({ connections, from, to, date, time, arrival, locale }:
     return () => {
       cancelled = true;
     };
-  }, [connections, from, to, date, time, arrival, locale]);
+  }, [connections, from, to, via, date, time, arrival, options, locale]);
 
   return { byIndex, loading };
 }
