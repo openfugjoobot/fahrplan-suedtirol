@@ -749,6 +749,21 @@
 .fp-instrument__ring .ring-stage {
   max-width: 360px;
 }
+/*
+  Mobil gehört die freie Ringfläche dem Scrollen der Seite: sie ist rund
+  350 px im Quadrat, und `touch-none` auf der Bühne schluckte dort jede
+  Wischgeste (gemeldet 24.12.). Der Browser nimmt den Wert des Elements, auf
+  dem die Berührung beginnt — die Halte bleiben deshalb `none`, damit die
+  Zieh-Geste weiter in ALLE Richtungen läuft (Ziele liegen auch unterhalb).
+*/
+@media (max-width: 899px) {
+  .fp-instrument__ring .ring-stage {
+    touch-action: pan-y;
+  }
+  .fp-instrument__ring .ring-stage [data-ring-id] {
+    touch-action: none;
+  }
+}
 @media (min-width: 900px) {
   .fp-instrument__map {
     height: clamp(520px, 42vw, 620px);

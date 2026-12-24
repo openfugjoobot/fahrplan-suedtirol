@@ -161,6 +161,22 @@ describe("Landing Page", () => {
     expect(css.slice(media, media + 220)).toMatch(/grid-auto-columns:\s*minmax\(220px, 24%\)/);
   });
 
+  /*
+    Die Ringfläche ist auf dem Handy ein grosses weisses Quadrat. Mit
+    `touch-none` auf der Bühne scrollte die Seite dort nicht (gemeldet 24.12.):
+    die freie Fläche nimmt `pan-y`, die Halte bleiben `none`, sonst fiele die
+    Zieh-Geste nach unten aus.
+  */
+  test("laesst die Seite mobil ueber der freien Ringflaeche scrollen", () => {
+    const css = readFileSync("src/components/landing/landing.css", "utf8");
+    const base = css.indexOf(".fp-instrument__ring .ring-stage");
+    const start = css.indexOf("@media (max-width: 899px)", base);
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, start + 600);
+    expect(block).toMatch(/\.fp-instrument__ring \.ring-stage \{\s*touch-action:\s*pan-y;/);
+    expect(block).toMatch(/\[data-ring-id\]\s*\{[^}]*touch-action:\s*none;/);
+  });
+
   test("bietet die Sprachen als Links an", async () => {
     render(withI18n(await seite("en"), "en"));
     expect(screen.getByRole("link", { name: "DE" })).toHaveAttribute("href", "/de/landing");
