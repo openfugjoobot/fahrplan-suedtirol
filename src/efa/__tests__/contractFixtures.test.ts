@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchConnections } from "@/efa/endpoints/tripRequest";
 import { fetchDepartures } from "@/efa/endpoints/dmRequest";
+import { fetchVehicles } from "@/efa/endpoints/vehicles";
 
 /*
   Vertrags-Fixtures: die API-Antwort, wie der native Client sie sieht.
@@ -65,6 +66,16 @@ describe("Vertrags-Fixtures", () => {
 
     await expect(`${JSON.stringify(result, null, 2)}\n`).toMatchFileSnapshot(
       fixturePath("departures.ok.json"),
+    );
+  });
+
+  it("Fahrzeugpositionen", async () => {
+    stubEfa(await efaFixture("vehicles.ok.json"));
+
+    const vehicles = await fetchVehicles();
+
+    await expect(`${JSON.stringify({ vehicles }, null, 2)}\n`).toMatchFileSnapshot(
+      fixturePath("vehicles.ok.json"),
     );
   });
 });
