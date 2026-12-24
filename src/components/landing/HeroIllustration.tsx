@@ -42,14 +42,30 @@ export function HeroIllustration() {
         </g>
         {/*
           Der Punkt fährt die Route ab (CSS `offset-path`, dieselbe Linie wie
-          `.fp-illo__route`).
+          `.fp-illo__route`) — und sieht dabei aus wie der eigene Standort in
+          der App (`.user-dot`): gefüllter Kern, heller Ring, ein Ring, der
+          nach außen läuft (dieselben Keyframes `fp-user-ping`).
+
+          Der Kern ist `--brand-strong` statt `--brand`: In der App sitzt der
+          Punkt auf einer hellen Karte, hier auf der 22 px breiten Brand-Linie.
+          Mit `--brand` verschmölze die Mitte mit der Linie, und es bliebe ein
+          weißer Ring. `--brand-strong` ist in beiden Themes der kontrastreichere
+          Ton derselben Familie.
         */}
-        <circle
+        <g
           className="fp-illo__runner"
-          r="9"
-          fill="var(--brand-strong)"
           data-path="M56 230 L152 130 L208 180 L300 82 L352 138 L456 230"
-        />
+        >
+          <circle
+            className="fp-illo__pulse"
+            r="14"
+            fill="none"
+            stroke="var(--brand)"
+            strokeWidth="2.6"
+          />
+          <circle r="14" fill="var(--brand-strong)" stroke="var(--surface)" strokeWidth="3.5" />
+          <circle className="fp-illo__rim" r="16.5" fill="none" stroke="var(--brand-strong)" strokeWidth="1.6" />
+        </g>
       </svg>
     </div>
   );

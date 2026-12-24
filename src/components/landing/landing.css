@@ -647,6 +647,17 @@
   offset-rotate: 0deg;
   animation: fpIlloRun 14s linear infinite;
 }
+/*
+  Der Puls des Standortpunkts: derselbe Ring, derselbe Takt und dieselben
+  Keyframes wie `.user-dot__pulse` in `globals.css`. `transform-box: fill-box`
+  gibt dem SVG-Kreis seinen eigenen Mittelpunkt — sonst skaliert er um den
+  Ursprung der Zeichnung und wandert dabei aus dem Bild.
+*/
+.fp-illo__pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fp-user-ping 2.6s var(--ease-out) infinite;
+}
 @keyframes fpIlloRun {
   from {
     offset-distance: 0%;
