@@ -1,149 +1,291 @@
-# Funktions-Parität der drei Oberflächen.
+# Funktions-Parität der drei Oberflächen — maßgeblich ist die Web-App.
+#
+# Der Anspruch ist 1:1: Die App sieht aus wie das Web, hat denselben Basiscode
+# und dieselben Flächen. Jede Web-View bekommt genau eine Android-View mit
+# demselben Aufbau — gleiche Felder in gleicher Reihenfolge, gleiche Sheets,
+# gleiche Zustände, gleiche Begriffe. Abweichungen stehen hier als `missing`
+# und werden abgearbeitet, nicht still eingebaut.
+#
+# Was geteilt wird (Basiscode):
+#   - Vertrag        contracts/openapi.yaml            (Quelle: Web-Repo)
+#   - Domain/Logik   core/                             (KMP, keine Android-Abhängigkeit)
+#   - Design-Tokens  shared/design/tokens.json         (erzeugt Compose-Theme)
+#   - Texte          shared/content/{de,it,en}.json    (erzeugt Android-Strings)
+#   - Fixtures       shared/fixtures/                  (Web erzeugt, Android prüft)
+#   - Feature-Stand  shared/features/parity.yaml       (diese Datei)
 #
 # Status:
-#   done     — umgesetzt und geprüft
-#   partial  — vorhanden, aber noch nicht auf dem Stand der Web-App
-#   planned  — beschlossen, noch nicht umgesetzt
+#   done     — gleicher Aufbau, gleiche Inhalte, geprüft
+#   partial  — vorhanden, aber Aufbau oder Umfang weicht ab
+#   planned  — im Web vorhanden, in der App noch nicht
 #   n/a      — für diese Plattform nicht vorgesehen
-#
-# Neue Funktionen werden hier zuerst eingetragen. Ein Release gilt erst als
-# fertig, wenn alle geplanten Plattformen denselben fachlichen Fall bestehen.
-version: 1
+version: 2
 updated: 2026-12-24
 platforms: [web, android, ios]
-features:
-  - id: search.stops
-    name: Haltestellensuche
-    web: done
-    android: done
-    ios: planned
-  - id: search.nearby
-    name: Haltestellen in der Nähe
-    web: done
-    android: partial
-    note: Abfrage erst nach Tippen umgesetzt; Geräteprüfung fehlt
-    ios: planned
-  - id: connections.search
-    name: Verbindungssuche
-    web: done
-    android: done
-    ios: planned
-  - id: connections.details
-    name: Verbindungsdetails
-    web: done
-    android: done
-    ios: planned
-  - id: connections.options
-    name: Verkehrsmittel, Verbindungsart, Umstiege, früher/später
-    web: done
-    android: done
-    ios: planned
-  - id: departures.live
-    name: Abfahrten mit Echtzeit
-    web: done
-    android: done
-    ios: planned
-  - id: departures.filters
-    name: Verkehrsmittel- und Optionsfilter
-    web: done
-    android: done
-    ios: planned
-  - id: map.stops
-    name: Haltestellen auf der Karte
-    web: done
-    android: done
-    ios: planned
-  - id: map.routes
-    name: Verbindungsverlauf auf der Karte
-    web: done
-    android: done
-    ios: planned
-  - id: map.satellite
-    name: Satellitenansicht
-    web: done
-    android: planned
-    note: braucht eine eigene Rasterquelle, nicht in PMTiles
-    ios: planned
-  - id: vehicles
-    name: Fahrzeugpositionen
-    web: done
-    android: partial
-    note: Positionen und Detailkarte; Sammelpunkte, Fahrzeug-Symbole und "Folgen" fehlen
-    ios: planned
-  - id: messages.list
-    name: Verkehrsmeldungen
-    web: done
-    android: done
-    ios: planned
-  - id: messages.detail
-    name: Meldungsdetail
-    web: done
-    android: done
-    ios: planned
-  - id: push.messages
-    name: Push für wichtige Meldungen
-    web: done
-    android: planned
-    ios: planned
-  - id: fares
-    name: Fahrpreise
-    web: done
-    android: done
-    ios: planned
+
+screens:
+  - id: shell
+    name: Rahmen mit Kopfleiste, Zurück und Symbolen
+    web:
+      status: done
+      source: src/components/shell/
+    android:
+      status: partial
+      source: MainActivity.kt, Navigation.kt
+      missing:
+        - Fahrzeug-Schalter in der Kartensteuerung
+        - Hinweis auf wichtige Meldungen in der Kopfleiste
+    ios:
+      status: planned
+
+  - id: search
+    name: Suchmaske (Start, Ziel, Datum, Zeit, Verkehrsmittel, Filter)
+    web:
+      status: done
+      source: src/components/search/SearchSheet.tsx
+    android:
+      status: partial
+      source: ui/connections/ConnectionsScreen.kt, ui/search/StopField.kt
+      missing:
+        - Favoriten-Chips in der Maske (FavoriteChips.tsx)
+        - Ortungs-Knöpfe je Feld (onLocate)
+        - eine Maske statt zwei (Haltestellensuche und Verbindungsmaske getrennt)
+        - Schnellwahl (RingSearch)
+    ios:
+      status: planned
+
+  - id: results
+    name: Trefferliste der Verbindungen
+    web:
+      status: done
+      source: src/components/results/ConnectionList.tsx
+    android:
+      status: partial
+      source: ui/connections/ConnectionsScreen.kt
+      missing:
+        - Treffer als Sheet über der Karte statt eigener Bildschirm
+        - Teilen-Knopf (ShareButton.tsx)
+    ios:
+      status: planned
+
+  - id: connection-detail
+    name: Verbindungsdetails mit Etappen und Preisen
+    web:
+      status: done
+      source: src/components/detail/DetailRail.tsx, results/FareSheet.tsx
+    android:
+      status: partial
+      source: ui/connections/ConnectionsScreen.kt
+      missing:
+        - Preise als eigenes Sheet (FareSheet) statt Karte im Detail
+        - Teilen-Knopf
+    ios:
+      status: planned
+
+  - id: departures
+    name: Abfahrtsmonitor mit Echtzeit und Filtern
+    web:
+      status: done
+      source: src/components/departures/
+    android:
+      status: partial
+      source: ui/departures/DeparturesScreen.kt
+      missing:
+        - Abfahrten in der Nähe (NearbyDepartures.tsx)
+        - Fahrzeugverlauf neben der Abfahrt (TripRail.tsx)
+        - Teilen-Knopf (DeparturesShareButton.tsx)
+    ios:
+      status: planned
+
+  - id: map
+    name: Karte mit Haltestellen, Verlauf und Fahrzeugen
+    web:
+      status: done
+      source: src/components/map/
+    android:
+      status: partial
+      source: ui/map/MapScreen.kt, MapViewModel.kt
+      missing:
+        - Haltestellen-Popup (StopPopupCard.tsx)
+        - Sammelpunkte, Fahrzeug-Symbole und „Folgen“ (VehicleOverlay.tsx)
+        - Fahrzeuge an/aus
+        - Satellitenansicht
+    ios:
+      status: planned
+
+  - id: messages
+    name: Verkehrsmeldungen mit Detail
+    web:
+      status: done
+      source: src/components/messages/
+    android:
+      status: done
+      source: ui/messages/MessagesScreen.kt
+      note: HTML nur über die im Vertrag erlaubten Tags, Links kontrolliert geöffnet
+    ios:
+      status: planned
+
   - id: companion
     name: Fahrtbegleiter
-    web: done
-    android: planned
-    ios: planned
+    web:
+      status: done
+      source: src/components/companion/
+    android:
+      status: planned
+      source: —
+      missing:
+        - gesamte Ansicht, Fahrzeugverlauf als Grundlage
+    ios:
+      status: planned
+
   - id: journey-log
     name: Fahrtenbuch
-    web: done
-    android: planned
-    ios: planned
+    web:
+      status: done
+      source: src/components/journey/
+    android:
+      status: planned
+      source: —
+      missing:
+        - Erfassung abgeschlossener Fahrten, Dialog und Karte
+    ios:
+      status: planned
+
+  - id: settings
+    name: Einstellungen (Theme, Schriftgröße, Sprache, Über, Recht)
+    web:
+      status: done
+      source: src/components/shell/
+    android:
+      status: partial
+      source: ui/settings/SettingsScreen.kt
+      missing:
+        - Datenschutz und Impressum als eigene Seiten
+    ios:
+      status: planned
+
+  # --- Funktionen ohne eigene Fläche -------------------------------------
+
+  - id: search.stops
+    name: Haltestellensuche mit Vorschlägen
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
+  - id: search.nearby
+    name: Haltestellen in der Nähe
+    web: { status: done }
+    android: { status: partial }
+    ios: { status: planned }
+    note: Abfrage erst nach Tippen umgesetzt; Prüfung auf einem echten Gerät fehlt
+
+  - id: connections.options
+    name: Verkehrsmittel, Verbindungsart, Umstiege, früher/später
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
+  - id: fares
+    name: Fahrpreise
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
+  - id: vehicles
+    name: Fahrzeugpositionen
+    web: { status: done }
+    android: { status: partial }
+    ios: { status: planned }
+    note: Positionen und Detailkarte da; Sammelpunkte, Symbole und „Folgen“ fehlen
+
+  - id: push.messages
+    name: Push für wichtige Meldungen
+    web: { status: done }
+    android: { status: planned }
+    ios: { status: planned }
+    note: Server fertig (Registrierung, FCM); Client braucht Firebase-Projekt
+
   - id: favorites
     name: Favoriten
-    web: done
-    android: done
-    ios: planned
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
   - id: history
     name: Verlauf
-    web: done
-    android: done
-    ios: planned
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
   - id: settings.theme
     name: Hell, Dunkel, System
-    web: done
-    android: done
-    ios: planned
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
   - id: settings.text-size
     name: Schriftgröße
-    web: done
-    android: done
-    ios: planned
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
+
   - id: settings.languages
     name: Deutsch, Italienisch, Englisch
-    web: done
-    android: done
+    web: { status: done }
+    android: { status: done }
+    ios: { status: planned }
     note: folgt der Android-Sprache, Wechsel öffnet die App-Sprache
-    ios: planned
+
   - id: deep-links
     name: Geteilte Links und Push-Ziele
-    web: done
-    android: planned
-    ios: planned
+    web: { status: done }
+    android: { status: planned }
+    ios: { status: planned }
+
   - id: pwa.install
     name: Installierbare Web-App
-    web: done
-    android: n/a
-    ios: n/a
+    web: { status: done }
+    android: { status: n/a }
+    ios: { status: n/a }
+
   - id: accessibility
     name: Tastatur, Screenreader, große Schrift
-    web: done
-    android: partial
+    web: { status: done }
+    android: { status: partial }
+    ios: { status: planned }
     note: große Schrift und Kontrast vorhanden, TalkBack-Audit fehlt
-    ios: planned
+
   - id: offline
     name: Offline-Betrieb
-    web: n/a
-    android: n/a
-    ios: n/a
+    web: { status: n/a }
+    android: { status: n/a }
+    ios: { status: n/a }
+
+# Reihenfolge, in der die Lücken abgearbeitet werden. Aufwand geschätzt für
+# eine erfahrene Person mit Geräteprüfung.
+gaps:
+  - id: sheets
+    name: Treffer und Details als Sheets über der Karte, Suchmaske als eine Fläche
+    effort: 2–3 Tage
+    reason: Unterschied im Aufbau, nicht im Inhalt — ohne das bleibt „1:1“ Anspruch
+  - id: search-chips
+    name: Favoriten-Chips, Ortungs-Knöpfe, eine Maske
+    effort: 1 Tag
+  - id: map-cards
+    name: Haltestellen-Popup, Fahrzeug-Sammelpunkte, Symbole, „Folgen“, Schalter
+    effort: 2 Tage
+  - id: departure-extras
+    name: Abfahrten in der Nähe, Fahrzeugverlauf, Teilen
+    effort: 2 Tage
+  - id: companion
+    name: Fahrtbegleiter
+    effort: 3–4 Tage
+  - id: journey-log
+    name: Fahrtenbuch
+    effort: 1–2 Tage
+  - id: deep-links
+    name: Geteilte Links öffnen die App
+    effort: 1 Tag
+  - id: push-client
+    name: Firebase-Anbindung und Benachrichtigungen (braucht Google-Konto)
+    effort: 1–2 Tage

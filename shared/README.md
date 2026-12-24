@@ -10,7 +10,7 @@ shared/
   content/it.json          Texte Italienisch
   content/en.json          Texte Englisch
   content/native/*.json    Zusätzliche Texte, die nur die native App braucht
-  features/parity.yaml     Funktionsstand je Plattform
+  features/parity.yaml     Funktionsstand je Plattform, Fläche für Fläche
   fixtures/*.json          Vertrags-Fixtures: die API-Antwort, wie der native Client sie sieht
 ```
 
@@ -58,7 +58,9 @@ Quelle.
   in der CSS und nicht in der JSON — die native App baute dann ein anderes
   Bild als das Web.
 - Jeder Wert muss ein String sein.
-- `features/parity.yaml` muss für jede Funktion alle drei Plattformen nennen.
+- `features/parity.yaml` ist maßgeblich: Es nennt je Fläche die Web-Quelle,
+  das Android-Ziel, den Stand und alles, was fehlt. Für jede Funktion stehen
+  alle drei Plattformen drin.
 - Tokens dürfen keine Farb-Literale in Komponenten erzwingen; die Plattformen
   lesen nur die erzeugten Namen.
 
