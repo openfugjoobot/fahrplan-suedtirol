@@ -281,7 +281,7 @@
   "landing.a3": "Nein. fahrplan·südtirol läuft direkt im Browser. Du kannst die Seite zum Startbildschirm hinzufügen und danach wie eine gewöhnliche App öffnen.",
   "landing.a4": "Ein unabhängiges Freizeitprojekt mit dem Ziel, Fahrplaninformationen einfacher und zugänglicher zu machen. Es besteht keine organisatorische oder geschäftliche Verbindung zu südtirolmobil oder zur Autonomen Provinz Bozen.",
   "landing.a5": "Natürlich. Teile deine Verbindung über einen Link: Start, Ziel, Abfahrtszeit und gewählte Einstellungen werden mitgenommen. Wer ihn öffnet, landet in genau derselben Suche.",
-  "landing.a6": "Für aktuelle Fahrplan- und Echtzeitinformationen braucht sie eine Verbindung. Die zuletzt geladenen Daten bleiben sichtbar — und sind als alt gekennzeichnet, statt Zeiten zu erfinden.",
+  "landing.a6": "Nein. Fahrplan, Echtzeit und Karte kommen alle vom Server. Ohne Verbindung lädt die App nicht — bewusst, damit niemand mit veralteten Zeiten losfährt. Bricht die Verbindung im offenen Fenster weg, sagt sie, dass der Server nicht antwortet, statt Zeiten zu erfinden.",
   "landing.carouselNext": "Nächste Ansicht",
   "landing.carouselPrev": "Vorige Ansicht",
   "landing.compLead": "Schluss mit dem ständigen Blick auf die Uhr oder der Sorge, die richtige Haltestelle zu verpassen. Er behält deine Reise im Blick, zählt die Haltestellen und erinnert dich rechtzeitig ans Ein- und Aussteigen. Auch wenn die App gerade geschlossen ist.",

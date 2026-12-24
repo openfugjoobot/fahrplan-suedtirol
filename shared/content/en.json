@@ -281,7 +281,7 @@
   "landing.a3": "No. fahrplan·südtirol runs right in your browser. You can add the site to your home screen and then open it like any other app.",
   "landing.a4": "An independent spare-time project with the aim of making timetable information simpler and easier to reach. There is no organisational or business connection to südtirolmobil or the Autonomous Province of Bolzano.",
   "landing.a5": "Of course. Share your connection as a link: start, destination, departure time and your settings come along. Whoever opens it lands in exactly the same search.",
-  "landing.a6": "Current timetables and live data need a connection. The last data loaded stays visible — and is marked as old instead of inventing times.",
+  "landing.a6": "No. Timetable, live data and map all come from the server. Without a connection the app does not load — deliberately, so nobody sets off with out-of-date times. If the connection drops while the window is open, it says the server is not responding instead of inventing times.",
   "landing.carouselNext": "Next view",
   "landing.carouselPrev": "Previous view",
   "landing.compLead": "No more clock-watching, no more worrying about missing your stop. It watches your trip, counts the stops and reminds you in time to get on and off. Even when the app is closed.",

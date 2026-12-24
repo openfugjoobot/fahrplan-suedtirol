@@ -281,7 +281,7 @@
   "landing.a3": "No. fahrplan·südtirol funziona direttamente nel browser. Puoi aggiungere il sito alla schermata home e poi aprirlo come una normale app.",
   "landing.a4": "Un progetto indipendente nato nel tempo libero, con l'obiettivo di rendere gli orari più semplici e accessibili. Non esiste alcun legame organizzativo o commerciale con südtirolmobil o la Provincia Autonoma di Bolzano.",
   "landing.a5": "Certo. Condividi il tuo collegamento con un link: partenza, arrivo, ora di partenza e impostazioni scelte viaggiano con lui. Chi lo apre arriva nella stessa identica ricerca.",
-  "landing.a6": "Per orari attuali e dati in tempo reale serve una connessione. I dati caricati l'ultima volta restano visibili — e sono contrassegnati come vecchi, invece di inventare orari.",
+  "landing.a6": "No. Orario, dati in tempo reale e mappa arrivano tutti dal server. Senza connessione l'app non si carica — di proposito, così nessuno parte con orari vecchi. Se la connessione cade con la finestra aperta, l'app dice che il server non risponde, invece di inventare orari.",
   "landing.carouselNext": "Vista successiva",
   "landing.carouselPrev": "Vista precedente",
   "landing.compLead": "Basta con lo sguardo continuo sull'orologio o la paura di perdere la fermata giusta. Segue il tuo viaggio, conta le fermate e ti ricorda per tempo quando salire e quando scendere. Anche ad app chiusa.",
