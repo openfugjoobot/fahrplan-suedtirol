@@ -15,9 +15,9 @@ const seite = (locale: string) => LandingPage({ params: Promise.resolve({ locale
 
 describe("Landing Page", () => {
   /*
-    Ticker und Ring fragen Abfahrten ab. Im Test gibt es keinen Server — eine
-    leere, aber gueltige Antwort haelt die Effekte ruhig (sonst warnt React
-    ueber Zustandsaenderungen nach dem Unmount).
+    Ticker und Ring fragen Halte ab. Im Test gibt es keinen Server — eine
+    leere, aber gültige Antwort hält die Effekte ruhig (sonst warnt React über
+    Zustandsänderungen nach dem Unmount).
   */
   beforeEach(() => {
     vi.stubGlobal(
@@ -39,26 +39,44 @@ describe("Landing Page", () => {
     const haupt = screen.getAllByRole("link", { name: /Cerca un collegamento/i })[0];
     expect(haupt).toHaveAttribute("href", "/it/orari");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "L'Alto Adige si muove. Tu sai quando.",
+      "L'Alto Adige si muove. Tu sali e basta.",
     );
   });
 
   /*
-    Die Sektionen tragen die Seite: Live-Ticker, Schnellwahl, Fahrtbegleiter.
+    Die Sektionen tragen die Seite: Live-Ticker, Ring, Fahrtbegleiter.
     Ihre Überschriften kommen aus dem Katalog, nie als Rohtext.
   */
-  test("zeigt Ticker, Schnellwahl und Fahrtbegleiter in allen Sprachen", async () => {
+  test("zeigt Ticker, Ring und Fahrtbegleiter in allen Sprachen", async () => {
     for (const [locale, texte] of [
-      ["de", ["Gerade jetzt", "Ein Tipp statt Suchen.", "Der Begleiter denkt mit."]],
+      [
+        "de",
+        [
+          "In der Nähe",
+          "Halt auf Halt.",
+          "Er sagt, wann du ein- und aussteigst.",
+        ],
+      ],
       [
         "it",
-        ["Proprio ora", "Un tocco invece di cercare.", "Il compagno di viaggio pensa a tutto."],
+        [
+          "Nelle vicinanze",
+          "Fermata su fermata.",
+          "Dice quando salire e quando scendere.",
+        ],
       ],
-      ["en", ["Right now", "One tap instead of searching.", "The companion does the remembering."]],
+      [
+        "en",
+        [
+          "Nearby",
+          "Stop to stop.",
+          "It tells you when to get on and off.",
+        ],
+      ],
     ] as const) {
       const { unmount } = render(withI18n(await seite(locale), locale));
       for (const text of texte) {
-        expect(screen.getByText(text), `${locale}: ${text}`).toBeInTheDocument();
+        expect(screen.getAllByText(text).length, `${locale}: ${text}`).toBeGreaterThan(0);
       }
       expect(document.body.textContent).not.toContain("landing.");
       unmount();
@@ -66,37 +84,50 @@ describe("Landing Page", () => {
   });
 
   /*
-    Die Rubriken sind nummeriert und in einer festen Reihenfolge: 01 Schnellwahl,
-    02 Fahrtbegleiter, 03 Karte, 04 Funktionen, 05 Ansichten, 06 Installieren,
-    07 Fragen. Die Nummer ist der Anker des Blattes — sie darf nicht mit den
-    Inhalten verrutschen.
+    Die Rubriken sind nummeriert und in einer festen Reihenfolge: 01 In der
+    Nähe, 02 Der Ring, 03 Fahrtbegleiter, 04 Funktionen, 05 Ansichten, 06
+    Installieren, 07 Fragen. Die Nummer ist der Anker des Blattes — sie darf
+    nicht mit den Inhalten verrutschen.
   */
-  test("nummeriert die Rubriken der Reihe nach", async () => {
+  test("nummeriert die Abschnitte der Reihe nach", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const nummern = [...container.querySelectorAll(".fp-sechead__num")].map(
       (x) => x.textContent,
     );
     expect(nummern).toEqual(["01", "02", "03", "04", "05", "06", "07"]);
-    // Genau eine H1; jede Rubrik darunter ist eine H2.
+    // Genau eine H1; jeder Abschnitt darunter ist eine H2.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
   });
 
   /*
-    Der Filmstreifen zeigt fuenf Gruppen mit je einer Aufnahme. Es gibt keinen
-    Bildwechsel mehr — also auch keinen Pause-Knopf und keine Punktreihe.
+    Das Karussell zeigt neun echte Aufnahmen. Es läuft nicht von selbst — also
+    gibt es keine Bildwechsel-Schaltfläche und keine Punktreihe.
   */
-  test("zeigt die Ansichten als Filmstreifen ohne Bildwechsel", async () => {
+  test("zeigt die Ansichten als Karussell ohne Autoplay", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
-    expect(container.querySelectorAll(".fp-strip__item")).toHaveLength(5);
+    expect(container.querySelectorAll(".fp-strip__item")).toHaveLength(9);
     expect(screen.queryByRole("button", { name: /Bildwechsel/ })).toBeNull();
+    // Die Pfeile schieben genau eine Kachel weiter.
+    expect(screen.getByRole("button", { name: "Vorige Ansicht" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nächste Ansicht" })).toBeInTheDocument();
   });
 
   test("zeigt echte Aufnahmen aus der App", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const bilder = [...container.querySelectorAll("img")].map((x) => x.getAttribute("src") ?? "");
-    // Die fuenf Gruppen im Streifen plus die Telefon-Aufnahme des Begleiters.
-    for (const name of ["suche", "abfahrten", "verbindungen", "fahrbegleiter", "meldungen"]) {
+    // Die neun Aufnahmen im Karussell plus die Telefon-Aufnahme des Begleiters.
+    for (const name of [
+      "suche",
+      "abfahrten",
+      "verbindungen",
+      "details",
+      "fahrbegleiter",
+      "karte",
+      "meldungen",
+      "tarife",
+      "fahrtenbuch",
+    ]) {
       expect(bilder.some((b) => b.includes(name)), name).toBe(true);
     }
   });
@@ -111,37 +142,23 @@ describe("Landing Page", () => {
     const quellen = [...container.querySelectorAll(".fp-strip img")].map((x) =>
       x.getAttribute("src"),
     );
-    expect(quellen).toHaveLength(5);
+    expect(quellen).toHaveLength(9);
     expect(quellen.every((q) => q?.includes("-dark-de.webp"))).toBe(true);
     delete document.documentElement.dataset.theme;
   });
 
   /*
-    Die Titel-Staffelung ist reine CSS-Bewegung. Bei „Bewegung reduzieren"
-    muss sie aus sein, sonst blitzt der Hero im a11y-Lauf (der genau in
-    diesem Modus laeuft) in halber Deckkraft auf.
+    Mobil wischt das Karussell mit Snap; am Desktop stehen mehrere Kacheln
+    nebeneinander und der Streifen bleibt scrollbar. Der Test hängt an den
+    beiden Stellschrauben, die das entscheiden.
   */
-  test("schaltet die Titel-Animation bei reduzierter Bewegung ab", () => {
-    const css = readFileSync("src/components/landing/landing.css", "utf8");
-    const start = css.indexOf(".fp-title__word {");
-    expect(start).toBeGreaterThan(-1);
-    const media = css.indexOf("@media (prefers-reduced-motion: reduce)", start);
-    expect(media).toBeGreaterThan(-1);
-    expect(css.slice(media, media + 600)).toMatch(/\.fp-title__word \{\s*animation: none;/);
-  });
-
-  /*
-    Mobil wischt der Streifen mit Snap, ab 900 px stehen alle fuenf
-    nebeneinander. Der Test haengt an den beiden Stellschrauben, die das
-    entscheiden — faellt eine weg, laufen die Bilder wieder aus dem Raster.
-  */
-  test("laesst den Filmstreifen mobil einrasten und spannt ihn ab 900 px auf", () => {
+  test("laesst das Karussell mobil einrasten und spannt es ab 900 px auf", () => {
     const css = readFileSync("src/components/landing/landing.css", "utf8");
     expect(css).toMatch(/\.fp-strip \{[^}]*scroll-snap-type:\s*x mandatory;/);
     const start = css.indexOf(".fp-strip {");
     const media = css.indexOf("@media (min-width: 900px)", start);
     expect(media).toBeGreaterThan(-1);
-    expect(css.slice(media, media + 200)).toMatch(/grid-auto-columns:\s*minmax\(0, 1fr\)/);
+    expect(css.slice(media, media + 220)).toMatch(/grid-auto-columns:\s*minmax\(220px, 24%\)/);
   });
 
   test("bietet die Sprachen als Links an", async () => {
@@ -150,8 +167,10 @@ describe("Landing Page", () => {
     expect(screen.getByRole("link", { name: "IT" })).toHaveAttribute("href", "/it/landing");
   });
 
-  test("klaert vier Fragen", async () => {
+  test("klaert sechs Fragen", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
-    expect(container.querySelectorAll(".fp-faq details")).toHaveLength(4);
+    expect(container.querySelectorAll(".fp-faq details")).toHaveLength(6);
+    expect(screen.getByText("Kann ich eine Verbindung teilen?")).toBeInTheDocument();
+    expect(screen.getByText("Was passiert ohne Netz?")).toBeInTheDocument();
   });
 });

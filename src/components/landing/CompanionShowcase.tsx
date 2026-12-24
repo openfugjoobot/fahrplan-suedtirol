@@ -158,17 +158,6 @@ export function CompanionShowcase({ locale }: Props) {
           );
         })}
 
-        {/* Die Meldungen des Begleiters, wie sie auf dem Telefon ankommen. */}
-        <div className="fp-comp__bubbles" aria-hidden="true">
-          <p className="fp-comp__bubble" data-show={fortschritt >= 0.35 ? "true" : "false"}>
-            {t("landing.compPush1")}
-          </p>
-          <p className="fp-comp__bubble" data-show={fortschritt >= 0.75 ? "true" : "false"}>
-            {t("landing.compPush2")}
-          </p>
-        </div>
-
-        <p className="fp-comp__hint">{t("landing.compHint")}</p>
       </div>
 
       <div className="fp-comp__phone">

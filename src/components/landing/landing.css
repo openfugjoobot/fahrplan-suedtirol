@@ -119,21 +119,6 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.fp-title__word {
-  display: inline-block;
-  animation: fpWordIn 480ms var(--ease-out) both;
-  animation-delay: calc(var(--i) * 45ms);
-}
-@keyframes fpWordIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 .fp-hero__sub {
   margin: 18px 0 0;
   max-width: 50ch;
@@ -182,28 +167,32 @@
   background: var(--brand-soft);
   color: var(--ink);
 }
-.fp-hero__facts {
-  margin: 22px 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--ink-muted);
-  /* Eine Zeile mit Trennern: die Aussage steht, der Rahmen fehlt. */
-  letter-spacing: 0.01em;
-}
-.fp-hero__board {
-  margin-top: 30px;
+.fp-hero__mark {
+  display: flex;
+  justify-content: center;
   min-width: 0;
+}
+.fp-hero__mark .fp-landing__illoSvg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+}
+@media (max-width: 899px) {
+  .fp-hero__mark {
+    margin-top: 28px;
+  }
+  .fp-hero__mark .fp-landing__illoSvg {
+    max-width: 340px;
+  }
 }
 @media (min-width: 900px) {
   .fp-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
     gap: 56px;
     align-items: center;
     padding: 64px 0 16px;
-  }
-  .fp-hero__board {
-    margin-top: 0;
   }
 }
 
@@ -224,20 +213,6 @@
   Zwei Spalten fuer Rubriken mit schmalem Artefakt (der Ring): der Kopf steht
   neben der Tafel statt darueber, sonst schwimmt die Tafel in leerer Breite.
 */
-.fp-spread {
-  display: grid;
-  gap: 28px;
-}
-@media (min-width: 900px) {
-  .fp-spread {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 56px;
-    align-items: start;
-  }
-  .fp-spread .fp-section__body {
-    margin-top: 0;
-  }
-}
 .fp-sechead {
   max-width: 62ch;
 }
@@ -248,7 +223,7 @@
   margin: 0 0 12px;
   font-size: 0.75rem;
   line-height: 1;
-  /* Ziffern in fester Breite — Nummer und Rubrik stehen wie auf einem Blatt. */
+  /* Ziffern in fester Breite — die Nummer steht wie auf einem Blatt. */
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -262,10 +237,6 @@
   height: 1px;
   flex: 0 0 auto;
   background: var(--line);
-}
-.fp-sechead__label {
-  color: var(--ink-muted);
-  font-weight: 650;
 }
 .fp-sechead__title {
   margin: 0;
@@ -291,9 +262,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-}
-.fp-plate--ring {
-  padding: 26px 18px 18px;
 }
 /*
   Karte: feste Hoehe statt `aspect-ratio`, weil MapLibre einen gemessenen
@@ -423,45 +391,18 @@
     max-width: 60ch;
   }
 }
-.fp-features__more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 8px;
-  margin: 22px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--ink);
+/* ---- 04 Ansichten: Karussell ------------------------------------------- */
+.fp-carousel {
+  display: grid;
+  gap: 12px;
 }
-.fp-features__moreLabel {
-  font-weight: 650;
-  color: var(--ink-muted);
-}
-.fp-features__moreList {
-  display: inline;
-}
-.fp-features__moreItem {
-  /* Trennpunkt statt Haekchen: eine Zeile, keine Liste mit Zierrat. */
-  display: inline;
-}
-/*
-  Der Punkt haengt am VORIGEN Glied, nicht am naechsten: sonst beginnt nach
-  einem Umbruch eine Zeile mit „· Was kostet die Fahrt?".
-*/
-.fp-features__moreItem:not(:last-child)::after {
-  content: "·";
-  padding: 0 7px;
-  color: var(--ink-muted);
-}
-
-/* ---- 05 Ansichten: Filmstreifen ---------------------------------------- */
 .fp-strip {
   list-style: none;
   margin: 0;
   padding: 0 0 6px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 64%;
+  grid-auto-columns: minmax(210px, 62%);
   gap: 18px;
   /*
     Mobil wischt der Streifen; die Bilder rasten ein. `scroll-padding` haelt
@@ -509,13 +450,35 @@
 }
 @media (min-width: 900px) {
   .fp-strip {
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(220px, 24%);
     gap: 20px;
-    overflow-x: visible;
   }
 }
+.fp-carousel__nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.fp-carousel__nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+.fp-carousel__nav button:hover {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
 
-/* ---- 06 Installieren --------------------------------------------------- */
+/* ---- 05 Installieren --------------------------------------------------- */
 .fp-install {
   display: grid;
   gap: 24px;
@@ -548,7 +511,7 @@
   color: var(--ink-muted);
 }
 
-/* ---- 07 Fragen --------------------------------------------------------- */
+/* ---- 06 Fragen --------------------------------------------------------- */
 .fp-faq {
   border-top: 1px solid var(--line);
 }
@@ -634,16 +597,45 @@
     transform: none;
     transition: none;
   }
-  .fp-title__word {
-    animation: none;
-  }
-  .fp-comp__bubble,
-  .fp-ring__panel,
   .fp-faq-chevron {
     transition: none;
   }
   .fp-mapMotif__dot {
     animation: none;
+  }
+  .fp-illo__runner {
+    display: none;
+  }
+}
+
+/* ---- Marke im Hero: die alte Hero-Illustration ------------------------- */
+.fp-landing__illo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fp-landing__illoSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/*
+  Das Bild steht vollständig; nur der Punkt fährt die Route ab. Eine gestaffelte
+  Einblendung ließ den Hero je nach Ladezeit leer wirken — die Bewegung des
+  Punkts trägt genug.
+*/
+.fp-illo__runner {
+  /* Dieselbe Linie wie .fp-illo__route: M56 230 L152 130 L208 180 L300 82 L352 138 L456 230 */
+  offset-path: path("M56 230 L152 130 L208 180 L300 82 L352 138 L456 230");
+  offset-rotate: 0deg;
+  animation: fpIlloRun 14s linear infinite;
+}
+@keyframes fpIlloRun {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
   }
 }
 
@@ -653,30 +645,30 @@
    und Fussnote.
    ------------------------------------------------------------------------- */
 .fp-ticker {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
   /* Die eine Flaeche mit Schatten: sie ist im Hero das vorgesetzte Blatt. */
   box-shadow: var(--shadow-panel);
-  padding: 14px 8px 10px;
+  /*
+    Waagerecht kein Innenabstand: die Trennlinien der App-Liste laufen bis
+    zum Rand, wie im Abfahrten-Blatt der Auskunft.
+  */
+  padding: 14px 0 10px;
+}
+.fp-ticker__board {
+  min-width: 0;
+  margin-top: 10px;
 }
 .fp-ticker__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding-inline: 10px;
-}
-.fp-ticker__rows {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  /* Platz fuer fuenf Zeilen: der Hero springt nicht, waehrend Daten laden. */
-  min-height: calc(5 * 2.75rem);
+  display: block;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--line);
 }
 .fp-ticker__note {
   display: flex;
-  padding-inline: 10px;
+  padding-inline: 16px;
   align-items: center;
   gap: 8px;
   margin: 10px 0 0;
@@ -691,96 +683,178 @@
   font-weight: 650;
 }
 /*
-  Kopf der Tafel: Rubrik klein, Halt stark, alles auf einer Haarlinie unter
-  dem Titel. Das ist die Beschriftung eines Abfahrtsblattes, kein Kartenkopf.
+  Kopf der Tafel: Titel und Unterzeile wie im App-Blatt („In der Nähe" /
+  „Abfahrten in der Nähe"), keine Rubrikzeile, kein Beispielvermerk.
 */
 .fp-landing__tickerTitle {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--brand-strong);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
 }
 .fp-landing__tickerSub {
-  margin: 3px 0 0;
-  font-size: 0.8125rem;
-  color: var(--ink);
-  font-weight: 600;
-}
-/*
-  Sehr schmale Geraete: Rubrik und Halt nebeneinander brachen mitten im Wort
-  („GERADE / JETZT"). Untereinander bleibt beides lesbar.
-*/
-@media (max-width: 379px) {
-  .fp-ticker__head {
-    display: block;
-  }
-  .fp-landing__tickerSub {
-    margin-top: 2px;
-  }
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--ink-muted);
 }
 
 /* -------------------------------------------------------------------------
-   Schnellwahl-Vorschau: dieselben Kreise wie in der Auskunft (`RingNode`).
-   Nur Karte und Popover kommen von hier; die Buehne selbst ist `ring-stage`
-   aus der App (Breite, Hoehe und Positionen aus `ringLayout`).
+   Der Ring als Blatt über der Karte: volle Kartenbreite, der Ring liegt auf
+   dem Desktop oben links wie die Suchkarte der Auskunft. Mobil stehen Karte
+   und Ring untereinander, ohne Überlappung.
    ------------------------------------------------------------------------- */
-.fp-ring {
-  display: grid;
-  gap: 10px;
-  max-width: 380px;
-  margin: 0 auto;
+.fp-instrument {
+  position: relative;
+  display: block;
+  min-width: 0;
 }
-.fp-ring__hint {
-  margin: 0;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--ink-muted);
-}
-.fp-ring__panel {
+.fp-instrument__map {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: clamp(300px, 60vw, 380px);
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-panel);
-  padding: 10px 4px;
-  max-width: 380px;
-  margin-inline: auto;
-  width: 100%;
 }
-.fp-ring__panelHead {
+/*
+  Mobil ist die Karte ein Bild: kein Ziehen, kein Zoomen, kein Control, das
+  die Scrollgeste abfängt. Wer sie bedienen will, öffnet die Auskunft.
+*/
+@media (max-width: 899px) {
+  .fp-instrument__map {
+    pointer-events: none;
+  }
+  .fp-instrument__map .maplibregl-ctrl {
+    display: none;
+  }
+}
+.fp-instrument__ring {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-width: none;
+  margin: 18px 0 0;
+  padding: 10px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+}
+.fp-instrument__ring .ring-stage {
+  max-width: 360px;
+}
+@media (min-width: 900px) {
+  .fp-instrument__map {
+    height: clamp(520px, 42vw, 620px);
+  }
+  .fp-instrument__ring {
+    position: absolute;
+    left: 24px;
+    top: 16px;
+    bottom: auto;
+    width: min(420px, calc(100% - 32px));
+    margin: 0;
+  }
+}
+.fp-instrument__panel {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 2px 4px;
+}
+.fp-instrument__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.fp-instrument__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-inline: 10px;
 }
-.fp-ring__stop {
+.fp-instrument__route {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.35;
   color: var(--ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.fp-ring__close {
+.fp-instrument__reset {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
-.fp-ring__rows {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
+.fp-instrument__reset:hover {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
 }
-.fp-ring__note {
-  margin: 8px 10px 0;
+.fp-instrument__status:empty {
+  display: none;
+}
+.fp-instrument__note {
+  margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--ink-muted);
+}
+.fp-instrument__app {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--brand-strong);
+  text-decoration: none;
+}
+.fp-instrument__app:hover {
+  text-decoration: underline;
+}
+.fp-instrument__caption {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* ---- In der Nähe: Tafel und Erklärung nebeneinander -------------------- */
+.fp-nearby {
+  display: grid;
+  gap: 20px;
+  max-width: 980px;
+}
+.fp-nearby__note {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+@media (min-width: 900px) {
+  .fp-nearby {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
 }
 
 /* -------------------------------------------------------------------------
@@ -794,33 +868,6 @@
 }
 .fp-comp__chain {
   max-width: 660px;
-}
-.fp-comp__bubbles {
-  display: grid;
-  gap: 8px;
-  max-width: 340px;
-  margin-top: 8px;
-}
-.fp-comp__bubble {
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: var(--radius-field);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 0.8125rem;
-  color: var(--ink);
-  transition:
-    opacity var(--motion-slow) var(--ease-out),
-    transform var(--motion-slow) var(--ease-out);
-}
-.fp-comp__bubble[data-show="false"] {
-  opacity: 0;
-  transform: translateY(6px);
-}
-.fp-comp__hint {
-  margin: 10px 0 0;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
 }
 .fp-comp__phone {
   justify-self: center;
@@ -858,12 +905,4 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* Ohne Bewegung leuchtet nichts auf — der Hinweis waere eine Luege. */
-  .fp-comp__hint {
-    display: none;
-  }
-  .fp-comp__bubble[data-show="false"] {
-    opacity: 1;
-    transform: none;
-  }
 }

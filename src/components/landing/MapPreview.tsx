@@ -36,7 +36,17 @@ import type { Connection } from "@/domain/connection";
  * Beim Verschieben und Zoomen werden die Haltestellen nachgeladen, wie in der
  * App.
  */
-export function MapPreview() {
+/** Abstand, den der Kartenausschnitt um die Route freilässt. */
+export type MapFitPadding = number | { top: number; right: number; bottom: number; left: number };
+
+export function MapPreview({
+  fitPadding = 48,
+  connection = null,
+}: {
+  fitPadding?: MapFitPadding;
+  /** Aktuelle Verbindung aus dem Ring; `null` zeigt die Demo-Route. */
+  connection?: Connection | null;
+}) {
   const t = useT();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const locale = useLocale();
@@ -69,6 +79,9 @@ export function MapPreview() {
     nachziehen (dasselbe Muster wie `latestData` in der App).
   */
   const demoRouteRef = useRef<Connection | null>(null);
+  /** Die vom Ring gewählte Verbindung; sie schlägt die Demo-Route. */
+  const selectedRef = useRef<Connection | null>(connection);
+  selectedRef.current = connection;
   /** Zuletzt gezeichnete Haltestellen — die `active`-Marke hängt an der Route. */
   const stopsRef = useRef<MapStop[]>([]);
   /** Haltestellen der Beispielverbindung: nur sie bleiben voll deckend. */
@@ -93,8 +106,8 @@ export function MapPreview() {
       werden, sonst bliebe die Dämpfung wirkungslos.
     */
     applyStops(map, stopsRef.current, aktiveRef.current);
-    verbindungEinpassen(map, connection);
-  }, []);
+    verbindungEinpassen(map, connection, fitPadding);
+  }, [fitPadding]);
 
   /* Einmal je Sprache holen; bei jedem Seitenaufruf ist es ohnehin neu. */
   useEffect(() => {
@@ -103,7 +116,7 @@ export function MapPreview() {
       if (abbruch) return;
       demoRouteRef.current = verbindung;
       const map = mapRef.current;
-      if (map) zeichne(map, stilRef.current, verbindung);
+      if (map && !selectedRef.current) zeichne(map, stilRef.current, verbindung);
     });
     return () => {
       abbruch = true;
@@ -192,7 +205,7 @@ export function MapPreview() {
     const aufbauen = () => {
       addLayers(map, paletteFor(stil));
       settleAppLayers(map);
-      zeichne(map, stil, demoRouteRef.current);
+      zeichne(map, stil, selectedRef.current ?? demoRouteRef.current);
       void nachladen();
     };
 
@@ -217,6 +230,16 @@ export function MapPreview() {
   }, [bereit, locale, zeichne]);
 
   /*
+    Neue oder zurückgesetzte Auswahl: sofort die aktuelle Verbindung malen.
+    Ohne Auswahl fällt die Karte auf die Demo-Route zurück.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    zeichne(map, stilRef.current, connection ?? demoRouteRef.current);
+  }, [connection, zeichne]);
+
+  /*
     Theme-Wechsel: nur den Stil tauschen, nicht die Karte neu bauen — sonst
     spraenge die Vorschau zurueck auf Bozen. `setStyle` raeumt Quellen und Layer
     weg, deshalb danach neu aufbauen und die Haltestellen sofort nachladen.
@@ -230,7 +253,7 @@ export function MapPreview() {
     map.once("styledata", () => {
       addLayers(map, paletteFor(stil));
       settleAppLayers(map);
-      zeichne(map, stil, demoRouteRef.current);
+      zeichne(map, stil, selectedRef.current ?? demoRouteRef.current);
       map.fire("moveend");
     });
   }, [dunkel, locale, zeichne]);
@@ -264,19 +287,32 @@ export function MapPreview() {
 }
 
 /**
- * Ausschnitt auf die Beispielverbindung legen — aber nur EINMAL.
+ * Ausschnitt auf die aktuelle Verbindung legen — einmal je Verbindung.
  *
  * Sonst springt die Karte bei jedem Theme-Wechsel und jeder neuen Antwort
  * zurueck nach Bozen, waehrend der Nutzer gerade woanders hinschaut. Die
  * Markierung sitzt am Map-Objekt, nicht am React-Ref: sie muss einen
- * Stilwechsel ueberleben.
+ * Stilwechsel ueberleben. Der Schlüssel unterscheidet Demo und Auswahl, damit
+ * „Zurücksetzen“ wieder die Demo-Route einpasst.
  */
-function verbindungEinpassen(map: ml.Map, connection: Connection | null): void {
+function verbindungEinpassen(
+  map: ml.Map,
+  connection: Connection | null,
+  padding: MapFitPadding,
+): void {
   const punkte = connectionPoints(connection);
   if (punkte.length < 2) return;
-  const flag = map as unknown as { _demoPadded?: boolean };
-  if (flag._demoPadded) return;
-  flag._demoPadded = true;
+  const schluessel = connection
+    ? connection.legs
+        .map(
+          (leg) =>
+            `${leg.line}|${leg.path ?? ""}|${leg.departure?.planned ?? ""}|${leg.arrival?.planned ?? ""}`,
+        )
+        .join("~")
+    : "demo";
+  const flag = map as unknown as { _fitKey?: string };
+  if (flag._fitKey === schluessel) return;
+  flag._fitKey = schluessel;
 
   let minLon = Infinity;
   let minLat = Infinity;
@@ -293,6 +329,6 @@ function verbindungEinpassen(map: ml.Map, connection: Connection | null): void {
       [minLon, minLat],
       [maxLon, maxLat],
     ],
-    { padding: 48, duration: 0, maxZoom: 15.5 },
+    { padding, duration: 0, maxZoom: 15.5 },
   );
 }

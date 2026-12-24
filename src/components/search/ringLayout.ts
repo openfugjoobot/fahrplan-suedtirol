@@ -52,8 +52,13 @@ const ROW_STEP_MAX = 96;
  * aufgeklappte Suchmaske ohne Favoriten und Verlauf.
  */
 const HORIZONTAL_STAGE_HEIGHT_REM = 6.375;
-/** Die Buehne wird oben buendig am obersten Kreis zugeschnitten. */
-const RING_PAD_TOP = 0;
+/**
+ * Ein paar Pixel Luft über dem obersten Kreis: die markierte Kugel trägt
+ * einen 2-px-Ring und einen weichen Schatten. Mit `0` lag beides genau auf
+ * der Kante der Bühne und wurde vom einklappenden Raster (`overflow-hidden`)
+ * oben abgeschnitten (gemeldet 24.12. im Desktop-Ring).
+ */
+const RING_PAD_TOP = 8;
 /**
  * Fallback-Hoehen der Buehne in rem, solange noch nichts gemessen ist. Der
  * Aufrufer setzt sie im ersten Frame, damit der Wechsel von der Suchmaske

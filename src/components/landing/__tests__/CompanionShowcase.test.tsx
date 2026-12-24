@@ -40,7 +40,6 @@ describe("CompanionShowcase", () => {
     const { container } = seite();
     /* Fertig: die mittlere Etappe ist gefahren (kleiner gefuellter Knoten). */
     expect(container.querySelector('[data-testid="companion-node-passed"]')).not.toBeNull();
-    expect(screen.getByText("Einsteigen: Linie 10A")).toBeInTheDocument();
     expect(zuhoerer.mock.calls.some(([typ]) => typ === "scroll")).toBe(false);
   });
 

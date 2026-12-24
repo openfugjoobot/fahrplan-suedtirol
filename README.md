@@ -94,11 +94,17 @@ Die App ist unter `/<locale>` erreichbar: `/de`, `/it`, `/en`. Middleware setzt
 die Sprache nach Browsersprache und Cookie, Rückfall ist Englisch.
 
 - **Fahrplanauskunft** — die eigentliche App (`/<locale>`)
-- **Landing Page** — `/<locale>/landing`, gesetzt wie ein Fahrplanblatt: Auftakt
-  mit Live-Abfahrtstafel, sieben nummerierte Rubriken (Schnellwahl,
-  Fahrtbegleiter, Karte, Funktionen, Ansichten, Installieren, Fragen) und
-  Fußzeile. Eigene CSS-Klassen (`fp-landing*`, `fp-section*`, `fp-strip*`),
-  weil hier nicht die App-Oberfläche steht.
+- **Landing Page** — `/<locale>/landing`, gesetzt wie ein Fahrplanblatt: der
+  Hero mit der alten Route-Illustration (Berge, Fahrzeuge, laufender Punkt),
+  sieben nummerierte Abschnitte (In der Nähe, Ring, Fahrtbegleiter, Funktionen,
+  Ansichten, Installieren, Fragen) und Fußzeile. Der Ring ist die Bühne der
+  Auskunft selbst (`RingStage`) auf der vollen Karte; Ziehen oder zwei Tipps
+  suchen eine Verbindung über dieselbe API und zeichnen den Verlauf auf der
+  Karte — ohne Ergebnisliste. „In der Nähe" steht als eigene Sektion mit
+  `NearbyDepartures`. Die Ansichten laufen als Karussell aus neun echten
+  Aufnahmen (kein Autoplay). Eigene CSS-Klassen (`fp-landing*`, `fp-section*`,
+  `fp-instrument*`, `fp-carousel*`, `fp-strip*`), weil hier nicht die
+  App-Oberfläche steht.
 - **404** — `/<locale>/not-found`, dreisprachig, mit dem Schild-Icon aus den
   Meldungen als Anker.
 
@@ -194,10 +200,10 @@ fertigen WebP-Bilder mit Gehäuse und transparenten Ecken, 15 Ansichten ×
 2 Schemata × 3 Sprachen.
 
 Die Reihenfolge ist in Dreiergruppen sortiert (suchen, Haltestelle,
-Verbindung, unterwegs, danach). Der Filmstreifen der Landing Page zeigt je
-Gruppe die Aufnahme, die sie trägt, und nennt daneben „3 Ansichten"; die
-übrigen Bilder bleiben für die Aufnahme erhalten. Mobil wischt der Streifen
-mit Snap, ab 900 px stehen alle fünf nebeneinander.
+Verbindung, unterwegs, danach). Das Karussell der Landing Page zeigt neun
+Aufnahmen mit eigener Beschriftung: Suche, Abfahrten, Verbindungen, Details,
+Fahrtbegleiter, Karte, Meldungen, Tarife und Fahrtenbuch. Die beiden Pfeile
+schieben es um genau eine Kachel; mobil wischt es mit Snap. Kein Autoplay.
 
 Jede Ansicht wird beim Aufnehmen geprüft (`zeigeNurWenn`, Vorschlagsliste,
 Fahrzeug-Layer): ein Klick, der still fehlschlägt, erzeugt kein Bild, sondern

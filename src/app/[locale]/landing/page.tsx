@@ -5,13 +5,13 @@ import { appPath, isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getMessages, type MessageKey } from "@/i18n/messages";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { AppEntryRedirect } from "@/components/pwa/AppEntryRedirect";
-import { AnimatedTitle } from "@/components/landing/AnimatedTitle";
-import { LiveTicker } from "@/components/landing/LiveTicker";
-import { SchnellwahlPreview } from "@/components/landing/SchnellwahlPreview";
+import { LandingTitle } from "@/components/landing/LandingTitle";
+import { HeroIllustration } from "@/components/landing/HeroIllustration";
+import { NearbyTicker } from "@/components/landing/NearbyTicker";
+import { RingShowcase } from "@/components/landing/RingShowcase";
 import { CompanionShowcase } from "@/components/landing/CompanionShowcase";
 import { FeatureHighlights } from "@/components/landing/FeatureHighlights";
-import { MapPreview } from "@/components/landing/MapPreview";
-import { ScreenStrip, type StripGroup } from "@/components/landing/ScreenStrip";
+import { ScreenStrip, type StripSlide } from "@/components/landing/ScreenStrip";
 import { SectionHead } from "@/components/landing/SectionHead";
 import { ScrollReveal } from "@/components/landing/ScrollReveal";
 
@@ -24,17 +24,20 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   const appHref = `/${appPath(locale)}`;
 
   /*
-    Die Ansichten als Filmstreifen: fuenf Gruppen, je eine Aufnahme. Die Zahl
-    daneben sagt, dass es drei sind — gezeigt wird die, die die Gruppe traegt.
-    Die Reihenfolge erzaehlt die Fahrt: suchen, an der Haltestelle, planen,
-    unterwegs, danach.
+    Die Ansichten als Karussell: echte Aufnahmen, jede mit eigener
+    Beschriftung. Die Reihenfolge erzählt die Fahrt — suchen, an der
+    Haltestelle, planen, unterwegs, danach.
   */
-  const ansichten: readonly StripGroup[] = [
-    { name: "suche", alt: "landing.screen6", label: "landing.group1" },
-    { name: "abfahrten", alt: "landing.screen1", label: "landing.group2" },
-    { name: "verbindungen", alt: "landing.screen3", label: "landing.group3" },
-    { name: "fahrbegleiter", alt: "landing.screen11", label: "landing.group4" },
-    { name: "meldungen", alt: "landing.screen5", label: "landing.group5" },
+  const ansichten: readonly StripSlide[] = [
+    { name: "suche", alt: "landing.screen6" },
+    { name: "abfahrten", alt: "landing.screen1" },
+    { name: "verbindungen", alt: "landing.screen3" },
+    { name: "details", alt: "landing.screen2" },
+    { name: "fahrbegleiter", alt: "landing.screen11" },
+    { name: "karte", alt: "landing.screen4" },
+    { name: "meldungen", alt: "landing.screen5" },
+    { name: "tarife", alt: "landing.screen7" },
+    { name: "fahrtenbuch", alt: "landing.screen8" },
   ];
 
   const fragen = [
@@ -42,6 +45,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { frage: "landing.q2", antwort: "landing.a2" },
     { frage: "landing.q3", antwort: "landing.a3" },
     { frage: "landing.q4", antwort: "landing.a4" },
+    { frage: "landing.q5", antwort: "landing.a5" },
+    { frage: "landing.q6", antwort: "landing.a6" },
   ] as const;
 
   return (
@@ -58,7 +63,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <div className="fp-landing__langs">
             {/*
               Bewusst ein echtes <a> statt next/link: der Sprachwechsel ist ein
-              voller Seitenaufruf (Prefetch liess den ersten Tipp ins Leere
+              voller Seitenaufruf (Prefetch ließ den ersten Tipp ins Leere
               laufen).
             */}
             {LOCALES.map((eintrag) => (
@@ -77,17 +82,16 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
         {/*
           `<main>` um alles nach der Kopfzeile: Die Landing hatte keins, axe
-          meldete `landmark-one-main` und 34-mal `region` (gemessen 07.12.).
+          meldete `landmark-one-main`.
         */}
         <main>
           {/*
-            Der Hero ist die These, kein Kopfbereich: der Satz links, die
-            Abfahrtstafel rechts. Sie ist das einzige Bild im ersten Bildschirm
-            und zeigt das Produkt bei der Arbeit.
+            Der Hero ist die These: der Satz links, die alte Route-Illustration
+            rechts. Die Abfahrtstafel steht weiter unten als eigene Sektion.
           */}
           <header className="fp-hero">
             <div className="fp-hero__copy">
-              <AnimatedTitle text={t("landing.title")} />
+              <LandingTitle text={t("landing.title")} />
               <p className="fp-hero__sub">{t("landing.subtitle")}</p>
               <div className="fp-hero__actions">
                 {/* Echtes <a>: Wechsel der Anwendung, kein Seitenwechsel. */}
@@ -99,49 +103,54 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                   {t("landing.ctaSecondary")}
                 </a>
               </div>
-              {/* Drei Zusagen, eine Zeile — vorher stand dieselbe Aussage als Pille. */}
-              <p className="fp-hero__facts">{t("landing.facts")}</p>
             </div>
-            <div className="fp-hero__board">
-              {/* Der Live-Ticker: echte Abfahrten, Polling nur bei sichtbarer Seite. */}
-              <LiveTicker locale={locale} appHref={appHref} />
+            <div className="fp-hero__mark">
+              <HeroIllustration />
             </div>
           </header>
 
-          {/* 01 Schnellwahl: der Ring der App, mit fuenf festen Halten. */}
-          <section className="fp-section" id="schnellwahl">
-            {/*
-              Kopf und Ring stehen nebeneinander: der Ring ist schmal, und
-              unter einer vollen Textspalte haette er in einem 1100-px-Kasten
-              geschwommen.
-            */}
-            <div className="fp-spread">
-              <SectionHead
-                nummer="01"
-                rubrik={t("landing.ringEyebrow")}
-                titel={t("landing.ringTitle")}
-                lead={t("landing.ringLead")}
-              />
-              <div className="fp-section__body">
-                <ScrollReveal>
-                  <figure className="fp-figure">
-                    <div className="fp-plate fp-plate--ring">
-                      <SchnellwahlPreview locale={locale} appHref={appHref} />
-                    </div>
-                    <figcaption className="fp-figure__caption">
-                      {t("landing.ringCaption")}
-                    </figcaption>
-                  </figure>
-                </ScrollReveal>
-              </div>
+          {/*
+            01 In der Nähe: die Tafel aus der App, mit Entfernung und
+            Gehminuten. Sie erklärt sich neben der Tafel; ein Tipp führt in
+            die Auskunft.
+          */}
+          <section className="fp-section" id="naehe">
+            <SectionHead
+              nummer="01"
+              titel={t("landing.nearbySectionTitle")}
+              lead={t("landing.nearbySectionLead")}
+            />
+            <div className="fp-section__body">
+              <ScrollReveal>
+                <div className="fp-nearby">
+                  <NearbyTicker locale={locale} appHref={appHref} />
+                  <p className="fp-nearby__note">{t("landing.nearbyExplain")}</p>
+                </div>
+              </ScrollReveal>
             </div>
           </section>
 
-          {/* 02 Fahrtbegleiter: die erzaehlte Fahrt (Perlenkette). */}
-          <section className="fp-section" id="begleiter">
+          {/*
+            02 Der Ring: dieselbe Bühne wie in der Auskunft, über der echten
+            Karte. Ziehen oder zwei Halte antippen sucht eine Verbindung.
+          */}
+          <section className="fp-section" id="ring">
             <SectionHead
               nummer="02"
-              rubrik={t("landing.compEyebrow")}
+              titel={t("landing.ringTitle")}
+              lead={t("landing.ringLead")}
+            />
+            <div className="fp-section__body">
+              <ScrollReveal>
+                <RingShowcase locale={locale} appHref={appHref} />
+              </ScrollReveal>
+            </div>
+          </section>
+
+          {/* 03 Fahrtbegleiter: die erzählte Fahrt (Perlenkette). */}
+          <section className="fp-section" id="begleiter">
+            <SectionHead
+              nummer="03"
               titel={t("landing.compTitle")}
               lead={t("landing.compLead")}
             />
@@ -150,38 +159,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/*
-            03 Karte: die echte Karte, nur ansehen und schieben. Klicks sind
-            aus (Wunsch 31.10.). Keine schwebenden Etiketten mehr — sie
-            ueberdeckten den Linienverlauf und lasen sich wie Beschriftungen
-            eines Entwurfs.
-          */}
-          <section className="fp-section" id="karte">
-            <SectionHead
-              nummer="03"
-              rubrik={t("landing.mapEyebrow")}
-              titel={t("landing.mapTitle")}
-              lead={t("landing.mapNote")}
-            />
-            <div className="fp-section__body">
-              <ScrollReveal>
-                <figure className="fp-figure">
-                  <div className="fp-plate fp-plate--map">
-                    <MapPreview />
-                  </div>
-                  <figcaption className="fp-figure__caption">
-                    {t("landing.mapCaption")}
-                  </figcaption>
-                </figure>
-              </ScrollReveal>
-            </div>
-          </section>
-
-          {/* 04 Funktionen: drei Zeilen mit Haarlinien, der Rest als eine Zeile. */}
+          {/* 04 Funktionen: drei Zeilen mit Haarlinien. */}
           <section className="fp-section" id="funktionen">
             <SectionHead
               nummer="04"
-              rubrik={t("landing.featuresEyebrow")}
               titel={t("landing.featuresTitle")}
               lead={t("landing.featuresLead")}
             />
@@ -192,24 +173,23 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/* 05 Ansichten: ein Filmstreifen, kein laufendes Karussell. */}
+          {/* 05 Ansichten: echte Aufnahmen im Karussell, kein Autoplay. */}
           <section className="fp-section" id="ansichten">
             <SectionHead
               nummer="05"
-              rubrik={t("landing.screensEyebrow")}
               titel={t("landing.screensTitle")}
               lead={t("landing.screensNote")}
             />
             <div className="fp-section__body">
               <ScrollReveal>
-                <ScreenStrip locale={locale} groups={ansichten} />
+                <ScreenStrip locale={locale} slides={ansichten} />
               </ScrollReveal>
             </div>
           </section>
 
           {/*
             06 Installieren: die letzte Handlung vor den Fragen. Hier ist der
-            Leser ueberzeugt und die Seite fast zu Ende.
+            Leser überzeugt und die Seite fast zu Ende.
           */}
           <section className="fp-section" id="installieren">
             <div className="fp-install">
@@ -217,7 +197,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 <p className="fp-sechead__index">
                   <span className="fp-sechead__num">06</span>
                   <span className="fp-sechead__rule" aria-hidden="true" />
-                  <span className="fp-sechead__label">{t("landing.installEyebrow")}</span>
                 </p>
                 <h2 className="fp-sechead__title">{t("landing.installTitle")}</h2>
                 <p className="fp-sechead__lead">{t("landing.installSub")}</p>
@@ -230,7 +209,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <section className="fp-section" id="fragen">
             <SectionHead
               nummer="07"
-              rubrik={t("landing.faqEyebrow")}
               titel={t("landing.faqTitle")}
             />
             <div className="fp-section__body">
