@@ -633,11 +633,12 @@ export function RingSearch({
 
       {showFilters ? (
         /*
-          Gleiches Scroll-Verhalten wie in der Suchmaske: auf kleinen
-          Bildschirmen 25vh, am Desktop 240px, damit der Block auch bei
-          offenem Ring im sichtbaren Bereich bleibt und in sich scrollt.
+          Die Schnellwahl behaelt den vh-Deckel: ihre Hoehe gibt die runde
+          Buehne vor, ein Schrumpfen des Feldes waere hier nicht erklaerbar.
+          (Die Maske laesst das Filterfeld dagegen in den Restplatz wachsen,
+          siehe `SearchSheet`.) Am Desktop 240px fuer beide.
         */
-        <div className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]">
+        <div className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2 md:max-h-[240px]">
           <FilterControls
             value={filters}
             onChange={(next) => {

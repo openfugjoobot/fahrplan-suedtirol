@@ -1531,6 +1531,14 @@ export function TimetableApp() {
                   // `md:flex` erst ohne Begleiter: sonst ueberstimmt die
                   // Desktop-Anzeige das `hidden` und die Suche bleibt sichtbar.
                   "md:absolute md:left-6 md:top-4 md:bottom-4 md:w-[420px] md:min-h-0 md:flex-col md:gap-3",
+                  /*
+                    Mobil volle Höhe des Kartenbereichs, aber weiterhin keine
+                    Spalte: die Suchkarte darin darf höchstens bis zur
+                    Unterkante wachsen (`max-h-full`) und gibt den Rest an das
+                    Filterfeld weiter. Bewusst kein `flex` hier — `hidden`
+                    (offener Begleiter) muss weiter gewinnen.
+                  */
+                  "max-md:h-full",
                   companionOpen ? "hidden" : "md:flex",
                 )}
               >

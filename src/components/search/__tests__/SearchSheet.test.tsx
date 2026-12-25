@@ -172,7 +172,17 @@ describe("SearchSheet", () => {
     expect(screen.getByText("Zuletzt gesucht")).toBeInTheDocument();
     const block = screen.getByText("Verbindungsart").closest("[class*='overflow-y-auto']");
     expect(block).not.toBeNull();
-    expect(block?.className).toContain("max-h-[25vh]");
+    /*
+      Kein vh-Deckel mehr: die Maske endet an der Unterkante des Bildschirms,
+      und nur dieses Feld darf schrumpfen (`min-h-0`). Vorher lag hier
+      `max-h-[25vh]` — kleiner als der Inhalt, deshalb war der
+      Zuruecksetzen-Knopf immer unter der Falz. Am Desktop bleibt der Deckel.
+    */
+    expect(block?.className).toContain("min-h-0");
+    expect(block?.className).not.toContain("max-h-[25vh]");
+    expect(block?.className).toContain("md:max-h-[240px]");
+    // Der Zuruecksetzen-Knopf steht in der Kopfzeile, nicht unter den Gruppen.
+    expect(block).toContainElement(screen.getByRole("button", { name: /zurücksetzen/i }));
   });
 
   test("vor einer Suche schliesst das offene Filterfeld", async () => {

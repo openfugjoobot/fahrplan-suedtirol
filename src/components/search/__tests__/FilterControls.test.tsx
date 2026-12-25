@@ -36,8 +36,11 @@ describe("FilterControls", () => {
   it("setzt auf die Standardwerte zurueck", async () => {
     const onChange = zeige({ ...DEFAULT_FILTERS, routeType: "leastwalks" as never });
     const knopf = screen.getByRole("button", { name: /zurücksetzen/i });
-    // Mittig unter den Filtern.
-    expect(knopf.className).toContain("self-center");
+    // Oben rechts in der Kopfzeile der ersten Gruppe, nicht in einer eigenen
+    // Zeile darunter — sonst lag er auf dem Telefon unter der Falz.
+    const kopf = screen.getByText("Verbindungsart").parentElement;
+    expect(kopf).toContainElement(knopf);
+    expect(kopf?.className).toContain("mb-1");
     await userEvent.click(knopf);
     expect(onChange).toHaveBeenCalledWith(DEFAULT_FILTERS);
   });

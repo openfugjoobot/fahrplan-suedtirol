@@ -109,7 +109,7 @@ export function SearchCard({
           fuer Screenreader: nicht vorhanden statt „deaktiviert".
         */}
         {!messagesOpen ? (
-          <div ref={cardRef} className="w-full p-2 md:p-0">
+          <div ref={cardRef} className="w-full p-2 max-md:flex max-md:min-h-0 max-md:max-h-full max-md:flex-col md:p-0">
             {/*
               Das weisse Panel bleibt stehen; nur der Inhalt darin wischt.
               Beschnitten wird nur waehrend der Geste/Animation, damit
@@ -120,6 +120,14 @@ export function SearchCard({
               data-testid="search-panel"
               className={cn(
                 "relative w-full rounded-[var(--radius-sheet)] bg-[var(--surface)] shadow-[var(--shadow-sheet)]",
+                /*
+                  Mobil eine Spalte mit Höhenbremse: die Karte endet spätestens
+                  an der Unterkante des Bildschirms. Nicht aber
+                  `overflow-hidden` — Vorschlagslisten der Ortssuche dürfen
+                  weiter über die Karte hinausragen. Schrumpfen darf innen
+                  allein das Filterfeld.
+                */
+                "max-md:flex max-md:min-h-0 max-md:flex-col",
                 (modeSwitched || modeSwipe.dragging || modeSwipe.settling) && "overflow-hidden",
               )}
             >
@@ -134,7 +142,7 @@ export function SearchCard({
                   if (event.target === event.currentTarget) onModeSwitchEnd();
                 }}
                 className={cn(
-                  "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)]",
+                  "pointer-events-auto touch-pan-y transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] max-md:flex max-md:min-h-0 max-md:flex-col",
                   modeSwitched && "fp-mode-in",
                   modeSwipe.dragging && "transition-none",
                 )}

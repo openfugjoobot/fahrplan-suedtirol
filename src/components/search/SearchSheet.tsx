@@ -520,7 +520,7 @@ const TRIGGER_DELAY_MS = 650;
         Positioniert die Karte selbst — außer der Parent hat sie schon in eine
         Spalte gelegt (Ergebnisliste darunter). Mobil bleibt sie oben im Bild.
       */}
-      <div className="relative z-40 flex w-full justify-start md:static md:z-auto">
+      <div className="relative z-40 flex w-full justify-start max-md:min-h-0 max-md:flex-col md:static md:z-auto">
         <form
           aria-label={t("search.title")}
           /* Sprachunabhaengig: die Karte und die App suchen das Formular
@@ -550,7 +550,7 @@ const TRIGGER_DELAY_MS = 650;
           }}
           onDoubleClick={compact ? undefined : wechsleBeiDoppelklick}
           className={cn(
-            "relative w-full",
+            "relative w-full max-md:flex max-md:min-h-0 max-md:flex-col",
             /*
               Zugeklappt nur noch schmale Polster oben/unten — die Felder
               bringen ihre eigene Hoehe mit, die weissen Raender kosteten nur
@@ -566,7 +566,7 @@ const TRIGGER_DELAY_MS = 650;
             compact ? "px-3 py-1.5" : "p-3",
           )}
         >
-          <div className="grid grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
+          <div className="grid max-md:shrink-0 grid-cols-[14px_minmax(0,1fr)_36px] items-stretch gap-x-1.5">
             {/*
               Schiene: Start-Ring und Ziel-Klotz, dazwischen die gestrichelte
               Strecke. Rein dekorativ — die Bedeutung steht im aria-label der
@@ -643,7 +643,7 @@ const TRIGGER_DELAY_MS = 650;
               entzogen) — vorher passierte sichtbar nichts. `role="status"`
               meldet es auch Screenreadern.
             */
-            <p role="status" aria-live="polite" className="mt-2 text-sm text-[var(--cancel)]">
+            <p role="status" aria-live="polite" className="mt-2 text-sm text-[var(--cancel)] max-md:shrink-0">
               {t("search.locationFailed")}
             </p>
           )}
@@ -652,12 +652,19 @@ const TRIGGER_DELAY_MS = 650;
             Auf-/Zuklappen als Akkordeon: `grid-template-rows` 0fr -> 1fr.
             Zugeklappt bleibt der Inhalt im Baum (beim Öffnen springt nichts),
             ist aber `inert`: nicht fokussierbar, nicht vorgelesen.
+
+            Mobil gibt die Maske hier ihren Platz weiter: die Karte endet an
+            der Unterkante des Bildschirms (siehe `SearchCard`), und NUR das
+            Filterfeld schrumpft, wenn der Platz nicht reicht (`min-h-0` bis
+            zum Wrapper). Felder, Favoriten und Verlauf bleiben stehen.
           */}
-          <div className="fp-mask-extra" data-open={!compact} data-ready={animiert || undefined} inert={compact || undefined}>
-            <div className="min-h-0 overflow-hidden">
+          <div className="fp-mask-extra max-md:min-h-0" data-open={!compact} data-ready={animiert || undefined} inert={compact || undefined}>
+            <div className="min-h-0 overflow-hidden max-md:flex max-md:flex-col">
             {/* Favoriten bleiben auch bei offenem Filter stehen: es ist Platz
                 (die Sheets sind ausgeblendet), und der Weg zu einem Halt ist
-                der schnellste Filter. */}
+                der schnellste Filter. `shrink-0`: schrumpfen soll allein das
+                Filterfeld. */}
+            <div className="max-md:shrink-0">
             <FavoriteChips
               onPick={(stop) => {
                 /*
@@ -677,13 +684,14 @@ const TRIGGER_DELAY_MS = 650;
                 else waehle(setTo)(stop);
               }}
             />
+            </div>
 
           {history.length > 0 && (
             /*
               Zuletzt gesucht steht VOR der Filterleiste und
               bleibt auch bei geoeffnetem Filter sichtbar.
             */
-            <div className="mt-3">
+            <div className="mt-3 max-md:shrink-0">
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
               {showAllHistory ? (
                 /*
@@ -749,7 +757,7 @@ const TRIGGER_DELAY_MS = 650;
             </div>
           )}
 
-          <div className={cn("mt-3 flex flex-nowrap items-center gap-1", compact && "hidden")}>
+          <div className={cn("mt-3 flex flex-nowrap items-center gap-1 max-md:shrink-0", compact && "hidden")}>
             <ModeButtons modes={modes} onChange={(next) => setModes(next)} />
             <button
               type="button"
@@ -803,22 +811,24 @@ const TRIGGER_DELAY_MS = 650;
 
           {showFilters && (
             /*
-              Der Filterblock scrollt immer in sich: auf kleinen Bildschirmen
-              waeren die unteren Optionen sonst nicht erreichbar, am Desktop schob er die Ergebnisliste unter sich weg.
+              Der Filterblock ist das EINZIGE Element, das schrumpfen darf:
+              die Maske endet mobil an der Unterkante des Bildschirms (siehe
+              `SearchCard`), und reicht der Platz nicht, scrollt nur dieser
+              Block in sich. Vorher lag hier ein fester Deckel von 25 vh — der
+              war auf dem Telefon (~184 px) kleiner als der Inhalt (~155 px
+              nach dem kompakten Umbau), sodass der Zuruecksetzen-Knopf bei
+              jedem Oeffnen unter der Falz lag. Am Desktop bleibt der Deckel,
+              weil die Ergebnisliste darunter Platz braucht.
             */
             <div
-              /*
-                Immer IM Maskenblock, auch am Desktop: die
-                Maske waechst mit, sehr lange Inhalte scrollen im Block.
-              */
-              className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]"
+              className="mt-2 min-h-0 overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2 md:max-h-[240px]"
             >
               <FilterControls value={options} onChange={applyFilters} />
             </div>
           )}
 
           {showWhen && (
-            <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2">
+            <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-field)] bg-[var(--canvas)] p-2 max-md:shrink-0">
               {/* Zeile 1: Datum · Uhrzeit · Reset auf jetzt */}
               <div className="flex gap-2">
                 <input

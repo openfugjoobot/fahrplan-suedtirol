@@ -251,6 +251,89 @@ test.describe("Suchkarte", () => {
     expect(info!.bottom).toBeLessThanOrEqual(info!.vh);
   });
 
+  /*
+    Suchmaske (nicht Schnellwahl): der Filterblock hatte einen festen Deckel
+    von 25 vh — auf dem Telefon kleiner als der Inhalt, deshalb lag
+    „zurücksetzen" bei jedem Oeffnen unter der Falz (gemeldet 25.12.).
+    Jetzt gibt die Karte ihren Restplatz weiter: kein eigener Scroller, solange
+    der Platz reicht, und die Karte endet nie unterhalb des Bildschirms.
+  */
+  test("Maske: Filter braucht keinen eigenen Scroller und bleibt im Bild", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "Schmale Bildschirme gibt es mobil");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(([favorites, history]) => {
+      try {
+        localStorage.setItem("fahrplan:favorites", JSON.stringify(favorites));
+        localStorage.setItem("fahrplan:history", JSON.stringify(history));
+        localStorage.setItem("fahrplan:search-mode", "mask");
+      } catch {
+        /* privater Modus */
+      }
+    }, [
+      [
+        { id: "66000468", name: "Bahnhof Bozen", place: "Bozen" },
+        { id: "66000210", name: "Bahnhof Meran", place: "Meran" },
+      ],
+      [
+        {
+          from: { id: "66000468", name: "Bahnhof Bozen", place: "Bozen" },
+          to: { id: "66000210", name: "Bahnhof Meran", place: "Meran" },
+          at: Date.now(),
+        },
+      ],
+    ]);
+
+    await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+    const form = page.locator("form[data-search-form]");
+    await expect(form).toBeVisible({ timeout: 10_000 });
+    /*
+      Erst wenn die Favoriten im Baum stehen, ist die Maske hydratisiert (sie
+      kommt aus dem Speicher erst nach dem Mounten) — ein Tipp davor liefe ins
+      Leere. `attached`, nicht `visible`: zugeklappt ist der Zusatzinhalt 0 px
+      hoch.
+    */
+    await page
+      .getByRole("button", { name: /Bahnhof Bozen aus Favoriten entfernen/ })
+      .waitFor({ state: "attached", timeout: 10_000 });
+    // Mobil startet die Maske zugeklappt: leere Stelle antippen.
+    await form.click({ position: { x: 6, y: 6 } });
+    await page.getByRole("button", { name: /^Filter/ }).click();
+    await expect(page.getByText("Verbindungsart")).toBeVisible();
+
+    const messen = () =>
+      page.evaluate(() => {
+        const label = [...document.querySelectorAll("p")].find(
+          (p) => p.textContent === "Verbindungsart",
+        );
+        let block: HTMLElement | null = label instanceof HTMLElement ? label : null;
+        while (block && !block.className.includes("overflow-y-auto")) {
+          block = block.parentElement;
+        }
+        const panel = document.querySelector("[data-testid='search-panel']");
+        const reset = document.querySelector("button[aria-label='zurücksetzen']");
+        return {
+          canScroll: block ? block.scrollHeight > block.clientHeight + 1 : null,
+          cardBottom: panel ? panel.getBoundingClientRect().bottom : null,
+          resetBottom: reset ? reset.getBoundingClientRect().bottom : null,
+          vh: innerHeight,
+        };
+      });
+
+    const gross = await messen();
+    // Genug Platz: der Filter passt vollstaendig, kein eigener Scroller.
+    expect(gross.canScroll).toBe(false);
+    expect(gross.resetBottom).toBeLessThanOrEqual(gross.vh);
+
+    // Kurzes Geraet: es darf eng werden, aber nichts darf aus dem Bild laufen
+    // und der Zuruecksetzen-Knopf bleibt ohne Scrollen erreichbar.
+    await page.setViewportSize({ width: 360, height: 568 });
+    await expect(page.getByText("Verbindungsart")).toBeVisible();
+    const klein = await messen();
+    expect(klein.cardBottom).toBeLessThanOrEqual(klein.vh);
+    expect(klein.resetBottom).toBeLessThanOrEqual(klein.vh);
+    await expect(page.getByRole("button", { name: /zurücksetzen/i })).toBeInViewport();
+  });
+
   test("Uhrzeit in der Schnellwahl: neue Suche, Feld klappt wieder zu", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "Aufklappen/Zuklappen gibt es mobil");
     await page.addInitScript((favorites) => {

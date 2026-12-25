@@ -40,11 +40,8 @@ export function FilterControls({
   /*
     Eine Zeile, immer: die Optionen teilen sich die Breite (`flex-1`), lange
     Texte werden abgeschnitten statt umzubrechen. Gewaehlt = Markenflaeche.
-  */
-  /*
-    Beschriftung so gross wie die uebrigen Filterzeilen (`text-sm`). Damit es
-    in EINER Zeile bleibt, richten sich die Segmente nach ihrem Text und
-    teilen sich den Rest — nicht umgekehrt (gleiche Breite haette „wenig
+    Damit es in EINER Zeile bleibt, richten sich die Segmente nach ihrem Text
+    und teilen sich den Rest — nicht umgekehrt (gleiche Breite haette „wenig
     Umstiege" abgeschnitten).
   */
   const segment = (on: boolean) =>
@@ -64,10 +61,38 @@ export function FilterControls({
     return `${t("filter.max")} ${value}`;
   };
 
+  /*
+    Zuruecksetzen sitzt in der Kopfzeile der ERSTEN Gruppe, nicht mehr in einer
+    eigenen Zeile darunter: der Block war auf dem Telefon ~210 px hoch, der
+    Deckel des Scrollbereichs aber nur 25vh (~184 px) — der Knopf lag bei
+    jedem Oeffnen unter der Falz (gemeldet 25.12.). Als Icon-Knopf rechts
+    neben „Verbindungsart" braucht er keine eigene Zeile; das Muster ist
+    dasselbe wie beim „jetzt"-Reset im Uhrzeit-Feld.
+    Er gilt fuer BEIDE Gruppen — deshalb steht er ueber der zweiten.
+  */
+  const resetButton = (
+    <button
+      type="button"
+      onClick={() => onChange(DEFAULT_FILTERS)}
+      aria-label={t("filter.reset")}
+      title={t("filter.reset")}
+      className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-muted)] transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:bg-[var(--surface)] active:scale-[0.96]"
+    >
+      <Icon name="rotate-ccw" size={15} />
+    </button>
+  );
+
+  /* Abschnittsbeschriftung wie auf der Karte („Favoriten", „Zuletzt gesucht"):
+     klein, gesperrt, gedaempft — vorher stand hier fette Fliesstext-Groesse. */
+  const groupLabel = "mb-1 min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]";
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div>
-        <p className="mb-1.5 text-sm font-bold text-[var(--ink)]">{t("filter.routeType")}</p>
+        <div className="mb-1 flex items-center gap-1.5">
+          <p className={groupLabel}>{t("filter.routeType")}</p>
+          {resetButton}
+        </div>
         <div className={segmentRow} role="group" aria-label={t("filter.routeType")}>
           {ROUTE_TYPES.map((route) => (
             <button
@@ -84,7 +109,7 @@ export function FilterControls({
       </div>
 
       <div>
-        <p className="mb-1.5 text-sm font-bold text-[var(--ink)]">{t("filter.changes")}</p>
+        <p className={groupLabel}>{t("filter.changes")}</p>
         <div className={segmentRow} role="group" aria-label={t("filter.changes")}>
           {CHANGES.map((changes) => (
             <button
@@ -99,15 +124,6 @@ export function FilterControls({
           ))}
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={() => onChange(DEFAULT_FILTERS)}
-        className="flex items-center gap-1.5 self-center rounded-full border border-[var(--brand)] px-3 py-1.5 text-sm font-semibold text-[var(--brand)]"
-      >
-        <Icon name="rotate-ccw" size={15} />
-        {t("filter.reset")}
-      </button>
     </div>
   );
 }
