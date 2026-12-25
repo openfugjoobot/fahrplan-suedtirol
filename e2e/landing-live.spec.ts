@@ -156,7 +156,13 @@ test("Ticker zeigt die Abfahrten inklusive Verspaetung", async ({ page }) => {
   const ticker = page.getByRole("region", { name: "Live-Abfahrten" });
   await expect(ticker.getByText("10A")).toBeVisible();
   await expect(ticker.getByText("Ritten, Seilbahn")).toBeVisible();
-  await expect(ticker.getByText("14:32", { exact: true })).toBeVisible();
+  /*
+    Die Zeile nennt die Abfahrt „um 14:32" — das Praefix gehoert zum
+    vorgelesenen Text (`departures.atTime`): der Countdown darf den
+    zugaenglichen Namen nicht minuetlich aendern. Seit der Ticker dieselbe
+    Tafel wie die App nutzt (24.12.), stand hier noch das nackte „14:32".
+  */
+  await expect(ticker.getByText("um 14:32", { exact: true })).toBeVisible();
   await expect(ticker.getByText("+2")).toBeVisible();
 });
 
