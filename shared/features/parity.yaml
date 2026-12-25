@@ -46,8 +46,8 @@ screens:
     android:
       status: partial
       source: ui/connections/ConnectionsScreen.kt, ui/search/StopField.kt
+      note: eine Maske über der Karte, Startseite
       missing:
-        - eine Maske statt zwei (Haltestellensuche und Verbindungsmaske getrennt)
         - Schnellwahl (RingSearch)
         - Datum, Zeit und Ankunft in der Filterablage statt darunter
     ios:
