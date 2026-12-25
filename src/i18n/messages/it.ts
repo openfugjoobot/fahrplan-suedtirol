@@ -115,7 +115,7 @@ export const it: Messages = {
  "results.emptyHint":
  "Prova una partenza più tarda, un altro mezzo o un'altra destinazione.",
  "results.failed": "Orario momentaneamente non disponibile",
- "results.failedHint": "Riprova per favore.",
+ "results.failedHint": "Il server dell'orario non ha risposto.",
  "results.retry": "Riprova",
  "results.refresh": "Aggiorna",
  "results.refreshAria": "Aggiorna i collegamenti",

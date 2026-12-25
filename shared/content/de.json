@@ -392,7 +392,7 @@
   "results.empty": "Keine Verbindung gefunden",
   "results.emptyHint": "Versuche eine spätere Abfahrt, ein weiteres Verkehrsmittel oder ein anderes Ziel.",
   "results.failed": "Fahrplan gerade nicht erreichbar",
-  "results.failedHint": "Bitte noch einmal versuchen.",
+  "results.failedHint": "Der Fahrplan-Server hat nicht geantwortet.",
   "results.interchangeMany": "{count}× umsteigen",
   "results.interchangeOne": "1× umsteigen",
   "results.later": "Später",

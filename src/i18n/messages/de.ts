@@ -122,7 +122,7 @@ export const de = {
  "results.emptyHint":
  "Versuche eine spätere Abfahrt, ein weiteres Verkehrsmittel oder ein anderes Ziel.",
  "results.failed": "Fahrplan gerade nicht erreichbar",
- "results.failedHint": "Bitte noch einmal versuchen.",
+ "results.failedHint": "Der Fahrplan-Server hat nicht geantwortet.",
  "results.retry": "Erneut versuchen",
  "results.refresh": "Aktualisieren",
  "results.refreshAria": "Verbindungen aktualisieren",

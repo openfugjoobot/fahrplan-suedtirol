@@ -254,6 +254,25 @@ export function useSearchView() {
   const nearbySource = showStartupNearby ? startupNearby : nearby;
   /** Letzte erfolgreiche Abfahrts-Antwort: Zeitstempel für „vor X s aktualisiert“. */
   const nearbyUpdatedAt = nearbySource.dataUpdatedAt || null;
+  /*
+    Abfahrten nicht abrufbar: ohne diesen Wert zeigte die Liste „Keine
+    Abfahrten“ und tat, als hätte EFA nichts gefunden (Design-Sheet: „a silent
+    empty list is not“). Der Fehler bekommt ein eigenes StatePanel.
+  */
+  const nearbyError =
+    nearbySource.isError && nearbySource.error ? (nearbySource.error as Error) : null;
+  /*
+    Ein Fehler zieht das Blatt ganz auf. Im Fehlerzustand stehen Retry und
+    „Technische Details“ unter dem Titel; auf `peek` (mobil die halbe Höhe)
+    wäre beides abgeschnitten — der Fehler sähe aus wie eine Überschrift über
+    einer leeren Liste. Gilt für Suche und Abfahrten, deshalb hier und nicht im
+    Mutations-Callback.
+  */
+  useEffect(() => {
+    if (!search.isError && !nearbyError) return;
+    setListSnap("full");
+    applySheetInset("full");
+  }, [search.isError, nearbyError, setListSnap, applySheetInset]);
   /** Neu laden der Abfahrten (Aktualisieren-Knopf im Kopf der Liste). */
   const refetchNearby = nearbySource.refetch;
 
@@ -376,6 +395,15 @@ export function useSearchView() {
     },
     [search, applySheetInset, requestPosition, t, myLocation, focusOn, rememberFix, setDetailSnap, setListSnap],
   );
+
+  /**
+   * „Erneut versuchen“ im Fehlerpanel: exakt die gescheiterte Anfrage.
+   * `runSearch(form)` nähme bei „Später/Früher“ die unverschobene Zeit — die
+   * Verschiebung steckt nur in den Variablen der Anfrage.
+   */
+  const retrySearch = useCallback(() => {
+    if (search.variables) search.mutate(search.variables);
+  }, [search]);
 
   /**
    * Früher/Später ohne EFA-Session: neue Suche mit verschobener Abfahrtszeit
@@ -998,8 +1026,10 @@ export function useSearchView() {
     sheetInset,
     connections,
     search,
+    retrySearch,
     nearbyDepartures,
     nearbyUpdatedAt,
+    nearbyError,
     nearbyFetching: nearbySource.isFetching,
     refetchNearby,
     searchNearbyAt,

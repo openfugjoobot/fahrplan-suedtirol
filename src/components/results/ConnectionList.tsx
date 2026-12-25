@@ -5,6 +5,7 @@ import { useT } from "@/i18n/provider";
 import { ConnectionRow } from "./ConnectionRow";
 import { ListLoading } from "@/components/ui/ListLoading";
 import { StatePanel } from "@/components/ui/StatePanel";
+import { errorDetails } from "@/lib/errorDetails";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from "@/components/ui/Sheet";
@@ -205,10 +206,10 @@ export function ConnectionList({
         Skeletons steht seit 22.12. oben, nicht mehr buendig am unteren Rand.
       */}
       <SheetBody className={departuresMode ? "" : "p-1.5"} {...{ [SHEET_LIFT]: "" }}>
-        {departuresMode && locating && !(departures ?? []).length ? (
+        {departuresMode && !error && locating && !(departures ?? []).length ? (
           <ListLoading label={t("results.locating")} variant="departure" rows={6} />
         ) : null}
-        {departuresMode && !(locating && !(departures ?? []).length) ? (
+        {departuresMode && !error && !(locating && !(departures ?? []).length) ? (
           <NearbyDepartures
             departures={departures ?? []}
             singleStop={departuresSingleStop}
@@ -225,7 +226,7 @@ export function ConnectionList({
         ) : null}
         {/* Ladezustand: leere Zeilen im Format der Verbindungen, damit beim
             Eintreffen der Ergebnisse nichts springt. */}
-        {!departuresMode && (isLoading || locating) && !connections.length && (
+        {!departuresMode && (isLoading || locating) && !connections.length && !error && (
           <ListLoading
             label={locating ? t("results.locating") : loadingText}
             rows={5}
@@ -244,12 +245,18 @@ export function ConnectionList({
           </div>
         )}
 
-        {!departuresMode && !isLoading && error && (
+        {!isLoading && error && (
+          /*
+            Der eine Fehlerzustand für beide Modi: Verbindungen und Abfahrten
+            teilen sich das Blatt. `results.failedHint` ist die gemeinsame
+            Ursache-Zeile („Der Fahrplan-Server hat nicht geantwortet.“) — der
+            genaue Befund steht aufklappbar darunter.
+          */
           <StatePanel
             kind="error"
-            title={t("results.failed")}
+            title={departuresMode ? t("error.departures") : t("results.failed")}
             description={t("results.failedHint")}
-            details={error.message}
+            details={errorDetails(error)}
             action={onRetry ? { label: t("results.retry"), onClick: onRetry } : undefined}
           />
         )}
@@ -285,7 +292,9 @@ export function ConnectionList({
           ))}
       </SheetBody>
 
-      {!departuresMode && (
+      {/* Kein Blättern im Fehlerzustand: „Früher/Später“ verspricht eine Liste,
+          die es gerade nicht gibt. Der Weg zurück ist „Erneut versuchen“. */}
+      {!departuresMode && !error && (
       <SheetFooter>
         {/* Früher/Später nebeneinander — ohne flex standen sie untereinander. */}
         <div className="flex gap-2">

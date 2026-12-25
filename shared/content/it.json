@@ -392,7 +392,7 @@
   "results.empty": "Nessun collegamento trovato",
   "results.emptyHint": "Prova una partenza più tarda, un altro mezzo o un'altra destinazione.",
   "results.failed": "Orario momentaneamente non disponibile",
-  "results.failedHint": "Riprova per favore.",
+  "results.failedHint": "Il server dell'orario non ha risposto.",
   "results.interchangeMany": "{count} cambi",
   "results.interchangeOne": "1 cambio",
   "results.later": "Dopo",

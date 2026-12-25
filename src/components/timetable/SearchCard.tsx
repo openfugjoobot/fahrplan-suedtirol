@@ -60,8 +60,6 @@ export interface SearchCardProps {
   /** Maske antippen: aufklappen. */
   onMaskExpand: () => void;
   onRememberField: (feld: "start" | "target") => void;
-  /** Fehler der letzten Suche, schon als Text (leer = keiner). */
-  errorMessage: string | null;
 }
 
 export function SearchCard({
@@ -94,7 +92,6 @@ export function SearchCard({
   onRingExpand,
   onMaskExpand,
   onRememberField,
-  errorMessage,
 }: SearchCardProps) {
   /*
     Suchfeld der Schnellwahl offen: der Modus-Indikator am Kartenfuss weicht.
@@ -217,12 +214,6 @@ export function SearchCard({
             </div>
           </div>
         ) : null}
-
-      {errorMessage ? (
-        <div className="absolute right-4 top-16 z-30 max-w-sm rounded-[var(--radius-card)] border border-[var(--cancel)] bg-[var(--delay-soft)] px-4 py-3 text-sm text-[var(--cancel)]">
-          {errorMessage}
-        </div>
-      ) : null}
     </>
   );
 }

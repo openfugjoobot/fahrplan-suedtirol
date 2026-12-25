@@ -392,7 +392,7 @@
   "results.empty": "No connection found",
   "results.emptyHint": "Try a later departure, another mode of transport or a different destination.",
   "results.failed": "Timetable currently unavailable",
-  "results.failedHint": "Please try again.",
+  "results.failedHint": "The timetable server did not answer.",
   "results.interchangeMany": "{count} changes",
   "results.interchangeOne": "1 change",
   "results.later": "Later",

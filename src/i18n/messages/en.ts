@@ -116,7 +116,7 @@ export const en: Messages = {
  "results.empty": "No connection found",
  "results.emptyHint": "Try a later departure, another mode of transport or a different destination.",
  "results.failed": "Timetable currently unavailable",
- "results.failedHint": "Please try again.",
+ "results.failedHint": "The timetable server did not answer.",
  "results.retry": "Try again",
  "results.refresh": "Refresh",
  "results.refreshAria": "Refresh connections",

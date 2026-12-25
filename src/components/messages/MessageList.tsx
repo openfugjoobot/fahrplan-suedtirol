@@ -13,6 +13,8 @@ import { SHEET_HEAD } from "@/lib/sheetMarkers";
 import { DragSheet } from "@/components/ui/DragSheet";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { ListLoading } from "@/components/ui/ListLoading";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { errorDetails } from "@/lib/errorDetails";
 import { InputField } from "@/components/ui/InputField";
 import { EfaRichText } from "@/components/ui/EfaRichText";
 import type { SheetSnap } from "@/lib/sheetGeometry";
@@ -91,7 +93,7 @@ function validityLabel(message: TrafficMessage, t: ReturnType<typeof useT>): str
  */
 export function MessageList({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const { data, error } = useMessages();
+  const { data, error, refetch } = useMessages();
   /*
     Stufe wie bei Liste und Detail: offen startet es ganz (man liest Meldungen),
     am Griff laesst es sich auf peek ziehen. Beim Schliessen wird die Ansicht
@@ -129,27 +131,12 @@ export function MessageList({ onClose }: { onClose: () => void }) {
       });
   }, [data, query, today]);
 
-  if (error) {
-    return (
-      <div className="p-2 md:p-4">
-        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sheet)]">
-          <p className="text-sm font-semibold text-[var(--cancel)]">{t("messages.unavailable")}</p>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">{(error as Error).message}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className="p-2 md:p-4">
-        <div className="rounded-[var(--radius-sheet)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sheet)]">
-          <ListLoading label={t("messages.loading")} rows={4} />
-        </div>
-      </div>
-    );
-  }
-
+  /*
+    Fehler und Laden laufen durch dieselbe Hülle wie die Liste. Vorher stand
+    dort eine nackte Karte ohne X — man kam nur über Zurück/Escape heraus — und
+    der Fehler war eine Textzeile ohne Retry. Jetzt ist es das `StatePanel` aus
+    dem Design-Sheet: Kreis, Titel, Ursache, „Erneut versuchen“, Details.
+  */
   return (
     <div className="flex h-full flex-col md:absolute md:left-6 md:top-4 md:bottom-4 md:h-auto md:w-[420px] md:p-0">
       {/*
@@ -196,28 +183,42 @@ export function MessageList({ onClose }: { onClose: () => void }) {
             />
           </SheetHeader>
 
-          <div className="px-3 pt-2.5 pb-2.5">
-            {/* Dasselbe Eingabefeld-CSS wie in Suchmaske und Schnellwahl. */}
-            <InputField
-              bare
-              type="search"
-              name="messages-search"
-              inputMode="search"
-              autoComplete="off"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onClear={() => setQuery("")}
-              placeholder={t("messages.searchPlaceholder")}
-              aria-label={t("messages.searchAria")}
-            />
-          </div>
+          {data && !error ? (
+            <div className="px-3 pt-2.5 pb-2.5">
+              {/* Dasselbe Eingabefeld-CSS wie in Suchmaske und Schnellwahl. */}
+              <InputField
+                bare
+                type="search"
+                name="messages-search"
+                inputMode="search"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onClear={() => setQuery("")}
+                placeholder={t("messages.searchPlaceholder")}
+                aria-label={t("messages.searchAria")}
+              />
+            </div>
+          ) : null}
 
           <SheetBody className="px-2 pb-3">
-            {visible.length === 0 && (
+            {error ? (
+              <StatePanel
+                kind="error"
+                title={t("messages.unavailable")}
+                description={t("results.failedHint")}
+                details={errorDetails(error)}
+                action={{ label: t("results.retry"), onClick: () => void refetch() }}
+              />
+            ) : null}
+
+            {!error && !data ? <ListLoading label={t("messages.loading")} rows={4} /> : null}
+
+            {!error && data && visible.length === 0 && (
               <p className="px-3 py-6 text-sm text-[var(--ink-muted)]">{t("messages.empty")}</p>
             )}
 
-            {visible.map((message) => {
+            {!error && visible.map((message) => {
               const open = openId === message.id;
               const important = message.priority === "high" || message.priority === "veryHigh";
               const validity = validityLabel(message, t);

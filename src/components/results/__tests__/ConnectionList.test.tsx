@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { withI18n } from "@/i18n/testing";
+import { ApiError } from "@/lib/apiClient";
 import { ConnectionList } from "../ConnectionList";
 
 function list(overrides: Partial<Parameters<typeof ConnectionList>[0]> = {}) {
@@ -93,5 +95,55 @@ describe("ConnectionList – Abfahrtskopf", () => {
     );
 
     expect(screen.getByText("Seis (Kastelruth), Busbahnhof")).toBeInTheDocument();
+  });
+});
+
+describe("ConnectionList – Fehlerzustand", () => {
+  it("zeigt den Suchfehler als StatePanel mit Retry und Details", async () => {
+    const retry = vi.fn();
+    const error = new ApiError("Der Fahrplan-Server ist nicht erreichbar.", 502, "efa_unavailable");
+    render(
+      withI18n(
+        list({
+          origin: "Bozen, Busbahnhof",
+          destination: "Graun im Vinschgau",
+          error,
+          onRetry: retry,
+        }),
+      ),
+    );
+
+    /*
+      `role="alert"` ist die Störung (nicht `status`): der Fehler unterbricht
+      das, was gerade lief. Der Klartext nennt die Ursache, der Retry steht
+      darunter, der Befund erst im Disclosure.
+    */
+    const panel = screen.getByRole("alert");
+    expect(panel).toHaveTextContent("Fahrplan gerade nicht erreichbar");
+    expect(panel).toHaveTextContent("Der Fahrplan-Server hat nicht geantwortet.");
+    // Nicht der Leerzustand: ein Fehler ist keine leere Liste.
+    expect(screen.queryByText("Keine Verbindung gefunden")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(retry).toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText("Technische Details"));
+    expect(screen.getByText("efa_unavailable · HTTP 502")).toBeInTheDocument();
+  });
+
+  it("zeigt statt einer leeren Abfahrtsliste den Abfahrtsfehler", () => {
+    render(
+      withI18n(
+        list({
+          origin: "Bozen, Busbahnhof",
+          departures: [],
+          departuresSingleStop: true,
+          error: new Error("kaputt"),
+        }),
+      ),
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Abfahrten nicht abrufbar");
+    expect(screen.queryByText("Keine Abfahrten in der nächsten Zeit.")).toBeNull();
   });
 });

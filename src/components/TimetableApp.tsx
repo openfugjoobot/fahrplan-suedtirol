@@ -161,9 +161,11 @@ export function TimetableApp() {
     sheetInset,
     connections,
     search,
+    retrySearch,
     nearbyDepartures,
     nearbyUpdatedAt,
     nearbyFetching,
+    nearbyError,
     refetchNearby,
     searchNearbyAt,
     selectedDeparture,
@@ -588,6 +590,17 @@ export function TimetableApp() {
   */
   /** Abfahrtsliste sichtbar: gewählter Start ODER Umkreis beim Start. */
   const departuresShown = departuresMode || startupNearby;
+  /*
+    Fehler des sichtbaren Blattes. Abfahrten und Verbindungen teilen sich das
+    Sheet, also auch den Fehlerzustand: vorher lief ein Suchfehler als
+    schwebender Kasten über die Maske (verdeckte die Felder), und ein
+    Abfahrtsfehler sah aus wie „keine Abfahrten“.
+  */
+  const listError = departuresShown
+    ? nearbyError
+    : search.isError
+      ? (search.error as Error)
+      : null;
   /*
     Sobald eine Suche gestartet ist (beide Felder), gehoert die Kamera den
     Ergebnissen. `showResult` allein reicht nicht: es steht auch im
@@ -1592,11 +1605,8 @@ export function TimetableApp() {
                   expandSearch();
                 }}
                 onMaskExpand={expandSearch}
-                  onRememberField={merkeFeld}
-                  errorMessage={
-                    showResult && search.isError ? (search.error as Error).message : null
-                  }
-                />
+                onRememberField={merkeFeld}
+              />
 
               {/* Auch während der Abfrage offen: dann steht die Skizzenkarte
                   im Sheet, statt dass die Fläche erst mit der Antwort erscheint. */}
@@ -1636,7 +1646,7 @@ export function TimetableApp() {
                   }
                 </SheetStage>
 
-              {!messagesOpen && (showResult || startupNearby) && (search.data || departuresShown || search.isPending) && (
+              {!messagesOpen && (showResult || startupNearby) && (search.data || departuresShown || search.isPending || listError) && (
                 <DragSheet
                   {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
@@ -1756,6 +1766,15 @@ export function TimetableApp() {
                       */
                       locating={Boolean(locating)}
                       loadingLabel={form?.arrival ? t("results.searchingArrivals") : t("results.searching")}
+                      /*
+                        Der Fehler steht im Blatt, nicht über der Maske: Titel,
+                        Ursache, „Erneut versuchen“ und aufklappbare Details.
+                        Retry wiederholt die gescheiterte Anfrage — bei
+                        Abfahrten also ein Neuladen, bei Verbindungen exakt die
+                        letzte Suche (auch nach „Später/Früher“).
+                      */
+                      error={listError}
+                      onRetry={departuresShown ? () => void refetchNearby() : retrySearch}
                     />
                   </div>
                 </DragSheet>
