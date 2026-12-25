@@ -50,7 +50,6 @@ screens:
         - eine Maske statt zwei (Haltestellensuche und Verbindungsmaske getrennt)
         - Schnellwahl (RingSearch)
         - Datum, Zeit und Ankunft in der Filterablage statt darunter
-        - Vorschläge als Überlagerung statt als aufklappende Liste (verschiebt die Felder)
     ios:
       status: planned
 
