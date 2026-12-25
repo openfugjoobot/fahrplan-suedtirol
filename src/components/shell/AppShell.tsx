@@ -443,12 +443,13 @@ export function AppShell({
           <div
             data-search-layer=""
             /*
-              Fahrtenbuch offen: die Karte bleibt (wie beim Fahrtbegleiter)
-              frei, aber Suchmaske und alle anderen Sheets im Hintergrund
-              weichen, solange das Blatt steht. `hidden` nimmt sie auch aus
-              Fokus und Screenreader — nach dem Schliessen ist alles zurueck.
+              Fahrtenbuch oder Einstellungen offen: die Karte bleibt (wie beim
+              Fahrtbegleiter) frei, aber Suchmaske und alle anderen Sheets im
+              Hintergrund weichen, solange das Blatt steht. `hidden` nimmt sie
+              auch aus Fokus und Screenreader — nach dem Schliessen ist alles
+              zurueck.
             */
-            hidden={journeyOpen}
+            hidden={journeyOpen || settingsOpen}
             className="pointer-events-none absolute inset-0 z-10 [&_[data-map-overlay]]:pointer-events-auto"
           >
             {children}

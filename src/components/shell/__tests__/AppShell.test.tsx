@@ -176,9 +176,14 @@ describe("AppShell", () => {
     renderShell();
 
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
+    const inhalt = document.querySelector("[data-search-layer]");
+    expect(inhalt).not.toHaveAttribute("hidden");
+
     await userEvent.click(knopf);
     expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
     expect(knopf).toHaveAttribute("aria-expanded", "true");
+    // Wie bei Meldungen und Fahrtenbuch: die Suchmaske im Hintergrund weicht.
+    expect(inhalt).toHaveAttribute("hidden");
 
     await userEvent.click(knopf);
     // Das Blatt bleibt fuer die Austrittsanimation kurz im Baum (SheetStage).
@@ -188,6 +193,7 @@ describe("AppShell", () => {
       ).not.toBeInTheDocument(),
     );
     expect(knopf).toHaveAttribute("aria-expanded", "false");
+    expect(inhalt).not.toHaveAttribute("hidden");
     // Und ein dritter Tipp oeffnet wieder.
     await userEvent.click(knopf);
     expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
@@ -391,7 +397,8 @@ describe("AppShell", () => {
     expect(eintrag.querySelector('svg path[d^="M4 19.5"]')).not.toBeNull();
 
     const layer = document.querySelector("[data-search-layer]");
-    expect(layer).not.toHaveAttribute("hidden");
+    // Schon die Einstellungen blenden die Suchmaske aus.
+    expect(layer).toHaveAttribute("hidden");
     await userEvent.click(eintrag);
     // Das Einstellungs-Sheet weicht dem Fahrtenbuch (Austrittsanimation).
     await waitFor(() =>

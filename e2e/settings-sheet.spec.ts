@@ -17,6 +17,8 @@ test("Einstellungen oeffnen als volles Sheet, Unterseite bleibt stehen", async (
 }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   const sheet = await oeffneEinstellungen(page);
+  // Wie bei Meldungen und Fahrtenbuch: die Suchmaske im Hintergrund weicht.
+  await expect(page.locator("[data-search-layer]")).toBeHidden();
   const dragSheet = page.getByTestId("drag-sheet").filter({ has: sheet });
   await expect(dragSheet).toBeVisible();
 
@@ -51,4 +53,5 @@ test("Einstellungen oeffnen als volles Sheet, Unterseite bleibt stehen", async (
     "aria-expanded",
     "false",
   );
+  await expect(page.locator("[data-search-layer]")).toBeVisible();
 });
