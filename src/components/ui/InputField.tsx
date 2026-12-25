@@ -31,6 +31,13 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
   const t = useT();
   return (
     <div
+      /*
+        Der Fehlerrand steht als Inline-Farbe, nicht nur als Klasse: Tailwind
+        emittiert `border-[var(--line)]` und `border-[var(--cancel)]` in einer
+        Reihenfolge, in der die Linienfarbe gewann — `aria-invalid` war gesetzt,
+        der Rand aber grau (gefunden 25.12.). Inline schlägt beide Klassen.
+      */
+      style={invalid && !bare ? { borderColor: "var(--cancel)" } : undefined}
       className={cn(
         "flex h-11 items-center gap-2",
         bare
@@ -38,8 +45,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
               /*
                 KEINE negativen Raender: `-mx-2` machte das Feld 16 px breiter
                 als seine Spalte — in der Maske ragte es ueber die Schiene und
-                den Tausch-Knopf, in der Schnellwahl bis an den Kartenrand
-                (gemeldet 17.12.). Das Feld bleibt jetzt in seiner Spalte:
+                den Tausch-Knopf, in der Schnellwahl bis an den Kartenrand. Das Feld bleibt jetzt in seiner Spalte:
                 `w-full` plus `min-w-0`, damit lange Namen nicht schieben.
               */
               "w-full min-w-0 rounded-[10px] border-0 bg-transparent px-2",
@@ -47,7 +53,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
               /*
                 Fokus als duenner Ring um das ganze Feld statt als Unterstrich:
                 der 2-px-Strich unten wirkte wie eine Umrandung, die aus dem
-                Feld herausragt (gemeldet 17.12.). Der Ring bleibt ein
+                Feld herausragt. Der Ring bleibt ein
                 sichtbarer Indikator (WCAG 2.4.11).
               */
               "focus-within:bg-[var(--canvas)] focus-within:shadow-[inset_0_0_0_1px_var(--brand)]",
@@ -61,8 +67,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
                 Zwei Pixel Markenfarbe als Fokusring (1 px Rahmen + 1 px Schatten):
                 ein 1-px-Rahmen allein ist fuer WCAG 2.4.11 zu duenn, und der frueher
                 hier stehende 3-px-Kranz in `--brand-soft` erreichte gegen Weiss keine
-                3:1 — er war sichtbar, aber kein belastbarer Indikator (gemessen
-                07.12.). `--brand` gegen `--surface` sind 4,78:1.
+                3:1 — er war sichtbar, aber kein belastbarer Indikator. `--brand` gegen `--surface` sind 4,78:1.
               */
               "focus-within:border-[var(--brand)] focus-within:bg-[var(--surface)] focus-within:shadow-[0_0_0_1px_var(--brand)]",
               invalid && "border-[var(--cancel)] focus-within:border-[var(--cancel)] focus-within:shadow-[0_0_0_1px_var(--cancel)]",
