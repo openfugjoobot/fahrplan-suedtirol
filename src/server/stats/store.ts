@@ -118,6 +118,9 @@ export interface StatsRedis {
   Aufbewahrungsfrist im selben Aufruf. Ein Lesen-Addieren-Schreiben über zwei
   Aufrufe würde bei parallelen Instanzen Zähler verlieren: beide lesen den
   alten Stand und die letzte Schreiberin gewinnt.
+
+  ARGV[2] ist `StatsDelta` — `{ counters, slots }`. Die Feldnamen müssen zu
+  `StatsDelta` passen; der Test liest sie aus diesem Skript.
 */
 const MERGE_SCRIPT = `
 local raw = redis.call('get', KEYS[1])
@@ -129,10 +132,10 @@ end
 if type(doc.c) ~= 'table' then doc.c = {} end
 if type(doc.s) ~= 'table' then doc.s = {} end
 local delta = cjson.decode(ARGV[2])
-for k, n in pairs(delta.c) do
+for k, n in pairs(delta.counters) do
   doc.c[k] = (doc.c[k] or 0) + n
 end
-for k, n in pairs(delta.s) do
+for k, n in pairs(delta.slots) do
   doc.s[k] = (doc.s[k] or 0) + n
 end
 doc.v = 1

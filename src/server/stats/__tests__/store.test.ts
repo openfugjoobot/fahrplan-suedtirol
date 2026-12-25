@@ -45,18 +45,25 @@ class FakeStatsRedis implements StatsRedis {
     return "OK";
   }
 
-  async eval(_script: string, keys: string[], args: string[]): Promise<unknown> {
+  async eval(script: string, keys: string[], args: string[]): Promise<unknown> {
     const key = keys[0]!;
     const raw = this.values.get(key);
     const doc = raw ? (JSON.parse(raw) as { v: number; c: Record<string, number>; s: Record<string, number> }) : { v: 1, c: {}, s: {} };
-    const delta = JSON.parse(args[1] ?? "{}") as {
-      counters: Record<string, number>;
-      slots: Record<string, number>;
-    };
-    for (const [field, count] of Object.entries(delta.counters)) {
+    /*
+      Die Feldnamen aus dem Skript lesen, nicht raten: schreibt das Lua
+      `pairs(delta.counters)`, muss die Nutzlast `counters` heißen. Genau diese
+      Kopplung war schon einmal falsch (Vercel-Log 25.12.).
+    */
+    const fields = [...script.matchAll(/pairs\(delta\.(\w+)\)/g)].map(
+      (match) => match[1] ?? "",
+    );
+    const delta = JSON.parse(args[1] ?? "{}") as Record<string, unknown>;
+    const counters = (delta[fields[0] ?? "counters"] ?? {}) as Record<string, number>;
+    const slots = (delta[fields[1] ?? "slots"] ?? {}) as Record<string, number>;
+    for (const [field, count] of Object.entries(counters)) {
       doc.c[field] = (doc.c[field] ?? 0) + count;
     }
-    for (const [field, count] of Object.entries(delta.slots)) {
+    for (const [field, count] of Object.entries(slots)) {
       doc.s[field] = (doc.s[field] ?? 0) + count;
     }
     doc.v = 1;
