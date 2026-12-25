@@ -1,0 +1,178 @@
+{
+  "trips": [
+    {
+      "desc": "1",
+      "duration": "01:26",
+      "interchange": "0",
+      "legs": [
+        {
+          "mode": {
+            "name": "R 7038 Regionalzug",
+            "number": "7038",
+            "symbol": "250",
+            "product": "Regionalzug",
+            "productId": "10",
+            "type": "6",
+            "code": "0",
+            "trainType": "R",
+            "trainName": "Regionalzug",
+            "trainNum": "7038",
+            "destination": "Meran",
+            "destID": "66000210",
+            "desc": "",
+            "timetablePeriod": "Fahrplan 2027",
+            "realtime": "0",
+            "diva": {
+              "branch": "03",
+              "line": "03250",
+              "supplement": "S",
+              "dir": "H",
+              "project": "27a",
+              "network": "apb",
+              "stateless": "apb:03250:S:H:27a",
+              "globalId": "it:apb:Line:03250S.27a",
+              "tripCode": "166",
+              "operator": "SAD Bahn",
+              "opPublicCode": "SAD",
+              "opCode": "050",
+              "lineDisplay": "train",
+              "attrs": [
+                {
+                  "name": "RealtimeTripId",
+                  "value": "it:apb:Line:03250S.27a.apb-3-250-S.1.TA.21.27a"
+                }
+              ]
+            }
+          },
+          "timeMinute": "83",
+          "points": [
+            {
+              "name": "Mals, Bahnhof Mals",
+              "nameWO": "Bahnhof Mals",
+              "platformName": "2",
+              "place": "Mals",
+              "nameWithPlace": "Mals, Bahnhof Mals",
+              "usage": "departure",
+              "omc": "22021046",
+              "dateTime": {
+                "date": "25.12.2026",
+                "time": "14:50",
+                "timeSec": "14:50:00",
+                "rtDate": "25.12.2026",
+                "rtTime": "14:50",
+                "rtTimeSec": "14:50:00"
+              },
+              "ref": {
+                "id": "66000036",
+                "area": "50",
+                "platform": "31002",
+                "gid": "it:22021:36",
+                "areaGid": "it:22021:36:50",
+                "pointGid": "it:22021:36:50:31002",
+                "NaPTANID": "",
+                "attrs": [
+                  {
+                    "name": "AREA_NIVEAU_DIVA",
+                    "value": "0"
+                  }
+                ],
+                "coords": "10.548439,46.684194",
+                "niveau": "0"
+              }
+            },
+            {
+              "name": "Meran, Bahnhof Meran",
+              "nameWO": "Bahnhof Meran",
+              "platformName": "3",
+              "place": "Meran",
+              "nameWithPlace": "Meran, Bahnhof Meran",
+              "usage": "arrival",
+              "omc": "22021051",
+              "dateTime": {
+                "date": "25.12.2026",
+                "time": "16:13",
+                "timeSec": "16:13:00",
+                "rtDate": "25.12.2026",
+                "rtTime": "16:13",
+                "rtTimeSec": "16:13:00"
+              },
+              "ref": {
+                "id": "66000210",
+                "area": "52",
+                "platform": "31041",
+                "gid": "it:22021:210",
+                "areaGid": "it:22021:210:52",
+                "pointGid": "it:22021:210:50:31041",
+                "NaPTANID": "",
+                "attrs": [
+                  {
+                    "name": "AREA_NIVEAU_DIVA",
+                    "value": "0"
+                  }
+                ],
+                "coords": "11.148162,46.673594",
+                "niveau": "0"
+              }
+            }
+          ],
+          "stopSeq": [
+            {
+              "name": "Mals, Bahnhof Mals",
+              "ref": {
+                "id": "66000036",
+                "area": "50",
+                "platform": "31002",
+                "gid": "it:22021:36",
+                "areaGid": "it:22021:36:50",
+                "pointGid": "it:22021:36:50:31002",
+                "zone": "apb:2121",
+                "attrs": [
+                  {
+                    "name": "AREA_NIVEAU_DIVA",
+                    "value": "0"
+                  }
+                ],
+                "coords": "10.548439,46.684194",
+                "niveau": "0",
+                "depDateTime": "20261225 14:50",
+                "depDateTimeSec": "20261225 14:50:00",
+                "arrDelay": "0",
+                "arrValid": "0",
+                "depDelay": "0",
+                "depValid": "0"
+              }
+            },
+            {
+              "name": "Schluderns, Bahnhof Schluderns",
+              "ref": {
+                "id": "66000047",
+                "area": "50",
+                "platform": "31021",
+                "gid": "it:22021:47",
+                "areaGid": "it:22021:47:50",
+                "pointGid": "it:22021:47:50:31021",
+                "zone": "apb:17",
+                "attrs": [
+                  {
+                    "name": "AREA_NIVEAU_DIVA",
+                    "value": "0"
+                  }
+                ],
+                "coords": "10.581550,46.664914",
+                "niveau": "0",
+                "arrDateTime": "20261225 14:55",
+                "arrDateTimeSec": "20261225 14:55:00",
+                "depDateTime": "20261225 14:55",
+                "depDateTimeSec": "20261225 14:55:00",
+                "arrDelay": "0",
+                "arrValid": "0",
+                "depDelay": "0",
+                "depValid": "0"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

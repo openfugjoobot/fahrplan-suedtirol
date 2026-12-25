@@ -60,6 +60,23 @@ function parsePoint(
   };
 }
 
+/**
+ * Gattungskürzel einer Etappe fürs Badge.
+ *
+ * EFA legt in `mode.symbol` normalerweise die Gattung ab ("REG", "EC"), bei
+ * liniennummerierten Zügen aber die **Liniennummer**: Die Vinschgaubahn fährt
+ * als Linie 250, dort steht `symbol: "250"` und erst `trainType: "R"` nennt die
+ * Gattung (gemessen 25.12.26, Mals → Meran, Zug 7038). Ungeprüft durchgereicht
+ * las das Badge "250" als Gattung und zeigte „250 7038" statt „R 7038".
+ */
+export function legSymbol(mode: Record<string, unknown>): string | undefined {
+  const symbol = str(mode.symbol).trim();
+  const trainType = str(mode.trainType).trim();
+  // Eine reine Zahl ist eine Linie, keine Gattung.
+  if (/^\d+$/.test(symbol)) return trainType || undefined;
+  return symbol || trainType || undefined;
+}
+
 function parseLeg(raw: unknown): Leg {
   const leg = asWire(raw);
   const mode = asWire(leg.mode);
@@ -111,7 +128,7 @@ function parseLeg(raw: unknown): Leg {
     line: str(mode.number).trim(),
     notices: mapNotices(leg.infos, "lineInfo"),
     product: str(mode.product || mode.name).trim(),
-    symbol: str(mode.symbol).trim() || undefined,
+    symbol: legSymbol(mode),
     code: str(mode.code).trim() || undefined,
     destination: str(mode.destination).trim(),
     durationMin: num(leg.timeMinute) ?? 0,

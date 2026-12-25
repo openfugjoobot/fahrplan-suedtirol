@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import tripOk from "@/efa/__fixtures__/trip.ok.json";
 import tripNext from "@/efa/__fixtures__/trip.next.json";
+import vinschgau from "@/efa/__fixtures__/trip.vinschgau.json";
 import { mapConnections } from "../trip";
 
 describe("mapConnections", () => {
@@ -51,6 +52,25 @@ describe("mapConnections", () => {
 
   it("maps the paging fixture too", () => {
     expect(mapConnections(tripNext).length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Vinschgaubahn (Linie 250), gemessen 25.12.26 Mals -> Meran: EFA legt die
+ * Liniennummer in `mode.symbol` ("250") und die Gattung in `mode.trainType`
+ * ("R"). Mit dem rohen `symbol` stand im Badge "250 7038".
+ */
+describe("mapConnections: Linie 250 (Vinschgaubahn)", () => {
+  const [verbindung] = mapConnections(vinschgau as never);
+  const leg = verbindung.legs[0];
+
+  it("nimmt die Zugnummer als Linie", () => {
+    expect(leg.line).toBe("7038");
+  });
+
+  it("nimmt die Gattung aus trainType statt aus dem symbol", () => {
+    expect(leg.symbol).toBe("R");
+    expect(leg.product).toBe("Regionalzug");
   });
 });
 

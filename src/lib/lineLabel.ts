@@ -21,6 +21,11 @@ export function shortLine(line: string): string {
  */
 export function trainPrefix(symbol: string | undefined, product: string): string | null {
   const raw = (symbol ?? "").trim().toUpperCase();
+  // Eine reine Zahl ist EFAs Liniennummer (Vinschgaubahn: `symbol: "250"`),
+  // keine Gattung — sie darf nicht vor der Zugnummer stehen. Der Mapper setzt
+  // für solche Fälle bereits `trainType` ein (siehe `mappers/trip`), das hier
+  // ist der Rückfall für schon gespeicherte Begleiter-Ereignisse.
+  if (/^\d+$/.test(raw)) return trainFromProduct(product);
   if (raw) {
     const map: Record<string, string> = {
       REG: "R",
@@ -35,6 +40,11 @@ export function trainPrefix(symbol: string | undefined, product: string): string
     };
     return map[raw] ?? (raw.length <= 3 ? raw : raw.slice(0, 3));
   }
+  return trainFromProduct(product);
+}
+
+/** Ersatz für fehlendes/kaputtes Symbol: Gattung aus dem Produktnamen. */
+function trainFromProduct(product: string): string | null {
   const name = product.toLowerCase();
   if (name.includes("regionalzug")) return "R";
   if (name.includes("regional")) return "R";

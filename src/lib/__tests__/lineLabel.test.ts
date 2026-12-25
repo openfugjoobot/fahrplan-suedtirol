@@ -23,4 +23,13 @@ describe("trainPrefix", () => {
     expect(trainPrefix("", "Intercity")).toBe("IC");
     expect(trainPrefix(undefined, "Bus")).toBeNull();
   });
+  /*
+    Vinschgaubahn (Linie 250): EFA legt die LINIENNUMMER in `symbol`. Sie darf
+    nicht als Gattung vor der Zugnummer landen ("250 7038") — die Gattung
+    kommt dann aus dem Produkt.
+  */
+  test("behandelt eine reine Zahl als Linie, nicht als Gattung", () => {
+    expect(trainPrefix("250", "Regionalzug")).toBe("R");
+    expect(trainPrefix("250", "")).toBeNull();
+  });
 });

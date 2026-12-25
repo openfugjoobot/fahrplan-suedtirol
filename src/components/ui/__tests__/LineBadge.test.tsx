@@ -38,6 +38,27 @@ describe("LineBadge walk", () => {
     expect(badge!.className).toContain("min-w-[34px]");
   });
 
+  /*
+    Vinschgaubahn, Linie 250 (gemeldet 25.12.26): `symbol` traegt dort die
+    Liniennummer, die Gattung steht in `trainType`. Das Badge zeigte deshalb
+    "250 7038" statt "R 7038".
+  */
+  it("setzt die Gattung vor die Zugnummer, nicht die Liniennummer", () => {
+    const { container } = render(
+      <LineBadge line="7038" product="Regionalzug" symbol="R" mot="0" icon />,
+    );
+    expect(container.querySelector("span.h-6")).toHaveTextContent("R7038");
+  });
+
+  it("druckt eine numerische Linie nicht als Gattung", () => {
+    const { container } = render(
+      <LineBadge line="7038" product="Regionalzug" symbol="250" mot="0" icon />,
+    );
+    const badge = container.querySelector("span.h-6");
+    expect(badge).toHaveTextContent("R7038");
+    expect(badge).not.toHaveTextContent("250");
+  });
+
   it("sagt neben sichtbarem „Fußweg“ nicht noch einmal „Fußweg“", () => {
     const { container } = render(
       <LineBadge line="" product="Fußweg" modeType="99" durationMin={3} icon spoken="none" />,
