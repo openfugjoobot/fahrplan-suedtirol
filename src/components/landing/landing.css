@@ -574,9 +574,6 @@ body:has(.fp-landing) {
   .fp-faq-chevron {
     transition: none;
   }
-  .fp-mapMotif__dot {
-    animation: none;
-  }
   .fp-illo__runner {
     display: none;
   }
