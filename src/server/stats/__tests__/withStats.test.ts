@@ -46,12 +46,13 @@ describe("withStats", () => {
     expect(doc.c["api|connections"]).toBeUndefined();
   });
 
-  it("nimmt den 5-Sekunden-Poller aus dem Stundenprofil", async () => {
+  it("zählt den Fahrzeug-Poller nicht", async () => {
     const handler = withStats("vehicles", async () => new Response("ok"));
     await handler(request("http://localhost/api/vehicles"));
 
+    expect(pendingEvents()).toBe(0);
     const doc = await read();
-    expect(doc.c["api|vehicles"]).toBe(1);
+    expect(doc.c["api|vehicles"]).toBeUndefined();
     expect(doc.s).toEqual({});
   });
 

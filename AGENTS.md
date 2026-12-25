@@ -78,6 +78,9 @@ Gedächtnis über EFA-Verhalten kodieren.
 - **Jede Route läuft durch `withStats("<name>", handler)`.** Neue Routen
   zusätzlich in `ROUTE_LABELS` eintragen; der Wächter-Test
   (`src/server/stats/__tests__/instrumentation.test.ts`) prüft beides.
+- **Der Fahrzeug-Poller zählt nicht.** `/api/vehicles` läuft im Hintergrund und
+  ist keine Nutzung; `withStats` überspringt ihn, der Bericht ignoriert auch
+  alte Zähler.
 - Detailzähler gehören in `src/server/stats/track.ts`, nicht als freier String
   in den Handler. Neue Anzeigenamen in `routes.ts`.
 - **Landing Page getrennt halten:** ihre Abrufe tragen `source=landing`; die

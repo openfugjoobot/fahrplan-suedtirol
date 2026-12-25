@@ -38,14 +38,17 @@ unterminieren.
 4. **Schreiben kostet fast nichts.** Jede Instanz puffert im Speicher und
    schreibt gebündelt (`STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`), angestoßen über
    Nexts `after()` — also nach der Antwort. Ein Redis-Kommando je Anfrage wäre
-   mit dem 5-Sekunden-Poller von `/api/vehicles` und der Upstash-Quote nicht
-   vertretbar. Der Puffer ist best effort: ein verlorenes Fenster ist
-   verkraftbar, eine scheiternde Anfrage nicht.
+   mit den Abfragen der App und der Upstash-Quote nicht vertretbar. Der Puffer
+   ist best effort: ein verlorenes Fenster ist verkraftbar, eine scheiternde
+   Anfrage nicht.
 5. **Jede Route wird umschlossen.** `withStats("name", handler)` zählt Status
    und Anfrage; die Detailzähler setzen die Handler über `track.ts`. Ein
    Wächter-Test prüft, dass jede Datei unter `src/app/api/**/route.ts`
    `withStats` benutzt, damit eine neue Route nicht still durchfällt.
    `/api/health` bleibt ausgenommen, sonst dominieren Healthchecks.
+   `/api/vehicles` läuft durch die Umhüllung, wird aber **nicht gezählt**: Der
+   Fahrzeug-Poller läuft im Hintergrund, sagt nichts über Nutzung und würde
+   die Zahlen dominieren. Der Bericht ignoriert auch alte Zähler.
 6. **Das Dashboard ist offen, aber versteckt.** `/analytics` liegt außerhalb
    der Sprachpfade (Ausnahme im Middleware-Matcher), ist nirgends verlinkt,
    trägt `noindex, nofollow` im Kopf und in `robots.txt` und wird nicht

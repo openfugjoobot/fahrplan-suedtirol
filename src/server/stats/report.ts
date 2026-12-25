@@ -144,6 +144,9 @@ export function buildReport(input: ReportInput): Report {
       const { kind, key } = parsed;
       switch (kind) {
         case "api":
+          // Der Fahrzeug-Poller ist keine Nutzung (und zählt auch nicht in
+          // Altbeständen mit, die noch in Redis liegen).
+          if (key === "vehicles") break;
           bump(routes, key, count);
           point.api += count;
           if (key === "departures") point.departures += count;

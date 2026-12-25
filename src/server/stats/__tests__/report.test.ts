@@ -57,7 +57,7 @@ const report = buildReport({
 
 describe("Bericht", () => {
   it("summiert die Kennzahlen über die Tage", () => {
-    expect(report.totals.api).toBe(121);
+    expect(report.totals.api).toBe(21);
     expect(report.totals.errors).toBe(1);
     expect(report.totals.searches).toBe(4);
     // Abfahrten: 9 Aufrufe minus 5 der Landing Page.
@@ -72,8 +72,8 @@ describe("Bericht", () => {
   });
 
   it("ordnet Routen nach Aufrufen und hängt Fehler an", () => {
+    // `api|vehicles` steht in den Daten, zählt aber nicht (Poller).
     expect(report.routes.map((route) => route.key)).toEqual([
-      "vehicles",
       "connections",
       "departures",
       "stops",
@@ -123,7 +123,7 @@ describe("Bericht", () => {
       Redis, dürfen den Bericht aber nicht mehr verändern.
     */
     expect(report.totals.searches).toBe(4);
-    expect(report.totals.api).toBe(121);
+    expect(report.totals.api).toBe(21);
   });
 
   it("zeigt keine nackten IDs als Haltestelle", () => {

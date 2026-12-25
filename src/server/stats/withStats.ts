@@ -23,6 +23,13 @@ type OptionalContextHandler = (
   context?: unknown,
 ) => SyncOrAsync;
 
+/**
+ * Routen, die keine Nutzung sind. Der Fahrzeug-Poller läuft im Hintergrund,
+ * sagt nichts darüber aus, wie die App benutzt wird, und würde die Zahlen
+ * dominieren — er wird deshalb gar nicht erst gezählt.
+ */
+const NOT_COUNTED = new Set(["vehicles"]);
+
 export function withStats(
   route: string,
   handler: (request: NextRequest) => SyncOrAsync,
@@ -36,6 +43,8 @@ export function withStats(
   handler: OptionalContextHandler,
 ): (request: NextRequest, context?: unknown) => Promise<Response> {
   return async (request, context) => {
+    if (NOT_COUNTED.has(route)) return handler(request, context);
+
     let status = 500;
     try {
       const response = await handler(request, context);
@@ -47,8 +56,7 @@ export function withStats(
       } else {
         record("api", route);
       }
-      // Der 5-Sekunden-Poller würde das Stundenprofil sonst flachdrücken.
-      if (route !== "vehicles") recordSlot();
+      recordSlot();
 
       scheduleAfterResponse(async () => {
         await trackVisitor(request, route);
