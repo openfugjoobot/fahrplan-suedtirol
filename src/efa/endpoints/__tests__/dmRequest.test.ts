@@ -52,4 +52,40 @@ describe("fetchDepartures (Umkreis)", () => {
     expect(aufruf).toContain("name_dm=66000468");
     expect(aufruf).not.toContain("depType");
   });
+
+  it("fragt bei limit=1 zwei Zeilen an und kürzt danach", async () => {
+    /*
+      EFA liefert mit `limit=1` eine leere Liste (gemessen 25.12.): Der
+      Landing-Ring fragt mit 1 nur nach dem Haltestellennamen und bekam so
+      nie einen — im Dashboard standen danach blanke Haltestellen-IDs.
+    */
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            departureList: [
+              {
+                stopName: "Bozen, Waltherplatz",
+                dateTime: { year: "2026", month: "12", day: "25", hour: "15", minute: "0" },
+                servingLine: { name: "Bus", number: "1", product: "Bus" },
+              },
+              {
+                stopName: "Bozen, Waltherplatz",
+                dateTime: { year: "2026", month: "12", day: "25", hour: "15", minute: "2" },
+                servingLine: { name: "Bus", number: "2", product: "Bus" },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const ergebnis = await fetchDepartures("66002084", 1, { language: "de" });
+
+    const aufruf = String(fetchMock.mock.calls[0][0]);
+    expect(aufruf).toContain("limit=2");
+    expect(ergebnis.stop).toBe("Bozen, Waltherplatz");
+    expect(ergebnis.departures).toHaveLength(1);
+  });
 });

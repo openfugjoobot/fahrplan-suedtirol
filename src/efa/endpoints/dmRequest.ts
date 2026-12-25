@@ -28,6 +28,14 @@ export async function fetchDepartures(
   // Mit Koordinate: Abfahrten aller Haltestellen im Umkreis (type_dm=coord).
   const byCoord = Boolean(options.coord);
   const coordParam = options.coord ?? "";
+  const requested = Math.max(1, Math.trunc(limit));
+  /*
+    EFA liefert bei `limit=1` eine LEERE Liste (gemessen 25.12. an vier
+    Haltestellen: mit 2 kamen zwei Zeilen, mit 1 keine). Der Landing-Ring
+    fragt mit 1 nur nach dem Haltestellennamen und bekam deshalb nie einen.
+    Also immer mindestens zwei anfragen und danach auf den Wunschwert kürzen.
+  */
+  const upstreamLimit = Math.max(2, requested);
   const result = await efaGet<unknown>("XML_DM_REQUEST", {
     language: options.language ?? "de",
     type_dm: byCoord ? "coord" : "stop",
@@ -59,7 +67,7 @@ export async function fetchDepartures(
     ...(options.modes && options.modes.length > 0 && options.modes.length < 3
       ? Object.fromEntries(options.modes.flatMap((mode) => MODE_PARAMS[mode].map((key) => [key, true])))
       : { inclMOT_BUS: "true", inclMOT_ZUG: "true", inclMOT_8: "true" }),
-    limit,
+    limit: upstreamLimit,
     /*
       Zeitzone des Fahrplans, nicht die des Containers (der läuft in UTC).
       Wählt man in der Maske eine Zeit, gilt die — sonst „jetzt“.
@@ -104,8 +112,13 @@ export async function fetchDepartures(
     }
   }
 
+  /*
+    Nur im Sonderfall `limit=1` kürzen. Sonst bleibt es beim bisherigen
+    Verhalten: EFA bekommt den Wunschwert und liefert höchstens so viele
+    Zeilen; die Vertrags-Fixture hält das fest.
+  */
   return {
     stop: events[0]?.stopName ?? null,
-    departures,
+    departures: requested === 1 ? departures.slice(0, 1) : departures,
   };
 }

@@ -83,13 +83,15 @@ describe("Bericht", () => {
     expect(connections?.label).toBe("Verbindungssuche");
   });
 
-  it("zeigt Haltestellen mit EFA-Namen und Fallback auf die ID", () => {
+  it("zeigt Haltestellen mit EFA-Namen, sonst einen Hinweis statt der ID", () => {
     expect(report.stops[0]).toEqual({
       key: "1",
       label: "Bozen, Busbahnhof",
       count: 6,
     });
-    expect(report.stops.find((stop) => stop.key === "3")?.label).toBe("3");
+    expect(report.stops.find((stop) => stop.key === "3")?.label).toBe(
+      "unbekannte Haltestelle",
+    );
   });
 
   it("trennt die Landing Page von der App-Nutzung", () => {
@@ -122,6 +124,21 @@ describe("Bericht", () => {
     */
     expect(report.totals.searches).toBe(4);
     expect(report.totals.api).toBe(121);
+  });
+
+  it("zeigt keine nackten IDs als Haltestelle", () => {
+    const doc: DayDoc = { v: 1, c: { "stop|66009999": 2 }, s: {} };
+    const r = buildReport({
+      days: ["2026-12-25"],
+      docs: [doc],
+      visitors: [0],
+      labels: { "stop|66009999": "66009999" },
+    });
+    expect(r.stops[0]).toEqual({
+      key: "66009999",
+      label: "unbekannte Haltestelle",
+      count: 2,
+    });
   });
 
   it("übernimmt das Wochentag×Stunde-Raster", () => {

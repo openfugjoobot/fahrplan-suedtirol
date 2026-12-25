@@ -56,6 +56,18 @@ function markSource(landing: boolean, route?: string): void {
   if (route) record("source", route);
 }
 
+/**
+ * Ein EFA-Name taugt nur, wenn er nicht selbst die Kennung ist. Bei erfolglosen
+ * Suchen fällt der Mapper auf die Anfrage-ID zurück (`origin.name`), und im
+ * Dashboard stand dann `66000221` statt „Therme“.
+ */
+function usableName(name: string | null | undefined, id: string): string | null {
+  const value = name?.trim();
+  if (!value || value === id) return null;
+  if (/^\d{5,}$/.test(value)) return null;
+  return value;
+}
+
 export interface ConnectionStatInput {
   locale: Locale;
   from: string;
@@ -73,8 +85,19 @@ export function trackConnectionSearch(
 
   const fromKey = stopCounterKey(input.from);
   const toKey = stopCounterKey(input.to);
-  record("stop", scoped(fromKey, landing), result?.origin ?? null);
-  record("stop", scoped(toKey, landing), result?.destination ?? null);
+
+  const first = result?.connections[0];
+  const lastLeg =
+    first && first.legs.length > 0 ? first.legs[first.legs.length - 1] : undefined;
+  const originName =
+    usableName(result?.origin, input.from) ??
+    usableName(first?.legs[0]?.departure?.name, input.from);
+  const destinationName =
+    usableName(result?.destination, input.to) ??
+    usableName(lastLeg?.arrival?.name, input.to);
+
+  record("stop", scoped(fromKey, landing), originName);
+  record("stop", scoped(toKey, landing), destinationName);
   record("search", scoped(`${fromKey}>${toKey}`, landing));
 }
 
@@ -93,7 +116,9 @@ export function trackDepartureSearch(
   if (!landing) record("locale", input.locale);
 
   if (input.stop) {
-    const name = result?.stop ?? result?.departures[0]?.stopName ?? null;
+    const name =
+      usableName(result?.stop, input.stop) ??
+      usableName(result?.departures[0]?.stopName, input.stop);
     record("stop", scoped(stopCounterKey(input.stop), landing), name);
   }
 }

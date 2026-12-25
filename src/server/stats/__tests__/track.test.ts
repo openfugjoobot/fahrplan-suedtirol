@@ -67,6 +67,20 @@ describe("Quelle (App/Landing Page)", () => {
     expect(Object.keys(doc.c).some((key) => key.startsWith("option|"))).toBe(false);
   });
 
+  it("speichert keine IDs als Haltestellenname", async () => {
+    // Ohne Verbindung fällt der Mapper auf die Anfrage-ID zurück.
+    trackConnectionSearch(basis, {
+      ...connections,
+      origin: basis.from,
+      destination: basis.to,
+      connections: [],
+    });
+    const { labels } = await written();
+
+    expect(labels["stop|66002958"]).toBeUndefined();
+    expect(labels["stop|66002202"]).toBeUndefined();
+  });
+
   it("trennt Landing-Aufrufe von der App", async () => {
     trackConnectionSearch({ ...basis, source: "landing" }, connections);
     trackStopSearch("landing");

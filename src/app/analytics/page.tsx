@@ -292,7 +292,7 @@ export default async function AnalyticsPage({
                   <tbody>
                     {report.stops.map((stop) => (
                       <tr key={stop.key}>
-                        <td>{stop.label}</td>
+                        <td title={stop.key}>{stop.label}</td>
                         <td className="an-num">{num(stop.count)}</td>
                         <td>
                           <span className="an-barwrap">
@@ -337,7 +337,7 @@ export default async function AnalyticsPage({
                     <tbody>
                       {report.landing.stops.map((stop) => (
                         <tr key={stop.key}>
-                          <td>{stop.label}</td>
+                          <td title={stop.key}>{stop.label}</td>
                           <td className="an-num">{num(stop.count)}</td>
                         </tr>
                       ))}

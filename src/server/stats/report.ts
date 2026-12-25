@@ -202,8 +202,12 @@ export function buildReport(input: ReportInput): Report {
     days.push(point);
   });
 
-  const stopName = (id: string): string =>
-    input.labels[`stop|${id}`] ?? input.labels[`stop|landing:${id}`] ?? id;
+  const stopName = (id: string): string => {
+    const raw = input.labels[`stop|${id}`] ?? input.labels[`stop|landing:${id}`];
+    // Alte Einträge können die ID als „Namen“ tragen; die taugen nicht.
+    if (!raw || raw === id || /^\d{5,}$/.test(raw)) return "unbekannte Haltestelle";
+    return raw;
+  };
 
   const pairLabel = (key: string): string => {
     const separator = key.indexOf(">");
