@@ -164,6 +164,40 @@ describe("CameraController", () => {
     expect(nachziehen.zoom).toBe(zoomVorher);
   });
 
+  test("Recheck waehrend einer Fahrt entscheidet erst nach dem Landen", () => {
+    /*
+      Gemeldet 25.12.: Beim Einpassen sprang die Karte „irgendwohin". Ursache
+      war die Nachzieh-Regel, die 40 ms nach dem Start ueber die ZWISCHEN-
+      stellung entschied — bei einer Fahrt mit Zoomunterschied liegt die sogar
+      unter Start- und Zielstufe. Sie schrieb diese Stufe fest (Neumarkt–Melag
+      landete bei z16 statt z8.7).
+    */
+    vi.useFakeTimers();
+    const map = makeMap();
+    const insets: Insets = { left: 0, top: 0, bottom: 0 };
+    const controller = new CameraController({ map: map as never, getInsets: () => insets });
+
+    controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: 14 });
+    vi.advanceTimersByTime(TICK_MS);
+    expect(moves(map)).toBe(1);
+
+    // Die Fahrt laeuft noch, da klappt das Blatt auf.
+    map.state.moving = true;
+    insets.bottom = 600;
+    controller.setInsets(insets);
+    vi.advanceTimersByTime(400);
+
+    // Keine Entscheidung ueber die Zwischenstellung, solange gefahren wird.
+    expect(moves(map)).toBe(1);
+
+    // Fahrt landet: erst jetzt darf nachgezogen werden — auf DERSELBEN Stufe.
+    map.state.moving = false;
+    vi.advanceTimersByTime(300);
+    expect(moves(map)).toBe(2);
+    const nachziehen = map.flyTo.mock.calls[1][0] as unknown as { zoom: number };
+    expect(nachziehen.zoom).toBe(14);
+  });
+
   test("setzt kein essential — MapLibre beachtet reduzierte Bewegung selbst", () => {
     vi.useFakeTimers();
     const { map, controller } = setup();

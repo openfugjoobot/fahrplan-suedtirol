@@ -22,7 +22,8 @@ import type { CameraPose } from "./geometry";
  *  - fuehrt pro Absicht genau EINE Bewegung aus (`flyTo`, siehe `apply.ts`);
  *  - laesst hoehere Prioritaeten gewinnen (Fahrzeug > Fokus > Route > Fahrspur);
  *  - zieht nur noch nach, wenn ein Ziel durch einen Layoutwechsel wirklich
- *    aus dem sichtbaren Streifen faellt — und dann ohne Zoom.
+ *    aus dem sichtbaren Streifen faellt — und erst, wenn die laufende Fahrt
+ *    steht (sonst wuerde die Nachzieh-Regel eine Zwischenstufe festschreiben).
  *
  * Frueher wartete der Controller 120–300 ms auf stabile Layout-Raender, damit
  * mit dem ENDSTAND gerechnet wurde. Das kostete bei jedem Tipp eine sichtbare
@@ -97,6 +98,7 @@ export class CameraController {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private recheckTimer: ReturnType<typeof setTimeout> | null = null;
   private lastInsets: Insets;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
 
   constructor(options: CameraControllerOptions) {
@@ -141,8 +143,10 @@ export class CameraController {
     this.disposed = true;
     if (this.timer != null) clearTimeout(this.timer);
     if (this.recheckTimer != null) clearTimeout(this.recheckTimer);
+    if (this.idleTimer != null) clearTimeout(this.idleTimer);
     this.timer = null;
     this.recheckTimer = null;
+    this.idleTimer = null;
     this.pending = null;
     this.active = null;
   }
@@ -168,13 +172,7 @@ export class CameraController {
     }, 0);
   }
 
-  private decide(
-    intent: CameraIntent,
-    pose: CameraPose,
-    box: Box,
-    insets: Insets,
-    noZoom: boolean,
-  ): CameraMove {
+  private decide(intent: CameraIntent, pose: CameraPose, box: Box, insets: Insets): CameraMove {
     let minZoom = 0;
     let maxZoomLimit = 22;
     try {
@@ -192,7 +190,6 @@ export class CameraController {
         insets,
         {
           zoom: intent.zoom ?? null,
-          noZoom,
           minZoom,
           maxZoomLimit,
         },
@@ -200,7 +197,6 @@ export class CameraController {
     }
     return decisionForPoints(pose, intent.points, box, insets, {
       zoomCap: intent.zoomCap ?? ROUTE_MAX_ZOOM,
-      noZoom,
       minZoom,
       maxZoomLimit,
     });
@@ -213,13 +209,35 @@ export class CameraController {
 
     const pose = poseOfMap(this.map);
     if (!pose) return;
-    const move = this.decide(intent, pose, boxOfMap(this.map), this.getInsets(), false);
+    const move = this.decide(intent, pose, boxOfMap(this.map), this.getInsets());
     applyCameraMove(this.map, move);
     this.active = intent;
   }
 
+  /** Fahrt laeuft: so lange warten, bis sie steht (kurzer Takt, kein Timer-Rennen). */
+  private recheckWhenIdle(): void {
+    if (this.idleTimer != null || this.disposed) return;
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      this.recheck();
+    }, 120);
+  }
+
   private recheck(): void {
     if (this.disposed || this.pending || !this.active) return;
+    /*
+      Nicht in eine laufende Fahrt hinein entscheiden: `poseOfMap` liefert
+      dann eine ZWISCHENSTELLUNG (bei einer Fahrt mit Zoomunterschied sogar
+      eine Stufe weiter heraus als Start und Ziel). „Nur verschieben" haette
+      diese Zwischenstufe festgeschrieben — genau so sprang die Karte beim
+      Einpassen „irgendwohin" (gemeldet 25.12.: Neumarkt–Melag landete bei z16
+      in der Ortsmitte statt die ganze Verbindung zu zeigen, weil der Recheck
+      40 ms nach dem Start die z16 der Vorfahrt uebernahm).
+    */
+    if (this.isMoving()) {
+      this.recheckWhenIdle();
+      return;
+    }
     const pose = poseOfMap(this.map);
     if (!pose) return;
     const box = boxOfMap(this.map);
@@ -232,7 +250,13 @@ export class CameraController {
         : pointsAllVisible(intent.points, pose, box, insets, 4);
     if (visible) return;
 
-    const move = this.decide(intent, pose, box, insets, true);
+    /*
+      Volle Entscheidung, nicht „nur verschieben": ist das Ziel durch den
+      neuen Rand nicht mehr ganz zu sehen, darf die Kamera gerade so weit
+      herauszoomen, wie es passt. Nur zu verschieben liesse die halbe
+      Verbindung verdeckt.
+    */
+    const move = this.decide(intent, pose, box, insets);
     applyCameraMove(this.map, move);
   }
 }
