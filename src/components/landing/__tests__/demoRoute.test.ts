@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DRUSUSALLEE_ID } from "../liveDepartures";
 import {
   DEMO_ROUTE,
   demoRouteHolen,
@@ -110,14 +111,16 @@ describe("DEMO_ROUTE", () => {
     Die Beispielstrecke ist Inhalt, nicht Technik: aendert jemand das Ziel,
     soll das hier sichtbar auffallen und nicht still auf der Seite landen.
   */
-  it("faehrt von Bozen Bahnhof zur Feuerwehr Bozen", () => {
+  it("faehrt von Bozen Bahnhof zur Drususallee", () => {
     expect(DEMO_ROUTE.von).toBe("Bahnhof Bozen");
-    expect(DEMO_ROUTE.nach).toBe("Feuerwehr");
+    expect(DEMO_ROUTE.nach).toBe("Drususallee");
     /*
-      Gepinnt: „Feuerwehr" allein gibt es landesweit Dutzende Male. Ohne ID
-      nahm die Suche je nach Datenstand Ahornach oder Eppan statt Bozen.
+      Ziel ist die Straße, kein Halt: einen Halt „Drususallee" gibt es nicht,
+      die nächsten heißen Feuerwehr und Walter-Tobagi-Weg. EFA löst die
+      Straßen-ID als Start/Ziel auf (geprüft 25.12.).
     */
-    expect(DEMO_ROUTE.nachId).toBe("66002202");
+    expect(DEMO_ROUTE.nachId).toBe(DRUSUSALLEE_ID);
+    expect(DEMO_ROUTE.nachId.startsWith("streetID:")).toBe(true);
     expect(DEMO_ROUTE.vonId).toBe("66000468");
   });
 });

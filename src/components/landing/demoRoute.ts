@@ -1,15 +1,18 @@
 import type { Connection } from "@/domain/connection";
+import { DRUSUSALLEE_ID } from "./liveDepartures";
 
 /**
  * Beispielverbindung für die Karte auf der Landing Page.
  * Die Landing Page zeigt die echte Karte der Fahrplanauskunft. Damit man
  * sieht, wie eine Verbindung darauf aussieht, wird bei jedem Aufruf EINE
- * Fahrt live berechnet (Bozen Bahnhof → Feuerwehr) und nur gezeichnet.
+ * Fahrt live berechnet (Bozen Bahnhof → Drususallee) und nur gezeichnet.
  * Nichts ist bedienbar: die Linie ist ein Beispiel, kein Ergebnis.
  * Bewusst kein eigener Zeichenweg: die Antwort von `/api/connections` ist
  * bereits die `Connection` der App. Sie geht unverändert durch dieselben
  * Funktionen (`applyConnection`, `applyDim`) wie eine echte Suche — zwei
  * Bauweisen derselben Sache laufen immer auseinander.
+ * Die Aufrufe tragen `source=landing`, damit sie in der Statistik nicht als
+ * App-Nutzung erscheinen (ADR 0011).
  */
 
 /**
@@ -80,18 +83,17 @@ export function ersterTreffer(
 
 /**
  * Die Beispielstrecke:
- * Bozen Bahnhof → Feuerwehr Bozen.
+ * Bozen Bahnhof → Drususallee.
  * `von`/`nach` sind Namen für den Fall, dass die ID nicht mehr greift.
- * `vonId`/`nachId` sind gepinnt, weil die Suche nach einem so kurzen Namen
- * wie „Feuerwehr" landesweit Dutzende Haltestellen kennt (Ahornach, Eppan,
- * Kohlern …) und Platz 1 je nach Datenstand wechselt. Die ID gehört zur
- * Haltestelle in BOZEN; der Name daneben macht sie im Code lesbar.
+ * `vonId`/`nachId` sind gepinnt, weil die Suche nach „Drususallee“ die Straße
+ * und nicht einen Halt trifft — der Zielpunkt ist bewusst die Straße, ein
+ * Halt dieses Namens existiert nicht.
  */
 export const DEMO_ROUTE = {
   von: "Bahnhof Bozen",
   vonId: "66000468",
-  nach: "Feuerwehr",
-  nachId: "66002202",
+  nach: "Drususallee",
+  nachId: DRUSUSALLEE_ID,
 } as const;
 
 /**
@@ -105,7 +107,7 @@ export const DEMO_ROUTE = {
 export async function demoRouteHolen(locale: string): Promise<Connection | null> {
   try {
     const suche = async (q: string) => {
-      const r = await fetch(`/api/stops?q=${encodeURIComponent(q)}&locale=${locale}`, {
+      const r = await fetch(`/api/stops?q=${encodeURIComponent(q)}&locale=${locale}&source=landing`, {
         signal: AbortSignal.timeout(8000),
       });
       if (!r.ok) return null;
@@ -138,7 +140,7 @@ export async function demoRouteHolen(locale: string): Promise<Connection | null>
 
     const antwort = await fetch(
       `/api/connections?from=${encodeURIComponent(vonId)}&to=${encodeURIComponent(nachId)}` +
-        `&date=${datum}&time=${zeit}&locale=${locale}`,
+        `&date=${datum}&time=${zeit}&locale=${locale}&source=landing`,
       { signal: AbortSignal.timeout(12_000) },
     );
     if (!antwort.ok) return null;
