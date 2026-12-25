@@ -1,4 +1,5 @@
 import path from "node:path";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -17,8 +18,21 @@ import tailwindcss from "@tailwindcss/postcss";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
 
+/** Stand, den das PDF beschreibt — nicht das Datum des Lesens. */
+function commit() {
+  try {
+    return execSync("git rev-parse --short HEAD", { cwd: repo }).toString().trim();
+  } catch {
+    return "dev";
+  }
+}
+
 export default defineConfig({
   root: here,
+  define: {
+    __SHEET_COMMIT__: JSON.stringify(commit()),
+    __SHEET_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   // Schriften und Screens (public/) kommen unverändert aus dem Repo.
   publicDir: path.join(repo, "public"),
   plugins: [react()],

@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { chromium } from "playwright";
+import { verify } from "./verify.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
@@ -20,6 +21,15 @@ const outDir = path.join(repo, "docs/design");
 const outFile = path.join(outDir, "design-sheet.pdf");
 const shotsDir = "/tmp/opencode/design-sheet";
 const wantShots = process.argv.includes("--shots");
+
+// Katalog, Exporte und Screenshots zuerst: ein PDF mit toten Verweisen nützt niemandem.
+const check = verify();
+if (check.errors.length) {
+  console.error(`Design-Sheet: ${check.errors.length} Fehler`);
+  for (const error of check.errors) console.error(`  - ${error}`);
+  process.exit(1);
+}
+console.log(`Katalog: ${check.pageCount} Seiten, ${check.errors.length} Fehler.`);
 
 const server = await createServer({ configFile: path.join(here, "vite.config.mjs") });
 await server.listen();
@@ -58,6 +68,9 @@ try {
 
   const pages = await page.locator(".sheet-page, .cover").count();
   console.log(`${pages} Seiten gefunden`);
+  if (pages !== check.pageCount) {
+    throw new Error(`Seitenzahl passt nicht: ${pages} gerendert, ${check.pageCount} in pages.ts`);
+  }
 
   /*
     Überlaufprüfung: `overflow: hidden` am Blatt verschluckt zu viel Inhalt still.
