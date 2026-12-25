@@ -3,16 +3,16 @@
  *
  * Die Position kommt alle paar Sekunden. Zentrieren heißt deshalb NICHT
  * `setCenter` bei jedem Tick: bei 5 s Takt springt das Bild, und jede
- * Fingerbewegung wird sofort überschrieben. Stattdessen gleitet die Karte
- * nach, wenn der Bus aus einem Toleranzkreis um die Mitte läuft — und der
- * Radius ist so gewählt, dass ein kleiner Versatz ruhig bleibt.
+ * Fingerbewegung wird sofort überschrieben. Stattdessen fährt die Karte nach,
+ * wenn der Bus aus einem Toleranzkreis um die Mitte läuft — als ganz normale
+ * Fahrt (MapLibres Vorgaben, wie der Standort-Knopf), deren Dauer sich aus der
+ * Strecke ergibt. Der Radius ist so gewählt, dass ein kleiner Versatz ruhig
+ * bleibt.
  */
 
 export interface FollowOptions {
   /** Toleranz in Pixeln: innerhalb bleibt die Karte stehen. */
   tolerancePx: number;
-  /** Gleitdauer in Millisekunden. */
-  durationMs: number;
 }
 
 export const FOLLOW_DEFAULTS: FollowOptions = {
@@ -22,7 +22,6 @@ export const FOLLOW_DEFAULTS: FollowOptions = {
     gleitet die Karte nach.
   */
   tolerancePx: 120,
-  durationMs: 600,
 };
 
 /**

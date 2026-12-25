@@ -348,6 +348,17 @@ Konsequenzen, die man kennen muss:
 Der Aufklapp-Schalter ist mit der eigenen Reihe entfallen; die Regel „Aufklappen
 verkleinert die Suchkarten" (Wunsch 21.12.) gilt nicht mehr.
 
+**Die Kamera fährt wie der Standort-Knopf** (ADR 0009). Jede Bewegung — Fokus,
+Route, Etappe, Fahrspur, Fahrzeug, Vorschau — geht über
+`camera/apply.ts` und ist dort ein `map.flyTo` mit MapLibres Vorgaben
+(`curve 1.42`, `speed 1.2`). Kein `maxDuration` (MapLibre setzt dann
+`duration = 0`, die Karte springt), keine eigene `easing`, kein `essential`
+(sonst ignoriert MapLibre „Bewegung reduzieren"). `camera/decision.ts`
+entscheidet nur noch „nichts oder Fahrt" — die Regeln dort (Zoomdeckel 13/16,
+Toleranzen, Sichtbarkeit im Streifen) bleiben. `e2e/map-camera.spec.ts` hält
+fest, dass wirklich animiert wird; die Unit-Tests mocken MapLibre und sehen
+einen Sprung nicht.
+
 **Die Kartenvorschau auf der Landing Page baut nichts nach.** `MapPreview`
 ruft `addLayers` und `settleAppLayers` aus `components/map` auf, lädt die Halte
 über `loadStopsInBounds` und schickt die Demo-Verbindung durch

@@ -175,7 +175,7 @@ export function centerStop(
     der Karte haengen bleibt (das verschob danach jede weitere Fahrt ein
     zweites Mal, gemessen 07.12.).
   */
-  focusCamera(map, { lon: stop.lon, lat: stop.lat }, map.getZoom(), insets, 350);
+  focusCamera(map, { lon: stop.lon, lat: stop.lat }, map.getZoom(), insets);
 }
 
 /** Haltestelle unter dem Klick-Punkt (fuer Treiber/Tests nachvollziehbar). */

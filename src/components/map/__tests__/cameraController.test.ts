@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { CameraController, SETTLE_MS } from "../camera/controller";
+import { CameraController } from "../camera/controller";
 import { centerForPoint } from "../camera/decision";
 import type { Insets } from "../fitPadding";
 
 const box = { width: 900, height: 700 };
 const BOZEN = { lon: 11.358386, lat: 46.496637 };
 const MERAN = { lon: 11.159, lat: 46.668 };
+
+/** Ein Tick: der Controller faehrt im naechsten Tick, nicht sofort. */
+const TICK_MS = 16;
 
 function makeMap(center: [number, number] = [11.0, 46.4], zoom = 10) {
   const state = {
@@ -30,26 +33,21 @@ function makeMap(center: [number, number] = [11.0, 46.4], zoom = 10) {
     getMinZoom: () => 0,
     getMaxZoom: () => 22,
     isMoving: () => state.moving,
-    stop: vi.fn(() => {
-      state.moving = false;
-    }),
-    setPadding: vi.fn(),
-    easeTo: vi.fn(apply),
     flyTo: vi.fn(apply),
+    easeTo: vi.fn(apply),
   };
 }
 
 function moves(map: ReturnType<typeof makeMap>) {
-  return map.easeTo.mock.calls.length + map.flyTo.mock.calls.length;
+  return map.flyTo.mock.calls.length;
 }
 
-function setup(options: { reduced?: boolean } = {}) {
+function setup() {
   const map = makeMap();
   const insets: Insets = { left: 0, top: 0, bottom: 0 };
   const controller = new CameraController({
     map: map as never,
     getInsets: () => insets,
-    reducedMotion: () => options.reduced ?? false,
   });
   return { map, insets, controller };
 }
@@ -81,6 +79,20 @@ describe("CameraController", () => {
     expect(map.state.center[1]).toBeCloseTo(ziel[1], 4);
   });
 
+  test("faehrt im naechsten Tick — keine Wartezeit auf stabile Raender", () => {
+    /*
+      Vorbild ist der Standort-Knopf: der startet die Fahrt im naechsten Frame.
+      Frueher wartete der Controller hier 120–300 ms, damit mit dem Endstand
+      der Raender gerechnet wird — das war bei jedem Tipp eine sichtbare Pause.
+    */
+    vi.useFakeTimers();
+    const { map, controller } = setup();
+    controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: null });
+
+    vi.advanceTimersByTime(TICK_MS);
+    expect(moves(map)).toBe(1);
+  });
+
   test("niedrigere Prioritaet verdraengt eine hoehere ausstehende Absicht nicht", () => {
     vi.useFakeTimers();
     const { map, controller } = setup();
@@ -99,23 +111,17 @@ describe("CameraController", () => {
     expect(map.state.center[0]).toBeCloseTo(ziel[0], 4);
   });
 
-  test("wartet auf stabile Raender und rechnet mit dem ENDSTAND", () => {
+  test("eine spaetere Rand-Aenderung wirkt beim Ausfuehren (Absicht wartet im Tick)", () => {
     vi.useFakeTimers();
     const { map, insets, controller } = setup();
     controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: null });
 
-    // Das Sheet animiert: die Raender aendern sich noch waehrend des Wartens.
-    vi.advanceTimersByTime(60);
-    insets.bottom = 300;
-    controller.setInsets(insets);
-    vi.advanceTimersByTime(60);
+    // Blatt klappt auf, bevor der Tick laeuft: die Absicht rechnet mit dem neuen Rand.
     insets.bottom = 350;
     controller.setInsets(insets);
-    expect(moves(map)).toBe(0);
+    vi.advanceTimersByTime(TICK_MS);
 
-    vi.advanceTimersByTime(500);
     expect(moves(map)).toBe(1);
-    // Ziel mit dem ENDGUELTIGEN Rand (350) gerechnet, nicht mit 0 oder 300.
     const ziel = centerForPoint(BOZEN.lon, BOZEN.lat, box, { left: 0, top: 0, bottom: 350 }, 10);
     expect(map.state.center[0]).toBeCloseTo(ziel[0], 4);
     expect(map.state.center[1]).toBeCloseTo(ziel[1], 4);
@@ -125,7 +131,7 @@ describe("CameraController", () => {
     vi.useFakeTimers();
     const { map, controller } = setup();
     controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: null });
-    vi.advanceTimersByTime(SETTLE_MS + 50);
+    vi.advanceTimersByTime(TICK_MS);
     expect(moves(map)).toBe(1);
 
     controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: null });
@@ -153,23 +159,24 @@ describe("CameraController", () => {
     vi.advanceTimersByTime(400);
     expect(moves(map)).toBe(2);
     expect(map.state.zoom).toBe(zoomVorher);
-    // Nachziehen ohne Zoom ist ein Gleiten (easeTo), keine Fahrt.
-    expect(map.flyTo).not.toHaveBeenCalled();
-    expect(map.easeTo).toHaveBeenCalledTimes(2);
+    // Auch das Nachziehen ist eine Fahrt mit derselben Stufe, kein Sprung.
+    const nachziehen = map.flyTo.mock.calls[1][0] as unknown as { zoom: number };
+    expect(nachziehen.zoom).toBe(zoomVorher);
   });
 
-  test("Bewegung reduzieren: easeTo mit Dauer 0 statt Fahrt", () => {
+  test("setzt kein essential — MapLibre beachtet reduzierte Bewegung selbst", () => {
     vi.useFakeTimers();
-    const { map, controller } = setup({ reduced: true });
+    const { map, controller } = setup();
     controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: 15 });
     vi.advanceTimersByTime(500);
-    expect(map.flyTo).not.toHaveBeenCalled();
-    expect(map.easeTo).toHaveBeenCalledTimes(1);
-    const options = map.easeTo.mock.calls[0][0] as unknown as { duration: number };
-    expect(options.duration).toBe(0);
+
+    expect(map.easeTo).not.toHaveBeenCalled();
+    const options = map.flyTo.mock.calls[0][0] as unknown as Record<string, unknown>;
+    expect(options).not.toHaveProperty("essential");
+    expect(options).not.toHaveProperty("maxDuration");
   });
 
-  test("neue Fahrt bricht eine laufende ab (map.stop)", () => {
+  test("neue Absicht fuehrt eine zweite Fahrt aus (flyTo stoppt die laufende selbst)", () => {
     vi.useFakeTimers();
     const { map, controller } = setup();
     controller.request({ source: "focus", kind: "point", ...BOZEN, zoom: null });
@@ -179,7 +186,6 @@ describe("CameraController", () => {
     map.state.moving = true;
     controller.request({ source: "focus", kind: "point", ...MERAN, zoom: null });
     vi.advanceTimersByTime(500);
-    expect(map.stop).toHaveBeenCalled();
     expect(moves(map)).toBe(2);
   });
 });

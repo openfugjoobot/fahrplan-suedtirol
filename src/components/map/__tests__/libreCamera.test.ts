@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fitRoute, focusCamera, shouldRefitOnInsets, zoomForBox } from "@/components/map/libreCamera";
 import { fitPadding, focusX } from "@/components/map/fitPadding";
 
@@ -14,23 +14,6 @@ import { fitPadding, focusX } from "@/components/map/fitPadding";
  */
 const box = { width: 390, height: 652 };
 
-// jsdom hat kein matchMedia; `reducedMotion` fragt es ab, bevor es fliegt.
-beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  });
-});
-
 function fakeMap() {
   return {
     getCanvas: () => ({ clientWidth: box.width, clientHeight: box.height }),
@@ -39,8 +22,6 @@ function fakeMap() {
     getCenter: () => ({ lng: 11.0, lat: 46.5 }),
     getMinZoom: () => 0,
     getMaxZoom: () => 22,
-    stop: vi.fn(),
-    setPadding: vi.fn(),
     project: vi.fn(),
     unproject: vi.fn(),
     easeTo: vi.fn(),
@@ -48,19 +29,19 @@ function fakeMap() {
   };
 }
 
-/** Alle Kamerafahrten (easeTo oder flyTo) in Aufrufreihenfolge. */
+/**
+ * Kamerafahrten in Aufrufreihenfolge. Es gibt nur noch `flyTo`; `easeTo` wird
+ * in den Tests ausdruecklich mitgeprueft, damit kein zweiter Weg zurueckkehrt.
+ */
 function moveCalls(map: ReturnType<typeof fakeMap>) {
-  const eases = (map.easeTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls.map(
-    (call) => call[0],
-  );
   const flies = (map.flyTo as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls.map(
     (call) => call[0],
   );
-  return [...eases, ...flies] as Array<{ center: [number, number]; zoom: number }>;
+  return flies as Array<{ center: [number, number]; zoom: number }>;
 }
 
 describe("fitRoute", () => {
-  /** Die Kamera, die `fitRoute` setzt (eine Bewegung: easeTo oder flyTo). */
+  /** Die Kamera, die `fitRoute` setzt (genau eine Fahrt). */
   const camera = (map: ReturnType<typeof fakeMap>) => {
     const calls = moveCalls(map);
     return calls[calls.length - 1];
@@ -131,6 +112,7 @@ describe("fitRoute", () => {
     map.unproject.mockReturnValue({ lat: 46.5, lng: 11.35 });
     fitRoute(map as never, [[11.35, 46.5]], { left: 0, top: 200, bottom: 300 });
     expect(map.fitBounds).not.toHaveBeenCalled();
+    expect(map.easeTo).not.toHaveBeenCalled();
     expect(moveCalls(map).length).toBeGreaterThan(0);
   });
 
@@ -138,6 +120,7 @@ describe("fitRoute", () => {
     const map = fakeMap();
     fitRoute(map as never, [], { left: 0, top: 0, bottom: 0 });
     expect(map.fitBounds).not.toHaveBeenCalled();
+    expect(map.easeTo).not.toHaveBeenCalled();
     expect(moveCalls(map)).toHaveLength(0);
   });
 });
@@ -179,8 +162,9 @@ describe("shouldRefitOnInsets", () => {
  * (`fitRoute` 830 Punkte, Raender korrekt), die Kamera blieb aber auf z13/
  * Bozen — `map.getZoom()` unveraendert, keine Canvas-Transform. Das Ziel lag
  * bei z5.97, also 3 Stufen unter `map.getMinZoom()` (13, vom Stil gesetzt);
- * `fitBounds` verwirft ein solches Ziel still. `easeTo` mit demselben Ziel
- * bewegte die Karte sofort. Deshalb rechnet `zoomForBox` die Stufe selbst.
+ * `fitBounds` verwirft ein solches Ziel still. Eine eigene Bewegung auf
+ * dasselbe Ziel bewegte die Karte sofort. Deshalb rechnet `zoomForBox` die
+ * Stufe selbst.
  */
 describe("zoomForBox", () => {
   const box = { width: 390, height: 652 };
@@ -214,7 +198,7 @@ describe("zoomForBox", () => {
 });
 
 describe("fitRoute mit Mindestzoom der Karte", () => {
-  test("Ziel unter minZoom: Kamera faehrt trotzdem (easeTo), nicht still stehen", () => {
+  test("Ziel unter minZoom: Kamera faehrt trotzdem, nicht still stehen", () => {
     const map = fakeMap() as ReturnType<typeof fakeMap> & {
       getMinZoom: ReturnType<typeof vi.fn>;
       getMaxZoom: ReturnType<typeof vi.fn>;
@@ -246,7 +230,7 @@ describe("Fokusflug (focusCamera/flyToPoint)", () => {
   const H = 844;
 
   /**
-   * Karte, die `project`/`unproject`/`easeTo` wirklich zusammenspielen laesst
+   * Karte, die `project`/`unproject`/`flyTo` wirklich zusammenspielen laesst
    * — nur so laesst sich pruefen, WO der Punkt nach dem Flug landet.
    */
   function statefulMap(center: [number, number] = [11.0, 46.5], zoom = 10.8) {
@@ -285,8 +269,6 @@ describe("Fokusflug (focusCamera/flyToPoint)", () => {
         getCenter: () => ({ lng: state.center[0], lat: state.center[1] }),
         getMinZoom: () => 0,
         getMaxZoom: () => 22,
-        stop: vi.fn(),
-        setPadding: vi.fn(),
         project,
         unproject,
         easeTo: apply,

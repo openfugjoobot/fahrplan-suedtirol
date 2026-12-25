@@ -47,7 +47,7 @@ export function centerOnTarget(
     });
     return;
   }
-  focusCamera(map, { lon: target.lon, lat: target.lat }, target.zoom ?? map.getZoom(), insets, 350);
+  focusCamera(map, { lon: target.lon, lat: target.lat }, target.zoom ?? map.getZoom(), insets);
 }
 
 /**
@@ -103,7 +103,7 @@ export function useMapFocus(
       });
     } else {
       // Rueckfallebene fuer Aufrufer/Tests ohne Controller.
-      focusCamera(map, { lon: coords.lon, lat: coords.lat }, zoom ?? map.getZoom(), insetsRef.current, 600);
+      focusCamera(map, { lon: coords.lon, lat: coords.lat }, zoom ?? map.getZoom(), insetsRef.current);
     }
 
     focusDoneRef.current?.();

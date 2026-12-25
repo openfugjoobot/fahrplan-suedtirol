@@ -1,5 +1,4 @@
 import type * as ml from "maplibre-gl";
-import { prefersReducedMotion } from "@/lib/motion";
 import type { Box, Insets } from "../fitPadding";
 import { applyCameraMove } from "./apply";
 import {
@@ -17,14 +16,19 @@ import type { CameraPose } from "./geometry";
  *
  * Alle Aufrufer (Fokus, Route, Fahrspur, Fahrzeug, Klick) liefern nur noch
  * eine Absicht. Der Controller:
- *  - wartet, bis die Layout-Raender (Sheet, Suchmaske) 120 ms stabil sind
- *    (hoechstens 300 ms), damit die Landung mit den ENDGUELTIGEN Raendern
- *    gerechnet wird — kein Nachflug nach 380/600 ms mehr;
- *  - fuehrt pro Absicht genau EINE Bewegung aus (`easeTo` oder `flyTo`);
- *  - laesst hoehere Prioritaeten gewinnen (Fahrzeug > Fokus > Route > Fahrspur)
- *    und bricht eine laufende Bewegung ab, wenn eine neue Absicht kommt;
+ *  - fasst Absichten desselben Ticks zusammen und fuehrt sie im naechsten Tick
+ *    aus — ohne eigene Wartezeit, damit eine Fahrt sofort beginnt wie beim
+ *    Standort-Knopf;
+ *  - fuehrt pro Absicht genau EINE Bewegung aus (`flyTo`, siehe `apply.ts`);
+ *  - laesst hoehere Prioritaeten gewinnen (Fahrzeug > Fokus > Route > Fahrspur);
  *  - zieht nur noch nach, wenn ein Ziel durch einen Layoutwechsel wirklich
  *    aus dem sichtbaren Streifen faellt — und dann ohne Zoom.
+ *
+ * Frueher wartete der Controller 120–300 ms auf stabile Layout-Raender, damit
+ * mit dem ENDSTAND gerechnet wurde. Das kostete bei jedem Tipp eine sichtbare
+ * Pause. Jetzt beginnt die Fahrt sofort mit den bekannten Raendern; aendern
+ * sie sich kurz danach (Blatt klappt auf), folgt daraus die normale
+ * Nachzieh-Regel unten.
  */
 
 export type CameraSource = "vehicle" | "focus" | "route" | "tripRun";
@@ -53,10 +57,6 @@ const PRIORITY: Record<CameraSource, number> = {
   tripRun: 0,
 };
 
-/** So lange muessen die Raender unveraendert sein, bevor geflogen wird. */
-export const SETTLE_MS = 120;
-/** Laenger darf eine Absicht nie warten, auch wenn das Layout noch pulsiert. */
-export const SETTLE_MAX_MS = 300;
 /** Nach einem Layoutwechsel: so lange Ruhe, bevor nachgezogen wird. */
 export const RECHECK_DEBOUNCE_MS = 140;
 
@@ -65,8 +65,6 @@ const INSET_EPSILON = 2;
 export interface CameraControllerOptions {
   map: ml.Map;
   getInsets: () => Insets;
-  reducedMotion?: () => boolean;
-  now?: () => number;
 }
 
 function boxOfMap(map: ml.Map): Box {
@@ -93,29 +91,18 @@ function insetsChanged(a: Insets, b: Insets): boolean {
 export class CameraController {
   private readonly map: ml.Map;
   private readonly getInsets: () => Insets;
-  private readonly reduced: () => boolean;
-  private readonly now: () => number;
 
   private pending: CameraIntent | null = null;
   private active: CameraIntent | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private recheckTimer: ReturnType<typeof setTimeout> | null = null;
-  private firstPendingAt: number | null = null;
   private lastInsets: Insets;
-  private lastInsetsAt: number;
   private disposed = false;
 
   constructor(options: CameraControllerOptions) {
     this.map = options.map;
     this.getInsets = options.getInsets;
-    this.reduced = options.reducedMotion ?? prefersReducedMotion;
-    this.now = options.now ?? Date.now;
     this.lastInsets = cloneInsets(this.getInsets());
-    /*
-      Startzeit der letzten Rand-Aenderung: beim Aufbau sind die Raender noch
-      nicht gemessen, deshalb erst nach SETTLE_MS als stabil betrachten.
-    */
-    this.lastInsetsAt = this.now();
   }
 
   /** Neue Absicht melden. Gleiche Quelle ersetzt; hoehere Prioritaet gewinnt. */
@@ -134,12 +121,13 @@ export class CameraController {
     if (this.disposed) return;
     if (!insetsChanged(this.lastInsets, insets)) return;
     this.lastInsets = cloneInsets(insets);
-    this.lastInsetsAt = this.now();
 
-    if (this.pending) {
-      this.scheduleFlush();
-      return;
-    }
+    /*
+      Eine ausstehende Absicht rechnet beim Ausfuehren ohnehin mit den dann
+      gueltigen Raendern (`getInsets`). Nur eine schon gelaufene Fahrt muss
+      pruefen, ob ihr Ziel noch sichtbar ist.
+    */
+    if (this.pending) return;
     if (this.active) {
       if (this.recheckTimer != null) clearTimeout(this.recheckTimer);
       this.recheckTimer = setTimeout(() => {
@@ -167,18 +155,17 @@ export class CameraController {
     }
   }
 
+  /**
+   * Naechster Tick statt sofort: so bleiben mehrere Absichten desselben Renders
+   * eine einzige Fahrt (Prioritaet entscheidet), ohne dass jemand auf ein
+   * „stabiles Layout" wartet.
+   */
   private scheduleFlush(): void {
     if (this.timer != null) clearTimeout(this.timer);
-    const now = this.now();
-    if (this.firstPendingAt == null) this.firstPendingAt = now;
-    const stableFor = now - this.lastInsetsAt;
-    const settleWait = Math.max(0, SETTLE_MS - stableFor);
-    const maxWait = Math.max(0, SETTLE_MAX_MS - (now - this.firstPendingAt));
-    const wait = Math.min(settleWait, maxWait);
     this.timer = setTimeout(() => {
       this.timer = null;
       this.flush();
-    }, wait);
+    }, 0);
   }
 
   private decide(
@@ -196,7 +183,6 @@ export class CameraController {
     } catch {
       /* Testkarte ohne Zoom-Grenzen. */
     }
-    const reduced = this.reduced();
 
     if (intent.kind === "point") {
       return decisionForPoint(
@@ -207,7 +193,6 @@ export class CameraController {
         {
           zoom: intent.zoom ?? null,
           noZoom,
-          reduced,
           minZoom,
           maxZoomLimit,
         },
@@ -216,7 +201,6 @@ export class CameraController {
     return decisionForPoints(pose, intent.points, box, insets, {
       zoomCap: intent.zoomCap ?? ROUTE_MAX_ZOOM,
       noZoom,
-      reduced,
       minZoom,
       maxZoomLimit,
     });
@@ -226,7 +210,6 @@ export class CameraController {
     if (this.disposed || !this.pending) return;
     const intent = this.pending;
     this.pending = null;
-    this.firstPendingAt = null;
 
     const pose = poseOfMap(this.map);
     if (!pose) return;
@@ -257,7 +240,6 @@ export class CameraController {
 export function createCameraController(
   map: ml.Map,
   getInsets: () => Insets,
-  options: { reducedMotion?: () => boolean; now?: () => number } = {},
 ): CameraController {
-  return new CameraController({ map, getInsets, ...options });
+  return new CameraController({ map, getInsets });
 }

@@ -1,23 +1,16 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { parseCoords } from "@/lib/coords";
-import { prefersReducedMotion } from "@/lib/motion";
 import type { Box, Insets } from "./fitPadding";
 import type { Connection } from "@/domain/connection";
 import { applyCameraMove } from "./camera/apply";
 import {
   ROUTE_MAX_ZOOM,
+  ROUTE_MARGIN,
   LEG_MAX_ZOOM,
-  cameraEasing,
   decisionForPoint,
   decisionForPoints,
 } from "./camera/decision";
-import {
-  centerOf,
-  nearestPathIndex,
-  zoomForBox,
-  type CameraPose,
-  type LngLatBox,
-} from "./camera/geometry";
+import { centerOf, nearestPathIndex, zoomForBox, type CameraPose, type LngLatBox } from "./camera/geometry";
 import { parsePathToGeoJson } from "./styles/preview/route";
 
 /**
@@ -27,11 +20,14 @@ import { parsePathToGeoJson } from "./styles/preview/route";
  * sind rein und getestet. Diese Datei ist die schmale Schnittstelle fuer die
  * bestehenden Aufrufer und Tests: sie liest den Kartenstand und wendet EINE
  * Bewegung an. Alle Laufzeitpfade gehen ueber den `CameraController`.
+ *
+ * Die Rueckfallebenen (`fitRoute`/`focusCamera` ohne Controller) fahren
+ * dieselbe MapLibre-Bewegung wie der Controller — es gibt keinen zweiten Weg.
  */
 
 export type CameraInsets = Insets;
 
-export { ROUTE_MAX_ZOOM, LEG_MAX_ZOOM, cameraEasing, centerOf, nearestPathIndex, zoomForBox };
+export { ROUTE_MAX_ZOOM, LEG_MAX_ZOOM, ROUTE_MARGIN, centerOf, nearestPathIndex, zoomForBox };
 export type { LngLatBox };
 
 /** Kartenmasse als `Box`. */
@@ -87,7 +83,7 @@ export function shouldRefitOnInsets(before: CameraInsets, after: CameraInsets): 
 }
 
 /**
- * Route oder Etappe einpassen — eine Bewegung, mit den Regeln aus
+ * Route oder Etappe einpassen — eine Fahrt, mit den Regeln aus
  * `camera/decision`: nicht bewegen, wenn schon sichtbar; nie grundlos
  * herauszoomen; hinein hoechstens bis `maxZoom`.
  */
@@ -102,13 +98,12 @@ export function fitRoute(
     zoomCap: maxZoom,
     minZoom: typeof map.getMinZoom === "function" ? map.getMinZoom() : 0,
     maxZoomLimit: typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22,
-    reduced: prefersReducedMotion(),
   });
   applyCameraMove(map, move);
 }
 
 /**
- * Fokus auf einen Punkt im sichtbaren Streifen — eine Bewegung.
+ * Fokus auf einen Punkt im sichtbaren Streifen — eine Fahrt.
  * `zoom === null` heisst: Stufe behalten, nur verschieben.
  */
 export function focusCamera(
@@ -116,17 +111,11 @@ export function focusCamera(
   coords: { lat: number; lon: number },
   zoom: number | null,
   insets: CameraInsets,
-  _duration?: number,
 ): void {
-  // `_duration` bleibt in der Signatur, damit alte Aufrufer/ Tests gueltig sind;
-  // die Dauer kommt jetzt aus der Entscheidung (Nudge vs. Fahrt).
-  void _duration;
   const move = decisionForPoint(poseOf(map), coords, boxOf(map), insets, {
     zoom,
     minZoom: typeof map.getMinZoom === "function" ? map.getMinZoom() : 0,
     maxZoomLimit: typeof map.getMaxZoom === "function" ? map.getMaxZoom() : 22,
-    reduced: prefersReducedMotion(),
   });
   applyCameraMove(map, move);
 }
-

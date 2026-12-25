@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 import { useMapFocus } from "../useMapFocus";
@@ -23,22 +23,6 @@ const insets = { left: 0, top: 0, bottom: 0 };
 type FocusProps = { point: string | null; token: string | null };
 
 const erstmals: FocusProps = { point: START, token: TOKEN };
-
-beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  });
-});
 
 function fakeMap() {
   const state = { center: [11.0, 46.5] as [number, number], zoom: 12 };
@@ -76,7 +60,7 @@ function lastMove(map: ReturnType<typeof fakeMap>) {
   const flies = map.flyTo.mock.calls as unknown as Array<[Record<string, unknown>]>;
   const alle = [...eases, ...flies];
   return alle[alle.length - 1]?.[0] as
-    | { center: [number, number]; zoom: number; duration?: number }
+    | { center: [number, number]; zoom: number }
     | undefined;
 }
 

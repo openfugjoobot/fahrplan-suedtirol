@@ -43,7 +43,7 @@ export function useMapFollow(
       });
       return;
     }
-    focusCamera(target, coords, target.getZoom(), insetsRef.current, 350);
+    focusCamera(target, coords, target.getZoom(), insetsRef.current);
   };
 
   useEffect(() => {

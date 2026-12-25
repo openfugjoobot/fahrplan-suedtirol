@@ -17,6 +17,7 @@ import {
 import { clusterVehicles } from "./vehicleClusters";
 import { createLatestData } from "./latestData";
 import { FOLLOW_DEFAULTS, needsRecenter } from "./followVehicle";
+import { flyToNative } from "./camera/apply";
 import { openVehiclePopup, type VehiclePopupHandle } from "./libreVehiclePopup";
 import { useBackLayer } from "@/hooks/useBackLayer";
 import { pickVehicleId } from "./pickVehicle";
@@ -24,7 +25,6 @@ import { useT } from "@/i18n/provider";
 import type { Vehicle } from "@/domain/vehicle";
 import { resolveOpenVehicle } from "./openVehicle";
 import { useVehicles } from "@/hooks/useVehicles";
-import { prefersReducedMotion } from "@/lib/motion";
 import type { Layer } from "./mapLayer";
 
 /**
@@ -295,7 +295,8 @@ export function VehicleOverlay({
         if (centerOn) {
           centerOn({ lat: event.lngLat.lat, lon: event.lngLat.lng, zoom: target });
         } else {
-          map.easeTo({ center: event.lngLat, zoom: target, duration: 400 });
+          // Dieselbe Fahrt wie ueberall (MapLibres Vorgaben), nicht `easeTo`.
+          flyToNative(map, [event.lngLat.lng, event.lngLat.lat], target);
         }
         lastOpenRef.current = null;
         setOpenIdState(null);
@@ -441,10 +442,8 @@ export function VehicleOverlay({
     const bild = map.project([verfolgt.lon, verfolgt.lat]);
     const mitte = { x: map.getCanvas().clientWidth / 2, y: map.getCanvas().clientHeight / 2 };
     if (!needsRecenter(bild.x - mitte.x, bild.y - mitte.y, FOLLOW_DEFAULTS.tolerancePx)) return;
-    map.easeTo({
-      center: [verfolgt.lon, verfolgt.lat],
-      duration: prefersReducedMotion() ? 0 : FOLLOW_DEFAULTS.durationMs,
-    });
+    // Zentrieren ohne Zoom — als Fahrt mit MapLibres Vorgaben (wie der Standort-Knopf).
+    flyToNative(map, [verfolgt.lon, verfolgt.lat]);
   }, [map, vehicles, following]);
 
   /*

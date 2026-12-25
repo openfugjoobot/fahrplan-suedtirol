@@ -1,55 +1,63 @@
 import * as ml from "maplibre-gl";
-import { cameraEasing, type CameraMove } from "./decision";
+import type { CameraMove } from "./decision";
 
 /**
  * Eine Entscheidung in genau EINE MapLibre-Bewegung uebersetzen.
  *
- * `easeTo` fuer sanftes Gleiten (kleine Wege, reine Verschiebungen),
- * `flyTo` fuer weite Fahrten mit Zoomwechsel: die Van-Wijk-Kurve zoomt auf
- * dem Weg leicht heraus, fliegt den Korridor entlang und landet am Ziel —
- * konstant in der gefuehlten Geschwindigkeit, egal ob 500 m oder 40 km.
+ * Vorbild ist der Standort-Knopf: `GeolocateControl` ruft
+ * `map.flyTo({ center, zoom })` ohne eigene Dauer, Kurve oder Grenze, und
+ * MapLibre rechnet daraus die Van-Wijk-Fahrt. Diese Datei setzt dieselben
+ * Vorgaben — nicht eigene. Die Zahlen stehen trotzdem explizit hier, damit ein
+ * MapLibre-Update die Fahrt nicht unbemerkt veraendert (Vorgaben 6.16:
+ * `curve 1.42`, `speed 1.2`).
+ *
+ * Zwei Dinge stehen bewusst NICHT mehr drin:
+ *
+ * - **`maxDuration` ist kein Deckel.** MapLibre setzt bei
+ *   `duration > maxDuration` die Dauer auf 0 (`flyTo`), die Kamera springt
+ *   also — genau bei den weiten Fahrten, fuer die die Fahrt gedacht war.
+ *   Gemessen 25.12. in der gebauten Karte: z13 -> z11 sprang sofort ans Ziel,
+ *   waehrend die nativen Knoepfe ~530 ms fuhren.
+ * - **Keine eigene `easing`.** MapLibres Vorgabe `bezier(.25,.1,.25,1)` ist
+ *   eine Ease-out-Kurve: sofort los, weich landen. Die frueher hier benutzte
+ *   Ease-in-out-Kurve legte in den ersten 100 ms nur 7 % der Strecke zurueck
+ *   und die Haelfte im Fenster 100–200 ms — das las sich als „haengt, dann
+ *   ruckt".
+ *
+ * Auch `essential` fehlt: ohne das Kennzeichen beachtet MapLibre
+ * „Bewegung reduzieren" selbst (es springt dann ans Ziel) — genau wie bei den
+ * nativen Knoepfen.
  */
 
-/** „Kein Rand" fuer Kamera-Fahrten — siehe Erklaerung in `libreCamera`. */
-export const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
-
-/** Van-Wijk-Kurve: sanfter Bogen statt geradem Rutschen. */
-export const FLIGHT_CURVE = 1.6;
-/** Etwas langsamer als der MapLibre-Standard (1.2) — ruhiger, nicht zaeh. */
-export const FLIGHT_SPEED = 0.8;
-/** Obergrenze fuer eine Fahrt, damit weite Sprünge nicht endlos wirken. */
-export const MAX_FLIGHT_MS = 950;
+/** MapLibres eigene Flugparameter (`flyTo`-Vorgaben, Stand 6.16). */
+export const FLIGHT_CURVE = 1.42;
+export const FLIGHT_SPEED = 1.2;
 
 export function applyCameraMove(map: ml.Map, move: CameraMove): boolean {
   if (move.kind === "none") return false;
 
   /*
-    Laufende Bewegung abbrechen, bevor die neue startet: keine ueberholenden
-    Fahrten, die alte und neue Absicht mischen. `stop` ist idempotent.
+    `flyTo` stoppt eine laufende Bewegung selbst, bevor es die neue beginnt —
+    kein ueberholender Rest, kein eigener `stop`-Aufruf noetig.
   */
-  map.stop?.();
-  map.setPadding?.(NO_PADDING);
-
-  if (move.kind === "ease") {
-    map.easeTo({
-      center: move.center,
-      zoom: move.zoom,
-      padding: NO_PADDING,
-      duration: move.duration,
-      ...(move.duration > 0 ? { easing: cameraEasing } : {}),
-      essential: true,
-    });
-    return true;
-  }
-
   map.flyTo({
     center: move.center,
     zoom: move.zoom,
-    padding: NO_PADDING,
     curve: FLIGHT_CURVE,
     speed: FLIGHT_SPEED,
-    maxDuration: MAX_FLIGHT_MS,
-    essential: true,
   });
   return true;
+}
+
+/**
+ * Kurzform fuer Aufrufer, die nur einen Punkt fahren wollen.
+ *
+ * `zoom` fehlt = aktuelle Stufe behalten (so macht es der Standort-Knopf).
+ */
+export function flyToNative(map: ml.Map, center: [number, number], zoom?: number): void {
+  applyCameraMove(map, {
+    kind: "fly",
+    center,
+    zoom: typeof zoom === "number" ? zoom : map.getZoom(),
+  });
 }

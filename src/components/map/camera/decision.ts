@@ -4,7 +4,6 @@ import {
   centerOf,
   mercLat,
   mercY,
-  pixelDistance,
   projectPixel,
   zoomForBox,
   WORLD_PX_Z0,
@@ -20,6 +19,10 @@ import {
  * Dauer, und zwei liefen gleichzeitig — der spaetere gewann. Das sah aus wie
  * mehrere Stufen fuer einen Tipp. Jetzt entscheidet EINE Funktion, ob die
  * Kamera ueberhaupt faehrt, und der Controller fuehrt genau eine Bewegung aus.
+ *
+ * Wie gefahren wird, entscheidet diese Datei NICHT mehr: es gibt nur „nichts"
+ * oder „Fahrt", und die Fahrt ist immer MapLibres `flyTo` mit den Vorgaben des
+ * Standort-Knopfs (siehe `apply.ts`). Keine eigene Kurve, keine eigene Dauer.
  */
 
 /**
@@ -37,9 +40,6 @@ export const ROUTE_MARGIN = 24;
 const CENTER_TOLERANCE_PX = 24;
 /** Fuer einen einzelnen Punkt reicht eine engere Toleranz (Popup sitzt an ihm). */
 const POINT_CENTER_TOLERANCE_PX = 12;
-/** Unterhalb dieser Bewegung/ Zoomdifferenz ist eine Fahrt ein sanftes Gleiten. */
-const NUDGE_VIEWPORT_SHARE = 0.6;
-const NUDGE_MAX_ZOOM_DELTA = 1;
 /** Kleinere Zoomunterschiede loesen keine eigene Bewegung aus. */
 const ZOOM_TOLERANCE = 0.35;
 
@@ -54,25 +54,10 @@ export const LEG_MAX_ZOOM = 16;
 export type CameraMove =
   | { kind: "none" }
   | {
-      kind: "ease";
-      center: [number, number];
-      zoom: number;
-      duration: number;
-    }
-  | {
       kind: "fly";
       center: [number, number];
       zoom: number;
     };
-
-export interface MoveOptions {
-  /** Systemeinstellung „Bewegung reduzieren": Position springt, keine Fahrt. */
-  reduced?: boolean;
-}
-
-/** Kräftige ease-in-out-Kurve fuer Kamerabewegungen (≈ cubic-bezier(.77, 0, .175, 1)). */
-export const cameraEasing = (t: number): number =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export interface ViewRect {
   left: number;
@@ -189,49 +174,15 @@ export function pointVisible(
   return pointsAllVisible([[lon, lat]], pose, box, insets, margin);
 }
 
-function chooseMove(
-  current: CameraPose,
-  target: CameraPose,
-  box: Box,
-  options: MoveOptions = {},
-): CameraMove {
-  const zoomDelta = target.zoom - current.zoom;
-  const shiftPx = pixelDistance(current.center, target.center, current.zoom);
-  const minDim = Math.max(1, Math.min(box.width, box.height));
-  const frac = Math.min(1, Math.max(0, shiftPx / (NUDGE_VIEWPORT_SHARE * minDim)));
-
-  if (options.reduced) {
-    if (Math.abs(zoomDelta) < 0.05 && shiftPx <= CENTER_TOLERANCE_PX) return { kind: "none" };
-    return { kind: "ease", center: target.center, zoom: target.zoom, duration: 0 };
-  }
-
-  if (Math.abs(zoomDelta) < 0.05) {
-    if (shiftPx <= CENTER_TOLERANCE_PX) return { kind: "none" };
-    // Nur verschieben: ruhig gleiten, ohne Zoom-Bogen.
-    return {
-      kind: "ease",
-      center: target.center,
-      zoom: target.zoom,
-      duration: Math.round(240 + 360 * frac),
-    };
-  }
-
-  const small =
-    shiftPx < NUDGE_VIEWPORT_SHARE * minDim &&
-    Math.abs(zoomDelta) < NUDGE_MAX_ZOOM_DELTA;
-  if (small) {
-    return {
-      kind: "ease",
-      center: target.center,
-      zoom: target.zoom,
-      duration: Math.round(280 + 60 * frac),
-    };
-  }
-
+/**
+ * Es gibt nur „nichts" oder eine Fahrt. Wie sie aussieht (Kurve, Dauer,
+ * Tempel), entscheidet MapLibre allein — hier steht nur das Ziel.
+ */
+function flyTo(target: CameraPose): CameraMove {
   return { kind: "fly", center: target.center, zoom: target.zoom };
 }
 
-export interface PointDecisionOptions extends MoveOptions {
+export interface PointDecisionOptions {
   /** Gewuenschte Zoomstufe; `null`/fehlend = aktuelle Stufe behalten. */
   zoom?: number | null;
   /** Nur verschieben, niemals zoomen (Nachziehen nach Layoutwechsel). */
@@ -276,15 +227,10 @@ export function decisionForPoint(
   if (Math.abs(targetZoom - current.zoom) < 0.05 && distance <= POINT_CENTER_TOLERANCE_PX) {
     return { kind: "none" };
   }
-  return chooseMove(
-    current,
-    { center, zoom: targetZoom },
-    box,
-    { reduced: options.reduced },
-  );
+  return flyTo({ center, zoom: targetZoom });
 }
 
-export interface PointsDecisionOptions extends MoveOptions {
+export interface PointsDecisionOptions {
   /** Deckel fuer das Hineinzoomen (ganze Route 13, Etappe 16). */
   zoomCap?: number;
   /** Nur verschieben, niemals zoomen. */
@@ -374,10 +320,5 @@ export function decisionForPoints(
     }
   }
 
-  return chooseMove(
-    current,
-    { center, zoom: targetZoom },
-    box,
-    { reduced: options.reduced },
-  );
+  return flyTo({ center, zoom: targetZoom });
 }

@@ -44,7 +44,7 @@ describe("decisionForPoint", () => {
     // Auch wenn die Karte woanders steht: der Zoom bleibt 16, nur verschieben.
     const weg: CameraPose = { center: [11.2, 46.4], zoom: 16 };
     const pan = decisionForPoint(weg, point, box, insets, { zoom: 15 });
-    expect(pan.kind).toBe("ease");
+    expect(pan.kind).toBe("fly");
     expect(zoomOf(pan)).toBe(16);
   });
 
@@ -55,32 +55,26 @@ describe("decisionForPoint", () => {
     expect(zoomOf(move)).toBe(15);
   });
 
-  test("kleine Verschiebung mit kleiner Zoomkorrektur gleitet (easeTo, 280-340 ms)", () => {
+  test("kleine Verschiebung mit kleiner Zoomkorrektur ist dieselbe Fahrt", () => {
+    /*
+      Es gibt keine zweite, „sanftere" Bewegung mehr: jede Kamera-Aenderung ist
+      eine Fahrt mit MapLibres Vorgaben (wie der Standort-Knopf). Wie lange sie
+      dauert, rechnet MapLibre aus Strecke und Zoomunterschied.
+    */
     const pose: CameraPose = {
       center: centerForPoint(point.lon, point.lat, box, insets, 14),
       zoom: 14,
     };
     const move = decisionForPoint(pose, point, box, insets, { zoom: 14.4 });
-    expect(move.kind).toBe("ease");
-    if (move.kind === "ease") {
-      expect(move.duration).toBeGreaterThanOrEqual(280);
-      expect(move.duration).toBeLessThanOrEqual(340);
-    }
+    expect(move.kind).toBe("fly");
     expect(zoomOf(move)).toBeCloseTo(14.4, 2);
   });
 
-  test("reine Verschiebung ohne Zoom: easeTo mit gleicher Stufe", () => {
+  test("reine Verschiebung ohne Zoom: Fahrt mit gleicher Stufe", () => {
     const pose: CameraPose = { center: [11.35, 46.49], zoom: 13 };
     const move = decisionForPoint(pose, point, box, insets, { zoom: null });
-    expect(move.kind).toBe("ease");
+    expect(move.kind).toBe("fly");
     expect(zoomOf(move)).toBe(13);
-  });
-
-  test("Bewegung reduzieren: Position springt (duration 0)", () => {
-    const pose: CameraPose = { center: [11.0, 46.4], zoom: 10 };
-    const move = decisionForPoint(pose, point, box, insets, { zoom: 15, reduced: true });
-    expect(move.kind).toBe("ease");
-    if (move.kind === "ease") expect(move.duration).toBe(0);
   });
 
   test("sichtbarer Streifen beruecksichtigt die Suchspalte links", () => {
@@ -147,7 +141,7 @@ describe("decisionForPoints (Route, Etappe, Fahrspur)", () => {
   test("Route passt, aber die Karte steht woanders: nur verschieben, gleicher Zoom", () => {
     const pose: CameraPose = { center: [11.15, 46.6], zoom: 14 };
     const move = decisionForPoints(pose, stadt, box, insets, { zoomCap: ROUTE_MAX_ZOOM });
-    expect(move.kind).toBe("ease");
+    expect(move.kind).toBe("fly");
     expect(zoomOf(move)).toBe(14);
   });
 
@@ -173,7 +167,7 @@ describe("decisionForPoints (Route, Etappe, Fahrspur)", () => {
       zoomCap: ROUTE_MAX_ZOOM,
       noZoom: true,
     });
-    expect(move.kind).toBe("ease");
+    expect(move.kind).toBe("fly");
     expect(zoomOf(move)).toBe(14);
   });
 

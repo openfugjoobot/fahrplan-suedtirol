@@ -71,7 +71,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       if (cameraRef.current) {
         cameraRef.current.request({ source: "focus", kind: "point", lon, lat, zoom });
       } else if (map) {
-        focusCamera(map, { lon, lat }, zoom ?? map.getZoom(), { left: 0, top: 0, bottom: 0 }, 350);
+        focusCamera(map, { lon, lat }, zoom ?? map.getZoom(), { left: 0, top: 0, bottom: 0 });
       }
     },
     [map],
