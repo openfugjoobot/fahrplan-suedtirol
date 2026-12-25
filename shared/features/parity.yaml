@@ -47,10 +47,9 @@ screens:
       status: partial
       source: ui/connections/ConnectionsScreen.kt, ui/search/StopField.kt
       missing:
-        - Favoriten-Chips in der Maske (FavoriteChips.tsx)
-        - Ortungs-Knöpfe je Feld (onLocate)
         - eine Maske statt zwei (Haltestellensuche und Verbindungsmaske getrennt)
         - Schnellwahl (RingSearch)
+        - Datum, Zeit und Ankunft in der Filterablage statt darunter
     ios:
       status: planned
 
