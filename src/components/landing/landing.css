@@ -8,6 +8,22 @@
    Utilities ein Buendel mitbringt, und alle Farben kommen aus den Tokens
    (hell und dunkel stimmen damit von selbst).
    ------------------------------------------------------------------------- */
+
+/*
+  Pull-to-Refresh gilt hier, in der Auskunft nicht.
+
+  `globals.css` schaltet die Geste fuer die ganze Seite ab, weil sie in der App
+  mitten im Bedienen neu laedt und Suchlauf und offene Blaetter verwirft. Die
+  Landing Page ist eine Leseseite: Wer sie neu laedt, verliert nichts, und die
+  Geste ist auf dem Telefon die gewohnte Art, nachzuladen (Wunsch 25.12.).
+  Der Selektor greift nur, wo die Landing gerendert ist — die Auskunft behaelt
+  `none`. Senkrecht `auto`, waagerecht bleibt es beim `contain` des Streifens.
+*/
+html:has(.fp-landing),
+body:has(.fp-landing) {
+  overscroll-behavior-y: auto;
+}
+
 .fp-landing {
   --landing-max: 1180px;
   --landing-pad: 28px;

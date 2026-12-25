@@ -36,6 +36,10 @@ body {
     Geste lud mitten im Bedienen die Seite neu und verwarf Suchlauf und offene
     Blaetter. Innen scrollende Flaechen bleiben unberuehrt — die Blaetter tragen
     selbst `overscroll-contain`, ihr eigener Bounce bleibt.
+
+    Die Landing Page ist die Ausnahme und schaltet die senkrechte Geste in
+    `components/landing/landing.css` wieder ein: sie ist eine Leseseite, ein
+    Neuladen kostet dort nichts (Wunsch 25.12.).
   */
   overscroll-behavior: none;
 }
