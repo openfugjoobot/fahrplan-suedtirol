@@ -86,9 +86,9 @@ export default async function AnalyticsPage({
       </header>
 
       <p className="an-note">
-        Gezählt wird, was die API-Routen erreicht — nicht jeder Klick: Antworten
-        mit <code>s-maxage</code> liefern den CDN-Cache aus, ohne die Funktion
-        aufzurufen. Die Zahlen sind deshalb Untergrenzen der echten Nutzung.
+        Gezählt wird nur, was den Server erreicht. Viele Antworten kommen aus
+        dem Zwischenspeicher und werden dort beantwortet, ohne dass die App
+        nachfragt. Die Zahlen sind deshalb Untergrenzen der echten Nutzung.
       </p>
       <p className="an-note an-pull-hint">Zum Aktualisieren nach unten ziehen.</p>
 
@@ -113,9 +113,7 @@ export default async function AnalyticsPage({
           <section className="an-kpis" aria-label="Kennzahlen">
             <div className="an-kpi">
               <span className="an-kpi__value">{num(report.totals.visitors)}</span>
-              <span className="an-kpi__label">
-                Besucher (Summe der Tageswerte)
-              </span>
+              <span className="an-kpi__label">Besucher (grob geschätzt)</span>
             </div>
             <div className="an-kpi">
               <span className="an-kpi__value">{num(report.totals.api)}</span>
@@ -458,20 +456,25 @@ export default async function AnalyticsPage({
 
       <footer className="an-footer">
         <p>
-          Gespeichert werden nur Tageszähler: Route, Haltestellen-ID und Name,
-          Sprache und Ereignisse des Fahrtbegleiters. Keine IP-Adresse, kein
-          User-Agent, kein Cookie, kein Freitext, kein Suchtext und keine Zeile
-          pro Anfrage. Suchfilter werden nicht erhoben. Besucher werden über
-          ein Tages-Salz und einen HyperLogLog geschätzt; das Salz verschwindet
-          nach 48 Stunden, die Zähler nach <code>STATS_RETENTION_DAYS</code>{" "}
-          (Standard 90) Tagen.
+          Gespeichert werden nur Tageszähler: welche Routen aufgerufen wurden,
+          welche Haltestellen gefragt waren, die Sprache und Ereignisse des
+          Fahrtbegleiters. Keine IP-Adresse, keine Browserkennung, kein Cookie,
+          kein Suchtext, kein Protokoll einzelner Aufrufe. Suchfilter werden
+          nicht erhoben.
         </p>
         <p>
-          Nicht gezählt: Aufrufe, die der CDN-Cache beantwortet, und Seiten, die
-          gar keine API brauchen. Der 30-Sekunden-Poller für Fahrzeugpositionen
-          zählt mit, steht aber außerhalb des Stundenprofils. Aufrufe der
-          Landing Page (Demo-Linie, Ring, Ticker) stecken in den Gesamtzahlen,
-          bei Haltestellen und Verbindungen stehen sie getrennt.
+          Wie viele Leute da waren, wird nur grob geschätzt: Aus einem
+          Zufallswert, der jeden Tag neu ist, entsteht ein Code, aus dem sich
+          niemand zurückrechnen lässt. Der Zufallswert wird nach zwei Tagen
+          gelöscht, die Zähler nach 90 Tagen.
+        </p>
+        <p>
+          Nicht gezählt: Aufrufe, die der Zwischenspeicher beantwortet, und
+          Seiten, die keine Daten abrufen. Der Abruf der Fahrzeugpositionen
+          (alle 30 Sekunden) zählt mit, erscheint aber nicht im Raster nach
+          Wochentag und Stunde. Aufrufe der Landing Page (Demo-Linie, Ring,
+          Ticker) stecken in den Gesamtzahlen, bei Haltestellen und
+          Verbindungen stehen sie getrennt.
         </p>
       </footer>
     </main>
