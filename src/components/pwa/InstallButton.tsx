@@ -18,15 +18,12 @@ interface InstallEvent extends Event {
 
 /**
  * Install-Knopf für die Landing Page.
- *
  * Nutzt dasselbe festgehaltene `beforeinstallprompt`-Ereignis wie die Leiste in
  * der App (siehe `capture.ts`). Drei Zustände:
- *
  *   - Ereignis da: Knopf zeigt den Systemdialog (`prompt()`)
  *   - kein Ereignis, aber Browser ohne Angebot (iOS/Safari): Knopf erklärt den
  *     Weg über das Teilen-Menü
  *   - bereits installiert: Knopf verschwindet
- *
  * Der Knopf ist bewusst erst nach dem Mounten sichtbar: beim Server-Rendern
  * gibt es weder `window` noch das Ereignis, ein sofort gerenderter Knopf würde
  * beim ersten Bild flackern.
@@ -43,7 +40,7 @@ export function InstallButton() {
       Schon installiert (eigenes Fenster ODER gemerkt)? Dann gibt es nichts
       anzubieten. Vorher pruefte nur die Leiste in der App, nicht dieser Knopf:
       wer die App installiert hatte, sah auf der Landing Page bei jedem Besuch
-      wieder „App installieren" (gemeldet 29.10.).
+      wieder „App installieren".
     */
     if (istInstalliert()) {
       setInstalliert(true);

@@ -1,6 +1,5 @@
 /**
  * Loose structural types for EFA responses.
- *
  * The wire format is deeply nested and partially undocumented, so mappers read
  * it through these aliases instead of `any`. Every field the app relies on is
  * declared; unknown extras stay accessible via the index signature.

@@ -1,6 +1,5 @@
 /**
  * Welche Fläche wo liegt — reine Entscheidungen aus `TimetableApp`.
- *
  * Beide Ausdrücke standen als lange Bedingung im Komponentenrumpf und
  * spiegelten Render-Bedingungen, die woanders standen. Wer eines der Blätter
  * umbaut, musste die Bedingung an drei Stellen mitdenken; hier steht sie
@@ -33,9 +32,7 @@ export interface SheetInput {
 }
 
 /**
- * Steht unten ein Blatt? Die Kartenbedienung weicht dann zur Seite (Wunsch
- * 19.12.: die Knöpfe wuerden im Blatt stehen).
- *
+ * Steht unten ein Blatt? Die Kartenbedienung weicht dann zur Seite.
  * Reihenfolge der Ebenen, von oben nach unten: Meldungen, Fahrtbegleiter,
  * Tarife, Detail, Liste. Meldungen und das offene Zeit-/Filterfeld schlagen
  * alles andere — sie liegen darueber und brauchen die Höhe.
@@ -85,9 +82,8 @@ export interface CardLayout {
 
 /**
  * Zugeklappt oder nicht — je Suchfläche anders.
- *
  * Der Ring klappt ausserdem bei einer angezeigten Suche zu; ein Tipp auf die
- * Karte macht ihn aber immer zur Zeile (Wunsch 17.12.). Die Maske kennt nur
+ * Karte macht ihn aber immer zur Zeile. Die Maske kennt nur
  * `searchCompact`. `searchExpanded` steuert Wischen und den Indikator unter
  * der Karte (zwei Punkte für die zwei Masken).
  */

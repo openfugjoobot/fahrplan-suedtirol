@@ -8,14 +8,12 @@ import { StopPopupCard } from "./StopPopupCard";
 import type { MapStop } from "./toMapStops";
 
 /**
- * Haltestellen-Popup: derselbe React-Baum wie in der Leaflet-Variante.
- *
+ * Haltestellen-Popup: derselbe React-Baum wie in der frueheren Kartenfassung.
  * Warum ein eigenes Root: MapLibre gibt einem Popup nur einen DOM-Knoten.
  * Der Inhalt ist `StopPopupCard` mit Abfahrten und Start/Ziel — ein React-
  * Baum, der einen Provider (Sprache) braucht und deshalb mit `createRoot`
- * eingehängt wird, genau wie bei Leaflet.
- *
- * Der Doppelrender-Fehler der Leaflet-Variante kam nicht vom Root selbst,
+ * eingehängt wird, wie in der frueheren Kartenfassung.
+ * Der Doppelrender-Fehler der frueheren Kartenfassung kam nicht vom Root selbst,
  * sondern von ZWEI Ladepfaden (click-Handler plus `popupopen`), die beide
  * dasselbe Element befüllten. Hier gibt es genau einen Weg: beim Öffnen wird
  * das Root neu erzeugt und beim Schließen abgebaut (`closePopupRoot`).
@@ -28,7 +26,6 @@ export interface PopupHandle {
 
 /**
  * Öffnet den Inhalt in einem Knoten, der schon im Popup hängt.
- *
  * `label` und `locale` kommen von außen: der Popup-Inhalt liegt außerhalb des
  * React-Baums der Karte und hätte sonst keinen Provider.
  */
@@ -55,7 +52,6 @@ export function mountPopup(
 
 /**
  * Haltestelle unter dem Zeiger — nur Einzelpunkte, keine Cluster.
- *
  * Liest auch `lat`/`lon` mit: das Popup braucht keine Koordinate (MapLibre
  * setzt es an `lngLat`), aber der Aufrufer will den Punkt vielleicht später
  * weiterverwenden.

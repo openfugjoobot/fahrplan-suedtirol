@@ -6,10 +6,8 @@ import type { Layer } from "./mapLayer";
 
 /**
  * Die Fahrzeugpunkte der Karte — Quelle und Layer an EINER Stelle.
- *
  * Kein MapLibre-Laufzeitobjekt, nur Typen: die Datei lässt sich ohne Karte
  * importieren (Tests, Server), wie `stopsLayers.ts`.
- *
  * Gezeichnet wird per GeoJSON-Quelle statt als DOM-Marker: bei ~290 Fahrzeugen
  * und einem Takt von 5 s wäre jeder Marker ein eigener Layout-Vorgang, die
  * Quelle tauscht nur `setData`.
@@ -33,13 +31,12 @@ export const LINE_LABEL_PREFIX = "line-label-";
 
 /**
  * Ab dieser Zoomstufe erscheinen Fahrzeuge auf der Karte.
- *
  * Darunter liegen zu viele Busse und Zuege ueber das ganze Land verteilt —
  * die Karte wird zur Punktwolke, und die Sammelpunkte sagen bei der
- * Uebersicht wenig (gemeldet 18.12.: „ich sehe sie immer"). Ab z15 loesen
+ * Uebersicht wenig. Ab z15 loesen
  * sich die Cluster in Einzelfahrzeuge auf (siehe `clusterRadiusForZoom`).
  * Haltestellen sind erst ab z12 sichtbar (`STOPS_ZOOM`) — die beiden Stufen
- * duerfen unabhaengig bleiben (Wunsch 19.12.: „Fahrzeuge passt").
+ * duerfen unabhaengig bleiben.
  */
 export const VEHICLE_MIN_ZOOM = 10;
 
@@ -87,7 +84,7 @@ export function vehiclesSourceSpec() {
     /*
       Kennung des Features aus der Property, nicht aus der Quelle: MapLibre
       kürzt `feature.id` bei numerischen Teilen zu einer Zahl ab (`111126_…`
-      wurde zu `111126`, gemessen 11.11.) — damit wäre der Popup-Schlüssel
+      wurde zu `111126`, ) — damit wäre der Popup-Schlüssel
       falsch. `promoteId` lässt die volle Zeichenkette durch.
     */
     promoteId: "id" as const,
@@ -139,14 +136,12 @@ export function vehiclesToFeatures(
 
 /**
  * Halo, Punkt und Liniennummer.
- *
  * Der Halo ist ein eigener Kreis darunter (nicht `circle-stroke`), weil Punkt
  * und Label über einem Symbol sitzen: die Kartenfarbe als Rand hebt den
  * Fahrzeugpunkt auf jeder Basemap ab, ohne im Dunkelmodus zu blenden.
  */
 /**
  * Quelle und Layer sicherstellen — auch nach einem Stilwechsel.
- *
  * `setStyle` (Kartentyp in der Kopfzeile, Theme) wirft alle Quellen und Layer
  * weg. Ohne diese Funktion blieben die Fahrzeuge danach unsichtbar, obwohl der
  * Schalter auf „An" steht (im Review aufgefallen, 11.11.). Jeder Schritt prüft
@@ -166,8 +161,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
       paint: {
         /*
           Helle Scheibe mit farbigem Ring unter dem Symbol: hebt das Icon von
-          der Basemap ab und grenzt es gegen die eigenen Fahrzeugpunkte ab
-          (Wunsch 12.11.: „blaue Umrandung"). 12 px Radius, damit der Ring
+          der Basemap ab und grenzt es gegen die eigenen Fahrzeugpunkte ab. 12 px Radius, damit der Ring
           das 16-px-Symbol umschliesst, ohne es zu beschneiden.
         */
         "circle-radius": 12,
@@ -194,8 +188,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
         /*
           Die 16-px-Grafik steckt in einer 32-px-Textur; ohne diese Angabe
           rechnet MapLibres Trefferprüfung mit der Texturgröße und verfehlt den
-          sichtbaren Punkt (gemessen 11.11.: Klick traf nur das Zentrum, der
-          Cursor zeigte keinen Zeiger).
+          sichtbaren Punkt.
         */
         "icon-padding": 0,
       },
@@ -214,7 +207,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
     /*
       Eigene Form, nicht der Haltestellen-Cluster: der ist ein gefuellter blauer
       Kreis mit Anzahl. Ein Fahrzeug-Cluster waere damit nicht zu
-      unterscheiden — man haelt es fuer Haltestellen (gemeldet 12.11.).
+      unterscheiden — man haelt es fuer Haltestellen.
       Deshalb: heller Ring in Busfarbe, Anzahl innen dunkel, kleiner als ein
       Haltestellen-Cluster.
     */
@@ -259,7 +252,7 @@ export function ensureVehicleLayers(map: ml.Map, palette: ReturnType<typeof pale
   if (!map.getLayer(VEHICLES_LABEL_LAYER)) {
     /*
       Liniennummer als abgerundetes Feld, das an den Punkt anschliesst — wie
-      eine Badge am Marker, nicht wie freier Text daneben (Wunsch 12.11.).
+      eine Badge am Marker, nicht wie freier Text daneben.
       Ein eigenes Bild statt Text: MapLibre kann Text nicht flaechig fuellen,
       und `text-field` mit Hintergrund gibt es nicht. Die Breite haengt an der
       Nummer, deshalb ein Bild je Linie (gecacht, siehe `ensureLineLabels`).

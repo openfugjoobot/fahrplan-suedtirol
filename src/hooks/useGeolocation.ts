@@ -3,26 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 
 /**
- * Der eigene Standort: holen, merken, melden.
- *
- * Vorher lag das als acht Zustandswerte plus drei Refs mitten in
- * `useSearchView` (1.270 Zeilen) — inklusive der Regeln, die aus
- * Fehlermeldungen entstanden sind:
- *
- * - `maximumAge: 0` und `enableHighAccuracy`: der Browser darf nicht die
- *   Koordinate vom Seitenaufruf liefern (gemeldet 02.12.: der Knopf lieferte
- *   dauerhaft die Position vom Start).
- * - Eine laufende Abfrage wird geteilt: zwei parallele
- *   `getCurrentPosition`-Aufrufe laufen auf manchen Geraeten in einen Timeout
- *   (Code 3).
- * - Ein Fix unter 10 s gilt als frisch und wird wiederverwendet; ein alter
- *   Standort bleibt als Rueckfall, aber die Maske sagt, dass es nicht ging.
- * - Fokussiert wird nur beim ersten Fix und beim Ortungs-Knopf — die Karte
- *   soll nicht jedem GPS-Update folgen.
- *
- * Was mit dem Standort geschieht (Formular fuellen, suchen), entscheidet der
- * Aufrufer ueber `onPick`: diese Datei kennt weder Suchformular noch React
- * Query.
+ * Eigenen Standort holen, merken, melden.
+ * `maximumAge: 0` und `enableHighAccuracy` verhindern, dass der Browser die
+ * Position vom Seitenaufruf liefert. Eine laufende Abfrage wird geteilt
+ * (parallele Aufrufe laufen auf manchen Geräten in einen Timeout). Ein Fix
+ * unter 10 s gilt als frisch; ein alter Standort bleibt Rückfall, die Maske
+ * sagt dann, dass es nicht ging. Fokussiert wird nur beim ersten Fix und per
+ * Ortungs-Knopf.
  */
 
 /** So lange gilt ein Fix als frisch genug, um ihn wiederzuverwenden. */

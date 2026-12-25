@@ -6,20 +6,18 @@ import { SHEET_MOTION_MS, sheetInsetFor, type SheetSnap } from "@/lib/sheetGeome
 /**
  * Wie weit die Blätter aufgezogen sind und wie viel Platz die Karte darunter
  * braucht.
- *
  * Vorher lagen zwei Stufen, ein Inset und die Nachmessung mitten in
  * `useSearchView` (1.145 Zeilen). Die Regeln darin sind aus Messungen
  * entstanden und stehen hier mit Namen:
- *
  * - **Nachmessen bis stabil, nicht nach fester Zeit.** Die Blatthoehe animiert;
  *   eine Messung bei 240 ms traf gelegentlich noch ein Zwischenbild, und die
  *   Kamera passte die Route auf einen Rand ein, den es nicht mehr gab (Route
- *   hing sichtbar zu hoch, gemessen 12.12.).
+ *   hing sichtbar zu hoch, ).
  * - **Ein Timer, immer der letzte.** Wer in den 300 ms zweimal umschaltet,
  *   bekam sonst ein Inset zur schon veralteten Stufe.
  * - **`settlePeek` setzt nach der Animation noch einmal.** Die Hoehe steht erst
  *   dann wirklich fest; ohne den zweiten Griff blieb „mein Standort" und
- *   „in der Naehe" auf `full` (gemeldet: „sollten auf peek starten").
+ *   „in der Naehe" auf `full`.
  */
 
 export interface SheetState {
@@ -61,7 +59,6 @@ export function useSheetState(): SheetState {
    * animiert, direkt nach dem Umschalten wäre die Messung noch alt. Vorher
    * stand hier hart 300 ms — also 20 ms VOR dem Ende der Animation, und die
    * Karte rechnete ein Zwischenbild als Endstand.
-   *
    * Deshalb nicht EINE Messung nach fester Zeit, sondern messen, bis zwei
    * Werte in Folge gleich bleiben.
    */
@@ -88,7 +85,6 @@ export function useSheetState(): SheetState {
 
   /**
    * Klein aufgehen, ohne dass jemand es nachtraeglich wieder gross macht.
-   *
    * Gemeldet: „mein Standort, Kartenpunkt, in der Naehe sollten auf peek
    * starten — tun sie aber nicht." Ursache waren zwei Effekte, die die Stufe
    * NACH diesen Pfaden noch einmal setzten (Fahrten-Effekt und
@@ -133,7 +129,7 @@ export function useSheetState(): SheetState {
       /*
         Der Karten-Inset muss der Stufe folgen: vorher blieb er beim Ziehen des
         Details unverändert, die Kamera passte die Route auf den alten Rand ein
-        (Route hing zu hoch, gemessen 12.12.).
+        (Route hing zu hoch, ).
       */
       applySheetInset(snap);
     },

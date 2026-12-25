@@ -4,19 +4,17 @@ import type { MapStop } from "./toMapStops";
 
 /**
  * Steige einer Haltestelle als GeoJSON.
- *
- * Die Leaflet-Variante zeichnet je Steig eine gestrichelte Linie plus ein
+ * Die Karte zeichnet je Steig eine gestrichelte Linie plus ein
  * `divIcon` mit Kugel und Kuerzel. MapLibre kennt keine Marken: Linie und
  * Kugel werden deshalb zwei Layer, die aus DERSELBEN Quelle lesen — eine
  * Linie je Steig und ein Punkt am Steig. Das haelt die Zahl der Layer klein
  * und die Kugeln in einer Ebene.
- *
  * Kuerzel („C", „1") werden NICHT als Text gezeichnet: bei z16 stehen die
  * Steige dicht, und ein Symbol-Layer mit Kollisionspruefung wuerde die Haelfte
  * verschlucken. Der Name bleibt in `properties.label` fuer Popups.
  */
 
-/** Steige laden — derselbe Endpunkt wie in der Leaflet-Variante. */
+/** Steige laden — derselbe Endpunkt wie in der frueheren Kartenfassung. */
 export async function loadPlatforms(
   stopId: string,
   locale: string,
@@ -69,7 +67,7 @@ export function platformsToGeoJson(stop: MapStop, platforms: Platform[]) {
         role: "pin",
         kind,
         label: label ?? "",
-        // Mit Namen ist die Kugel groesser — dieselbe Regel wie in Leaflet
+        // Mit Namen ist die Kugel groesser — dieselbe Regel wie in der frueheren Fassung
         // (18 px mit Kuerzel, 8 px ohne).
         named: label !== null,
       },

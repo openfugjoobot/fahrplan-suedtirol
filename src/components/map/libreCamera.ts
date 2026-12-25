@@ -15,12 +15,10 @@ import { parsePathToGeoJson } from "./styles/preview/route";
 
 /**
  * Kamera-Bewegungen fuer MapLibre.
- *
  * Die eigentlichen Entscheidungen (ob, wohin, wie) stehen in `camera/` und
  * sind rein und getestet. Diese Datei ist die schmale Schnittstelle fuer die
  * bestehenden Aufrufer und Tests: sie liest den Kartenstand und wendet EINE
  * Bewegung an. Alle Laufzeitpfade gehen ueber den `CameraController`.
- *
  * Die Rueckfallebenen (`fitRoute`/`focusCamera` ohne Controller) fahren
  * dieselbe MapLibre-Bewegung wie der Controller — es gibt keinen zweiten Weg.
  */

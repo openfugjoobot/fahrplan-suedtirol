@@ -16,7 +16,6 @@ import { departureKey } from "@/lib/departureKey";
 /**
  * Inhalt des Haltestellen-Popovers: Kopf (Name, Ort) und darunter die nächsten
  * Abfahrten in DERSELBEN Darstellung wie die Abfahrten-Liste (`DepartureRow`).
- *
  * Als React-Baum statt loser DOM-Knoten: zuvor luden zwei click-Handler plus
  * `popupopen` denselben Pfad, und jede Antwort hängte ihre Zeilen erneut an —
  * dadurch stand im Popover alles doppelt. Ein React-Baum rendert genau einmal

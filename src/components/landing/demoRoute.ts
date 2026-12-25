@@ -2,12 +2,10 @@ import type { Connection } from "@/domain/connection";
 
 /**
  * Beispielverbindung für die Karte auf der Landing Page.
- *
  * Die Landing Page zeigt die echte Karte der Fahrplanauskunft. Damit man
  * sieht, wie eine Verbindung darauf aussieht, wird bei jedem Aufruf EINE
  * Fahrt live berechnet (Bozen Bahnhof → Feuerwehr) und nur gezeichnet.
  * Nichts ist bedienbar: die Linie ist ein Beispiel, kein Ergebnis.
- *
  * Bewusst kein eigener Zeichenweg: die Antwort von `/api/connections` ist
  * bereits die `Connection` der App. Sie geht unverändert durch dieselben
  * Funktionen (`applyConnection`, `applyDim`) wie eine echte Suche — zwei
@@ -16,7 +14,6 @@ import type { Connection } from "@/domain/connection";
 
 /**
  * Erste Verbindung der Antwort — oder `null`.
- *
  * Die Antwort ist die Domain-Form (`ConnectionsResult`), `legs[].path` und
  * die Haltestellen-IDs inklusive. Deshalb wird hier nichts mehr umgebaut:
  * früher entstand eine eigene, verschmolzene Demo-Linie, die sich von der
@@ -32,7 +29,6 @@ export function ersteVerbindung(antwort: unknown): Connection | null {
 
 /**
  * Haltestellen-IDs der Verbindung — die „aktiven" Punkte auf der Karte.
- *
  * Dieselbe Rolle wie die Start/Ziel-IDs der Suche in der Auskunft: nur diese
  * Halte bleiben voll deckend, der Rest wird gedämpft (`applyDim`). Ohne die
  * IDs stünde die Beispielverbindung auf einer Landkarte voller gleich
@@ -53,7 +49,6 @@ export function halteIds(connection: Connection | null): string[] {
 
 /**
  * Haltestellen-ID zur Eingabe.
- *
  * Die Suche sortiert nach Relevanz, aber ein Straßenname mit demselben Wort
  * kann vor der Haltestelle stehen („Bolzano Gericht" liefert zuerst
  * Straßen). Deshalb: wer den Namen exakt trifft, gewinnt; sonst der erste
@@ -84,9 +79,8 @@ export function ersterTreffer(
 }
 
 /**
- * Die Beispielstrecke (Wunsch 12.11.; Ziel zuletzt: Bozen Feuerwehr):
+ * Die Beispielstrecke:
  * Bozen Bahnhof → Feuerwehr Bozen.
- *
  * `von`/`nach` sind Namen für den Fall, dass die ID nicht mehr greift.
  * `vonId`/`nachId` sind gepinnt, weil die Suche nach einem so kurzen Namen
  * wie „Feuerwehr" landesweit Dutzende Haltestellen kennt (Ahornach, Eppan,
@@ -102,11 +96,9 @@ export const DEMO_ROUTE = {
 
 /**
  * Holt die Beispielverbindung live.
- *
  * Wird bei JEDEM Seitenaufruf neu aufgerufen — keine Cache-Datei, kein
  * festes Bild. Die API cacht nur kurz, damit ein Seitenaufruf nicht jedes
  * Mal drei EFA-Runden kostet.
- *
  * Liefert `null` statt zu werfen: die Landing Page soll ohne Netz ruhig
  * bleiben, nur halt ohne Linie.
  */

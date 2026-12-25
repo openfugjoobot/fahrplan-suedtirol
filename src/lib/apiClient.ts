@@ -3,14 +3,12 @@ import { getMessages, type MessageKey } from "@/i18n/messages";
 
 /**
  * Der eine Weg, im Browser eine API-Route aufzurufen.
- *
  * Vorher stand derselbe Ablauf neunmal in `src/hooks/` (fetch, ok prüfen, JSON
  * lesen, Fehler werfen), und zwar mit drei verschiedenen Fehlerpolitiken: mal
  * wurde geworfen, mal `[]` zurückgegeben, mal ein leeres Ergebnis gebaut. Ein
  * Fehler, der die Anzeige betrifft, soll außerdem in der Sprache des Nutzers
  * stehen — die Meldung kommt vom Server (`upstreamError`/`validationError`),
  * und nur wenn er keine schickt, greift der Katalog hier.
- *
  * Bewusst nicht enthalten: Anfragen, die einen Fehler *erwarten* (React Query
  * mit `retry`, Abbruch beim Ansichtswechsel). Die werfen weiterhin und werden
  * am Aufrufer behandelt — `apiGet` reicht einen `AbortError` unverändert durch.

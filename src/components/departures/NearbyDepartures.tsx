@@ -138,7 +138,6 @@ const PER_STOP_NEARBY = 3;
  * Abfahrten nahegelegener Haltestellen, gruppiert und (innerhalb der Gruppe)
  * chronologisch. `perStop` begrenzt die mitgeführten Einträge je Haltestelle;
  * ohne Angabe bleiben alle erhalten (für das Nachladen beim Scrollen).
- *
  * Die Reihenfolge der Haltestellen kommt NICHT von EFA (dort stehen sie in
  * Abfahrts-Reihenfolge); sortiert wird nach Entfernung — siehe
  * `sortGroupsByDistance`.
@@ -288,13 +287,12 @@ export function DepartureRow({
         {departure.cancelled ? (
           /*
             Ausfall als Chip, nicht als 10-px-Zeile: Es ist die wichtigste
-            Information der Liste und hatte die kleinste Schrift (gemessen
-            07.12.). Fläche + Schriftfarbe kommen aus Tokens, damit beide
+            Information der Liste und hatte die kleinste Schrift. Fläche + Schriftfarbe kommen aus Tokens, damit beide
             Themes stimmen.
           */
           <p
             /* Kein `uppercase`: „FÄLLT AUS" schrie, und die Abfahrt ist schon
-               durch Farbe und Fläche markiert (Wunsch 17.12.). */
+               durch Farbe und Fläche markiert. */
             className="mt-1 inline-flex items-center rounded-[var(--radius-badge)] px-1.5 py-0.5 text-xs font-bold leading-none tracking-wide"
             style={{ background: "var(--cancel)", color: "var(--on-cancel)" }}
           >
@@ -335,7 +333,7 @@ export function DepartureRow({
           {/*
             Schmal (Telefon): der Steig steht unter dem Ziel statt in einer
             eigenen Spalte. Vorher blieben dem Ziel nur ~92 px und „Bologna
-            Centrale" wurde zu „Bologna Centr…" (gemessen 17.12.).
+            Centrale" wurde zu „Bologna Centr…".
           */}
           {platform ? (
             <span className="mt-0.5 block truncate text-[0.6875rem] leading-tight text-[var(--ink-muted)] sm:hidden">
@@ -381,7 +379,6 @@ function noticeKey(notice: Notice): string {
  * Meldungen, die an MEHREREN Abfahrten hängen. Sie werden einmal über der
  * Liste gezeigt statt an jeder Zeile: in Schmieden/Prags hing dieselbe Meldung
  * („Linien 442 und 443") an sechs Abfahrten und füllte die halbe Ansicht.
- *
  * Eine Meldung, die nur an EINER Abfahrt hängt, bleibt dort — sie gehört zu
  * dieser Fahrt und wäre oben ohne Bezug.
  */
@@ -468,7 +465,7 @@ export function NearbyDepartures({
   return (
     /*
       Die Statuszeile („vor X s aktualisiert") steht AUSSERHALB des
-      `divide-y`-Blocks (Wunsch 22.12.): als erstes Kind bekam sie darin eine
+      `divide-y`-Blocks: als erstes Kind bekam sie darin eine
       Trennlinie nach unten, die im Ladezustand fehlt — beim Eintreffen der
       Daten erschien dort eine Linie unter dem Zaehler. Trennlinien gibt es
       jetzt nur noch ZWISCHEN den Bloecken darunter (Meldungen, Haltestellen).

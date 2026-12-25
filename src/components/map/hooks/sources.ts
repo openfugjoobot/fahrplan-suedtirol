@@ -20,7 +20,7 @@ export const SOURCE_STOPS = "stops";
 
 /*
   Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt) in einer
-  EIGENEN Quelle. In Leaflet lag das im `activePane`, getrennt von den
+  EIGENEN Quelle. Frueher lag das in einem eigenen Pane, getrennt von den
   geladenen Haltestellen; hier lagen beide in `SOURCE_STOPS`, und jeder
   `moveend`-Refresh (`applyStops(map, next, …)`) ueberschrieb die Quelle
   komplett — der getippte Kartenpunkt verschwand also, sobald die
@@ -65,11 +65,10 @@ export function applyStops(
 /**
  * Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt) in ihre
  * EIGENE Quelle schreiben.
- *
  * Getrennt von `applyStops`, weil jeder `moveend`-Refresh die Haltestellen-
  * Quelle komplett neu beschreibt — in derselben Quelle verschwand der
  * getippte Kartenpunkt, sobald die Umgebungs-Haltestellen geladen waren
- * (gemeldet 29.10.). In Leaflet lag er im `activePane` und war davon
+ * Frueher lag er in einem eigenen Pane und war davon
  * unberuehrt.
  */
 export function applyActivePoints(map: ml.Map, stops: MapStop[]) {
@@ -98,7 +97,7 @@ export function applyConnection(map: ml.Map, connection: Connection | null) {
       (`route-run-stops`, `route-ours`); hat die Vorrang, schreibt
       `writeRunStops` sie im selben Durchlauf neu (der Effekt haengt an
       `connection`). Ohne das Leeren blieben die Halte des Fahrtbegleiters
-      nach dem Schliessen auf der Karte stehen (gemeldet 18.12.).
+      nach dem Schliessen auf der Karte stehen.
     */
     stopsSrc?.setData?.({ type: "FeatureCollection", features: [] });
     return;

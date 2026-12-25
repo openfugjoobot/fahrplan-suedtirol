@@ -33,16 +33,13 @@ import { useBackLayer } from "@/hooks/useBackLayer";
 
 /**
  * Karte der App — MapLibre ist die einzige Engine (siehe `MapView.tsx`).
- *
  * Stile (Protomaps, Palette aus tokens.css), Haltestellen als Cluster nach
  * Gattung gefaerbt, Verbindung als Linie je Etappe, Halte Start/Ziel und
  * Umstiege ab z11, eigener Standort, Haltestellen-Popup (`StopPopupCard`),
  * Steiganzeige, Hervorhebung im Abfahrtsmodus, Fahrspur einer laufenden Fahrt
  * und Einpassen mit Insets (`libreCamera`, `fitPadding`).
- *
  * Die Zwischenhalte je Etappe fuehren in den App-Daten keine Koordinaten —
  * deshalb stehen sie nur als Linie auf der Karte.
- *
  * Aufbau dieser Datei: nur noch Verdrahtung. Die Arbeit steckt in `hooks/` —
  * eine Datei je Aufgabe (Karte, Haltestellen, Route, Klick, Popup, Fokus,
  * Standort, Fahrspur, Steige). Jeder Hook bekommt die Karte und haengt seine
@@ -91,7 +88,6 @@ export interface MapViewProps {
   focusPoint?: string | null;
   /**
    * Karte gemeldet: Mittelpunkt und Zoom nach jeder Bewegung.
-   *
    * Fuer Pruefungen („zoomt es wirklich hin?") und fuer Aufrufer, die den
    * echten Zustand brauchen statt der Absicht. Optional.
    */
@@ -104,7 +100,6 @@ export interface MapViewProps {
   onPointClick?: (hit: MapHit) => void;
   /**
    * Fertige Kartenhaltestellen nach jeder Lieferung (Ausschnitt, Sprache).
-   *
    * Warum hier und nicht ueber eine DOM-Abfrage: MapLibre malt die Punkte in
    * eine WebGL-Flaeche, im DOM gibt es sie nicht. Wer pruefen oder anklicken
    * will (E2E, Tests), braucht die Punkte selbst — und die kennt nur die
@@ -116,7 +111,7 @@ export interface MapViewProps {
   /**
    * Kennzeichen des aktuellen Fokus. Wechselt es, darf erneut zentriert
    * werden — ohne das holt die Karte beim naechsten Prop-Update den alten
-   * Punkt zurueck (gleiche Falle wie in der Leaflet-Variante).
+   * Punkt zurueck (gleiche Falle wie in der frueheren Kartenfassung).
    */
   focusToken?: string | null;
   /** Der Fokus wurde gesetzt; der Aufrufer darf ihn vergessen. */
@@ -138,7 +133,7 @@ export interface MapViewProps {
   /**
    * Meldet, dass das Haltestellen-Popup geoeffnet wurde — die Fahrzeugschicht
    * schliesst daraufhin ihr Popup. Beide gleichzeitig waeren auf dem Telefon
-   * ein Stapel (gemeldet 12.11.).
+   * ein Stapel.
    */
   onStopPopupOpen?: (stop: MapStop & { lat: number; lon: number }) => void;
   /** Karte steht (Stil geladen): Aufrufer bekommt das MapLibre-Objekt. */
@@ -214,7 +209,7 @@ export function MapView({
   /*
     Sprache kommt aus dem Provider, nicht von Props: `t` braucht der
     Popup-Inhalt (Start/Ziel, Abfahrten), `locale` die Abfahrten-Abfrage.
-    Genau wie in der Leaflet-Variante.
+    Genau wie in der frueheren Kartenfassung.
   */
   const t = useT();
   const locale = useLocale();
@@ -274,7 +269,7 @@ export function MapView({
       Layer beim ERSTEN Laden bauen. `useMapStyleSwitch` baut nur bei einem
       Stilwechsel neu — ohne diesen Lauf existierten die Quellen/Layer bis
       zum ersten Wechsel gar nicht, die Haltestellen blieben weg
-      (Regression vom Refactoring, gemeldet 20.11.).
+      (Regression vom Refactoring, ).
     */
     onLoad: (theMap) => {
       addLayers(theMap, paletteFor(layer));
@@ -436,7 +431,7 @@ export function MapView({
       sofort, und (b) nur, wenn der Stil schon als geladen gilt. Beim Wechsel
       der Theme-Einstellung (hell -> dunkel -> automatisch) war das Fenster
       zwischen `styledata` und dem naechsten `moveend` sichtbar leer: keine
-      Haltestellen, keine Linie (gemeldet 31.10.).
+      Haltestellen, keine Linie.
 
       `stops.drawnRef` haelt den zuletzt gezeichneten Satz — damit steht die
       Karte im selben Moment wieder vollstaendig da, in dem der neue Stil
@@ -457,8 +452,7 @@ export function MapView({
     Warum der Umweg ueber den Aufrufer und nicht einfach im Effekt gemessen:
     Kamera-Aenderungen laufen in MapLibre als Animation (`easeTo`, `fitRoute`).
     Der Zustand steht erst nach dem `moveend` fest — und ohne diese Rueckmeldung
-    konnte niemand pruefen, ob ein Fokus wirklich angekommen ist (gemeldet
-    30.10., „wird nicht hingezoonmt").
+    konnte niemand pruefen, ob ein Fokus wirklich angekommen ist.
   */
   /*
     Nachgeholter Render, sobald die Karte steht: der Aufbau laeuft in einem

@@ -16,7 +16,6 @@ export interface ShareableStop {
 /**
  * Die Abfahrten einer Haltestelle teilen: Text der nächsten Abfahrten plus
  * Deep-Link auf genau diese Haltestelle.
- *
  * Der Mechanismus steht in `ui/ShareActionButton` — hier nur der Inhalt.
  */
 export function DeparturesShareButton({

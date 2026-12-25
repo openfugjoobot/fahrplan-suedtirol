@@ -47,7 +47,7 @@ describe("ConnectionRow", () => {
     /*
       Bernstein heisst in der Zeile „Verspätung" (das +N und das
       Meldungs-Dreieck). Das Datum stand ebenfalls darin, und damit hiess eine
-      Farbe zwei Dinge (gemessen 11.12.).
+      Farbe zwei Dinge.
 
       Seit 17.12. steht es unter der Abfahrt, wo sonst „pünktlich"/„+N" steht —
       nicht mehr darüber (das schob die grosse Zeit nach unten) und nicht rechts
@@ -82,7 +82,7 @@ describe("ConnectionRow", () => {
   test("Echtzeit gewinnt gegen das Datum", () => {
     /*
       Beides zur selben Zeit geht nicht: steht eine Prognose an der Abfahrt,
-      nimmt sie den Platz ein und das Datum tritt zurueck (Wunsch 17.12.).
+      nimmt sie den Platz ein und das Datum tritt zurueck.
     */
     const basis = connection().legs[0];
     if (!basis.departure) throw new Error("Fixture ohne Abfahrt");
@@ -116,8 +116,7 @@ describe("ConnectionRow", () => {
   test("„pünktlich“ steht nur einmal in der Zeile", () => {
     /*
       Vorher trugen Abfahrt UND Ankunft das Wort — bei fünf Zeilen zehnmal
-      Grün, und ein echtes „+4" musste sich dagegen behaupten (gemessen
-      07.12.).
+      Grün, und ein echtes „+4" musste sich dagegen behaupten.
     */
     const puenktlich = connection({
       legs: [
@@ -152,7 +151,7 @@ describe("ConnectionRow", () => {
 
   test("das Warndreieck steht links vom Linienband", () => {
     /*
-      Wunsch 17.12.: Das Zeichen gehoert zur Verbindung als Ganzes und steht
+      Das Zeichen gehoert zur Verbindung als Ganzes und steht
       vor dem, was die Kette zeigt — als eigenes Flex-Glied, damit die Kette
       nicht darueber scrollt.
     */

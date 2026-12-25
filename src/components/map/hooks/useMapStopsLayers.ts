@@ -35,12 +35,11 @@ export interface MapStopsControls {
 }
 
 /**
- * Haltestellen im Ausschnitt laden — wie in der Leaflet-Variante, nur ohne
+ * Haltestellen im Ausschnitt laden — wie in der frueheren Kartenfassung, nur ohne
  * MarkerCluster-Plugin: die GeoJSON-Quelle clustert selbst.
- *
  * Das fehlte bisher komplett: `activeStops` sind nur Start/Ziel/Zwischenziel
  * aus der Suche, nicht die Haltestellen der Umgebung. Die Karte zeigte
- * deshalb ein leeres Netz (gemessen 05:40: Startbild ohne einen Punkt).
+ * deshalb ein leeres Netz.
  */
 export function useMapStops(
   map: ml.Map | null,
@@ -54,7 +53,7 @@ export function useMapStops(
   /*
     Zuletzt geladene Ausschnitte. Ohne ihn war jedes Zurueckwischen ein neuer
     EFA-Aufruf (2–4 s), und solange der lief, stand die Quelle leer — die
-    Haltestellen „verschwanden" beim Verschieben (gemeldet 30.10.).
+    Haltestellen „verschwanden" beim Verschieben.
   */
   const stopsCacheRef = useRef<BoundsCache | null>(null);
   if (stopsCacheRef.current === null) stopsCacheRef.current = new BoundsCache();
@@ -176,9 +175,7 @@ export function useMapStops(
       Achtung — hier stand `activeStopsRef.current`, der Stand vom LETZTEN
       Render. `applyStops` schreibt damit die GANZE Haltestellenquelle, und der
       Effekt laeuft bei jedem neuen `activeStops`-Array: das sind nur Start,
-      Ziel und Zwischenziel aus der Suche, NICHT die Umgebungs-Haltestellen
-      (gemeldet 30.10.: „nach 20–30 s verschwinden die anderen Punkte, Ziehen
-      holt sie zurueck"). Der 30-s-Takt der Abfahrten aktualisiert `active`
+      Ziel und Zwischenziel aus der Suche, NICHT die Umgebungs-Haltestellen. Der 30-s-Takt der Abfahrten aktualisiert `active`
       in `activeIds`, der Effekt schrieb die Quelle neu — und dann waren nur
       noch drei Punkte drin. Jetzt bleibt der geladene Satz stehen
       (`stopsDrawnRef`), dieser Effekt setzt nur die Marken.

@@ -1,10 +1,9 @@
 /**
  * Gemeinsamer Installationszustand für Leiste und Landing-Knopf.
- *
  * Vorher prüfte nur die Leiste `isStandalone()`, und auch dort nur einmal beim
  * Mounten. Der Knopf auf der Landing Page prüfte es gar nicht — wer die App
  * schon installiert hatte, sah dort bei jedem Besuch wieder „App installieren"
- * (gemeldet 29.10.). Beide Aufrufer teilen sich jetzt diese Regeln.
+ * Beide Aufrufer teilen sich jetzt diese Regeln.
  */
 
 /** Läuft die App als installierte App (eigenes Fenster, eigenes Icon)? */
@@ -19,7 +18,6 @@ export function isStandalone(): boolean {
 
 /**
  * Ist die App nachweislich installiert?
- *
  * `isStandalone()` beantwortet „läuft sie gerade als App". Das ist NICHT
  * dasselbe wie „ist sie installiert": in einem Browser-Tab neben der
  * installierten App ist `display-mode` normal. Deshalb zusätzlich das

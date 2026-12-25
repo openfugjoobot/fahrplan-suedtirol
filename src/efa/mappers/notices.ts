@@ -4,16 +4,13 @@ import type { Notice } from "@/domain/notice";
 
 /**
  * Meldungen, die EFA an eine Fahrt oder Verbindung haengt ("infos").
- *
  * Aufbau je Eintrag (aus echten Antworten, 2026-10-24 und 2026-12-13):
  *   infoLinkText: Zeile mit den betroffenen Linien, oft leer
- *   infoLinkURL:  Adresse der vollen Information (nur ein Link, kein Bild)
- *   infoText:     { content: HTML, subject: Betreff/Titel, subtitle: Zeile darunter }
- *
+ *   infoLinkURL: Adresse der vollen Information (nur ein Link, kein Bild)
+ *   infoText: { content: HTML, subject: Betreff/Titel, subtitle: Zeile darunter }
  * Der Titel steht in `infoText.subject` (z. B. "Bozen: Strecken wegen
  * Fußballspiel geändert"). `infoLinkText` ist bei Fahrt-Meldungen meist leer —
  * wurde nur dieser gelesen, zeigte jede Meldung den Ersatztext "Hinweis".
- *
  * Der Text kommt als HTML aus EFA — er wird angezeigt wie die Meldungen aus der
  * Meldungsliste (gleiche Behandlung, nichts wird selbst gebaut).
  */

@@ -29,15 +29,12 @@ import type { Layer } from "./mapLayer";
 
 /**
  * Fahrzeugpositionen als eigene Schicht über der Karte.
- *
  * Warum nicht als Prop durch `MapView.maplibre.tsx`: die Karte wird dort genau
  * einmal gebaut (ein Effekt, ~700 Zeilen). Fahrzeuge ändern sich alle 5 s; ein
  * eigenes Abonnement auf demselben `map`-Objekt hält beides auseinander und
  * lässt den Kartenaufbau unangetastet.
- *
  * Kein DOM je Fahrzeug: `setData` auf einer GeoJSON-Quelle. Bei ~290 Fahrzeugen
  * und 5 s wären eigene Marker hunderte Layout-Vorgänge pro Tick.
- *
  * Klick: eigene Handler auf den Fahrzeug-Layern, damit weder der Haltestellen-
  * noch der Kartenklick sie schluckt. `map.off(...)` beim Abbau ist Pflicht —
  * die Karte lebt länger als diese Komponente (Kartentyp-Wechsel).
@@ -53,7 +50,7 @@ export function VehicleOverlay({
   layer: Layer;
   /**
    * Zaehler: steigt, wenn das Haltestellen-Popup aufgeht. Zwei Popups
-   * gleichzeitig waren auf dem Telefon ein Stapel (gemeldet 12.11.).
+   * gleichzeitig waren auf dem Telefon ein Stapel.
    */
   stopPopupOpenSeq?: number;
 }) {
@@ -76,7 +73,7 @@ export function VehicleOverlay({
     wird beim Aufbau nachgezogen.
   */
   /**
-   * Folgen: die Karte haelt dieses Fahrzeug in der Mitte (Wunsch 12.11.).
+   * Folgen: die Karte haelt dieses Fahrzeug in der Mitte.
    * Als Ref, weil die Zentrierung in Effekten laeuft; der Zustand fuer den
    * Knopf liegt daneben in `following`.
    */
@@ -139,7 +136,7 @@ export function VehicleOverlay({
       );
       /*
         Daten, die vor der Quelle ankamen, jetzt nachziehen. Ohne das war die
-        Karte beim Start leer, obwohl der Schalter an war (gemeldet 12.11.).
+        Karte beim Start leer, obwohl der Schalter an war.
       */
       /*
         Linienfelder fuer die Nummern dieses Standes. Bilder fehlen nur beim
@@ -162,7 +159,7 @@ export function VehicleOverlay({
       `style.load`, das bei einem Kartentyp-Wechsel kommt.
       `style.load` allein reichte nicht: beim Erstaufbau feuert es, bevor
       diese Schicht es abonniert hat, und die Fahrzeuge blieben unsichtbar,
-      obwohl der Schalter beim Start an war (gemeldet 12.11.).
+      obwohl der Schalter beim Start an war.
     */
     if (map.isStyleLoaded()) setup();
     map.once("load", setup);
@@ -210,7 +207,7 @@ export function VehicleOverlay({
   /*
     Ausschalten heisst: keine Fahrzeugpunkte mehr. Vorher blieben sie stehen —
     der Schalter leerte nur die Quelle beim naechsten Tick nicht mehr, und
-    MapLibre zeichnete den letzten Stand weiter (gemeldet 12.11.). Hier wird
+    MapLibre zeichnete den letzten Stand weiter. Hier wird
     die Quelle sofort geleert, unabhaengig vom naechsten Datenabruf.
   */
   useEffect(() => {
@@ -234,7 +231,7 @@ export function VehicleOverlay({
     und MapLibre schloss offene Popups bei jedem Kartenklick von sich aus. Beim
     Wechsel auf ein anderes Fahrzeug raeumte es das Popup ab, bevor die Auswahl
     nachkam — danach war die Auswahl gesetzt, aber kein Popup da, und derselbe
-    oder ein anderer Tipp oeffnete nie wieder eines (gemeldet 12.11.). Jetzt
+    oder ein anderer Tipp oeffnete nie wieder eines. Jetzt
     schliesst nur noch dieser Handler (`closeOnClick: false` in der Huelle).
   */
   useEffect(() => {
@@ -261,7 +258,7 @@ export function VehicleOverlay({
         Nur der Punkt-Layer. Der Halo darunter ist 22 px breit und faengt damit
         Klicks abseits des sichtbaren Symbols; ein Tipp neben einen Bus traf
         dann "Halo von irgendeinem", und Treffer ohne Fahrzeug-Kennung kamen
-        als "leere Karte" an (gemessen 12.11.).
+        als "leere Karte" an.
       */
       // Sammelpunkt zuerst: er liegt über den Einzelpunkten und ist größer.
       const clusterHit = map.queryRenderedFeatures(
@@ -313,7 +310,7 @@ export function VehicleOverlay({
         /*
           Ein Fahrzeug: ins Bild ruecken und dessen Popup zeigen. Zentriert
           wird wie beim Antippen einer Haltestelle — Suchspalte links, Blatt
-          unten (Wunsch 12.11.). `centerOn` haengt an der Karte (siehe
+          unten. `centerOn` haengt an der Karte (siehe
           `MapView.maplibre`), damit die Rechnung nur an einer Stelle steht.
         */
         const treffer = vehiclesRef.current.find((v: Vehicle) => v.id === id);
@@ -326,8 +323,7 @@ export function VehicleOverlay({
         Freie Karte: Schliessen, sonst nichts. Und zwar NUR, wenn ein
         Fahrzeug-Popup offen ist — sonst schluckte dieser Klick den naechsten
         Schritt der Karte (Karte verschieben, Suchpunkt setzen). Vorher blieb
-        das Popup hier stehen; es liess sich danach nicht mehr schliessen
-        (gemeldet 12.11.).
+        das Popup hier stehen; es liess sich danach nicht mehr schliessen.
       */
       if (openIdRef.current) {
         closeRef.current?.();
@@ -352,7 +348,7 @@ export function VehicleOverlay({
     (getestet): ein einzelner Aussetzer im Feed laesst das Popup stehen, erst
     drei Ticks ohne die Fahrt schliessen es. Vorher schloss schon ein
     Aussetzer das Popup und leerte die Referenz — danach oeffnete kein Klick
-    mehr eines (gemeldet 12.11.).
+    mehr eines.
   */
   const { vehicle: openVehicle, forget } = resolveOpenVehicle(
     openId,
@@ -379,7 +375,7 @@ export function VehicleOverlay({
     /*
       Kein Popup gewuenscht: das offene schliessen — ueber die Referenz, die
       `onClose` NICHT zuruecksetzt (sonst liefe der Effekt wieder in den
-      Aufbau-Zweig und baut nach dem Schliessen ein neues: gemessen 12.11.).
+      Aufbau-Zweig und baut nach dem Schliessen ein neues: ).
     */
     if (!openIdRef.current) {
       closeRef.current?.();
@@ -402,7 +398,7 @@ export function VehicleOverlay({
         ueber MapLibre), MUSS die Auswahl mit weg. Sonst bleibt `openId`
         stehen, `openVehicle` findet das Fahrzeug weiter — und der naechste
         Tipp auf dasselbe Fahrzeug oeffnet nie wieder ein Popup, weil der
-        Effekt glaubt, es sei schon offenes (gemeldet 12.11.).
+        Effekt glaubt, es sei schon offenes.
       */
       handle.onClose(() => {
         if (popupRef.current !== handle) return;
@@ -429,8 +425,7 @@ export function VehicleOverlay({
 
   /*
     Folgen: das Fahrzeug in der Mitte halten — aber nicht bei jedem Tick neu
-    setzen, sonst springt das Bild im 5-s-Takt (Wunsch 12.11.: folgen heißt
-    „immer im Bildschirm zentriert"). Nachgezogen wird erst, wenn der Bus aus
+    setzen, sonst springt das Bild im 5-s-Takt. Nachgezogen wird erst, wenn der Bus aus
     einem Toleranzkreis laeuft.
   */
   useEffect(() => {

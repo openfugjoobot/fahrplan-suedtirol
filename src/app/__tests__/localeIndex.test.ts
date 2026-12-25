@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 /**
  * Einstieg `/<locale>`: Website-Landing oder App-Auskunft?
- *
  * Der Einstieg `/` ist die Startseite der Website und muss auch fuer Chrome
- * die Startseite bleiben: sonst verweigert es die Installation (gemessen
- * 12.11.). Nur `?source=pwa` schickt in die Auskunft.
+ * die Startseite bleiben: sonst verweigert es die Installation. Nur `?source=pwa` schickt in die Auskunft.
  */
 const redirect = vi.fn((ziel: string) => {
   throw Object.assign(new Error("redirect"), { ziel });

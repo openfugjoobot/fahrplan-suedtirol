@@ -26,7 +26,7 @@ describe("fitPadding", () => {
       Rand bei ungleichen Raendern) in der Streifenmitte landet:
       bottom = height + top - 2 * centerY = 1000 + 214 - 914 = 300.
       Die fruehere Erwartung `1000 - 452` setzte `top == 0` voraus und liess
-      die Route 63 px unter der Streifenmitte landen (gemessen 29.10.).
+      die Route 63 px unter der Streifenmitte landen.
     */
     expect(pad.bottomRight).toEqual([8, 1000 + 214 - 2 * 457]);
   });
@@ -104,7 +104,7 @@ test("MAX_BOTTOM_SHARE laesst das Sheet ueber die Haelfte belegen", () => {
   /*
     0.3 war zu knapp: das Blatt steht mobil bei `peek` schon auf rund der
     Haelfte, das Einpassen rechnete aber mit 30 % — die Route verschwand unten
-    unter der Kante (gemeldet 30.10.).
+    unter der Kante.
   */
   expect(MAX_BOTTOM_SHARE).toBe(0.55);
 });

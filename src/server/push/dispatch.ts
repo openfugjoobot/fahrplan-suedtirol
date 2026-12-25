@@ -5,7 +5,7 @@ import type { PushSubscriptionRecord, PushStore } from "./store";
 import { PUSH_RETENTION_MS } from "./store";
 import type { DeviceRecord, DeviceStore } from "./devices";
 
-/** Welche Meldungen eine Benachrichtigung ausloesen (Wunsch 18.12.). */
+/** Welche Meldungen eine Benachrichtigung ausloesen. */
 export const PUSH_PRIORITIES: ReadonlySet<Priority> = new Set(["high", "veryHigh"]);
 
 const LOCALES: Locale[] = ["de", "it", "en"];
@@ -82,7 +82,6 @@ export function buildPushPayload(message: TrafficMessage, locale: Locale): strin
 
 /**
  * Prueft die EFA-Meldungen und schickt neue wichtige Meldungen an alle Abos.
- *
  * Der erste Lauf nach dem Einschalten markiert nur den Altbestand (kein
  * Benachrichtigungsregen). Danach merkt sich jedes Abo die IDs, die es
  * bekommen hat; so wird eine fehlgeschlagene Zustellung beim naechsten Lauf

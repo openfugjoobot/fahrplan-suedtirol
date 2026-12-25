@@ -10,7 +10,6 @@ import {
 
 /**
  * Die Beispielverbindung auf der Landing-Karte.
- *
  * Sie wird bei jedem Seitenaufruf neu berechnet (`/api/connections`) und nur
  * gezeichnet — die Karte bleibt ohne Aktionen. Die Antwort ist bereits die
  * `Connection` der App; getestet wird, dass sie unverändert durchgereicht

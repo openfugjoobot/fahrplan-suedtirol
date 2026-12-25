@@ -1,6 +1,5 @@
 /**
  * Einrasten einer Ziehbewegung — die Entscheidung, ohne DOM und ohne React.
- *
  * Vorher stand die Regel in `sheetGeometry.ts` direkt neben den DOM-Messungen
  * (`getComputedStyle`, `getBoundingClientRect`). Damit lag sie in jsdom still:
  * `sheetDragLimit()` liefert dort immer 0, und jeder Test hätte nur die

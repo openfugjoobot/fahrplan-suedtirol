@@ -82,7 +82,6 @@ function elementOf(target: EventTarget | null): Element | null {
 
 /**
  * Darf auf diesem Ziel eine Zieh-Geste beginnen?
- *
  * Bedienelemente sind ausgenommen — ausser sie sind ausdruecklich als
  * Ziehflaeche markiert (`data-sheet-drag`, z. B. der Meldungs-Streifen im
  * Detail): dort zieht die Geste das Blatt, ein Tipp schaltet weiter um.
@@ -103,13 +102,11 @@ function interactiveTarget(target: EventTarget | null): boolean {
 /**
  * Bottom-Sheet für Mobil mit zwei Stufen: klein (`peek`, 35 % der verfügbaren
  * Höhe) oder ganz (`full`, 100 %).
- *
  * Die ganze Fläche lässt sich nach oben oder unten ziehen — nicht mehr nur die
  * Lasche. Ein Tipp auf Inhalt hebt das Blatt nicht mehr schlagartig an: die
  * Höhe folgt dem Finger, und erst nach dem Loslassen (bzw. über einen Wisch)
  * rastet es ein. Knöpfe, Links und Eingabefelder bleiben ausgenommen und
  * behalten ihre normale Tipp-Aktion.
- *
  * Gescrollt wird im Inhalt erst, wenn das Blatt auf `full` steht; auf `peek`
  * zieht jede senkrechte Geste das Blatt.
  */

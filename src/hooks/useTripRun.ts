@@ -14,11 +14,9 @@ export interface TripRunResult {
 
 /**
  * Die ganze Fahrt zu einer Abfahrt nachladen (alle Halte plus Fahrspur).
- *
  * Die Abfahrtsliste kennt nur einen Ausschnitt (`prevStopSeq`/`onwardStopSeq`);
  * den vollständigen Verlauf holt `XML_STOPSEQCOORD_REQUEST` über die
  * Fahrtkennung, die in jeder Abfahrt mitkommt.
- *
  * Ohne Kennung (oder bei einem Fehler) bleibt `run` null — die Ansicht fällt
  * dann auf den Ausschnitt zurück, statt leer zu bleiben. `isError` sagt dem
  * Aufrufer, dass der Rückfall ein Fehlerfall ist und nicht „es gibt keinen

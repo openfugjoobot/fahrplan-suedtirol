@@ -1,6 +1,5 @@
 /**
  * Schriftgroesse der App: klein, normal, gross.
- *
  * Die drei Stufen setzt `globals.css` auf 100 %, 112,5 % und 125 %; ohne Wahl
  * gilt „normal" (18 px). Hier liegt die Quelle fuer Layout (Boot-Skript) und
  * Kopfzeile (Auswahl) — wie bei der Darstellung (`theme.ts`).
@@ -41,7 +40,6 @@ export function applyTextSize(size: TextSize): void {
 
 /**
  * Gespeicherte Stufe anwenden. Ohne gueltige Wahl bleibt es bei `normal`.
- *
  * Fuer Seiten, die NICHT das Inline-Skript im Kopf ausfuehren — die 404-Seite
  * wird erst im Browser gerendert und wendet die Stufe selbst an.
  */

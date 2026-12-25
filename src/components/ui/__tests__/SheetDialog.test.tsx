@@ -30,8 +30,7 @@ describe("Sheet als Dialog", () => {
   test("Escape schließt und gibt den Fokus an den Auslöser zurück", async () => {
     /*
       Vorher stand nur `aria-modal="true"` an der Fläche: Escape schloss
-      nichts, und nach dem Schließen lag der Fokus auf `<body>` (gemessen
-      07.12.).
+      nichts, und nach dem Schließen lag der Fokus auf `<body>`.
     */
     render(mitSprache(<Dialog modal />));
     const ausloeser = screen.getByRole("button", { name: "Verbindung öffnen" });

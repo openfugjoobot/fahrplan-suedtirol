@@ -35,7 +35,6 @@ import { useT } from "@/i18n/provider";
 /**
  * Fahrzeugverlauf einer Abfahrt: die Halte davor und danach mit Planzeit und
  * Verspätung — dieselbe Ansicht, die man aus den Verbindungsdetails kennt.
- *
  * Die Daten liefert EFA am Ende jedes Abfahrtseintrags (`prevStopSeq` und
  * `onwardStopSeq`), aber nur wenn die Abfrage `includeCompleteStopSeq=1` setzt.
  * Ohne diese Angaben zeigt die Ansicht einen Hinweis statt einer leeren Liste.
@@ -256,8 +255,7 @@ export function TripRail({
         Desktop: Hoehe ausdruecklich begrenzen. Die Kette „Wrapper mit
         max-height -> Blatt mit max-height:100 %" laeuft hier ins Leere: ein
         Prozentwert gegen einen Elternteil OHNE feste Hoehe ist unbestimmt,
-        also wuchs der Verlauf unbegrenzt (gemessen 1092 px in einem 900-px-
-        Fenster) und das untere Ende — ausgerechnet das Ziel — lag
+        also wuchs der Verlauf unbegrenzt und das untere Ende — ausgerechnet das Ziel — lag
         unsichtbar hinter dem Beschnitt, ohne Scrollbalken.
       */
       className="pointer-events-auto relative rounded-none md:max-h-[var(--sheet-max-desktop)] md:rounded-[var(--radius-sheet)]"

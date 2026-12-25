@@ -41,7 +41,6 @@ function samePlace(a: StopPoint | null, b: StopPoint | null): boolean {
 /**
  * Wandelt eine Verbindung in eine lineare Abfolge für das Etappen-Diagramm:
  * Halt, Fahrt, Halt — und zwischen zwei Etappen ein Umstieg mit Wartezeit.
- *
  * Ankunft und Abfahrt am selben Halt erscheinen nur einmal: kommt man zu Fuß
  * an und fährt dort ab (oder umgekehrt), teilen sich beide Etappen einen Knoten.
  */

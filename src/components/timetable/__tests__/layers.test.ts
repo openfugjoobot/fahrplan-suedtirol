@@ -46,7 +46,7 @@ describe("bottomSheetVisible", () => {
   });
 
   it("laesst alles unten weg, solange Uhrzeit oder Filter offen sind", () => {
-    // Das offene Feld braucht die Hoehe (Wunsch 17.12.).
+    // Das offene Feld braucht die Hoehe.
     const offen = { trayOpen: true };
     expect(bottomSheetVisible(sheet({ ...offen, messagesOpen: true }))).toBe(true);
     expect(bottomSheetVisible(sheet({ ...offen, detailOpen: true }))).toBe(false);
@@ -103,7 +103,7 @@ describe("cardLayout", () => {
   });
 
   it("klappt den Ring nach einem Tipp auf die Karte zu, auch ohne Suche", () => {
-    // Wunsch 17.12.: der Tipp auf die Karte macht den Ring immer zur Zeile.
+    // der Tipp auf die Karte macht den Ring immer zur Zeile.
     const layout = cardLayout({
       searchMode: "ring",
       isMobile: true,

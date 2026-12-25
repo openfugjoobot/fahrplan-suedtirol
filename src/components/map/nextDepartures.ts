@@ -4,7 +4,6 @@ import { clockToMinutes } from "@/lib/duration";
 /**
  * Die nächsten N Abfahrten ab einem Zeitpunkt — Grundlage für die kleinen
  * Popovers auf der Karte.
- *
  * Verglichen wird mit der Echtzeit, wenn es eine gibt (sonst mit der
  * Planzeit): eine um 3 Minuten verspätete Fahrt um 10:15 ist um 10:16 noch
  * nicht weg.

@@ -6,7 +6,6 @@ import { useT } from "@/i18n/provider";
 
 /**
  * Statusspruch während einer Suche — wechselt im Sekundentakt.
- *
  * Kein Fortschrittsbalken, keine Prozentzahl (die gibt es hier nicht zu wissen),
  * sondern eine Abfolge ehrlicher Tätigkeiten: man sieht, dass die Abfrage
  * arbeitet, und woran sie gerade ist.
@@ -50,7 +49,6 @@ function Bar({ className, index = 0 }: { className?: string; index?: number }) {
 
 /**
  * Ladezustand der Ergebnisliste.
- *
  * Füllt das Sheet mit Zeilen im Format der echten Verbindungen, nur ohne
  * Inhalt: Zeitblock, Linien-Badges, Zielzeile, Ankunftszeit. Darüber steht der
  * wechselnde Status (Text + Sekunden), über der ganzen Liste läuft ein
@@ -90,14 +88,14 @@ export function ListLoading({
     */
     <div className="relative flex min-h-full flex-1 flex-col">
       {/*
-        Statuszeile oben, ueber den Zeilen (Wunsch 22.12.). Fruehere Fassung:
+        Statuszeile oben, ueber den Zeilen. Fruehere Fassung:
         sticky am unteren Blattrand — dort war sie in einem kurzen Blatt nur
         noch Beiwerk zur Zeile darunter.
 
         Die Zeile ist die der Abfahrts-Anzeige „vor X s aktualisiert"
         (`Freshness` in `NearbyDepartures`): gleiches `px-4 py-1.5`, gleiche
         Schriftgroesse, Punkt davor. Innerhalb der Zeile steht der Text links,
-        der Sekundenzaehler rechts (Wunsch 22.12.) — die Zeile selbst bleibt
+        der Sekundenzaehler rechts — die Zeile selbst bleibt
         aber oben. Bei den Verbindungen gibt es diesen Zaehler nach dem Laden
         nicht; die Zeile steht trotzdem an derselben Stelle, damit beide
         Ansichten gleich aussehen.

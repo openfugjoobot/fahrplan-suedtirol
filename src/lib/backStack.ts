@@ -1,32 +1,10 @@
 /**
- * Zurueck-Taste (Android-Navigationsleiste, Browser-Zurueck) fuer Ebenen
- * INNERHALB der Auskunft.
- *
- * Ohne diesen Stapel verliess ein Zurueck-Tipp die Seite bzw. schloss die
- * installierte App — auch wenn nur ein Sheet offen war. Jede offene Ebene
- * (Meldungen, Tarife, Fahrtbegleiter, Detail, …) bekommt deshalb einen
- * eigenen History-Eintrag:
- *
- *   - Oeffnen:  `pushState({ __fpBack: key })` — gleiche URL, nur ein Marker.
- *   - Zurueck:  `popstate` schliesst die oberste offene Ebene.
- *   - UI zu:    der Eintrag wird mit `history.go(-n)` wieder abgebaut, sonst
- *               braeuchte der naechste Schritt zwei Tipps.
- *
- * Die Eintraege zeigen auf DIESELBE URL. Next.js kopiert in seinem
- * `pushState`-Patch seine internen Felder (`__NA`, Router-Baum) in fremde
- * Eintraege (nachgesehen in `next/dist/client/components/app-router.js`),
- * deshalb bleibt Zurueck ein reiner Verlaufs-Schritt: kein Reload, kein
- * erneutes Laden der Route.
- *
- * Bewusst KEIN Query-Parameter als Zustand (`?detail=1`): die Auskunftsseiten
- * muessen statisch bleiben (Manifest/Installierbarkeit, siehe AGENTS.md), und
- * `?messages=1` wird beim Start absichtlich per `replaceState` entfernt.
- *
- * Der Abgleich laeuft in einem Microtask, weil React mehrere Ebenen in einem
- * Commit schliessen kann (`openCompanion` schliesst Meldungen, Detail und
- * Tarife). Dann wird EIN `history.go(-n)` daraus statt n Einzelschritte, und
- * es bleiben keine toten Eintraege zurueck, bei denen Zurueck scheinbar nichts
- * tut.
+ * Zurück-Taste für Ebenen innerhalb der Auskunft.
+ * Jede offene Ebene bekommt einen History-Eintrag auf derselben URL
+ * (`pushState({ __fpBack: key })`); `popstate` schließt die oberste Ebene,
+ * und Schließen per UI baut den Eintrag mit `history.go(-n)` ab. Kein Reload,
+ * kein Query-Parameter — die Auskunftsseiten müssen statisch bleiben.
+ * Details: ADR 0010.
  */
 
 /** Schluessel im History-Eintrag — klein und namespaced. */
@@ -47,8 +25,7 @@ let erwartetePops = 0;
  * Ebenen, die waehrend eines laufenden Rücksprungs aufgegangen sind. Ihr
  * Eintrag wird erst NACH dem Sprung geschoben: sonst landet der Sprung auf dem
  * frisch geschobenen Eintrag, und Verlauf und Ebenen laufen auseinander
- * (gemessen: Popup-Pick schliesst das Popup und oeffnet im selben Zug die
- * Ergebnisliste).
+ *.
  */
 let ausstehendePushes: string[] = [];
 

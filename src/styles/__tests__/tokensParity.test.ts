@@ -4,13 +4,11 @@ import { describe, expect, it } from "vitest";
 
 /**
  * `shared/design/tokens.json` gegen `src/styles/tokens.css`.
- *
  * Die JSON ist die gemeinsame Quelle für Web, Android und iOS (siehe
  * `shared/README.md`); solange es keinen Generator gibt, wird sie von Hand
  * nachgezogen. Ohne Wächter heißt „von Hand" irgendwann „teilweise": eine neue
  * Variable oder ein geänderter Kontrast-Fix steht dann in der CSS und nicht in
  * der JSON, und die native App baut ein anderes Bild als das Web.
- *
  * Aufbau der JSON, wie sie angelegt ist:
  * - `light` enthält ALLE Variablen aus `:root`.
  * - `dark` enthält nur die, die `[data-theme="dark"]` tatsächlich überschreibt;

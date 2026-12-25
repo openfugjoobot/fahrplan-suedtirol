@@ -47,7 +47,6 @@ export function I18nProvider({
 
 /**
  * Ohne Provider gilt der englische Katalog — die Rueckfallsprache.
- *
  * Bewusst kein Fehler: viele Tests rendern einzelne Komponenten ohne den
  * Baum des Layouts, und in der App liegt der Provider immer darueber (siehe
  * `app/[locale]/layout.tsx`). Ein Test prueft, dass der Provider die Sprache

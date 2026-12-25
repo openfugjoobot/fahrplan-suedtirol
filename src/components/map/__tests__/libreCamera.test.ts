@@ -4,7 +4,6 @@ import { fitPadding, focusX } from "@/components/map/fitPadding";
 
 /**
  * `fitRoute` uebersetzt die `fitPadding`-Form in MapLibre-Raender.
- *
  * Der Fehler, den diese Tests festhalten (29.10., gebaute App): rechts und
  * unten wurden `bottomRight[0]`/`bottomRight[1]` direkt eingesetzt, obwohl
  * `bottomRight[0]` der Rand RECHTS ist und `bottomRight[1]` ein Abstand, der
@@ -127,7 +126,6 @@ describe("fitRoute", () => {
 
 /**
  * Nachziehen, wenn sich die Insets aendern.
- *
  * Belegt am 29.10. in der gebauten App: beim Start der Suche steht das Sheet
  * noch auf `peek` (Inset klein). Die Kamera passt die Route darauf ein — und
  * erst DANACH meldet `sheetInsetFor` die aufgezogene Hoehe. Ohne Nachziehen
@@ -157,7 +155,6 @@ describe("shouldRefitOnInsets", () => {
 
 /**
  * Einpassen OHNE `fitBounds`.
- *
  * Belegt am 29.10. in der gebauten App: `fitBounds` lief fehlerfrei durch
  * (`fitRoute` 830 Punkte, Raender korrekt), die Kamera blieb aber auf z13/
  * Bozen — `map.getZoom()` unveraendert, keine Canvas-Transform. Das Ziel lag
@@ -218,7 +215,6 @@ describe("fitRoute mit Mindestzoom der Karte", () => {
 
 /**
  * Der Fokusflug setzt den Punkt in den SICHTBAREN Streifen — nicht „irgendwo".
- *
  * Gemessen (12.12., gebaute App): nach dem Entfernen des Ziels blieb die
  * Start-Haltestelle 3359 px links vom Bild, „es zoomt irgendwohin". Zwei
  * Ursachen im Flug selbst: der Versatz wurde gespiegelt angewandt (Ziel rechts

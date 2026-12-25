@@ -66,7 +66,6 @@ interface Props {
 
 /**
  * Fahrtbegleiter als erzaehlte Fahrt.
- *
  * Die Kette besteht aus den Bausteinen der App (Perlenachse, Knoten und
  * Typografie aus `ui/pearlChain`, Knoten aus `companionRows`) — sie sieht
  * damit aus wie die Etappenkette im Begleiter, nicht wie eine Nachbildung.

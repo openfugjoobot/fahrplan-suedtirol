@@ -4,28 +4,11 @@ import { useEffect, useRef } from "react";
 import * as ml from "maplibre-gl";
 
 /**
- * Die Kartenbedienung ist MapLibres eigene: Zoom + Kompass
- * (`NavigationControl`) und Standort (`GeolocateControl`). Frueher stand hier
- * eine eigene Knopfreihe in `AppShell` (Wunsch 19.12.), die dieselben Dinge
- * nachbaute — inklusive Nord-/Kurs-Knopf und Aufklappen. Seit 23.12. ist sie
- * weg (Wunsch: „native MapLibre/Protomaps-Kartenbedienung, nicht die
- * nachgebaute").
- *
- * Was dabei bei uns bleibt und deshalb hier durchgereicht wird:
- *
- * - **Der eigene Punkt.** `showUserLocation` ist aus: der Standort-Marker
- *   kommt aus `useMapUserLocation` (ein Puls-Punkt, an dem auch der
- *   Fahrtbegleiter und die Geofence haengen). Zwei Punkte uebereinander waeren
- *   genau die Art Doppelung, die die eigene Reihe hatte.
- * - **Die Ortung selbst** bleibt bei `useGeolocation` — der Fix geht als
- *   `onLocateFix` zurueck (Punkt + Frische), Fehler als `onLocateError`.
- * - **Die Kamera faehrt das Control.** `trackUserLocation: false`, kein
- *   `fitBoundsOptions`-Eingriff: der Knopf zentriert auf die Position, Zoom
- *   bleibt wie er ist — bewusst nativ (Entscheidung 23.12.).
- *
- * Die Beschriftung der Knoepfe kommt nicht von hier, sondern aus
- * `MapOptions.locale` (`mapLocale.ts`): MapLibre liest sie beim Bau der Karte
- * und beschriftet den Standort-Knopf erst asynchron nach.
+ * Kartenbedienung ist MapLibres eigene: `NavigationControl` (Zoom, Kompass)
+ * und `GeolocateControl`. Die App liefert nur den eigenen Standortpunkt
+ * (`showUserLocation: false`), die Ortung (`useGeolocation`) und die
+ * Beschriftung über `MapOptions.locale`. Die Kamera fährt das Control
+ * (`trackUserLocation: false`), kein `fitBounds`-Eingriff. Details: ADR 0008.
  */
 
 export interface MapControlsOptions {

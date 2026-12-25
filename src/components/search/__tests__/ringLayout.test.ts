@@ -6,7 +6,6 @@ import { STAGE_HEIGHT_CSS, ringLayout, type RingLayoutInput } from "../ringLayou
  * pruefen liess. Diese Tests halten die Eigenschaften fest, die man mit dem
  * Auge nicht zuverlaessig sieht: gleichmaessige Plaetze, Kreisform, mittige
  * Zeile, kein Ueberlappen bei grosser Schrift.
- *
  * Zwei Koordinatensysteme, wie im Modul beschrieben: `ringSquare` rechnet im
  * Quadrat (dort ist der Ring ein echter Kreis), `nodePoint`/`toStage` legen das
  * Ergebnis auf die oben und unten zugeschnittene Buehne — dabei wird nur die
@@ -97,7 +96,7 @@ describe("ringLayout: Zeile", () => {
   it("verkleinert die Kreise erst ab sechs Plaetzen", () => {
     // 5 Halte + Mitte + Lupe + Plus = 8 Plaetze.
     expect(layout({ compact: true, stops: 5 }).rowSmall).toBe(true);
-    // 1 Halt + Mitte + Lupe + Plus = 4 Plaetze bleiben gross (Wunsch 18.12.).
+    // 1 Halt + Mitte + Lupe + Plus = 4 Plaetze bleiben gross.
     expect(layout({ compact: true, stops: 1 }).rowSmall).toBe(false);
   });
 

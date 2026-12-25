@@ -141,7 +141,6 @@ export interface RingStageProps {
 
 /**
  * Die Schnellwahl-Bühne: Kreise, Faden, Ziehen und Einrasten.
- *
  * Derselbe Code steht in der Auskunft und auf der Landing Page — die
  * Geometrie kommt aus `ringLayout`, die Feder aus `ringThread`, das Band aus
  * `chainBand`, die Kreise aus `RingNode`. Was den beiden Ansichten

@@ -4,12 +4,10 @@ import { join } from "node:path";
 
 /**
  * Installationskriterien des Manifests.
- *
  * Chrome bietet „App installieren" nur an, wenn unter anderem ein PNG in
  * 192x192 und eins in 512x512 im Manifest stehen — fehlt eines, zeigt es
- * stillschweigend nur „Verknuepfung erstellen" (gemeldet 12.11.; die 192er
+ * stillschweigend nur „Verknuepfung erstellen" (; die 192er
  * lagen im `public/`, standen aber nicht im Manifest).
- *
  * Geprueft wird der Quelltext der beiden Manifest-Quellen: das JSON entsteht
  * erst zur Laufzeit, und ein Rendern ueber die Route zoege den halben
  * Next-Stack in den Test.
@@ -21,8 +19,7 @@ describe("PWA-Manifest", () => {
     Es darf nur EIN Manifest geben. Next bevorzugt `src/app/manifest.ts`
     gegenueber `metadata.manifest` im Layout — die Wurzeldatei hat deshalb
     jede Sprachfassung ueberschrieben und `start_url: /de/landing`
-    durchgesetzt (gemessen 12.11.: im HTML von `/de/fahrplan` stand
-    `/manifest.webmanifest`). Wer sie wieder anlegt, bricht die Installation
+    durchgesetzt. Wer sie wieder anlegt, bricht die Installation
     in der Auskunft, ohne dass ein Test sonst etwas merkt.
   */
   it("hat keine Wurzel-Manifestdatei, die die Sprachfassung ueberschreibt", () => {
@@ -75,7 +72,7 @@ describe("PWA-Manifest", () => {
       /*
         Ohne `scope` gilt der Ordner der start_url (`/de/`, `/it/`, `/en/`).
         Der Sprachwechsel in der installierten App lag dann ausserhalb und
-        oeffnete einen Browser-Tab mit Web-Leiste (gemeldet 13.12.).
+        oeffnete einen Browser-Tab mit Web-Leiste.
       */
       expect(quelltext).toMatch(/scope:\s*"\/"/);
     });

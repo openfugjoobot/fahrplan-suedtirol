@@ -2,7 +2,6 @@ import type { Vehicle } from "@/domain/vehicle";
 
 /**
  * Welches Fahrzeug ist gerade "offen"?
- *
  * Der Fehler vom 12.11.: Sobald ein Fahrzeug in EINEM Tick fehlte (Feed
  * liefert es nicht mit), wurde das Popup geschlossen und `popupRef` geleert —
  * `openId` blieb aber stehen. Der naechste Tipp fand dann "id gleich" und

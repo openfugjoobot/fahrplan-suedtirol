@@ -1,6 +1,5 @@
 /**
  * Kopf einer Landing-Sektion.
- *
  * Die Nummer steht als Randindex an der Haarlinie, darunter Titel und
  * Vorspann. Kein Eyebrow: die Überschrift trägt sich selbst, das Etikett
  * darüber war nur eine zweite, kleinere Überschrift.

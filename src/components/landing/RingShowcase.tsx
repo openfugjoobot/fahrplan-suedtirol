@@ -23,7 +23,6 @@ interface Props {
 
 /**
  * Der Ring als Instrument über der echten Karte.
- *
  * Keine Nachbildung: die Kreise, das Ziehen, der Faden und das Band kommen aus
  * `RingStage` — demselben Baustein, der in der Auskunft die Schnellwahl
  * trägt. Die fünf Halte sind fest, ihre Namen kommen aus EFA (in der Sprache

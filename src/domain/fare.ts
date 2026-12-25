@@ -1,6 +1,5 @@
 /**
  * Fahrpreis-Typen — geteilt zwischen Server (Use-Case) und Client (Hook/Komponente).
- *
  * Liegen in `domain/`, weil beide Schichten sie brauchen: der Use-Case
  * `server/usecases/fares.ts` erzeugt sie, der Hook `hooks/useFares.ts` und
  * die Komponente `components/results/FareSheet.tsx` konsumieren sie.

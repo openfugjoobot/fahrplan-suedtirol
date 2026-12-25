@@ -3,12 +3,10 @@ import { motKindForLeg } from "@/components/ui/mot";
 
 /**
  * Fahrt-Linie: eine EFA-Verbindung als GeoJSON.
- *
  * Der Geometrieweg ist derselbe wie in der App: `leg.path` ist eine
  * Leerzeichen-getrennte Liste ``lon,lat``-Paare (kein GeoJSON, kein encoded
  * polyline). `parsePath` im Hauptprojekt liefert daraus `[lat, lon]`; hier
  * direkt `[lon, lat]`, weil GeoJSON diese Reihenfolge erwartet.
- *
  * Jede Etappe wird ein eigenes Feature mit ihrer Gattung als Eigenschaft —
  * Farbe und Strichmuster setzt der Layer, nicht der Aufrufer.
  */
@@ -48,7 +46,6 @@ export function parsePathToGeoJson(path?: string | null): Array<[number, number]
 
 /**
  * EFA-JSON: ein Wert, ein Objekt mit numerischen Schluesseln oder eine Liste.
- *
  * Gemessen an der echten Antwort (29.10., EFA02): `legs` ist ein OBJEKT
  * `{ "0": {...}, "1": {...}, "2": {...} }` — weder Array noch `{leg:[...]}`.
  * Der frueher hier benutzte `Array.isArray(...) ? ... : []` hat deshalb
@@ -69,10 +66,8 @@ function legList(value: unknown): unknown[] {
 
 /**
  * Verbindung → GeoJSON-Features.
- *
  * Die Huellen (`{ leg: {...} }`) und die Objektform oben werden abgefangen,
  * statt sich auf eine Form zu verlassen.
- *
  * Die Gattung kommt aus `motKindForLeg`, also derselben Regel wie Badge und
  * Detailansicht: Ersatzbus-Code 17 vor `mode.type` vor `motType`. Kein
  * zweiter Codesatz hier.
@@ -91,7 +86,7 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
       Vorher las der Code nur `l.mode?.code`; bei einer App-Connection waren
       alle drei Felder `undefined`, `motKindForLeg` fiel auf `motKind(undefined)`
       und damit auf "bus" zurueck. Ergebnis: jede Linie in Bus-Blau, waehrend
-      Leaflet (das `motKindForLeg(leg)` direkt aufruft) die richtige Farbe
+      die fruehere Fassung (das `motKindForLeg(leg)` direkt aufruft) die richtige Farbe
       zeichnete. Beide Formen werden jetzt gelesen.
     */
     const l = leg as {
@@ -118,7 +113,7 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
           `code` gehoert mit: die EFA-Antwort markiert Ersatzbusse ueber
           `mode.code: "17"`, waehrend `mode.type` ein gewoehnlicher Bus (3)
           bleibt. Ohne den Code fiel jeder Ersatzbus auf Bus-Farbe zurueck und
-          die Linie sah anders aus als in der Leaflet-Fassung, die
+          die Linie sah anders aus als in der frueheren Fassung, die
           `motKindForLeg` mit allen drei Feldern aufruft.
         */
         kind: motKindForLeg({
@@ -165,12 +160,10 @@ export function legsToFeatures(trip: unknown): LegFeature[] {
 
 /**
  * Umstiegs-Fusswege einer Etappe als Linien.
- *
  * `raw.footpath` ist eine Liste von Bloecken (Vorbereitung/Nachbereitung),
  * jeder Block eine Liste `footpathElem`. Jedes Element laeuft von `orig` nach
  * `dest`, beide mit `x`/`y` als String. Ein Element ohne brauchbare
  * Koordinaten faellt weg — lieber eine Luecke als eine Linie zum Nullpunkt.
- *
  * Die Stuecke werden NICHT zu einer Linie verkettet: sie koennen an einer
  * Treppe die Ebene wechseln, und eine gerade Verbindung zwischen zwei
  * Ebenen waere eine Luege. Jedes Stueck bleibt fuer sich.
@@ -209,7 +202,6 @@ function footpathLegs(raw: unknown): Array<Array<[number, number]>> {
 
 /**
  * Halte entlang der Verbindung als Punkte.
- *
  * Quelle sind die bereits gezeichneten Etappen (`departure`/`arrival`) plus
  * die Zwischenhalte, sofern die Quelle sie mit Koordinaten liefert. Bewusst
  * keine zweite Abfrage: die Karte soll ohne Netz genau das zeigen, was in
@@ -224,8 +216,7 @@ export function stopFeaturesOf(connection: unknown): Array<{
     `connection: true` trennt die Halte der GEZEIGTEN Verbindung von denen
     einer laufenden Fahrt: beide liegen in derselben Quelle. Die Karte darf
     Start und Ziel der Verbindung nicht zusätzlich als kleine Punkte über die
-    großen Endpunkte malen (gemeldet 18.12.: „über der großen weißen Kugel
-    eine kleine").
+    großen Endpunkte malen.
   */
   properties: { name: string; role: "start" | "stop" | "end"; connection: true };
 }> {
@@ -240,7 +231,7 @@ export function stopFeaturesOf(connection: unknown): Array<{
   if (legs.length === 0) return [];
 
   /*
-    Echte EFA-Antwort (gemessen 29.10.): eine Etappe traegt KEINEN
+    Echte EFA-Antwort: eine Etappe traegt KEINEN
     `departure`/`arrival`, sondern `points` (Abfahrt, Ankunft) und `stopSeq`
     (alle Halte mit `ref.coords`). Der Mapper der App baut daraus
     `departure`/`arrival`; die Vorschau bekommt die Rohantwort. Deshalb beide
@@ -281,7 +272,7 @@ export function stopFeaturesOf(connection: unknown): Array<{
       Reihenfolge: erst die Zwischenhalte EINER Etappe, dann Abfahrt und
       Ankunft. Vorher kehrte die `points`-Verzweigung frueh zurueck und liess
       `intermediateStops` liegen — deshalb fehlten in der MapLibre-Fassung
-      alle Halte zwischen zwei Knoten, obwohl Leaflet sie zeichnet.
+      alle Halte zwischen zwei Knoten, obwohl die Karte sie zeichnet.
 
       Die Quelle liefert je nach Endpunkt beide Formen: `points`
       (Abfahrt/Ankunft) und `intermediateStops` (die Halte dazwischen).
@@ -348,7 +339,6 @@ export const LEG_OUTLINE_COLOR = LIGHT.lineOutline;
 
 /**
  * Start- und Endpunkt einer Etappenkette als eigene Punkte.
- *
  * Die App zeigt Knoten an jeder Etappen-Grenze (Umstieg) — hier reichen Start
  * und Ziel: sie beantworten die Frage "wo faengt es an, wo hoert es auf",
  * ohne die Karte mit Punkten zuzustellen.

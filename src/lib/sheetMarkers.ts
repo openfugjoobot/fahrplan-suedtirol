@@ -1,12 +1,10 @@
 /**
  * Die `data-*`-Verträge der Blaetter — an einer Stelle, statt als String-Literal
  * in sechs Komponenten, zwei Hooks und einem halben Dutzend E2E-Specs.
- *
  * Sie sind keine Kosmetik: sie entscheiden, was ein Tipp tut (aufziehen, Zeile
  * wählen, Knopf treffen), wo der Scroller liegt und wie Karte und Overlay das
  * Blatt erkennen. Wer einen Marker umbenennt, bricht Verhalten still — TypeScript
  * merkt es nur, solange die Attribute diese Konstanten benutzen.
- *
  * Bewusst NICHT umgestellt: `data-sheet-state`, `data-snap` und `data-dragging`.
  * Die liest Playwright als Attribute (`toHaveAttribute("data-snap", ...)`), ein
  * spreizender Spread würde den Specs nichts bringen, und `data-sheet-state`

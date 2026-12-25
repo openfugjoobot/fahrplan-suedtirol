@@ -6,13 +6,11 @@ import { Icon, type IconName } from "./Icon";
 
 /**
  * Der eine runde Symbol-Knopf: schliessen, zurueck, entfernen, Stern, teilen.
- *
  * Vorher stand `grid size-9 place-items-center rounded-full …` 44-mal im Code,
  * in 18 Dateien und mit leicht verschiedenen Hover-Tönen, Icon-Grössen und
  * Disabled-Zustaenden. Zwei Dinge waren dadurch still falsch: einzelne Knöpfe
  * hatten kein `disabled:opacity-40`, andere waren unter 44 px hoch (WCAG 2.5.8
  * verlangt 24 px, die Marke setzt 44 für die Finger — deshalb `touch`).
- *
  * Der Baustein besitzt nur die **Form** (Raster, Grösse, Radius, Deaktiviert)
  * und ein Farbschema je Zweck. `className` bleibt für Lage (`-mr-1`,
  * `absolute …`) und Übergänge; Farben gehören nicht hinein — `cn` fügt

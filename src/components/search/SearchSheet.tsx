@@ -54,13 +54,12 @@ interface SearchSheetProps {
   /**
    * Uhrzeit- oder Filterfeld aufgeklappt (`true`) bzw. wieder zu (`false`).
    * Der Aufrufer blendet dann die anderen Flaechen aus, damit die Maske den
-   * Platz hat (Wunsch 17.12.: „macht man Uhrzeit oder Filter an, sollen unten
+   * Platz hat („macht man Uhrzeit oder Filter an, sollen unten
    * alle sichtbaren Sheets ausgeblendet werden").
    */
   onTrayOpen?: (open: boolean) => void;
   /**
    * Doppelklick auf eine leere Stelle der Maske: zur Schnellwahl wechseln
-   * (Wunsch 17.12.).
    */
   onSwitchMode?: () => void;
   /**
@@ -74,12 +73,12 @@ interface SearchSheetProps {
   onLocate?: (kind: "start" | "target") => void;
   /**
    * Feld beruehrt (Fokus oder Auswahl). Der Kartenpunkt landet dort, nicht
-   * immer bei „Start" (Wunsch 31.10.).
+   * immer bei „Start".
    */
   onFeldWechsel?: (feld: "start" | "target") => void;
   /**
    * Das Startfeld wurde per X geleert. Der Aufrufer holt die Karte dann zum
-   * eigenen Standort zurueck (Wunsch 30.10.) — ohne diesen Rueckruf blieb sie
+   * eigenen Standort zurueck — ohne diesen Rueckruf blieb sie
    * auf der alten Haltestelle stehen, obwohl keine mehr gewaehlt war.
    */
   onClearStart?: () => void;
@@ -225,7 +224,7 @@ export function SearchSheet({
 
   /*
     Uhrzeit oder Filter offen: die Maske wird hoch, die Sheets unten muessen
-    weg (Wunsch 17.12.). Der Aufrufer entscheidet, was er damit macht; hier
+    weg. Der Aufrufer entscheidet, was er damit macht; hier
     wird nur gemeldet und beim Verlassen der Maske wieder zurueckgesetzt.
   */
   const trayOpen = showWhen || showFilters;
@@ -246,8 +245,7 @@ export function SearchSheet({
   }, [compact]);
 
   /*
-    Doppelklick auf eine leere Stelle der Maske wechselt zur Schnellwahl
-    (Wunsch 17.12.). Bedienelemente sind ausgenommen — dort waere der zweite
+    Doppelklick auf eine leere Stelle der Maske wechselt zur Schnellwahl. Bedienelemente sind ausgenommen — dort waere der zweite
     Klick ein zweiter Befehl — und die Auswahl des Textes wird verworfen, sonst
     bleibt ein blau markiertes Wort stehen.
   */
@@ -625,7 +623,7 @@ const TRIGGER_DELAY_MS = 650;
             {/*
               Richtungstausch rechts, mittig zwischen Start- und Zielfeld: eine
               eigene Spalte, damit er weder die Felder noch die Ortungs-Knoepfe
-              ueberdeckt (Wunsch 16.12.).
+              ueberdeckt.
             */}
             <div className="flex items-center justify-center">
               <button
@@ -659,7 +657,7 @@ const TRIGGER_DELAY_MS = 650;
             <div className="min-h-0 overflow-hidden">
             {/* Favoriten bleiben auch bei offenem Filter stehen: es ist Platz
                 (die Sheets sind ausgeblendet), und der Weg zu einem Halt ist
-                der schnellste Filter (Wunsch 17.12.). */}
+                der schnellste Filter. */}
             <FavoriteChips
               onPick={(stop) => {
                 /*
@@ -672,8 +670,7 @@ const TRIGGER_DELAY_MS = 650;
                   sondern die Wahl einer Haltestelle — der Effekt soll wie bei
                   der Trefferliste suchen und das Blatt oeffnen (`onTriggered`).
                   Ohne das Flag galt es als „von aussen gesetzt" und stieg aus:
-                  die Karte zoomte, das Abfahrten-Blatt blieb unsichtbar
-                  (gemeldet 30.10.).
+                  die Karte zoomte, das Abfahrten-Blatt blieb unsichtbar.
                 */
                 auswahlRef.current = true;
                 if (!from) waehle(setFrom)(stop);
@@ -683,8 +680,8 @@ const TRIGGER_DELAY_MS = 650;
 
           {history.length > 0 && (
             /*
-              Zuletzt gesucht steht VOR der Filterleiste (Wunsch 17.12.) und
-              bleibt auch bei geoeffnetem Filter sichtbar (Wunsch 18.12.).
+              Zuletzt gesucht steht VOR der Filterleiste und
+              bleibt auch bei geoeffnetem Filter sichtbar.
             */
             <div className="mt-3">
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{t("search.recent")}</p>
@@ -692,7 +689,7 @@ const TRIGGER_DELAY_MS = 650;
                 /*
                   Auch die aufgeklappte Verlaufsliste bleibt hoehenbegrenzt
                   und scrollt intern — sonst schob eine lange Liste die
-                  Suchmaske ueber den Bildschirmrand hinaus (gemeldet 20.12.).
+                  Suchmaske ueber den Bildschirmrand hinaus.
                 */
                 <div
                   data-testid="history-all"
@@ -807,13 +804,11 @@ const TRIGGER_DELAY_MS = 650;
           {showFilters && (
             /*
               Der Filterblock scrollt immer in sich: auf kleinen Bildschirmen
-              waeren die unteren Optionen sonst nicht erreichbar (Wunsch
-              18.12.), am Desktop schob er die Ergebnisliste unter sich weg
-              (gemessen 17.12.: nur eine Zeile sichtbar).
+              waeren die unteren Optionen sonst nicht erreichbar, am Desktop schob er die Ergebnisliste unter sich weg.
             */
             <div
               /*
-                Immer IM Maskenblock, auch am Desktop (Wunsch 17.12.): die
+                Immer IM Maskenblock, auch am Desktop: die
                 Maske waechst mit, sehr lange Inhalte scrollen im Block.
               */
               className="mt-2 max-h-[25vh] overflow-y-auto overscroll-contain rounded-[var(--radius-field)] bg-[var(--canvas)] p-2.5 md:max-h-[240px]"
@@ -902,7 +897,7 @@ const TRIGGER_DELAY_MS = 650;
           </div>
 
           {/*
-            Kein eigener Griff mehr unter der Maske (Wunsch 16.12.): die
+            Kein eigener Griff mehr unter der Maske: die
             schwebende Chevron-Pille stand fast auf dem Sheet-Griff und machte
             den Uebergang unruhig. Aufklappen geht ueber den Tipp auf das
             Formular (onPointerDown oben), Zuklappen ueber den Tipp auf die

@@ -4,7 +4,6 @@ import fixture from "../../__fixtures__/vehicles.ok.json";
 
 /**
  * SIRI-VM (`/siri-lite/vehicle-monitoring`) → `Vehicle`.
- *
  * Der Mitschnitt enthält Absicht: sieben Betreiber, drei doppelte
  * `VehicleRef` (BGP 8211/8212, SASA 469), Fahrzeuge am Halt und ein
  * Fahrzeug ohne `VehicleLocation`.

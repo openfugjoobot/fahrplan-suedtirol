@@ -8,7 +8,6 @@ import { MAP_OVERLAY } from "@/lib/sheetMarkers";
 /**
  * Der Fahrtbegleiter als Vollansicht: mobil ein Blatt, auf dem Desktop eine
  * Spalte links (die Karte bleibt rechts sichtbar).
- *
  * Stand vorher als JSX-Block in `TimetableApp`. Eigene Datei, weil die
  * Entscheidung „Blatt oder Spalte" zum Begleiter gehört und nicht zum
  * Aufrufer — der liefert nur Inhalt und Stufe.

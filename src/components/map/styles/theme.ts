@@ -1,6 +1,5 @@
 /**
  * Kartenkonstanten und die Anpassung der Protomaps-Themes an unsere Tokens.
- *
  * Farben stehen NICHT hier: sie kommen aus `palette.generated.ts`, das
  * `scripts/gen-map-palette.mjs` aus `src/styles/tokens.css` erzeugt. MapLibre
  * malt in WebGL und kennt keine CSS-Variablen, deshalb der Umweg über eine
@@ -52,12 +51,10 @@ export const SATELLITE_ATTRIBUTION =
 
 /**
  * Farbüberlagerung auf ein Theme von `protomaps-themes-base`.
- *
  * Warum nur diese Felder: die Vorlage bringt 80+ Farben mit. Alles zu
  * ersetzen hiesse, die Vorlage zu ersetzen — dann gehen die Kontraste
  * zwischen Strassen, Rand und Beschriftung verloren. Angepasst werden
  * gezielt die Flaechen und Texte, die den Charakter bestimmen.
- *
  * Wo ein Token fehlt (Schummerung, Wasser-Beschriftung), steht der Wert
  * bewusst hier — als einzige Ausnahme, dokumentiert an der Stelle.
  */

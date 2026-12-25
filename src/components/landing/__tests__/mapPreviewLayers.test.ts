@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Wächter für die Landing-Karte.
- *
  * Sie soll die Karte der Auskunft zeigen, nicht eine zweite Bauweise davon:
  * Quellen, Layer, Reihenfolge und Datenwege kommen aus `MapView`. Wer hier
  * wieder eigene `map.addLayer`-Aufrufe oder eigene Demo-Ebenen einbaut, baut

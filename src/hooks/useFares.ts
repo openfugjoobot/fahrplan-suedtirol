@@ -140,7 +140,6 @@ export function useFares({ connections, from, to, via, date, time, arrival, opti
 
 /**
  * Passenden Fahrschein fuer die Wahl finden.
- *
  * Reihenfolge: exakte Uebereinstimmung (Art + Stufe), dann dieselbe Art ohne
  * Stufenwuensche, dann der Einzelfahrschein, dann der erste Eintrag. Wertkarten
  * ueberspringen — sie stehen nicht zur Wahl.
@@ -167,9 +166,8 @@ export function priceFor(tickets: FareTicket[], choice: FareChoice): FareTicket 
 
 /**
  * Betrag in Euro, im Format der aktuellen Sprache.
- *
  * Vorher fest `de-DE`: Auf `/en/timetable` stand „7,00" mit Komma und ohne
- * Waehrung (gemessen 07.12.). `Intl` setzt Trennzeichen, Waehrungssymbol und
+ * Waehrung. `Intl` setzt Trennzeichen, Waehrungssymbol und
  * dessen Position selbst — „7,00 €" auf Deutsch, „€7.00" auf Englisch.
  */
 export function formatPrice(value: number, locale: string = "de-DE"): string {

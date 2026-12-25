@@ -1,6 +1,5 @@
 /**
  * Welche Fahrt wurde angetippt?
- *
  * `queryRenderedFeatures` liefert für einen Fahrzeugpunkt bis zu drei Features
  * (Halo, Symbol, Label) derselben Quelle. Alle tragen dieselbe Kennung; es
  * zählt die erste brauchbare. Bewusst ohne Ableitung aus Linie oder Position —

@@ -3,14 +3,12 @@ import { motKind } from "@/components/ui/mot";
 
 /**
  * Haltestellen-Pins aus der EFA-API (`XML_COORD_REQUEST`).
- *
  * Warum hier ein eigener Abruf steht und nicht `/api/map-pins`: die Vorschau
  * laeuft als reiner Vite-Server ohne Next-Routen. Der Abruf bildet deshalb die
  * Parameter von `src/efa/endpoints/coordRequest.ts` nach — dieselben Werte,
  * dieselbe URL, nur ohne Next-Schicht dazwischen. Der Mapper (Ortsnamen aus
  * `STOP_NAME_WITH_PLACE`) ist hier bewusst NICHT dupliziert: die Vorschau
  * braucht fuer Cluster nur Position, Name und Gattung.
- *
  * Koordinaten kommen als `"lon,lat"` (WGS84) — geprueft an einer echten
  * Antwort, nicht angenommen.
  */
@@ -46,7 +44,6 @@ function parseCoords(raw: string): { lon: number; lat: number } | null {
 
 /**
  * Haltestellen im Radius um einen Punkt.
- *
  * `language=de` und `coordOutputFormat=WGS84[DD.ddddd]` sind Pflicht: ohne das
  * Format antwortet EFA in einem anderen Bezugssystem, und die Punkte landen
  * Hunderte Meter daneben.

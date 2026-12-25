@@ -37,7 +37,7 @@ export async function generateMetadata({
 
       `VERCEL_PROJECT_PRODUCTION_URL` ist hier NICHT brauchbar: Vercel gibt
       darin die zuerst zugewiesene Domain aus, und das ist
-      `fahrplan.fugjoo.com` (gemessen 30.10.). Damit zeigte die kanonische
+      `fahrplan.fugjoo.com`. Damit zeigte die kanonische
       Adresse weiter auf die Domain, die abgeschaltet werden soll, und
       Google indexierte die falsche URL.
 
@@ -121,7 +121,7 @@ export default async function LocaleLayout({
       `suppressHydrationWarning`: Das Boot-Skript im <head> setzt
       `data-theme`/`data-install` am <html> VOR dem Laden. Server und Client
       stimmen darin nie ueberein — React hat darauf mit einer Hydration-Warnung
-      auf jeder Seite geantwortet und den Baum verworfen (gemessen 07.12.).
+      auf jeder Seite geantwortet und den Baum verworfen.
       Die Abweichung ist Absicht: das Attribut steht schon richtig, bevor der
       erste Frame gezeichnet wird.
     */
@@ -152,7 +152,7 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT_SCRIPT }} />
         {/*
           Suchmodus VOR dem ersten Bild setzen: sonst blitzte beim Neuladen im
-          Schnellwahl-Modus kurz die normale Maske auf (gemeldet 17.12.).
+          Schnellwahl-Modus kurz die normale Maske auf.
         */}
         <script dangerouslySetInnerHTML={{ __html: SEARCH_MODE_BOOT_SCRIPT }} />
         {/* Muss vor der App laufen, deshalb inline und nicht als Modul. */}

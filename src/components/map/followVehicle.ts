@@ -1,6 +1,5 @@
 /**
  * „Folgen": hält ein Fahrzeug in der Bildmitte.
- *
  * Die Position kommt alle paar Sekunden. Zentrieren heißt deshalb NICHT
  * `setCenter` bei jedem Tick: bei 5 s Takt springt das Bild, und jede
  * Fingerbewegung wird sofort überschrieben. Stattdessen fährt die Karte nach,
@@ -26,7 +25,6 @@ export const FOLLOW_DEFAULTS: FollowOptions = {
 
 /**
  * Muss die Karte nachziehen?
- *
  * `dx`/`dy` sind der Abstand des Fahrzeugs von der Bildmitte in Pixeln.
  * Ein Achsenwert allein unter der Toleranz zählt nicht — sonst würde ein Bus,
  * der seitlich aus dem Bild läuft, nie nachgeholt, solange er in der Höhe

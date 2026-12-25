@@ -5,7 +5,7 @@ import type { Vehicle } from "@/domain/vehicle";
 
 /**
  * Inhalt des Fahrzeug-Popups: Linie, Ziel, Verspätung, Stand — als kleine
- * Fakten-Tabelle, nicht als eine Zeile Fließtext (Wunsch 12.11.).
+ * Fakten-Tabelle, nicht als eine Zeile Fließtext.
  * Kein Halt: der war zu oft falsch.
  */
 const vehicle: Vehicle = {

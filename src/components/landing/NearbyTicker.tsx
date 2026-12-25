@@ -55,12 +55,10 @@ function ersteHalte(departures: Departure[]): Departure[] {
 
 /**
  * „In der Nähe" im Hero.
- *
  * Dieselbe Tafel wie beim Start der App: `NearbyDepartures` gruppiert die
  * Abfahrten nach Halt, zeigt Entfernung und Gehminuten und setzt dieselben
  * Trennlinien. Es gibt keine Standortfreigabe auf der Landing Page — der
  * Beispielraum ist Bozen und als solcher im Kopf benannt.
- *
  * Die Abfrage läuft alle `pollMs` und nur bei sichtbarer Seite; scheitert sie,
  * bleiben die letzten Zeilen stehen — beim allerersten Fehlschlag die
  * markierten Beispieldaten.

@@ -35,17 +35,14 @@ if (MAP_KEY) process.env.VITE_PROTOMAPS_API_KEY = MAP_KEY;
 
 /**
  * Vite-Dev-Server fuer die Kartenstil-Vorschau.
- *
  * Ersetzt den handgeschriebenen Node-Server in /tmp: der hatte drei Probleme,
  * die jedes Mal Zeit gekostet haben — veraltete Bundles im Prozess, ein
  * selbstgebauter Glue-String aus zwei esbuild-Ausgaben, und kein HMR.
- *
  * Hier loest Vite genau das: Module werden bei Aenderung neu ausgeliefert,
  * der Browser aktualisiert sich, und `protomaps-themes-base` wird wie jedes
  * andere Paket eingebunden statt per Textkonkatenation.
- *
- * Start:  npx vite --config src/components/map/styles/vite.preview.config.ts
- * Key:    aus .env.local ueber VITE_-Praefix (siehe preview/main.ts)
+ * Start: npx vite --config src/components/map/styles/vite.preview.config.ts
+ * Key: aus .env.local ueber VITE_-Praefix (siehe preview/main.ts)
  */
 export default defineConfig({
   root: path.resolve(ROOT, "src/components/map/styles/preview"),

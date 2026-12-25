@@ -5,7 +5,6 @@ import { describe, expect, test } from "vitest";
 /**
  * Die eingestellte Schriftgroesse (`data-text-size` am <html>) skaliert nur,
  * was in rem steht. Ein px-Wert bleibt stehen.
- *
  * Diese Flaechen standen in px und folgten der Einstellung nicht (Review
  * 14.12.): die 404-Seite (rendert im Browser, kein Tailwind-Bundle), das
  * Haltestellen-Popup auf der Karte und spaeter grosse Teile der Landing Page
@@ -60,7 +59,7 @@ describe("skalierbare Schrift", () => {
       steht bewusst in px. Die Landing Page skaliert nicht mit der
       Schriftgroessen-Einstellung, die Auskunft schon — mit rem war die Marke in
       der App rund 12 % groesser als auf der Landing (20,7 statt 18,4 px,
-      gemeldet 25.12.). Der Schriftzug ist kein Fliesstext, sondern die Marke,
+      ). Der Schriftzug ist kein Fliesstext, sondern die Marke,
       und soll auf beiden Seiten gleich gross stehen.
     */
     const erlaubt = ["BrandLink.tsx"];

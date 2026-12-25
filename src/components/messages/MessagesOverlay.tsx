@@ -5,12 +5,11 @@ import { SheetStage } from "@/components/ui/useSheetPresence";
 
 /**
  * Die Meldungen als Überlagerung über der Karte.
- *
  * Stand vorher als JSX-Block in `TimetableApp`, samt der Begründung für die
  * beiden Ebenen: feste Ebene `z-40` (über der Kartenbedienung, unter Popovern
  * und Menüs) und auf dem Desktop erst unter der Kopfzeile — stand sie im
  * normalen Fluss, lag ihr Schließen-Knopf unter dem `z-30`-Header und die
- * Liste war nicht schließbar (gemessen 28.11.).
+ * Liste war nicht schließbar.
  */
 export function MessagesOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (

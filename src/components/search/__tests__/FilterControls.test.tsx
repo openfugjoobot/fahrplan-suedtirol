@@ -36,7 +36,7 @@ describe("FilterControls", () => {
   it("setzt auf die Standardwerte zurueck", async () => {
     const onChange = zeige({ ...DEFAULT_FILTERS, routeType: "leastwalks" as never });
     const knopf = screen.getByRole("button", { name: /zurücksetzen/i });
-    // Mittig unter den Filtern (Wunsch 17.12.: „Zurücksetzen Button zentriert").
+    // Mittig unter den Filtern.
     expect(knopf.className).toContain("self-center");
     await userEvent.click(knopf);
     expect(onChange).toHaveBeenCalledWith(DEFAULT_FILTERS);

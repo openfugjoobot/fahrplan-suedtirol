@@ -6,7 +6,6 @@ const TRAIN_OPERATOR = "STA";
 
 /**
  * ISO-8601-Dauer (`PT30S`, `-PT1M40S`, `PT1H2M3S`) in Sekunden.
- *
  * SIRI erlaubt Tage: ein Fahrzeug, das seit gestern unterwegs ist, meldet
  * `P1DT2H`. Ohne die Tage wäre die Verspätung um einen Tag zu klein.
  */
@@ -27,7 +26,6 @@ export function isoDurationToSeconds(value: string): number | null {
 
 /**
  * `ServiceDelivery.VehicleMonitoringDelivery.VehicleActivity[]` → `Vehicle[]`.
- *
  * Was fehlt, fällt weg statt geraten zu werden: ohne Position (0/0 wäre der
  * Golf von Guinea) oder ohne Fahrt-Schlüssel kann die Karte nichts anfangen.
  */

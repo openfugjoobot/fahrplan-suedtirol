@@ -66,7 +66,7 @@ describe("SearchSheet", () => {
 
   test("Filter offen: Favoriten bleiben stehen, der Aufrufer hoert vom offenen Feld", async () => {
     /*
-      Wunsch 17.12.: Favoriten kosten Hoehe und waren beim Filtern ausgeblendet.
+      Favoriten kosten Hoehe und waren beim Filtern ausgeblendet.
       Jetzt bleibt der Weg zum Halt stehen — die Sheets unten sind dafuer weg
       (`onTrayOpen`).
     */
@@ -113,7 +113,7 @@ describe("SearchSheet", () => {
 
   test("leeres Feld zeigt keine zuletzt gesuchten Halte mehr", async () => {
     /*
-      Wunsch 21.12.: Die Vorschlagsliste „Zuletzt gesucht" ist in der Suchmaske
+      Die Vorschlagsliste „Zuletzt gesucht" ist in der Suchmaske
       deaktiviert. Der Halt bleibt im Speicher, taucht aber nicht mehr im
       leeren Feld auf.
     */

@@ -144,7 +144,6 @@ function legStops(
 
 /**
  * Der ganze begleitete Weg als `Connection` fuer die Karte.
- *
  * Alle Etappen, damit die Karte den kompletten Verlauf zeichnet — nicht nur
  * die Etappe, in der man gerade sitzt. Die aktive Etappe nutzt die echte
  * Fahrspur aus dem Live-Verlauf (auf Ein-/Ausstieg gekuerzt), die uebrigen
@@ -181,8 +180,7 @@ export function connectionFromPlan(
       mot: leg.mot,
       /*
         Gattung mitgeben: sonst kennt die Karte nur `mot` und zeichnet jeden
-        Fussweg als Buslinie — durchgezogen und blau statt punktiert und grau
-        (gemeldet 18.12.).
+        Fussweg als Buslinie — durchgezogen und blau statt punktiert und grau.
       */
       modeType: leg.modeType,
       code: leg.code,

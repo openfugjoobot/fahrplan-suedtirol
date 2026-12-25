@@ -1,15 +1,12 @@
 /**
  * Fahrpreise einer Verbindung.
- *
  * Quelle ist der Ticketing-Dienst der Südtiroler Transportstrukturen
  * (`ticketing.services.sta.mobi`), nicht die EFA-Antwort. EFA fuehrt zwar
  * eigene Tarifdaten mit (`itdFare`), die sind aber als Auslaufposten
  * gekennzeichnet — der Ticketing-Dienst ist die verbindliche Quelle.
- *
  * Der Dienst will mehr als Start und Ziel: er rechnet den Preis aus den
  * Etappen der konkreten Verbindung. Dafür bekommt er die EFA-Legs als
  * `tripDetails` zurueck.
- *
  * `tripInfo` (Start-/Zielzone je Etappe) schicken wir NICHT: mit diesem
  * Feld antwortet der Dienst mit 503, ohne ihn mit 201 und Preisen. In der
  * Original-App ist es gesetzt, dort greift offenbar ein anderer Zweig —
@@ -70,7 +67,6 @@ export function fareCategory(name: string, sku = ""): FareKind {
 
 /**
  * EFA-Format der Zeit: ISO-8601 mit Z.
- *
  * Nutzt die Fahrplan-Zeitzone (Europe/Rome), NICHT UTC.
  * `new Date().toISOString()` wäre UTC — im Winter eine Stunde daneben,
  * im Sommer zwei. Der Ticketing-Dienst erwartet lokale Zeiten.
@@ -192,11 +188,9 @@ export async function fetchFares(
 
 /**
  * Fahrpreise zur `index`-ten Verbindung einer Suche.
- *
  * Der Aufrufer kennt nur Start, Ziel, Zeit und Index — die Verbindung selbst
  * wird hier erneut geholt (kommt aus dem Cache) und daraus der Preis erfragt.
  * So muss die Verbindung nicht als JSON durch die URL wandern.
- *
  * Der Preis haengt an der konkreten Verbindung (Etappen, Zonen), deshalb
  * stehen Start, Ziel, Zeit und Index im Cache-Schluessel.
  */

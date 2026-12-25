@@ -2,11 +2,9 @@ import sanitizeHtml from "sanitize-html";
 
 /**
  * HTML aus EFA bereinigen — nur harmlose Tags durchlassen.
- *
  * EFA liefert HTML in `infoText.content` und `infoLink.content`. Das wird
  * per `dangerouslySetInnerHTML` gerendert. Ohne Sanitization wäre das ein
  * Stored-XSS-Vektor, falls der EFA-Server kompromittiert oder manipuliert wird.
- *
  * Erlaubt: Absätze, Listen, Links, Fett/Kursiv, Zeilenumbrüche.
  * Entfernt: Script, Style, iframe, Formulare, Event-Handler, etc.
  */

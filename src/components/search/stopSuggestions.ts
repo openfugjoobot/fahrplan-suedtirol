@@ -3,7 +3,6 @@ import type { MessageKey } from "@/i18n/messages";
 
 /**
  * Wie viele Treffer die Vorschlagsliste hoechstens zeigt.
- *
  * Vorher standen bis zu acht Treffer JE Art in der Liste — bei vier Arten
  * waren das 32 Zeilen in einem 320 px hohen Kasten. Baymard misst, dass
  * Nutzer ohnehin aus den ersten vier bis acht Vorschlaegen waehlen und
@@ -14,7 +13,6 @@ export const MAX_SUGGESTIONS = 6;
 
 /**
  * Flache Relevanzliste, sortiert nach der EFA-`quality`.
- *
  * `quality` ist EFAs Relevanzwert über alle Arten hinweg (höher = besser):
  * im Mitschnitt vom 22.12. lagen Halte bei 439–480, Adressen bei 423–588
  * und Straßen bei 379–426. Deshalb entscheidet allein dieser Wert, nicht die

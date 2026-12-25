@@ -43,7 +43,7 @@ describe("AppEntryRedirect", () => {
     /*
       „Über diese App“ in den Einstellungen oeffnet die Landing Page in einem
       neuen Tab. Auf iOS laeuft der wieder als App-Fenster — ohne diesen
-      Ausstieg waere die Seite sofort wieder weg (Wunsch 24.12.).
+      Ausstieg waere die Seite sofort wieder weg.
     */
     alsApp();
     adresse("/de/landing?browse=1");

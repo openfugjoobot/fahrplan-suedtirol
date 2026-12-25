@@ -4,7 +4,6 @@ import { vectorStyle } from "../build";
 
 /**
  * Regressionstests fuer die Ortsnamen.
- *
  * Die Lehre aus dieser Nacht: eigene Label-Layer fuer Ortsnamen waren ein
  * Irrweg. MapLibre loest Kollisionen nur INNERHALB eines Layers; jede
  * Umverteilung auf eigene Layer zog neue Ausfaelle nach sich (Bozen bei
@@ -63,7 +62,7 @@ describe("vectorStyle — Ortsnamen", () => {
 
   it("sortiert Weiler und Hoefe nach hinten, statt sie zu filtern", () => {
     /*
-      Gemessen 30.10.: ein Filter auf `kind_detail` raeumte die Hofnamen weg —
+      ein Filter auf `kind_detail` raeumte die Hofnamen weg —
       aber auch Bozen, Rondell, Kardaun, Kampenn, Pigner, Mila und Virgl. Der
       Layer loest Kollisionen nur intern, und ohne die Hoefe ruecken die
       Strassennamen nach. `symbol-sort-key` ist der Weg: kleiner gewinnt,
@@ -77,12 +76,12 @@ describe("vectorStyle — Ortsnamen", () => {
 
   it("zeichnet Ortsnamen zwei Zoomstufen frueher (Staedte und Doerfer sichtbar)", () => {
     /*
-      Wunsch 30.10.: „nur Staedte und Doerfer sehen". Die Vorlage staffelt die
+      „nur Staedte und Doerfer sehen". Die Vorlage staffelt die
       Schriftgroesse nach `population_rank`; Fraktionen (Rang 11) bekommen bei
       z13 nur 11 px und gehen neben den Haltestellennamen unter. `applyPlaceLabels`
       verschiebt die `zoom`-Stuetzstellen um eins nach vorn. Ein `*` um den
       Ausdruck waere kuerzer, quittiert MapLibre aber mit „zoom expression may
-      only be used as input to a top-level step or interpolate" (gemessen).
+      only be used as input to a top-level step or interpolate".
     */
     const size = find("places_locality")?.layout?.["text-size"] as unknown[] | undefined;
     expect(size?.[0]).toBe("interpolate");
@@ -99,7 +98,7 @@ describe("vectorStyle — Ortsnamen", () => {
     expect(subplace?.layout?.["text-field"]).toBe("");
     /*
       Hausnummern (ab z18) gehoeren nicht zur Fahrplanauskunft und standen am
-      Desktop ueber den Haltestellen (gemeldet 18.12.). Der Layer bleibt —
+      Desktop ueber den Haltestellen. Der Layer bleibt —
       MapLibre loest Kollisionen nur innerhalb eines Layers —, nur sein Text
       ist leer.
     */

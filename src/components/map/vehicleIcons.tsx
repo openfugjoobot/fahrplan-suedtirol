@@ -5,10 +5,8 @@ import { LINE_LABEL_PREFIX, VEHICLE_ICON_BUS, VEHICLE_ICON_TRAIN } from "./vehic
 
 /**
  * Symbole für die Fahrzeug-Layer — aus den Lucide-Pfaden gemalt.
- *
  * Dieselben Icons wie `Icon`, damit das Fahrzeug in Liste und Karte gleich
  * aussieht und kein zweiter Icon-Satz ins Repo wandert.
- *
  * Warum Canvas → PNG → Bild statt Canvas direkt an `addImage`: MapLibre kopiert
  * die Pixel beim Hochladen der Textur, und ein Canvas scheiterte dabei mit
  * „RangeError: mismatched image size" (Headless-Test, 11.11.). Das dekodierte
@@ -27,7 +25,7 @@ export type IconId = string;
 export const LUCIDE_IDS: Record<"bus" | "train-front", IconId[]> = {
   // `bus`, nicht `bus-front`: `motIcon` in `ui/mot.ts` zeichnet fuer Busse das
   // `bus`-Icon. Das andere Symbol zeigte einen anderen Bus als Liste, Filter
-  // und Einstellungen (gemeldet 12.11.).
+  // und Einstellungen.
   bus: idsOf(LUCIDE_ICONS.bus),
   "train-front": idsOf(LUCIDE_ICONS["train-front"]),
 };
@@ -51,7 +49,6 @@ function numberAttr(attrs: string, name: string): number {
 
 /**
  * Lucide-Markup → `Path2D`-Liste.
- *
  * `Path2D` versteht nur `d`-Pfade; Rechtecke (Karosserie von Bus und Zug),
  * Räder und Linien werden hier nachgebaut. Ohne das fehlte beim Bus die
  * Karosserie und übrig blieben lose Striche (im Review aufgefallen).
@@ -166,10 +163,8 @@ export async function addVehicleImages(
 /**
  * Liniennummer am Marker als Badge in der Optik der App (`LineBadge`):
  * Radius `--radius-badge` (6 px), Höhe 18 px, 12 px fett, gleiche Farbe.
- *
  * Das Verkehrsmittel-Symbol steckt schon im Fahrzeugpunkt daneben — ein
  * zweites im Label wäre doppelt (gesehen 12.11.).
- *
  * Warum als Bild je Linie: MapLibre kann Text nicht flächig füllen. Gezeichnet
  * wird in doppelter Größe, angezeigt mit `icon-size: 0.5`, damit es auf Retina
  * scharf bleibt.

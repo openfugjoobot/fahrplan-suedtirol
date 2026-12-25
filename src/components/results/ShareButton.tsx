@@ -17,7 +17,6 @@ export interface ShareContext {
 
 /**
  * Verbindung teilen: Text plus Deep-Link derselben Suche.
- *
  * Der Mechanismus (Web-Share, Zwischenablage, Bestätigung) steht in
  * `ui/ShareActionButton` — hier steht nur, **was** geteilt wird.
  */

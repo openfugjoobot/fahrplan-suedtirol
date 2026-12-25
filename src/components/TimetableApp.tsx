@@ -73,7 +73,6 @@ import { localNow } from "@/lib/zone";
  * Ab hier passen drei Spalten nebeneinander (24 Rand + 420 Liste + 12 + 420
  * Detail + 12 + 420 Preise + 24 Rand). Darunter gibt es nur EINE Spalte neben
  * der Karte: Detail bzw. Tarife ersetzen die Liste an ihrem Platz.
- *
  * Dieselbe Zahl steht in CSS als `min-[1332px]:`/`max-[1331px]:`; fuer die
  * Karten-Insets braucht JS sie ebenfalls, deshalb hier einmal benannt.
  */
@@ -115,7 +114,7 @@ export function TimetableApp() {
     `THEME_BOOT_SCRIPT` setzt `data-theme` schon vor dem ersten React-Render.
     Mit einem festen Startwert baute die Karte sich erst hell auf und wurde
     dann per `setStyle` auf dunkel umgebaut — beim Neuladen im Dunkelmodus sah
-    man deshalb die helle Karte aufblitzen (gemeldet 29.10.).
+    man deshalb die helle Karte aufblitzen.
 
     Der Lazy-Initialisierer liest das Merkmal genau einmal. Im Dunkeln startet
     die Karte also direkt mit `contrast`.
@@ -233,13 +232,13 @@ export function TimetableApp() {
   /**
    * Ring per Tipp auf die Karte zugeklappt. Anders als die Maske klappt der
    * Ring sonst nur bei einer angezeigten Suche zu — ein Tipp auf die Karte
-   * soll ihn aber immer zur Zeile machen (Wunsch 17.12.).
+   * soll ihn aber immer zur Zeile machen.
    */
   const [ringCollapsed, setRingCollapsed] = useState(false);
   /**
    * Uhrzeit- oder Filterfeld der Suchkarte offen. Dann treten die Sheets unten
    * ganz weg: das aufgeklappte Feld braucht die Hoehe, und die Werte wirken
-   * sofort (Wunsch 17.12.: „macht man Uhrzeit oder Filter an, sollen unten alle
+   * sofort („macht man Uhrzeit oder Filter an, sollen unten alle
    * sichtbaren Sheets ausgeblendet werden").
    */
   const [trayOpen, setTrayOpen] = useState(false);
@@ -259,7 +258,7 @@ export function TimetableApp() {
     /*
       Beim Start beide Suchflaechen zugeklappt lassen: auf dem Telefon wird
       der Ring zur Zeile, die Maske bleibt schmal. So hat das automatisch
-      erscheinende „In der Naehe"-Sheet den Platz (Wunsch 18.12.).
+      erscheinende „In der Naehe"-Sheet den Platz.
     */
     if (mode === "ring") {
       // Nur mit „In der Naehe" zugeklappt starten; sonst wie gewohnt offen.
@@ -278,7 +277,7 @@ export function TimetableApp() {
   ) => {
     /*
       Wechsel von der Suchmaske zur Schnellwahl: die laufende Suche wird
-      zurueckgesetzt und geschlossen (Wunsch 17.12.). Umgekehrt (Schnellwahl
+      zurueckgesetzt und geschlossen. Umgekehrt (Schnellwahl
       zur Maske) bleibt das Ergebnis stehen.
     */
     if (mode === "ring" && searchMode !== "ring") {
@@ -327,7 +326,7 @@ export function TimetableApp() {
   /**
    * Suchkarte weicht: Maske schmal und — im Ring — zusaetzlich die Zeile. Zwei
    * Auslöser mit demselben Griff: ein beruehrtes Sheet unten und die
-   * aufgeklappte Kartenbedienung (Wunsch 21.12.).
+   * aufgeklappte Kartenbedienung.
    */
   const collapseSearchCard = useCallback(() => {
     collapseSearch();
@@ -411,7 +410,7 @@ export function TimetableApp() {
         Der Karten-Inset zaehlt ab der KARTENLEINWAND, nicht ab dem Viewport:
         die Karte beginnt erst unter der Kopfzeile. Ohne den Abzug war der
         obere Rand um die Kopfhoehe zu gross — Route und Fokus sassen zu tief
-        und liessen oben zu viel Luft (gemessen 21.12.: Kopfzeile 59 px).
+        und liessen oben zu viel Luft.
       */
       const stageTop = stageRef.current?.getBoundingClientRect().top ?? 0;
       setChromeTop(Math.max(0, Math.round(shellBottom - stageTop + 8)));
@@ -623,7 +622,7 @@ export function TimetableApp() {
   /**
    * Fangradien auf der Karte — verstecktes Extra: nur per langem Halten oder
    * Doppeltipp auf den Standort-Knopf zu erreichen und standardmaessig aus
-   * (Wunsch 21.12.). Hat mit der Ortung nichts zu tun: die Ringe kommen aus
+   * Hat mit der Ortung nichts zu tun: die Ringe kommen aus
    * dem Plan.
    */
   const [geofenceRings, setGeofenceRings] = useState(false);
@@ -692,11 +691,10 @@ export function TimetableApp() {
 
   /**
    * Begleiter oeffnen; andere Sheets weichen der Vollansicht.
-   *
    * `collapseAll` steht bewusst ZULETZT: `backToList` und `closeDeparture`
    * ziehen die Liste jeweils auf `full` (sie ist ihr normales Ziel). Stand
    * `collapseAll` davor, blieb „In der Naehe" nach dem Schliessen des
-   * Begleiters aufgezogen statt auf `peek` (gemeldet 18.12.).
+   * Begleiters aufgezogen statt auf `peek`.
    */
   const openCompanion = () => {
     setCompanionOpen(true);
@@ -777,7 +775,7 @@ export function TimetableApp() {
     schliesst das Oeffnen der Preise das Detail (`backToList`), damit beide
     nicht um denselben Platz kaempfen — dabei wird `selected` null. Reagierte
     der Effekt darauf, loeschte er das gerade gesetzte `fareIndex` sofort
-    wieder, und der Tipp auf den Preis tat nichts mehr (gemeldet 29.10.).
+    wieder, und der Tipp auf den Preis tat nichts mehr.
   */
   const gewaehlteVerbindung = selected?.index ?? null;
   const letzteVerbindungRef = useRef<number | null>(null);
@@ -791,7 +789,6 @@ export function TimetableApp() {
 
   /**
    * Tarif-Sheet schliessen — ein Weg fuer X und Zurueck-Taste.
-   *
    * Mobil hat das Oeffnen der Preise das Detail aus der Auswahl genommen
    * (`openFares` laesst es stehen, die Liste weicht aber); der gemerkte
    * `fareConnection` holt es zurueck. Auf dem Desktop steht das Detail
@@ -834,8 +831,7 @@ export function TimetableApp() {
           Unter 1332 px steht das Detail an der Stelle der Liste; beim
           Schliessen kommt die Liste zurueck. Der Fokus lag beim Oeffnen auf
           der Zeile und ist mit ihr verschwunden — ohne diesen Schritt landete
-          er auf `<body>` und die Tastatur begann wieder beim Skip-Link
-          (gemessen 07.12.). Mobil erledigt das `Sheet` selbst.
+          er auf `<body>` und die Tastatur begann wieder beim Skip-Link. Mobil erledigt das `Sheet` selbst.
         */
         if (isMobile) return;
         fokussierenWennSichtbar(() =>
@@ -943,7 +939,7 @@ export function TimetableApp() {
 
   /*
     Mobil: liegt unten ein Sheet ueber der Karte? Dann weichen die
-    Kartenknoepfe, denn sie wuerden im Blatt stehen (Wunsch 19.12.). Die
+    Kartenknoepfe, denn sie wuerden im Blatt stehen. Die
     Bedingung spiegelt die Render-Bedingungen der Blaetter darunter: Liste,
     Detail, Tarife, Begleiter und Meldungen. Der Desktop ignoriert das (dort
     stehen die Knoepfe immer unten rechts).
@@ -1084,7 +1080,7 @@ export function TimetableApp() {
         /*
           Ausschalten nimmt NUR den Kompass weg: Karte und Blatt bleiben, wo sie
           sind. Vorher zeigte auch das Ausschalten die Karte und zog das Blatt
-          auf peek (gemeldet 21.12.) — wer den Ring nur zum Nachsehen aufgemacht
+          auf peek — wer den Ring nur zum Nachsehen aufgemacht
           hatte, verlor so seine Vollansicht.
         */
         if (companionCompass) {
@@ -1122,7 +1118,7 @@ export function TimetableApp() {
         // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
         // oben sichtbar und wird auf die Etappe eingepasst. Kurz verzoegert,
         // damit ein gleichzeitiges Scroll-/Aufzieh-Ereignis den Zustand nicht
-        // wieder auf "full" setzt (gemeldet 18.12.).
+        // wieder auf "full" setzt.
         if (isMobile) window.setTimeout(() => setCompanionSnap("peek"), 120);
       }}
     />
@@ -1235,14 +1231,14 @@ export function TimetableApp() {
               wirklich Abfahrten gezeigt werden. Waehrend einer Verbindungssuche
               steht `departuresMode` kurz auf true (Start gesetzt, Ziel noch
               nicht durchgereicht) und riss die Kamera fuenf Zoomstufen weit auf
-              die Haltestelle, obwohl gleich Verbindungen kamen (gemessen 28.10.).
+              die Haltestelle, obwohl gleich Verbindungen kamen.
             */
             /*
               Abfahrtsmodus: die Karte schaut auf die Gewaehlte Haltestelle —
               aber nur, solange kein Ziel gesetzt ist UND keine Suche laeuft.
               Beim Tippen des Ziels vergehen Sekunden zwischen "Start gesetzt"
               und "Suche gestartet"; in dieser Luecke feuerte der Fokus und riss
-              die Kamera auf die Haltestelle (gemessen 28.10.).
+              die Kamera auf die Haltestelle.
             */
             /*
               Reihenfolge mit Absicht: ein getippter Kartenpunkt hat Vorrang vor
@@ -1252,13 +1248,11 @@ export function TimetableApp() {
             */
             /*
               Im Abfahrtsmodus gehoert die Kamera der gewaehlten Haltestelle.
-  
+
               Die frueher hier stehende Bedingung `!showResult` stammte aus der
               Suche nach dem ausgebliebenen Zoom — sie schloss aber genau den
               Fall aus, den sie reparieren sollte: `onTriggered` setzt
-              `showResult` fuer JEDEN Suchlauf, also lief der Fokus nie
-              (gemessen 30.10.: Kamera blieb bei z13, waehrend das Abfahrtsblatt
-              aufging). `route` und `sucheLaeuft` reichen als Ausschluss.
+              `showResult` fuer JEDEN Suchlauf, also lief der Fokus nie. `route` und `sucheLaeuft` reichen als Ausschluss.
             */
             focusPoint={
               departuresMode && !route && !sucheLaeuft
@@ -1268,11 +1262,11 @@ export function TimetableApp() {
             /*
               Jeder neue Punkt ist ein eigener Fokus-Lauf; ein ueberholter Timer
               darf die Kamera nicht mehr holen.
-  
+
               `form.from` gehoert mit hinein: waehlt man in der Suchmaske eine
               Haltestelle als Start, ist `mapPoint` null und `focusMyLocation`
               meist schon verbraucht — der Token bliebe gleich und der Fokus liefe
-              nie (gemeldet 30.10.). Mit der Haltestellen-ID im Token zoomt die
+              nie. Mit der Haltestellen-ID im Token zoomt die
               Karte bei jeder neuen Start-Haltestelle hin.
             */
             focusToken={
@@ -1379,7 +1373,7 @@ export function TimetableApp() {
             /*
               Klick auf die freie Karte: von dort die naechsten Haltestellen
               suchen.
-  
+
               Mobil in ZWEI Stufen: der erste Tipp holt nur die Karte nach vorn
               (Maske zu, Sheets auf peek) — man tippt oft nur, um die Karte zu
               sehen. Erst wenn die Karte schon frei liegt, sucht der naechste
@@ -1410,11 +1404,11 @@ export function TimetableApp() {
             /*
               Schlichtes Tippen auf die freie Karte (kein Halt, kein offenes
               Popup): die mobil aufgeklappte Suchmaske schliesst. Zweiter Weg
-              neben dem Pfeil unten an der Maske (Wunsch 01.12.).
+              neben dem Pfeil unten an der Maske.
             */
             onMapTap={() => {
               if (!isMobile) return;
-              // Auch der offene Ring wird zur Zeile (Wunsch 17.12.).
+              // Auch der offene Ring wird zur Zeile.
               collapseAll();
               setRingCollapsed(true);
             }}
@@ -1427,8 +1421,7 @@ export function TimetableApp() {
               if (!isMobile) return;
               /*
                 Haltestelle antippen: Maske (beide Varianten) und Liste zu, damit
-                Halt samt Popup im freien Kartenfeld zentriert werden kann
-                (Wunsch 17.12.). Anders als das X leert dieser Weg das Formular
+                Halt samt Popup im freien Kartenfeld zentriert werden kann. Anders als das X leert dieser Weg das Formular
                 nicht — die Eingaben bleiben fuer den naechsten Versuch stehen.
               */
               collapseAll();
@@ -1439,16 +1432,16 @@ export function TimetableApp() {
             topInset={mapTopInset}
             /*
               Desktop: links liegt die Suchspalte (420 px + 24 px Rand).
-  
+
               Drei Spalten (Detail rechts daneben, Preise daneben) gibt es erst ab
               1332 px — dann beginnt die Karte hinter BEIDEN Spalten: 888 =
               Suchspalte + Detail (420) + Abstand.
-  
+
               Darunter steht nur eine Spalte neben der Karte: Detail bzw. Tarife
               nehmen den Platz der Liste ein (siehe unten). Der Rand bleibt
               deshalb bei 444. Vorher stand hier unbedingt 888; bei 900 px
               Fensterbreite blieben 12 px Karte, die Kamera rechnete mit einem
-              12-px-Ausschnitt und flog nach Zuerich (gemeldet 07.12.).
+              12-px-Ausschnitt und flog nach Zuerich.
             */
             leftInset={mapLeftInset}
             onSetStop={(kind, stop) => setStop(kind, stop)}
@@ -1480,7 +1473,7 @@ export function TimetableApp() {
         Inhalt kurz im Baum, damit `fp-sheet-out` laeuft.
       */}
       {/*
-        Meldungen ueber der Karte (Wunsch 31.10.: „geht nicht ganz nach oben").
+        Meldungen ueber der Karte.
 
         Stand hier im normalen Fluss, also in der Overlay-Ebene der Karte
         (`z-10`) — die Zoomknoepfe der Karte (`z-30`) lagen darueber. Jetzt in
@@ -1490,7 +1483,7 @@ export function TimetableApp() {
       {/*
         Auf dem Desktop beginnt die Ebene unter der Kopfzeile. Vorher lag der
         Schliessen-Knopf der Meldungen auf y=28 und wurde vom `z-30`-Header
-        ueberdeckt (gemessen 28.11.); die Liste war nicht schliessbar.
+        ueberdeckt; die Liste war nicht schliessbar.
       */}
       <MessagesOverlay open={messagesOpen} onClose={() => setMessagesOpen(false)} />
       {/*
@@ -1685,7 +1678,7 @@ export function TimetableApp() {
                     detailOpen && isMobile && "invisible",
                     /*
                       Uhrzeit- oder Filterfeld offen: auch die Liste tritt ganz
-                      weg (Wunsch 17.12.). `invisible` statt `hidden`, damit sie
+                      weg. `invisible` statt `hidden`, damit sie
                       beim Zuklappen nicht neu aufploppt.
                     */
                     trayOpen && isMobile && "invisible",
@@ -1697,7 +1690,7 @@ export function TimetableApp() {
                       Unter 1332 px ist nur EIN Platz neben der Karte. Dort
                       tritt das Detail (oder das Tarif-Blatt) an die Stelle der
                       Liste, statt sich daneben zu quetschen und die Karte auf
-                      12 px zu reduzieren (gemeldet 07.12.).
+                      12 px zu reduzieren.
                     */
                     !isMobile && !dreiSpalten && (detailOpen || sheetPraesent || fareIndex !== null) && "hidden",
                   )}
@@ -1732,7 +1725,7 @@ export function TimetableApp() {
                       onSelect={selectConnection}
                       onClose={() => {
                         /*
-                          X heisst "zu UND zurueck auf Anfang" (Wunsch 17.12.):
+                          X heisst "zu UND zurueck auf Anfang":
                           Formular leert sich in `closeResults`, hier klappt
                           zusaetzlich die Schnellwahl wieder auf — sonst bliebe
                           sie als schmale Leiste mit der alten Kette stehen.
@@ -1825,7 +1818,7 @@ export function TimetableApp() {
                     nicht dieser Container. Vorher lag hier beides zusaetzlich:
                     im Dunkelmodus ergab das einen doppelten, wuchtigen Schatten,
                     und bei abgeschnittener Breite blieb ein leerer Rahmen mit
-                    Schatten stehen (gemeldet 07.12.).
+                    Schatten stehen.
                   */}
                   <div
                     className="flex h-full min-w-0 flex-col"
@@ -1851,8 +1844,7 @@ export function TimetableApp() {
                 den Platz des Details bei 456 px und das Detail wird ausgeblendet
                 (siehe oben). Vorher stand es fest bei 888 und wurde per
                 `max-w-[calc(100vw-912px)]` auf 68 px zusammengedrueckt; der
-                Inhalt lief darueber hinaus und war rechts abgeschnitten
-                (gemeldet 07.12., gemessen bei 980 px).
+                Inhalt lief darueber hinaus und war rechts abgeschnitten.
               */}
               {fareIndex !== null && fareConnections[0] && !isMobile && (
                 <div
@@ -1874,8 +1866,7 @@ export function TimetableApp() {
                   /*
                     Oberkante und Hoehe vom Detail uebernehmen, nicht vom
                     Suchkarten-Abstand: `--sheet-gap-top` ist 4rem (64 px), das
-                    Detail beginnt aber erst bei `listTop` (gemessen, je nach
-                    Suchkarte 100–140 px). Mit `top: 4rem` stand das Tarif-Sheet
+                    Detail beginnt aber erst bei `listTop`. Mit `top: 4rem` stand das Tarif-Sheet
                     sichtbar hoeher als das Detail daneben.
 
                     `left` wie beim Detail: unter 1332 px nimmt das Blatt den
@@ -1898,7 +1889,7 @@ export function TimetableApp() {
                   {/*
                     Nur Positions-/Groessen-Container. Radius und Schatten
                     zeichnet die Karte (`Sheet`) — vorher lag beides doppelt
-                    hier und an der Karte (gemeldet 07.12.).
+                    hier und an der Karte.
                   */}
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <FareSheet
@@ -1920,7 +1911,7 @@ export function TimetableApp() {
                 Detail ausblenden, solange die Preise offen sind: beide teilen
                 sich den Bottom-Bereich, das Tarif-Sheet liegt mit `z-40`
                 darueber. Ohne diese Bedingung stand das Detail sichtbar
-                daneben/darunter (gemeldet 30.10.).
+                daneben/darunter.
               */}
               {(detailOpen || sheetPraesent) && isMobile && !messagesOpen && fareIndex === null && (
                 /*

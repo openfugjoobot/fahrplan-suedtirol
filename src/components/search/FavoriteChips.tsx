@@ -77,7 +77,6 @@ function cancelAnimations(el: Element): void {
  * Favoriten auf der Suchkarte — dieselben runden Kugeln wie in der
  * Schnellwahl, hier aber mit dem Textlabel rechts daneben. Alles lokal:
  * kein Konto, keine Synchronisierung.
- *
  * Zugeklappt stehen die Kugeln mit Label in EINER scrollbaren Zeile und
  * lassen sich per „…“ umbrechend aufklappen; dort lassen sie sich per Ziehen
  * umsortieren. Die neue Reihenfolge landet in `fahrplan:favorites` und
@@ -473,7 +472,7 @@ export function FavoriteChips({ onPick }: { onPick: (stop: Stop) => void }) {
             (bei sehr schmaler Breite oder grosser Schrift einer) und am
             Desktop ggf. mehr. Die Hoehe bleibt begrenzt und scrollt intern,
             sonst schiebt eine lange Favoritenliste die ganze Suchmaske nach
-            unten in die Blaetter hinein (gemeldet 19.12.).
+            unten in die Blaetter hinein.
           */
           className="-mr-1 grid max-h-[9.5rem] grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-x-3 gap-y-2 overflow-y-auto overscroll-contain pr-1"
           onClickCapture={stopClickAfterDrag}

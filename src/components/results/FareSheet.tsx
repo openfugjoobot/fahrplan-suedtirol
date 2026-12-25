@@ -53,7 +53,6 @@ interface Props {
 
 /**
  * Alle Tarife einer Verbindung, nach Gruppen getrennt.
- *
  * Der Stern setzt den Fahrschein, der kuenftig in der Verbindungs-Detailzeile
  * steht — wie die Favoriten bei den Haltestellen. Gespeichert wird die
  * Kombination aus Art und Stufe, damit „Pass Flex 3" auch die 3 meint.
@@ -97,7 +96,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title, onSheetTo
 
         Alle Blaetter liegen auf derselben Ebene (`z-30`), und im DOM steht das
         Detail hinter dem Tarif-Sheet — bei gleichem `z` gewinnt das spaetere,
-        also lag das Detail ueber den Preisen (gemeldet 30.10.). Auf dem
+        also lag das Detail ueber den Preisen. Auf dem
         Desktop steht das Tarif-Sheet ohnehin in einer eigenen Spalte; `z-40`
         wirkt dort nicht stoerend.
       */

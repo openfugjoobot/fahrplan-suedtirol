@@ -28,7 +28,7 @@ describe("useSearchView.backToMyLocation", () => {
   /*
     Das X im Startfeld leert NUR den Start. Vorher setzte es auch `to`/`via`
     auf null — wer Start und Ziel gewaehlt hatte und den Start korrigierte,
-    verlor das Ziel (gemeldet 28.11.).
+    verlor das Ziel.
   */
   test("leert den Start, das Ziel bleibt stehen", () => {
     const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
@@ -65,7 +65,7 @@ describe("useSearchView.locate", () => {
   /*
     Der Ortungs-Knopf hat frueher ein vorhandenes `myLocation` wiederverwendet.
     Seit dem einen Fix beim Start war das immer gesetzt — der Knopf lieferte
-    also die Position vom Seitenaufruf statt einer neuen (gemeldet 02.12.).
+    also die Position vom Seitenaufruf statt einer neuen.
   */
   const getCurrentPosition = vi.fn();
   /**
@@ -196,7 +196,7 @@ describe("useSearchView.runSearch vom eigenen Standort", () => {
   /*
     Suche vom eigenen Standort holt vor der Abfrage eine frische GPS-Position.
     Vorher blieb das alte Koordinatenpaar aus dem Formular stehen, auch wenn
-    man sich inzwischen bewegt hatte (gemeldet 19.12.).
+    man sich inzwischen bewegt hatte.
   */
   const getCurrentPosition = vi.fn();
   const fix = (longitude: number, latitude: number) =>

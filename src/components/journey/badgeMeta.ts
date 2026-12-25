@@ -5,7 +5,7 @@ import type { IconName } from "@/components/ui/Icon";
 /**
  * Anzeige je Abzeichen: nur vorhandene Icons und Katalogschluessel. `desc`
  * sagt in einem Satz, wie man das Abzeichen bekommt — der Status darunter
- * nennt nur noch Level und naechstes Ziel (Wunsch 23.12.).
+ * nennt nur noch Level und naechstes Ziel.
  */
 export const BADGE_META: Record<
   BadgeId,

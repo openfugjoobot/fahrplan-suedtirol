@@ -14,7 +14,6 @@ const SEEN_KEY = STORAGE_KEYS.alertSeen;
 
 /**
  * Haben wir diese Meldung heute schon gezeigt?
- *
  * Der Schluessel ist Datum + Meldungs-ID: eine neue Meldung erscheint sofort,
  * dieselbe erst wieder am naechsten Tag. So nervt ein laufender Streik nicht
  * bei jedem Start, aber ein neuer Hinweis geht nicht unter.
@@ -59,7 +58,6 @@ interface Props {
 /**
  * Warnbanner beim Start: nur Meldungen der hoechsten Stufe (`veryHigh`) —
  * Streiks, Sperren, grossflaechige Ausfaelle.
- *
  * Bewusst ein Band unter der Kopfzeile statt eines Dialogs: es soll auffallen,
  * aber nicht den Weg in den Fahrplan blockieren. Ein X blendet es fuer den
  * Rest des Tages aus.

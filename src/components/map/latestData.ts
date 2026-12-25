@@ -1,12 +1,10 @@
 /**
  * Zuletzt gelieferte Daten einer Karte.
- *
  * Warum: Beim Start kommt der erste Datenabruf oft an, bevor der Kartenaufbau
  * Quelle und Layer angelegt hat. Ein `setData` auf eine fehlende Quelle ist
  * wirkungslos, und ohne neuen Stand blieb die Karte leer (Fahrzeuge waren in
  * den Einstellungen an, aber unsichtbar; sie erschienen erst nach Aus/An,
- * gemeldet 12.11.).
- *
+ * ).
  * `apply` setzt live und merkt sich den Wert; `replay` zieht ihn nach, sobald
  * die Karte steht. Kein React darin — testbar ohne DOM.
  */

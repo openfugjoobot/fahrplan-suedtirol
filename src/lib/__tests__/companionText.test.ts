@@ -74,8 +74,7 @@ describe("companionText", () => {
 
   /*
     Zuege sind keine „Linie": die Meldung nennt Gattung und Nummer. Vorher
-    stand dort die nackte Nummer („Linie 23004"), obwohl der Zug ein R ist
-    (gemeldet 20.12.).
+    stand dort die nackte Nummer („Linie 23004"), obwohl der Zug ein R ist.
   */
   it("nennt beim Zug die Gattung vor der Nummer", () => {
     const text = companionText(

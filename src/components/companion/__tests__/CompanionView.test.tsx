@@ -480,7 +480,7 @@ describe("CompanionView", () => {
     /*
       Vorher war der Knopf bis zum Einstieg deaktiviert („Ortung startet,
       sobald die Fahrt beginnt"). Wer schon auf dem Weg zum Einstieg zentrieren
-      wollte, konnte das nicht (Wunsch 21.12.).
+      wollte, konnte das nicht.
     */
     const onLocationToggle = vi.fn();
     const before = controller({
@@ -552,7 +552,7 @@ describe("CompanionView", () => {
   it("meldet Neu planen", async () => {
     const onReplan = vi.fn();
     /*
-      Der Knopf steht nur noch am Ziel in der Abschlusskarte (Wunsch 20.12.):
+      Der Knopf steht nur noch am Ziel in der Abschlusskarte:
       unten in der Fusszeile war er zu leicht versehentlich zu treffen.
       Eigene Fahrt-Kennung, damit das Konfetti (je Fahrt einmal) hier nicht
       verbraucht wird.
@@ -611,7 +611,7 @@ describe("CompanionView", () => {
   });
 
   it("zeigt unten keinen Neu-planen-Knopf mehr", () => {
-    // Wunsch 20.12.: nur noch „Begleiter beenden" in der Fusszeile.
+    // nur noch „Begleiter beenden" in der Fusszeile.
     render(
       withI18n(
         <CompanionView controller={controller()} onClose={() => {}} onReplan={() => {}} />,
@@ -874,7 +874,7 @@ describe("CompanionView", () => {
   it("zeigt die Meldungen der Fahrt als eigene Sektion", async () => {
     /*
       EFA-Meldungen zur Verbindung standen bisher nur in den
-      Verbindungsdetails; im Begleiter fehlten sie (gemeldet 18.12.).
+      Verbindungsdetails; im Begleiter fehlten sie.
     */
     const { unmount } = render(
       withI18n(<CompanionView controller={controller()} onClose={() => {}} />),
@@ -908,7 +908,7 @@ describe("CompanionView", () => {
     expect(sektion).toHaveTextContent("Baustelle");
     expect(sektion).toHaveTextContent("Museumstrasse");
 
-    // Langer Text ist gekuerzt und laesst sich aufklappen (gemeldet 18.12.).
+    // Langer Text ist gekuerzt und laesst sich aufklappen.
     const mehr = screen.getByRole("button", { name: "Mehr anzeigen" });
     expect(mehr).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(mehr);
@@ -931,7 +931,7 @@ describe("CompanionView", () => {
 
   it("zeigt am Ziel den Ankunftstext und beide Wege in der Karte", () => {
     /*
-      Gemeldet 18.12.: Am Ziel stand in der Karte „Noch 8 Haltestellen", und
+      Am Ziel stand in der Karte „Noch 8 Haltestellen", und
       die beiden Knoepfe lagen weit unten in der Fusszeile.
     */
     // Eigene Fahrt-Kennung: das Konfetti je Fahrt darf hier nicht verbraucht
@@ -955,7 +955,7 @@ describe("CompanionView", () => {
     const karte = screen.getByTestId("companion-status");
     expect(karte).toHaveTextContent("Du bist angekommen.");
     // Keine Abschlussfloskel und keine Haltezahl mehr in der Karte
-    // (gemeldet 18.12.).
+    //.
     expect(karte).not.toHaveTextContent("Hoffentlich");
     expect(karte).not.toHaveTextContent("Noch");
     expect(within(karte).getByRole("button", { name: "Neu planen" })).toBeInTheDocument();
@@ -966,7 +966,7 @@ describe("CompanionView", () => {
 
   it("zeigt am Ziel ein kleines Konfetti", () => {
     /*
-      Wunsch 18.12.: Wer auf der letzten Etappe ankommt, sieht kurz Konfetti.
+      Wer auf der letzten Etappe ankommt, sieht kurz Konfetti.
       Nur dann — waehrend der Fahrt bleibt der Kopf ruhig.
     */
     const { unmount } = render(
@@ -999,9 +999,8 @@ describe("CompanionView", () => {
       Vorher war es umgekehrt — der erreichte Halt ein offener Ring (sah wie
       der Start aus), der naechste ein gefuellter Punkt (sah wie das Ziel
       aus). Vor und nach der aktuellen Position las sich die Kette damit
-      verkehrt (gemeldet 18.12.). Auch der erste Halt ist, sobald er gefahren
-      ist, eine volle graue Kugel — nicht mehr der offene Start-Ring
-      (gemeldet 20.12.).
+      verkehrt. Auch der erste Halt ist, sobald er gefahren
+      ist, eine volle graue Kugel — nicht mehr der offene Start-Ring.
     */
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 
@@ -1020,7 +1019,7 @@ describe("CompanionView", () => {
     expect(screen.queryByTestId("companion-node-start")).toBeNull();
     expect(screen.queryByTestId("companion-node-current")).toBeNull();
 
-    // Und in der Richtungszeile steht kein „Jetzt" mehr (gemeldet 18.12.).
+    // Und in der Richtungszeile steht kein „Jetzt" mehr.
     expect(screen.queryByText(/·\s*Jetzt/)).toBeNull();
   });
 
@@ -1070,7 +1069,7 @@ describe("CompanionView", () => {
     // Erster Halt (Start) und Etappenende zeigen den Steig.
     expect(screen.getByText("Steig P1")).toBeInTheDocument();
     expect(screen.getByText("Steig P4")).toBeInTheDocument();
-    // Zwischenhalte nicht — dort ist der Steig nutzlos (gemeldet 20.12.).
+    // Zwischenhalte nicht — dort ist der Steig nutzlos.
     expect(screen.queryByText("Steig P2")).toBeNull();
     expect(screen.queryByText("Steig P3")).toBeNull();
   });
@@ -1093,7 +1092,7 @@ describe("CompanionView", () => {
   it("hebt in der Perlenkette nur den ersten und den letzten Halt hervor", () => {
     /*
       Fett und gross sind der erste Halt oben und das Etappenziel ganz unten,
-      nicht der Halt hinter der aktuellen Position (gemeldet 19.12.).
+      nicht der Halt hinter der aktuellen Position.
     */
     render(withI18n(<CompanionView controller={controller()} onClose={() => {}} />));
 

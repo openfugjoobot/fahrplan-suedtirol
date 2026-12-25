@@ -52,7 +52,6 @@ export function DeltaText({ minutes, muted = false }: { minutes: number; muted?:
  * Zweite Zeile unter einer Uhrzeit: „pünktlich", Planzeit + Abweichung oder
  * nur die Planzeit. Eine Stelle für Liste (`ConnectionRow`) und Detail
  * (`DetailRail`) — vorher stand dasselbe Markup doppelt.
- *
  * `alignEnd` ist die rechtsbündige Detail-Variante; Abstände bringt der
  * Aufrufer über `className` mit (Liste: `mt-1 leading-none`).
  */

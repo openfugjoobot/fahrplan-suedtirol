@@ -2,14 +2,12 @@ import type { Vehicle } from "@/domain/vehicle";
 
 /**
  * Fahrzeug-Cluster für die Karte.
- *
  * Warum überhaupt eigene Rechnung: MapLibre clustert GEOJSON-Quellen nur
  * serverseitig in der Quelle (`cluster: true`), und dann liefert es nur
  * Mittelpunkt und Anzahl — kein Symbol mit der Liniennummer und kein
  * Popup je Fahrzeug. Weil der Feed jede Position schon in Pixeln hat, reicht
  * eine Nachbarschaftsrechnung im Pixelraum: Fahrzeuge, deren Punkte
  * näher als der Schwellwert liegen, werden zu einem Cluster.
- *
  * Dieselbe Rechnung wird in der Karte benutzt, damit ein Klick auf einen
  * Cluster und ein Klick auf ein Einzelfahrzeug durch dieselbe Logik gehen.
  */
@@ -30,10 +28,9 @@ export interface VehicleCluster {
 
 /**
  * Schwellwert in Pixeln je Zoomstufe.
- *
  * Unter z10 liegt fast alles übereinander; dort lohnt kein Einzelpunkt (und
  * die Layer sind ohnehin unsichtbar). Ab z15 stehen die Fahrzeuge einzeln —
- * dieselbe Stufe wie bei den Haltestellen (Wunsch 19.12.: angleichen).
+ * dieselbe Stufe wie bei den Haltestellen.
  */
 export function clusterRadiusForZoom(zoom: number): number {
   if (zoom >= 15) return 0;
@@ -49,7 +46,6 @@ export function metersPerPixel(lat: number, zoom: number): number {
 
 /**
  * Fahrzeuge zu Anzeigepunkten zusammenfassen.
- *
  * Greedy in Feed-Reihenfolge: das erste Fahrzeug einer Gruppe bestimmt den
  * Mittelpunkt, jedes weitere innerhalb des Radius zählt dazu. Greedy ist
  * hier bewusst — eine optimale Partitionierung schwankte von Tick zu Tick,

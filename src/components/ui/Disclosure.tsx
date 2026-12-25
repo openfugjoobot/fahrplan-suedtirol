@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 /**
  * Auf-/Zuklapp-Bereich mit Animation (`grid-template-rows` 0fr -> 1fr).
- *
  * Zugeklappt ist der Inhalt `inert` und `aria-hidden`: das Ausblenden ist
  * sonst nur visuell — Screenreader lesen den Text trotzdem vor, und Links
  * darin bleiben per Tab erreichbar. Gleiches Muster wie `.fp-mask-extra` in

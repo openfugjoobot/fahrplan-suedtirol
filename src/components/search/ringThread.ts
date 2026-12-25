@@ -1,12 +1,10 @@
 /**
  * Der Faden der Schnellwahl: Endpunkt als gedaempfte Feder, Biegung als
  * seitliches Nachhinken.
- *
  * Reine Rechnung ueber Zahlen — kein DOM, keine Uhr, kein `requestAnimationFrame`.
  * `now` kommt von aussen (der Frame-Schleife in `RingSearch`), damit die
  * Bewegung reproduzierbar ist. Vorher stand das in der Komponente zwischen
  * Zeigern und Effekten und liess sich nur im Browser beobachten.
- *
  * Einheiten: Prozent der Buehne, Zeit in Sekunden.
  */
 
@@ -55,7 +53,6 @@ export function startThread(ax: number, ay: number, tx: number, ty: number, now:
 
 /**
  * Einen Schritt rechnen (semi-implizites Euler). Veraendert `state`.
- *
  * Die Biegung folgt dem seitlichen Nachhinken des Endpunkts: solange der
  * Endpunkt hinter seinem Ziel herlaeuft, zieht es die Mitte zur Seite — wie
  * ein gespannter Faden.
@@ -91,9 +88,8 @@ export function aimThread(state: ThreadState, tx: number, ty: number): void {
 
 /**
  * Ziel setzen UND den Endpunkt direkt dorthin setzen.
- *
  * Fuer die erste Bewegung: sonst haengt der Faden beim Losziehen sichtbar
- * hinterher und wirkt „erst spaeter da" (Wunsch 16.12.).
+ * hinterher und wirkt „erst spaeter da".
  */
 export function snapThread(state: ThreadState, tx: number, ty: number): void {
   state.tx = tx;
@@ -106,7 +102,6 @@ export function snapThread(state: ThreadState, tx: number, ty: number): void {
 
 /**
  * Der Faden als quadratische Kurve im `viewBox="0 0 100 100"`.
- *
  * Die Mitte liegt auf der Verbindungslinie, um `bend` senkrecht verschoben.
  */
 export function threadPath(state: ThreadState): string {

@@ -4,18 +4,15 @@ import * as ml from "maplibre-gl";
 import { parseCoords } from "@/lib/coords";
 
 /**
- * Eigener Standort als HTML-Marker — wie in der Leaflet-Fassung.
- *
+ * Eigener Standort als HTML-Marker — wie in der frueheren Kartenfassung.
  * Warum kein Kreis-Layer: MapLibre kann `circle-radius` nicht zeitgesteuert
  * animieren. Die Spec kennt nur `transition` (Uebergang zwischen zwei Werten,
  * kein Dauerlauf) und Ausdruecke ueber Zoom und Feature-Daten — keinen
  * Zeitbezug, kein `sin`. Ein `requestAnimationFrame`-Loop waere moeglich, kostet
  * aber einen Map-Repaint pro Frame.
- *
  * Ein `Marker` mit HTML-Element umgeht das: die Animation laeuft als CSS im
  * Compositor, `prefers-reduced-motion` greift automatisch, und es ist exakt
  * dieselbe Optik wie vorher (`.user-dot`, `@keyframes fp-user-ping`).
- *
  * Der Marker liegt in einem eigenen DOM-Container ueber der Leinwand — beim
  * Standort ist das richtig, er soll immer obenauf sein.
  */
@@ -52,7 +49,7 @@ export function useMapUserLocation(
         '<span class="user-dot__pulse" aria-hidden="true"></span>' +
         '<span class="user-dot__core" aria-hidden="true"></span>';
       /*
-        Groesse und Anker wie Leaflet (18x18, Mitte) — sonst sitzt der Punkt
+        Groesse und Anker wie in der frueheren Fassung (18x18, Mitte) — sonst sitzt der Punkt
         neben dem Ring und beide neben der echten Position.
       */
       meMarkerRef.current = new ml.Marker({ element: el, anchor: "center" })

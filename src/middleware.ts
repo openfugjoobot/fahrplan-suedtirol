@@ -10,12 +10,10 @@ import {
 /**
  * Altpfade der Auskunft: `/it/fahrplan` und `/en/fahrplan` heissen seit 30.10.
  * `/it/orari` bzw. `/en/timetable`.
- *
  * Die Weiterleitung steht hier und nicht mehr in der Seite: als die Seite sie
  * selbst erledigte, brauchte sie `searchParams`, war damit dynamisch, und Next
  * streamte den Kopf so, dass der Manifest-Link im `<body>` landete. Chrome
- * findet dort kein Manifest und bietet die Installation nicht an (gemessen
- * 12.11. auf `/de/fahrplan`). Die Middleware kennt den Pfad ohnehin.
+ * findet dort kein Manifest und bietet die Installation nicht an. Die Middleware kennt den Pfad ohnehin.
  */
 function altpfadZiel(pathname: string): string | null {
   const treffer = /^\/(de|it|en)\/fahrplan(\/.*)?$/.exec(pathname);
@@ -27,12 +25,10 @@ function altpfadZiel(pathname: string): string | null {
 
 /**
  * Sprache aus der Adresse, sonst aus dem Cookie, sonst aus der Browsersprache.
- *
  * Ohne Sprachpraefix wird NICHT ausgeliefert, sondern umgeleitet: jede Seite
  * hat genau eine Adresse je Sprache (`/de`, `/it`, `/en`). Ein Rewrite wuerde
  * zwei Adressen mit demselben Inhalt erzeugen — schlecht fuer Teilen und
  * Suchmaschinen.
- *
  * Neu (30.10.): `/<locale>` allein zeigt die LANDING PAGE. Die Fahrplanauskunft
  * liegt unter `/<locale>/fahrplan`. Wer einen Link auf die Auskunft hat, landet
  * also direkt dort, ohne durch den Auftakt zu muessen.
@@ -77,7 +73,7 @@ export function middleware(request: NextRequest) {
     Suchparameter bleiben erhalten — die App liest daraus ihre Deep-Links.
     Wichtig auch fuer `?source=pwa`: der Start der installierten App geht auf
     "/", wird hier auf "/<locale>" umgeleitet, und die Seite entscheidet anhand
-    des Parameters, ob Auskunft oder Landing Page kommt (Wunsch 12.11.).
+    des Parameters, ob Auskunft oder Landing Page kommt.
   */
   url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);

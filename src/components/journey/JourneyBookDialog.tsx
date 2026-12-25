@@ -56,11 +56,10 @@ function LevelBar({ ratio }: { ratio: number }) {
  * ziehbare Bottom-Sheet, auf dem Desktop die Karte in der linken Spalte.
  * Alles lokal aus `fahrplan:journey`; die Anzeige erfindet nichts, wenn noch
  * keine Fahrt abgeschlossen wurde.
- *
  * Abzeichen stehen nach Thema gruppiert und als gleich grosse Kacheln: eine
  * Zeile sagt, wie man sie bekommt, der Status darunter nur Level und Ziel.
  * Die Fahrten darunter sind dieselben Chips wie „Zuletzt gesucht" in der
- * Suchmaske (Wunsch 23.12.).
+ * Suchmaske.
  */
 export function JourneyBookDialog({
   onClose,

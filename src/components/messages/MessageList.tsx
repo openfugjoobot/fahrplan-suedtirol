@@ -87,7 +87,7 @@ function validityLabel(message: TrafficMessage, t: ReturnType<typeof useT>): str
  * Verkehrsmeldungen im selben Sheet wie Suche und Details: nur Suchfeld
  * (Liniennummer oder Freitext), sortiert nach Priorität, dann nach Nähe der
  * Gültigkeit zu heute. Die frueheren Filter (Alle/Wichtig/Heute) sind
- * entfernt (Wunsch 18.12.).
+ * entfernt.
  */
 export function MessageList({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -175,7 +175,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
           seit 31.10. wird die Suchmaske bei offenen Meldungen ausgeblendet.
           Ohne `noMask` rechnete das Blatt weiter mit `--chrome-top` — dem
           Abstand Topbar PLUS Maske — und endete damit einen halben Bildschirm
-          zu tief (gemeldet 31.10.: „so hoch wie die Suchmaske sonst wäre").
+          zu tief.
         */
         noMask
         // Standardabstand oben (8 px, wie unten) — die Suchmaske fehlt hier ja.

@@ -4,7 +4,7 @@ import { settleAppLayers } from "../hooks/useMapLayers";
 /**
  * `settleAppLayers` haengt die App-Layer von unten nach oben an. Die
  * Fahrzeugmarker muessen dabei ganz oben landen: sonst legt sich die
- * Verbindungslinie ueber Busse und Zuege (gemeldet 18.12.).
+ * Verbindungslinie ueber Busse und Zuege.
  */
 function fakeMap(start: string[]) {
   const layers = [...start];

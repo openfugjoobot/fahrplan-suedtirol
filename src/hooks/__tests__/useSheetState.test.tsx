@@ -44,7 +44,7 @@ describe("useSheetState", () => {
   it("folgt auch dem Detail, nicht nur der Liste", () => {
     /*
       Vorher blieb der Inset beim Ziehen des Details stehen; die Kamera passte
-      die Route auf den alten Rand ein (gemessen 12.12.).
+      die Route auf den alten Rand ein.
     */
     const { result } = renderHook(() => useSheetState());
     act(() => result.current.settleList("peek"));
@@ -76,7 +76,7 @@ describe("useSheetState", () => {
 
   it("setzt nach settlePeek die Stufe nach der Animation noch einmal", () => {
     // Die Höhe steht erst nach der Animation fest; ohne den zweiten Griff
-    // blieb „in der Nähe" auf full (gemeldet).
+    // blieb „in der Nähe" auf full.
     const { result } = renderHook(() => useSheetState());
     act(() => result.current.setListSnap("full"));
     act(() => result.current.setDetailSnap("full"));
@@ -97,7 +97,7 @@ describe("useSheetState", () => {
     /*
       Eine Messung bei fester Zeit traf gelegentlich ein Zwischenbild der
       Animation; die Kamera passte die Route dann auf einen Rand ein, den es
-      nicht mehr gab (gemessen 12.12.). Deshalb: messen, bis zwei Werte gleich
+      nicht mehr gab. Deshalb: messen, bis zwei Werte gleich
       bleiben.
     */
     const { result } = renderHook(() => useSheetState());

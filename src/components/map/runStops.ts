@@ -30,14 +30,12 @@ export interface RunStopFeature {
 
 /**
  * Alle Halte einer laufenden Fahrt als Kartenpunkte.
- *
  * Warum es das gibt: fuer die Verbindung reichen Start, Ziel und Umstieg —
  * die Zwischenhalte je Etappe tragen im App-Mapper keine Koordinaten. Fuer
  * die laufende Fahrt (Abfahrtsmodus) liefert EFA dagegen in
- * `legs[].stopSeq[].ref.coords` die Koordinaten JEDES Halts (gemessen 29.10.:
+ * `legs[].stopSeq[].ref.coords` die Koordinaten JEDES Halts (
  * 11 von 11 Halten mit Koordinaten). Der Weg geht darum ueber `tripRun.stops`,
  * nicht ueber `intermediateStops`.
- *
  * Unsere Haltestelle wird ueber die ID gesucht, sonst ueber die Position
  * (`oursCoords`) — die Abfahrtsliste liefert nicht immer eine ID mit. So
  * bleibt der Punkt, an dem das Fahrzeug steht, auch dann markiert.

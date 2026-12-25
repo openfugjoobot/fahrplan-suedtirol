@@ -1,6 +1,5 @@
 /**
  * Realtime state of a stop or departure.
- *
  * The union makes it impossible to render "on time" for data that never
  * carried a real time — the prototype's core honesty bug.
  */
@@ -19,13 +18,11 @@ function toMinutes(clock: string): number | null {
 
 /**
  * Derives punctuality from the fields EFA actually provides.
- *
  * `monitored` ist die verlässliche Aussage: nur bei `"1"` liefert EFA eine
  * echte Prognose. Fehlt das Attribut, gilt: Echtzeit und Planzeit
  * auseinander => überwacht, gleich => nicht überwacht. Ohne diese Regel galt
  * eine Linie ohne Echtzeit als „pünktlich“, weil EFA dort die Planzeit als
  * Echtzeit mitschickt.
- *
  * `delayMin` aus `controlled.delayMinutes` hat Vorrang, danach die Differenz
  * zwischen Plan- und Echtzeit (mit Mitternachts-Rollover).
  */

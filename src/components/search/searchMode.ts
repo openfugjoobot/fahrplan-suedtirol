@@ -7,7 +7,7 @@ import {
 
 /**
  * Welche Eingabe die Suchkarte zeigt: die normale Maske oder die Schnellwahl
- * (Ring). Der Zustand bleibt erhalten (Wunsch 16.12.).
+ * (Ring). Der Zustand bleibt erhalten.
  */
 export type SearchMode = "mask" | "ring";
 
@@ -25,10 +25,9 @@ export function writeSearchMode(mode: SearchMode): void {
 
 /**
  * Setzt den gespeicherten Modus VOR dem ersten Bild auf `<html>`.
- *
  * Ohne das zeigte die App beim Neuladen im Schnellwahl-Modus kurz die normale
  * Maske: der Server kennt nur die Maske, und React tauscht sie erst nach dem
- * Laden (gemeldet 17.12.). Ein Inline-Skript im `<head>` setzt das Merkmal,
+ * Laden. Ein Inline-Skript im `<head>` setzt das Merkmal,
  * CSS blendet die Maske dann bis zum Tausch aus.
  */
 export const SEARCH_MODE_BOOT_SCRIPT = `

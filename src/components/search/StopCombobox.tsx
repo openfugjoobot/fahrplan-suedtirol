@@ -39,7 +39,6 @@ interface StopComboboxProps {
   bare?: boolean;
   /**
    * Vorschlaege im Fluss statt als schwebende Liste (Schnellwahl).
-   *
    * Die Maske braucht das Dropdown ueber der Karte — dort darf nichts
    * nachruecken, sonst wandert das Zielfeld unter dem Finger weg. In der
    * Schnellwahl dagegen waechst die Karte mit: kein Overlay ueber der Karte,
@@ -49,7 +48,7 @@ interface StopComboboxProps {
   /**
    * Stern je Treffer anbieten (Favorit an/aus) — für Halte, Adressen,
    * Straßen und POIs. Auch im Suchfeld der Schnellwahl: dort merkt der Stern
-   * den Halt vor, ohne ihn gleich als Ziel zu verwenden (Wunsch 21.12.).
+   * den Halt vor, ohne ihn gleich als Ziel zu verwenden.
    */
   showFavoriteToggle?: boolean;
   /**
@@ -61,13 +60,11 @@ interface StopComboboxProps {
 
 /**
  * Haltestellen-, Adress- und Ortssuche mit Vorschlagsliste.
- *
  * Die Liste erscheint NUR nach eigener Eingabe und erst ab
  * `MIN_STOP_QUERY` Zeichen — nicht beim Fokussieren. Vorher zog der Fokus
  * einen leeren Kasten auf (EFA sucht nicht unter drei Zeichen), und in der
  * Suchmaske war das genau die Unruhe, die dort niemand wollte. Unterhalb der
  * Grenze steht eine einzelne ruhige Zeile statt einer Liste.
- *
  * Innerhalb der Liste: eine flache Relevanzliste statt vier Gruppenbloecke,
  * der getippte Teil ist hervorgehoben, der aktive Treffer bleibt beim
  * Pfeilweg sichtbar.
@@ -146,7 +143,7 @@ export function StopCombobox({
   /*
     Die aktive Zeile bleibt im Blick. Ohne das lief die Markierung beim
     Pfeilweg unter den Rand der scrollenden Liste, waehrend die Tastatur
-    weiterzaehlte (gemessen an der alten 32-Zeilen-Liste).
+    weiterzaehlte.
   */
   useEffect(() => {
     if (active < 0) return;
@@ -174,7 +171,7 @@ export function StopCombobox({
         `preventDefault`: Bei `type="search"` leert Chromium das Feld selbst —
         das feuerte `onChange("")`, und die Liste ging mit den zuletzt
         gesuchten Halten sofort wieder auf. Escape brauchte deshalb zwei
-        Anläufe (gemessen 07.12.).
+        Anläufe.
       */
       event.preventDefault();
       setOpen(false);
@@ -268,8 +265,7 @@ export function StopCombobox({
           /*
             X leert das Feld und schließt die Liste; ein Klick ins Feld oeffnet
             sie wieder. Meldet der Aufrufer zusaetzlich `onClear`, weiss er
-            davon — der Start rueckt dann auf den eigenen Standort zurueck
-            (Wunsch 30.10.).
+            davon — der Start rueckt dann auf den eigenen Standort zurueck.
           */
           setQuery("");
           onChange(null);
@@ -296,7 +292,7 @@ export function StopCombobox({
             z-[1200] gilt nur fuer das schwebende Dropdown: die Suche steht auf
             dem Desktop als Spalte über der Ergebnisliste (Sheet z-30). z-40 war
             ein eigener Stacking-Kontext darunter — die Vorschläge verschwanden
-            hinter dem Sheet. Leaflet endet bei 700, also liegt das Feld-Overlay
+            hinter dem Sheet. Die Karte endet bei 700, also liegt das Feld-Overlay
             sicher darüber.
           */
           className={cn(
@@ -426,7 +422,7 @@ export function StopCombobox({
                           <IconButton
                             icon={istFavorit ? "star-filled" : "star"}
                             /* Mobiles 44-px-Ziel: 32 px lagen im Vorbeiwischen
-                               neben der Trefferzeile (gemessen 22.12.). */
+                               neben der Trefferzeile. */
                             size="touch"
                             /* Gewaehlt in Markenfarbe, „voll" ausgegraut —
                                den Rahmen setzt der Knopf selbst. */

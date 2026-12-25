@@ -39,7 +39,7 @@ describe("LineBadge walk", () => {
   });
 
   /*
-    Vinschgaubahn, Linie 250 (gemeldet 25.12.26): `symbol` traegt dort die
+    Vinschgaubahn, Linie 250: `symbol` traegt dort die
     Liniennummer, die Gattung steht in `trainType`. Das Badge zeigte deshalb
     "250 7038" statt "R 7038".
   */

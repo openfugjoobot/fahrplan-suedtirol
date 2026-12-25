@@ -27,7 +27,6 @@ export interface UseMapFocusOptions {
  * Zentrieren fuer Aufrufer ausserhalb (Fahrzeugschicht): dieselbe Absicht wie
  * beim Antippen einer Haltestelle — sie geht durch denselben Controller, damit
  * nicht zwei Bewegungen gleichzeitig laufen.
- *
  * Auf der Karte als Feld (`map.centerOn`), weil `__map` ohnehin das
  * Debug-Handle ist — so braucht die Fahrzeugschicht keinen zweiten Kanal.
  */
@@ -52,7 +51,6 @@ export function centerOnTarget(
 
 /**
  * Fokus auf eine Haltestelle oder den eigenen Standort.
- *
  * Der Hook meldet nur die Absicht an den Kamera-Controller. Nachziehen bei
  * Layoutwechseln (Sheet auf/zu) uebernimmt der Controller selbst — und zwar
  * nur, wenn das Ziel wirklich aus dem sichtbaren Streifen faellt.

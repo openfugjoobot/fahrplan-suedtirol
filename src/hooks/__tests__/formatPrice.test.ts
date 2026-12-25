@@ -3,9 +3,8 @@ import { formatPrice } from "@/hooks/useFares";
 
 /**
  * Preisformat folgt der Sprache.
- *
  * Vorher fest `de-DE`: Auf `/en/timetable` stand „7,00" mit Komma und ohne
- * Waehrung (gemessen 07.12.).
+ * Waehrung.
  */
 describe("formatPrice", () => {
   test("deutsch: Komma und Symbol hinten", () => {

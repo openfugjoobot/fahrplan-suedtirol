@@ -4,11 +4,9 @@ import { requestMessagePushOnStart } from "@/lib/messagePush";
 /**
  * Beim Aktivieren des Fahrtbegleiters die beiden Geraete-Freigaben anstossen,
  * falls sie noch offen sind:
- *
  *   - Standort: der Begleiter erkennt Ein- und Ausstieg nur mit GPS.
  *   - Benachrichtigungen: der Server meldet Verspaetungen und Umstiege, wenn
  *     der Tab zu ist.
- *
  * Beides passiert im Klick auf „Fahrt begleiten" und damit in einer echten
  * Nutzergeste — der Browser darf die Dialoge zeigen. Bereits erteilte oder
  * endgueltig abgelehnte Freigaben werden nicht erneut abgefragt; Push

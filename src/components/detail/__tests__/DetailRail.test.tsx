@@ -39,7 +39,7 @@ describe("DetailRail", () => {
   });
 
   it("nennt das Fahrtziel ohne das Wort Richtung", () => {
-    // Wunsch 20.12.: Liniennummer und Ziel genuegen; „Richtung" kostet in der
+    // Liniennummer und Ziel genuegen; „Richtung" kostet in der
     // schmalen Spalte nur Platz.
     render(<DetailRail connection={connection} onClose={vi.fn()} />);
     expect(screen.getByText("Meran", { exact: true })).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe("DetailRail", () => {
   it("haelt die Preiszeile im Kopf, auch bevor der Preis da ist", () => {
     /*
       Der Preis kommt asynchron. Ohne feste Zeile wuchs der Kopf beim
-      Eintreffen und schob den Inhalt nach unten (gemeldet 18.12.).
+      Eintreffen und schob den Inhalt nach unten.
     */
     const { unmount } = render(<DetailRail connection={connection} onClose={vi.fn()} />);
     expect(screen.getByTestId("detail-fare-slot")).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("DetailRail", () => {
   it("Bussteig heisst „Steig“, Bahnsteig „Gleis“", () => {
     /*
       Vorher stand fuer JEDE Gattung „Gleis {platform}" (Detail) — in den
-      Abfahrten hiess derselbe Bussteig C aber „Steig C" (gemessen 07.12.).
+      Abfahrten hiess derselbe Bussteig C aber „Steig C".
       Bus 201 (mode.type 3) -> Steig, Zug -> Gleis.
     */
     const bus: Connection = {

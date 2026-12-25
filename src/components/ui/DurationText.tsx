@@ -5,11 +5,9 @@ import { durationParts, formatDuration } from "@/lib/duration";
 
 /**
  * Dauer sichtbar kompakt, gesprochen ausgeschrieben.
- *
  * Sichtbar steht "1:41 h". Screenreader lesen den Doppelpunkt aber als
  * Uhrzeit ("ein Uhr einundvierzig"). Deshalb ist der sichtbare Text
  * `aria-hidden` und daneben steht `sr-only` "1 Stunde 41 Minuten".
- *
  * `spokenDuration` gibt denselben Text fuer Saetze mit Platzhalter
  * ("in {duration}") zurueck.
  */

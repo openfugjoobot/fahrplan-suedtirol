@@ -38,7 +38,7 @@ describe("iconPaths", () => {
   it("nimmt dasselbe Bus-Symbol wie `motIcon` in der Liste", () => {
     // Busse: `bus` (Karosserie als Pfad, zwei Raeder als Kreise). Fruehere
     // Fassung malte `bus-front` — ein anderer Bus als in Liste und
-    // Einstellungen (gemeldet 12.11.).
+    // Einstellungen.
     expect(LUCIDE_IDS.bus.filter((id) => id === "circle:1")).toHaveLength(2);
     expect(LUCIDE_IDS.bus).not.toContain("rect:1");
     expect(LUCIDE_IDS["train-front"].every((id) => id === "path:1")).toBe(true);

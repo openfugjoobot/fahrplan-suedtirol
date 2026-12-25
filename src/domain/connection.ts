@@ -120,7 +120,6 @@ export function isRideLeg(leg: { modeType?: string }): boolean {
  * Etappen. Ein Fussweg davor, dazwischen oder am Ziel ist kein Umstieg —
  * „Fussweg → Bus" stieg ein, es stieg nicht um. Vorher stand hier
  * `legs.length - 1`, damit zaehlte der Fussweg zur Haltestelle als Umstieg
- * (gemeldet 17.12.: „2× umsteigen" bei Fussweg + Zug + Fussweg).
  */
 export function countInterchanges(legs: ReadonlyArray<{ modeType?: string }>): number {
   return Math.max(0, legs.filter(isRideLeg).length - 1);

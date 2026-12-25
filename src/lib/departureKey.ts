@@ -2,7 +2,6 @@ import type { Departure } from "@/domain/departure";
 
 /**
  * Stabiler Key für eine Abfahrtszeile.
- *
  * Vorher stand der Listen-Index im Key. Der 30-s-Poll entfernt oben eine
  * Abfahrt, damit verschieben sich alle Indizes darunter, React mountet die
  * Zeilen neu — und jede spielt ihre Eintrittsanimation noch einmal ab. Der Key

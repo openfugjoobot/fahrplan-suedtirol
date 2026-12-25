@@ -24,7 +24,7 @@ async function naechsterTick() {
 describe("useMapLayer", () => {
   it("startet im Dunkelmodus mit dem Kontrast-Satz", () => {
     // Der Boot-Effekt setzt `data-theme` vor dem ersten Render; sonst blitzte
-    // beim Neuladen im Dunkeln die helle Karte auf (gemeldet 29.10.).
+    // beim Neuladen im Dunkeln die helle Karte auf.
     document.documentElement.dataset.theme = "dark";
     const { result } = renderHook(() => useMapLayer());
     expect(result.current[0]).toBe("contrast");
@@ -50,7 +50,7 @@ describe("useMapLayer", () => {
     document.documentElement.dataset.theme = "dark";
     await naechsterTick();
     // Eine bewusste Satellit-Wahl darf der Themenwechsel nicht ueberschreiben
-    // (gemeldet 29.10.).
+    //.
     expect(result.current[0]).toBe("satellite");
   });
 });

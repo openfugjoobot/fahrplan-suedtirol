@@ -43,12 +43,10 @@ export interface MapTripRunControls {
 
 /**
  * Halte einer laufenden Fahrt in die Halte-Ebene schreiben.
- *
  * Warum hier und nicht in `applyConnection`: eine Verbindung hat Vorrang, ihre
  * Punkte sagen Start, Ziel und Umstieg. Im Abfahrtsmodus gibt es keine
  * Verbindung, dort gehoert die Ebene der Fahrt — mit ALLEN Halten, samt
  * Koordinaten (EFA liefert sie in `stopSeq[].ref.coords`).
- *
  * Nur der Schreibende raeumt: diese Funktion leert die Quelle dann, wenn sie
  * selbst zuletzt geschrieben hat (`runWrittenRef`) und die Fahrt verschwindet.
  * So bleibt nach dem Schliessen der Verbindung nicht der Fahrt-Stand stehen,
@@ -136,7 +134,7 @@ export function useMapTripRun(
     const line = parsePathToGeoJson(path);
 
     /*
-      Am eigenen Halt teilen — dieselbe Aussage wie in der Leaflet-Variante:
+      Am eigenen Halt teilen — dieselbe Aussage wie in der frueheren Kartenfassung:
       gefahrener Teil gedaempft, kommender Teil in der Markenfarbe. Die Spur
       selbst kennt keine Haltestellen; der Schnittpunkt ist der naechste
       Spurpunkt zu unserer Haltestelle.

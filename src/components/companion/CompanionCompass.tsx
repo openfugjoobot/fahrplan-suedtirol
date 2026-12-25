@@ -139,13 +139,11 @@ export interface CompanionCompassProps {
  * Himmelsrichtungen und ein Pfeil zum naechsten Halt. Die Flaeche ist
  * klickdurchlaessig — die Karte scheint durch und bleibt bedienbar, nur der
  * Schliessen-Knopf faengt Tipps ab.
- *
  * Der Ring zentriert sich GENAU auf den Punkt, auf den die Kamera schaut (der
  * eigene Standort beim Folgen): dieselben Raender wie der Karten-Fokus
  * (`leftInset`/`topInset`+`PAD_TOP`/`bottomInset`). Entfernung und Ziel stehen
  * IM Ring, aber unter dem Mittelpunkt — der eigene Standortpunkt bleibt oben
  * frei sichtbar.
- *
  * Der Ring folgt dem Geraetekurs (Oberkante des Bildschirms), der Pfeil der
  * Peilung zum Ziel relativ dazu. Ohne Sensor dient die Kartenausrichtung als
  * Ersatz; ohne Ortung bleibt der Ring stehen und der Hinweis sagt, warum.
@@ -185,7 +183,7 @@ export function CompanionCompass({
   /*
     EFA schreibt den Namen als "Ort, Haltestelle" ("Tramin an der Weinstraße,
     Bahnhof Neumarkt - Tramin"). Im Kompass steht der Haltestellenteil gross und
-    der Ort klein darunter — wie im Abfahrtskopf (Wunsch 21.12.). Namen ohne
+    der Ort klein darunter — wie im Abfahrtskopf. Namen ohne
     Komma bleiben unveraendert.
   */
   const targetLabel = targetName ? shortStopName(targetName) : null;
@@ -323,7 +321,7 @@ export function CompanionCompass({
                 Kein eigener Mittelpunkt: der Ring zeichnet selbst keinen Punkt.
                 Der Kartenmarker (`.user-dot`) liegt ohnehin dort, wo die Kamera
                 schaut — und der Pfeil beginnt mit Abstand zum Zentrum, deckt ihn
-                also nicht zu (Wunsch 21.12.).
+                also nicht zu.
               */}
 
               {/*

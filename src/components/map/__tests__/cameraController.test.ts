@@ -166,7 +166,7 @@ describe("CameraController", () => {
 
   test("Recheck waehrend einer Fahrt entscheidet erst nach dem Landen", () => {
     /*
-      Gemeldet 25.12.: Beim Einpassen sprang die Karte „irgendwohin". Ursache
+      Beim Einpassen sprang die Karte „irgendwohin". Ursache
       war die Nachzieh-Regel, die 40 ms nach dem Start ueber die ZWISCHEN-
       stellung entschied — bei einer Fahrt mit Zoomunterschied liegt die sogar
       unter Start- und Zielstufe. Sie schrieb diese Stufe fest (Neumarkt–Melag

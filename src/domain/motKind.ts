@@ -1,7 +1,6 @@
 /**
  * Verkehrsmittel einer Linie oder Haltestelle — reine Zuordnung aus EFAs
  * Codes, ohne UI (Icons/Farben liegen in `components/ui/mot.ts`).
- *
  * Symbol-Codes: 0/1/2 Zug, 3/5/6/7 Bus, 8 Seil-/Zahnradbahn, 11 Sonstige,
  * 12 Seilbahn, 9x Fußweg. `6` ist bei der STA Regionalbus (413, 131, 132 …)
  * und darf nie als Zug zählen.

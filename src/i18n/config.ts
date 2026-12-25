@@ -1,6 +1,5 @@
 /**
  * Sprachen der App.
- *
  * Deutsch und Italienisch sind die Sprachen des Landes, Englisch ist die
  * Rueckfallsprache: ohne erkannte Browsersprache (und bei allem, was keine
  * unserer Sprachen ist) zeigen wir Englisch.
@@ -17,11 +16,9 @@ export const LOCALE_COOKIE = "fahrplan-locale";
 
 /**
  * Adresse der Fahrplanauskunft je Sprache.
- *
  * „fahrplan" ist ein deutsches Wort; in der italienischen und englischen
  * Fassung war es bis 30.10. stehengeblieben (`/it/fahrplan`, `/en/fahrplan`) —
  * sichtbar in jeder geteilten URL und beim Teilen eines Links.
- *
  * Die Segmente muessen zu den Ordnern unter `src/app/[locale]/` passen
  * (`fahrplan`, `orari`, `timetable`). Wer hier etwas aendert, benennt dort um.
  */
@@ -41,7 +38,7 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /**
- * Sprache fuer EFA. Nachgemessen am 25.10. an Bozen: `language=de` liefert
+ * Sprache fuer EFA. Nachgemessen an Bozen: `language=de` liefert
  * „Bozen, Bahnhof Bozen", `language=it` „Bolzano, Stazione di Bolzano" —
  * `language=en` dagegen ebenfalls Italienisch, EFA hat keine englischen Daten.
  * Englisch faehrt deshalb mit den deutschen Namen.

@@ -15,7 +15,7 @@ const MIN_RADIUS_M = 1500;
   120 km Deckel: bei z11 ist der Bildschirm rund 75 km breit, mit dem 1,5-fachen
   Vorlauf braucht der Radius dort ~70 km (breite Fenster bis ~115 km). EFA
   beantwortet den 120-km-Kreis um Bozen in ~1,3 s mit dem gesamten
-  Haltestellenbestand (gemessen 18.12.: 3.536 Pins) — das ist die Obergrenze,
+  Haltestellenbestand — das ist die Obergrenze,
   die der Ausschnitt ab z11 wirklich braucht.
 */
 const MAX_RADIUS_M = 120_000;
@@ -70,7 +70,6 @@ export function padBounds(bounds: Bounds, factor: number): Bounds {
 
 /**
  * Welche EFA-Anfrage gehoert zu diesem Ausschnitt?
- *
  * - unter z11: keine (`null`) — die Layer sind dort ohnehin unsichtbar.
  * - ab z11: der sichtbare Ausschnitt mit 1,5× Vorlauf, damit ein Pan ohne neue
  *   Anfrage trifft.

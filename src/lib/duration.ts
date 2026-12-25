@@ -1,7 +1,6 @@
 /**
  * Dauer einheitlich lesbar: ab einer Stunde "3:36 h", darunter "38 min".
  * Eingabe ist die EFA-Uhr ("03:36") oder eine Minutenzahl.
- *
  * Der sichtbare Text bleibt kompakt. Fuer Screenreader gibt es
  * `durationParts` — daraus baut `components/ui/DurationText` den
  * ausgeschriebenen Text ("1 Stunde 41 Minuten"). Ohne das lesen

@@ -56,7 +56,7 @@ describe("mapConnections", () => {
 });
 
 /**
- * Vinschgaubahn (Linie 250), gemessen 25.12.26 Mals -> Meran: EFA legt die
+ * Vinschgaubahn (Linie 250), 26 Mals -> Meran: EFA legt die
  * Liniennummer in `mode.symbol` ("250") und die Gattung in `mode.trainType`
  * ("R"). Mit dem rohen `symbol` stand im Badge "250 7038".
  */
@@ -111,8 +111,7 @@ describe("mapConnections: Fußwege", () => {
   });
 
   /*
-    „2× umsteigen" bei Fussweg → Zug → Fussweg (gemeldet 17.12., Obervintl →
-    Bozen): Fusswege sind kein Umstieg, nur der Wechsel zwischen zwei Fahrten
+    „2× umsteigen" bei Fussweg → Zug → Fussweg: Fusswege sind kein Umstieg, nur der Wechsel zwischen zwei Fahrten
     zaehlt.
   */
   const kette = (typen: string[]) => ({

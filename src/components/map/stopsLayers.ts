@@ -6,12 +6,10 @@ import { STOPS_ZOOM, type Layer } from "./mapLayer";
 
 /**
  * Die Haltestellen der Karte — Quelle und Layer an EINER Stelle.
- *
  * Warum ausgelagert: die Fahrplanauskunft und die Kartenvorschau auf der
  * Landing Page zeichnen dieselben Punkte. Solange die Vorschau eine eigene
- * Kopie hatte, fehlten dort Cluster und Beschriftung (gemeldet 31.10.). Zwei
+ * Kopie hatte, fehlten dort Cluster und Beschriftung. Zwei
  * Bauweisen derselben Sache laufen immer auseinander.
- *
  * Diese Datei kennt kein MapLibre-Laufzeitobjekt, nur Typen: dadurch laesst sie
  * sich importieren, ohne die Karte zu bauen (Tests, Server).
  */
@@ -29,9 +27,8 @@ export function stopsSourceSpec() {
     cluster: true,
     clusterRadius: 44,
     /*
-      Ab z15 loesen sich Cluster auf — wie bei Leaflet
-      (`disableClusteringAtZoom: 15`). Sichtbar sind Haltestellen ab z11
-      (Wunsch 19.12.); damit gibt es Cluster nur im Bereich z11–14.
+      Ab z15 loesen sich Cluster auf — wie in der frueheren Fassung
+      (`disableClusteringAtZoom: 15`). Sichtbar sind Haltestellen ab z11; damit gibt es Cluster nur im Bereich z11–14.
     */
     clusterMaxZoom: 14,
     clusterProperties: {

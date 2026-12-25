@@ -1,13 +1,11 @@
 /**
  * Koordinaten und Entfernungen — die gemeinsame Grundlage.
- *
  * EFA liefert Koordinaten als `"lon,lat"` (Länge zuerst). Diese Datei ist die
  * eine Stelle, die daraus Zahlen macht; vorher stand das `split(",")` in
  * `lib/coords.ts` **und** noch einmal in `domain/companion.ts`. Sie liegt in
  * der Domäne, weil der Begleiter sie braucht und `domain` nichts von `lib`
  * wissen darf; `lib/coords.ts` reicht sie weiter, damit die Aufrufer bei
  * ihrem Pfad bleiben.
- *
  * **Zwei** Entfernungsrechnungen gibt es bewusst, und sie unterscheiden sich
  * nur in der Genauigkeit, nicht im Ergebnis:
  * - `metersBetween` hier: ebene Näherung (Breitengrad × 111 km, Längengrad

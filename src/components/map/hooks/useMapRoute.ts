@@ -39,7 +39,6 @@ export interface MapRouteControls {
 
 /**
  * Haltestellen und Cluster daempfen, solange eine Route gezeigt wird.
- *
  * Gedaempft werden genau die Elemente, die NICHT zur gezeigten Fahrt
  * gehoeren: alle Haltestellen (`stops-point`, `stops-cluster`) und ihre
  * Beschriftung. Die Halte der Route liegen in `route-stops` und bleiben
@@ -90,7 +89,6 @@ export function applyDim(
 
 /**
  * Verbindung: Linie je Etappe, Halte, Start/Ziel, Einpassen und Etappen-Fokus.
- *
  * Das Einpassen ist nur noch eine Absicht an den Controller: keine eigenen
  * Timer, kein Nachflug nach dem Sheet-Setzen. Der Controller fuehrt genau
  * eine Bewegung aus und verschiebt spaeter nur, wenn das Ziel durch das

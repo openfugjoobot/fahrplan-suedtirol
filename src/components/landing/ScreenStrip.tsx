@@ -21,7 +21,6 @@ interface Props {
 
 /**
  * Die App-Ansichten als Karussell.
- *
  * Echte Aufnahmen, keine Nachbauten: jede Kachel ist ein Bildschirmfoto der
  * Auskunft im gespeicherten Farbschema und in der Sprache der Seite. Mobil
  * wischt der Streifen mit Snap; die beiden Pfeile schieben ihn um genau eine

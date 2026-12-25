@@ -16,7 +16,6 @@ import {
 
 /**
  * Vorschau der vier Kartenstile.
- *
  * Der Key kommt aus der Vite-Umgebung (VITE_PROTOMAPS_API_KEY, gesetzt aus
  * .env.local beim Start). Kein URL-Parameter mehr, kein Cache-Buster: Vite
  * liefert Module bei jeder Aenderung frisch aus.
@@ -32,7 +31,6 @@ const say = (msg: string, err = false) => {
 
 /**
  * Key in die Kachel-URL jeder Vektorquelle einsetzen — nur als Sicherheitsnetz.
- *
  * `build.ts` haengt den Key seit heute selbst an (aus NEXT_PUBLIC_… bzw. der
  * Vite-Umgebung). Doppelt darf er nicht werden: `?key=A&key=B` quittiert
  * api.protomaps.com mit 403 und die Karte bleibt leer. Deshalb wird nur
@@ -146,12 +144,10 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
 
 /**
  * App-Layer (Haltestellen, Route) hinter die Ortsnamen legen.
- *
  * Warum ueberhaupt: die Ortsnamen kommen aus dem Stil der Vorlage und stehen
  * dort an fester Stelle. Haengen die App-Layer dahinter, setzen sie ihren
  * Text zuerst und verdraengen die Ortsnamen im dichten Innenstadtbereich —
  * „Bozen“ verschwand unter der Cluster-Zahl.
- *
  * Frueher stand hier zusaetzlich ein Umbau, der eigene Ortsnamen-Layer des
  * Projekts nach vorn schob. Diese Layer gibt es nicht mehr (siehe build.ts);
  * die Sonderbehandlung entfaellt damit komplett.
@@ -189,7 +185,7 @@ function settleAppLayers() {
   Clustering nativ ueber eine GeoJSON-Quelle mit `cluster: true`. MapLibre
   bildet daraus Cluster-Eigenschaften (`point_count`, `point_count_abbreviated`),
   die drei Layer lesen: Kreise fuer Cluster, Text fuer die Zahl, Kreise fuer
-  Einzelpunkte. Kein Plugin noetig — das Projekt nutzt bei Leaflet
+  Einzelpunkte. Kein Plugin noetig — das Projekt nutzte in der frueheren Fassung
   `markercluster`, hier ist es eingebaut.
 
   Geladen wird nach dem Kartenmittelpunkt: EFA liefert Pins im Radius um einen
@@ -377,13 +373,13 @@ async function loadPins() {
   --- Fahrt-Linie --------------------------------------------------------
 
   Aufbau wie in der App (zwei uebereinanderliegende Linien):
-    route-outline  breite weisse Umrandung, liegt unter der Farbe
-    route-line     die farbige Linie je Gattung, Fussweg gestrichelt
+    route-outline breite weisse Umrandung, liegt unter der Farbe
+    route-line die farbige Linie je Gattung, Fussweg gestrichelt
 
   Die Umrandung ist kein Luxus: auf dem dunklen Stil verschwindet das dunkle
   Zug-Blau sonst im Untergrund. Die App macht es aus demselben Grund.
 
-  Kein eigenes Pane-System wie bei Leaflet — MapLibre zeichnet in
+  Kein eigenes Pane-System wie in der frueheren Fassung — MapLibre zeichnet in
   Layer-Reihenfolge. Die Route kommt NACH den Haltestellen-Punkten dazu, liegt
   also darueber; das ist hier gewollt, weil sie die Hauptinformation traegt.
 */
@@ -481,13 +477,11 @@ function nowForEfa(): string {
 
 /**
  * Verbindung von A nach B holen (XML_TRIP_REQUEST2).
- *
  * Nur fuer die Vorschau: die App bekommt ihre Verbindung ueber ihre eigene
  * API. Hier reicht eine Anfrage, um die Linien-Ebene mit echten Daten zu
  * pruefen — mit denselben Pflichtparametern wie in der App
  * (`includedMeans=checkbox` plus mindestens ein `inclMOT_*`, sonst liefert
  * EFA null Verbindungen).
- *
  * Datum und Uhrzeit kommen aus der laufenden Zeit, nicht aus einer festen
  * Zeile: mit hartkodiertem `itdDate=20261029` liefert der Server ab dem
  * Folgetag nichts mehr, und die Vorschau sähe „kaputt“ aus, obwohl nur das
@@ -535,9 +529,9 @@ async function fetchTrip(originId: string, destinationId: string) {
   */
   /*
     EFA-Formen, alle schon gesehen:
-      trips = { trip: {...} }   (eine Verbindung, gemessen bei dieser Anfrage)
+      trips = { trip: {...} } (eine Verbindung, gemessen bei dieser Anfrage)
       trips = { trip: [{...}] } (mehrere)
-      trips = [{...}]           (aeltere Variante)
+      trips = [{...}] (aeltere Variante)
     Deshalb alle drei behandeln, statt sich auf eine zu verlassen.
   */
   const raw = body?.trips as { trip?: unknown } | unknown[] | undefined;
@@ -600,7 +594,6 @@ function addEndpointLayer() {
 
 /**
  * Route aus EFA-Antwort setzen (Linie, Halte, Start/Ziel).
- *
  * Beim Stilwechsel raeumt `setStyle` die Quellen weg; dann tun die `setData`
  * unten nichts und die Layer entstehen erst mit `add*Layers` neu. Deshalb
  * werden die Halte-Layer hier mit angelegt, nicht nur einmal beim `load`.

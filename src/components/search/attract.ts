@@ -1,6 +1,5 @@
 /**
  * Zeitachse der automatischen Zieh-Andeutung auf der Landing Page.
- *
  * Reine Rechnung, damit die Fälle („Ziel ist markiert, solange der Faden
  * zuläuft") ohne rAF und ohne Karte prüfbar sind — dieselbe Trennung wie bei
  * `ringLayout` und `ringThread`.
@@ -24,14 +23,12 @@ export function easeOutCubic(t: number): number {
 
 /**
  * Ein Bild der Andeutung.
- *
- * 0–0,45  Faden zieht vom Start zum Ziel
- * 0,45–0,68  er hängt am Ziel
- * 0,68–0,9  er zieht zurück
- *
+ * 0–0,45 Faden zieht vom Start zum Ziel
+ * 0,45–0,68 er hängt am Ziel
+ * 0,68–0,9 er zieht zurück
  * Das Ziel leuchtet von Anfang an mit, solange der Faden darauf zuläuft. Vorher
  * war es nur im kurzen Stück zwischen 0,45 und 0,68 markiert; beim Heranziehen
- * sah man einen Faden ohne Ziel (gemeldet 25.12.).
+ * sah man einen Faden ohne Ziel.
  */
 export function attractFrame(t: number, a: Vec2, b: Vec2, zielId: string): AttractFrame {
   let punkt = a;

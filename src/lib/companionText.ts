@@ -33,7 +33,6 @@ function lineInfo(event: CompanionEvent, prefix: "" | "next" = "") {
 
 /**
  * Wie eine Linie im Meldungstext heisst.
- *
  * Busse und Bahnen sind nicht dasselbe: „Linie 201", aber „Zug R 23004". Die
  * Gattung stammt aus EFAs Codes (`mot`/`mode.type`/`symbol`) und dem Produkt
  * — nie aus dem Anzeigenamen. Steht das Kürzel schon in der Linie („R 17147"),
@@ -57,7 +56,6 @@ export function linePhrase(
 
 /**
  * Ereignis → kurzer Text für Benachrichtigung und Leiste.
- *
  * Dieselbe Funktion auf Client und Server: die Meldung klingt im Browser und
  * im Push gleich, und es gibt nur eine Stelle mit den Formulierungen.
  */
