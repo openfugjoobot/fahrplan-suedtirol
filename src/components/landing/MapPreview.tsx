@@ -8,10 +8,21 @@ import { addLayers, settleAppLayers } from "@/components/map/hooks/useMapLayers"
 import { applyConnection, applyStops } from "@/components/map/hooks/sources";
 import { applyDim } from "@/components/map/hooks/useMapRoute";
 import { loadStopsInBounds } from "@/components/map/useMapStops";
-import { connectionPoints } from "@/components/map/libreCamera";
+import { connectionPoints, fitRoute, ROUTE_MARGIN } from "@/components/map/libreCamera";
 import { paletteFor } from "@/components/map/stopsLayers";
 import { STOPS_ZOOM } from "@/components/map/mapLayer";
 import { hideMapFurniture } from "@/components/map/mapA11y";
+import { useVehicles } from "@/hooks/useVehicles";
+import { clusterVehicles } from "@/components/map/vehicleClusters";
+import { addVehicleImages, ensureLineLabels } from "@/components/map/vehicleIcons";
+import {
+  VEHICLES_CLUSTER_SOURCE,
+  VEHICLES_SOURCE,
+  clustersToFeatures,
+  ensureVehicleLayers,
+  paletteFor as fahrzeugPalette,
+  vehiclesToFeatures,
+} from "@/components/map/vehiclesLayers";
 import { demoRouteHolen, halteIds } from "./demoRoute";
 import { useLocale, useT } from "@/i18n/provider";
 import type { MapLang } from "@/components/map/styles";
@@ -91,6 +102,45 @@ export function MapPreview({
   /** Aktueller Stil — die Route wird auch nach einem Theme-Wechsel neu gemalt. */
   const stilRef = useRef<Layer>(dunkel ? "contrast" : "standard");
   stilRef.current = dunkel ? "contrast" : "standard";
+
+  /*
+    Fahrzeuge: dieselbe Quelle wie in der Auskunft, im selben Takt (5 s).
+    Auf der Landing Page gibt es keinen Schalter — die Vorschau zeigt sie
+    immer (Wunsch 25.12.), so wie die Karte in der App mit eingeschaltetem
+    Fahrzeug-Layer aussieht. Gezeichnet wird `setData` auf der GeoJSON-Quelle,
+    nicht als Marker.
+  */
+  const { data: vehicles = [] } = useVehicles(true);
+  const vehiclesRef = useRef(vehicles);
+  vehiclesRef.current = vehicles;
+
+  /**
+   * Fahrzeugpunkte in die Quellen schreiben.
+   *
+   * Cluster-Rechnung wie in der App (`clusterVehicles`): ab z15 stehen
+   * Einzelfahrzeuge, darunter Sammelpunkte. Die Karte wird hier nur
+   * verschoben und gezoomt, deshalb reicht der aktuelle Zoom beim Aufruf.
+   */
+  const zeichneFahrzeuge = useCallback((map: ml.Map, palette: ReturnType<typeof fahrzeugPalette>) => {
+    const clusters = clusterVehicles(vehiclesRef.current, map.getZoom());
+    const einzeln = vehiclesToFeatures(
+      clusters.flatMap((cluster) => (cluster.vehicle ? [cluster.vehicle] : [])),
+      palette,
+    );
+    const sammel = clustersToFeatures(clusters);
+    (map.getSource(VEHICLES_SOURCE) as ml.GeoJSONSource | undefined)?.setData(einzeln);
+    (map.getSource(VEHICLES_CLUSTER_SOURCE) as ml.GeoJSONSource | undefined)?.setData(sammel);
+    /*
+      Liniennummern sind eigene Bilder je Linie. Neue Linien tauchen im Lauf
+      des Tages auf; ohne das Nachziehen bliebe der Punkt ohne Nummer.
+    */
+    void ensureLineLabels(
+      map,
+      einzeln.features.map((feature) => feature.properties.line),
+      palette.lines.bus,
+      palette.pinSurface,
+    );
+  }, []);
 
   /**
    * Beispielverbindung zeichnen (oder wegräumen) — dieselben Ebenen wie in
@@ -204,22 +254,40 @@ export function MapPreview({
 
     const aufbauen = () => {
       addLayers(map, paletteFor(stil));
+      /*
+        Fahrzeug-Layer VOR `settleAppLayers`: die Stapelreihenfolge dort legt
+        Busse und Züge nach oben, fehlende Layer werden übersprungen.
+      */
+      ensureVehicleLayers(map, fahrzeugPalette(stil));
+      void addVehicleImages(map, {
+        bus: fahrzeugPalette(stil).lines.bus,
+        train: fahrzeugPalette(stil).lines.train,
+      }).catch(() => {
+        /* Ohne Bild bleibt der Halo — ein Symbolfehler darf die Karte nicht mitreißen. */
+      });
       settleAppLayers(map);
       zeichne(map, stil, selectedRef.current ?? demoRouteRef.current);
+      zeichneFahrzeuge(map, fahrzeugPalette(stil));
       void nachladen();
     };
 
     if (map.isStyleLoaded()) aufbauen();
     else map.once("load", aufbauen);
 
-    /* Nachladen beim Verschieben und Zoomen — wie in der App, ohne Entprellung
-       reicht hier: die Karte ist eine Vorschau, kein Werkzeug. */
+    /*
+      Nachladen beim Verschieben und Zoomen — wie in der App, ohne Entprellung
+      reicht hier: die Karte ist eine Vorschau, kein Werkzeug.
+    */
     const onMoveEnd = () => void nachladen();
     map.on("moveend", onMoveEnd);
+    /* Cluster hängen am Zoom; erst am Ende der Geste rechnen. */
+    const onZoomEnd = () => zeichneFahrzeuge(map, fahrzeugPalette(stilRef.current));
+    map.on("zoomend", onZoomEnd);
 
     mapRef.current = map;
     return () => {
       map.off("moveend", onMoveEnd);
+      map.off("zoomend", onZoomEnd);
       // Laufende Haltestellen-Antwort darf die entfernte Karte nicht mehr schreiben.
       stopsRunRef.current += 1;
       map.remove();
@@ -227,7 +295,7 @@ export function MapPreview({
     };
     // `dunkel` bewusst NICHT dabei: Stilwechsel macht der eigene Effekt unten.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bereit, locale, zeichne]);
+  }, [bereit, locale, zeichne, zeichneFahrzeuge]);
 
   /*
     Neue oder zurückgesetzte Auswahl: sofort die aktuelle Verbindung malen.
@@ -238,6 +306,17 @@ export function MapPreview({
     if (!map) return;
     zeichne(map, stilRef.current, connection ?? demoRouteRef.current);
   }, [connection, zeichne]);
+
+  /*
+    Neue Fahrzeugpositionen (alle 5 s): sofort in die Quellen schreiben.
+    `geladen` ist die Bedingung, weil vor dem Stilaufbau noch keine Quelle
+    existiert — der Aufbau selbst zeichnet den ersten Stand.
+  */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !geladen) return;
+    zeichneFahrzeuge(map, fahrzeugPalette(stilRef.current));
+  }, [vehicles, geladen, zeichneFahrzeuge]);
 
   /*
     Theme-Wechsel: nur den Stil tauschen, nicht die Karte neu bauen — sonst
@@ -252,11 +331,17 @@ export function MapPreview({
     map.setStyle(styleFor(stil, locale as MapLang));
     map.once("styledata", () => {
       addLayers(map, paletteFor(stil));
+      ensureVehicleLayers(map, fahrzeugPalette(stil));
+      void addVehicleImages(map, {
+        bus: fahrzeugPalette(stil).lines.bus,
+        train: fahrzeugPalette(stil).lines.train,
+      }).catch(() => {});
       settleAppLayers(map);
       zeichne(map, stil, selectedRef.current ?? demoRouteRef.current);
+      zeichneFahrzeuge(map, fahrzeugPalette(stil));
       map.fire("moveend");
     });
-  }, [dunkel, locale, zeichne]);
+  }, [dunkel, locale, zeichne, zeichneFahrzeuge]);
 
   return (
     <>
@@ -294,6 +379,11 @@ export function MapPreview({
  * Markierung sitzt am Map-Objekt, nicht am React-Ref: sie muss einen
  * Stilwechsel ueberleben. Der Schlüssel unterscheidet Demo und Auswahl, damit
  * „Zurücksetzen“ wieder die Demo-Route einpasst.
+ *
+ * Eingepasst wird ueber `fitRoute` — also mit derselben Fahrt und denselben
+ * Regeln wie in der Auskunft. Vorher stand hier `map.fitBounds`, das einen
+ * eigenen Sprung (Dauer 0) und eine eigene Zoom-Grenze hatte; Vorschau und App
+ * fuhren damit sichtbar verschieden.
  */
 function verbindungEinpassen(
   map: ml.Map,
@@ -314,21 +404,28 @@ function verbindungEinpassen(
   if (flag._fitKey === schluessel) return;
   flag._fitKey = schluessel;
 
-  let minLon = Infinity;
-  let minLat = Infinity;
-  let maxLon = -Infinity;
-  let maxLat = -Infinity;
-  for (const [lon, lat] of punkte) {
-    if (lon < minLon) minLon = lon;
-    if (lon > maxLon) maxLon = lon;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
+  const insets = insetsForFitPadding(padding);
+  fitRoute(map, punkte, insets, 15.5);
+}
+
+/**
+ * `MapFitPadding` (Abstand Route↔Kartenrand) in die Insets uebersetzen, die
+ * `fitRoute` versteht.
+ *
+ * `routeFitBox` legt `ROUTE_MARGIN` ZUSAETZLICH zu den Insets frei; damit der
+ * hier zugesagte Abstand stimmt, wird er vorher abgezogen. `right` gibt es in
+ * den Insets nicht: eingepasst wird in den Streifen zwischen Suchspalte links
+ * und Blatt unten, der rechte Rand ist der Kartenrand.
+ */
+function insetsForFitPadding(padding: MapFitPadding) {
+  const seite = (wert: number) => Math.max(0, wert - ROUTE_MARGIN);
+  if (typeof padding === "number") {
+    const rand = seite(padding);
+    return { left: rand, top: rand, bottom: rand };
   }
-  map.fitBounds(
-    [
-      [minLon, minLat],
-      [maxLon, maxLat],
-    ],
-    { padding, duration: 0, maxZoom: 15.5 },
-  );
+  return {
+    left: seite(padding.left),
+    top: seite(padding.top),
+    bottom: seite(padding.bottom),
+  };
 }
