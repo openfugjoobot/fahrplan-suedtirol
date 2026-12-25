@@ -50,6 +50,7 @@ screens:
         - eine Maske statt zwei (Haltestellensuche und Verbindungsmaske getrennt)
         - Schnellwahl (RingSearch)
         - Datum, Zeit und Ankunft in der Filterablage statt darunter
+        - Vorschläge als Überlagerung statt als aufklappende Liste (verschiebt die Felder)
     ios:
       status: planned
 
@@ -59,10 +60,9 @@ screens:
       status: done
       source: src/components/results/ConnectionList.tsx
     android:
-      status: partial
+      status: done
       source: ui/connections/ConnectionsScreen.kt
-      missing:
-        - Treffer als Sheet über der Karte statt eigener Bildschirm
+      note: Sheet über der Karte, halbe Höhe, mit Früher/Später und Teilen im Detail
     ios:
       status: planned
 
