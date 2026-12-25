@@ -49,7 +49,6 @@ screens:
       note: eine Maske über der Karte, Startseite
       missing:
         - Schnellwahl (RingSearch)
-        - Datum, Zeit und Ankunft in der Filterablage statt darunter
     ios:
       status: planned
 
