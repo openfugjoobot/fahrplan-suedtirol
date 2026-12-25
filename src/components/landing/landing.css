@@ -995,8 +995,41 @@ body:has(.fp-landing) {
 .fp-instrument__app:hover {
   text-decoration: underline;
 }
-.fp-instrument__caption {
-  margin: 10px 0 0;
+/*
+  Karte und Schnellwahl stehen in derselben Fläche, sind aber zwei Dinge:
+  die Karte zeigt das Netz, der Ring sucht die Verbindung. Deshalb je eine
+  eigene Zeile mit Stichwort statt einer gemeinsamen Bildunterschrift
+  (Wunsch 25.12.). Mobil untereinander in der Reihenfolge der Bausteine
+  (Karte oben, Ring darunter), ab 900 px nebeneinander.
+*/
+.fp-instrument__notes {
+  display: grid;
+  gap: 12px 40px;
+  margin: 14px 0 0;
+}
+@media (min-width: 900px) {
+  .fp-instrument__notes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /*
+    Desktop liegt der Ring links über der Karte, mobil steht er darunter.
+    Deshalb steht die Schnellwahl-Erklärung ab 900 px in der linken Spalte
+    (unter dem Ring), die Karte rechts. Die Reihenfolge im DOM bleibt
+    Karte → Schnellwahl, passend zur Reihenfolge der Bausteine auf dem Telefon.
+  */
+  .fp-instrument__note:last-child {
+    order: -1;
+  }
+}
+.fp-instrument__note dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.fp-instrument__note dd {
+  margin: 3px 0 0;
+  max-width: 46ch;
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--ink-muted);

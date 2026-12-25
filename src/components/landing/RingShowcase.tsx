@@ -239,7 +239,16 @@ export function RingShowcase({ locale, appHref }: Props) {
           />
         </div>
       </div>
-      <p className="fp-instrument__caption">{t("landing.ringMapCaption")}</p>
+      <dl className="fp-instrument__notes">
+        <div className="fp-instrument__note">
+          <dt>{t("landing.ringMapLabel")}</dt>
+          <dd>{t("landing.ringMapCaption")}</dd>
+        </div>
+        <div className="fp-instrument__note">
+          <dt>{t("landing.ringPickLabel")}</dt>
+          <dd>{t("landing.ringPickCaption")}</dd>
+        </div>
+      </dl>
     </>
   );
 }

@@ -115,6 +115,19 @@ describe("RingShowcase", () => {
     expect(screen.getByText("Suchen")).toBeInTheDocument();
   });
 
+  test("beschreibt Karte und Schnellwahl getrennt", () => {
+    const { container } = seite();
+    const stichworte = [...container.querySelectorAll(".fp-instrument__note dt")].map(
+      (el) => el.textContent,
+    );
+    expect(stichworte).toEqual(["Karte", "Schnellwahl"]);
+    const texte = [...container.querySelectorAll(".fp-instrument__note dd")].map(
+      (el) => el.textContent,
+    );
+    expect(texte[0]).toMatch(/Alle Haltestellen/);
+    expect(texte[1]).toMatch(/Zwei Halte ziehen/);
+  });
+
   test("gibt jedem Favoriten sein richtiges Symbol", async () => {
     const { container } = seite();
     await waitFor(() => expect(knoten()).toHaveLength(5));
