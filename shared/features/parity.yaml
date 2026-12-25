@@ -101,6 +101,7 @@ screens:
       status: partial
       source: ui/map/MapScreen.kt, MapViewModel.kt
       missing:
+        - Haltestellen-Popup reagiert auf dem Gerät noch nicht (Tipp ohne Wirkung, in Arbeit)
         - Sammelpunkte, Fahrzeug-Symbole und „Folgen“ (VehicleOverlay.tsx)
         - Satellitenansicht
     ios:
