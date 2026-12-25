@@ -1,9 +1,7 @@
 /**
  * Ein laufendes Fahrzeug aus dem SIRI-VM-Feed der STA.
- *
  * Der Schlüssel ist `DatedVehicleJourneyRef`, nicht `VehicleRef`: die
  * Fahrzeugnummer ist nur je Betreiber eindeutig und kommt im Feed doppelt vor
- * (gemessen 11.11.: BGP 8211/8212 und SASA 469 je zweimal).
  */
 export interface Vehicle {
   /** `FramedVehicleJourneyRef.DatedVehicleJourneyRef` — eindeutig je Fahrt. */

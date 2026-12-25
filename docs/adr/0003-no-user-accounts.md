@@ -1,22 +1,24 @@
-# ADR 0003 — Favourites in localStorage, no accounts
+# ADR 0003 — Favoriten im localStorage, keine Konten
 
-## Context
-Accounts would add auth, storage and privacy obligations for a feature that
-only needs "my stops and my last searches".
+## Kontext
 
-## Decision
-Favourites and history stay in `localStorage` under the keys the prototype
-already used (`sta-mbk:favorites`, `sta-mbk:history`), so existing users keep
-their data across the cutover.
+Konten würden Authentifizierung, Speicherung und Datenschutzpflichten für ein
+Feature einführen, das nur „meine Halte und meine letzten Suchen“ braucht.
 
-## Consequences
-- No server-side profile, no GDPR surface for personal data.
-- Data is per device and browser; that limitation is accepted.
-- Nachtrag 18.12.: Die Schluessel heissen neutral `fahrplan:*`
-  (`src/lib/storageKeys.ts`). Bestehende `sta-mbk:*`-Werte werden beim ersten
-  Zugriff automatisch uebernommen und der alte Schluessel entfernt.
-- Nachtrag 18.12.: Der Fahrtbegleiter (ADR 0007) speichert eine **aktive
-  Fahrt** voruebergehend am Push-Abo — Halte, Zeiten, Linie, Phasenstand,
-  keine Position, kein Name. Sie wird nach dem Ziel bzw. spaetestens nach
-  24 Stunden geloescht. Das ist kein Konto und kein Profil, aber der einzige
-  serverseitige Personenbezug; er ist auf die Dauer der Fahrt begrenzt.
+## Entscheidung
+
+Favoriten und Verlauf bleiben im `localStorage`. Die Schlüssel heißen neutral
+`fahrplan:*` (`src/lib/storageKeys.ts`); bestehende `sta-mbk:*`-Werte werden
+beim ersten Zugriff übernommen und der alte Schlüssel entfernt.
+
+## Folgen
+
+- Kein serverseitiges Profil, keine personenbezogenen Daten für dieses Feature.
+- Daten gelten je Gerät und Browser; diese Einschränkung ist akzeptiert.
+- Die Schlüssel sind Vertrag mit den Bestandsnutzern und werden nicht ohne
+  Migration umbenannt.
+- Der Fahrtbegleiter (ADR 0007) speichert eine **aktive Fahrt** vorübergehend am
+  Push-Abo: Halte, Zeiten, Linie, Phasenstand — keine Position, kein Name. Sie
+  wird nach dem Ziel bzw. spätestens nach 24 Stunden gelöscht. Das ist kein
+  Konto und kein Profil, aber der einzige serverseitige Personenbezug; er ist
+  auf die Dauer der Fahrt begrenzt.

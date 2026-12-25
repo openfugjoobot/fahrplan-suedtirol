@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Liefert die Karte den Datensatz, den sie zuletzt bekommen hat?
- *
  * Der Fehler vom 12.11.: Beim Start waren die Fahrzeuge eingeschaltet, die
  * Positionen kamen aber an, bevor Quelle und Layer standen. Ein Setzen auf
  * eine fehlende Quelle ist wirkungslos, und ohne neuen Datenstand blieb die

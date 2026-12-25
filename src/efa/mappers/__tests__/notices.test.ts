@@ -39,7 +39,7 @@ describe("mapNotices", () => {
   /*
     Fahrt-Meldungen (Mals -> Bozen, 2026-12-13): `infoLinkText` ist leer, der
     Titel steht in `infoText.subject`. Wurde nur `infoLinkText` gelesen, hiess
-    jede Meldung "Hinweis" (gemeldet 13.12.).
+    jede Meldung "Hinweis".
   */
   it("nimmt den Betreff als Titel, wenn infoLinkText leer ist", () => {
     const notices = mapNotices(tripInfos)!;

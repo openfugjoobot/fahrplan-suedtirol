@@ -1,10 +1,8 @@
 /**
  * Verbindungsseiten „Früher"/„Später": Fenster-Verschiebung statt EFA-Session.
- *
  * Warum nicht die Session von EFA (tripNext/tripPrev)? EFA liefert
  * `sessionID=0`, wenn `odvMacro` genutzt wird — die Session gibt es dann gar
  * nicht. Jede Seite ist deshalb eine eigene Suche mit verschobener Abfahrtszeit.
- *
  * Und warum mindestens eine Stunde? EFA antwortet auf „eine Minute später" mit
  * derselben Trefferliste (es richtet sich am Takt aus und liefert die
  * nächsten fünf Verbindungen ab dem Zeitpunkt). Eine 30-Minuten-Verschiebung

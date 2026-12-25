@@ -13,7 +13,7 @@ export const STOP_NODE_HIGHLIGHT =
   EIN Satz Klassen fuer alle Kreise der Schnellwahl — Standort, Halte und
   Plus. Vorher hatte der Standort eine eigene, breitere Umrandung (`ring-4`),
   waehrend die Halte `ring-2` trugen; jetzt ist die Umrandung ueberall
-  dieselbe (gemeldet 18.12.).
+  dieselbe.
 */
 /** Lage des Kreises: absolut, auf seinen Mittelpunkt zentriert. */
 export const RING_NODE_BUTTON = `absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-1/2 ${STOP_NODE_BASE}`;

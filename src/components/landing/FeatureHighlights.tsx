@@ -12,7 +12,6 @@ interface Highlight {
 
 /**
  * Drei Stellen, an denen eine Fahrt kippt: Zeit, Fahrzeug, Störung.
- *
  * Keine drei Karten: eine Definitionsliste mit Haarlinien zwischen den
  * Zeilen. Links das Stichwort mit seinem Zeichen, rechts der Satz dazu.
  */

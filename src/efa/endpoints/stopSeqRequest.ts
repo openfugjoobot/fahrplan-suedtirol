@@ -5,15 +5,13 @@ import { mapTripRun } from "../mappers/stopSeq";
 
 /**
  * Die ganze Fahrt zu einer Abfahrt — alle Halte und die Fahrspur.
- *
  * `tripCode` und `line` kommen aus der Abfahrtsantwort selbst:
  * `servingLine.key` ist EFAs `tripCode`, `servingLine.stateless` die Linie
  * samt Richtung und Fahrplanperiode. Ohne `tripCode` liefert EFA eine leere
  * Halteliste (`diva.tripCode` bleibt dann "0"), deshalb ist er Pflicht.
- *
  * `tStOTType=ALL` ist entscheidend: mit `NEXT` schneidet EFA beides an der
  * uebergebenen Haltestelle ab — die Halteliste beginnt dort, und die Fahrspur
- * ebenfalls. Nachgemessen am 25.10. an R 17157 (Brenner–Meran): NEXT ab Bozen
+ * ebenfalls. Nachgemessen an R 17157 (Brenner–Meran): NEXT ab Bozen
  * 11 Halte / 825 Spurpunkte, ALL 19 Halte / 2528 Spurpunkte ab dem Brenner.
  * Ohne ALL fehlte damit genau der gefahrene Teil — auf der Karte der graue.
  * (`PREV` verhaelt sich wie NEXT.)

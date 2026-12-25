@@ -362,7 +362,6 @@ describe("reduceCompanion: Fahrt", () => {
 /**
  * Fangradius: Betreten zaehlt jetzt auch (Ankunft am Ziel), und Wissen ueber
  * „wir waren im Radius" darf eine Auswertung ohne Fix nicht loeschen
- * (gemeldet 22.12.: Ankunft und Verlassen blieben unbemerkt).
  */
 describe("reduceCompanion: Ankunft per Ortung", () => {
   const p = plan([leg(0)]);
@@ -700,7 +699,7 @@ describe("planFromConnection", () => {
     /*
       EFA haengt Meldungen an die Etappe (Bauarbeiten, Umleitung). Der
       Begleiter zeigt sie als eigene Sektion — dafuer muessen sie im Plan
-      stehen (gemeldet 18.12.).
+      stehen.
     */
     const halt = (id: string, name: string, planned: string) => ({
       id,

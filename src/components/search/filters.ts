@@ -5,8 +5,7 @@ import type { SearchOptions } from "@/domain/searchOptions";
  * laesst Fusswege weg) und `maxChanges`. Entfernt: Verkehrsmittel (steht in
  * der Hauptmaske), Fussweg-Geschwindigkeit (`changeSpeed`), Fahrradmitnahme
  * (`bikeTakeAlong` — kein gueltiger Optionsname) und seit 17.12. auch die
- * Barrierefreiheit-Haekchen `noStairs`/`longDistance` (Wunsch: „Filter
- * entfernen"). Die EFA-Parameter bleiben im Wire-Format, die App setzt sie
+ * Barrierefreiheit-Haekchen `noStairs`/`longDistance`. Die EFA-Parameter bleiben im Wire-Format, die App setzt sie
  * nur nicht mehr.
  */
 export const DEFAULT_FILTERS: SearchOptions = {

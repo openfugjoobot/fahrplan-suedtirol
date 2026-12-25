@@ -7,14 +7,12 @@ import { IconButton, type IconButtonSize, type IconButtonTone } from "./IconButt
 /**
  * Teilen: Web-Share, sonst Zwischenablage — mit sichtbarer Bestätigung, nie
  * still scheitern.
- *
  * Der Ablauf war zweimal geschrieben (`results/ShareButton` für eine
  * Verbindung, `departures/DeparturesShareButton` für die Abfahrten einer
  * Haltestelle) und schon auseinandergelaufen: unterschiedliche Icon-Grössen,
  * unterschiedliche Hover-Töne, und nur einer der beiden hätte eine Korrektur
  * am `AbortError` mitbekommen. Hier steht der Mechanismus einmal; ** was**
  * geteilt wird, bauen die Aufrufer.
- *
  * `payload` ist eine Funktion, kein Paar aus Text und Adresse: der Deep-Link
  * braucht `window.location`, und das gibt es beim Server-Rendern nicht.
  */

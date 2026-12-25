@@ -7,7 +7,6 @@ import { projectPixel } from "../../camera/geometry";
 
 /**
  * Der Haltestellen-Fokus laeuft ueber den Kamera-Controller.
- *
  * Belegt: derselbe Fokus wird nicht doppelt gefahren, solange er gesetzt
  * bleibt; nach Layoutwechsel wird nur nachgezogen, wenn das Ziel wirklich
  * aus dem sichtbaren Streifen faellt — und dann ohne Zoom.

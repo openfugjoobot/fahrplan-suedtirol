@@ -7,7 +7,6 @@ import { applyStoredTheme } from "@/components/shell/theme";
 
 /**
  * Stellt die gespeicherte Darstellung nach jeder Navigation wieder her.
- *
  * Das Inline-Skript im `<head>` laeuft nur beim ersten Aufbau des Dokuments.
  * Wechselt man clientseitig die Seite — etwa ueber die Sprachlinks der Landing
  * Page —, rendert React das `<html>`-Element neu; dabei geht `data-theme`

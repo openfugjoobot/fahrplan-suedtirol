@@ -3,7 +3,7 @@ import { movedTooFar } from "../longPress";
 
 /**
  * Ein Kartenpunkt entsteht nur nach bewusstem Halten — sonst löst jeder Tipp
- * einen Punkt aus (Wunsch 12.11.). Die Zeit wird in `useMapClick` gehalten;
+ * einen Punkt aus. Die Zeit wird in `useMapClick` gehalten;
  * hier steht nur die Abbruchregel: Zieht der Finger weiter, ist es eine
  * Kartenbewegung.
  */

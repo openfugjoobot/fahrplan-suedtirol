@@ -13,7 +13,6 @@ import type { CameraPose } from "./geometry";
 
 /**
  * Ein Kamera-Controller pro Karte.
- *
  * Alle Aufrufer (Fokus, Route, Fahrspur, Fahrzeug, Klick) liefern nur noch
  * eine Absicht. Der Controller:
  *  - fasst Absichten desselben Ticks zusammen und fuehrt sie im naechsten Tick
@@ -24,7 +23,6 @@ import type { CameraPose } from "./geometry";
  *  - zieht nur noch nach, wenn ein Ziel durch einen Layoutwechsel wirklich
  *    aus dem sichtbaren Streifen faellt — und erst, wenn die laufende Fahrt
  *    steht (sonst wuerde die Nachzieh-Regel eine Zwischenstufe festschreiben).
- *
  * Frueher wartete der Controller 120–300 ms auf stabile Layout-Raender, damit
  * mit dem ENDSTAND gerechnet wurde. Das kostete bei jedem Tipp eine sichtbare
  * Pause. Jetzt beginnt die Fahrt sofort mit den bekannten Raendern; aendern
@@ -230,9 +228,7 @@ export class CameraController {
       dann eine ZWISCHENSTELLUNG (bei einer Fahrt mit Zoomunterschied sogar
       eine Stufe weiter heraus als Start und Ziel). „Nur verschieben" haette
       diese Zwischenstufe festgeschrieben — genau so sprang die Karte beim
-      Einpassen „irgendwohin" (gemeldet 25.12.: Neumarkt–Melag landete bei z16
-      in der Ortsmitte statt die ganze Verbindung zu zeigen, weil der Recheck
-      40 ms nach dem Start die z16 der Vorfahrt uebernahm).
+      Einpassen „irgendwohin".
     */
     if (this.isMoving()) {
       this.recheckWhenIdle();

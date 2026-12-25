@@ -2,19 +2,16 @@ import type { Vec2 } from "./chainBand";
 
 /**
  * Wo die Kreise der Schnellwahl stehen — reine Rechnung, keine DOM-Kenntnis.
- *
  * Vorher lag das mitten in `RingSearch`, zwischen Effekten und Zeigern; die
  * Geometrie hing dadurch an 25 Zustandswerten und liess sich nur im Browser
  * pruefen. Eingang sind die gemessene Buehnenbreite, die Wurzel-Schriftgroesse
  * und die beiden gemessenen Beschriftungshoehen — alles andere ist Arithmetik.
- *
  * Drei Lagen, dieselben Punktfunktionen nach aussen:
  * - Ring (aufgeklappt): Mitte = eigener Standort, aussen die Halte, unten
  *   Lupe und Plus auf freien Plaetzen.
  * - Zeile (`compact`): alles nebeneinander, mit `laneWidth` als Namensbreite.
  * - Waagerecht (nur Mitte und Lupe): eine Reihe, damit kein Kreis uebereinander
  *   steht.
- *
  * Die Buehne wird oben und unten auf den Ring zugeschnitten (`ringHeight`,
  * `toStage`) — sonst bliebe je nach Anzahl der Halte weisse Flaeche uebrig.
  */
@@ -43,7 +40,7 @@ const ROW_LABEL_OFFSET_SMALL_REM = 1.5;
 const ROW_LABEL_OFFSET_BIG_REM = 1.75;
 /**
  * Hoechstens so weit auseinander: bei wenigen Kreisen standen sie sonst an
- * den Raendern der Leiste (gemeldet 17.12.). Darueber ruecken sie mittig
+ * den Raendern der Leiste. Darueber ruecken sie mittig
  * zusammen.
  */
 const ROW_STEP_MAX = 96;
@@ -56,7 +53,7 @@ const HORIZONTAL_STAGE_HEIGHT_REM = 6.375;
  * Ein paar Pixel Luft über dem obersten Kreis: die markierte Kugel trägt
  * einen 2-px-Ring und einen weichen Schatten. Mit `0` lag beides genau auf
  * der Kante der Bühne und wurde vom einklappenden Raster (`overflow-hidden`)
- * oben abgeschnitten (gemeldet 24.12. im Desktop-Ring).
+ * oben abgeschnitten.
  */
 const RING_PAD_TOP = 8;
 /**
@@ -127,7 +124,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
     Positionen in Prozent der Buehne. Zwei Layouts: der Ring (Mitte plus
     Radius) und — zugeklappt — die Zeile, in der Mitte und Halte
     nebeneinander stehen. Faden und Ziehen rechnen mit denselben Werten,
-    deshalb funktionieren sie in beiden Zustaenden (Wunsch 16.12.).
+    deshalb funktionieren sie in beiden Zustaenden.
   */
   /** Alle Plaetze am Ring — Lupe und ggf. Plus zaehlen mit. */
   const actionCount = 1 + (input.canAdd ? 1 : 0);
@@ -221,7 +218,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
     Die Buehne wird oben und unten auf den Ring zugeschnitten: sonst bleibt je
     nach Anzahl der Halte eine weisse Flaeche uebrig (bei drei Kreisen lag der
     tiefste bei 62 %, darunter war nichts). Gerechnet wird in Pixeln, weil der
-    Platz fuer den Namen darunter fest ist (Wunsch 17.12.).
+    Platz fuer den Namen darunter fest ist.
   */
   const ringYs = [
     (ringSquare(null).y / 100) * input.stageSize,
@@ -256,7 +253,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
   const rowCount = stops + 1 + 1 + (input.canAdd ? 1 : 0);
   /*
     Zugeklappt nur dann verkleinern, wenn die Zeile voll ist. Bis fuenf
-    Kreise bleiben sie gross — erst ab sechs wird verkleinert (Wunsch 18.12.).
+    Kreise bleiben sie gross — erst ab sechs wird verkleinert.
   */
   const rowSmall = input.compact && rowCount > 5;
   const largeCircle = ROW_DIAMETER_BIG_REM * input.remPx;
@@ -284,7 +281,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
     Zeile: die Kreise nutzen die Panelbreite bis auf einen kleinen Rand und
     verteilen sich gleichmaessig; der Abstand richtet sich nach dem
     tatsaechlichen (rem-skalierten) Kreisdurchmesser, damit sie sich bei
-    grosser Schrift nicht ueberlappen (gemeldet 18.12.).
+    grosser Schrift nicht ueberlappen.
   */
   const rowStep =
     rowCount > 1
@@ -301,7 +298,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
     Nur wenige Kreise (eigener Standort und die Lupe): Der Ring waere eine
     senkrechte Reihe (oben, Mitte, unten). Dann lieber nebeneinander. Ab drei
     aeusseren Kreisen steht die Mitte in der Mitte und die uebrigen liegen als
-    Dreieck darum (Wunsch 17.12.).
+    Dreieck darum.
   */
   const horizontal = ringCount <= 2;
   /*
@@ -361,7 +358,7 @@ export function ringLayout(input: RingLayoutInput): RingLayout {
   /**
    * Breite eines Platzes in der Zeile in px — die Namen duerfen sich nicht
    * ueberlagern, aber auch nicht ueber den Panelrand hinauslaufen. Bei sehr
-   * wenigen Kreisen bleibt dafuer Luft zum Kartenpolster (Wunsch 18.12.).
+   * wenigen Kreisen bleibt dafuer Luft zum Kartenpolster.
    */
   const laneWidth =
     input.stageSize > 0

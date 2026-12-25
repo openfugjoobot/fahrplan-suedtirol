@@ -80,9 +80,8 @@ const GEOFENCE_DOUBLE_TAP_MS = 450;
 
 /**
  * Eine Meldung der Fahrt: Titel, Zeile darunter und der EFA-Text.
- *
  * Der Text ist auf drei Zeilen gekuerzt und laesst sich aufklappen
- * (gemeldet 18.12.). Ob der Knopf noetig ist, entscheidet die Laenge des
+ * Ob der Knopf noetig ist, entscheidet die Laenge des
  * Textes statt einer Messung: die Ansicht wird auch serverseitig gerendert,
  * dort gibt es kein Layout — ein fehlender Knopf waere schlimmer als einer
  * zu viel.
@@ -452,7 +451,7 @@ export function CompanionView({
   /*
     Beim Fussweg steht die Handlung schon im Titel („Fußweg nach …") und in
     der Zeitzeile („Losgehen"). Eine dritte Wiederholung in der Pille waere
-    redundant (gemeldet 18.12.).
+    redundant.
   */
   const actionLabel = walk
     ? state.phase === "riding"
@@ -526,7 +525,7 @@ export function CompanionView({
   /*
     Meldungen der Fahrt: EFA haengt sie an die Etappen (Bauarbeiten,
     Umleitung, Fussballspiel). Sie stehen in den Verbindungsdetails, im
-    Begleiter bisher nirgends (gemeldet 18.12.). Gesammelt und einmal je
+    Begleiter bisher nirgends. Gesammelt und einmal je
     Meldung — dieselbe Meldung kann an mehreren Etappen haengen.
   */
   const notices = (() => {
@@ -562,7 +561,7 @@ export function CompanionView({
     Anfang und Ende jeder Etappe bleiben immer erkennbar: der Start als
     offener Ring mit heller Mitte, das Ziel als gefuellter Knoten (Umstieg
     mit Wechselsymbol) — wie in den Verbindungsdetails. Der Fortschritt
-    aendert nur die Zwischenhalte, nie diese beiden Knoten (gemeldet 19.12.).
+    aendert nur die Zwischenhalte, nie diese beiden Knoten.
   */
   const selectedStartRole: NodeRole =
     selectedFirst?.status === "passed" || selectedFirst?.status === "current"
@@ -706,7 +705,7 @@ export function CompanionView({
             (offener Ring, Faden, gefuellter Punkt), daneben Start klein und
             gedämpft ueber dem Ziel, die Zeiten rechts an ihrer Zeile.
             Fortschritt, Dauer und Umstiege stehen UNTEN ueber die ganze
-            Kartenbreite (Wunsch 21.12.) — zwischen Start und Ziel engten sie
+            Kartenbreite — zwischen Start und Ziel engten sie
             die Schiene ein. Volle Haltestellennamen wie in der Perlenkette —
             die Uebersicht ist die Zusammenfassung der Reise, nicht die enge
             Kopfzeile (18.12.).
@@ -813,14 +812,14 @@ export function CompanionView({
             <div className="relative">
               {/*
                 Beide Pillen teilen sich EINE Zeile: Schritt links, Echtzeit
-                rechts (gemeldet 18.12.). Damit das auf dem Telefon passt,
+                rechts. Damit das auf dem Telefon passt,
                 steht in der Schritt-Pille nur die Handlung („Einstieg");
                 „Naechster Schritt ·" davor kommt erst, wenn die Karte breit
                 genug ist.
 
                 Reicht der Platz nicht (lange Handlung, grosse Schrift), bricht
                 die Zeile — `wrap-reverse` legt die Status-Pille dann NACH
-                OBEN und den naechsten Schritt darunter (Wunsch 21.12.).
+                OBEN und den naechsten Schritt darunter.
                 Vorher rutschte die Status-Pille an den rechten Rand der
                 zweiten Zeile, direkt unter den Schritt, und klebte dort.
               */}
@@ -837,7 +836,7 @@ export function CompanionView({
                     {/*
                       Kurz statt „Naechster Schritt ·": „Naechste: Ausstieg".
                       Damit passen beide Pillen auch auf dem Telefon in eine
-                      Zeile (gemeldet 18.12.).
+                      Zeile.
                     */}
                     {actionLabel
                       ? `${t("companion.nextShort")}: ${actionLabel}`
@@ -893,7 +892,7 @@ export function CompanionView({
                 )}
                 <div className="min-w-0 flex-1">
                   {/*
-                    Nur Fusswege duerfen umbrechen (Wunsch 21.12.): der
+                    Nur Fusswege duerfen umbrechen: der
                     Haltestellenname ist die eigentliche Information und stand
                     bisher abgeschnitten („Fußweg nach Trudner B…"). Linien-
                     und Richtungstexte bleiben einzeilig mit Ellipse, damit
@@ -909,7 +908,7 @@ export function CompanionView({
                     {/*
                       Am Ziel steht der Ankunftssatz hier, wo sonst die
                       Richtung (bzw. der Fussweg) steht — nicht unten im
-                      Block (gemeldet 18.12.).
+                      Block.
                     */}
                     {state.phase === "done"
                       ? t("companion.arrivedCard")
@@ -932,7 +931,7 @@ export function CompanionView({
                 {/*
                   Gleis/Steig gehoert zur Linie, nicht in die Kopfzeile:
                   dort standen sonst drei Elemente und die Schritt-Pille
-                  brach um (gemeldet 18.12.).
+                  brach um.
                 */}
                 {/* Am Ziel ist der Steig egal — der Ankunftssatz braucht den Platz. */}
                 {platform && state.phase !== "done" ? (
@@ -952,7 +951,7 @@ export function CompanionView({
                 </p>
                 {/*
                   Grosse Uhrzeit und Countdown-Pille auf EINER Mittellinie;
-                  Planzeit und Aktualitaet darunter (gemeldet 18.12.).
+                  Planzeit und Aktualitaet darunter.
                 */}
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <p className="min-w-0 text-4xl font-bold leading-none tracking-tight tabular text-[var(--ink)]">
@@ -1137,7 +1136,7 @@ export function CompanionView({
                         Korrektur erst WENN die Etappe laeuft: macht eine
                         falsche (auch automatische) Einstiegserkennung
                         rueckgaengig. Vor dem Einstieg waere der Knopf
-                        wirkungslos (gemeldet 18.12.).
+                        wirkungslos.
                       */}
                       <button
                         type="button"
@@ -1156,7 +1155,7 @@ export function CompanionView({
               {/*
                 Am Ziel stehen beide Wege direkt in der Karte: neu planen oder
                 den Begleiter beenden. Unten in der Fusszeile waeren sie erst
-                nach dem Scrollen zu sehen (gemeldet 18.12.).
+                nach dem Scrollen zu sehen.
               */}
               {state.phase === "done" ? (
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -1370,7 +1369,7 @@ export function CompanionView({
           Wisch-Indikator: ein Punkt je Abschnitt, der aktive breiter und in der
           Markenfarbe — dieselbe Formensprache wie der Indikator der beiden
           Suchmasken. Er steht direkt unter dem Reiseverlauf und ueber den
-          Knoepfen (Wunsch 20.12.): dort sieht man beim Wischen des Verlaufs, wo
+          Knoepfen: dort sieht man beim Wischen des Verlaufs, wo
           man ist. Die Punkte springen auch direkt zum Abschnitt; bei einer
           einzigen Etappe entfaellt er.
         */}
@@ -1445,7 +1444,7 @@ export function CompanionView({
                     onClick={() => go(entry.index)}
                     className={cn(
                       // Enger wie die Verbindungsliste: kein breiter Knopf-
-                      // Rand um jedes Badge (gemeldet 18.12.).
+                      // Rand um jedes Badge.
                       "flex shrink-0 items-center gap-1 rounded-full px-1 py-0.5",
                       selected === entry.index
                         ? "bg-[var(--brand-soft)] font-semibold text-[var(--ink)]"

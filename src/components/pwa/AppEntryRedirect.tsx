@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 
 /**
  * Startet die installierte App in der Auskunft, nicht auf der Landing Page.
- *
  * Warum auf der Landing Page und nicht in der `start_url`: Chrome bietet
  * „App installieren" nur an, wenn die `start_url` ein Pfad ist, den es selbst
  * als Einstieg akzeptiert. Mit `/de/fahrplan` verweigerte es die Installation
  * (`ERR_INVALID_URL`, nur „Verknüpfung erstellen"); mit `/de/landing` ging es
  * (beides 12.11. beobachtet). Also startet die Installation auf der Landing
  * Page — und springt von dort sofort weiter, weil das Fenster als App läuft.
- *
  * `display-mode: standalone` unterscheidet App-Fenster und Browser-Tab: im Tab
  * bleibt die Landing Page stehen, wie sie soll.
  */

@@ -1,6 +1,5 @@
 /**
  * Ortsname aus EFA-Haltestellendaten.
- *
  * Reine Text-Hilfe, KEINE eigene Datenquelle und keine Übersetzung: EFA
  * schreibt den Ort mal als Präfix in den Namen ("Bozen, Rittner Seilbahn"),
  * mal separat in `place`/`locality`. Diese Funktion schneidet nur den Präfix

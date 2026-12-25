@@ -4,14 +4,12 @@ import { parseSequence } from "./tripStop";
 
 /**
  * Antwort von `XML_STOPSEQCOORD_REQUEST`: die ganze Fahrt.
- *
  * Aufbau:
- * - `stopSeqCoords.params.stopSeq`  alle Halte in Fahrtrichtung
+ * - `stopSeqCoords.params.stopSeq` alle Halte in Fahrtrichtung
  *   (Name, Ort, Steig, `ref.coords`, `ref.arrDateTime`/`depDateTime`,
  *   `ref.arrDelay`/`depDelay`, `ref.arrValid`/`depValid`)
- * - `stopSeqCoords.params.mode`     die Linie (Name, Ziel, `diva.tripCode`)
- * - `stopSeqCoords.coords.path`     die Fahrspur als "lon,lat lon,lat …"
- *
+ * - `stopSeqCoords.params.mode` die Linie (Name, Ziel, `diva.tripCode`)
+ * - `stopSeqCoords.coords.path` die Fahrspur als "lon,lat lon,lat …"
  * Ohne gueltigen `tripCode` im Aufruf kommt eine leere `stopSeq` zurueck —
  * das ist ein leeres Ergebnis, kein Fehler, deshalb bleibt es hier bei einer
  * leeren Liste statt einer Ausnahme.

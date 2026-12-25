@@ -4,7 +4,6 @@ import type { Stop } from "@/domain/stop";
 
 /**
  * Live-Daten der Landing Page.
- *
  * Die Seite fragt dieselben Routen ab wie die Auskunft (`/api/departures`),
  * damit Echtzeit, Zwischenspeicher und Sprachwahl identisch sind. Kein
  * eigener Abrufweg am Server vorbei.
@@ -117,43 +116,6 @@ export async function fetchNearbyDepartures(
   if (!antwort.ok) throw new Error(`Abfahrten: HTTP ${antwort.status}`);
   return (await antwort.json()) as DeparturesResult;
 }
-
-/**
- * Beispielzeilen, wenn EFA nicht antwortet. Sie sind ausdruecklich als
- * Beispieldaten markiert (`tickerDemo`) — die Seite erfindet keine Echtzeit.
- */
-export const DEMO_ROWS: Departure[] = [
-  {
-    line: "10A",
-    product: "Bus",
-    destination: "Ritten, Seilbahn",
-    planned: "14:32",
-    realtime: null,
-    punctuality: { kind: "unknown" },
-    platform: "B",
-    countdownMin: 3,
-  },
-  {
-    line: "131",
-    product: "Bus",
-    destination: "Meran",
-    planned: "14:35",
-    realtime: null,
-    punctuality: { kind: "unknown" },
-    platform: "A",
-    countdownMin: 6,
-  },
-  {
-    line: "3B",
-    product: "Bus",
-    destination: "Haselburg",
-    planned: "14:38",
-    realtime: null,
-    punctuality: { kind: "unknown" },
-    platform: "C",
-    countdownMin: 9,
-  },
-];
 
 /**
  * Beispielzeilen für „In der Nähe", wenn EFA nicht antwortet. Drei Halte mit

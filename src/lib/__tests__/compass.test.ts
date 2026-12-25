@@ -89,7 +89,7 @@ describe("requestCompassPermission", () => {
   it("behandelt den rohen Zustand 'prompt' NICHT als Ablehnung", async () => {
     /*
        Chromium antwortet mit "prompt" statt "granted"/"denied". Das als
-       Ablehnung zu lesen liess den Kompass leer (im E2E gemessen 21.12.).
+       Ablehnung zu lesen liess den Kompass leer (im E2E ).
     */
     mitRequestPermission(async () => "prompt");
     expect(await requestCompassPermission()).toBe(true);

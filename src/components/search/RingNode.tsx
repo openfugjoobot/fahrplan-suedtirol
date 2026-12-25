@@ -19,7 +19,6 @@ import {
 /**
  * Ein Kreis der Schnellwahl: Haltestellen-Symbol im runden Knopf, Name und Ort
  * darunter.
- *
  * Eigene Datei, weil der Kreis in drei Zustaenden steht (Ring, zugeschnittene
  * Zeile, waagerechte Reihe) und dabei seine Lage nur ueber `x`/`y` bekommt —
  * die Rechnung steht in `ringLayout.ts`. Lange Halten legt ein Minus zum
@@ -85,21 +84,20 @@ export function RingNode({
   const name = stripPlacePrefix(stop.name, place);
   const label = withPlacePrefix(place, name);
   /*
-    Aufgeklappt steht der Ort unter JEDEM Halt, auch unter Bahnhoefen
-    (Wunsch 18.12.). Nur in der zugeklappten Zeile entfaellt er, weil dort
+    Aufgeklappt steht der Ort unter JEDEM Halt, auch unter Bahnhoefen. Nur in der zugeklappten Zeile entfaellt er, weil dort
     kein Platz ist.
   */
   const placeSinnvoll = !compact;
   /*
     Umrandete/hervorgehobene Kreise bleiben VOR dem Faden (z-[26] > z-[25]):
     der Faden soll zwar ueber normale Kugeln laufen, sich aber unter die
-    markierten Start-/Zielkreise legen (Wunsch 17.12.).
+    markierten Start-/Zielkreise legen.
   */
   const hervorgehoben = selected || active || source || targeting || snapped || removing;
   /*
     Das Ziel sieht schon WAEHREND der Auswahl blau aus: unter dem Finger
     (targeting) und nach der Wahl (snapped), nicht erst wenn `toId`
-    gesetzt ist (gemeldet 18.12.).
+    gesetzt ist.
   */
   const goalLook = Boolean(goal || targeting || snapped);
 

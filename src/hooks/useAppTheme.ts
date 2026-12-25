@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 /**
  * Farbschema der App als Zustand.
- *
  * Das Theme steht als `data-theme` am `<html>` und wird vom Umschalter der
  * Auskunft gesetzt (Boot-Skript vor dem ersten Bild). Die Landing Page muss
  * dem Wechsel folgen, ohne neu zu laden — sonst zeigte sie nach dem Umschalten

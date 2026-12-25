@@ -81,7 +81,7 @@ describe("aimThread / snapThread", () => {
   });
 
   it("setzt beim ersten Zug den Endpunkt direkt dorthin", () => {
-    // Sonst haengt der Faden beim Losziehen sichtbar hinterher (Wunsch 16.12.).
+    // Sonst haengt der Faden beim Losziehen sichtbar hinterher.
     const s = startThread(0, 0, 10, 10, 0);
     stepThread(s, 16);
     snapThread(s, 70, 80);

@@ -34,10 +34,9 @@ function clock(dt: unknown): string | null {
 
 /**
  * Abfahrten tragen drei Zeitknoten:
- * - `itdDateTime`            Abfahrtszeit (bei Prognose die erwartete)
+ * - `itdDateTime` Abfahrtszeit (bei Prognose die erwartete)
  * - `itdDateTimeBaseTimetable` Planzeit laut Fahrplan
- * - `itdRTDateTime`          tatsächliche Echtzeit-Prognose (nur wenn überwacht)
- *
+ * - `itdRTDateTime` tatsächliche Echtzeit-Prognose (nur wenn überwacht)
  * Ob eine Prognose existiert, sagt `realtimeTripStatus="MONITORED"` am
  * `itdDeparture`. Früher wurde hier `monitored` gelesen — dieses Attribut
  * gibt es in der DM-Antwort nicht, deshalb galt alles als „keine Echtzeit"
@@ -55,7 +54,7 @@ export function isMonitoredStatus(raw: unknown): boolean {
  * `TRIP_CANCELLED` (ganze Fahrt). In `realtimeTripStatus` steht er auch
  * zusammengesetzt ("TRIP_CANCELLED|MONITORED"). Nur auf
  * `DEPARTURE_CANCELLED` zu pruefen liess die anderen Faelle als planmaessig
- * und damit als „puenktlich“ erscheinen (gemeldet 4.12., Neumarkt/Bozen).
+ * und damit als „puenktlich“ erscheinen.
  */
 export function isCancelledStatus(raw: unknown): boolean {
   return str(raw)

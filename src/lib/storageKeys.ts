@@ -1,6 +1,5 @@
 /**
  * Zentrale localStorage-Schluessel der App.
- *
  * Frueher hiessen sie `sta-mbk:*` (Prototyp); jetzt neutral unter `fahrplan:*`.
  * Bestehende Werte werden beim ersten Lesen automatisch vom alten Schluessel
  * uebernommen und der alte Schluessel danach entfernt, damit niemand Favoriten,

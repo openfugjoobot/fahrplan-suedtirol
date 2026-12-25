@@ -739,3 +739,243 @@ table.tokens td.mid {
   margin-right: 1.4mm;
   vertical-align: -0.2mm;
 }
+
+/* --------------------------------------------------------------- Module */
+
+.module-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1.5mm 3mm;
+  padding: 2mm 2.5mm;
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  background: var(--canvas);
+  font-size: 8px;
+  color: var(--ink-muted);
+}
+
+.module-meta .tok {
+  font-size: 8px;
+}
+
+.module-name {
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.module-adr {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.3mm 1.6mm;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.module-props {
+  margin-left: auto;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.anatomy {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2mm;
+}
+
+.anatomy li {
+  display: grid;
+  grid-template-columns: 4.2mm 1fr;
+  gap: 1.5mm;
+  align-items: start;
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.anatomy-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.2mm;
+  height: 4.2mm;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-line);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dodont {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm;
+}
+
+.dodont-col {
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  padding: 2mm 2.5mm;
+  background: var(--surface);
+}
+
+.dodont-head {
+  margin: 0 0 1mm;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dodont-do .dodont-head {
+  color: var(--ok);
+}
+
+.dodont-dont .dodont-head {
+  color: var(--cancel);
+}
+
+.dodont-col ul {
+  margin: 0;
+  padding-left: 4mm;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8mm;
+  font-size: 8.5px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.shot-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  min-width: 0;
+}
+
+.shot-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3mm;
+  align-items: start;
+}
+
+.shot-cap {
+  font-size: 7.5px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+}
+
+.sheet-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.3mm 1.6mm;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.sheet-tag-line {
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.sheet-tag-brand {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.live-frame {
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  background: var(--canvas);
+  padding: 2mm;
+  overflow: hidden;
+}
+
+.live-frame-tall {
+  max-height: 118mm;
+}
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2mm;
+}
+
+.pipeline-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  border: 1px solid var(--line);
+  border-radius: 2mm;
+  background: var(--surface);
+  padding: 2.5mm 2.5mm 2mm;
+  font-size: 8px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.pipeline-step b {
+  color: var(--ink);
+  font-size: 9px;
+}
+
+.pipeline-step .tok {
+  font-size: 7.5px;
+}
+
+.pipeline-num {
+  position: absolute;
+  top: -1.6mm;
+  right: 2mm;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4mm;
+  height: 4mm;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-line);
+  font-size: 6.5px;
+  font-weight: 700;
+}
+
+.pipeline-step:nth-child(1) { grid-column: span 1; }
+.pipeline-step:nth-child(2) { grid-column: span 1; }
+.pipeline-step:nth-child(3) { grid-column: span 1; }
+.pipeline-step:nth-child(4) { grid-column: span 1; }
+
+.shot-row-small {
+  grid-template-columns: repeat(3, 42mm);
+  justify-content: start;
+}
+
+/*
+  Kein stilles Schrumpfen: ein Flex-Kind mit `overflow: hidden` würde sonst
+  Inhalt verlieren, ohne dass der Überlauf-Check es merkt. Lieber läuft die
+  Seite sichtbar über und wird gekürzt.
+*/
+.sheet-body > * {
+  flex-shrink: 0;
+}
+
+.shot-row-tiny {
+  grid-template-columns: repeat(3, 34mm);
+  justify-content: start;
+}
+
+/* Modulvorschau: die Breite ist die der App, nicht die des Blattes. */
+.preview {
+  margin-inline: auto;
+  max-width: 100%;
+  min-width: 0;
+}

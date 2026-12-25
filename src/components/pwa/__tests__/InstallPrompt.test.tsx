@@ -22,7 +22,7 @@ function installEvent() {
 }
 
 /**
- * Die Leiste erscheint erst nach rund einer Minute (Wunsch 31.10.). In Tests
+ * Die Leiste erscheint erst nach rund einer Minute. In Tests
  * wird die Zeit vorgespult, statt eine Minute zu warten: `act` laesst den
  * Timer laufen und den Re-Render passieren.
  */

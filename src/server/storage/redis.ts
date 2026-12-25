@@ -5,7 +5,6 @@ import { Redis } from "@upstash/redis";
  * aktive Fahrtbegleiter. Vorher lag das in einem Vercel-Blob; der Minutentakt
  * des Begleiters hatte dessen Hobby-Limit an Advanced Operations nach einem
  * Tag aufgebraucht, der Store war gesperrt und /api/push antwortete mit 500.
- *
  * `Redis.fromEnv()` liest UPSTASH_REDIS_REST_URL/TOKEN und die
  * KV_REST_API_URL/TOKEN-Namen der Vercel-Integration.
  */

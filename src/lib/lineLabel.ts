@@ -3,7 +3,6 @@
  * und die Push-Texte des Fahrtbegleiters. Vorher kürzte die Abfahrtsliste
  * selbst (`departures/departureView`), das Badge baute sich parallel sein
  * Zugkürzel, und im Begleiter-Text fehlte die Gattung ganz.
- *
  * Reine Helfer ohne UI — deshalb in `lib/`, damit auch `lib/companionText.ts`
  * (Client UND Server-Push) dieselbe Schreibweise benutzt.
  */

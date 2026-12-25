@@ -16,13 +16,11 @@ import { parseCoords } from "@/lib/coords";
 /**
  * Die Zeilen einer Etappe: welche Halte, in welcher Reihenfolge, mit welchem
  * Status.
- *
  * Vorher lag das mitten in `CompanionView` (1.950 Zeilen) zwischen JSX — die
  * Regeln waren nur ueber die Ansicht pruefbar, obwohl sie aus Fehlermeldungen
  * entstanden sind (Kette springt zu frueh vor, Etappenziel als grauer Punkt,
  * Fussweg endet als „naechster Halt"). Hier sind sie reine Rechnung: Zustand
  * rein, Zeilen raus.
- *
  * Was die Zeile **aussieht** (Knoten, Farben, Achse), bleibt in der Ansicht.
  */
 
@@ -76,7 +74,7 @@ export function planStop(stop: CompanionStopRef): Row {
  * Halt, an dem das Geraet laut Ortung gerade steht: naechster Halt im
  * Fangbereich (60 m, bei ungenauer Ortung groesser). Frueher lag der Umkreis
  * bei 500 m — dadurch sprang die Kette schon Hunderte Meter vor dem Halt auf
- * den naechsten und zeigte Standort und Folghalt zu frueh (gemeldet 19.12.).
+ * den naechsten und zeigte Standort und Folghalt zu frueh.
  * Ausserhalb des Fangbereichs bleibt die Zeitrechnung (Planzeit plus
  * Verspaetung) ueber `state.progressIndex`.
  */
@@ -144,8 +142,7 @@ export function rowsFor(
       const near = gpsStopIndex(rows, position);
       /*
         Im Fangbereich eines Halts bleibt dieser noch der naechste Halt: auf
-        der Kette ruecken wir erst vor, wenn der Radius wieder verlassen ist
-        (gemeldet 19.12.). Fuer das Endziel gilt die Sonderregel nicht, dort
+        der Kette ruecken wir erst vor, wenn der Radius wieder verlassen ist. Fuer das Endziel gilt die Sonderregel nicht, dort
         bleibt die Zielmarkierung wie bisher.
       */
       const current =
@@ -187,7 +184,7 @@ export function roleOfRow(status: RowStatus): NodeRole {
   /*
     Der als „current" gefuehrte Halt steht vor dem Standort-Marker in der
     Kette, ist also bereits hinter der Position — darum dieselbe volle graue
-    Kugel wie „passed" (gemeldet 20.12.).
+    Kugel wie „passed".
   */
   if (status === "current") return "passed";
   if (status === "next") return "next";
@@ -215,7 +212,6 @@ export function summaryClock(
 
 /**
  * Anteil der Fahrt, der hinter uns liegt — fuer den Balken in der Uebersicht.
- *
  * Zaehlt gefahrene Halte der aktuellen Etappe und setzt sie ins Verhaeltnis
  * aller Etappen. „done" ist 1, vor dem ersten Halt 0.
  */

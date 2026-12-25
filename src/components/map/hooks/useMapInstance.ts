@@ -40,7 +40,6 @@ export interface MapInstance {
 
 /**
  * Karte einmal aufbauen, Stilwechsel anstossen und wieder abbauen.
- *
  * Der Aufbau laeuft EINMAL (`[]`), alle Aenderungen danach gehen ueber
  * Effekte der anderen Hooks. Aus dem frueheren Monolithen uebernommen: der
  * Grund, warum hier alles in Refs steht, ist genau dieser eine Aufbau —

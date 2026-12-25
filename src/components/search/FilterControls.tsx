@@ -19,14 +19,14 @@ const ROUTE_TYPES = [
 
 /*
   Umstiege: beliebig, max. 1, max. 2 — und als LETZTE Option die
-  Direktverbindung (0 Umstiege, Wunsch 17.12.). Alle vier bleiben in einer
+  Direktverbindung (0 Umstiege, ). Alle vier bleiben in einer
   Zeile; das Label ist dafuer kurz.
 */
 const CHANGES = [null, 1, 2, 0] as const;
 
 /**
  * Filter der Suchmaske — direkt in der Maske, nicht mehr als eigenes Blatt
- * (Wunsch 17.12.). Kontrolliert: die Maske haelt den Wert.
+ * Kontrolliert: die Maske haelt den Wert.
  */
 export function FilterControls({
   value,

@@ -1,0 +1,209 @@
+{
+  "modules": [
+    {
+      "id": "icon-button",
+      "name": "IconButton",
+      "file": "src/components/ui/IconButton.tsx",
+      "export": "IconButton",
+      "kind": "live",
+      "props": "icon, label, size, tone",
+      "adr": null,
+      "page": "shell"
+    },
+    {
+      "id": "input-field",
+      "name": "InputField",
+      "file": "src/components/ui/InputField.tsx",
+      "export": "InputField",
+      "kind": "live",
+      "props": "value, placeholder, invalid, bare, leading, trailing",
+      "adr": null,
+      "page": "search-field"
+    },
+    {
+      "id": "line-badge",
+      "name": "LineBadge",
+      "file": "src/components/ui/LineBadge.tsx",
+      "export": "LineBadge",
+      "kind": "live",
+      "props": "line, product, mot, modeType, compact, icon, durationMin",
+      "adr": "0004",
+      "page": "results-row"
+    },
+    {
+      "id": "status-dot",
+      "name": "StatusDot / PunctualityLabel",
+      "file": "src/components/ui/StatusDot.tsx",
+      "export": "StatusDot",
+      "kind": "live",
+      "props": "punctuality, cancelled",
+      "adr": "0004",
+      "page": "results-row"
+    },
+    {
+      "id": "punctuality-note",
+      "name": "PunctualityNote / DeltaText",
+      "file": "src/components/ui/PunctualityNote.tsx",
+      "export": "PunctualityNote",
+      "kind": "live",
+      "props": "sub, planned, delayMin, cancelled, alignEnd",
+      "adr": "0004",
+      "page": "results-row"
+    },
+    {
+      "id": "state-panel",
+      "name": "StatePanel",
+      "file": "src/components/ui/StatePanel.tsx",
+      "export": "StatePanel",
+      "kind": "live",
+      "props": "kind, title, description, details, action",
+      "adr": null,
+      "page": "results-list"
+    },
+    {
+      "id": "list-loading",
+      "name": "ListLoading",
+      "file": "src/components/ui/ListLoading.tsx",
+      "export": "ListLoading",
+      "kind": "live",
+      "props": "label, rows, variant",
+      "adr": null,
+      "page": "results-list"
+    },
+    {
+      "id": "disclosure",
+      "name": "Disclosure",
+      "file": "src/components/ui/Disclosure.tsx",
+      "export": "Disclosure",
+      "kind": "live",
+      "props": "open, children",
+      "adr": null,
+      "page": "messages"
+    },
+    {
+      "id": "sheet",
+      "name": "Sheet",
+      "file": "src/components/ui/Sheet.tsx",
+      "export": "Sheet",
+      "kind": "live",
+      "props": "ariaLabel, modal, onClose, className",
+      "adr": null,
+      "page": "surfaces"
+    },
+    {
+      "id": "drag-sheet",
+      "name": "DragSheet",
+      "file": "src/components/ui/DragSheet.tsx",
+      "export": "DragSheet",
+      "kind": "live",
+      "props": "snap, onSnapChange, children",
+      "adr": null,
+      "page": "surfaces"
+    },
+    {
+      "id": "connection-row",
+      "name": "ConnectionRow",
+      "file": "src/components/results/ConnectionRow.tsx",
+      "export": "ConnectionRow",
+      "kind": "live",
+      "props": "connection, index, selected, expandableChain, onSelect",
+      "adr": "0004",
+      "page": "results-row"
+    },
+    {
+      "id": "detail-rail",
+      "name": "DetailRail",
+      "file": "src/components/detail/DetailRail.tsx",
+      "export": "DetailRail",
+      "kind": "live",
+      "props": "connection, onClose, focusedLeg, sheetSnap, fare",
+      "adr": "0004",
+      "page": "detail"
+    },
+    {
+      "id": "nearby-departures",
+      "name": "NearbyDepartures",
+      "file": "src/components/departures/NearbyDepartures.tsx",
+      "export": "NearbyDepartures",
+      "kind": "live",
+      "props": "departures, updatedAt, singleStop, onSelect",
+      "adr": "0004",
+      "page": "departures"
+    },
+    {
+      "id": "efa-rich-text",
+      "name": "EfaRichText",
+      "file": "src/components/ui/EfaRichText.tsx",
+      "export": "EfaRichText",
+      "kind": "live",
+      "props": "html, size, tone, clamp, clamped",
+      "adr": null,
+      "page": "messages"
+    },
+    {
+      "id": "alert-banner",
+      "name": "AlertBanner",
+      "file": "src/components/messages/AlertBanner.tsx",
+      "export": "AlertBanner",
+      "kind": "live",
+      "props": "messages, onOpen",
+      "adr": null,
+      "page": "messages"
+    },
+    {
+      "id": "stop-suggestions",
+      "name": "StopCombobox",
+      "file": "src/components/search/StopCombobox.tsx",
+      "export": "StopCombobox",
+      "kind": "shot",
+      "props": "value, placeholder, onChange, onLocate, bare, inline",
+      "adr": "0006",
+      "page": "search-field",
+      "shots": ["schnellwahl-light-de", "schnellwahl-dark-de"]
+    },
+    {
+      "id": "shell-header",
+      "name": "App header",
+      "file": "src/components/shell/AppShell.tsx",
+      "export": "AppShell",
+      "kind": "shot",
+      "props": "—",
+      "adr": null,
+      "page": "shell",
+      "shots": ["suche-light-de", "suche-dark-de"]
+    },
+    {
+      "id": "message-sheet",
+      "name": "Message sheet",
+      "file": "src/components/messages/MessageList.tsx",
+      "export": "MessageList",
+      "kind": "shot",
+      "props": "—",
+      "adr": null,
+      "page": "messages",
+      "shots": ["meldungen-light-de", "meldungen-dark-de"]
+    },
+    {
+      "id": "companion-view",
+      "name": "CompanionView",
+      "file": "src/components/companion/CompanionView.tsx",
+      "export": "CompanionView",
+      "kind": "shot",
+      "props": "plan, state, onClose",
+      "adr": "0007",
+      "page": "companion",
+      "shots": ["fahrbegleiter-light-de", "fahrbegleiter-dark-de"]
+    },
+    {
+      "id": "map-view",
+      "name": "MapView",
+      "file": "src/components/map/MapView.tsx",
+      "export": "MapView",
+      "kind": "shot",
+      "props": "—",
+      "adr": "0008",
+      "page": "map",
+      "shots": ["karte-light-de", "fahrzeuge-dark-de"]
+    }
+  ]
+}

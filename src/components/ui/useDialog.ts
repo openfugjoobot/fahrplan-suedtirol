@@ -4,12 +4,10 @@ import { useEffect, useRef } from "react";
 
 /**
  * Tastatur-Verhalten für Dialoge: Escape, Fokustrap, Fokus-Rückgabe.
- *
  * Vorher stand nur `aria-modal="true"` an der Fläche (`Sheet`), ohne dass
  * irgendetwas dazu passte: Der Fokus blieb auf der Zeile HINTER dem Dialog,
  * Tab lief weiter durch die Liste, Escape schloss nichts, und nach dem
- * Schließen lag der Fokus auf `<body>` (gemessen 07.12.).
- *
+ * Schließen lag der Fokus auf `<body>`.
  * Regeln:
  *   - `modal`: Fokus wandert beim Öffnen hinein und wird mit Tab darin
  *     gehalten. Nur für Flächen, die die Seite wirklich blockieren.
@@ -29,7 +27,6 @@ const FOKUSIERBAR =
 
 /**
  * Zuletzt angeklicktes Element, das einen Dialog öffnet.
- *
  * Der Fokus geht beim Öffnen verloren, sobald der Auslöser im selben Render
  * ausgeblendet wird (unter 1332 px weicht die Liste dem Detail). Dann steht in
  * `document.activeElement` schon `<body>`, und beim Schließen wüsste niemand,
@@ -56,7 +53,6 @@ const stapel: HTMLElement[] = [];
 
 /**
  * Ist das Element (auch nach CSS) wirklich sichtbar?
- *
  * `checkVisibility` berücksichtigt auch `display: none` an einem Vorfahren —
  * genau der Fall, den wir brauchen: unter 1332 px weicht die Liste dem Detail,
  * und der Fokus darf nicht in eine ausgeblendete Spalte zurück. In jsdom gibt
@@ -76,7 +72,6 @@ export function fokussierbar(el: HTMLElement): HTMLElement[] {
 
 /**
  * Fokussiert ein Element, sobald es wirklich sichtbar ist.
- *
  * Nötig, weil die Liste unter 1332 px erst nach der Austrittsanimation des
  * Details wieder erscheint (`SheetStage` hält den Inhalt ~300 ms im Baum).
  * Ein sofortiger `focus()` liefe ins Leere und der Fokus bliebe auf `<body>`.

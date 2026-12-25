@@ -12,11 +12,9 @@ import {
 
 /**
  * Aktive Fahrtbegleiter, getrennt vom Meldungs-Store.
- *
  * Getrennt, weil der Meldungs-Versand alle 10 Minuten und der Begleiter jede
  * Minute laeuft: zwei Schreiber auf demselben JSON wuerden sich gegenseitig
  * ueberschreiben. Hier liegt je Push-Abo hoechstens EIN Begleiter.
- *
  * Datenschutz (ADR 0003, Nachtrag): gespeichert werden nur Halte, Zeiten,
  * Linien und der Zustand — kein Name, keine Position, keine Historie. Die
  * Fahrt verschwindet mit dem Fahrtende und spaetestens nach 24 Stunden.

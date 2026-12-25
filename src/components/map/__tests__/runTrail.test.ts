@@ -4,8 +4,7 @@ import { nearestPathIndex } from "../libreCamera";
 
 /**
  * Teilung der Fahrspur am eigenen Halt.
- *
- * Am Beispiel der Linie 3 (Bozen Waltherplatz -> Kaiserau, gemessen 29.10.):
+ * Am Beispiel der Linie 3 (Bozen Waltherplatz -> Kaiserau, ):
  * 18 Halte, 163 Spurpunkte. Der Ring an „Waltherplatz“ liegt auf Spurpunkt 0,
  * an „Siegplatz“ (Halt 3) auf einem Punkt weiter draussen. Ohne Teilung ist
  * die Spur eine Linie ohne Aussage darueber, was gefahren ist.

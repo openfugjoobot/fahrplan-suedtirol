@@ -11,17 +11,15 @@ export function clockFromStamp(value: unknown): string | null {
 
 /**
  * Ein Halt aus einem Verlauf (`stopSeq`, `prevStopSeq`, `onwardStopSeq`).
- *
  * Alle drei Quellen haben denselben Aufbau: `name` + `platformName` oben,
  * die Zeiten und Verspaetungen unter `ref` (`arrDateTime`/`depDateTime`,
  * `arrDelay`/`depDelay`, `arrValid`/`depValid`).
- *
  * `delayMin` ist NUR gesetzt, wenn EFA eine echte Prognose hat (`*Valid === "1"`)
  * — sonst `null` („keine Aussage") statt einer erfundenen 0.
  */
 /**
  * EFAs „keine Angabe" bei Verspaetungen: -9999 (in aelteren Daten auch
- * -99999). Nachgemessen am 25.10. an einer Fahrt, bei der einzelne Halte so
+ * -99999). Nachgemessen an einer Fahrt, bei der einzelne Halte so
  * markiert waren — und zwar mit `*Valid = "1"`, also nicht als „puenktlich"
  * lesbar. Echte Verfruehungen sind kleine negative Zahlen (ein bis fuenf
  * Minuten), deshalb ist alles ab -999 eindeutig eine Kennzahl und keine Zeit.

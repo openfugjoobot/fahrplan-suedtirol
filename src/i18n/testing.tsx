@@ -6,12 +6,10 @@ import { I18nProvider } from "./provider";
 
 /**
  * Testhilfe: Baum MIT Sprach-Provider (und Query-Client).
- *
  * Standard ist Deutsch, weil die vorhandenen Tests deutsche Beschriftungen
  * pruefen und Deutsch die Sprache ist, in der die App entstanden ist. Wer eine
  * andere Sprache pruefen will, gibt sie mit — die App selbst zeigt ohne
  * Provider Englisch (Rueckfallsprache).
- *
  * Der Query-Client gehoert dazu, weil die Landing Page seit dem 25.12. die
  * Fahrzeuge der Karte abonniert (`useVehicles`) — ohne Provider wirft der
  * Baum „No QueryClient set". Keine Wiederholungen, keine Restzeit: Tests

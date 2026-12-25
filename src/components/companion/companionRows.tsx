@@ -27,11 +27,9 @@ import type { NodeRole, Row } from "./rowModel";
 
 /**
  * Die Bausteine der Zeilen: Knoten, Statuszeile und die Perlenkette.
- *
  * Eigene Datei, weil sie nur Darstellung sind — sie bekommen Status, Farbe und
  * Breite von aussen und rechnen nichts. Die Regeln, welcher Halt welchen
  * Status hat, stehen in `rowModel.ts`; hier wird daraus das Bild.
- *
  * `Node` und `StopLine` werden auch ausserhalb der Kette gebraucht (Uebersicht,
  * Etappenwahl), deshalb sind sie exportiert.
  */
@@ -72,7 +70,7 @@ export function Node({
     Nur Start und Ziel sind grosse Knoten (Etappengrenzen). Der Halt mit
     Status „current" steht in der Kette VOR dem Standort-Marker — er liegt
     also schon hinter uns und wird wie ein gefahrener Halt grau gefuellt
-    dargestellt (gemeldet 20.12.).
+    dargestellt.
   */
   const FILLED: ReadonlySet<NodeRole> = new Set(["destination", "interchange"]);
   const OUTLINED: ReadonlySet<NodeRole> = new Set(["start"]);
@@ -164,7 +162,7 @@ export function StopLine({
     Fett und gross sind nur der erste Halt oben und das Etappenziel ganz
     unten — unabhaengig vom Fortschritt. Vorher wurde stattdessen der
     aktuelle Halt („hinter meiner Position") hervorgehoben, sobald der
-    Start schon gefahren war (gemeldet 19.12.).
+    Start schon gefahren war.
   */
   const mainRole = top || bottom;
   /*
@@ -172,7 +170,7 @@ export function StopLine({
     (size-4) und kleine Zwischenknoten (size-3) haben unterschiedliche
     Radien, ebenso die Zeilen mit Haupttext (text-base) und kleinem Text
     (text-sm plus py-1). Ohne den Versatz sass jede Perle rund 4–8 px zu hoch
-    neben ihrem Namen (gemeldet 20.12.).
+    neben ihrem Namen.
   */
   const largeNode =
     role === "start" || role === "destination" || role === "interchange";

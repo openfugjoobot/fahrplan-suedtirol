@@ -74,8 +74,7 @@ function LegBadges({ legs, expandableChain = false }: { legs: Leg[]; expandableC
       >
         {/*
           Inneres Band zentriert: passt es, steht die Kette in der Mitte der
-          Zeile; ist sie breiter als die Zeile, scrollt sie von links (Wunsch
-          17.12.). `mx-auto` statt `justify-center`, damit der Anfang bei
+          Zeile; ist sie breiter als die Zeile, scrollt sie von links. `mx-auto` statt `justify-center`, damit der Anfang bei
           Ueberbreite nicht abgeschnitten wird.
         */}
         <span className="flex items-center gap-1">
@@ -204,7 +203,7 @@ export function ConnectionRow({
           `items-start`: Abfahrt und Ankunft beginnen auf derselben Hoehe.
           Mit `items-center` rutschte die Zeit nach oben, sobald darunter eine
           Zeile stand („puenktlich", Verspaetung) — die beiden Zeiten standen
-          dann nicht mehr auf einer Linie (gemeldet 17.12.).
+          dann nicht mehr auf einer Linie.
         */
         "grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-1 rounded-[var(--radius-field)] px-3 py-3 text-left",
         // Druckrückmeldung: Auf Touch ist eine Farbänderung zu leise — die
@@ -224,7 +223,7 @@ export function ConnectionRow({
           Zeit nach unten, waehrend Dauer und Ankunft oben blieben), sondern an
           der Stelle des Echtzeit-Hinweises: eine Zeile unter der Zeit, gleiche
           Hoehe wie „puenktlich"/„+N". Gibt es Echtzeit, gewinnt sie und das
-          Datum tritt zurueck (Wunsch 17.12.).
+          Datum tritt zurueck.
         */}
         <span className="text-xl font-bold leading-none text-[var(--ink)] tabular">
           <span aria-hidden="true">{departureTime.main}</span>
@@ -233,7 +232,7 @@ export function ConnectionRow({
         {/*
           Feste Hoehe fuer den Hinweis: ohne Echtzeit gibt es keine zweite
           Zeile, die Verbindung waere dann 16 px niedriger und die Etappenkette
-          saesse in jeder Zeile woanders (gemeldet 17.12.).
+          saesse in jeder Zeile woanders.
         */}
         <span className="mt-1 flex min-h-[0.75rem] items-start">
           {isDifferentDate && dateLabel && departureTime.sub === "none" ? (
@@ -256,7 +255,7 @@ export function ConnectionRow({
         {/*
           Gleiche Groesse wie die Ziel-Zeile im Kopf (`text-xs`): die kleinere
           Stufe (0,625 rem) war auf Wunsch nur ein Versuch, Dauer und Umstiege
-          in eine Zeile zu bekommen — auf Wunsch 17.12. wieder zurueckgenommen.
+          in eine Zeile zu bekommen — auf wieder zurueckgenommen.
           Auf sehr schmalen Telefonen (360 px) kann „2x umsteigen" dadurch
           wieder unter die Dauer rutschen; die Zeilenhoehe bleibt trotzdem
           gleich, weil der Platz unter den Zeiten fest reserviert ist.
@@ -305,13 +304,13 @@ export function ConnectionRow({
       </span>
 
       {/*
-        Kette ueber die ganze Breite (Wunsch 17.12.): sie steht in einer eigenen
+        Kette ueber die ganze Breite: sie steht in einer eigenen
         Zeile ueber den Zeiten, statt in der schmalen mittleren Spalte
         abgeschnitten zu werden.
       */}
       <span className="col-span-3 flex min-w-0 items-center gap-2">
         {/*
-          Hinweis-Zeichen LINKS vom Linienband (Wunsch 17.12.): es gehoert zur
+          Hinweis-Zeichen LINKS vom Linienband: es gehoert zur
           Verbindung als Ganzes und steht so vor dem, was die Kette zeigt —
           eigener Platz als Flex-Glied, damit lange Ketten nicht darueber
           scrollen.

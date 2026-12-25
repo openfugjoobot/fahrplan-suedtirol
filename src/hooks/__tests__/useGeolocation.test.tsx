@@ -50,7 +50,7 @@ describe("locate", () => {
 
   it("schliesst den Standort des Browsers aus", async () => {
     // Sonst lieferte der Knopf dauerhaft die Position vom Seitenaufruf
-    // (gemeldet 02.12.).
+    //.
     const { result } = renderHook(() => useGeolocation({ onPick: vi.fn() }));
     answer(11.3, 46.4);
     await act(() => result.current.locate("start"));

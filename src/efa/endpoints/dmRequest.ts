@@ -41,10 +41,7 @@ export async function fetchDepartures(
       KEIN `depType=STOPEVENTS`.
 
       Mit diesem Parameter liefert EFA bei der Umkreissuche im JSON-Format nur
-      noch die Haltefolge EINER Fahrt (gemessen 25.12.: am Bahnhof Bozen kamen
-      zwoelf Zeilen der Linie 14 statt des Linienmix' der Nachbarhalte; die
-      XML-Antwort auf dieselbe Anfrage war vollstaendig, deshalb fiel es lange
-      nicht auf). Ohne den Parameter ist die Antwort vollstaendig, bei
+      noch die Haltefolge EINER Fahrt. Ohne den Parameter ist die Antwort vollstaendig, bei
       Haltestellen-Abfragen und Ankuenften gleich, und der Fahrzeugverlauf
       kommt weiterhin mit (`includeCompleteStopSeq`).
     */

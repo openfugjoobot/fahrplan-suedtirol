@@ -66,7 +66,7 @@ export const storage = {
     /*
       Name OHNE Orts-Praefix speichern: die Zeile im Vorschlagsfeld zeigt
       darunter bereits den Ort, mit Praefix staende er zweimal da
-      („Meran, Bahnhof Meran / Meran", gemessen 31.10.).
+      („Meran, Bahnhof Meran / Meran", ).
     */
     const gespeichert = { ...stop, name: stop.name, fullName: undefined };
     const next = [gespeichert, ...list].slice(0, STOP_HISTORY_MAX);
@@ -83,7 +83,6 @@ export const storage = {
   /**
    * Filter der Suchmaske. `null`, wenn noch nie etwas eingestellt wurde — dann
    * gelten die Standardwerte der Fläche.
-   *
    * Ohne die Barrierefreiheit-Häkchen (17.12. entfernt): sie standen in alten
    * Speicherständen weiter auf „an", ohne dass es dafür noch eine Anzeige gab
    * — eine Suche mit unsichtbarem Filter. Sie werden beim Lesen verworfen.

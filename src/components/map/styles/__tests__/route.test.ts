@@ -4,7 +4,6 @@ import { endpointsOf, legsToFeatures, parsePathToGeoJson } from "../preview/rout
 
 /**
  * Regressionstests fuer die Fahrt-Linie der Stil-Vorschau.
- *
  * Der Bug war still: die Vorschau meldete „Route mit 0 Etappen“, weil `legs`
  * in der echten EFA-Antwort ein OBJEKT mit numerischen Schluesseln ist
  * (`{ "0": {...}, "1": {...} }`) — der Code las nur Arrays.

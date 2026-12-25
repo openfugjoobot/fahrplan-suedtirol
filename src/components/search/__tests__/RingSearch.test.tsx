@@ -57,7 +57,7 @@ describe("RingSearch", () => {
     /*
       Favoriten liegen mit Orts-Praefix im Speicher („Bozen, Busbahnhof").
       Auf dem Ring steht wie in der Vorschlagsliste nur der Name, der Ort
-      darunter (Wunsch 16.12.) — sonst stuende „Bozen" zweimal da.
+      darunter — sonst stuende „Bozen" zweimal da.
     */
     window.localStorage.setItem(
       "fahrplan:favorites",
@@ -104,7 +104,7 @@ describe("RingSearch", () => {
     /*
       Beim Ziehen auf einen Kreis wird das Band direkt beim Loslassen
       angerissen. Vorher schob sich ein ~520 ms langes Einrast-Federn
-      dazwischen und ruckte kurz vor der Schwingung (gemeldet 19.12.).
+      dazwischen und ruckte kurz vor der Schwingung.
     */
     const onSearch = vi.fn();
     const { container } = render(<RingSearch {...base} here={null} onSearch={onSearch} />);
@@ -143,8 +143,7 @@ describe("RingSearch", () => {
   test("Tippen reisst das Band an wie das Ziehen", async () => {
     /*
       Vorher hing der Reiss-Effekt am Loslassen: eine per Tipp gewaehlte
-      Verbindung erschien als starres, gerades Band (Wunsch 21.12.: bitte
-      genauso schwingen lassen wie beim Ziehen).
+      Verbindung erschien als starres, gerades Band.
 
       Die Harness spiegelt die App: das Ergebnis der Schnellwahl kommt als
       `fromId`/`toId` zurueck, die Komponente bleibt dieselbe. Ein `rerender`
@@ -202,7 +201,7 @@ describe("RingSearch", () => {
 
   test("Ziehen auf das Plus faerbt es blau wie die Halte", () => {
     /*
-      Gemeldet 21.12.: Beim Zielen auf das Plus hob sich dieses nur hell
+      Beim Zielen auf das Plus hob sich dieses nur hell
       (`brand-soft`) ab, waehrend die Halte gefuellt blau wurden. Jetzt traegt
       das Plus im Ziel-Zustand dasselbe `NODE_GOAL` wie ein Halt.
     */
@@ -229,7 +228,7 @@ describe("RingSearch", () => {
       /*
         Und die Ruhe-Klassen duerfen NICHT mehr danebenstehen: `cn` loest keine
         Tailwind-Konflikte auf, sonst gewann `bg-[var(--surface)]` per
-        CSS-Reihenfolge und das Plus blieb weiss (gemeldet 21.12.).
+        CSS-Reihenfolge und das Plus blieb weiss.
       */
       expect(plus.className).not.toContain("bg-[var(--surface)]");
       expect(plus.className).not.toContain("text-[var(--ink-muted)]");
@@ -285,7 +284,7 @@ describe("RingSearch", () => {
     expect(kette).toBeInTheDocument();
     /*
       Das Band ist gespannt und gerade: es verbindet die beiden Kreismitten
-      ohne Durchhang (Wunsch 19.12.).
+      ohne Durchhang.
     */
     const d = kette?.getAttribute("d") ?? "";
     const [, ax, ay, bx, by] = d.match(
@@ -294,7 +293,7 @@ describe("RingSearch", () => {
     expect(Number(ax)).toBeLessThan(Number(bx));
     expect(Number(ay)).toBeCloseTo(Number(by), 5);
 
-    // Der Faden startet und endet in der Mitte der Kugeln (Wunsch 17.12.).
+    // Der Faden startet und endet in der Mitte der Kugeln.
     const mitte = (id: string) => {
       const knoten = container.querySelector(`[data-ring-id="${id}"]`) as HTMLElement;
       return { x: parseFloat(knoten.style.left), y: parseFloat(knoten.style.top) };
@@ -313,8 +312,7 @@ describe("RingSearch", () => {
   test("Faden liegt hinter den Kugeln, beim Zielen davor", () => {
     /*
       Ruhende Kette: hinter allem (z-10), damit sie nicht quer ueber fremde
-      Namen laeuft (Wunsch 18.12.). Beim Zielen davor (z-[25], gemeldet
-      18.12.), unter den markierten Kreisen (z-[26]).
+      Namen laeuft. Beim Zielen davor (z-[25], ), unter den markierten Kreisen (z-[26]).
     */
     window.localStorage.setItem(
       "fahrplan:favorites",
@@ -377,7 +375,7 @@ describe("RingSearch", () => {
 
   test("Doppelklick auf eine leere Stelle wechselt zur Suchmaske", () => {
     /*
-      Wunsch 17.12.: Die beiden Suchkarten wechseln per Doppelklick auf eine
+      Die beiden Suchkarten wechseln per Doppelklick auf eine
       leere Flaeche. Kreise sind ausgenommen — dort ist der Doppeltipp schon
       die Abfrage der Abfahrten.
     */
@@ -392,7 +390,7 @@ describe("RingSearch", () => {
   });
 
   test("Filter offen: der Ring meldet das dem Aufrufer", async () => {
-    // Die Sheets darunter werden dann ausgeblendet (Wunsch 17.12.).
+    // Die Sheets darunter werden dann ausgeblendet.
     const onTrayOpen = vi.fn();
     render(<RingSearch {...base} here={null} onTrayOpen={onTrayOpen} />);
 
@@ -409,8 +407,7 @@ describe("RingSearch", () => {
 
   test("beim Zielen liegt der Faden vor den normalen Kugeln", () => {
     /*
-      Hinter den Kugeln war der Faden beim Ziehen kaum zu sehen (gemeldet
-      18.12.). Beim Zielen also z-[25] (ueber z-20, unter den markierten
+      Hinter den Kugeln war der Faden beim Ziehen kaum zu sehen. Beim Zielen also z-[25] (ueber z-20, unter den markierten
       Kreisen z-[26]); als ruhende Kette bleibt er hinter allem.
     */
     const { container } = render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
@@ -431,7 +428,7 @@ describe("RingSearch", () => {
   test("neue Wahl loescht die Marken der alten Suche", () => {
     /*
       Start und Ziel der letzten Suche blieben eingekreist und blau, waehrend
-      man schon neu waehlte (gemeldet 18.12.).
+      man schon neu waehlte.
     */
     render(<RingSearch {...base} here={null} fromId="1" toId="2" />);
 
@@ -455,7 +452,7 @@ describe("RingSearch", () => {
   test("Filter geaendert: neue Suche und das Feld klappt wieder zu", async () => {
     /*
       Vorher galt die Filterwahl erst bei der naechsten Verbindung — jetzt
-      sucht sie sofort neu (gemeldet 18.12.). Danach zu: solange das Feld
+      sucht sie sofort neu. Danach zu: solange das Feld
       offen ist, sind die Blaetter ausgeblendet.
     */
     const onOptionsChange = vi.fn();
@@ -488,7 +485,7 @@ describe("RingSearch", () => {
   test("Uhrzeit geaendert: neu suchen, auch wenn Start/Ziel nicht am Ring liegen", async () => {
     /*
       Aus der Maske oder von der Karte gewaehlte Halte stehen nicht auf dem
-      Ring. Uhrzeit aendern muss trotzdem neu suchen (gemeldet 18.12.).
+      Ring. Uhrzeit aendern muss trotzdem neu suchen.
     */
     const onSearch = vi.fn();
     const onTrayOpen = vi.fn();
@@ -536,7 +533,7 @@ describe("RingSearch", () => {
   test("zurueckgesetzte Suche: kein Kreis bleibt eingerastet", async () => {
     /*
       X im Ergebnisblatt loescht Start und Ziel. Der zuletzt eingerastete
-      Zielkreis darf dann nicht weiter eingekreist bleiben (gemeldet 17.12.).
+      Zielkreis darf dann nicht weiter eingekreist bleiben.
     */
     const { container, rerender } = render(
       <RingSearch {...base} here={null} fromId="1" toId="2" />,
@@ -554,7 +551,7 @@ describe("RingSearch", () => {
     /*
       Wie die Haltestellen auf der Karte, sobald eine Route gezeigt wird: nur
       Start und Ziel bleiben stehen, alles andere wird grau und liegt unter
-      dem Faden (Wunsch 17.12.).
+      dem Faden.
     */
     window.localStorage.setItem(
       "fahrplan:favorites",
@@ -624,7 +621,7 @@ describe("RingSearch", () => {
     expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ort suchen" })).not.toBeInTheDocument();
     /*
-      Das Feld steht IN der Karte (Wunsch 17.12.), nicht in einem eigenen
+      Das Feld steht IN der Karte, nicht in einem eigenen
       schwebenden Panel. Der Info-Knopf weicht ihm, solange es offen ist.
     */
     expect(screen.getByTestId("ring-search")).toContainElement(menu);
@@ -662,7 +659,7 @@ describe("RingSearch", () => {
 
   test("Adresse und Straße lassen sich ueber das Plus als Favorit speichern", async () => {
     /*
-      Wunsch 17.12.: Beide Masken sollen auch Adressen und Straßen als Favorit
+      Beide Masken sollen auch Adressen und Straßen als Favorit
       koennen — die Schnellwahl zeigte bisher nur Haltestellen.
     */
     render(<RingSearch {...base} here={null} />);
@@ -694,7 +691,7 @@ describe("RingSearch", () => {
 
   test("Lupe legt die Auswahl nur temporär an (kein Favorit)", async () => {
     /*
-      Wunsch 21.12.: Die Lupe sucht einen Ort und legt ihn vorübergehend als
+      Die Lupe sucht einen Ort und legt ihn vorübergehend als
       Kugel an. Gespeichert wird nichts — Favoriten entstehen über den Stern.
     */
     render(<RingSearch {...base} here={null} />);
@@ -802,7 +799,7 @@ describe("RingSearch", () => {
 
   test("Stern im Suchfeld legt einen Favoriten an", async () => {
     /*
-      Wunsch 21.12.: Favoriten entstehen in der Schnellwahl über den Stern im
+      Favoriten entstehen in der Schnellwahl über den Stern im
       Suchfeld (wie in der normalen Maske). Die Kugel erscheint sofort am Ring.
     */
     render(<RingSearch {...base} here={null} />);
@@ -861,7 +858,7 @@ describe("RingSearch", () => {
 
   test("Info-Knopf oben rechts erklaert die Schnellwahl", async () => {
     /*
-      Wunsch 17.12.: „Zwei Punkte verbinden …" und „Noch keine Favoriten …"
+      „Zwei Punkte verbinden …" und „Noch keine Favoriten …"
       wandern aus der Karte in ein Info-Popover — der Knopf sitzt oben rechts.
     */
     render(<RingSearch {...base} here={null} />);
@@ -872,19 +869,19 @@ describe("RingSearch", () => {
 
     await userEvent.click(knopf);
     expect(knopf).toHaveAttribute("aria-expanded", "true");
-    // Titel ueber den Zeilen (Wunsch 17.12.).
+    // Titel ueber den Zeilen.
     expect(screen.getByRole("note")).toHaveTextContent("Schnellwahl");
     expect(screen.getByRole("note")).toHaveTextContent("Verbindung: antippen oder ziehen");
     expect(screen.getByRole("note")).toHaveTextContent("Abfahrten: Doppelklick");
     expect(screen.getByRole("note")).toHaveTextContent("Plus: neuer Favorit");
     expect(screen.getByRole("note")).toHaveTextContent("Lange drücken: Favorit entfernen");
-    // Nur der Titel ist hervorgehoben, der Fliesstext nicht (Wunsch 17.12.).
+    // Nur der Titel ist hervorgehoben, der Fliesstext nicht.
     const zeilen = [...screen.getByRole("note").querySelectorAll("p")];
     expect(zeilen[0].className).toContain("font-semibold");
     expect(zeilen.slice(1).every((el) => !el.className.includes("font-semibold"))).toBe(true);
 
     // Schmaler als zuvor (w-52 statt w-64) und der Ring dahinter geblurrt
-    // (Wunsch 19.12.).
+    //.
     expect(screen.getByRole("note").className).toContain("w-52");
     const stage = screen.getByTestId("ring-search").querySelector(".ring-stage");
     expect(stage).toHaveAttribute("data-blurred", "1");
@@ -962,7 +959,7 @@ describe("RingSearch", () => {
     render(<RingSearch {...base} here={null} />);
 
     expect(screen.queryByRole("button", { name: "Neuer Favorit" })).not.toBeInTheDocument();
-    // Suchen bleibt immer möglich (Wunsch 21.12.).
+    // Suchen bleibt immer möglich.
     expect(screen.getByRole("button", { name: "Ort suchen" })).toBeInTheDocument();
   });
 
@@ -989,7 +986,7 @@ describe("RingSearch", () => {
 
   test("Loesch-Markierung verschwindet bei einem Tipp daneben", () => {
     /*
-      Wunsch 20.12.: Wer den Loeschmodus oeffnet und sich dann anders
+      Wer den Loeschmodus oeffnet und sich dann anders
       entscheidet (Tipp daneben, auf einen anderen Kreis oder die Karte),
       verlaesst ihn wieder. Nur der markierte Kreis samt Minus haelt ihn.
     */

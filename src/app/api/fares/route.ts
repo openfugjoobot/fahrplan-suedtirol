@@ -9,11 +9,9 @@ import { SearchOptionParams } from "@/app/api/searchOptionParams";
 
 /**
  * Fahrpreise einer Verbindung.
- *
  * Der Aufrufer kennt nur die Verbindung, nicht die Zonen: Start, Ziel, Zeit
  * und Filter kommen als Suchparameter. Nachgeholt wird die Verbindung im
  * Use-Case (`getFares`) — so muss sie nicht als JSON durch die URL wandern.
- *
  * Die Suchoptionen gehoeren dazu: Der Use-Case sucht dieselbe Liste erneut,
  * und `index` zeigt nur dann auf dieselbe Fahrt, wenn beide Abfragen
  * dieselben Filter tragen.

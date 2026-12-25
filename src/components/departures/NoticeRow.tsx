@@ -9,7 +9,6 @@ import { EfaRichText } from "@/components/ui/EfaRichText";
 
 /**
  * Meldungen, die an einer Fahrt haengen (Sperre, Ersatzverkehr, Umleitung).
- *
  * Ruhig: nur ein Zeichen mit der Anzahl. Erst der Tipp klappt den Text auf —
  * dort sucht man ihn, wenn einen etwas stoert, und die Liste bleibt lesbar.
  * Der HTML-Text kommt von EFA und wird wie in der Meldungsliste ausgegeben.

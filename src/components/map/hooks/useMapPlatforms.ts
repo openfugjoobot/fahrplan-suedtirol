@@ -13,13 +13,12 @@ export interface UseMapPlatformsOptions {
 
 /**
  * Steige laden. Ziel ist der angetippte Punkt, sonst die Haltestelle des
- * Abfahrtsmodus — dieselbe Rangfolge wie in der Leaflet-Variante
+ * Abfahrtsmodus — dieselbe Rangfolge wie in der frueheren Kartenfassung
  * (`popupStop ?? platformStop`), hier ueber `tripStopId` fuer den Punkt und
  * `platformStop` fuer die Haltestelle.
- *
  * Wichtig: NICHT bei jedem `idle` neu schreiben. Das stand hier kurz drin und
  * erzeugte eine Endlosschleife — `writePlatforms` loest ein Neuzeichnen aus,
- * das wiederum `idle` feuert, und die Karte flackerte (gemessen 28.11.:
+ * das wiederum `idle` feuert, und die Karte flackerte (
  * 34× in 6 s). Geschrieben wird nur, wenn sich die Haltestelle aendert, plus
  * einmal nach einem Stilwechsel (der die Quelle leert).
  */
@@ -52,7 +51,7 @@ export function useMapPlatforms(
         Beim Erstaufbau und direkt nach `setStyle` gibt es die Quelle noch
         nicht (sie kommt aus `addLayers`). Ein Deep-Link auf eine Haltestelle
         lud deshalb keine Steige — deshalb warten `load`/`style.load` unten
-        auf diesen Moment (gemessen 28.11.).
+        auf diesen Moment.
       */
       if (!map.getSource(SOURCE_PLATFORMS)) return;
 

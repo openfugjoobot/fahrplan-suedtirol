@@ -13,13 +13,11 @@ import {
 
 /**
  * Kamera-Entscheidungen — rein, ohne MapLibre-Objekt.
- *
  * Warum es das gibt: fuenf Stellen bewegten die Kamera unabhaengig (Fokus,
  * Nachziehen nach Layout, Route, Fahrspur, Fahrzeug). Jede hatte ihre eigene
  * Dauer, und zwei liefen gleichzeitig — der spaetere gewann. Das sah aus wie
  * mehrere Stufen fuer einen Tipp. Jetzt entscheidet EINE Funktion, ob die
  * Kamera ueberhaupt faehrt, und der Controller fuehrt genau eine Bewegung aus.
- *
  * Wie gefahren wird, entscheidet diese Datei NICHT mehr: es gibt nur „nichts"
  * oder „Fahrt", und die Fahrt ist immer MapLibres `flyTo` mit den Vorgaben des
  * Standort-Knopfs (siehe `apply.ts`). Keine eigene Kurve, keine eigene Dauer.
@@ -28,9 +26,7 @@ import {
 /**
  * Rand zwischen Route und Kartenrand beim Einpassen (px) — an allen vier
  * Seiten.
- *
- * Ohne ihn klebte die eingepasste Route am Bildrand (gemeldet: „bis ganz auf
- * den Bildschirmrand"). Der Rand kommt ZUSAETZLICH zu den verdeckten Flaechen
+ * Ohne ihn klebte die eingepasste Route am Bildrand. Der Rand kommt ZUSAETZLICH zu den verdeckten Flaechen
  * (Suchspalte, Maske, Blatt) aus `fitPadding`; die Route wird damit nicht nur
  * freigehalten, sondern bekommt auch Luft zu den Kanten.
  */
@@ -193,7 +189,6 @@ export interface PointDecisionOptions {
 
 /**
  * Fokus auf einen Punkt (Haltestelle, Fahrzeug, Kartencluster).
- *
  * Nie grundlos herauszoomen: wer schon naeher dran ist als der gewuenschte
  * Fokus-Zoom, bleibt dort und verschiebt nur.
  */
@@ -241,7 +236,6 @@ export interface PointsDecisionOptions {
 
 /**
  * Verbindung, Etappe oder Fahrspur einpassen.
- *
  * Regeln:
  * - Passt die Strecke bei aktuellem Zoom und ist die Zoomstufe nicht deutlich
  *   von der Zielstufe entfernt, bleibt der Zoom; nur die Mitte wandert nach.

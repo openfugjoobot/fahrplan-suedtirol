@@ -233,11 +233,10 @@ export function TopBar({
     <header className="relative z-30 flex h-[var(--bar-height-mobile)] items-center border-b border-[var(--line)] bg-[var(--surface)]/92 backdrop-blur md:h-[var(--bar-height)]">
       {/*
         Marke und Titel: gemeinsame Komponente mit der Landing Page, damit
-        Schriftgroesse, Abstand und Dunkelmodus nicht wieder auseinanderlaufen
-        (gemeldet 30.10.).
+        Schriftgroesse, Abstand und Dunkelmodus nicht wieder auseinanderlaufen.
 
         Der Link fuehrt auf die AUSKUNFT derselben Sprache, nicht zurueck auf die
-        Landing Page (Wunsch 13.12.). In der App soll der Titel immer nur zum
+        Landing Page. In der App soll der Titel immer nur zum
         Fahrplan fuehren — vorher verliess der Tipp die App und zeigte die
         Uebersichtsseite.
       */}
@@ -309,13 +308,12 @@ export function TopBar({
           {/*
             Mobil ist nur das Megafon zu sehen; `sr-only` gibt dem Knopf
             trotzdem einen Namen. Mit `hidden` fehlte er komplett — axe:
-            `button-name` (critical), gemessen 28.11.
-          */}
+            `button-name` (critical), */}
           <span className="sr-only md:not-sr-only">{t("shell.messages")}</span>
         </button>
 
         {/*
-          Ein Einstellungs-Knopf statt zweier Menüs (Wunsch 31.10.): Kartentyp
+          Ein Einstellungs-Knopf statt zweier Menüs: Kartentyp
           und Darstellung stehen jetzt zusammen, und zwar zweistufig. Stufe 1
           ist die Uebersicht (zwei Eintraege), Stufe 2 die Auswahl. Damit passt
           die Leiste auf dem Telefon ohne abgeschnittene Symbole.
@@ -328,8 +326,7 @@ export function TopBar({
           /*
             Marke fuer den Klick-daneben-Handler des Menues: Ohne sie schloss
             der Pointerdown das Menue und der Klick desselben Tipps oeffnete es
-            sofort wieder — der Knopf liess sich nicht zuklappen (gemeldet
-            08.12.).
+            sofort wieder — der Knopf liess sich nicht zuklappen.
           */
           data-settings-trigger
           aria-expanded={settings.open}
@@ -352,7 +349,6 @@ export function TopBar({
 
 /**
  * Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht).
- *
  * Die Reihenfolge der Uebersicht: erst was die Karte zeigt (Karte, Fahrzeuge),
  * dann wie sie aussieht (Darstellung, Schriftgroesse), dann die Suche, zuletzt
  * die Sprache — der Wechsel laedt die Seite neu und gehoert ans Ende
@@ -412,7 +408,7 @@ const SPRACHNAMEN: Record<Locale, string> = {
 /**
  * Erste Stufe: Eintrag mit aktuellem Wert rechts und Pfeil in die Unterseite.
  * Alle Eintraege sehen gleich aus — auch die beiden Schalter (Fahrzeuge,
- * Schnellwahl) statt Kaestchen (Wunsch 16.12.).
+ * Schnellwahl) statt Kaestchen.
  */
 function SettingsRow({
   icon,
@@ -457,9 +453,8 @@ function SettingsRow({
 /**
  * Link in der Uebersicht: derselbe Aufbau wie `SettingsRow`, aber kein Menue
  * mit Unterseite (deshalb echtes <a> statt <button> und kein `aria-haspopup`).
- *
  * Neuer Tab, weil der Eintrag die App verlaesst — die laufende Suche bleibt
- * stehen (Wunsch 24.12.). `browse` haelt die Landing Page auch dann, wenn das
+ * stehen. `browse` haelt die Landing Page auch dann, wenn das
  * neue Fenster wieder als App-Fenster laeuft (iOS) — dort wuerde
  * `AppEntryRedirect` sonst sofort zurueck in die Auskunft springen.
  */
@@ -527,11 +522,10 @@ function SettingsChoiceRow({
 
 /**
  * Einstellungen: Karte und Darstellung in einem Menue, zweistufig.
- *
  * Stufe 1 nennt die beiden Bereiche mit ihrer aktuellen Wahl ("Karte:
  * Standard"), Stufe 2 die drei Moeglichkeiten mit Haken und einem Weg zurueck.
  * Vorher lagen zwei Menues nebeneinander in der Leiste, jedes mit eigenem
- * Symbol — auf dem Telefon wurde das eng (Wunsch 31.10.).
+ * Symbol — auf dem Telefon wurde das eng.
  */
 function SettingsMenu({ state }: { state: SettingsMenuState }) {
   const t = useT();
@@ -558,8 +552,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
       /*
         Der Einstellungen-Knopf schaltet selbst. Wuerde der Handler ihn
         zusaetzlich schliessen, liefe der Klick danach ins Leere und oeffnete
-        das Menue wieder — genau das passierte beim zweiten Tipp (gemeldet
-        08.12.).
+        das Menue wieder — genau das passierte beim zweiten Tipp.
       */
       if (ziel?.closest("[data-settings-trigger]")) return;
       state.toggle();
@@ -639,7 +632,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           />
           {/*
             Schnellwahl statt Maske: der Umschalter liegt hier statt auf der
-            Suchkarte (Wunsch 16.12.). Als normaler Menuepunkt mit Wert und
+            Suchkarte. Als normaler Menuepunkt mit Wert und
             Unterseite, damit er wie die anderen aussieht.
           */}
           <SettingsRow
@@ -676,7 +669,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           />
           {/*
             Sprache zuletzt: Wer die Auskunft auf Italienisch braucht, will sie
-            hier umstellen, nicht erst zurueck zur Website (gemessen 07.12.).
+            hier umstellen, nicht erst zurueck zur Website.
             Ein Sprachwechsel ist ein voller Seitenaufruf — der Zustand der
             Suche geht dabei ohnehin verloren.
           */}
@@ -689,7 +682,7 @@ function SettingsMenu({ state }: { state: SettingsMenuState }) {
           {/*
             Zuletzt, weil es die App verlaesst: die Landing Page erklaert, was
             die App ist (Ansichten, Funktionen, Fragen). Neuer Tab, damit die
-            laufende Suche stehen bleibt (Wunsch 24.12.).
+            laufende Suche stehen bleibt.
           */}
           <SettingsLinkRow
             icon="info"
@@ -1150,7 +1143,7 @@ export function AppShell({
       {/*
         Alles unter der Kopfzeile in EINEM Rahmen: solange das Menue offen
         ist, tritt es geblurrt zurueck. Die Kopfzeile bleibt scharf, weil das
-        Menue dort haengt (Wunsch 18.12.). `pointer-events-none` haelt Tipps
+        Menue dort haengt. `pointer-events-none` haelt Tipps
         auf der verschwommenen Flaeche davon ab, die Karte zu bedienen — sie
         schliessen nur das Menue.
       */}
@@ -1179,7 +1172,7 @@ export function AppShell({
           {/*
           Der Inhalt liegt über der Karte und ist standardmäßig klickdurchlässig.
           Nur echte Flächen (`[data-map-overlay]`) fangen Klicks ab — sonst
-          deckt die Overlay-Ebene die ganze Karte ab und Leaflet bekommt nichts
+          deckt die Overlay-Ebene die ganze Karte ab und die Karte bekommt nichts
           mehr: die Karte lässt sich dann weder ziehen noch antippen.
         */}
           <div
@@ -1199,8 +1192,7 @@ export function AppShell({
           {/*
           Die Karte steht im DOM NACH dem Inhalt, obwohl sie optisch dahinter
           liegt (z-0 gegen z-10). Grund: die Tastatur lief erst durch die
-          Kartenfläche und ihre Knöpfe, bevor sie „Start" erreichte
-          (gemessen 07.12.). Seit die Kartenbedienung nativ ist, sind deren
+          Kartenfläche und ihre Knöpfe, bevor sie „Start" erreichte. Seit die Kartenbedienung nativ ist, sind deren
           Knöpfe echte Tab-Ziele — die Reihenfolge bleibt deshalb besonders
           wichtig. Optisch ändert sie nichts: beide Ebenen sind absolut
           positioniert.

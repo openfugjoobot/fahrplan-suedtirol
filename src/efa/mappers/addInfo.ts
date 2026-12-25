@@ -18,7 +18,6 @@ function isoDate(wire: unknown): string | undefined {
  */
 /**
  * Meldungen aus der EFA-Antwort.
- *
  * Jede Meldung traegt ALLE Sprachfassungen in `infoLink[]` — je Sprache ein
  * Eintrag mit `infoLinkText` (Betreff) und `content` (HTML). Vorher wurde fest
  * die deutsche Fassung genommen, deshalb blieben die Meldungen auch auf

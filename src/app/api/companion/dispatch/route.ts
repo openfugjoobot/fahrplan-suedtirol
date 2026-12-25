@@ -15,7 +15,6 @@ function matchesSecret(header: string | null, secret: string): boolean {
 /**
  * Wird vom Minutentakt (Host-Cron) und vom 10-Minuten-Workflow aufgerufen:
  * prueft alle aktiven Fahrtbegleiter und verschickt neue Ereignisse.
- *
  * Ein eigener Endpunkt neben `/api/push/dispatch`, damit ein haengender
  * Begleiter-Lauf den Meldungsversand nicht blockiert — und umgekehrt.
  */

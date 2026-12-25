@@ -8,7 +8,7 @@ import { withI18n } from "@/i18n/testing";
  * Kachel statt blauer). Diese Wahl darf NICHT von React-State abhaengen:
  * der Server kennt `localStorage` nicht, lieferte deshalb immer die blaue
  * Kachel, und im Dunkelmodus blitzte sie beim Neuladen kurz auf, bis die
- * Hydration tauschte (gemeldet 21.12.). Beide Zeichen stehen im HTML, CSS
+ * Hydration tauschte. Beide Zeichen stehen im HTML, CSS
  * entscheidet ueber `[data-theme]` am <html>.
  */
 describe("BrandLink", () => {

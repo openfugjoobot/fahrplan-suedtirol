@@ -12,7 +12,6 @@ import { appPath } from "@/i18n/config";
  * 404 innerhalb eines Sprachabschnitts. Sie erbt das Layout, deshalb stehen
  * Sprache und Katalog schon bereit; die Adresse fällt automatisch in die
  * richtige Sprache.
- *
  * Zwei Eigenheiten dieser Route, die den Aufbau erklären:
  * 1. Sie wird im Browser gerendert. Das Theme-Skript im Kopf kommt hier als
  *    Teil von React und läuft deshalb NICHT, also wendet die Seite die

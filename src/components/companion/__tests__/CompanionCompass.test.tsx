@@ -158,7 +158,7 @@ describe("CompanionCompass", () => {
 
   it("zeichnet keinen eigenen Mittelpunkt", () => {
     /*
-      Der Ring selbst hat keinen Punkt in der Mitte (Wunsch 21.12.). Den
+      Der Ring selbst hat keinen Punkt in der Mitte. Den
       Standort zeigt der Kartenmarker; der Pfeil beginnt mit Abstand zum
       Zentrum und deckt ihn nicht zu.
     */

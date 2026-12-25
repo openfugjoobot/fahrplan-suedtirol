@@ -1,14 +1,21 @@
-# ADR 0002 — SQLite cache instead of an in-memory map
+# ADR 0002 — SQLite-Cache statt In-Memory-Map
 
-## Context
-The prototype cached EFA responses in a `Map` that vanished on every restart and
-could not be inspected. Concurrent identical requests each hit EFA.
+## Kontext
 
-## Decision
-`TtlCache` stores JSON values in SQLite with an expiry column and collapses
-concurrent misses for the same key into one upstream call.
+Der Prototyp cachete EFA-Antworten in einer `Map`, die bei jedem Neustart
+verschwand und nicht prüfbar war. Gleichzeitige identische Anfragen trafen EFA
+jeweils einzeln.
 
-## Consequences
-- Cache survives restarts and is inspectable with any SQLite client.
-- TTLs are per endpoint (`src/server/cache/store.ts → TTL`).
-- Paging (`tripNext`) is intentionally not cached; the session advances.
+## Entscheidung
+
+`TtlCache` speichert JSON-Werte in SQLite mit einer Ablaufspalte und fasst
+gleichzeitige Fehlschläge für denselben Schlüssel zu einem Upstream-Aufruf
+zusammen.
+
+## Folgen
+
+- Der Cache überlebt Neustarts und ist mit jedem SQLite-Client prüfbar.
+- TTLs gelten je Endpunkt (`src/server/cache/store.ts → TTL`).
+- Paging (`tripNext`) wird bewusst nicht gecacht; die Session läuft weiter.
+- Auf Vercel gibt es keine gemeinsame Platte: dort cached das CDN
+  (`s-maxage` + `stale-while-revalidate`), der Prozess-Cache ist flüchtig.

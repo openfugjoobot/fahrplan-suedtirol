@@ -26,7 +26,7 @@ describe("applyConnection", () => {
     /*
       Die Halte der Verbindung und die einer laufenden Fahrt teilen sich
       `route-stops`. Ohne dieses Leeren blieben die Halte des Fahrtbegleiters
-      nach dem Schliessen auf der Karte stehen (gemeldet 18.12.).
+      nach dem Schliessen auf der Karte stehen.
     */
     const { map, data } = fakeMap();
 

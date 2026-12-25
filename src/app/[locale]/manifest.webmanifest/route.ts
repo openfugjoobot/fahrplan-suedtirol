@@ -4,12 +4,10 @@ import { getMessages } from "@/i18n/messages";
 
 /**
  * Web-App-Manifest je Sprache.
- *
  * Der Name der installierten App kommt aus dem Katalog des Aufrufs: Wer die
  * Seite auf Italienisch installiert, bekommt „orari·alto adige" auf dem
  * Startbildschirm. Eine gemeinsame Datei muesste sich fuer eine Sprache
  * entscheiden — genau das war vorher der Fall (immer Deutsch).
- *
  * Als Route statt als `manifest.ts`, weil die Sprache im Pfad steckt.
  */
 export async function GET(
@@ -45,7 +43,7 @@ export async function GET(
 
         BEWUSST ohne Query-Parameter: Chrome bot mit `?source=pwa` nur noch
         „Verknuepfung erstellen" an statt „App installieren", obwohl die
-        Installability-Pruefung keine Fehler meldete (gemeldet 12.11.). Die
+        Installability-Pruefung keine Fehler meldete. Die
         `start_url` muss fuer die Installation ohne Umweg aufloesen.
       */
       start_url: `/${appPath(sprache)}`,
@@ -57,8 +55,7 @@ export async function GET(
         Wechselte man in der installierten App die Sprache oder öffnete die
         Landing Page einer anderen Sprache, lag das Ziel AUSSERHALB dieses
         Bereichs — Android öffnete dafür einen Browser-Tab (Custom Tab) mit
-        Web-Leiste, statt in der App zu bleiben (gemeldet 13.12.: „auf
-        Italienisch und Englisch erscheint oben die Webleiste"). Mit `/` deckt
+        Web-Leiste, statt in der App zu bleiben. Mit `/` deckt
         die App alle Sprachen ab; `start_url` bleibt die Auskunft der
         Installationssprache.
       */
@@ -76,7 +73,7 @@ export async function GET(
         (Splashscreen) und eins in 512x512 (Startbildschirm). Die 192er fehlten
         hier — die Dateien lagen im `public/`, standen aber nicht im Manifest.
         Folge: Chrome bot nur „Verknuepfung erstellen" an, ohne einen Fehler zu
-        nennen (gemeldet 12.11.). Die SVG in `any` bleibt als zusaetzliche
+        nennen. Die SVG in `any` bleibt als zusaetzliche
         Quelle; sie ersetzt PNG nicht.
       */
       icons: [

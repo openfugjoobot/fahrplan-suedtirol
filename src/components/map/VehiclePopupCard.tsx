@@ -7,14 +7,12 @@ import { Icon } from "@/components/ui/Icon";
 
 /**
  * Inhalt des Fahrzeug-Popups.
- *
- * Aufbau wie eine Abfahrtszeile, nicht wie ein Fließtext (Wunsch 12.11.):
+ * Aufbau wie eine Abfahrtszeile, nicht wie ein Fließtext:
  * oben Linie + Ziel in Zeilengröße, darunter eine ruhige Zeile mit
  * Fahrzeugnummer, darunter Verspätung und Stand. Die Linien-Badge ist das
  * echte `LineBadge` in voller Größe — dieselbe, die auch links in der
  * Abfahrtsliste steht; eine kompakte Kopie wirkte dort zu klein daneben.
- *
- * Zeigt kein Halt (Wunsch 12.11.): der Halt aus dem Fahrzeug-Feed war zu oft
+ * Zeigt kein Halt: der Halt aus dem Fahrzeug-Feed war zu oft
  * falsch.
  */
 export function VehiclePopupCard({
@@ -44,7 +42,7 @@ export function VehiclePopupCard({
         <div className="vehicle-popup__fact">
           <dt>{label("map.vehicle")}</dt>
           {/* Nur die Nummer: das Label der Zeile ist schon "Fahrzeug", und
-              der Betreiber sagt Fahrgästen nichts (Wunsch 12.11.). */}
+              der Betreiber sagt Fahrgästen nichts. */}
           <dd>{vehicle.vehicleRef}</dd>
         </div>
         <div className="vehicle-popup__fact">
@@ -71,7 +69,7 @@ export function VehiclePopupCard({
         /*
           Eigener Knopf, nicht in der Fakten-Tabelle: „Folgen" ist eine Aktion,
           keine Angabe. Der Zustand steht im Knopf — gedrückt heißt, die Karte
-          hält das Fahrzeug in der Mitte (Wunsch 12.11.).
+          hält das Fahrzeug in der Mitte.
         */
         <button
           type="button"

@@ -1,20 +1,18 @@
 /**
  * Wohin die Kamera fährt, wenn eine Route (oder eine Etappe) ins Bild soll.
- *
  * Der Befund beim Lesen von `MapView`: die Rechnung stand zweimal da — im
  * Routen-Effekt (`paddingTopLeft`/`paddingBottomRight` symmetrisch um die
  * Unterkante des Sheets) und im Etappen-Effekt (Mitte zwischen Suchmaske und
  * Sheet). Beim selben `bottomInset` ergab das zwei verschiedene Ausschnitte:
  * die Route klebte am Sheet oder sie klebte in der Mitte. Hier ist es EINE
- * Regel, testbar ohne Leaflet.
+ * Regel, testbar ohne Browser.
  */
 
 /**
  * Höchster Anteil der Kartenhöhe, den das Sheet beim Einpassen belegen darf.
  * Steht es ganz offen, soll die Route nicht in einen 100-px-Streifen gequetscht
  * werden — dann nimmt die Karte 30 %, der Rest bleibt unten verdeckt.
- *
- * 0.55 statt 0.3 (gemeldet 30.10.). Mit 30 % rechnete das Einpassen mit einer
+ * 0.55 statt 0.3. Mit 30 % rechnete das Einpassen mit einer
  * Karte, die es so gar nicht gibt: mobil steht das Abfahrts-/Detailblatt bei
  * `peek` schon auf rund der Haelfte, das Sheet verdeckte den Sueden der Route
  * (Neumarkt unter der Blattkante). Der Deckel bleibt nur fuer den Extremfall
@@ -29,14 +27,12 @@ export const PAD_TOP = 14;
 
 /**
  * Kleinstes Kartenfeld, in das eine Route noch eingepasst wird (px).
- *
  * Unterhalb dieser Breite ist die Spalte breiter als der Platz, der ihr
- * bleibt (gemessen 07.12.: bei 900 px Fensterbreite standen Liste und Detail
+ * bleibt (bei 900 px Fensterbreite standen Liste und Detail
  * bei 24 und 456 px, der linke Rand war 888 — es blieben 12 px). Die Zoomstufe
  * wird dann aus 12 px gerechnet, und der Pixelversatz `offsetX` schiebt den
  * Kartenmittelpunkt bei dieser kleinen Zoomstufe um Hunderte Kilometer nach
  * Westen: Die Route lag bei Zürich/Mailand statt in Meran.
- *
  * Deshalb: passt der Streifen nicht, wird der linke Rand ignoriert und die
  * Route in der ganzen Karte eingepasst. Ein kleiner, ehrlicher Ausschnitt ist
  * besser als ein Ausschnitt in einem anderen Land.
@@ -45,7 +41,6 @@ export const MIN_ROUTE_STRIP = 160;
 
 /**
  * Linker Rand, der wirklich benutzt wird.
- *
  * Dieselbe Regel für Einpassen (`fitPadding`) und Fokusflüge (`focusX`),
  * damit beide nicht auseinanderlaufen.
  */
@@ -84,8 +79,7 @@ export function clampBottomInset(bottom: number | undefined, height: number): nu
 
 /**
  * Einpass-Ränder so, dass die Route im SICHTBAREN Streifen zentriert wird.
- *
- * Leaflet verteilt den freien Platz gleichmäßig. Belegt das Sheet unten 35 %
+ * MapLibre verteilt den freien Platz gleichmäßig. Belegt das Sheet unten 35 %
  * und die Maske oben 20 %, landet eine symmetrisch gepolsterte Route bei 50 %
  * der Karte — also hinter dem Sheet. Deshalb wird der untere Rand so
  * aufgezogen, dass die Rechteckmitte GENAU auf `centerY` des sichtbaren

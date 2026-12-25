@@ -7,7 +7,6 @@ import { useDialog } from "./useDialog";
 
 /**
  * Gemeinsame Fläche für Ergebnisliste und Verbindungsdetails.
- *
  * Desktop: Karte mit gerundeten Ecken und fester Breite, Höhe im Fenster.
  * Mobil: Bottom-Sheet mit runden Oberkanten, das die verfügbare Höhe füllt.
  * Beide Ansichten nutzen dadurch dieselbe Hülle — nur der Inhalt unterscheidet
@@ -53,7 +52,7 @@ export function Sheet({
           Desktop: eigenständige Karte mit vollem Radius. Die BREITE kommt vom
           Spalten-Container (Suchliste/Detail/Preise), nicht mehr aus einer
           festen 420: bei schmalen Fenstern lief eine 420-px-Karte aus der
-          Spalte heraus und wurde hart abgeschnitten (gemeldet 07.12.).
+          Spalte heraus und wurde hart abgeschnitten.
           `min-w-0` erlaubt es der Karte, den Inhalt zu kürzen.
         */
         "md:h-auto md:max-h-full md:w-full md:rounded-[var(--radius-sheet)]",
@@ -93,7 +92,6 @@ export function SheetHeader({
 
 /**
  * Scrollbarer Inhaltsbereich — eine Regel für beide Sheets.
- *
  * `tabIndex={0}`: ohne das ist der Bereich per Tastatur nicht erreichbar
  * (WCAG 2.1.1 — axe-Regel `scrollable-region-focusable`). Das gilt besonders
  * für die Abfahrtsliste, deren Zeilen selbst keine Bedienelemente sind.

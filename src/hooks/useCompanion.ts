@@ -40,7 +40,7 @@ const POLL_MS = 25_000;
  * holt die Position deshalb regelmaessig aktiv nach (Bewegung auf der Karte).
  * Derselbe genaue Takt laeuft schon VOR dem Einstieg: nur so sieht der
  * Reducer, dass man im Fangradius des Startpunkts steht, und erkennt das
- * Verlassen (Wunsch 21.12.).
+ * Verlassen.
  */
 const POSITION_REFRESH_MS = 5_000;
 
@@ -114,7 +114,6 @@ function forServer(state: CompanionState): CompanionState {
 
 /**
  * Fahrtbegleiter im Browser.
- *
  * Der Zustand liegt in `fahrplan:companion`; die Position bleibt im Ref und
  * wird nie gespeichert oder an den Server geschickt. Bei geschlossenem Tab
  * uebernimmt der Server (eigener Minutentakt) — dann ohne Ortung.
@@ -209,8 +208,7 @@ export function useCompanion(
     lief hier ein 60-s-Takt ohne Watch; dadurch konnte der erste Fix erst
     kommen, wenn man den Startpunkt bereits verlassen hatte, und der Reducer
     kannte kein „wir waren im Fangradius". Jetzt gilt derselbe 5-s-Takt fuer
-    Einstieg, Fahrt und Umstieg; der Standort-Schalter wirkt weiterhin
-    (Wunsch 21.12.).
+    Einstieg, Fahrt und Umstieg; der Standort-Schalter wirkt weiterhin.
   */
   const tracking = active && (started ? trackPosition : preStartTrackPosition);
 

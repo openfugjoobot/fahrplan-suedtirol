@@ -3,12 +3,10 @@ import { localNow } from "./zone";
 
 /**
  * Minuten bis zu einer Uhrzeit, in der Zeitzone des Fahrplans.
- *
  * Warum nicht `departure.countdownMin` aus EFA: Der Wert zählt zur PLANZEIT.
  * Bei einer Verspätung stand deshalb „3 min" neben „20:36 +50" — zwei Zahlen,
- * die sich widersprechen (gemessen 07.12.). Hier zählt die erwartete Zeit
+ * die sich widersprechen. Hier zählt die erwartete Zeit
  * (`realtime ?? planned`); eine Fahrt mit +50 ist eben 51 Minuten weg.
- *
  * `null`, wenn die Zeit unlesbar ist.
  */
 export function minutesUntil(time: string | null | undefined, jetzt: string = localNow().time): number | null {
@@ -28,11 +26,10 @@ export function minutesUntil(time: string | null | undefined, jetzt: string = lo
 
 /**
  * Wie eine Uhrzeit in Liste, Detail und Abfahrten dargestellt wird.
- *
  * Regeln (überall gleich):
- * - Echtzeit vorhanden, abweichend  -> groß die Echtzeit, klein Planzeit + Verspätung
- * - Echtzeit vorhanden, pünktlich   -> groß die Echtzeit, klein „pünktlich"
- * - keine Echtzeit                  -> nur einmal die Planzeit (groß), keine zweite Zeile
+ * - Echtzeit vorhanden, abweichend -> groß die Echtzeit, klein Planzeit + Verspätung
+ * - Echtzeit vorhanden, pünktlich -> groß die Echtzeit, klein „pünktlich"
+ * - keine Echtzeit -> nur einmal die Planzeit (groß), keine zweite Zeile
  */
 export function timeDisplay(
   realtime: string | null | undefined,

@@ -33,7 +33,6 @@ import type { Connection } from "@/domain/connection";
 /**
  * Kartenvorschau auf der Landing Page — dieselbe Karte wie in der
  * Fahrplanauskunft, nur ohne Aktionen.
- *
  * Aufbau bewusst NICHT nachgebaut: Quellen und Layer (`addLayers`),
  * Reihenfolge (`settleAppLayers`), Palette (`paletteFor`), Stil (`styleFor`),
  * Haltestellen (`loadStopsInBounds`/`applyStops`) und die Beispielverbindung
@@ -41,7 +40,6 @@ import type { Connection } from "@/domain/connection";
  * derselben Sache laufen immer auseinander — die Vorschau hatte am 31.10. als
  * eigene Kopie schon keine Cluster und keine Beschriftung, und am 24.12. noch
  * eine eigene Demo-Linie ohne Fussweg-Punktierung.
- *
  * Bedienung: Ziehen und Zoomen an. Klicks, Doppelklick, Tastatur, Rollen und
  * Drehen aus — niemand soll hier versehentlich einen Kartenpunkt setzen.
  * Beim Verschieben und Zoomen werden die Haltestellen nachgeladen, wie in der
@@ -106,7 +104,7 @@ export function MapPreview({
   /*
     Fahrzeuge: dieselbe Quelle wie in der Auskunft, im selben Takt (5 s).
     Auf der Landing Page gibt es keinen Schalter — die Vorschau zeigt sie
-    immer (Wunsch 25.12.), so wie die Karte in der App mit eingeschaltetem
+    immer, so wie die Karte in der App mit eingeschaltetem
     Fahrzeug-Layer aussieht. Gezeichnet wird `setData` auf der GeoJSON-Quelle,
     nicht als Marker.
   */
@@ -116,7 +114,6 @@ export function MapPreview({
 
   /**
    * Fahrzeugpunkte in die Quellen schreiben.
-   *
    * Cluster-Rechnung wie in der App (`clusterVehicles`): ab z15 stehen
    * Einzelfahrzeuge, darunter Sammelpunkte. Die Karte wird hier nur
    * verschoben und gezoomt, deshalb reicht der aktuelle Zoom beim Aufruf.
@@ -218,7 +215,6 @@ export function MapPreview({
 
     /**
      * Haltestellen im sichtbaren Ausschnitt holen und in die Quelle legen.
-     *
      * Dieselbe Rechnung wie in der Auskunft (`loadStopsInBounds`: 1,5×
      * Vorlauf, Mindest- und Höchstradius), damit Vorschau und App denselben
      * Satz Punkte clustern. Unter `STOPS_ZOOM` bleibt die Quelle leer.
@@ -373,13 +369,11 @@ export function MapPreview({
 
 /**
  * Ausschnitt auf die aktuelle Verbindung legen — einmal je Verbindung.
- *
  * Sonst springt die Karte bei jedem Theme-Wechsel und jeder neuen Antwort
  * zurueck nach Bozen, waehrend der Nutzer gerade woanders hinschaut. Die
  * Markierung sitzt am Map-Objekt, nicht am React-Ref: sie muss einen
  * Stilwechsel ueberleben. Der Schlüssel unterscheidet Demo und Auswahl, damit
  * „Zurücksetzen“ wieder die Demo-Route einpasst.
- *
  * Eingepasst wird ueber `fitRoute` — also mit derselben Fahrt und denselben
  * Regeln wie in der Auskunft. Vorher stand hier `map.fitBounds`, das einen
  * eigenen Sprung (Dauer 0) und eine eigene Zoom-Grenze hatte; Vorschau und App
@@ -411,7 +405,6 @@ function verbindungEinpassen(
 /**
  * `MapFitPadding` (Abstand Route↔Kartenrand) in die Insets uebersetzen, die
  * `fitRoute` versteht.
- *
  * `routeFitBox` legt `ROUTE_MARGIN` ZUSAETZLICH zu den Insets frei; damit der
  * hier zugesagte Abstand stimmt, wird er vorher abgezogen. `right` gibt es in
  * den Insets nicht: eingepasst wird in den Streifen zwischen Suchspalte links

@@ -4,14 +4,11 @@ import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * Ein- und Austritt eines Sheets — dieselbe Bewegung für alle.
- *
  * Ohne den Austritt verschwindet ein Blatt hart: der Inhalt fällt mit dem
  * Zustand weg, und CSS hat dann nichts mehr zu animieren. Deshalb bleibt der
  * letzte Inhalt kurz im Baum, während `fp-sheet-out` läuft (200 ms laut Token).
- *
  * Nur `opacity`: ein `transform` am Elternteil würde ein `position: fixed`-Blatt
  * (mobil) auf den Elternteil beziehen und es verschieben.
- *
  * Vorher stand dieses Muster nur in `TimetableApp` (Liste und Detail). Filter,
  * Fahrpreise und Meldungen erschienen hart und verschwanden hart. Jetzt holt
  * es sich jedes Blatt über diesen Hook.

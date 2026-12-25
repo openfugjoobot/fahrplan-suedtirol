@@ -1,17 +1,21 @@
-# ADR 0004 — Punctuality as a discriminated union
+# ADR 0004 — Pünktlichkeit als diskriminierte Union
 
-## Context
-The prototype derived "delayed" from a boolean difference between planned and
-real time. When EFA returned no real time, the UI still claimed "pünktlich".
-Departure data additionally keeps its real time in a sibling field
-(`realDateTime`), which the prototype never read.
+## Kontext
 
-## Decision
-Model punctuality as `{ kind: "known"; delayMin } | { kind: "unknown" }`.
-`derivePunctuality` reads `controlled.delayMinutes` first, then the clock
-difference with midnight rollover. Components accept the union, so rendering
-"pünktlich" for unknown data does not type-check.
+Der Prototyp leitete „verspätet“ aus einem booleschen Unterschied zwischen
+Plan- und Echtzeit ab. Wenn EFA keine Echtzeit lieferte, behauptete die UI
+trotzdem „pünktlich“. Abfahrtsdaten führen ihre Echtzeit zusätzlich in einem
+Nachbarfeld (`realDateTime`), das der Prototyp nie las.
 
-## Consequences
-- The honesty bug cannot regress without a type error.
-- Fixtures assert 7 delayed departures in a real EFA response.
+## Entscheidung
+
+Pünktlichkeit ist `{ kind: "known"; delayMin } | { kind: "unknown" }`.
+`derivePunctuality` liest zuerst `controlled.delayMinutes`, dann die
+Zeitdifferenz mit Mitternachts-Rollover. Komponenten nehmen die Union entgegen;
+„pünktlich“ für unbekannte Daten typprüft nicht.
+
+## Folgen
+
+- Der Ehrlichkeitsfehler kann nicht ohne Typfehler zurückkommen.
+- Fixtures belegen die Fälle: Echtzeit vorhanden, fehlend, Ausfall.
+- Dieselbe Regel gilt in Liste, Detail, Abfahrten und Fahrtbegleiter.

@@ -3,7 +3,6 @@ import { runStopFeatures } from "../runStops";
 
 /**
  * Halte einer laufenden Fahrt (Abfahrtsmodus).
- *
  * Anlass (29.10., gemessen an der echten EFA-Antwort): `legs[].stopSeq[]` traegt
  * `ref.coords` fuer JEDEN Halt — die Notiz „die Daten fehlen" war falsch. Sie
  * fehlten nur in `intermediateStops` des App-Mappers, und `stopFeaturesOf`

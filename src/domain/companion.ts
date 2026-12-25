@@ -13,12 +13,10 @@ export { metersBetween };
 
 /**
  * Fahrtbegleiter: ein reiner Zustandsautomat.
- *
  * Die Domäne kennt weder EFA noch React noch die Uhr. Sie bekommt einen Plan
  * (die Fahrt, die jemand fahren will) und eine Beobachtung (Halte mit
  * Echtzeit, optional die eigene Position, Meldungen). Heraus kommen der neue
  * Zustand und die Ereignisse, die gemeldet werden müssen.
- *
  * Damit ist die gesamte Logik mit Fixtures testbar — auch die Fälle, die man
  * auf der Straße nur schwer nachstellen kann (verpasster Anschluss, Ausfall
  * mitten in der Fahrt).
@@ -101,7 +99,7 @@ export interface CompanionLeg {
   /**
    * Meldungen, die EFA an diese Etappe haengt (Bauarbeiten, Umleitung,
    * Fussballspiel …). Der Begleiter zeigt sie als eigene Sektion — vorher
-   * waren sie nur in den Verbindungsdetails zu sehen (gemeldet 18.12.).
+   * waren sie nur in den Verbindungsdetails zu sehen.
    */
   notices?: Notice[];
 }
@@ -215,7 +213,6 @@ export const COMPANION = {
    * So lange muss man im Fangradius des Zielhalts bleiben, damit die Etappe
    * als erreicht gilt. Ein einzelner Fix im Vorbeifahren soll die Fahrt
    * nicht abschliessen; wer aussteigt oder wartet, bleibt laenger stehen
-   * (gemeldet 22.12.).
    */
   arriveDwellMs: 15_000,
   /** Abstand, ab dem man eindeutig nicht mehr im Fahrzeug sitzt. */
@@ -453,7 +450,6 @@ function actualMinutes(stop: TripStop | undefined): number | null {
 
 /**
  * "HH:MM" um Minuten verschieben (Vorzeichen erlaubt).
- *
  * Dieselbe Rechnung stand dreimal im Code: als „statt 17:25" im
  * Begleiter-Text, beim Abbilden der Fahrt auf den Plan und in der Ansicht.
  * Eine fehlende oder unlesbare Uhrzeit ergibt `null` — der Aufrufer
@@ -477,7 +473,7 @@ function clockFromMinutes(total: number): string {
 /**
  * Uhrzeit fuer Meldungen: die tatsaechliche Zeit inklusive Verspaetung.
  * Vorher stand in „neue Zeit 15:56" die Planzeit, obwohl der Halt mit +5
- * erst um 16:01 erreicht wird (gemeldet 18.12.).
+ * erst um 16:01 erreicht wird.
  */
 function actualClock(stop: TripStop | undefined, fallback?: string | null): string | null {
   const minutes = actualMinutes(stop) ?? clockMinutes(fallback);
@@ -503,7 +499,6 @@ export function companionStopRadius(accuracy: number | null | undefined): number
 
 /**
  * Sichtbarer Fangbereich des Fahrtbegleiters fuer die Karte.
- *
  * Vor dem Einsteigen liegt der Fangbereich am Einstiegshalt (aus dem der
  * Reducer den Einstieg erkennt), beim Fahren am Ausstiegshalt (Ankunft am
  * Ziel/Umstieg). Er nutzt denselben Radius wie der Reducer, damit man auf der
@@ -549,7 +544,7 @@ export function companionGeofence(
  * Jeder Halt mit Koordinaten bekommt denselben Radius wie die Erkennung
  * (`companionStopRadius`); der aktive Ein-/Ausstiegshalt bleibt als `from`
  * bzw. `to` markiert, alle anderen als `stop`. Doppelte Halte (Umstieg)
- * erscheinen nur einmal (gemeldet 19.12.).
+ * erscheinen nur einmal.
  */
 export function companionStopRadii(
   plan: CompanionPlan | null | undefined,
@@ -595,7 +590,6 @@ export function companionStopRadii(
 
 /**
  * Zustand fortschreiben.
- *
  * Der Reducer ist absichtlich frei von Zeit- und Netzaufrufen: `now` und
  * `clockMin` kommen von außen, damit Tests dieselbe Minute beliebig oft
  * abspielen können.
@@ -725,7 +719,7 @@ export function reduceCompanion(
     Nur waehrend der Fahrt fortschreiben. Vor dem Einstieg (und beim Warten
     auf den Umstieg) darf die Uhr den Stand nicht schon bis hinter den
     Einstiegshalt hochzaehlen — sonst steht nach dem Einsteigen ein spaeterer
-    Halt als "aktuell" in der Kette (gemeldet 19.12.).
+    Halt als "aktuell" in der Kette.
   */
   if (state.phase === "riding" && !positionOnly && observation.stops.length > 0) {
     for (let index = 0; index < observation.stops.length; index += 1) {
@@ -859,13 +853,12 @@ export function reduceCompanion(
       Ankunft beim Erreichen, nicht erst beim Verlassen: Wer im Fangradius des
       Zielhalts stehen bleibt, ist dort angekommen — beim Aussteigen, am
       Umstieg und am Ziel. Bis 22.12. zaehlten nur die Uhr und das Weggehen;
-      wer ankam und stehen blieb, sah „Bin angekommen" statt der Meldung
-      (gemeldet 22.12.).
+      wer ankam und stehen blieb, sah „Bin angekommen" statt der Meldung.
 
       Ein einzelner Fix im Radius ist noch keine Ankunft: erst wer
       `arriveDwellMs` lang dort bleibt, gilt als da. Das Verlassen des Radius
       bleibt der zweite Weg fuer den Fall, dass der erste Fix im Radius schon
-      der letzte war (Bestandsregel, gemeldet 19.12.).
+      der letzte war (Bestandsregel, ).
     */
     const insideTo = toDistance != null && toDistance <= radius;
     if (insideTo) next.atToSince = next.atToSince ?? observation.now;
@@ -943,8 +936,7 @@ export function reduceCompanion(
           Der Umstiegshalt ist zugleich der Einstiegshalt der naechsten Etappe.
           Die bisherige Entfernung dorthin (`toDistance`) als Ausgangswert
           uebernehmen: sonst geht das Wissen „wir waren im Fangbereich" beim
-          Wechsel verloren und das Verlassen erkannte den Einstieg nicht
-          (gemeldet 19.12.).
+          Wechsel verloren und das Verlassen erkannte den Einstieg nicht.
         */
         next.lastFromDistanceM = toDistance;
         next.lastToDistanceM = null;

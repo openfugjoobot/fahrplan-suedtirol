@@ -178,7 +178,7 @@ describe("Landing Page", () => {
     Pull-to-Refresh: auf der Landing erlaubt, in der Auskunft nicht. Die App
     schaltet die Geste global ab, weil sie mitten im Bedienen neu laedt; die
     Landing ist eine Leseseite und gibt sie ueber `:has(.fp-landing)` wieder
-    frei (Wunsch 25.12.).
+    frei.
   */
   test("erlaubt Pull-to-Refresh nur auf der Landing Page", () => {
     const global = readFileSync("src/app/globals.css", "utf8");
@@ -191,7 +191,7 @@ describe("Landing Page", () => {
 
   /*
     Die Ringfläche ist auf dem Handy ein grosses weisses Quadrat. Mit
-    `touch-none` auf der Bühne scrollte die Seite dort nicht (gemeldet 24.12.):
+    `touch-none` auf der Bühne scrollte die Seite dort nicht:
     die freie Fläche nimmt `pan-y`, die Halte bleiben `none`, sonst fiele die
     Zieh-Geste nach unten aus.
   */

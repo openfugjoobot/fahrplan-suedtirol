@@ -4,7 +4,6 @@ import * as ml from "maplibre-gl";
 import { mountPopup, stopAtPoint, type PopupHandle } from "../librePopup";
 import type { TFunction } from "@/i18n/provider";
 import type { Locale } from "@/i18n/config";
-import { focusCamera } from "../libreCamera";
 import type { MapStop } from "../toMapStops";
 import type { CameraInsets } from "../libreCamera";
 
@@ -36,7 +35,7 @@ export interface MapPopupControls {
   close: () => void;
   /**
    * Haltestelle unter dem Klick: erst zentrieren, dann das Popup oeffnen
-   * (Wunsch 31.10.) — als eigener Schritt, weil der Klick-Handler zuerst
+   * — als eigener Schritt, weil der Klick-Handler zuerst
    * den Treffer meldet.
    */
   openAt: (map: ml.Map, stop: MapStop & { lat: number; lon: number }) => void;
@@ -44,8 +43,7 @@ export interface MapPopupControls {
 
 /**
  * Haltestellen-Popup — DOM-Knoten im Popup mit EINEM React-Root.
- *
- * Aufbau wie in der Leaflet-Variante: ein fester DOM-Knoten im Popup, darin
+ * Aufbau wie in der frueheren Kartenfassung: ein fester DOM-Knoten im Popup, darin
  * EIN React-Root. Vor dem Oeffnen wird das alte Popup geschlossen — sonst
  * stapeln sich Blasen und der alte Root bleibt im Speicher.
  */
@@ -153,29 +151,6 @@ export function useMapPopup(
       return true;
     },
   };
-}
-
-/**
- * Zentriert einen Halt ins SICHTBARE Feld (Suchspalte links, Blatt unten).
- *
- * Dieselbe Rechnung wie der Fokus (`fitPadding`), damit der Punkt nicht
- * hinter dem Panel landet. Das Popup haengt an der Haltestelle und kann am
- * Bildrand halb aus dem Bild ragen — zentriert man zuerst, steht es immer
- * lesbar (Wunsch 31.10.).
- */
-export function centerStop(
-  map: ml.Map,
-  stop: MapStop & { lat: number; lon: number },
-  insets: CameraInsets,
-): void {
-  /*
-    Zoom unangetastet: wer einen Punkt antippt, will ihn nicht ploetzlich
-    groesser sehen. Nur verschieben — ueber `focusCamera`, damit der Versatz
-    wie ueberall aus `fitPadding` kommt und nicht als MapLibre-`padding` an
-    der Karte haengen bleibt (das verschob danach jede weitere Fahrt ein
-    zweites Mal, gemessen 07.12.).
-  */
-  focusCamera(map, { lon: stop.lon, lat: stop.lat }, map.getZoom(), insets);
 }
 
 /** Haltestelle unter dem Klick-Punkt (fuer Treiber/Tests nachvollziehbar). */

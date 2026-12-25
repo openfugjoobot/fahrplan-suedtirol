@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { Icon } from "../../src/components/ui/Icon";
 import { LineBadge } from "../../src/components/ui/LineBadge";
+import { LUCIDE_ICONS } from "../../src/components/ui/lucide";
+import { PAGE_META, TOTAL_PAGES } from "./lib/pages";
 import {
   BASE_COLORS,
   CONTRAST_PAIRS,
@@ -30,97 +33,41 @@ import {
   TokenTable,
 } from "./lib/ui";
 
-export const FOUNDATION_PAGES = 8;
-
 /* ---------------------------------------------------------------- Cover */
+
+declare const __SHEET_COMMIT__: string;
+declare const __SHEET_DATE__: string;
 
 export function Cover({ total }: { total: number }) {
   return (
     <section className="cover">
       <div className="cover-band" />
       <p className="sheet-kicker" style={{ marginTop: "4mm" }}>
-        Design sheet · {String(total).padStart(2, "0")} pages
+        Design system manual · {String(total).padStart(2, "0")} pages
       </p>
       <p className="cover-wordmark" style={{ marginTop: "2mm" }}>
         fahrplan<span className="cover-dot">·</span>südtirol
       </p>
-      <p className="cover-sub">Colour, type, form, motion, components.</p>
+      <p className="cover-sub">Colour, type, form, motion, modules, flows.</p>
       <p className="cover-lead">
-        One page per decision: what exists, what it is called, which value it has in the light and
-        in the dark theme, and where it is used. Every number on these pages is read from{" "}
-        <code className="tok">src/styles/tokens.css</code> while the sheet is built — no value here
-        was typed by hand.
+        A handbook for building the next screen: what exists, what it is called, which value it has
+        in the light and in the dark theme, and where it is used. Colour, form and motion are read
+        from <code className="tok">src/styles/tokens.css</code> while the sheet is built. Module
+        specimens are the real components with real fixture data; flow pages use the shipped app.
       </p>
 
-      <div style={{ marginTop: "10mm" }}>
+      <div style={{ marginTop: "7mm" }}>
         <ColorGrid tokens={[BASE_COLORS[0]!, BASE_COLORS[1]!, BASE_COLORS[6]!, BASE_COLORS[7]!]} cols={4} />
       </div>
 
-      <div className="grid grid-2" style={{ marginTop: "8mm", gap: "6mm" }}>
-        <div className="stack" style={{ gap: "3mm" }}>
-          <H3>How to read a card</H3>
-          <Bullets
-            items={[
-              <>
-                The two halves of a colour card are <b>light</b> and <b>dark</b>. The hex sits in the
-                lower right corner of each half.
-              </>,
-              <>
-                The name under the card is the CSS custom property. Search the repo for it to find
-                every use.
-              </>,
-              <>
-                Component specimens are marked <span className="doc-strong">light</span> and{" "}
-                <span className="doc-strong">dark</span> side by side; they are rendered with the real
-                components, not redrawn.
-              </>,
-              <>
-                Ratios are WCAG 2 contrast values, computed from the hex values at build time.
-              </>,
-            ]}
-          />
-        </div>
-        <div className="stack" style={{ gap: "3mm" }}>
-          <H3>Sources of truth</H3>
-          <TokenTable
-            rows={[
-              { token: "tokens.css", value: "colours, form", use: "The only place colour literals may live." },
-              { token: "globals.css", value: "type, motion", use: "Base layer, animations, sheets, print-safe rules." },
-              { token: "components/ui", value: "primitives", use: "LineBadge, IconButton, InputField, StatePanel …" },
-              { token: "fonts.ts", value: "families", use: "Archivo (UI) and Bricolage Grotesque (display)." },
-              { token: "AGENTS.md", value: "rules", use: "The hard rules quoted on the last page." },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div style={{ marginTop: "7mm" }}>
+      <div style={{ marginTop: "6mm" }}>
         <H3>Contents</H3>
         <ul className="toc">
-          {[
-            ["01", "Cover", "how to read"],
-            ["02", "Brand, text and surfaces", "colour"],
-            ["03", "Status colours and contrast", "colour"],
-            ["04", "Line colours by mode", "colour"],
-            ["05", "Map palette", "colour"],
-            ["06", "Two families, one scale", "typography"],
-            ["07", "Grid, radii, shadows, sizes", "form"],
-            ["08", "Motion explains state", "motion"],
-            ["09", "Buttons and icon buttons", "components"],
-            ["10", "Fields and the search mask", "components"],
-            ["11", "Status, loading, empty, error", "components"],
-            ["12", "Row anatomy", "components"],
-            ["13", "Sheets, header, layers", "components"],
-            ["14", "Map UI", "components"],
-            ["15", "The trip companion", "components"],
-            ["16", "Icon set", "elements"],
-            ["17", "In context", "screens"],
-            ["18", "Do and do not", "rules"],
-          ].map(([num, title, tag]) => (
-            <li key={num}>
-              <span>{num}</span>
-              <span style={{ marginLeft: 0, color: "var(--ink)" }}>{title}</span>
-              <span>{tag}</span>
+          {PAGE_META.map((page, index) => (
+            <li key={page.id}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <span style={{ marginLeft: 0, color: "var(--ink)" }}>{page.title}</span>
+              <span>{page.tag}</span>
             </li>
           ))}
         </ul>
@@ -129,9 +76,12 @@ export function Cover({ total }: { total: number }) {
       <div style={{ marginTop: "auto" }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
           <div className="stack" style={{ gap: "1mm" }}>
-            <p className="doc-note">Stand 22.12.2026 · light and dark theme · print A4</p>
             <p className="doc-note">
-              Rebuild with <code className="tok">npm run design:sheet</code>
+              Commit {__SHEET_COMMIT__} · {__SHEET_DATE__} · light and dark theme · print A4
+            </p>
+            <p className="doc-note">
+              Rebuild with <code className="tok">npm run design:sheet</code>; check without PDF with{" "}
+              <code className="tok">npm run design:check</code>.
             </p>
           </div>
           <div className="row" style={{ gap: "1.5mm" }}>
@@ -957,6 +907,67 @@ export function MotionPage({ n, total }: { n: number; total: number }) {
           />
         </div>
       </Grid>
+    </Page>
+  );
+}
+
+/* --------------------------------------------------- Page 9 — icons */
+
+const ICON_NAMES = Object.keys(LUCIDE_ICONS) as Array<keyof typeof LUCIDE_ICONS>;
+
+export function IconsPage({ n, total }: { n: number; total: number }) {
+  return (
+    <Page
+      n={n}
+      total={total}
+      kicker="Elements · icon set"
+      title={`${ICON_NAMES.length} icons, one wrapper`}
+      right="lucide · ISC"
+    >
+      <Lead>
+        Icons come from Lucide, imported by <Tok>scripts/import-lucide.mjs</Tok> into{" "}
+        <Tok>components/ui/lucide.ts</Tok> — only the ones actually used. Rendering happens through{" "}
+        <Tok>components/ui/Icon</Tok>, which sets stroke width, colour and size. There is no second
+        icon source.
+      </Lead>
+      <div className="icon-grid">
+        {ICON_NAMES.map((name) => (
+          <div key={name} className="icon-cell">
+            <Icon name={name} size={15} />
+            <span>{name}</span>
+          </div>
+        ))}
+      </div>
+      <Specimen label="Mode icons" hint="the only place a mode is drawn">
+        <div className="row" style={{ gap: "6mm", flexWrap: "wrap" }}>
+          {[
+            ["train-front", "train"],
+            ["bus", "bus / replacement"],
+            ["cable-car", "cableway"],
+            ["footprints", "walk"],
+          ].map(([icon, name]) => (
+            <div key={name} className="row" style={{ gap: "2mm" }}>
+              <Icon name={icon as "bus"} size={17} />
+              <span className="doc-note" style={{ fontSize: 9 }}>{name}</span>
+            </div>
+          ))}
+        </div>
+      </Specimen>
+
+      <div className="grid grid-3">
+        <Callout title="Sizes">
+          12–14 px inside dense rows, 15–17 px in buttons and headers, 18–22 px for empty states. The
+          size is the icon&apos;s, the target is the button&apos;s.
+        </Callout>
+        <Callout title="Colour">
+          <Tok>currentColor</Tok> — the icon inherits the text around it. A coloured icon means the
+          element is a control, not decoration.
+        </Callout>
+        <Callout title="Accessibility" tone="warn">
+          Decorative icons are <Tok>aria-hidden</Tok>. An icon that carries meaning appears next to a
+          visible text or inside a button with <Tok>label</Tok>.
+        </Callout>
+      </div>
     </Page>
   );
 }

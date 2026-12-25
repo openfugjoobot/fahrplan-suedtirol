@@ -4,7 +4,6 @@ import { cn } from "@/lib/cn";
 
 /**
  * HTML aus EFA — Meldungstext, Anhang, Hinweis zur Fahrt.
- *
  * Das Markup kommt vom EFA-Server, ist aber **bereits bereinigt**: die Mapper
  * schicken es durch `sanitizeEfaHtml` (`efa/mappers/notices.ts`,
  * `efa/mappers/addInfo.ts`), der Domain-Typ `Notice`/`TrafficMessage` trägt
@@ -12,7 +11,6 @@ import { cn } from "@/lib/cn";
  * vertretbar — aber nur über diesen Baustein: die Listen- und Link-Regeln
  * standen vorher dreimal im Code (`MessageList`, `NoticeRow`,
  * `CompanionView`) und liefen auseinander.
- *
  * Was `sanitizeEfaHtml` durchlässt (p, br, Listen, Links, Zeilenumbrüche) muss
  * hier auch gestaltet sein, sonst sieht eine Aufzählung wie Fließtext aus.
  */

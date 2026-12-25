@@ -62,7 +62,6 @@ export function nearestSnap(px: number): SheetSnap {
 
 /**
  * Karten-Inset einer Stufe in Pixel (untere Kante des Sheets).
- *
  * Bevorzugt wird die REAL gemessene Höhe des Sheets: die CSS-Höhe beruht auf
  * `100dvh` (dynamischer Viewport), unsere Rechnung auf `window.innerHeight`.
  * Auf Geräten mit ein- und ausfahrender Adressleiste wichen die um 50–100 px
@@ -77,8 +76,7 @@ export function sheetInsetFor(snap: SheetSnap): number {
     Mobil liegen zwei Blätter im Baum: die Liste (bei offenem Detail nur
     `invisible`, behält aber ihre Geometrie) und das Detail. `querySelector`
     nahm immer die Liste — der Karten-Inset blieb damit auf „full", obwohl das
-    Detail auf `peek` stand, und die Kamera passte die Route nie neu ein
-    (gemessen 12.12.: Route blieb 24 px zu hoch, Refit blieb aus).
+    Detail auf `peek` stand, und die Kamera passte die Route nie neu ein.
   */
   const element =
     typeof document === "undefined"

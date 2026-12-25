@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 
 /*
-  Konfetti, wenn die letzte Etappe am Ziel ankommt (Wunsch 18.12.): viele
+  Konfetti, wenn die letzte Etappe am Ziel ankommt: viele
   kleine Stuecke ueber den ganzen Bildschirm. Farben kommen aus den Tokens,
   damit hell und dunkel zusammenpassen. Die Streuung ist fest gerechnet
   (kein Math.random im Render, sonst springt sie bei jedem Neuzeichnen) und

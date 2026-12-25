@@ -76,7 +76,6 @@ export interface RingSearchProps {
 
 /**
  * Schnellwahl: Start und Ziel bequem per Ziehen (oder Antippen) wählen.
- *
  * Nimmt den Platz der normalen Suchmaske ein (umschaltbar, Zustand gemerkt).
  * Die Bühne selbst steht in `RingStage` und wird mit der Landing Page geteilt;
  * hier liegen nur die Auskunft-spezifischen Teile: Favoriten, Suchfeld,

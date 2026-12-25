@@ -1,6 +1,5 @@
 /**
  * Elastisches Band des Verbindungsfadens in der Schnellwahl.
- *
  * Das Band ist zwischen Start- und Zielkreis eingespannt. Beim Loslassen wird
  * es wie eine Gitarrensaite angerissen: eine stehende Welle (Grundmode)
  * schwingt quer zur Verbindungslinie und klingt langsam aus. Danach bleibt
@@ -110,7 +109,7 @@ export function bandDisplacement(band: BandState): number {
   /*
     Sinus statt Kosinus: beim Uebergeben aus dem geraden Faden startet das
     Band in der Ruhelage (0) und schwingt erst aus, statt schlagartig auf den
-    maximalen Bogen zu springen (Ruck beim Loslassen, gemeldet 19.12.).
+    maximalen Bogen zu springen (Ruck beim Loslassen, ).
   */
   return band.amplitude * Math.sin(phase) * Math.exp(-band.elapsed / band.decay);
 }

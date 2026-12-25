@@ -4,14 +4,12 @@ import type { Bounds } from "./useMapStops";
 
 /**
  * Zwischenspeicher fuer Haltestellen je Kartenausschnitt.
- *
  * Warum im Client und nicht im Server: `/api/map-pins` bekommt bei jedem
  * Verschieben einen neuen Mittelpunkt und Radius, also einen neuen
  * Cache-Schluessel. Der Server-Cache (CDN oder SQLite) hilft dort nie —
  * jede Pan-Bewegung ist ein Fehltreffer. Das Zurueckwischen auf einen schon
  * gesehenen Ausschnitt ist dagegen genau der Fall, den der Client billig
  * beantworten kann, ohne EFA zu fragen.
- *
  * Schluessel sind die gerundeten Grenzen (vier Nachkommastellen) plus Sprache:
  * ein Nick von wenigen Metern soll denselben Eintrag treffen, ein Sprachwechsel
  * aber nicht die deutschen Namen unter italienischer Beschriftung liefern.
@@ -33,7 +31,6 @@ export function boundsKey(bounds: Bounds, locale: Locale = "de"): string {
 
 /**
  * Kleiner LRU mit Ablaufzeit.
- *
  * `limit` bewusst klein: jeder Eintrag haelt alle Haltestellen des
  * Ausschnitts (bei Bozen rund 440). Drei Ausschnitte sind der Normalfall
  * „hin, zurueck, nochmal hin"; mehr braucht der Daumen nicht.

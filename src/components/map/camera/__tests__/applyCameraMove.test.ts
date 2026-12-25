@@ -3,13 +3,11 @@ import { FLIGHT_CURVE, FLIGHT_SPEED, applyCameraMove, flyToNative } from "../app
 
 /**
  * Der Regressions-Test fuer die Kamera-Fahrt.
- *
  * Anlass (25.12., gebaute Karte): Einpassen sprang bei weiten Verbindungen
  * direkt ans Ziel, waehrend der Standort-Knopf ruhig fuhr. Ursache war
  * `maxDuration: 950` — MapLibre setzt bei `duration > maxDuration` die Dauer
  * auf 0, ein Deckel ist das nicht. Dazu kam eine eigene Ease-in-out-Kurve, die
  * in den ersten 100 ms nur 7 % der Strecke zuruecklegte.
- *
  * Die Tests hier pruefen das Options-Objekt, weil sich die Bewegung im
  * Unit-Test nicht messen laesst (MapLibre braucht WebGL).
  */
@@ -35,7 +33,7 @@ describe("applyCameraMove", () => {
       speed: 1.8,
     });
     // Kurve und Tempo sind festgelegt: Kurve = MapLibres Vorgabe, Tempo
-    // bewusst die Haelfte schneller (Wunsch 25.12.).
+    // bewusst die Haelfte schneller.
     expect(FLIGHT_CURVE).toBe(1.42);
     expect(FLIGHT_SPEED).toBe(1.8);
   });

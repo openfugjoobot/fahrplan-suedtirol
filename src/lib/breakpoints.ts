@@ -1,6 +1,5 @@
 /**
  * Die Breiten, an denen das Layout umbaut — eine Stelle.
- *
  * Drei Stellen im Code fragten dasselbe mit eigenen Zahlen (1332 in der
  * Auskunft, 900 auf der Landing Page, dazu `md:` in Tailwind). Zwei davon
  * stehen jetzt hier; `md:` (768 px) kann nicht hierher, weil Tailwind seine
@@ -14,6 +13,3 @@
  * Gemessen, nicht gerechnet.
  */
 export const THREE_COLUMN_MIN = 1332;
-
-/** Ab hier stehen die fuenf App-Ansichten nebeneinander statt im Wischstreifen. */
-export const LANDING_WIDE_MIN = 900;

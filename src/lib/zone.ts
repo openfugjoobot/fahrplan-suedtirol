@@ -1,10 +1,8 @@
 /**
  * Zeitangaben für EFA in der Zeitzone des Fahrplans.
- *
  * Der Server läuft im Container in UTC (`/etc/localtime` → Etc/UTC). Mit
  * `getHours()` wäre die Abfrage zwei Stunden daneben: EFA bekäme eine Uhrzeit
  * aus der Vergangenheit und lieferte Einträge ohne Echtzeit.
- *
  * Deshalb wird hier explizit in Europe/Rome gerechnet — unabhängig davon, wie
  * der Host oder der Container konfiguriert ist.
  */

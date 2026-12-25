@@ -100,7 +100,7 @@ export function ConnectionList({
     Abfahrten EINER gewaehlten Haltestelle: EFA schreibt den Namen als
     "Ort, Haltestelle" ("Seis (Kastelruth), Busbahnhof"). In der Kopfzeile
     brach das auf zwei Zeilen um. Jetzt steht der Haltestellenteil gross, der
-    Ort — mit dem Modus-Label — klein darunter (Wunsch 20.12.). Namen ohne
+    Ort — mit dem Modus-Label — klein darunter. Namen ohne
     Komma bleiben unveraendert.
   */
   const singleStop = departuresMode && departuresSingleStop && Boolean(origin);
@@ -122,7 +122,7 @@ export function ConnectionList({
           {/*
             Kopf zwei Zeilen: lange Ortsnamen wurden auf eine Zeile gekuerzt
             („Graun im Vinschgau, Mela…"). Jetzt bricht der Name um, das
-            Icon bleibt an der ersten Zeile (Wunsch 17.12.).
+            Icon bleibt an der ersten Zeile.
           */}
           <p className="flex items-start gap-1.5 text-base font-semibold leading-tight text-[var(--ink)]">
             {originIsLocation ? (

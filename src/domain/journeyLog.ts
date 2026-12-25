@@ -401,7 +401,6 @@ function removeEntryCounts(
 /**
  * Einen falsch eingetragenen Eintrag entfernen und die Bilanz daraus neu
  * aufbauen: Summen, Linien, Verkehrsmittel, Tage, Zaehler und Abzeichen
- * (gemeldet 19.12.: zwei Fahrten eingetragen, obwohl nur eine gefahren).
  */
 export function removeJourneyEntry(
   log: JourneyLog,

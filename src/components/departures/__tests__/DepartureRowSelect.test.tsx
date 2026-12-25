@@ -39,8 +39,7 @@ describe("DepartureRow", () => {
   it("schreibt den Ausfall nicht in Grossbuchstaben", () => {
     /*
       „FÄLLT AUS" schrie in der Liste; Farbe und Flaeche reichen als
-      Hervorhebung. Der Chip bleibt fett, aber in normaler Schreibung
-      (Wunsch 17.12.).
+      Hervorhebung. Der Chip bleibt fett, aber in normaler Schreibung.
     */
     render(
       <DepartureRow

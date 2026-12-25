@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Abhängigkeiten
 /node_modules
 /.pnp
 .pnp.*
@@ -10,46 +8,47 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
+# Tests
+/coverage/
+/test-results/
+/playwright-report/
 
-# next.js
+# Next.js
 /.next/
 /out/
-
-# production
 /build
 
-# misc
+# Werkzeuge
+/tools/design-sheet/dist/
+
+# Laufzeitdaten (SQLite-Cache, Push- und Begleiter-Store)
+/data/
+
+# Rohaufnahmen der Landing-Screenshots (Quelle, nicht live)
+/public/landing/raw/
+
+# Lokale Agenten-Notizen
+.afk/
+.superpowers/
+
+# Umgebung
+# `.env.example` bleibt eingecheckt: sie ist die Vorlage für neue Klone.
+.env*
+!.env.example
+
+# Vercel
+/.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# System
 .DS_Store
 *.pem
 
-# debug
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-data/
-data/
-test-results/
-playwright-report/
-verify-tmp.mjs
-verify-tmp2.mjs
-verify-tmp3.mjs
-verify-tmp4.mjs
-verify-final.mjs
-shoot.mjs
-
-# Rohaufnahmen der Landing-Screenshots (Quelle, nicht live)
-public/landing/raw/
-.superpowers/

@@ -5,7 +5,7 @@ import { attractFrame } from "../attract";
   Die Andeutung auf der Landing Page zieht den Faden vom ersten zum zweiten
   Halt. Das Ziel muss dabei blau sein, SOLANGE der Faden darauf zuläuft —
   vorher leuchtete es nur in dem kurzen Stück, in dem der Faden schon am Ziel
-  hing (gemeldet 25.12.).
+  hing.
 */
 const A = { x: 50, y: 20 };
 const B = { x: 75, y: 40 };

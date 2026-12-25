@@ -8,8 +8,7 @@ describe("ListLoading", () => {
     Ladetext und Sekunden standen zuletzt als Klebestreifen am unteren Blattrand.
     Sie sitzen jetzt oben — auf der Zeile, die bei den Abfahrten nach dem Laden
     „vor X s aktualisiert" traegt (`Freshness` in `NearbyDepartures`); bei den
-    Verbindungen gibt es diesen Zaehler nicht, die Zeile steht trotzdem dort
-    (Wunsch 22.12.). Innerhalb der Zeile: Text links, Sekunden rechts. Geprueft
+    Verbindungen gibt es diesen Zaehler nicht, die Zeile steht trotzdem dort. Innerhalb der Zeile: Text links, Sekunden rechts. Geprueft
     wird genau diese Verankerung, nicht nur, dass die Knoten im DOM liegen.
   */
   it("setzt Ladetext und Sekunden auf die Zeile des Aktualisiert-Zaehlers", () => {

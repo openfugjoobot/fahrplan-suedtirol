@@ -12,25 +12,29 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+/*
+  Nur die Icons, die die App wirklich benutzt. Wer ein Icon entfernt, entfernt
+  es hier UND in `lucide.ts`; wer eines hinzufügt, braucht das lucide-static-
+  Paket (siehe Kopf dieser Datei). Die Liste ist die Quelle, nicht die Map.
+*/
 const ICON_NAMES = [
-  // Suche & Formular
   // Darstellung (Hell/Dunkel/System)
   "sun", "moon", "monitor", "contrast",
-  "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "minus", "chevron-down", "chevron-up", "chevron-right",
-  "sliders-horizontal", "calendar", "settings-2", "settings",
+  // Suche & Formular
+  "search", "map-pin", "arrow-up-down", "clock", "rotate-ccw", "filter", "x", "plus", "minus",
+  "chevron-down", "chevron-up", "chevron-right", "calendar", "settings",
   // Verkehrsmittel
-  "train-front", "tram-front", "bus", "bus-front", "cable-car", "footprints", "bike", "ship",
+  "train-front", "bus", "bus-front", "cable-car", "footprints",
   // Verbindung & Detail
-  "arrow-right", "arrow-left", "arrow-left-right", "arrow-up-right", "share-2", "timer", "repeat", "route",
-  "circle", "circle-dot", "circle-check", "ban", "triangle-alert", "corner-down-right",
+  "arrow-right", "arrow-left", "arrow-left-right", "arrow-up-right", "share-2", "repeat", "route",
+  "circle", "circle-dot", "circle-check", "ban", "triangle-alert",
   // Abfahrten / Status
-  "radio", "signal", "wifi-off", "circle-alert", "accessibility", "arrow-up", "arrow-down",
+  "radio", "arrow-down",
   // Meldungen
-  "megaphone", "construction", "traffic-cone", "arrow-down-up", "wrench", "cloud-rain", "snowflake",
-  "info", "external-link",
+  "megaphone", "construction", "traffic-cone", "info", "external-link",
   // Karte & Shell
-  "layers", "locate-fixed", "map", "compass", "menu", "star", "star-filled", "history", "heart", "phone", "globe", "radar", "house", "road",
-  "book", "a-large-small",
+  "layers", "locate-fixed", "map", "compass", "menu", "star", "star-filled", "book", "globe", "house", "road",
+  "a-large-small",
 ];
 
 const dir = process.argv[2];

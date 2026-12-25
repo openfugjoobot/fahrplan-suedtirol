@@ -6,7 +6,7 @@ const stop = (id: string, name = id): Stop => ({ id, name });
 
 describe("buildRingNodes", () => {
   it("nimmt nur Favoriten, in ihrer Reihenfolge", () => {
-    // Zuletzt gesuchte Halte gehoeren nicht an den Ring (Wunsch 17.12.).
+    // Zuletzt gesuchte Halte gehoeren nicht an den Ring.
     expect(
       buildRingNodes([stop("a", "A"), stop("b", "B")], null).map((s) => s.id),
     ).toEqual(["a", "b"]);

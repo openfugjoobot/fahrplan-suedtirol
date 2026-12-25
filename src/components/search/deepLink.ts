@@ -8,7 +8,6 @@ import type { SearchFormValue } from "./SearchSheet";
 /**
  * Die Gegenrichtung zu `shareUrl`: einen geteilten Link wieder zu einer Suche
  * machen.
- *
  * Vorher stand das als 50-zeiliger Effekt in `TimetableApp` und las nur einen
  * Teil dessen, was `shareUrl` schreibt: `routeType`, `maxChanges`,
  * `walkingSpeed` und die Barrierefreiheits-Schalter kamen im Link an und
@@ -16,7 +15,6 @@ import type { SearchFormValue } from "./SearchSheet";
  * beim Empfaenger eine Suche ohne den Filter. Der Test daneben baut den Link
  * mit `shareUrl` und liest ihn hier wieder ein, damit die beiden Seiten nicht
  * mehr auseinanderlaufen koennen.
- *
  * Zwei Formen, wie im Link: eine Verbindung (`from` + `to`) oder eine
  * Haltestelle fuer die Abfahrten (`stop`). Alles andere ergibt `null` — dann
  * oeffnet der Link nur die App, wie bisher.

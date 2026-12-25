@@ -267,7 +267,7 @@ export async function freieKartenflaeche(page: Page): Promise<Klickpunkt | null>
  * (zwischen Suchmaske oben und Sheet unten), in Pixeln. Fuer den Nachweis,
  * dass ein Halt nach dem Zuklappen der Maske richtig zentriert steht.
  *
- * Rechnet wie `fitPadding`/`centerStop`: die Obergrenze ist `--chrome-top`
+ * Rechnet wie `fitPadding`: die Obergrenze ist `--chrome-top`
  * (viewport-relativ) minus Kopfzeilen-Versatz plus 14 px, die Untergrenze das
  * sichtbare Sheet — ohne Blatt im DOM der `peek`-Anteil (35 % der Sheet-Hoehe,
  * siehe `sheetGeometry.ts`). `project` liefert die Werte relativ zur

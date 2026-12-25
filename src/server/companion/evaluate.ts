@@ -105,7 +105,6 @@ function isFinished(state: CompanionState): boolean {
 /**
  * Alle aktiven Fahrtbegleiter pruefen, Ereignisse verschicken, Zustaende
  * fortschreiben.
- *
  * Der Server kennt keine Position: er nimmt den Einstieg nach der Abfahrt an
  * und meldet den Ausstieg aus der EFA-Prognose. Die Ortserkennung passiert im
  * Browser, wo sie hingehoert.

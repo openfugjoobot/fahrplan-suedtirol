@@ -3,7 +3,6 @@ import type { Vehicle } from "@/domain/vehicle";
 
 /**
  * Abruf des SIRI-VM-Feeds der STA.
- *
  * Eigene Datei statt `client.ts`: `efaGet` spricht das EFA-Wire-Format
  * (itdMessageList, outputFormat=JSON), der Fahrzeug-Feed ist reines SIRI.
  * Zwei Formate in einer Funktion hieße zwei Fehlerbehandlungen in einer.

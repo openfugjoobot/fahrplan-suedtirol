@@ -9,7 +9,6 @@ import { apiGet } from "@/lib/apiClient";
 /**
  * Die Abfrage als eigene Funktion, damit die App sie beim Start VORLADEN kann —
  * beim ersten Oeffnen der Meldungen steht die Liste dann meist schon.
- *
  * Die Sprache gehoert in Schluessel UND Aufruf: EFA liefert die Meldungstexte
  * in der Sprache des Aufrufers, und der Cache darf sie nicht vermischen.
  */

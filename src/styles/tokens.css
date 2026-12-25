@@ -1,5 +1,6 @@
 /* Design tokens — einzige Quelle für Farben und Maße.
-   Werte aus docs/superpowers/specs/2026-10-19-fahrplan-design.md, Abschnitt 3 und 5. */
+   Beschreibung und Kontraste: docs/design/design-sheet.pdf (generiert).
+   Gemeinsamer Vertrag mit Android/iOS: shared/design/tokens.json. */
 :root {
   /*
     Sagt dem Browser, in welchem Schema er SEINE eignen Flaechen zeichnen soll:

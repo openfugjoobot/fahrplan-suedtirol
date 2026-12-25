@@ -3,7 +3,7 @@ import { FOLLOW_DEFAULTS, needsRecenter } from "../followVehicle";
 
 /**
  * „Folgen" soll das Fahrzeug in der Mitte halten, ohne bei jedem Tick zu
- * springen (Wunsch 12.11.). Die Toleranz entscheidet, wann die Karte nachzieht.
+ * springen. Die Toleranz entscheidet, wann die Karte nachzieht.
  */
 describe("needsRecenter", () => {
   it("lässt kleine Verschiebungen in Ruhe", () => {

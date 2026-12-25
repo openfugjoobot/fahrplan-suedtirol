@@ -10,6 +10,14 @@ import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
 import { useConnectionSearch } from "@/hooks/useConnections";
+import { useDepartures } from "@/hooks/useDepartures";
+import { sortDepartures } from "@/components/departures/departureView";
+import { appendUnique } from "@/components/results/appendUnique";
+import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
+import { SHEET_MOTION_MS, type SheetSnap } from "@/lib/sheetGeometry";
+import { localNow } from "@/lib/zone";
+import { useGeolocation, type LocationField } from "@/hooks/useGeolocation";
+import { useSheetState } from "@/hooks/useSheetState";
 
 /**
  * Datum/Zeit für eine Abfrage festlegen. Leere Werte heißen „jetzt" — die
@@ -23,15 +31,6 @@ function resolveWhen(date: string, time: string): { date: string; time: string }
     time: (time || now.time).replace(":", ""),
   };
 }
-
-import { useDepartures } from "@/hooks/useDepartures";
-import { sortDepartures } from "@/components/departures/departureView";
-import { appendUnique } from "@/components/results/appendUnique";
-import { PAGE_MINUTES, shiftDateTime } from "@/lib/shiftDateTime";
-import { SHEET_MOTION_MS, type SheetSnap } from "@/lib/sheetGeometry";
-import { localNow } from "@/lib/zone";
-import { useGeolocation, type LocationField } from "@/hooks/useGeolocation";
-import { useSheetState } from "@/hooks/useSheetState";
 
 /** Fokus vom Eingabefeld nehmen — schließt mobil die Tastatur. */
 function blurActive(): void {
@@ -70,7 +69,7 @@ export function useSearchView() {
   // Beim Start/Neuladen offen; zugeklappt wird sie nach einer Abfrage
   // oder per Kartenklick.
   /*
-    Suchmaske startet ZUGEKLAPPT (Wunsch 31.10.): beim ersten Bild soll die
+    Suchmaske startet ZUGEKLAPPT: beim ersten Bild soll die
     Karte im Vordergrund stehen, nicht ein Formular. Vorher stand sie kurz offen
     und klappte erst zu, wenn die Haltestellen in der Naehe eintrafen — ein
     sichtbares Springen.
@@ -81,7 +80,7 @@ export function useSearchView() {
   */
   const [searchCompact, setSearchCompact] = useState(true);
   /*
-    Welches Feld zuletzt beruehrt wurde (Wunsch 31.10.): der Kartenpunkt landet
+    Welches Feld zuletzt beruehrt wurde: der Kartenpunkt landet
     dort. Vorher ging er immer an „Start", auch wenn man gerade das Ziel
     gesetzt hatte.
 
@@ -120,7 +119,7 @@ export function useSearchView() {
    * Zuletzt getippter Kartenpunkt. Anders als `myLocation` (GPS) muss er beim
    * Wechsel auf eine Haltestelle geloescht werden — sonst gilt sein Fokus
    * weiter und die Kamera springt zurueck, sobald der neue Fokus verbraucht
-   * ist (gemeldet 28.10.). Der Punkt steht auch in `form.from`, dort aber als
+   * ist. Der Punkt steht auch in `form.from`, dort aber als
    * Ort; hier ist es die Karten-Anweisung.
    */
   const [mapPoint, setMapPoint] = useState<string | null>(null);
@@ -302,8 +301,7 @@ export function useSearchView() {
       /*
         Suche vom eigenen Standort: vor der Abfrage frisch orten. Sonst
         hielt die Suche an der Koordinate vom Seitenstart bzw. vom letzten
-        Ortungs-Tipp fest, obwohl man sich inzwischen bewegt hat (gemeldet
-        19.12.). Der Kartenpunkt ist kein Standort und bleibt unangetastet.
+        Ortungs-Tipp fest, obwohl man sich inzwischen bewegt hat. Der Kartenpunkt ist kein Standort und bleibt unangetastet.
       */
       const istEigenerStandort =
         from.kind === "location" &&
@@ -332,7 +330,7 @@ export function useSearchView() {
       /*
         Jede gestartete Verbindungssuche landet in „Zuletzt gesucht“ — auch
         die aus der Schnellwahl. Bisher schrieb nur die Suchmaske den
-        Verlauf, deshalb fehlten Suchen ueber den Ring dort (gemeldet 19.12.).
+        Verlauf, deshalb fehlten Suchen ueber den Ring dort.
       */
       storage.pushHistory(from, to);
       // Auch eine Suche ohne Tippen (Verlauf, Tausch) beendet die Start-Ortung.
@@ -340,7 +338,7 @@ export function useSearchView() {
       /*
         Und den Kartenpunkt-Fokus: er stand noch auf dem zuletzt getippten
         Punkt und holte die Karte nach der Suche wieder dorthin, statt die
-        Route einzupassen (gemeldet 28.10.).
+        Route einzupassen.
       */
       setMapPoint(null);
       blurActive();
@@ -462,12 +460,10 @@ export function useSearchView() {
   /**
    * Abfahrtsmodus: die Haltestelle wurde selbst gewaehlt (Suchfeld, Verlauf,
    * Popover) — dann zeigt das Abfahrts-SHEET gleich mehrere Abfahrten.
-   *
    * Bewusst nur das Detail-/Abfahrtsblatt, NICHT die Liste: Standort und
    * Kartenpunkt setzen dasselbe Formular („Start gesetzt, Ziel leer") und
    * sollen klein bleiben. Vorher zog dieser Effekt die Liste danach wieder
    * ganz auf — deshalb starteten „in der Naehe" und „Kartenpunkt" nie auf peek
-   * (gemeldet am 28.10.).
    */
   useEffect(() => {
     const bewusst = Boolean(form?.from) && !form?.to; // Haltestelle selbst gewählt
@@ -494,7 +490,6 @@ export function useSearchView() {
 
   /**
    * Abfahrtszeile angetippt: Fahrzeugverlauf zeigen.
-   *
    * Mobil auf `peek` — wie das Verbindungsdetail. Beide teilen sich dieselbe
    * Flaeche; vorher oeffnete der Verlauf ganz und das Verbindungsdetail halb,
    * je nachdem, was man angetippt hatte.
@@ -591,12 +586,10 @@ export function useSearchView() {
 
   /**
    * Tarif-Sheet oeffnen: Detail bleibt, Liste weg (mobil), Preise darueber.
-   *
    * Soll (30.10.): beim Tipp auf den Preis erscheint NUR das Tarif-Sheet —
    * das Verbindungsdetail bleibt als Kontext dahinter stehen, die
    * Ergebnisliste nicht. Vorher rief der Weg mobil `backToList()`: das Detail
    * schloss, die Liste zog auf `full` und stand unter den Preisen.
-   *
    * `peek` fuer beide Stufen: die Liste bleibt unsichtbar (`invisible` bei
    * offenem Detail), und das Detail bleibt klein, falls man es nach dem
    * Schliessen der Preise wieder sieht.
@@ -611,11 +604,9 @@ export function useSearchView() {
   /**
    * Start-Feld geleert (X im Suchfeld): die Karte gehoert wieder dem eigenen
    * Standort.
-   *
    * Vorher tat das X nur das Feld leeren — die Karte blieb auf der alten
-   * Haltestelle stehen, obwohl keine mehr gewaehlt war (gemeldet 30.10.).
+   * Haltestelle stehen, obwohl keine mehr gewaehlt war.
    * Soll: Karte zurueck auf den eigenen Standort, Abfahrten drumherum.
-   *
    * Ohne bekannten Standort bleibt es beim blossen Leeren: eine Ortung
    * ungefragt auszuloesen waere ein Berechtigungsdialog mitten im Tippen.
    */
@@ -627,7 +618,7 @@ export function useSearchView() {
     const now = localNow();
     /*
       Ist ein Ziel gesetzt, geht es hier nur um einen neuen Start — das Ziel
-      bleibt stehen. Vorher leerte das X BEIDE Felder (gemeldet 28.11.): wer
+      bleibt stehen. Vorher leerte das X BEIDE Felder: wer
       Start und Ziel gewaehlt hatte und den Start korrigierte, verlor auch
       das Ziel.
     */
@@ -671,12 +662,11 @@ export function useSearchView() {
 
   /**
    * Kartenklick: Suche zuklappen, beide Sheets klein.
-   *
    * `applySheetInset("peek")` gehoert dazu: das Blatt wechselt auf `peek`, der
    * Karten-Inset muss mit. Fehlte er, rechnete die Kamera weiter mit der alten
    * (meist hoeheren) Blatthoehe. Beim ersten Standort-Fix sass der Punkt
    * dadurch unten am Blatt statt in der Mitte des sichtbaren Streifens
-   * (gemeldet 13.12.): `collapseAll` setzte die Stufe, aber kein Inset, und der
+   * `collapseAll` setzte die Stufe, aber kein Inset, und der
    * Fokus-Effekt der Karte laeuft VOR dem nachmessenden Effekt.
    */
   const collapseAll = useCallback(() => {
@@ -697,7 +687,7 @@ export function useSearchView() {
 
   /**
    * Ergebnisse und Route schliessen, Formular stehen lassen. Beim Tipp auf
-   * einen Halt auf der Karte (Wunsch 17.12.): die Maske klappt zu, die
+   * einen Halt auf der Karte: die Maske klappt zu, die
    * Eingaben bleiben aber erhalten.
    */
   const dismissResults = useCallback(() => {
@@ -711,8 +701,7 @@ export function useSearchView() {
   }, []);
 
   /**
-   * X in Liste/Abfahrten: Sheet zu UND Suche zurueck auf Anfang (Wunsch
-   * 17.12.). Start und Ziel verschwinden aus der Maske, Ergebnisse und
+   * X in Liste/Abfahrten: Sheet zu UND Suche zurueck auf Anfang. Start und Ziel verschwinden aus der Maske, Ergebnisse und
    * Kartenroute fallen weg, und die Schnellwahl steht wieder ohne Kette und
    * ohne Auswahl da — vorher blieb das Formular absichtlich stehen
    * („denselben Suchbegriff sofort wieder oeffnen"). Genau das war nach dem
@@ -771,7 +760,7 @@ export function useSearchView() {
       Hier stand bis 30.10. `if (!withTarget) setShowResult(false)`. Das war ein
       Fehlgriff bei der Suche nach dem ausgebliebenen Zoom — es sollte den
       Fokus-Effekt freischalten, schaltete aber die LISTE ab: Abfahrten waren
-      damit nach jeder Haltestellenwahl unsichtbar (gemeldet 22:54). Der
+      damit nach jeder Haltestellenwahl unsichtbar. Der
       Fokus-Effekt prueft inzwischen `departuresShown` statt `showResult`, die
       Zeile ist damit ueberfluessig und schaedlich.
     */
@@ -780,7 +769,6 @@ export function useSearchView() {
 
   /**
    * Dasselbe wie `onTriggered`, aber mit vorgegebener Stufe.
-   *
    * Kartenpunkt und Standort suchen zwar, sollen die Liste aber klein lassen —
    * dort ist die Karte der Hauptteil. `onTriggered` laeuft trotzdem (Maske zu,
    * Ergebnisse zeigen), nur die Stufe kommt von hier.
@@ -801,7 +789,6 @@ export function useSearchView() {
 
   /**
    * Karte angetippt: von DIESEM Punkt aus die naechsten Haltestellen suchen.
-   *
    * Der Punkt tritt wie der eigene Standort als Start-Ort auf (kind
    * "location"). Ist schon ein Ziel gesetzt, wird die VERBINDUNG von diesem
    * Punkt aus gesucht; sonst die Abfahrten der Haltestellen im Radius
@@ -901,10 +888,8 @@ export function useSearchView() {
   /** Haltestelle aus dem Karten-Popup übernehmen. */
   /**
    * Halt aus der Karte in Start oder Ziel setzen.
-   *
    * Zeigt das Ergebnis sofort: mit beiden Feldern die Verbindungssuche, mit
    * Start allein die Abfahrten dieser Haltestelle.
-   *
    * `suchen: false` fuer Aufrufer, die selbst entscheiden (Abfahrts-Links,
    * Naehe-Liste: dort zeigt die Liste Abfahrten, keine Verbindungen).
    */
@@ -933,8 +918,7 @@ export function useSearchView() {
         dem Closure — und der Popover-Callback haelt eine Fassung von dem
         Moment, in dem das Popup geoeffnet wurde. Stand dort noch kein Start,
         war `from` null, die Bedingung „beide Felder" nie erfuellt, und die
-        Suche lief nie: Feld gefuellt, Popup zu, sonst nichts (gemeldet am
-        27.10. fuer Ziel „Bahnhofstrasse" bei Start „Vill").
+        Suche lief nie: Feld gefuellt, Popup zu, sonst nichts.
       */
       let next: SearchFormValue | null = null;
       setForm((current) => {
@@ -978,7 +962,7 @@ export function useSearchView() {
         /*
           Nur Start: Abfahrten dieser Haltestelle, gleiche Stufe wie aus dem
           Suchfeld (`peek`). Vorher zog dieser Weg ganz auf, der aus dem
-          Suchfeld nicht — derselbe Eingriff, zwei Verhalten (gemeldet 30.10.).
+          Suchfeld nicht — derselbe Eingriff, zwei Verhalten.
         */
         setShowResult(false);
         setListSnap("peek");

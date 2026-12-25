@@ -20,11 +20,9 @@ async function loadVehicles(locale: Locale): Promise<Vehicle[]> {
 
 /**
  * Fahrzeugpositionen, alle 5 s.
- *
  * `staleTime: 0`: jeder Tick ist eine neue Aussage, nichts ist 5 s lang gültig.
  * `refetchIntervalInBackground: false`: im Hintergrund-Tab pausiert der Abruf
  * (Vercel-Egress, Akku); beim Zurückkommen holt React Query sofort.
- *
  * Bei einem Fehler bleiben die letzten Daten stehen — React Query behält
  * `data`, `isError` sagt, dass sie alt sind. Die Karte würde sonst bei jedem
  * Aussetzer leer blitzen.

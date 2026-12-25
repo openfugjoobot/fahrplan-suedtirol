@@ -32,7 +32,6 @@ function navigatorIos(): boolean {
 
 /**
  * Leiste unter der Kopfzeile: „Als App installieren".
- *
  * Sitzt bewusst dort und nicht in einem Menü: man sieht sie, ohne zu suchen.
  * Die Aktion richtet sich danach, was möglich ist:
  * - Angebot des Browsers vorhanden (`beforeinstallprompt`, im Layout früh
@@ -47,7 +46,7 @@ export function InstallBar() {
   const t = useT();
   const [angebot, setAngebot] = useState<InstallEvent | null>(null);
   /*
-    Standardmaessig AUS (Wunsch 31.10.): beim ersten Start soll zuerst die Karte
+    Standardmaessig AUS: beim ersten Start soll zuerst die Karte
     da sein, keine Leiste. Erst nach rund einer Minute — wer bis dahin bleibt,
     hat Interesse an der App — erscheint der Hinweis. Wer sie schon im Browser
     installiert hat oder sie weggeklickt hat, sieht sie nie.

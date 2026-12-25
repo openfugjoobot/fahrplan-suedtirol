@@ -1,4 +1,9 @@
-# ADR 0005 — Neues Produkt auf Basis von sta-mbk-app
+# ADR 0005 — Neues Produkt auf Basis von sta-mbk-app (historisch)
+
+> **Status: historisch.** Die Entscheidung beschreibt den Start des Repos
+> (Oktober 2026). `fahrplan-suche` ist abgelöst, die Abnahme ist erfolgt. Der
+> Text bleibt als Begründung der Schichtung stehen; er ist keine offene
+> Aufgabe.
 
 Entscheidung: Das Produkt wird als neues Repo auf Basis von sta-mbk-app gebaut.
 Domain-, EFA- und Server-Schicht werden unverändert übernommen; das UI wird neu

@@ -224,7 +224,7 @@ export async function disableMessagePush(): Promise<MessagePushState> {
 
 /**
  * Beim Start zusammen mit der Standortabfrage: Push-Berechtigung anfragen
- * (Wunsch 18.12.) und bei Zustimmung gleich ein Abo anlegen. Wer Push in den
+ * und bei Zustimmung gleich ein Abo anlegen. Wer Push in den
  * Einstellungen bewusst ausgeschaltet hat, wird nicht wieder gefragt.
  */
 export async function requestMessagePushOnStart(locale: Locale): Promise<MessagePushState> {

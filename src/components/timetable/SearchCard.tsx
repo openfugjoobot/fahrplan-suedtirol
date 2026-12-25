@@ -15,11 +15,9 @@ import type { SearchModeSwipe } from "@/components/search/useSearchModeSwipe";
 
 /**
  * Die Suchkarte: Ring oder Maske, je nach Vorliebe, mit Wischwechsel.
- *
  * Stand vorher als 170 Zeilen JSX in `TimetableApp` zwischen Kartenverdrahtung
  * und Blättern. Sie ist eine eigene Einheit: was sie braucht, sind Zustand und
  * Rückrufe — keinen Zugriff auf Karte, Tarife oder Begleiter.
- *
  * Das Wischen (`modeSwipe`) und die Karten-Referenz (`cardRef`) bleiben beim
  * Aufrufer: er misst die Karte für die Chrome-Höhe und entscheidet, wann
  * gewischt werden darf.
@@ -108,8 +106,7 @@ export function SearchCard({
   return (
     <>
       {/*
-          Bei offenen Meldungen ist die Suchmaske komplett aus (Wunsch
-          31.10.): die Meldungen nehmen den ganzen Blattbereich ein,
+          Bei offenen Meldungen ist die Suchmaske komplett aus: die Meldungen nehmen den ganzen Blattbereich ein,
           ein halb sichtbares Formular darueber waere nur im Weg. Das
           Ausblenden statt Deaktivieren ist auch die ehrlichere Loesung
           fuer Screenreader: nicht vorhanden statt „deaktiviert".
@@ -190,13 +187,12 @@ export function SearchCard({
                     onLocate={onLocate}
                     /*
                       X im Startfeld: Karte zurueck auf den eigenen Standort.
-                      Ohne diesen Weg blieb sie auf der alten Haltestelle stehen
-                      (gemeldet 30.10.).
+                      Ohne diesen Weg blieb sie auf der alten Haltestelle stehen.
                     */
                     onClearStart={onClearStart}
                     /*
                       Welches Feld zuletzt beruehrt wurde, entscheidet beim
-                      naechsten Kartenpunkt, wohin er geht (Wunsch 31.10.).
+                      naechsten Kartenpunkt, wohin er geht.
                     */
                     onFeldWechsel={(feld) => onRememberField(feld)}
                     locating={locating}

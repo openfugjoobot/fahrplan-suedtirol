@@ -1,7 +1,6 @@
 /**
  * Die alte Route-Illustration als Hero-Bild: Berge, drei Halte, Bus, Bahn,
  * Seilbahn und ein Punkt, der die Linie abfährt.
- *
  * Die Bewegung läuft als CSS-Animation beim Laden; „Bewegung reduzieren“
  * schaltet sie ab und zeigt die Zeichnung vollständig. Kein Beobachter, kein
  * Zustand: Das Bild ist da, auch bevor JavaScript irgendetwas tut.

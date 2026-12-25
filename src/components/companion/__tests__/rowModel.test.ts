@@ -118,7 +118,7 @@ describe("rowsFor: waehrend der Fahrt", () => {
 
 describe("rowsFor: Ortung im Fangbereich", () => {
   /*
-    Gemeldet 19.12.: die Kette sprang schon Hunderte Meter vor dem Halt auf den
+    die Kette sprang schon Hunderte Meter vor dem Halt auf den
     naechsten. Im Fangbereich bleibt der Halt der naechste; der Standort-Marker
     steht davor.
   */
@@ -176,7 +176,7 @@ describe("legStatus", () => {
 describe("roleOfRow", () => {
   it("zeichnet den aktuellen Halt wie einen gefahrenen", () => {
     // Der „current" steht vor dem Standort-Marker, ist also hinter uns
-    // (gemeldet 20.12.).
+    //.
     expect(roleOfRow("current")).toBe("passed");
   });
 

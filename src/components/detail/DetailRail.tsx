@@ -45,7 +45,7 @@ function PlatformNote({ platform, bus = false }: { platform: string | null; bus?
   /*
     „Gleis" ist Bahnsprache. Ein Bussteig heisst „Steig" — in den Abfahrten
     stand das schon richtig, im Detail hiess derselbe Steig C ploetzlich
-    „Gleis C" (gemessen 07.12.). Welche Gattung gilt, entscheidet die Etappe
+    „Gleis C". Welche Gattung gilt, entscheidet die Etappe
     an diesem Halt (Zug -> Gleis, sonst Steig).
   */
   return (
@@ -329,12 +329,12 @@ function RideSegment({
                 />
                 <span className="min-w-0 text-sm font-medium text-[var(--ink)]">
                   {/*
-                    Nur das Fahrtziel, ohne das Wort „Richtung" (Wunsch 20.12.):
+                    Nur das Fahrtziel, ohne das Wort „Richtung":
                     in der 320-px-Spalte ist jedes Wort Platz, und Liniennummer
                     samt Ziel sagen schon, wohin es geht. Kein `truncate`: bei
                     320 px blieben 96 px fuer 129 px Text, und das Ziel stand
                     nur noch als „Richtung La…" da — genau die Angabe, fuer die
-                    man das Detail oeffnet (gemessen 11.12.). Umbrechen ist hier
+                    man das Detail oeffnet. Umbrechen ist hier
                     billiger als kuerzen.
                   */}
                   {leg.destination || "–"}
@@ -354,7 +354,7 @@ function RideSegment({
               Aktion, zieht das Blatt NICHT auf". Ergebnis: im kleinen Blatt
               (`peek`) war der Knopf gesperrt (`armed`), und der Tipp lief ins
               Leere — genau auf der Linie passierte nichts, daneben klappte das
-              Blatt auf (gemeldet 30.10.). Jetzt zaehlt der Tipp als Interaktion
+              Blatt auf. Jetzt zaehlt der Tipp als Interaktion
               im Inhalt: das Blatt zieht erst auf, danach greift die Auswahl.
 
               Ohne `onFocus` bleibt es eine reine Anzeige (Tests).
@@ -396,7 +396,7 @@ function RideSegment({
               /*
                 Die Markenfarbe auf `--canvas` erreicht bei 12 px nur
                 ~4,0:1. `--brand-strong` liegt in beiden Themes ueber 4,5:1
-                (axe: color-contrast, gemessen 28.11.).
+                (axe: color-contrast, ).
               */
               className="mt-1.5 min-h-8 text-left text-xs font-semibold text-[var(--brand-strong)]"
             >
@@ -467,7 +467,6 @@ function RideSegment({
 
 /**
  * Startzustand der Zwischenhalte: die erste ÖV-Etappe steht offen.
- *
  * „Erste ÖV-Etappe" heißt: der erste Leg, der kein Fußweg ist — bei einer
  * Verbindung „Fußweg → Zug → Bus" also der Zug, nicht der Fußweg. Hat diese
  * Etappe keine Zwischenhalte, bleibt alles zu (der Knopf fehlt dann ohnehin);
@@ -540,7 +539,7 @@ export function DetailRail({
   /**
    * Stufe des mobilen Blattes. Bei `peek` sind die Etappen absichtlich nicht
    * anklickbar: der Tipp soll zuerst das Blatt aufziehen (DragSheet), nicht
-   * gleichzeitig die Karte auf einen Abschnitt zoomen. Gemeldet am 28.10. —
+   * gleichzeitig die Karte auf einen Abschnitt zoomen. —
    * man konnte im kleinen Blatt „durchklicken" und sah nichts davon.
    * Desktop reicht immer `full` (statisches Layout, kein Ziehen).
    */
@@ -628,7 +627,7 @@ export function DetailRail({
           {/*
             Umbruch nur ZWISCHEN den Angaben: jedes Stueck ist `nowrap`, damit
             „32 min" zusammenbleibt. So kann der Tarifname in die zweite Zeile
-            rutschen, statt abgeschnitten zu werden (Wunsch 17.12.).
+            rutschen, statt abgeschnitten zu werden.
           */}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-tight text-[var(--ink-muted)]">
             <Icon name="clock" size={12} className="shrink-0" />
@@ -639,14 +638,13 @@ export function DetailRail({
             : t(connection.interchange === 1 ? "results.interchangeOne" : "results.interchangeMany", { count: connection.interchange })}</span>
           </p>
           {/*
-            Fahrpreis in einer EIGENEN Zeile (Wunsch 17.12.): neben Dauer und
+            Fahrpreis in einer EIGENEN Zeile: neben Dauer und
             Umstiegen war er auf dem Telefon eingeengt (Tarifname fiel raus).
           */}
           {/*
             Der Preis kommt erst mit der Tarifabfrage. Die Zeile steht deshalb
             immer im Baum und haelt ihre Hoehe — sonst wuchs der Kopf beim
-            Eintreffen des Preises und schob den Inhalt nach unten
-            (gemeldet 18.12.).
+            Eintreffen des Preises und schob den Inhalt nach unten.
           */}
           <p
             data-testid="detail-fare-slot"

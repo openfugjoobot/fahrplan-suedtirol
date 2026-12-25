@@ -82,7 +82,7 @@ describe("StopCombobox", () => {
 
   test("Adresse und Straße lassen sich als Favorit speichern", async () => {
     /*
-      Wunsch 17.12.: Auch Adressen und Straßen sollen Favoriten werden — nicht
+      Auch Adressen und Straßen sollen Favoriten werden — nicht
       nur Haltestellen. Bisher fehlte fuer beide der Stern in der Vorschlagsliste.
     */
     const PLACES = [

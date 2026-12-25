@@ -26,9 +26,8 @@ import {
 
 /**
  * Farbpalette zur aktuellen Karte.
- *
  * `legColors(false)`/`LIGHT.*` galten ueberall — damit trug die dunkle Karte
- * die hellen Linien- und Punkt-Farben (gemeldet 30.10.). Die Palette folgt
+ * die hellen Linien- und Punkt-Farben. Die Palette folgt
  * jetzt dem Stil: `contrast` ist der dunkle Satz, `standard` der helle,
  * `satellit` der helle (das Luftbild ist hell, heller Text braucht den
  * dunklen Halo aus LIGHT).
@@ -40,7 +39,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     Bis 12.11. lagen die `addSource`-Aufrufe allein im `load`-Handler. Nach
     einem `setStyle` raeumt MapLibre saemtliche Quellen weg — und `load` feuert
     danach nie wieder. Der Wiederaufbau scheiterte dann still an der fehlenden
-    Quelle: Karte gewechselt, Haltestellen weg (gemeldet 12.11.). Hier ist der
+    Quelle: Karte gewechselt, Haltestellen weg. Hier ist der
     Aufbau idempotent, und beide Wege (erster Start, Stilwechsel) laufen durch
     dieselbe Funktion.
   */
@@ -141,7 +140,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
           Ziel gefuellt wie in der Perlenkette („hier ist es zu Ende"), Start
           und eigener Halt bleiben heller Kern.
 
-          Warum das noetig war (gemeldet 30.10.): der Endpunkt lag in dieser
+          Warum das noetig war: der Endpunkt lag in dieser
           Ebene als heller Punkt mit grauem Ring da — auf der Karte praktisch
           unsichtbar. Die Perlenkette im Detail zeigt denselben Halt gefuellt.
           Die Farbe kommt aus `colors` (Verkehrsmittelpalette des Stils), damit
@@ -159,7 +158,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     });
     /*
       Unsere Haltestelle: offener Ring in der Markenfarbe mit hellem Kern —
-      wie im Leaflet-Weg. Der Ring liegt auf dem letzten Punkt der Fahrt, damit
+      wie bisher. Der Ring liegt auf dem letzten Punkt der Fahrt, damit
       er auch ohne Verbindung zeigt, wo das Fahrzeug steht.
     */
     map.addLayer({
@@ -190,12 +189,12 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     /*
       Start und Ziel wie die Perlenkette in den Verbindungsdetails:
 
-        Start  offener Ring — Brand-Rand, heller Kern („hier geht es los“)
-        Ziel   gefuellter Punkt in der Markenfarbe („hier ist es zu Ende“)
+        Start offener Ring — Brand-Rand, heller Kern („hier geht es los“)
+        Ziel gefuellter Punkt in der Markenfarbe („hier ist es zu Ende“)
 
       Vorher waren beide ein heller Kern mit Brand-Rand und unterschieden
       sich nur in der Groesse. Das las sich als „zwei aehnliche Punkte“,
-      nicht als Anfang und Ende. Leaflet zeichnet dieselbe Aufteilung
+      nicht als Anfang und Ende. Die Karte zeichnet dieselbe Aufteilung
       (`fillColor: isEnd ? brand : surface`), die Perlenkette im Detail
       ebenso.
 
@@ -243,7 +242,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
     Steige einer Haltestelle: duenne punktierte Linie von der Haltestelle zum
     Steig, dort eine Kugel in der Gattungsfarbe. Ab z15 (vorher 16) — der
     Fokus zieht die Haltestelle auf genau diese Stufe, und die Steige waren
-    dann einen Zoomschritt zu spaet da (gemeldet 30.10.).
+    dann einen Zoomschritt zu spaet da.
 
     Die Linie kommt aus der Quelle (ein LineString je Steig), die Kugel als
     Punkt: so bleibt es bei zwei Layern statt einem Marker je Steig.
@@ -294,7 +293,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
 
       Vorher fehlte der Text ganz — die Kugeln waren farbige Punkte ohne
       Bedeutung, und beim Anfahren einer Haltestelle im Abfahrtsmodus konnte
-      man den Steig aus der Abfahrtsliste nicht zuordnen (gemeldet 30.10.).
+      man den Steig aus der Abfahrtsliste nicht zuordnen.
 
       `text-allow-overlap` ist ABSICHT: die Steige eines Bahnhofs stehen dicht,
       und mit Kollisionspruefung wuerde die Haelfte der Kuerzel verschwinden —
@@ -362,7 +361,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
   /*
     Aktive Punkte (Start, Ziel, Zwischenziel, getippter Kartenpunkt): eigener
     Ring in der Markenfarbe, heller Kern — wie `stop-dot--active` in der
-    Leaflet-Fassung (14 px Punkt, 3 px Brand-Rand). Eigener Layer, damit der
+    fruehere Fassung (14 px Punkt, 3 px Brand-Rand). Eigener Layer, damit der
     `moveend`-Refresh der Haltestellen ihn nicht ueberschreibt.
   */
   if (!map.getLayer("active-point")) {
@@ -387,7 +386,7 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
       - `geofence-inside`: durchgezogen und gruen, sobald die eigene Position
         im Fangradius liegt (`active`).
 
-    Kein Glow und keine Fuellung mehr (Wunsch 20.12.): nur der Kreis selbst soll
+    Kein Glow und keine Fuellung mehr: nur der Kreis selbst soll
     zu sehen sein. Layer undurchsichtig schalten, statt die Linienfarbe zu
     wechseln — die Strichart (dashed vs. solid) laesst sich nicht datengetrieben
     umschalten, ohne beide Varianten zu zeichnen.
@@ -440,10 +439,8 @@ export function addLayers(map: ml.Map, palette: ReturnType<typeof paletteFor>) {
 
 /**
  * App-Layer ueber die Basemap legen.
- *
  * Die Basemap — Flaechen, Strassen UND Ortsnamen — bleibt unveraendert unten.
- * Haltestellen, Routen und Beschriftungen liegen darueber (Wunsch 30.10.).
- *
+ * Haltestellen, Routen und Beschriftungen liegen darueber.
  * Frueher war der erste Ortsnamen-Layer der Anker, damit die App-Layer
  * darunter blieben; das war eine Sonderbehandlung der Basemap, die niemand
  * wollte. `moveLayer(id)` ohne Ziel haengt einen Layer ans Ende des Stapels.
@@ -459,8 +456,7 @@ export function settleAppLayers(map: ml.Map): void {
         Haltestellen-Beschriftung
         Steige
 
-    Die Ortsnamen der Basemap werden NICHT mehr als Anker benutzt (Wunsch
-    30.10.). Vorher lagen die App-Layer absichtlich unter den Ortsnamen —
+    Die Ortsnamen der Basemap werden NICHT mehr als Anker benutzt. Vorher lagen die App-Layer absichtlich unter den Ortsnamen —
     dadurch wurde die Basemap gesondert behandelt, obwohl sie einfach unten
     bleiben soll. Jetzt liegen Haltestellen und Route ueber allem, was die
     Basemap mitbringt.
@@ -477,7 +473,7 @@ export function settleAppLayers(map: ml.Map): void {
   const UNTEN_NACH_OBEN = [
     /*
       Steige zuerst: sie gehoeren zur Haltestelle und sollen UNTER dem
-      Haltestellen-Punkt liegen (Wunsch 30.10.), damit der Punkt die Kugel
+      Haltestellen-Punkt liegen, damit der Punkt die Kugel
       ueberdeckt statt umgekehrt.
     */
     "platform-link",
@@ -497,7 +493,7 @@ export function settleAppLayers(map: ml.Map): void {
     "trip-run",
     "active-point",
     /*
-      Die Halte der gezeigten Verbindung ganz nach oben (Wunsch 30.10.): sie
+      Die Halte der gezeigten Verbindung ganz nach oben: sie
       sind das, was man auf der Route anklicken und lesen will, und sollen
       nicht unter Fahrspur oder Kartenpunkt verschwinden.
     */
@@ -505,7 +501,7 @@ export function settleAppLayers(map: ml.Map): void {
     "stops-label",
     /*
       Fahrzeuge ganz nach oben: Busse und Zuege sollen nicht unter der
-      Verbindungslinie liegen (gemeldet 18.12.). Die Layer entstehen erst mit
+      Verbindungslinie liegen. Die Layer entstehen erst mit
       dem Fahrzeug-Schalter — fehlende IDs werden uebersprungen.
     */
     VEHICLES_HALO_LAYER,
@@ -524,15 +520,12 @@ export function settleAppLayers(map: ml.Map): void {
 
 /**
  * Stil bei Aenderung von `layer` oder `lang` nachziehen (Aufbau siehe Karte).
- *
  * `setStyle` raeumt ALLE Quellen und Layer weg. Deshalb danach alles neu
  * aufbauen und die aktuellen Daten erneut setzen — sonst ist die Karte nach
  * einem Stilwechsel leer.
- *
  * Wichtig: NICHT auf `idle` lauschen. Das stand hier kurz drin und baute bei
  * JEDEM `idle` neu auf — `onStyled` schreibt Daten, das loest ein Neuzeichnen
- * aus, das wieder `idle` feuert, und die Karte flackerte endlos (gemessen
- * 28.11.: 39 Render in 5 s). Ein Vergleich der Style-Objekte half nicht:
+ * aus, das wieder `idle` feuert, und die Karte flackerte endlos. Ein Vergleich der Style-Objekte half nicht:
  * `map.getStyle()` liefert jedes Mal eine neue Kopie. `style.load` allein
  * reicht — es feuert genau einmal je `setStyle`, und der Aufbau beim
  * Erststart kommt aus dem `onLoad`-Handler der Karte.

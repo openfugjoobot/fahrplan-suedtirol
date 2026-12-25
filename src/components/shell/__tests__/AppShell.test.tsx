@@ -56,7 +56,7 @@ describe("AppShell", () => {
   test("der Titel fuehrt auf die Auskunft, nicht zur Landing Page", () => {
     /*
       In der App soll der Titel immer nur zum Fahrplan fuehren. Vorher zeigte er
-      auf `/<locale>/landing` — der Tipp verliess damit die App (Wunsch 13.12.).
+      auf `/<locale>/landing` — der Tipp verliess damit die App.
     */
     renderShell();
 
@@ -98,7 +98,7 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /In der Nähe beim Start/ }));
     /*
-      Die Antworten heissen „An"/„Aus" wie beim Push-Schalter (Wunsch 21.12.),
+      Die Antworten heissen „An"/„Aus" wie beim Push-Schalter,
       nicht mehr „Beim Start anzeigen"/„ausblenden".
     */
     expect(screen.getByRole("menuitemradio", { name: "An" })).toHaveAttribute(
@@ -130,7 +130,7 @@ describe("AppShell", () => {
 
   test("der Einstellungen-Knopf schliesst das Menue beim zweiten Tipp", async () => {
     /*
-      Gemeldet 08.12.: Der Pointerdown daneben schloss das Menue, der Klick
+      Der Pointerdown daneben schloss das Menue, der Klick
       desselben Tipps oeffnete es sofort wieder — der Knopf liess sich nicht
       zuklappen.
     */
@@ -150,7 +150,7 @@ describe("AppShell", () => {
 
   test("offenes Menue blendet den Inhalt unter der Kopfzeile aus", async () => {
     /*
-      Wunsch 18.12.: Kopfzeile bleibt scharf, alles darunter tritt geblurrt
+      Kopfzeile bleibt scharf, alles darunter tritt geblurrt
       zurueck — und nimmt keine Tipps mehr an, damit ein Tipp daneben nur das
       Menue schliesst.
     */
@@ -189,7 +189,7 @@ describe("AppShell", () => {
   test("Sprachmenue fuehrt auf die Auskunft der jeweiligen Sprache", async () => {
     /*
       Vorher gab es in der App ueberhaupt keinen Sprachumschalter — wer auf
-      /it/orari landete, musste zurueck auf die Landing Page (gemessen 07.12.).
+      /it/orari landete, musste zurueck auf die Landing Page.
     */
     const { container } = renderShell();
 
@@ -267,7 +267,7 @@ describe("AppShell", () => {
     /*
       Der einzige Eintrag in den Einstellungen, der die App verlaesst. Neuer
       Tab, damit die laufende Suche stehen bleibt; `browse` haelt die Landing
-      Page auch im App-Fenster stehen (Wunsch 24.12.).
+      Page auch im App-Fenster stehen.
     */
     renderShell();
 
@@ -292,7 +292,7 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: /Vehicles/ }));
     /*
       Den Zustand zeigt nur der Haken (`aria-checked`). Ein „On"/„Off" als
-      Kaestchen war doppelt (Wunsch 12.11.); seit 16.12. steht der Wert wie bei
+      Kaestchen war doppelt; seit 16.12. steht der Wert wie bei
       den anderen Punkten als Text rechts.
     */
     expect(screen.getByRole("menuitemradio", { name: "Hide" })).toHaveAttribute(

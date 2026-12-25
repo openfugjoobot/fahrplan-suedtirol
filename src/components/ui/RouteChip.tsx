@@ -9,7 +9,6 @@ import { cn } from "@/lib/cn";
  * Suchfeldern, daneben Start und Ziel zweizeilig und gekuerzt, rechts die
  * eigene Tippflaeche zum Entfernen. Bleibt bei 44 px Hoehe, damit die Leiste
  * nicht hoeher wird als frueher die Pillen.
- *
  * Dieselbe Komponente traegt auch die letzte Fahrt im Fahrtenbuch. Dort gibt
  * es keine Suche zum Wiederholen (der Eintrag kennt nur Namen, keine
  * Haltestellen-IDs), deshalb ist `onPick` optional; `meta` haengt Datum und

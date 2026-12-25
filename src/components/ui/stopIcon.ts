@@ -21,7 +21,7 @@ const STOP_KIND_ICONS: Record<NonNullable<Stop["kind"]>, IconName> = {
  * -Strassen steckt er aber in der ID (`streetID:<strasse>:<hausnr>:…`):
  * eine Hausnummer im dritten Feld heisst Adresse, ein leeres Feld Strasse.
  * Ohne diese Rueckfallebene fielen solche Eintraege auf das Haltestellen-
- * Symbol (Bus) zurueck, obwohl sie Adressen sind (gemeldet 19.12.).
+ * Symbol (Bus) zurueck, obwohl sie Adressen sind.
  */
 function kindOf(
   stop: Pick<Stop, "kind" | "modes"> & Partial<Pick<Stop, "id" | "name">>,

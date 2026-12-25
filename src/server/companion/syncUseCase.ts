@@ -5,11 +5,9 @@ import { companionKey, createCompanionStore, type StoredCompanion } from "./stor
 /**
  * Die drei Schreibvorgaenge des Fahrtbegleiters, die das Geraet ausloest:
  * anmelden, Phasenwechsel melden, abmelden.
- *
  * Vorher stand das in `app/api/companion/route.ts` (174 Zeilen mit Zod und
  * Store-Zugriff in einem). Nach `AGENTS.md` gehoert in die Route nur
  * Zod-Parsing → ein Use-Case → `cachedJson`; hier ist es eingeloest.
- *
  * Der Schluessel ist der SHA-256 des Push-Endpunkts — derselbe wie bei den
  * Abos, aber in einem eigenen Store, damit der Meldungs-Versand ihn nicht
  * ueberschreibt (ADR 0007).
@@ -43,7 +41,6 @@ export async function registerJourney(registration: JourneyRegistration): Promis
 
 /**
  * Phasenwechsel oder Korrektur vom Geraet uebernehmen.
- *
  * Frisch lesen und nur schreiben, wenn die Fahrt noch dieselbe ist — sonst
  * ueberschriebe eine spaete Meldung einen bereits ersetzten Plan.
  */

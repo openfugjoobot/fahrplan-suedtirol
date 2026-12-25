@@ -5,7 +5,6 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 
 /**
  * Luftlinie zwischen zwei Punkten in Metern (Haversine).
- *
  * Nur der Rückfall für die Umkreissuche: EFA liefert die Entfernung je
  * Haltestelle mit (`dm.itdOdvAssignedStops[].distance`), aber nur für die
  * nächsten zehn. Haltestellen, die in der Abfahrtsliste weiter auftauchen,

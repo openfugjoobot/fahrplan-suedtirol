@@ -7,11 +7,9 @@ import type { Layer } from "@/components/map/mapLayer";
 
 /**
  * Zuordnung der bisherigen `Layer`-Werte zu den neuen Style-Buildern.
- *
  * Die Namen bleiben gleich, damit `AppShell` und die gespeicherte
  * Layer-Wahl der Bestandsnutzer weiter funktionieren — der Wechsel findet
  * unterhalb dieser Grenze statt.
- *
  * `lang` ist die Sprache der Kartenbeschriftung. Sie kommt aus derselben
  * Locale wie die Oberfläche (de/it/en), damit Kartennamen und UI nicht
  * auseinanderlaufen.

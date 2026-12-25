@@ -12,7 +12,6 @@ import type { MapPopupControls } from "./useMapPopup";
 
 /**
  * Trefferradius um den Klickpunkt in Pixeln.
- *
  * Finger sind breiter als Mauszeiger; ohne dieses Polster trifft man eine
  * Haltestelle nur mit Glueck. 22 px entspricht grob der halben Fingerbreite
  * und bleibt kleiner als der Abstand zweier benachbarter Punkte bei z16.
@@ -29,7 +28,6 @@ export interface UseMapClickOptions {
   /**
    * Schlichtes Tippen auf die freie Karte: nichts getroffen, kein offenes
    * Popup. Die App schliesst darauf z. B. die mobil aufgeklappte Suchmaske
-   * (Wunsch 01.12.).
    */
   onMapTap?: () => void;
   popup: MapPopupControls;
@@ -39,15 +37,13 @@ export interface UseMapClickOptions {
 
 /**
  * Klick und Long-Press auf der Karte.
- *
  * Klick: erst pruefen, ob eine Haltestelle getroffen wurde. Ohne diese
  * Pruefung setzt jeder Tipp auf einen Punkt zusaetzlich einen Kartenpunkt —
- * in der Leaflet-Variante war genau das ein Fehler.
- *
+ * in der frueheren Kartenfassung war genau das ein Fehler.
  * Long-Press: erst halten setzt einen Kartenpunkt. Auf der Leinwand, nicht
  * im MapLibre-`click` — der feuert schon beim kurzen Tipp, und dort liesse
  * sich „gehalten" nicht messen. Der Punkt wird erst gesetzt, wenn der
- * Finger 500 ms still liegt; Wischen bricht ab (Wunsch 12.11.).
+ * Finger 500 ms still liegt; Wischen bricht ab.
  */
 export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): void {
   /** Callback in einer Ref: die Karte wird einmal gebaut, der Handler darf
@@ -84,7 +80,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       Mit TREFFER_TOLERANZ statt exakt am Klickpunkt: die Haltestellen sind
       wenige Pixel gross (Groesse bewusst unveraendert), ein Finger ist rund
       40 px breit. Ein exakter Treffer war mit dem Finger praktisch nie zu
-      landen — gemeldet am 29.10. („kann nicht antippen"). Leaflet hatte das
+      landen — („kann nicht antippen"). Die fruehere Fassung hatte das
       ueber Marker-Icons mit Trefferflaeche geloest; MapLibre kennt das nicht,
       deshalb hier das Rechteck um den Finger.
     */
@@ -98,7 +94,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       /*
         Reihenfolge: erst Cluster, dann Einzelpunkt. Beide mit derselben
         Toleranz — ein Tipp auf einen Cluster soll hineinzoomen, statt ins
-        Leere zu gehen (bei Leaflet: `clusterclick`, zwei Stufen hinein).
+        Leere zu gehen (frueher: `clusterclick`, zwei Stufen hinein).
 
         MapLibre liefert `getClusterExpansionZoom` als PROMISE, nicht als
         Callback wie Mapbox GL JS. Der frueher hier benutzte Callback-Aufruf
@@ -171,13 +167,13 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
         Steht ein Fahrzeug direkt auf der Haltestelle (Bus am Steig), gewinnt
         das Fahrzeug: der Nutzer hat den Bus angetippt, nicht den Halt. Sonst
         kam immer das Haltestellen-Popup, und das Fahrzeug-Popup war gar nicht
-        erreichbar (gemeldet 12.11.).
+        erreichbar.
       */
       /*
         Nur fragen, wenn der Layer existiert: Solange die Fahrzeugschicht aus
         ist, gibt es `vehicles-dot` nicht, und MapLibre warf bei JEDEM Klick
         „The layer 'vehicles-dot' does not exist … cannot be queried“ in die
-        Konsole (gemessen 07.12.). Der Klick funktionierte, die Meldung blieb.
+        Konsole. Der Klick funktionierte, die Meldung blieb.
       */
       const fahrzeug = map.getLayer("vehicles-dot")
         ? map.queryRenderedFeatures(box, { layers: ["vehicles-dot"] })
@@ -199,7 +195,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
         pointClickRef.current?.(gemeldet);
         stopClickRef.current?.();
         /*
-          Erst zentrieren, dann das Popover oeffnen (Wunsch 31.10.): das
+          Erst zentrieren, dann das Popover oeffnen: das
           Popup haengt an der Haltestelle und kann am Bildrand halb aus dem
           Bild ragen. Zentriert man zuerst, steht es immer lesbar.
 
@@ -229,7 +225,7 @@ export function useMapClick(map: ml.Map | null, options: UseMapClickOptions): vo
       /*
         Kein Punkt mehr beim blossen Tippen: der entsteht erst nach bewusstem
         Halten (`pointerdown` unten), sonst landete man beim Wegtippen eines
-        Popups ungewollt in der Adresswahl (Wunsch 12.11.).
+        Popups ungewollt in der Adresswahl.
       */
       /* Nichts getroffen, kein Popup: ein schlichter Tipp. Meldet die App
          nach aussen (mobil schliesst das die Suchmaske). */
