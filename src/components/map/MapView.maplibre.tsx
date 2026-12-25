@@ -7,6 +7,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { addLayers, settleAppLayers, useMapStyleSwitch } from "./hooks/useMapLayers";
 import { useMapInstance } from "./hooks/useMapInstance";
+import { useMapFirstPaint } from "./hooks/useMapFirstPaint";
+import { MapLoading } from "./MapLoading";
 import { useMapStops } from "./hooks/useMapStopsLayers";
 import { useMapRoute } from "./hooks/useMapRoute";
 import { useMapClick } from "./hooks/useMapClick";
@@ -296,6 +298,12 @@ export function MapView({
   mapCurrentRef.current = map;
 
   /*
+    Ladezustand: solange die Karte kein Strassenbild gezeichnet hat, liegt der
+    Platzhalter ueber der Flaeche (siehe `useMapFirstPaint`).
+  */
+  const karteGezeichnet = useMapFirstPaint(map);
+
+  /*
     EIN Kamera-Controller pro Karte: alle Hooks melden nur Absichten, der
     Controller wartet auf stabile Raender und fuehrt genau eine Bewegung aus.
   */
@@ -503,6 +511,8 @@ export function MapView({
         Aufbau-Effekt dieser Datei hätte jeder Tick den Kartenaufbau berührt.
       */}
       {vehicleSlot}
+      {/* Zuletzt, damit der Platzhalter ueber Karte und Fahrzeugschicht liegt. */}
+      {karteGezeichnet ? null : <MapLoading />}
     </div>
   );
 }
