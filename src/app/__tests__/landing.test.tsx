@@ -96,17 +96,14 @@ describe("Landing Page", () => {
   });
 
   /*
-    Die Rubriken sind nummeriert und in einer festen Reihenfolge: 01 In der
-    Nähe, 02 Der Ring, 03 Fahrtbegleiter, 04 Funktionen, 05 Ansichten, 06
-    Installieren, 07 Fragen. Die Nummer ist der Anker des Blattes — sie darf
-    nicht mit den Inhalten verrutschen.
+    Die Rubriken stehen in einer festen Reihenfolge: In der Nähe, Der Ring,
+    Fahrtbegleiter, Funktionen, Ansichten, Installieren, Fragen. Sie tragen
+    keine Nummer mehr — die Überschrift ist der Anker des Abschnitts.
   */
-  test("nummeriert die Abschnitte der Reihe nach", async () => {
+  test("gliedert die Abschnitte ohne Nummerierung", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
-    const nummern = [...container.querySelectorAll(".fp-sechead__num")].map(
-      (x) => x.textContent,
-    );
-    expect(nummern).toEqual(["01", "02", "03", "04", "05", "06", "07"]);
+    expect(container.querySelector(".fp-sechead__num")).toBeNull();
+    expect(container.querySelector(".fp-sechead__index")).toBeNull();
     // Genau eine H1; jeder Abschnitt darunter ist eine H2.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);

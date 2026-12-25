@@ -113,13 +113,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </header>
 
           {/*
-            01 In der Nähe: die Tafel aus der App, mit Entfernung und
+            In der Nähe: die Tafel aus der App, mit Entfernung und
             Gehminuten. Sie erklärt sich neben der Tafel; ein Tipp führt in
             die Auskunft.
           */}
           <section className="fp-section" id="naehe">
             <SectionHead
-              nummer="01"
               titel={t("landing.nearbySectionTitle")}
               lead={t("landing.nearbySectionLead")}
             />
@@ -134,12 +133,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </section>
 
           {/*
-            02 Der Ring: dieselbe Bühne wie in der Auskunft, über der echten
+            Der Ring: dieselbe Bühne wie in der Auskunft, über der echten
             Karte. Ziehen oder zwei Halte antippen sucht eine Verbindung.
           */}
           <section className="fp-section" id="ring">
             <SectionHead
-              nummer="02"
               titel={t("landing.ringTitle")}
               lead={t("landing.ringLead")}
             />
@@ -150,10 +148,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/* 03 Fahrtbegleiter: die erzählte Fahrt (Perlenkette). */}
+          {/* Fahrtbegleiter: die erzählte Fahrt (Perlenkette). */}
           <section className="fp-section" id="begleiter">
             <SectionHead
-              nummer="03"
               titel={t("landing.compTitle")}
               lead={t("landing.compLead")}
             />
@@ -162,10 +159,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/* 04 Funktionen: drei Zeilen mit Haarlinien. */}
+          {/* Funktionen: drei Zeilen mit Haarlinien. */}
           <section className="fp-section" id="funktionen">
             <SectionHead
-              nummer="04"
               titel={t("landing.featuresTitle")}
               lead={t("landing.featuresLead")}
             />
@@ -176,10 +172,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/* 05 Ansichten: echte Aufnahmen im Karussell, kein Autoplay. */}
+          {/* Ansichten: echte Aufnahmen im Karussell, kein Autoplay. */}
           <section className="fp-section" id="ansichten">
             <SectionHead
-              nummer="05"
               titel={t("landing.screensTitle")}
               lead={t("landing.screensNote")}
             />
@@ -191,16 +186,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </section>
 
           {/*
-            06 Installieren: die letzte Handlung vor den Fragen. Hier ist der
+            Installieren: die letzte Handlung vor den Fragen. Hier ist der
             Leser überzeugt und die Seite fast zu Ende.
           */}
           <section className="fp-section" id="installieren">
             <div className="fp-install">
               <div className="fp-install__text">
-                <p className="fp-sechead__index">
-                  <span className="fp-sechead__num">06</span>
-                  <span className="fp-sechead__rule" aria-hidden="true" />
-                </p>
                 <h2 className="fp-sechead__title">{t("landing.installTitle")}</h2>
                 <p className="fp-sechead__lead">{t("landing.installSub")}</p>
               </div>
@@ -208,10 +199,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           </section>
 
-          {/* 07 Fragen */}
+          {/* Fragen */}
           <section className="fp-section" id="fragen">
             <SectionHead
-              nummer="07"
               titel={t("landing.faqTitle")}
               lead={t("landing.faqLead")}
             />

@@ -249,28 +249,6 @@ body:has(.fp-landing) {
 .fp-sechead {
   max-width: 62ch;
 }
-.fp-sechead__index {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-size: 0.75rem;
-  line-height: 1;
-  /* Ziffern in fester Breite — die Nummer steht wie auf einem Blatt. */
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.fp-sechead__num {
-  color: var(--brand-strong);
-  font-weight: 700;
-}
-.fp-sechead__rule {
-  width: 26px;
-  height: 1px;
-  flex: 0 0 auto;
-  background: var(--line);
-}
 .fp-sechead__title {
   margin: 0;
   font-family: var(--font-display);
