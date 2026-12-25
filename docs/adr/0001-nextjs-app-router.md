@@ -1,14 +1,18 @@
-# ADR 0001 — Next.js App Router
+# ADR 0001 — Next.js mit App Router
 
-## Context
-The prototype ran a Vite SPA against a separate Express proxy. Two deployments,
-two build systems and no server rendering for timetable data.
+## Kontext
 
-## Decision
-Use Next.js 15 with the App Router. API routes live in `app/api/`, the UI in
-`app/page.tsx` and `components/`.
+Der Prototyp war eine Vite-SPA gegen einen separaten Express-Proxy: zwei
+Deployments, zwei Build-Systeme und kein Server-Rendering für Fahrplandaten.
 
-## Consequences
-- One deployment and one build for UI and API.
-- Route handlers are thin; business logic stays in `server/usecases`.
-- Leaflet must be a client component with a dynamic import.
+## Entscheidung
+
+Next.js 15 mit dem App Router. API-Routen liegen unter `app/api/`, die UI in
+`app/[locale]/page.tsx` und `components/`. Die Sprache ist ein URL-Segment.
+
+## Folgen
+
+- Ein Deployment und ein Build für UI und API.
+- Route Handler bleiben dünn; die Logik steht in `server/usecases`.
+- Karte und andere Browser-APIs sind Client-Komponenten mit dynamischem Import
+  (heute MapLibre statt Leaflet).
