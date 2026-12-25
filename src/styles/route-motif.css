@@ -1,9 +1,6 @@
 /*
-  Routenlinie als Ladezeichen: die Linie aus dem Hero, drei Punkte pulsieren
-  darauf. Zwei Stellen nutzen sie — die Kartenvorschau der Landing
-  (`MapPreview`) und der Kartenplatzhalter der Auskunft (`MapLoading`). Damit
-  sieht der Uebergang von der ersten Seite in die App gleich aus, statt
-  Kreisel hier und Motiv dort.
+  Routenlinie als Ladezeichen der Kartenvorschau (`MapPreview` auf der Landing
+  Page): die Linie aus dem Hero, drei Punkte pulsieren darauf.
 
   Farben kommen aus `tokens.css` (`--brand`, `--brand-faded`), die
   Pulsfrequenz aus `--ease-in-out`; beide Themes sind damit abgedeckt.
@@ -39,24 +36,6 @@
 }
 .route-motif__dot:nth-child(4) {
   animation-delay: 0.36s;
-}
-/*
-  Groessere Fassung fuer die ganze Kartenflaeche der Auskunft: dieselbe
-  Zeichnung, nur gross genug, dass sie nicht wie ein Staubkorn wirkt.
-*/
-.route-motif--gross {
-  width: 168px;
-  height: 10px;
-}
-.route-motif--gross .route-motif__line {
-  height: 3px;
-  margin-top: -1.5px;
-}
-.route-motif--gross .route-motif__dot {
-  top: 1px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
 }
 @keyframes route-motif-pulse {
   0%,

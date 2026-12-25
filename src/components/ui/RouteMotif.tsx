@@ -1,11 +1,12 @@
 import { cn } from "@/lib/cn";
 
 /**
- * Routenlinie mit drei pulsierenden Punkten — das Ladezeichen der Karte.
+ * Routenlinie mit drei pulsierenden Punkten — das Ladezeichen der
+ * Kartenvorschau auf der Landing Page.
  *
- * Herkunft: die Linie stand zuerst als Platzhalter der Kartenvorschau auf der
- * Landing Page. Seit dem 25.12. zeigt die Auskunft denselben Platzhalter,
- * deshalb liegt das Motiv hier und nicht mehr in `landing.css`.
+ * Die Auskunft selbst zeigt keinen Platzhalter mehr: dort baut sich die Karte
+ * sichtbar auf. Das Motiv bleibt fuer die Vorschau, deren Flaeche sonst leer
+ * stehen bliebe, und liegt deshalb hier statt in `landing.css`.
  *
  * Dekorativ (`aria-hidden`): gesagt wird der Zustand vom Text daneben
  * („Karte lädt …"), nicht von der Animation.

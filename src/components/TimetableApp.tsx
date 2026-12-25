@@ -33,18 +33,14 @@ import { messagesQuery, useMessages } from "@/hooks/useMessages";
 import { AlertBanner } from "@/components/messages/AlertBanner";
 import { useQueryClient } from "@tanstack/react-query";
 import { VehicleOverlay } from "@/components/map/VehicleOverlay";
-import { MapLoading } from "@/components/map/MapLoading";
 
 // MapLibre ist der groesste Chunk (~500 KB gzipped). Lazy laden, damit die
 // Landing Page und die Auskunft ohne Karte schneller starten.
+// Kein Ladeplatzhalter: die Karte baut sich sichtbar auf (Kacheln blenden ein).
+// Ein Platzhalter davor verdeckte genau das und liess die Flaeche davor leer
+// wirken — gemessen 25.12.: 1,4 s bis zur ersten Kachel, 3 s bis `load`.
 const MapView = dynamic(() => import("@/components/map/MapView").then((m) => m.MapView), {
   ssr: false,
-  /*
-    Derselbe Platzhalter wie beim ersten Bild der Karte (`MapLoading`): der
-    Kreisel bleibt dadurch stehen, wenn der Chunk da ist und MapLibre noch
-    seine Kacheln holt — kein leerer Zwischenzustand.
-  */
-  loading: () => <MapLoading />,
 });
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from "@/lib/storageKeys";
 import type { MapStop } from "@/components/map/toMapStops";
