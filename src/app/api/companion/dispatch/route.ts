@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { noStoreJson } from "@/lib/http";
 import { runCompanionDispatch } from "@/server/companion/dispatchUseCase";
+import { withStats } from "@/server/stats/withStats";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ function matchesSecret(header: string | null, secret: string): boolean {
  * Ein eigener Endpunkt neben `/api/push/dispatch`, damit ein haengender
  * Begleiter-Lauf den Meldungsversand nicht blockiert — und umgekehrt.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   /*
     Zwei Schluessel sind erlaubt: der gemeinsame `CRON_SECRET` (GitHub-Workflow)
     und ein eigener `COMPANION_CRON_SECRET` nur fuer den Host-Waechter. So kann
@@ -48,3 +49,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withStats("companion/dispatch", handlePost);

@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { getVehicles } from "@/server/usecases/vehicles";
 import { noStoreJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
+import { withStats } from "@/server/stats/withStats";
 
 /**
  * Kein CDN-Cache (`no-store`): 5-s-Positionen aus einem Rand-Cache wären
@@ -14,7 +15,7 @@ const Query = z.object({
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
 });
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const parsed = Query.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
 
@@ -25,3 +26,5 @@ export async function GET(request: NextRequest) {
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("vehicles", handleGet);

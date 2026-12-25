@@ -3,8 +3,9 @@ import { getMessages } from "@/server/usecases/messages";
 import { type Locale } from "@/i18n/config";
 import { cachedJson, localeFromRequest, upstreamError } from "@/lib/http";
 import { TTL } from "@/server/cache";
+import { withStats } from "@/server/stats/withStats";
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   // Sprache des Aufrufers: EFA liefert danach die Meldungstexte.
   const locale: Locale = localeFromRequest(request);
   try {
@@ -13,3 +14,5 @@ export async function GET(request: NextRequest) {
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("messages", handleGet);

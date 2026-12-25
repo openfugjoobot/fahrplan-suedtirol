@@ -6,6 +6,7 @@ import { parseModes } from "@/domain/transportModes";
 import { cachedJson, localeFromRequest, upstreamError, validationError } from "@/lib/http";
 import { TTL } from "@/server/cache";
 import { SearchOptionParams } from "@/app/api/searchOptionParams";
+import { withStats } from "@/server/stats/withStats";
 
 /**
  * Fahrpreise einer Verbindung.
@@ -30,7 +31,7 @@ const Query = z.object({
   index: z.coerce.number().int().min(0).max(9).default(0),
 }) .merge(SearchOptionParams);
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const params = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = Query.safeParse(params);
   if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
@@ -59,3 +60,5 @@ export async function GET(request: NextRequest) {
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("fares", handleGet);

@@ -67,6 +67,25 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        /*
+          Internes Dashboard: nicht indexieren, nicht cachen. Der Schutz ist
+          bewusst nur „nirgends verlinkt“ — die Zahlen sind aggregiert und ohne
+          Personenbezug (siehe ADR 0011).
+        */
+        source: "/analytics",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        ],
+      },
+      {
+        source: "/analytics/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        ],
+      },
     ];
   },
 };

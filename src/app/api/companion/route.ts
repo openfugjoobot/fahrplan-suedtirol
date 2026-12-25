@@ -8,6 +8,8 @@ import {
   removeJourney,
   updateJourneyState,
 } from "@/server/companion/syncUseCase";
+import { withStats } from "@/server/stats/withStats";
+import { trackCompanion } from "@/server/stats/track";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +96,7 @@ function internalError(error: unknown, locale: Locale): NextResponse {
  * derselbe wie bei den Abos, aber in einem eigenen Store, damit der
  * Meldungs-Versand ihn nicht ueberschreibt.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const locale = localeFromRequest(request);
   let body: unknown;
   try {
@@ -110,6 +112,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     await registerJourney({ endpoint, plan, state, locale: journeyLocale });
+    trackCompanion("start");
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
@@ -117,7 +120,7 @@ export async function POST(request: NextRequest) {
 }
 
 /** Phasenwechsel oder Korrektur vom Geraet uebernehmen. */
-export async function PATCH(request: NextRequest) {
+async function handlePatch(request: NextRequest) {
   const locale = localeFromRequest(request);
   let body: unknown;
   try {
@@ -129,6 +132,8 @@ export async function PATCH(request: NextRequest) {
   if (!parsed.success) return validationError(parsed.error, locale);
   try {
     await updateJourneyState(parsed.data.endpoint, parsed.data.state);
+    const phase = parsed.data.state.phase;
+    trackCompanion(phase === "done" ? "finish" : phase === "cancelled" ? "cancel" : "update");
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
@@ -136,7 +141,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 /** Begleiter beenden (oder eine einzelne Fahrt entfernen). */
-export async function DELETE(request: NextRequest) {
+async function handleDelete(request: NextRequest) {
   const locale = localeFromRequest(request);
   let body: unknown;
   try {
@@ -148,8 +153,13 @@ export async function DELETE(request: NextRequest) {
   if (!parsed.success) return validationError(parsed.error, locale);
   try {
     await removeJourney(parsed.data.endpoint, parsed.data.planId);
+    trackCompanion("stop");
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
   }
 }
+
+export const POST = withStats("companion", handlePost);
+export const PATCH = withStats("companion", handlePatch);
+export const DELETE = withStats("companion", handleDelete);

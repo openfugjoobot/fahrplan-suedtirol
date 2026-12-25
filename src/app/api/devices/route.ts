@@ -4,6 +4,8 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { validationError } from "@/lib/http";
 import { createDeviceStore, registerDevice } from "@/server/push/devices";
 import { consume } from "@/server/push/rateLimit";
+import { withStats } from "@/server/stats/withStats";
+import { trackDevice } from "@/server/stats/track";
 
 /*
   `POST /api/devices` — native Push-Registrierung anlegen.
@@ -22,7 +24,7 @@ const Body = z.object({
   appVersion: z.string().min(1).max(64),
 });
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const raw: unknown = await request.json().catch(() => null);
   const parsed = Body.safeParse(raw);
   if (!parsed.success) {
@@ -46,6 +48,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { device, credential } = await registerDevice(createDeviceStore(), parsed.data);
+  trackDevice("register");
   // Das Credential darf in keinem Cache landen, auch nicht kurz.
   return NextResponse.json(
     {
@@ -57,3 +60,5 @@ export async function POST(request: NextRequest) {
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }
+
+export const POST = withStats("devices", handlePost);

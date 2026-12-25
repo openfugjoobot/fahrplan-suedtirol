@@ -5,6 +5,8 @@ import { getDepartures } from "@/server/usecases/departures";
 import { parseModes } from "@/domain/transportModes";
 import { badRequest, cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
+import { withStats } from "@/server/stats/withStats";
+import { trackDepartureSearch } from "@/server/stats/track";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -24,28 +26,39 @@ const Query = z.object({
   time: z.string().regex(/^\d{4}$/).optional(),
 });
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const parsed = Query.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
   // Entweder eine Haltestelle oder eine Koordinate — sonst gibt es nichts abzufragen.
   if (!parsed.data.stop && !parsed.data.coord) return badRequest("stop oder coord nötig");
 
   const locale: Locale = parsed.data.locale;
+  const modes = parseModes(parsed.data.modes) ?? [];
 
   try {
-    return cachedJson(
-      await getDepartures(parsed.data.stop ?? "", parsed.data.limit, {
-        coord: parsed.data.coord,
-        radius: parsed.data.radius,
-        arrivals: parsed.data.arrivals === "1",
+    const result = await getDepartures(parsed.data.stop ?? "", parsed.data.limit, {
+      coord: parsed.data.coord,
+      radius: parsed.data.radius,
+      arrivals: parsed.data.arrivals === "1",
+      locale,
+      modes,
+      date: parsed.data.date,
+      time: parsed.data.time,
+    });
+    trackDepartureSearch(
+      {
         locale,
-        modes: parseModes(parsed.data.modes),
-        date: parsed.data.date,
-        time: parsed.data.time,
-      }),
-      TTL.departures,
+        stop: parsed.data.stop,
+        coord: parsed.data.coord,
+        arrivals: parsed.data.arrivals === "1",
+        modes,
+      },
+      result,
     );
+    return cachedJson(result, TTL.departures);
   } catch (error) {
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("departures", handleGet);

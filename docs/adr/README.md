@@ -16,6 +16,7 @@ auf „historisch“ gesetzt.
 | [0008](0008-native-kartenbedienung.md) | Kartenbedienung bleibt MapLibre | angenommen |
 | [0009](0009-kamerabewegung-nativ.md) | Kamerabewegungen sind MapLibres Fahrt | angenommen |
 | [0010](0010-bedienmuster-und-zurueck.md) | Ebenen, Blätter und Zurück-Taste | angenommen |
+| [0011](0011-nutzungsstatistik.md) | Nutzungsstatistik: anonym, aggregiert, ohne Rohdaten | angenommen |
 
 ## Regeln für neue ADRs
 

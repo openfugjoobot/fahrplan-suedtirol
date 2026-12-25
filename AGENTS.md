@@ -69,6 +69,27 @@ Gedächtnis über EFA-Verhalten kodieren.
 - **API:** Route Handler bleiben dünn (Zod → ein Use-Case → `cachedJson`).
   Cache-Header in `src/lib/http.ts`, nicht in der Route.
 
+## Nutzungsstatistik (ADR 0011)
+
+- **Nur Aggregate.** Tageszähler `art|schlüssel` plus Wochentag×Stunde. Kein
+  Rohdaten-Log, kein Zeitstempel pro Anfrage, kein Suchtext (darin können
+  Adressen stehen), keine IP und kein User-Agent. Haltestellennamen kommen aus
+  EFA, nicht aus dem Tipptext.
+- **Jede Route läuft durch `withStats("<name>", handler)`.** Neue Routen
+  zusätzlich in `ROUTE_LABELS` eintragen; der Wächter-Test
+  (`src/server/stats/__tests__/instrumentation.test.ts`) prüft beides.
+- Detailzähler gehören in `src/server/stats/track.ts`, nicht als freier String
+  in den Handler. Neue Anzeigenamen in `routes.ts`.
+- **Schreiben nie im Antwortpfad:** puffern, über `after()` bündeln
+  (`STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`). Ein Fehler beim Flush darf keine
+  Anfrage scheitern lassen.
+- **Besucher:** HMAC aus IP und User-Agent mit Tagessalz (48 h) in einen
+  HyperLogLog, nie den Digest speichern. `DNT`/`GPC` ausschalten.
+- `/analytics` bleibt aus der Sprach-Middleware ausgenommen, unverlinkt,
+  `noindex` (Header + `robots.txt`) und ungecacht. Kein Passwort — die Zahlen
+  sind aggregiert und ohne Personenbezug.
+- Zahlen sind Untergrenzen: der CDN-Cache beantwortet Anfragen ohne Funktion.
+
 ## Fahrtbegleiter (ADR 0007)
 
 - Kern ist `src/domain/companion.ts`: ein reiner Reducer. **Keine Uhr, kein

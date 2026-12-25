@@ -36,7 +36,7 @@ afterEach(() => {
 
 describe("/api/push", () => {
   it("liefert den oeffentlichen VAPID-Schluessel ohne Cache", async () => {
-    const response = await GET();
+    const response = await GET(request("/api/push"));
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({ publicKey: "public-key" });

@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { noStoreJson } from "@/lib/http";
 import { runPushDispatch, runPushTest } from "@/server/push/dispatchUseCase";
+import { withStats } from "@/server/stats/withStats";
+import { trackPush } from "@/server/stats/track";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,7 @@ function matchesSecret(header: string | null, secret: string): boolean {
  * Wird vom geplanten Lauf (GitHub Actions, alle 10 Minuten) mit dem
  * CRON_SECRET aufgerufen: prueft EFA-Meldungen und verschickt neue wichtige.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) {
     return NextResponse.json(
@@ -29,7 +31,10 @@ export async function POST(request: NextRequest) {
   }
   try {
     const isTest = request.nextUrl.searchParams.get("test") === "1";
-    return noStoreJson(isTest ? await runPushTest() : await runPushDispatch());
+    const result = isTest ? await runPushTest() : await runPushDispatch();
+    // Ein Testlauf ist keine Zustellung und zählt nicht als Versand.
+    if (!isTest) trackPush("dispatch");
+    return noStoreJson(result);
   } catch (error) {
     console.error("push dispatch failed", error);
     return NextResponse.json(
@@ -38,3 +43,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withStats("push/dispatch", handlePost);

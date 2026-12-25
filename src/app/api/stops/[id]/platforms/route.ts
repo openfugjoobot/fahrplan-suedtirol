@@ -3,8 +3,9 @@ import { getPlatforms } from "@/server/usecases/mapPins";
 import { type Locale } from "@/i18n/config";
 import { cachedJson, localeFromRequest, upstreamError } from "@/lib/http";
 import { TTL } from "@/server/cache";
+import { withStats } from "@/server/stats/withStats";
 
-export async function GET(
+async function handleGet(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
@@ -17,3 +18,5 @@ export async function GET(
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("stops/[id]/platforms", handleGet);

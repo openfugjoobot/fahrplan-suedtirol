@@ -103,6 +103,24 @@ kein Server.
 
 Neue Routen: Zod-Schema, Use-Case in `src/server/usecases/`, Integrationstest
 und ein Eintrag in dieser Tabelle. Cache-Header gehören in `src/lib/http.ts`.
+Jede Route wird mit `withStats("<name>", handler)` umschlossen (ADR 0011).
+
+## Nutzungsstatistik
+
+`/analytics` zeigt anonyme Tagesaggregate: Anfragen je Route, Verbindungssuchen,
+Abfahrtsaufrufe, häufigste Haltestellen, Suchoptionen, Sprachen und ein
+Wochentag×Stunde-Raster. Dazu den Live-Stand aus Begleiter-, Push- und
+Geräte-Store. `GET /analytics/report?range=7` liefert dieselben Zahlen als JSON.
+
+Gezählt wird im Server (`src/server/stats/`), gebündelt über `after()` und
+gespeichert in Upstash Redis. Keine IP, kein User-Agent, kein Cookie, kein
+Suchtext, keine Zeile pro Anfrage; Besucher nur als HyperLogLog über ein
+Tagessalz. Aufbewahrung 90 Tage (`STATS_RETENTION_DAYS`). Die Seite ist nicht
+verlinkt, trägt `noindex` und steht in `robots.txt`; ein Passwort gibt es
+bewusst nicht (ADR 0011).
+
+**Wichtig beim Lesen:** Antworten mit `s-maxage` beantwortet der CDN-Cache,
+ohne die Funktion aufzurufen. Die Zahlen sind Untergrenzen.
 
 ## Deep-Links
 
@@ -167,6 +185,7 @@ er mit dem laufenden Container. `scripts/deploy.sh` prunt nach dem Build.
 `EFA_BASE_URL`, `CACHE_DB_PATH`, `SIRI_BASE_URL`, `NEXT_PUBLIC_PROTOMAPS_API_KEY`,
 `VAPID_*`, `FCM_SERVICE_ACCOUNT`, `UPSTASH_REDIS_REST_*` (bzw. `KV_REST_API_*`),
 `PUSH_STORE_PATH`, `PUSH_DEVICE_STORE_PATH`, `COMPANION_STORE_PATH`,
+`STATS_ENABLED`, `STATS_RETENTION_DAYS`, `STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`,
 `CRON_SECRET`, `COMPANION_CRON_SECRET`.
 
 Der Minutentakt des Fahrtbegleiters läuft über den Host-Cron

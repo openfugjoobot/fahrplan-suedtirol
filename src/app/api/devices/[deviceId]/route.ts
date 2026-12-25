@@ -10,6 +10,8 @@ import {
   updateDevice,
 } from "@/server/push/devices";
 import { consume } from "@/server/push/rateLimit";
+import { withStats } from "@/server/stats/withStats";
+import { trackDevice } from "@/server/stats/track";
 
 /*
   `PATCH` und `DELETE` auf eine bestehende Registrierung.
@@ -41,7 +43,7 @@ function bearer(request: NextRequest): string | null {
   return token.length > 0 ? token : null;
 }
 
-export async function PATCH(
+async function handlePatch(
   request: NextRequest,
   context: { params: Promise<{ deviceId: string }> },
 ) {
@@ -64,10 +66,11 @@ export async function PATCH(
 
   const updated = await updateDevice(store, deviceId, parsed.data);
   if (!updated) return noStore({ code: "not_found", message: "Gerät nicht gefunden." }, 404);
+  trackDevice("update");
   return noStore({ ok: true, updatedAt: updated.updatedAt });
 }
 
-export async function DELETE(
+async function handleDelete(
   request: NextRequest,
   context: { params: Promise<{ deviceId: string }> },
 ) {
@@ -86,5 +89,9 @@ export async function DELETE(
   }
 
   await deleteDevice(store, deviceId);
+  trackDevice("delete");
   return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }
+
+export const PATCH = withStats("devices/[deviceId]", handlePatch);
+export const DELETE = withStats("devices/[deviceId]", handleDelete);

@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import robots from "../robots";
+
+describe("Dashboard /analytics", () => {
+  it("steht in robots.txt auf disallow", () => {
+    const rules = robots().rules;
+    const list = Array.isArray(rules) ? rules : [rules];
+    expect(list.some((rule) => JSON.stringify(rule).includes("/analytics"))).toBe(true);
+  });
+
+  it("wird nicht von der Sprach-Middleware umgeleitet", () => {
+    /*
+      Ohne die Ausnahme im Matcher macht `/analytics` einen 307 auf
+      `/de/analytics` — die Seite wäre nicht erreichbar.
+    */
+    const source = readFileSync(join(__dirname, "../../middleware.ts"), "utf8");
+    expect(source).toMatch(/api\|analytics/);
+  });
+
+  it("trägt noindex-Header", () => {
+    const source = readFileSync(join(__dirname, "../../../next.config.ts"), "utf8");
+    expect(source).toContain('source: "/analytics"');
+    expect(source).toContain("noindex, nofollow");
+  });
+});

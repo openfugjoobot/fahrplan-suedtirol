@@ -1,0 +1,70 @@
+# ADR 0011 — Nutzungsstatistik: anonym, aggregiert, ohne Rohdaten
+
+## Kontext
+
+Die App soll zeigen, wie sie benutzt wird: wie viele Anfragen ankommen, wie
+oft der Abfahrtsmonitor und die Verbindungssuche laufen, welche Haltestellen
+gefragt sind, welche Suchoptionen gewählt werden, wie viele Fahrtbegleiter
+gestartet und beendet werden. Bisher gab es dafür nichts — nur den
+TTL-Cache, der nach 30 Sekunden nichts mehr über Nutzung sagt.
+
+Die Live-App läuft auf Vercel, hinter einem CDN (`cachedJson` mit
+`s-maxage`). Es gibt keine gemeinsame Platte zwischen den Funktionsinstanzen.
+Die App hat keine Konten (ADR 0003) und verspricht, dass Position und Fahrt
+im Gerät bleiben (ADR 0007). Eine Statistik darf dieses Versprechen nicht
+unterminieren.
+
+## Entscheidung
+
+1. **Nur Tagesaggregate, keine Rohdaten.** Gespeichert wird ein Zähler je Tag:
+   `art|schlüssel → Anzahl` plus ein Wochentag×Stunde-Raster. Es gibt keine
+   Zeile pro Anfrage, keinen Zeitstempel und keinen Freitext. Ein Tag ist ein
+   JSON-Dokument in Upstash Redis, geschrieben über ein Lua-Skript (atomar,
+   ein Aufruf).
+2. **Kein Suchtext.** Die Haltestellensuche zählt nur die Anfrage. Der
+   eingegebene Text kann Adressen oder Namen enthalten und bleibt im Gerät.
+   „Häufigste Haltestellen“ ergibt sich aus den von der App aufgelösten
+   EFA-IDs samt Namen aus der Antwort — das ist genauer als der Tipptext.
+3. **Besucher ohne Personenbezug.** Ein Besuch ist ein HMAC aus
+   `x-forwarded-for` und User-Agent mit einem Salz, das nur für den Tag gilt
+   und nach 48 Stunden aus Redis verschwindet. Der Digest wird nicht
+   gespeichert, sondern nur in einen HyperLogLog gegeben. Danach ist weder
+   der Besucher noch die Zuordnung rekonstruierbar. `DNT: 1` und
+   `Sec-GPC: 1` schalten die Zählung ab.
+4. **Schreiben kostet fast nichts.** Jede Instanz puffert im Speicher und
+   schreibt gebündelt (`STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`), angestoßen über
+   Nexts `after()` — also nach der Antwort. Ein Redis-Kommando je Anfrage wäre
+   mit dem 5-Sekunden-Poller von `/api/vehicles` und der Upstash-Quote nicht
+   vertretbar. Der Puffer ist best effort: ein verlorenes Fenster ist
+   verkraftbar, eine scheiternde Anfrage nicht.
+5. **Jede Route wird umschlossen.** `withStats("name", handler)` zählt Status
+   und Anfrage; die Detailzähler setzen die Handler über `track.ts`. Ein
+   Wächter-Test prüft, dass jede Datei unter `src/app/api/**/route.ts`
+   `withStats` benutzt, damit eine neue Route nicht still durchfällt.
+   `/api/health` bleibt ausgenommen, sonst dominieren Healthchecks.
+6. **Das Dashboard ist offen, aber versteckt.** `/analytics` liegt außerhalb
+   der Sprachpfade (Ausnahme im Middleware-Matcher), ist nirgends verlinkt,
+   trägt `noindex, nofollow` im Kopf und in `robots.txt` und wird nicht
+   gecacht. Bewusst kein Passwort: es gibt kein Konto, die Zahlen sind
+   aggregiert und ohne Personenbezug. Wer die Adresse kennt, sieht
+   Betriebszahlen — das ist die bewusst akzeptierte Folge.
+7. **Daten aus den bestehenden Stores sind kein Tracking.** „Begleiter gerade
+   aktiv“, „Push-Abos“ und „Geräte“ liest das Dashboard direkt aus den
+   vorhandenen Stores. Diese Zahlen entstehen ohnehin, sie werden nicht
+   zusätzlich erhoben.
+
+## Folgen
+
+- **Die Zahlen sind Untergrenzen.** Antworten mit `s-maxage` beantwortet der
+  CDN-Cache, ohne die Funktion aufzurufen. Das steht als Hinweis auf der Seite.
+  Wer die echte Last braucht, fragt die Vercel-Logs, nicht dieses Dashboard.
+- **Aufbewahrung 90 Tage** (`STATS_RETENTION_DAYS`). Tagesdokumente, Namen und
+  Besucher-Skizzen laufen danach aus; das Dashboard zeigt höchstens 90 Tage.
+- **Ohne Upstash Redis** (Dev, Docker ohne Redis) arbeitet ein flüchtiger
+  Speicher-Store. Das Dashboard sagt das. Auf Vercel ist Redis der Regelfall.
+- **Neue Routen brauchen einen Eintrag** in `ROUTE_LABELS` und die
+  `withStats`-Umhüllung; der Wächter-Test erzwingt beides.
+- **Neue Ereignisarten** gehören in `track.ts` und in die Options-Labels in
+  `routes.ts` — nicht als freier String in einen Handler.
+- Der Store ist kein Ersatz für Monitoring: Fehlerraten je Statuscode sind
+  grob (nur 4xx/5xx), Latenzen werden nicht erfasst.

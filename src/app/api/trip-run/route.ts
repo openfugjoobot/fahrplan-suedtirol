@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getTripRun } from "@/server/usecases/tripRun";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
+import { withStats } from "@/server/stats/withStats";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -19,7 +20,7 @@ const Query = z.object({
   time: z.string().regex(/^\d{4}$/).optional(),
 });
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const parsed = Query.safeParse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   if (!parsed.success) return validationError(parsed.error, localeFromRequest(request));
   const { stop, tripKey, line, date, time } = parsed.data;
@@ -32,3 +33,5 @@ export async function GET(request: NextRequest) {
     return upstreamError(error, locale);
   }
 }
+
+export const GET = withStats("trip-run", handleGet);

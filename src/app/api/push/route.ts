@@ -8,6 +8,8 @@ import {
   removePushSubscription,
   savePushSubscription,
 } from "@/server/push/subscriptions";
+import { withStats } from "@/server/stats/withStats";
+import { trackPush } from "@/server/stats/track";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +37,12 @@ function internalError(error: unknown, locale: Locale): NextResponse {
 }
 
 /** Oeffentlicher VAPID-Schluessel fuer das Abo im Browser. */
-export async function GET() {
+async function handleGet() {
   return noStoreJson({ publicKey: getVapidPublicKey() });
 }
 
 /** Push-Abo (Subscription + Sprache) speichern. */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const locale = localeFromRequest(request);
   let body: unknown;
   try {
@@ -56,6 +58,7 @@ export async function POST(request: NextRequest) {
       keys: parsed.data.subscription.keys,
       locale: parsed.data.locale,
     });
+    trackPush("subscribe");
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
@@ -63,7 +66,7 @@ export async function POST(request: NextRequest) {
 }
 
 /** Push-Abo entfernen. */
-export async function DELETE(request: NextRequest) {
+async function handleDelete(request: NextRequest) {
   const locale = localeFromRequest(request);
   let body: unknown;
   try {
@@ -75,8 +78,13 @@ export async function DELETE(request: NextRequest) {
   if (!parsed.success) return validationError(parsed.error, locale);
   try {
     await removePushSubscription(parsed.data.endpoint);
+    trackPush("unsubscribe");
     return noStoreJson({ ok: true });
   } catch (error) {
     return internalError(error, locale);
   }
 }
+
+export const GET = withStats("push", handleGet);
+export const POST = withStats("push", handlePost);
+export const DELETE = withStats("push", handleDelete);

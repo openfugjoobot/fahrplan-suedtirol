@@ -81,11 +81,12 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   /*
-    Nicht anfassen: die API (die App ruft sie selbst auf), Next-Interna und
-    alles mit Dateiendung (Icons, Manifest, Schriften).
+    Nicht anfassen: die API (die App ruft sie selbst auf), das interne Dashboard
+    unter `/analytics` (kein Sprachpfad, kein Cookie), Next-Interna und alles
+    mit Dateiendung (Icons, Manifest, Schriften).
 
     `/it/fahrplan` und `/en/fahrplan` muessen MIT durch — die Regel greift auf
     alles ohne Dateiendung.
   */
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  matcher: ["/((?!api|analytics|_next|.*\\..*).*)"],
 };
