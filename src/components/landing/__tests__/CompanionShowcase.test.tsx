@@ -18,7 +18,7 @@ describe("CompanionShowcase", () => {
       expect(screen.getByText(titel)).toBeInTheDocument();
     }
     expect(
-      screen.getByText("Dein Standort bleibt auf deinem Gerät — der Server kennt nur deinen Plan."),
+      screen.getByText("Dein Standort bleibt auf deinem Gerät. Der Server kennt nur deinen Plan."),
     ).toBeInTheDocument();
     /* Vier Zeilen der Kette — dieselbe Achse und dieselben Knoten wie in der App. */
     expect(container.querySelectorAll(".fp-comp__stage")).toHaveLength(4);

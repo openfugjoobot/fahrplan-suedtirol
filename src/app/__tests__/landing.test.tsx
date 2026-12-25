@@ -51,7 +51,7 @@ describe("Landing Page", () => {
   test("nennt Kosten, Konto und Werbung als eigene Zeile", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const zeile = container.querySelector(".fp-hero__trust");
-    expect(zeile).toHaveTextContent("Kostenlos · Ohne Anmeldung · Ohne Werbung");
+    expect(zeile).toHaveTextContent("Kostenlos, ohne Anmeldung und ohne Werbung.");
     expect(screen.getByText(/Finde deine Verbindung/)).not.toHaveTextContent("Kostenlos");
   });
 
