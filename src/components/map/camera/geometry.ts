@@ -52,8 +52,7 @@ export function boundsOf(points: ReadonlyArray<readonly [number, number]>): LngL
 
 /**
  * Zoomstufe, bei der `bounds` in das Pixel-Rechteck passt.
- *
- * Warum nicht `map.fitBounds`: in der gebauten App (gemessen 29.10.) lag das
+ * Warum nicht `map.fitBounds`: in der gebauten App lag das
  * Ziel bei z5.97, der Stil setzt aber `minZoom` 13. `fitBounds` quittiert ein
  * Ziel ausserhalb des erlaubten Bereichs still — kein Fehler, keine Warnung,
  * die Kamera bleibt stehen. Deshalb rechnen wir die Stufe selbst und klemmen
@@ -99,23 +98,10 @@ export function projectPixel(
   };
 }
 
-/** Pixelabstand zweier geografischer Punkte bei einer Zoomstufe. */
-export function pixelDistance(
-  a: readonly [number, number],
-  b: readonly [number, number],
-  zoom: number,
-): number {
-  const world = WORLD_PX_Z0 * Math.pow(2, zoom);
-  const dx = ((b[0] - a[0]) / 360) * world;
-  const dy = (mercY(b[1]) - mercY(a[1])) * world;
-  return Math.hypot(dx, dy);
-}
-
 /**
  * Index des naechsten Spurpunkts zu einer Koordinate.
- *
  * Reine Rechnung, keine Karten-API. `points` sind [lat, lon] (historisch aus
- * der Leaflet-Fassung so uebernommen).
+ * der frueheren Kartenfassung so uebernommen).
  */
 export function nearestPathIndex(
   points: Array<[number, number]>,

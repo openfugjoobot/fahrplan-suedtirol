@@ -11,13 +11,11 @@ import type { Locale } from "../config";
  * Die Texte stehen seit 22.12. an ZWEI Stellen: `shared/content/<locale>.json`
  * ist die gemeinsame Quelle für Web, Android und iOS, `src/i18n/messages/*.ts`
  * das, was die App tatsächlich lädt. Ein Generator existiert noch nicht.
- *
  * Bis dahin hält dieser Test beide Seiten deckungsgleich — sonst ändert
  * jemand einen Text an einer Stelle, und die App zeigt weiter den alten,
  * ohne dass irgendetwas fehlschlägt. Verglichen wird der geladene Katalog
  * (kein Parsen von Quelltext), damit auch Anführungszeichen und Umlaute
  * exakt stimmen.
- *
  * Fällt der Test, ist die Frage nicht „welcher Wert ist richtig", sondern
  * „warum wurde nur eine Seite geändert".
  */

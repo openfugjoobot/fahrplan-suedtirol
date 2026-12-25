@@ -1,6 +1,5 @@
 /**
  * Gerätekompass über die Device-Orientation-Events (Magnetometer).
- *
  * Die Winkel-Konventionen sind die Falle: `alpha` ist die Drehung um die
  * Erdachse (Z), der Kurs ist deshalb `360 - alpha` — das gilt für die absolute
  * Quelle (`deviceorientationabsolute`, `absolute: true`). iOS liefert mit
@@ -8,7 +7,6 @@
  * aber nicht für die Bildschirmausrichtung; beide Wege werden deshalb um den
  * `screen.orientation.angle` ergänzt, damit die Nadel im Querformat nicht um
  * 90° daneben zeigt.
- *
  * `heading` ist der Kurs in Grad, 0 = Norden, im Uhrzeigersinn — also die
  * Richtung, in die die Oberkante des Bildschirms zeigt. Reine Funktionen ohne
  * React, damit sie testbar bleiben; das Abonnieren der Events steckt in
@@ -68,19 +66,13 @@ export function headingFromOrientationEvent(
   return headingFromAbsoluteAlpha(event.alpha, angle);
 }
 
-/** Ein Gerätesensor ist überhaupt vorhanden (Desktop meist nicht). */
-export function compassSupported(): boolean {
-  return typeof window !== "undefined" && "DeviceOrientationEvent" in window;
-}
-
 /**
  * Erlaubnis anfragen — muss aus einer Nutzergeste kommen (iOS), sonst lehnt
  * Safari ab. Browser ohne `requestPermission` brauchen keine Zustimmung.
- *
  * Nur ein ausdrueckliches `"denied"` blockiert: manche Browser antworten mit
  * dem rohen Berechtigungszustand (`"prompt"`). Ihn wie eine Ablehnung zu
  * behandeln liess die Sensoren nie abonnieren — der Kompass blieb leer, obwohl
- * das Geraet liefern kann (im E2E gemessen 21.12.).
+ * das Geraet liefern kann (im E2E ).
  */
 export async function requestCompassPermission(): Promise<boolean> {
   if (typeof window === "undefined") return false;

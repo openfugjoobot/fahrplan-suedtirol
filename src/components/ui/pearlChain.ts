@@ -11,14 +11,11 @@ export const PEARL_ROW = "grid grid-cols-[18px_minmax(0,1fr)_auto] items-start g
 export const PEARL_AXIS = "fp-axis-draw absolute top-0 bottom-0 w-[3px]";
 export const PEARL_AXIS_STYLE = { left: "9px", marginLeft: "-1.5px" } as const;
 
-/** Halber Hauptknoten — so weit reichen die Achsen-Stummel an den Enden. */
-export const PEARL_NODE_CENTER = 8;
-
 /**
  * Senkrechte Mitte der ersten Textzeile (rem): Haupttext `text-base`
  * (Zeilhoehe 1,5 rem, Mitte 0,75 rem), kleiner Text `text-sm` plus `py-1`
  * (1,25 rem + 2×0,25 rem, Mitte 0,875 rem). Die Perle wird darauf zentriert,
- * damit sie nicht neben dem Namen haengt (gemeldet 20.12.).
+ * damit sie nicht neben dem Namen haengt.
  */
 export const PEARL_TEXT_CENTER_MAIN = 0.75;
 export const PEARL_TEXT_CENTER_SMALL = 0.875;
