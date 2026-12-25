@@ -171,7 +171,7 @@ export function MessageList({ onClose }: { onClose: () => void }) {
         <Sheet role="dialog" ariaLabel={t("messages.title")} className="max-h-full md:w-full" onClose={onClose}>
           <SheetHeader {...{ [SHEET_HEAD]: "" }} className="px-4 pt-3 pb-2.5">
             <div className="min-w-0 flex-1">
-              <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
+              <h1 className="fp-display-title text-lg font-semibold text-[var(--ink)]">{t("messages.title")}</h1>
             </div>
             <IconButton
               icon="x"

@@ -308,7 +308,7 @@ export function SettingsSheet({ state }: { state: SettingsSheetState }) {
               className="px-4 pt-3 pb-2.5"
             >
               <div className="min-w-0 outline-none" tabIndex={-1} data-dialog-focus>
-                <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
+                <h1 className="fp-display-title text-lg font-semibold text-[var(--ink)]">
                   {t("shell.settings")}
                 </h1>
               </div>

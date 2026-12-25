@@ -117,7 +117,7 @@ export function FareSheet({ onClose, tickets, choice, onChoice, title, onSheetTo
       <Sheet role="dialog" ariaLabel={t("fare.title")} className="max-h-full min-w-0 overflow-x-hidden" onClose={onClose}>
         <SheetHeader className="px-4 pt-3 pb-2.5" {...{ [SHEET_HEAD]: "" }}>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold text-[var(--ink)]">{t("fare.title")}</h2>
+            <h2 className="fp-display-title text-lg font-semibold text-[var(--ink)]">{t("fare.title")}</h2>
             <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
               {title ?? t("fare.subtitle")}
             </p>

@@ -155,6 +155,13 @@
   --font-ui: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-bricolage), var(--font-archivo), sans-serif;
   /*
+    Flaechenueberschriften: Landing und App setzen Titel gleich eng. Die
+    Sperrung ist optisch, kein Rhythmus — deshalb steht sie hier und nicht als
+    `tracking-*` an jeder Ueberschrift.
+  */
+  --tracking-display: -0.02em;
+  --leading-display: 1.2;
+  /*
     Alle Textgroessen in rem, nicht px: die eingestellte Schriftgroesse
     (`data-text-size` am <html>) skaliert so die ganze Oberflaeche. Diese Werte
     ueberschreiben die Vorgaben von Tailwind — mit px bliebe jeder Text auf

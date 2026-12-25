@@ -454,7 +454,7 @@ export function TypographyPage({ n, total }: { n: number; total: number }) {
               color: "var(--ink-muted)",
             }}
           >
-            600 · 700 — brand, landing headings, sheet titles, 404. Never body text.
+            600 · 700 — brand, landing headings, sheet titles (incl. fare), 404. Never body text.
           </p>
         </div>
       </Grid>
@@ -462,20 +462,20 @@ export function TypographyPage({ n, total }: { n: number; total: number }) {
       <div>
         <TypeRow
           family="display"
-          meta="display"
+          meta="display / landing hero"
           size="46px"
           weight={700}
-          lineHeight="1.0"
+          lineHeight="1.02"
           tracking="-0.03em"
           sample="Südtirol, ohne Umsteigen."
         />
         <TypeRow
           family="display"
-          meta="display / h2"
-          size="2rem"
+          meta="surface heading / .fp-display-title"
+          size="1.125rem"
           weight={600}
-          lineHeight="1.1"
-          tracking="-0.01em"
+          lineHeight="1.2"
+          tracking="-0.02em"
           sample="Verbindungen und Abfahrten"
         />
         <TypeRow
@@ -517,8 +517,8 @@ export function TypographyPage({ n, total }: { n: number; total: number }) {
           <H3>Role to class</H3>
           <TokenTable
             rows={[
-              { token: "brand wordmark", value: "display 700", use: "46 px on the landing, 15 px in the header" },
-              { token: "surface heading", value: "display 600", use: "clamp(1.375rem, 3.4vw, 2rem)" },
+              { token: "brand wordmark", value: "display 700", use: "18.4 px, landing + app" },
+              { token: "surface heading", value: "display 600", use: "1.125rem · −0.02em · lh 1.2" },
               { token: "body", value:"--text-md", use: "0.9375rem, lh 1.45 — set on <body>" },
               { token: "row title", value: "--text-sm", use: "0.8125rem, weight 500" },
               { token: "meta / caption", value: "--text-xs", use: "0.75rem, muted, weight 500" },
@@ -535,7 +535,7 @@ export function TypographyPage({ n, total }: { n: number; total: number }) {
               <><b>One weight per level.</b> 500 is a row title, 600 is emphasis inside a sentence, 700 is data.</>,
               <><b>No letter-spacing on body text.</b> Only uppercase labels get 0.06–0.14em.</>,
               <><b>No font below 0.6875rem.</b> Small caps labels are 11 px, the footer of a sheet 8 px — the sheet is print only.</>,
-              <><b>Never a second family.</b> Display is Bricolage; everything else is Archivo.</>,
+              <><b>Never a second family.</b> Display is Bricolage via <Tok>.fp-display-title</Tok> (family, −0.02em, 1.2); everything else is Archivo.</>,
             ]}
           />
         </div>

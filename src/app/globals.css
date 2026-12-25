@@ -16,6 +16,14 @@
   --color-ok: var(--ok);
   --font-sans: var(--font-ui);
   --font-display-family: var(--font-display);
+  /*
+    `text-lg` ist in dieser App ueberall eine Flaechenueberschrift (sechs
+    Stellen, alle mit `.fp-display-title`). Tailwinds Standard-Zeilenabstand
+    von 1,556 ist fuer Titel zu locker und wuerde die Sperrung aus dem Token
+    optisch wieder aufheben — also kommt er aus demselben Token wie die
+    Displayschrift.
+  */
+  --text-lg--line-height: var(--leading-display);
 }
 
 * {
@@ -93,6 +101,28 @@ time,
 
   a:hover {
     text-decoration: underline;
+  }
+}
+
+/*
+  Displayschrift (Bricolage Grotesque) — EINE Stelle für Familie, Sperrung und
+  Zeilenabstand. Vorher stand `font-[family-name:var(--font-display)]` in jeder
+  Fläche einzeln; die Landing setzte Titel enger (`-0.02em`) als die Auskunft,
+  obwohl beide dieselbe Stimme sprechen sollen.
+
+  Bewusst in `components`, nicht ungelagert: so gewinnen `text-lg`,
+  `font-semibold` und `text-[var(--ink)]` aus den Utilities weiterhin, und nur
+  das, was hier steht, ist gemeinsam.
+*/
+@layer components {
+  .fp-display {
+    font-family: var(--font-display);
+  }
+
+  .fp-display-title {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
   }
 }
 

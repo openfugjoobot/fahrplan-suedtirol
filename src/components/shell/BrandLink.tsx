@@ -73,7 +73,7 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         Landing bisher hatte (1,15 rem und 1,05 rem bei 16 px Wurzel).
         Unter 340 px bleibt nur das Icon.
       */}
-      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[18.4px] font-bold tracking-[-0.02em] text-[var(--ink)] max-[420px]:text-[16.8px] max-[340px]:hidden">
+      <span className="min-w-0 truncate fp-display-title text-[18.4px] font-bold text-[var(--ink)] max-[420px]:text-[16.8px] max-[340px]:hidden">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>

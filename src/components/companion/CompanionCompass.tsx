@@ -280,7 +280,7 @@ export function CompanionCompass({
                   <span key={key} className={cn("absolute leading-none", wrapper)}>
                     <span
                       className={cn(
-                        "block font-[family-name:var(--font-display)] font-bold",
+                        "block fp-display font-bold",
                         strong
                           ? "text-[var(--brand)] text-3xl md:text-5xl"
                           : "text-2xl text-[var(--ink)] opacity-60 md:text-4xl",
