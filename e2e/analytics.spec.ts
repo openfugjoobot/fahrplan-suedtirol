@@ -19,6 +19,12 @@ test.describe("/analytics", () => {
     const headers = response?.headers() ?? {};
     expect(headers["x-robots-tag"]).toContain("noindex");
     expect(headers["cache-control"]).toContain("no-store");
+
+    // Die Zieh-Geste zum Neuladen ist auf dieser Seite erlaubt (globals.css sperrt sie).
+    const overscroll = await page.evaluate(
+      () => getComputedStyle(document.documentElement).overscrollBehaviorY,
+    );
+    expect(overscroll).toBe("auto");
   });
 
   test("liefert den Bericht als JSON", async ({ request }) => {

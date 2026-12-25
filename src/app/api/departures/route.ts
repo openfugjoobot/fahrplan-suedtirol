@@ -6,7 +6,7 @@ import { parseModes } from "@/domain/transportModes";
 import { badRequest, cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
 import { withStats } from "@/server/stats/withStats";
-import { trackDepartureSearch } from "@/server/stats/track";
+import { statsSource, trackDepartureSearch } from "@/server/stats/track";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -49,9 +49,7 @@ async function handleGet(request: NextRequest) {
       {
         locale,
         stop: parsed.data.stop,
-        coord: parsed.data.coord,
-        arrivals: parsed.data.arrivals === "1",
-        modes,
+        source: statsSource(request.nextUrl.searchParams.get("source")),
       },
       result,
     );

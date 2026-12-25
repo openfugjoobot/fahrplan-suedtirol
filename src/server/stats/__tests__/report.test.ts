@@ -7,19 +7,21 @@ const day1: DayDoc = {
   c: {
     "api|vehicles": 100,
     "api|connections": 10,
-    "api|departures": 4,
+    // 4 App + 5 Landing Page (Ring/Ticker); zählt für die KPI als App.
+    "api|departures": 9,
     "api_err|connections:502": 1,
     "search|1>2": 3,
     "search|2>3": 1,
+    "search|landing:66002958>66002202": 1,
     "stop|1": 5,
     "stop|2": 4,
     "stop|3": 1,
+    "stop|landing:66002202": 5,
+    "source|landing": 6,
+    "source|landing-connections": 1,
+    "source|landing-departures": 5,
+    // Altbestand: Filter wurden früher erfasst, das Dashboard ignoriert sie.
     "option|direction=departure": 4,
-    "option|direction=arrival": 1,
-    "option|maxChanges=1": 2,
-    "option|maxChanges=standard": 3,
-    "option|modes=bus,train": 2,
-    "option|modes=alle": 1,
     "option|barriere=wheelchair": 1,
     "locale|de": 9,
     "locale|it": 1,
@@ -43,16 +45,22 @@ const report = buildReport({
   days: ["2026-12-25", "2026-12-26"],
   docs: [day1, day2],
   visitors: [7, 5],
-  labels: { "stop|1": "Bozen, Busbahnhof", "stop|2": "Meran, Bahnhof" },
+  labels: {
+    "stop|1": "Bozen, Busbahnhof",
+    "stop|2": "Meran, Bahnhof",
+    "stop|66002958": "Bozen, Busbahnhof",
+    "stop|landing:66002202": "Bozen, Drususallee",
+  },
   live: { companions: 2, pushSubscriptions: 40, devices: 3 },
   generatedAt: "2026-12-26T10:00:00.000Z",
 });
 
 describe("Bericht", () => {
   it("summiert die Kennzahlen über die Tage", () => {
-    expect(report.totals.api).toBe(116);
+    expect(report.totals.api).toBe(121);
     expect(report.totals.errors).toBe(1);
     expect(report.totals.searches).toBe(4);
+    // Abfahrten: 9 Aufrufe minus 5 der Landing Page.
     expect(report.totals.departures).toBe(4);
     expect(report.totals.stops).toBe(11);
     expect(report.totals.visitors).toBe(12);
@@ -84,29 +92,36 @@ describe("Bericht", () => {
     expect(report.stops.find((stop) => stop.key === "3")?.label).toBe("3");
   });
 
+  it("trennt die Landing Page von der App-Nutzung", () => {
+    // Die Drususallee der Demo-Linie steht nicht in der App-Rangliste.
+    expect(report.stops.map((stop) => stop.key)).not.toContain("66002202");
+    expect(report.stops.map((stop) => stop.key)).not.toContain("landing:66002202");
+
+    expect(report.landing).toMatchObject({
+      requests: 6,
+      connections: 1,
+      departures: 5,
+    });
+    expect(report.landing.stops).toEqual([
+      { key: "66002202", label: "Bozen, Drususallee", count: 5 },
+    ]);
+    expect(report.landing.pairs[0]?.label).toBe(
+      "Bozen, Busbahnhof → Bozen, Drususallee",
+    );
+  });
+
   it("beschriftet Verbindungspaare mit beiden Namen", () => {
     expect(report.pairs[0]?.label).toBe("Bozen, Busbahnhof → Meran, Bahnhof");
     expect(report.pairs[0]?.count).toBe(3);
   });
 
-  it("gruppiert die Suchmaske und übersetzt Werte", () => {
-    const direction = report.options.find((group) => group.group === "direction");
-    expect(direction?.values[0]).toEqual({ key: "departure", label: "Abfahrt", count: 4 });
-
-    const changes = report.options.find((group) => group.group === "maxChanges");
-    // „1“ ist hier eine Zahl, kein Ja/Nein.
-    expect(changes?.values.find((value) => value.key === "1")?.label).toBe("1");
-
-    const modes = report.options.find((group) => group.group === "modes");
-    expect(modes?.values.find((value) => value.key === "bus,train")?.label).toBe(
-      "Bus + Zug",
-    );
-    expect(modes?.values.find((value) => value.key === "alle")?.label).toBe(
-      "Alle (kein Filter)",
-    );
-
-    const barrier = report.options.find((group) => group.group === "barriere");
-    expect(barrier?.values[0]?.label).toBe("Rollstuhl");
+  it("ignoriert alte Filterzähler", () => {
+    /*
+      `option|…` wurde früher erfasst. Die Zähler bleiben bis zum Ablauf in
+      Redis, dürfen den Bericht aber nicht mehr verändern.
+    */
+    expect(report.totals.searches).toBe(4);
+    expect(report.totals.api).toBe(121);
   });
 
   it("übernimmt das Wochentag×Stunde-Raster", () => {
@@ -126,6 +141,13 @@ describe("Bericht", () => {
     expect(empty.totals.api).toBe(0);
     expect(empty.routes).toEqual([]);
     expect(empty.days).toEqual([]);
+    expect(empty.landing).toEqual({
+      requests: 0,
+      connections: 0,
+      departures: 0,
+      stops: [],
+      pairs: [],
+    });
     expect(empty.live).toEqual({
       companions: null,
       pushSubscriptions: null,

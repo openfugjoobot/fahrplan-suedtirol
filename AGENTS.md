@@ -80,6 +80,10 @@ Gedächtnis über EFA-Verhalten kodieren.
   (`src/server/stats/__tests__/instrumentation.test.ts`) prüft beides.
 - Detailzähler gehören in `src/server/stats/track.ts`, nicht als freier String
   in den Handler. Neue Anzeigenamen in `routes.ts`.
+- **Landing Page getrennt halten:** ihre Abrufe tragen `source=landing`; die
+  Zähler bekommen das Präfix `landing:` und erscheinen in einer eigenen Karte.
+  Neue Landing-Abrufe über `liveDepartures`/`demoRoute` also immer mit dem
+  Parameter.
 - **Schreiben nie im Antwortpfad:** puffern, über `after()` bündeln
   (`STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`). Ein Fehler beim Flush darf keine
   Anfrage scheitern lassen.

@@ -6,7 +6,7 @@ import { badRequest, cachedJson, upstreamError, validationError, localeFromReque
 import { TTL } from "@/server/cache";
 import { parseCoords } from "@/lib/coords";
 import { withStats } from "@/server/stats/withStats";
-import { trackStopSearch } from "@/server/stats/track";
+import { statsSource, trackStopSearch } from "@/server/stats/track";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -32,7 +32,7 @@ async function handleGet(request: NextRequest) {
     if (query.trim().length < 3) return badRequest("q: mindestens 3 Zeichen");
     const stops = await findStops(query, locale);
     // Nur die Anfrage zählen, nie den Suchtext: darin können Adressen stehen.
-    trackStopSearch();
+    trackStopSearch(statsSource(request.nextUrl.searchParams.get("source")));
     return cachedJson({ stops }, TTL.stops);
   } catch (error) {
     return upstreamError(error, locale);

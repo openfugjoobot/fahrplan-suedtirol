@@ -29,6 +29,15 @@ export const TICKER_LIMIT = 5;
  * Waltherplatz Bus, Drususallee Straße, Therme Bus, Brixen Bahnhof Zug,
  * Rittner Seilbahn Seilbahn.
  */
+/**
+ * Straßen-ID der Drususallee in Bozen. EFA löst sie als Start und Ziel auf —
+ * dieselbe Kennung, die die Ring-Vorschau als Knoten zeigt. Einen Halt
+ * „Drususallee“ gibt es nicht; die nächsten Halte heißen Feuerwehr und
+ * Walter-Tobagi-Weg. Für die Beispielstrecke ist die Straße das Ziel.
+ */
+export const DRUSUSALLEE_ID =
+  "streetID:1::22021008:-1:Drususallee:Bozen:Drususallee::Drususallee: 39100:ANY:DIVA_STREET:678149:348505:APBV:apb:0";
+
 export const RING_DEMO_STOPS: readonly Stop[] = [
   {
     id: "66002084",
@@ -39,7 +48,7 @@ export const RING_DEMO_STOPS: readonly Stop[] = [
     kind: "stop",
   },
   {
-    id: "streetID:1::22021008:-1:Drususallee:Bozen:Drususallee::Drususallee: 39100:ANY:DIVA_STREET:678149:348505:APBV:apb:0",
+    id: DRUSUSALLEE_ID,
     name: "Drususallee",
     place: "Bozen",
     coords: "11.321461,46.493460",
@@ -79,7 +88,7 @@ export async function fetchDepartures(
   locale: Locale,
   limit = TICKER_LIMIT,
 ): Promise<DeparturesResult> {
-  const url = `/api/departures?stop=${encodeURIComponent(stopId)}&limit=${limit}&locale=${locale}`;
+  const url = `/api/departures?stop=${encodeURIComponent(stopId)}&limit=${limit}&locale=${locale}&source=landing`;
   /*
     Mit Zeitlimit: ohne Signal blieb der erste Bildschirm bei langsamer EFA
     beliebig lange leer und behauptete trotzdem „aktualisiert vor 0 s".
@@ -107,7 +116,7 @@ export async function fetchNearbyDepartures(
 ): Promise<DeparturesResult> {
   const url =
     `/api/departures?coord=${encodeURIComponent(coord)}` +
-    `&radius=${radius}&limit=${limit}&locale=${locale}`;
+    `&radius=${radius}&limit=${limit}&locale=${locale}&source=landing`;
   const signal =
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(ABRUF_TIMEOUT_MS)

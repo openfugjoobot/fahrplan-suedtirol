@@ -24,4 +24,15 @@ describe("Dashboard /analytics", () => {
     expect(source).toContain('source: "/analytics"');
     expect(source).toContain("noindex, nofollow");
   });
+
+  it("erlaubt die Zieh-Geste zum Neuladen", () => {
+    /*
+      Die Auskunft sperrt `overscroll-behavior` in globals.css. Das Dashboard
+      ist eine Leseseite; die Geste muss dort wieder greifen, sonst lädt das
+      Telefon die Zahlen nie nach.
+    */
+    const css = readFileSync(join(__dirname, "../analytics/analytics.css"), "utf8");
+    expect(css).toContain("html:has(.an-page)");
+    expect(css).toContain("overscroll-behavior-y: auto");
+  });
 });

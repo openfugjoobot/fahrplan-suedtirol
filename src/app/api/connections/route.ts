@@ -7,7 +7,7 @@ import { cachedJson, upstreamError, validationError, localeFromRequest } from "@
 import { TTL } from "@/server/cache";
 import { SearchOptionParams } from "@/app/api/searchOptionParams";
 import { withStats } from "@/server/stats/withStats";
-import { trackConnectionSearch } from "@/server/stats/track";
+import { statsSource, trackConnectionSearch } from "@/server/stats/track";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
@@ -48,19 +48,7 @@ async function handleGet(request: NextRequest) {
         locale,
         from,
         to,
-        via: via ?? null,
-        arrival: arr === "1",
-        routeType: options.routeType,
-        maxChanges: options.maxChanges,
-        walkingSpeed: options.walkingSpeed,
-        noStairs: options.noStairs,
-        noEscalators: options.noEscalators,
-        noElevators: options.noElevators,
-        lowPlatformOnly: options.lowPlatformOnly,
-        wheelchair: options.wheelchair,
-        bikeTakeAlong: options.bikeTakeAlong,
-        longDistance: options.longDistance,
-        modes: parsedModes,
+        source: statsSource(request.nextUrl.searchParams.get("source")),
       },
       result,
     );

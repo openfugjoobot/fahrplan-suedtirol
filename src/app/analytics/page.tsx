@@ -23,6 +23,16 @@ function share(value: number, total: number): number {
   return total > 0 ? Math.round((value / total) * 100) : 0;
 }
 
+/** Anteil als Text; ohne Nenner ein Strich statt einer irreführenden 0 %. */
+function shareOf(value: number, total: number): string {
+  return total > 0 ? `${share(value, total)} %` : "—";
+}
+
+function perVisitor(value: number, visitors: number): string {
+  if (visitors <= 0) return "—";
+  return (value / visitors).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+}
+
 function width(value: number, max: number): string {
   if (max <= 0 || value <= 0) return "0%";
   return `${Math.max(2, Math.round((value / max) * 100))}%`;
@@ -80,6 +90,7 @@ export default async function AnalyticsPage({
         mit <code>s-maxage</code> liefern den CDN-Cache aus, ohne die Funktion
         aufzurufen. Die Zahlen sind deshalb Untergrenzen der echten Nutzung.
       </p>
+      <p className="an-note an-pull-hint">Zum Aktualisieren nach unten ziehen.</p>
 
       {!enabled && (
         <p className="an-warn">
@@ -266,6 +277,7 @@ export default async function AnalyticsPage({
 
             <section className="an-card">
               <h2 className="an-card__title">Häufigste Haltestellen</h2>
+              <p className="an-card__hint">App-Nutzung, ohne Landing Page</p>
               {report.stops.length === 0 ? (
                 <p className="an-empty">Noch keine Daten.</p>
               ) : (
@@ -305,7 +317,51 @@ export default async function AnalyticsPage({
             </section>
 
             <section className="an-card">
+              <h2 className="an-card__title">Landing Page</h2>
+              <p className="an-card__hint">
+                Demo-Linie, Ring und Ticker · {num(report.landing.requests)}{" "}
+                API-Aufrufe ({num(report.landing.connections)} Verbindungen,{" "}
+                {num(report.landing.departures)} Abfahrten)
+              </p>
+              {report.landing.stops.length === 0 ? (
+                <p className="an-empty">Noch keine Daten.</p>
+              ) : (
+                <>
+                  <table className="an-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Haltestelle</th>
+                        <th scope="col" className="an-num">
+                          Aufrufe
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.landing.stops.map((stop) => (
+                        <tr key={stop.key}>
+                          <td>{stop.label}</td>
+                          <td className="an-num">{num(stop.count)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {report.landing.pairs.length > 0 && (
+                    <ul className="an-list" style={{ marginTop: "0.75rem" }}>
+                      {report.landing.pairs.map((pair) => (
+                        <li key={pair.key}>
+                          <span>{pair.label}</span>
+                          <span className="an-list__count">{num(pair.count)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </section>
+
+            <section className="an-card">
               <h2 className="an-card__title">Häufigste Verbindungen</h2>
+              <p className="an-card__hint">App-Nutzung, ohne Landing Page</p>
               {report.pairs.length === 0 ? (
                 <p className="an-empty">Noch keine Daten.</p>
               ) : (
@@ -323,46 +379,66 @@ export default async function AnalyticsPage({
 
           <div className="an-grid">
             <section className="an-card">
-              <h2 className="an-card__title">Suchmaske</h2>
-              {report.options.length === 0 ? (
+              <h2 className="an-card__title">Verhalten</h2>
+              <p className="an-card__hint">Von der Suche bis zur Ankunft</p>
+              {report.totals.searches === 0 &&
+              report.totals.companionsStarted === 0 ? (
                 <p className="an-empty">Noch keine Daten.</p>
               ) : (
-                report.options.map((group) => {
-                  const total = group.values.reduce(
-                    (sum, value) => sum + value.count,
-                    0,
-                  );
-                  return (
-                    <div className="an-option-group" key={group.group}>
-                      <h3 className="an-option-group__title">{group.label}</h3>
-                      {group.values.map((value) => (
-                        <div className="an-option-row" key={`${group.group}-${value.key}`}>
-                          <span className="an-option-row__value" title={value.label}>
-                            {value.label}
-                          </span>
-                          <span className="an-barwrap">
-                            <span
-                              className="an-bar"
-                              style={{ width: width(value.count, Math.max(1, total)) }}
-                            />
-                          </span>
-                          <span className="an-option-row__count">
-                            {share(value.count, total)} %
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })
+                <>
+                  <table className="an-table">
+                    <tbody>
+                      <tr>
+                        <th scope="row">Verbindungssuchen</th>
+                        <td className="an-num">{num(report.totals.searches)}</td>
+                        <td className="an-muted" />
+                      </tr>
+                      <tr>
+                        <th scope="row">Fahrtbegleiter gestartet</th>
+                        <td className="an-num">{num(report.totals.companionsStarted)}</td>
+                        <td className="an-muted">
+                          {shareOf(
+                            report.totals.companionsStarted,
+                            report.totals.searches,
+                          )}
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">… angekommen</th>
+                        <td className="an-num">{num(report.totals.companionsFinished)}</td>
+                        <td className="an-muted">
+                          {shareOf(
+                            report.totals.companionsFinished,
+                            report.totals.companionsStarted,
+                          )}
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">… abgebrochen</th>
+                        <td className="an-num">{num(report.totals.companionsCancelled)}</td>
+                        <td className="an-muted">
+                          {shareOf(
+                            report.totals.companionsCancelled,
+                            report.totals.companionsStarted,
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="an-note">
+                    Suchen je Tagesbesucher:{" "}
+                    {perVisitor(report.totals.searches, report.totals.visitors)}.
+                    Prozent: Starts bezogen auf Suchen, Ankunft und Abbruch auf
+                    gestartete Begleiter.
+                  </p>
+                </>
               )}
             </section>
 
             <section className="an-card">
               <h2 className="an-card__title">Nach Wochentag und Stunde</h2>
               <Heatmap slots={report.slots} />
-              <h3 className="an-option-group__title" style={{ marginTop: "1rem" }}>
-                Sprachen
-              </h3>
+              <h3 className="an-subtitle">Sprachen</h3>
               {report.locales.length === 0 ? (
                 <p className="an-empty">Noch keine Daten.</p>
               ) : (
@@ -383,16 +459,19 @@ export default async function AnalyticsPage({
       <footer className="an-footer">
         <p>
           Gespeichert werden nur Tageszähler: Route, Haltestellen-ID und Name,
-          gewählte Suchoptionen und Sprache. Keine IP-Adresse, kein
-          User-Agent, kein Cookie, kein Freitext und keine Zeile pro Anfrage.
-          Besucher werden über ein Tages-Salz und einen HyperLogLog geschätzt;
-          das Salz verschwindet nach 48 Stunden, die Zähler nach{" "}
-          <code>STATS_RETENTION_DAYS</code> (Standard 90) Tagen.
+          Sprache und Ereignisse des Fahrtbegleiters. Keine IP-Adresse, kein
+          User-Agent, kein Cookie, kein Freitext, kein Suchtext und keine Zeile
+          pro Anfrage. Suchfilter werden nicht erhoben. Besucher werden über
+          ein Tages-Salz und einen HyperLogLog geschätzt; das Salz verschwindet
+          nach 48 Stunden, die Zähler nach <code>STATS_RETENTION_DAYS</code>{" "}
+          (Standard 90) Tagen.
         </p>
         <p>
           Nicht gezählt: Aufrufe, die der CDN-Cache beantwortet, und Seiten, die
-          gar keine API brauchen. Der 5-Sekunden-Poller für Fahrzeugpositionen
-          zählt mit, steht aber außerhalb des Stundenprofils.
+          gar keine API brauchen. Der 30-Sekunden-Poller für Fahrzeugpositionen
+          zählt mit, steht aber außerhalb des Stundenprofils. Aufrufe der
+          Landing Page (Demo-Linie, Ring, Ticker) stecken in den Gesamtzahlen,
+          bei Haltestellen und Verbindungen stehen sie getrennt.
         </p>
       </footer>
     </main>

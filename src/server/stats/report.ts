@@ -1,12 +1,5 @@
 import { shortDayLabel, weekdayFromShort } from "./time";
-import {
-  LOCALE_LABELS,
-  MARKER_GROUPS,
-  MODE_LABELS,
-  OPTION_GROUP_LABELS,
-  OPTION_VALUE_LABELS,
-  ROUTE_LABELS,
-} from "./routes";
+import { LOCALE_LABELS, ROUTE_LABELS } from "./routes";
 import { emptyDay, parseCounterId, type DayDoc } from "./types";
 
 /*
@@ -31,6 +24,16 @@ export interface RouteRow extends CountRow {
   errors: number;
 }
 
+/** Eigene Zahlen der Landing Page — getrennt von der App-Nutzung. */
+export interface LandingReport {
+  /** Alle API-Aufrufe, die die Landing Page ausgelöst hat. */
+  requests: number;
+  connections: number;
+  departures: number;
+  stops: CountRow[];
+  pairs: CountRow[];
+}
+
 export interface ReportDay {
   day: string;
   label: string;
@@ -40,12 +43,6 @@ export interface ReportDay {
   searches: number;
   departures: number;
   companions: number;
-}
-
-export interface ReportOptionGroup {
-  group: string;
-  label: string;
-  values: CountRow[];
 }
 
 export interface ReportSlot {
@@ -74,9 +71,9 @@ export interface Report {
   routes: RouteRow[];
   stops: CountRow[];
   pairs: CountRow[];
-  options: ReportOptionGroup[];
   locales: CountRow[];
   slots: ReportSlot[];
+  landing: LandingReport;
   live: LiveNumbers;
 }
 
@@ -110,42 +107,21 @@ function errorRoute(key: string): string {
   return separator > 0 ? key.slice(0, separator) : key;
 }
 
-function bumpOption(
-  options: Map<string, Map<string, number>>,
-  key: string,
-  count: number,
-): void {
-  const separator = key.indexOf("=");
-  if (separator <= 0) return;
-  const group = key.slice(0, separator);
-  const value = key.slice(separator + 1) || "1";
-  const values = options.get(group) ?? new Map<string, number>();
-  values.set(value, (values.get(value) ?? 0) + count);
-  options.set(group, values);
-}
-
-function optionLabel(group: string, value: string): string {
-  if (group === "modes") {
-    if (value === "alle") return OPTION_VALUE_LABELS.alle ?? "Alle";
-    return value
-      .split(",")
-      .map((mode) => MODE_LABELS[mode] ?? mode)
-      .join(" + ");
-  }
-  if (value === "1" && MARKER_GROUPS.has(group)) return "Ja";
-  return OPTION_VALUE_LABELS[value] ?? value;
-}
-
 export function buildReport(input: ReportInput): Report {
   const routes = new Map<string, number>();
   const errors = new Map<string, number>();
   const stops = new Map<string, number>();
   const pairs = new Map<string, number>();
-  const options = new Map<string, Map<string, number>>();
+  const landingStops = new Map<string, number>();
+  const landingPairs = new Map<string, number>();
   const locales = new Map<string, number>();
   const companions = new Map<string, number>();
   const slots = new Map<string, number>();
+  const landing = { requests: 0, connections: 0, departures: 0 };
   const days: ReportDay[] = [];
+
+  const landingId = (key: string): string | null =>
+    key.startsWith("landing:") ? key.slice("landing:".length) : null;
 
   input.days.forEach((day, index) => {
     const doc = input.docs[index] ?? emptyDay();
@@ -159,6 +135,7 @@ export function buildReport(input: ReportInput): Report {
       departures: 0,
       companions: 0,
     };
+    let landingDepartures = 0;
 
     for (const [id, count] of Object.entries(doc.c)) {
       if (!Number.isFinite(count) || count <= 0) continue;
@@ -175,18 +152,35 @@ export function buildReport(input: ReportInput): Report {
           bump(errors, errorRoute(key), count);
           point.errors += count;
           break;
-        case "search":
+        case "search": {
+          const vonLanding = landingId(key);
+          if (vonLanding !== null) {
+            bump(landingPairs, vonLanding, count);
+            break;
+          }
           bump(pairs, key, count);
           point.searches += count;
           break;
-        case "stop":
-          bump(stops, key, count);
+        }
+        case "stop": {
+          const vonLanding = landingId(key);
+          bump(vonLanding !== null ? landingStops : stops, vonLanding ?? key, count);
           break;
+        }
         case "option":
-          bumpOption(options, key, count);
+          // Altbestand aus der Zeit vor der Filter-Erfassung: wird ignoriert
+          // und läuft mit der Aufbewahrung aus.
           break;
         case "locale":
           bump(locales, key, count);
+          break;
+        case "source":
+          if (key === "landing") landing.requests += count;
+          if (key === "landing-connections") landing.connections += count;
+          if (key === "landing-departures") {
+            landing.departures += count;
+            landingDepartures += count;
+          }
           break;
         case "companion":
           bump(companions, key, count);
@@ -198,6 +192,9 @@ export function buildReport(input: ReportInput): Report {
       }
     }
 
+    // „Abfahrtsaufrufe“ meint die App, nicht Ring/Ticker der Landing Page.
+    point.departures = Math.max(0, point.departures - landingDepartures);
+
     for (const [slot, count] of Object.entries(doc.s)) {
       if (Number.isFinite(count) && count > 0) bump(slots, slot, count);
     }
@@ -205,7 +202,16 @@ export function buildReport(input: ReportInput): Report {
     days.push(point);
   });
 
-  const stopName = (id: string): string => input.labels[`stop|${id}`] ?? id;
+  const stopName = (id: string): string =>
+    input.labels[`stop|${id}`] ?? input.labels[`stop|landing:${id}`] ?? id;
+
+  const pairLabel = (key: string): string => {
+    const separator = key.indexOf(">");
+    if (separator < 0) return key;
+    const from = key.slice(0, separator);
+    const to = key.slice(separator + 1);
+    return `${stopName(from)} → ${stopName(to)}`;
+  };
   const totals = {
     visitors: days.reduce((sum, day) => sum + day.visitors, 0),
     api: days.reduce((sum, day) => sum + day.api, 0),
@@ -242,33 +248,13 @@ export function buildReport(input: ReportInput): Report {
     }))
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, "de"));
 
-  const optionGroups: ReportOptionGroup[] = [...options.entries()]
-    .map(([group, values]) => ({
-      group,
-      label: OPTION_GROUP_LABELS[group] ?? group,
-      values: rows(values, 8, (value) => optionLabel(group, value)),
-    }))
-    .sort((a, b) => {
-      const order = Object.keys(OPTION_GROUP_LABELS);
-      const left = order.indexOf(a.group);
-      const right = order.indexOf(b.group);
-      return (left < 0 ? 99 : left) - (right < 0 ? 99 : right);
-    });
-
   return {
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     days,
     totals,
     routes: routeRows,
     stops: rows(stops, 20, stopName),
-    pairs: rows(pairs, 15, (key) => {
-      const separator = key.indexOf(">");
-      if (separator < 0) return key;
-      const from = key.slice(0, separator);
-      const to = key.slice(separator + 1);
-      return `${stopName(from)} → ${stopName(to)}`;
-    }),
-    options: optionGroups,
+    pairs: rows(pairs, 15, pairLabel),
     locales: rows(locales, 5, (key) => LOCALE_LABELS[key] ?? key),
     slots: [...slots.entries()]
       .map(([key, count]) => {
@@ -281,6 +267,13 @@ export function buildReport(input: ReportInput): Report {
       })
       .filter((slot) => Number.isInteger(slot.hour) && slot.hour >= 0 && slot.hour <= 23)
       .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour),
+    landing: {
+      requests: landing.requests,
+      connections: landing.connections,
+      departures: landing.departures,
+      stops: rows(landingStops, 10, stopName),
+      pairs: rows(landingPairs, 10, pairLabel),
+    },
     live: input.live ?? { companions: null, pushSubscriptions: null, devices: null },
   };
 }

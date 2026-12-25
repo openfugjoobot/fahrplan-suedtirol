@@ -116,7 +116,7 @@ export function RingShowcase({ locale, appHref }: Props) {
         `/api/connections?locale=${locale}` +
         `&from=${encodeURIComponent(from.id)}` +
         `&to=${encodeURIComponent(to.id)}` +
-        `&date=${datum}&time=${zeit}`;
+        `&date=${datum}&time=${zeit}&source=landing`;
 
       void fetch(url)
         .then(async (antwort) => {

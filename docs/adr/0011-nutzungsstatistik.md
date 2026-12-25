@@ -4,7 +4,7 @@
 
 Die App soll zeigen, wie sie benutzt wird: wie viele Anfragen ankommen, wie
 oft der Abfahrtsmonitor und die Verbindungssuche laufen, welche Haltestellen
-gefragt sind, welche Suchoptionen gewählt werden, wie viele Fahrtbegleiter
+gefragt sind und wie viele Fahrtbegleiter
 gestartet und beendet werden. Bisher gab es dafür nichts — nur den
 TTL-Cache, der nach 30 Sekunden nichts mehr über Nutzung sagt.
 
@@ -21,8 +21,12 @@ unterminieren.
    Zeile pro Anfrage, keinen Zeitstempel und keinen Freitext. Ein Tag ist ein
    JSON-Dokument in Upstash Redis, geschrieben über ein Lua-Skript (atomar,
    ein Aufruf).
-2. **Kein Suchtext.** Die Haltestellensuche zählt nur die Anfrage. Der
-   eingegebene Text kann Adressen oder Namen enthalten und bleibt im Gerät.
+2. **Kein Suchtext, keine Filter.** Die Haltestellensuche zählt nur die
+   Anfrage. Der eingegebene Text kann Adressen oder Namen enthalten und bleibt
+   im Gerät. Suchoptionen (Umstiege, Gehtempo, Barrieren, Verkehrsmittel)
+   werden nicht erfasst: Sie sagen wenig über die Nutzung und kosten nur
+   Daten. Statt ihrer zeigt das Dashboard den Weg von der Suche über den
+   gestarteten Begleiter bis zur Ankunft.
    „Häufigste Haltestellen“ ergibt sich aus den von der App aufgelösten
    EFA-IDs samt Namen aus der Antwort — das ist genauer als der Tipptext.
 3. **Besucher ohne Personenbezug.** Ein Besuch ist ein HMAC aus
@@ -52,6 +56,14 @@ unterminieren.
    aktiv“, „Push-Abos“ und „Geräte“ liest das Dashboard direkt aus den
    vorhandenen Stores. Diese Zahlen entstehen ohnehin, sie werden nicht
    zusätzlich erhoben.
+8. **Die Landing Page zählt getrennt.** Sie nutzt dieselben API-Routen wie die
+   Auskunft; ihre Aufrufe tragen `source=landing` (Demo-Linie, Ring, Ticker).
+   Haltestellen und Start/Ziel-Paare bekommen dann das Präfix `landing:` und
+   stehen im Dashboard in einer eigenen Karte. Die App-Rangliste bleibt frei
+   davon; in den Gesamtzahlen sind die Aufrufe enthalten, weil es echte
+   Anfragen sind. Ohne den Parameter gilt eine Anfrage als App-Nutzung — ein
+   Aufrufer kann sich also selbst „verstecken“, was für eine Nutzungsstatistik
+   ohne Konten unerheblich ist.
 
 ## Folgen
 
@@ -64,7 +76,7 @@ unterminieren.
   Speicher-Store. Das Dashboard sagt das. Auf Vercel ist Redis der Regelfall.
 - **Neue Routen brauchen einen Eintrag** in `ROUTE_LABELS` und die
   `withStats`-Umhüllung; der Wächter-Test erzwingt beides.
-- **Neue Ereignisarten** gehören in `track.ts` und in die Options-Labels in
-  `routes.ts` — nicht als freier String in einen Handler.
+- **Neue Ereignisarten** gehören in `track.ts` — nicht als freier String in
+  einen Handler.
 - Der Store ist kein Ersatz für Monitoring: Fehlerraten je Statuscode sind
   grob (nur 4xx/5xx), Latenzen werden nicht erfasst.

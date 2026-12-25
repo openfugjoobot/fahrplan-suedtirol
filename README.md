@@ -85,7 +85,7 @@ kein Server.
 | `GET /api/messages` | Verkehrsmeldungen |
 | `GET /api/map-pins?lat&lon&radius` | Haltestellen im Kartenausschnitt |
 | `GET /api/stops/:id/platforms` | Steige/Gleise |
-| `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Server-Cache 4 s) |
+| `GET /api/vehicles` | Fahrzeugpositionen (SIRI-VM, Client 30 s, Server-Cache 4 s) |
 | `GET /api/trip-run?stop&tripKey&line` | Fahrzeugverlauf einer Fahrt |
 | `GET /api/fares?from&to&date&time&index` | Fahrpreise zu einer Verbindung |
 | `GET /api/push` | öffentlicher VAPID-Schlüssel |
@@ -108,7 +108,8 @@ Jede Route wird mit `withStats("<name>", handler)` umschlossen (ADR 0011).
 ## Nutzungsstatistik
 
 `/analytics` zeigt anonyme Tagesaggregate: Anfragen je Route, Verbindungssuchen,
-Abfahrtsaufrufe, häufigste Haltestellen, Suchoptionen, Sprachen und ein
+Abfahrtsaufrufe, häufigste Haltestellen, den Weg von der Suche bis zur
+Ankunft, Sprachen und ein
 Wochentag×Stunde-Raster. Dazu den Live-Stand aus Begleiter-, Push- und
 Geräte-Store. `GET /analytics/report?range=7` liefert dieselben Zahlen als JSON.
 
@@ -118,6 +119,10 @@ Suchtext, keine Zeile pro Anfrage; Besucher nur als HyperLogLog über ein
 Tagessalz. Aufbewahrung 90 Tage (`STATS_RETENTION_DAYS`). Die Seite ist nicht
 verlinkt, trägt `noindex` und steht in `robots.txt`; ein Passwort gibt es
 bewusst nicht (ADR 0011).
+
+Die Landing Page nutzt dieselben API-Routen und schickt `source=landing`. Ihre
+Haltestellen und Verbindungen stehen im Dashboard in einer eigenen Karte und
+nicht in der App-Rangliste.
 
 **Wichtig beim Lesen:** Antworten mit `s-maxage` beantwortet der CDN-Cache,
 ohne die Funktion aufzurufen. Die Zahlen sind Untergrenzen.

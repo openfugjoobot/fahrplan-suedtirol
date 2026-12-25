@@ -14,6 +14,7 @@ export const STATS_KINDS = [
   "companion",
   "push",
   "device",
+  "source",
 ] as const;
 
 export type StatsKind = (typeof STATS_KINDS)[number];
