@@ -187,6 +187,7 @@ export function TimetableApp() {
     locationError,
     myLocation,
     mapPoint,
+    mapPointZoom,
     focusMyLocation,
     focusMapPoint,
     consumeFocusMyLocation,
@@ -662,6 +663,15 @@ export function TimetableApp() {
     preStartTrackPosition: locationOn,
   });
   const companionTracking = companionOpen && locationOn;
+  /**
+   * „Auf der Karte zeigen" hat die Kamera uebernommen: solange ist das
+   * automatische Folgen des Standorts aus. Sonst haette der ausdrueckliche
+   * Wunsch „zeig mir diesen Halt" keine Wirkung — jeder neue GPS-Fix zog die
+   * Karte wieder auf den eigenen Punkt, und ein Heranzoomen waere nach
+   * Sekunden weg. Zurueck zum Folgen: Standort-Knopf der Karte, Kompass,
+   * neuer Plan oder den Begleiter schliessen.
+   */
+  const [companionMapFocus, setCompanionMapFocus] = useState(false);
   // Neuer Begleiter-Plan: Ortung wieder an, die versteckten Ringe wieder aus.
   const companionPlanIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -669,6 +679,7 @@ export function TimetableApp() {
     if (id && id !== companionPlanIdRef.current) {
       setLocationOn(true);
       setGeofenceRings(false);
+      setCompanionMapFocus(false);
     }
     companionPlanIdRef.current = id;
   }, [companion.plan?.id]);
@@ -722,6 +733,8 @@ export function TimetableApp() {
   const openCompanion = () => {
     setCompanionOpen(true);
     setCompanionSnap("full");
+    // Frisch geoeffnet gehoert die Kamera wieder dem Standort-Folgen.
+    setCompanionMapFocus(false);
     setMessagesOpen(false);
     backToList();
     closeDeparture();
@@ -1152,6 +1165,9 @@ export function TimetableApp() {
         }
         setCompanionLeg(companion.state?.legIndex ?? null);
         setCompanionMap(true);
+        // Der Kompass rechnet mit dem eigenen Standort in der Mitte — das
+        // Folgen gehoert ihm zurueck.
+        setCompanionMapFocus(false);
         /*
           Erst einschalten fragen (iOS erlaubt die Sensor-Abfrage nur aus der
           Geste heraus), dann umschalten.
@@ -1166,6 +1182,7 @@ export function TimetableApp() {
         setCompanionOpen(false);
         setCompanionMap(false);
         setCompanionCompass(false);
+        setCompanionMapFocus(false);
       }}
       onReplan={() => {
         companion.stop();
@@ -1177,7 +1194,11 @@ export function TimetableApp() {
       onShowMap={(coords) => {
         setCompanionLeg(companion.state?.legIndex ?? null);
         setCompanionMap(true);
-        focusMapPoint(coords);
+        setCompanionMapFocus(true);
+        // Nahe heran (Haltestellen-Stufe), nicht nur verschieben: der Knopf
+        // heisst „Auf der Karte zeigen" — man will den Halt sehen, nicht den
+        // Massstab von vorher behalten.
+        focusMapPoint(coords, STOP_FOCUS_ZOOM);
         // Mobil nicht schliessen: das Blatt geht auf peek, die Karte bleibt
         // oben sichtbar und wird auf die Etappe eingepasst. Kurz verzoegert,
         // damit ein gleichzeitiges Scroll-/Aufzieh-Ereignis den Zustand nicht
@@ -1358,7 +1379,12 @@ export function TimetableApp() {
                 ? (companionPositionCoords ?? myLocation)
                 : myLocation
             }
-            followUserLocation={companionActive && companionTracking}
+            /*
+              Folgen aus, solange „Auf der Karte zeigen" die Kamera hat — sonst
+              holte der naechste GPS-Fix die Karte zurueck auf den eigenen
+              Punkt und das Heranzoomen auf den Halt waere weg.
+            */
+            followUserLocation={companionActive && companionTracking && !companionMapFocus}
             // Tipp auf den eigenen Punkt: Standort als Start (gleicher Weg wie
             // der GPS-Knopf), nicht ein Kartenpunkt. Kein Folgemodus mehr — der
             // rote Ring war nur dessen Anzeige und hat nie zuverlaessig funktioniert.
@@ -1370,8 +1396,10 @@ export function TimetableApp() {
               - eigener Standort: `LOCATION_FOCUS_ZOOM` (15) — eine Stufe weiter,
                 damit mehr Umgebung zu sehen ist. Gilt auch, wenn im
                 Abfahrtsmodus der eigene Standort als Start gewaehlt ist.
-              - Kartenpunkt: KEINE eigene Stufe (`null`) — nur verschieben,
-                der Nutzer behaelt seinen Zoom.
+              - Kartenpunkt: Stufe des Aufrufers — der Fahrtbegleiter schickt
+                `STOP_FOCUS_ZOOM` (16) mit, damit „Auf der Karte zeigen" wirklich
+                heranfaehrt; ein frei getippter Punkt gibt `null` (nur
+                verschieben, der Nutzer behaelt seinen Zoom).
             */
             focusZoom={
               departuresMode && !route && !sucheLaeuft
@@ -1379,14 +1407,19 @@ export function TimetableApp() {
                   ? LOCATION_FOCUS_ZOOM
                   : STOP_FOCUS_ZOOM
                 : mapPoint
-                  ? null
+                  ? mapPointZoom
                   : focusMyLocation
                     ? LOCATION_FOCUS_ZOOM
                     : null
             }
             // Eigener Standort: der native Knopf faehrt die Kamera, hier bleibt
             // nur der Punkt (und seine Frische) — siehe `useMapControls`.
-            onLocateFix={({ lat, lon }) => rememberFixAt(lat, lon)}
+            // Gleichzeitig gibt er die Kamera dem Folgen zurueck (nach „Auf der
+            // Karte zeigen"); wer den Standort-Knopf drueckt, will sich selbst.
+            onLocateFix={({ lat, lon }) => {
+              setCompanionMapFocus(false);
+              rememberFixAt(lat, lon);
+            }}
             onLocateError={noteLocationError}
             // Einmalig: danach vergessen, sonst springt die Karte beim Leeren der
             // Felder wieder auf den eigenen Standort.

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { APP_PATH } from "./helpers/app";
 
 /**
@@ -6,6 +6,13 @@ import { APP_PATH } from "./helpers/app";
  * Etappenwahl, Korrektur, Neuladen und Beenden. EFA ist gemockt, der Plan liegt
  * wie nach einem Neustart in localStorage.
  */
+
+/** Kamerazustand der Karte, wie ihn `MapView` nach jeder Bewegung meldet. */
+function cameraZoom(page: Page): Promise<number | null> {
+  return page.evaluate(
+    () => (window as unknown as { __cam?: { zoom: number } }).__cam?.zoom ?? null,
+  );
+}
 
 function romeNow(offsetMinutes: number): { date: string; time: string } {
   const when = new Date(Date.now() + offsetMinutes * 60_000);
@@ -184,18 +191,23 @@ test.describe("Fahrtbegleiter", () => {
     /*
       Nach dem Schliessen gehoert die Karte wieder der App: die Halte des
       Begleiters duerfen nicht als Verlauf stehen bleiben (gemeldet 18.12.).
+      Grosszuegiges Zeitlimit: die Quelle entsteht erst mit dem Kartenstil
+      (Sprite und Glyphen kommen aus dem Netz), der in dev schon mal laenger
+      als die 5 s der Vorgabe braucht.
     */
     await expect
-      .poll(async () =>
-        page.evaluate(() => {
-          const map = (window as unknown as {
-            __map?: {
-              getSource: (id: string) => { serialize?: () => { data?: { features?: unknown[] } } } | undefined;
-            };
-          }).__map;
-          const data = map?.getSource("route-stops")?.serialize?.().data;
-          return data?.features?.length ?? -1;
-        }),
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const map = (window as unknown as {
+              __map?: {
+                getSource: (id: string) => { serialize?: () => { data?: { features?: unknown[] } } } | undefined;
+              };
+            }).__map;
+            const data = map?.getSource("route-stops")?.serialize?.().data;
+            return data?.features?.length ?? -1;
+          }),
+        { timeout: 30_000 },
       )
       .toBe(0);
 
@@ -233,6 +245,38 @@ test.describe("Fahrtbegleiter", () => {
       const sheet = page.getByTestId("drag-sheet").filter({ visible: true });
       await expect(sheet).toHaveAttribute("data-snap", "peek");
       await expect(view).toBeVisible();
+
+      /*
+        „Auf der Karte zeigen" faehrt heran (Wunsch 25.12.): Haltestellen-Stufe
+        16 statt „nur verschieben" — auch bei eingeschalteter Ortung, deren
+        Folgen dafuer kurz ausgesetzt wird.
+      */
+      await expect.poll(() => cameraZoom(page)).toBeGreaterThanOrEqual(15);
+      const zoomVorher = await cameraZoom(page);
+
+      /*
+        Das Aufziehen des Blattes zoomt die Karte im Hintergrund NICHT wieder
+        heraus (gemeldet 25.12.): ein Layoutwechsel verschiebt hoechstens.
+      */
+      const kopf = view.getByTestId("companion-overview");
+      const box = (await kopf.boundingBox())!;
+      const x = box.x + Math.min(24, box.width / 4);
+      const y = box.y + Math.min(24, box.height / 4);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y - 420, { steps: 16 });
+      await page.mouse.up();
+      await expect(sheet).toHaveAttribute("data-snap", "full");
+      await page.waitForTimeout(700);
+      expect(await cameraZoom(page)).toBeCloseTo(zoomVorher ?? 0, 1);
+
+      await page.mouse.move(x, y - 380);
+      await page.mouse.down();
+      await page.mouse.move(x, y - 380 + 460, { steps: 16 });
+      await page.mouse.up();
+      await expect(sheet).toHaveAttribute("data-snap", "peek");
+      await page.waitForTimeout(700);
+      expect(await cameraZoom(page)).toBeCloseTo(zoomVorher ?? 0, 1);
     }
     await expect(view).toContainText("Meran");
     await expect(view).toContainText("Abschnitt 1 von 2");

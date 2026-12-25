@@ -23,6 +23,9 @@ import type { CameraPose } from "./geometry";
  *  - zieht nur noch nach, wenn ein Ziel durch einen Layoutwechsel wirklich
  *    aus dem sichtbaren Streifen faellt — und erst, wenn die laufende Fahrt
  *    steht (sonst wuerde die Nachzieh-Regel eine Zwischenstufe festschreiben).
+ *  - **zoomt beim Nachziehen nie.** Ein aufgehendes Blatt verschiebt die Karte
+ *    hoechstens, es aendert nicht ihren Massstab (gemeldet 25.12.: „Wenn ein
+ *    Sheet voll ist, soll die Karte im Hintergrund nicht erneut zoomen").
  * Frueher wartete der Controller 120–300 ms auf stabile Layout-Raender, damit
  * mit dem ENDSTAND gerechnet wurde. Das kostete bei jedem Tipp eine sichtbare
  * Pause. Jetzt beginnt die Fahrt sofort mit den bekannten Raendern; aendern
@@ -170,7 +173,13 @@ export class CameraController {
     }, 0);
   }
 
-  private decide(intent: CameraIntent, pose: CameraPose, box: Box, insets: Insets): CameraMove {
+  private decide(
+    intent: CameraIntent,
+    pose: CameraPose,
+    box: Box,
+    insets: Insets,
+    noZoom = false,
+  ): CameraMove {
     let minZoom = 0;
     let maxZoomLimit = 22;
     try {
@@ -188,6 +197,7 @@ export class CameraController {
         insets,
         {
           zoom: intent.zoom ?? null,
+          noZoom,
           minZoom,
           maxZoomLimit,
         },
@@ -195,6 +205,7 @@ export class CameraController {
     }
     return decisionForPoints(pose, intent.points, box, insets, {
       zoomCap: intent.zoomCap ?? ROUTE_MAX_ZOOM,
+      noZoom,
       minZoom,
       maxZoomLimit,
     });
@@ -247,12 +258,13 @@ export class CameraController {
     if (visible) return;
 
     /*
-      Volle Entscheidung, nicht „nur verschieben": ist das Ziel durch den
-      neuen Rand nicht mehr ganz zu sehen, darf die Kamera gerade so weit
-      herauszoomen, wie es passt. Nur zu verschieben liesse die halbe
-      Verbindung verdeckt.
+      Volle Entscheidung, aber ohne Zoom: ist das Ziel durch den neuen Rand
+      nicht mehr ganz zu sehen, wandert die Mitte gerade so weit nach, wie es
+      passt — der Massstab bleibt. Frueher rechnete dieser Zweig den Fit neu
+      und zoomte heraus; auf dem Telefon sah man die Karte hinter dem Blatt
+      deshalb bei jedem Aufziehen eine Stufe springen.
     */
-    const move = this.decide(intent, pose, box, insets);
+    const move = this.decide(intent, pose, box, insets, true);
     applyCameraMove(this.map, move);
   }
 }

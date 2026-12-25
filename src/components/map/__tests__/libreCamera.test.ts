@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { fitRoute, focusCamera, shouldRefitOnInsets, zoomForBox } from "@/components/map/libreCamera";
+import { fitRoute, focusCamera, routeKey, shouldRefitOnInsets, zoomForBox } from "@/components/map/libreCamera";
 import { fitPadding, focusX } from "@/components/map/fitPadding";
 
 /**
@@ -150,6 +150,26 @@ describe("shouldRefitOnInsets", () => {
 
   test("Insets noch nicht gemessen (0 -> Sheet): nachziehen", () => {
     expect(shouldRefitOnInsets({ top: 0, bottom: 0 }, { top: 0, bottom: 508 })).toBe(true);
+  });
+});
+
+describe("routeKey", () => {
+  test("derselbe Weg in einem neuen Objekt ergibt denselben Schluessel", () => {
+    const a = routeKey([
+      [11.3583, 46.4966],
+      [11.1598, 46.6687],
+    ]);
+    const b = routeKey([
+      [11.35834, 46.49663],
+      [11.15984, 46.66872],
+    ]);
+    expect(a).toBe(b);
+  });
+
+  test("ein verschobener Halt ist ein anderer Weg", () => {
+    const a = routeKey([[11.3583, 46.4966]]);
+    const b = routeKey([[11.3583, 46.5]]);
+    expect(a).not.toBe(b);
   });
 });
 

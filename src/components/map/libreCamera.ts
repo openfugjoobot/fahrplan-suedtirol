@@ -71,6 +71,17 @@ export function legPoints(connection: Connection | null, index: number | null): 
   return points;
 }
 
+/**
+ * Kennzeichen einer Punktfolge: „ist die Strecke wirklich eine andere?".
+ * Der Begleiter und das automatische Neuladen liefern alle paar Sekunden neue
+ * `Connection`-Objekte mit denselben Koordinaten. Ohne diesen Vergleich passte
+ * die Kamera die Strecke bei jedem Poll erneut ein — und zoomte dabei im
+ * Hintergrund. Vier Nachkommastellen sind wenige Meter, also derselbe Weg.
+ */
+export function routeKey(points: ReadonlyArray<readonly [number, number]>): string {
+  return points.map(([lon, lat]) => `${lon.toFixed(4)},${lat.toFixed(4)}`).join(";");
+}
+
 /** Muss nachgezogen werden, wenn sich die Insets geaendert haben? */
 const INSET_EPSILON = 2;
 

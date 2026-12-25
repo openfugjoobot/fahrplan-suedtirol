@@ -124,6 +124,14 @@ export function useSearchView() {
    */
   const [mapPoint, setMapPoint] = useState<string | null>(null);
   /**
+   * Zoomstufe, mit der der Kartenpunkt angefahren werden soll (`null` = die
+   * aktuelle behalten). Der Fahrtbegleiter schickt die Karte mit „Auf der Karte
+   * zeigen" naeher an den Halt; ein frei getippter Kartenpunkt laesst die Stufe
+   * stehen. Gelesen wird sie nur, solange `mapPoint` gesetzt ist — die alten
+   * `setMapPoint(null)`-Wege muessen sie deshalb nicht mit aufraeumen.
+   */
+  const [mapPointZoom, setMapPointZoom] = useState<number | null>(null);
+  /**
    * Der Nutzer hat inzwischen selbst gesucht/eingegeben. Dann wird die
    * Start-Ortung abgebrochen: sie darf die Karte nicht mehr auf den eigenen
    * Standort ziehen, während schon eine Verbindung dasteht.
@@ -850,6 +858,8 @@ export function useSearchView() {
       };
       setForm(next);
       setMapPoint(`${lon},${lat}`);
+      // Frei getippter Punkt: keine eigene Stufe, der Nutzer behaelt seinen Zoom.
+      setMapPointZoom(null);
       setSelected(null);
       setActive(null);
       blurActive();
@@ -1005,11 +1015,13 @@ export function useSearchView() {
    * Karte auf einen Punkt schicken (Fahrtbegleiter: „Auf der Karte zeigen").
    * Setzt den Kartenpunkt und raeumt den alten Standort-Fokus weg, sonst
    * gewaenne `focusMyLocation` und die Karte bliebe beim eigenen Punkt.
+   * `zoom` ist die Zielstufe des Flugs; ohne Angabe bleibt der Zoom.
    */
-  function focusMapPoint(coords: string | null) {
+  function focusMapPoint(coords: string | null, zoom: number | null = null) {
     if (!coords) return;
     clearFocus();
     setMapPoint(coords);
+    setMapPointZoom(zoom);
   }
 
   return {
@@ -1047,6 +1059,7 @@ export function useSearchView() {
     isStopPick,
     myLocation,
     mapPoint,
+    mapPointZoom,
     focusMyLocation,
     focusMapPoint,
     consumeFocusMyLocation: clearFocus,

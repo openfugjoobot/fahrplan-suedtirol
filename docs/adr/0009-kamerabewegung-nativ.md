@@ -51,8 +51,9 @@ Drei Ursachen:
    120–300 ms). Er fasst Absichten desselben Ticks zusammen und fährt im
    nächsten Tick. Ändern sich die Ränder danach, greift die Nachzieh-Regel —
    aber **erst, wenn die laufende Fahrt steht**: sie rechnet mit der
-   Zwischenstellung sonst falsch (siehe unten) und darf notfalls gerade so
-   weit herauszoomen, wie der neue Rand es verlangt.
+   Zwischenstellung sonst falsch (siehe unten). Nachgezogen wird **nur
+   verschiebend, nie zoombend**: das Ziel wandert in den sichtbaren Streifen,
+   der Maßstab bleibt.
 4. **Alle Wege fahren gleich**: Fokus, Route, Etappe, Fahrspur, Fahrzeug-Fokus,
    Fahrzeug-Folgen (`VehicleOverlay`) und die Kartenvorschau der Landing Page
    (`MapPreview`, vorher `fitBounds` mit Dauer 0).
@@ -71,6 +72,21 @@ Drei Ursachen:
 - Ein Layoutwechsel kann die Fahrt mit den alten Rändern starten; das
   Nachziehen korrigiert es nach dem Landen. Das ist der Preis für den
   sofortigen Start und bewusst so entschieden.
+- **Nachziehen zoomt nicht** (gemeldet 25.12., dritte Runde): „Wenn ein Sheet
+  voll ist, soll die Karte im Hintergrund nicht erneut zoomen." Vorher rechnete
+  der Recheck den Fit mit dem neuen Rand und zoomte heraus — auf dem Telefon
+  sah man die Karte hinter dem Blatt bei jedem Aufziehen eine Stufe springen
+  (Fahrtbegleiter, Verbindungsdetail). Jetzt verschiebt der Recheck nur noch;
+  `cameraController.test.ts` hält den Fall fest.
+- **Ein Poll mit derselben Geometrie bewegt nichts** (gleiche Runde): Der
+  Begleiter und das automatische Neuladen liefern neue `Connection`-Objekte mit
+  denselben Koordinaten. `useMapRoute` vergleicht deshalb `routeKey(points)`
+  statt der Objekt-Identität und passt nur noch bei einem wirklich anderen Weg
+  ein. Ohne das hob jeder 25-s-Poll ein per „Auf der Karte zeigen" gewähltes
+  Heranzoomen auf.
+- **„Auf der Karte zeigen" fährt heran** (Wunsch 25.12.): Der Begleiter schickt
+  `STOP_FOCUS_ZOOM` (16) mit, statt nur zu verschieben — man will den Halt
+  sehen. Ein frei getippter Kartenpunkt behält weiterhin den Zoom.
 - **Nachziehen nie während einer Fahrt** (gemeldet 25.12., zweite Runde): Die
   Nachzieh-Regel lief 40 ms nach dem Start, sah die Zwischenstellung der
   Fahrt — bei einem Zoomunterschied liegt die *unter* Start- und Zielstufe —

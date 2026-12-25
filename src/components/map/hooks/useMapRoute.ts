@@ -5,6 +5,7 @@ import {
   connectionPoints,
   legPoints,
   fitRoute,
+  routeKey,
   type CameraInsets,
   ROUTE_MAX_ZOOM,
   LEG_MAX_ZOOM,
@@ -93,6 +94,8 @@ export function applyDim(
  * Timer, kein Nachflug nach dem Sheet-Setzen. Der Controller fuehrt genau
  * eine Bewegung aus und verschiebt spaeter nur, wenn das Ziel durch das
  * Blatt verdeckt wird.
+ * Eingepasst wird nur, wenn sich die Strecke wirklich aendert (`routeKey`) —
+ * ein Poll mit derselben Geometrie laesst die Kamera stehen.
  */
 export function useMapRoute(
   map: ml.Map | null,
@@ -111,6 +114,8 @@ export function useMapRoute(
   insetsRef.current = options.insets;
   const cameraRef = useRef(options.camera);
   cameraRef.current = options.camera;
+  /** Strecke, die zuletzt eingepasst wurde — `routeKey` statt Objekt-Identitaet. */
+  const lastFitRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!map || !map.getSource(SOURCE_ROUTE)) return;
@@ -122,15 +127,31 @@ export function useMapRoute(
   }, [map, connection, options.tripRunActive, options.layer]);
 
   useEffect(() => {
-    if (!map || !connection || options.fit === false) return;
-    // Der Fokus laeuft nur im Detail: die Liste zeigt die Route als Vorschau.
-    if (sheetState !== "detail") return;
+    /*
+      Ohne Einpassen oder ausserhalb des Details gibt es keinen Merker: der
+      naechste Lauf im Detail passt wieder ein (Standort-Folgen aus, Detail
+      erneut geoeffnet).
+    */
+    if (!map || !connection || options.fit === false || sheetState !== "detail") {
+      lastFitRef.current = null;
+      return;
+    }
 
     const points =
       focusedLegIndex == null
         ? connectionPoints(connection)
         : legPoints(connection, focusedLegIndex);
     if (points.length === 0) return;
+
+    /*
+      Nur einpassen, wenn die Strecke wirklich eine andere ist: Polls und
+      automatisches Neuladen liefern neue Objekte mit denselben Koordinaten.
+      Vorher flog die Kamera dabei jedes Mal neu — beim Fahrtbegleiter hob das
+      ein per „Auf der Karte zeigen" gewaehltes Heranzoomen wieder auf.
+    */
+    const key = routeKey(points);
+    if (key === lastFitRef.current) return;
+    lastFitRef.current = key;
 
     const zoomCap = focusedLegIndex == null ? ROUTE_MAX_ZOOM : LEG_MAX_ZOOM;
     if (cameraRef.current) {

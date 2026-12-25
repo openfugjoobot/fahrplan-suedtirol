@@ -164,6 +164,39 @@ describe("CameraController", () => {
     expect(nachziehen.zoom).toBe(zoomVorher);
   });
 
+  test("Layoutwechsel zoomt nie: Verbindung wird nur verschoben", () => {
+    /*
+      Gemeldet 25.12.: Klappt ein Sheet auf, zoomte die Karte hinter dem Blatt
+      erneut. Ursache war der Recheck — er rechnete den Fit mit den neuen
+      Raendern und zoomte heraus. Jetzt bleibt der Massstab, nur die Mitte
+      wandert.
+    */
+    vi.useFakeTimers();
+    const { map, insets, controller } = setup();
+
+    controller.request({
+      source: "route",
+      kind: "points",
+      points: [
+        [11.15, 46.5],
+        [11.35, 47.1],
+      ],
+    });
+    vi.advanceTimersByTime(500);
+    expect(moves(map)).toBe(1);
+    const zoomVorher = map.state.zoom;
+
+    // Blatt aufgezogen: der sichtbare Streifen wird zu klein fuer die Strecke.
+    insets.bottom = 350;
+    controller.setInsets(insets);
+    vi.advanceTimersByTime(400);
+
+    expect(moves(map)).toBe(2);
+    const nachziehen = map.flyTo.mock.calls[1][0] as unknown as { zoom: number };
+    expect(nachziehen.zoom).toBe(zoomVorher);
+    expect(map.state.zoom).toBe(zoomVorher);
+  });
+
   test("Recheck waehrend einer Fahrt entscheidet erst nach dem Landen", () => {
     /*
       Beim Einpassen sprang die Karte „irgendwohin". Ursache

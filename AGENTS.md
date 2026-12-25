@@ -153,6 +153,14 @@ Auskunftsseiten bleiben statisch.
   und `speed 1.8`. Kein `maxDuration`, keine eigene `easing`, kein `essential`
   (sonst ignoriert MapLibre „Bewegung reduzieren“). `camera/decision.ts`
   entscheidet nur „nichts oder Fahrt“.
+- **Nachziehen zoomt nicht:** ein Layoutwechsel (Sheet auf/zu) verschiebt die
+  Karte höchstens in den sichtbaren Streifen, der Maßstab bleibt.
+- **Einpassen nur bei neuer Strecke:** `useMapRoute` vergleicht
+  `routeKey(points)`; ein Poll mit derselben Geometrie bewegt die Kamera nicht
+  (sonst hebt jeder 25-s-Takt ein Heranzoomen wieder auf).
+- **„Auf der Karte zeigen“** fährt mit `STOP_FOCUS_ZOOM` (16) heran und setzt
+  das Standort-Folgen aus, bis der Standort-Knopf der Karte, der Kompass oder
+  das Schließen des Begleiters es zurückholt.
 - **`addLayers()` ist idempotent** und läuft beim ersten Start und nach jedem
   Stilwechsel. Quellen und Layer gehören dorthin, nicht in den `load`-Handler:
   `setStyle` räumt sie weg, und `load` feuert danach nie wieder.
