@@ -85,10 +85,12 @@ screens:
     android:
       status: partial
       source: ui/departures/DeparturesScreen.kt
+      note: als Sheet über der Karte
       missing:
         - Abfahrten in der Nähe (NearbyDepartures.tsx)
         - Fahrzeugverlauf neben der Abfahrt (TripRail.tsx)
         - Teilen-Knopf (DeparturesShareButton.tsx)
+        - Karte auf die Haltestelle zentriert
     ios:
       status: planned
 
