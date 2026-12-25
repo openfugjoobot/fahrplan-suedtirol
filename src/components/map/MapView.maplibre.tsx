@@ -298,8 +298,8 @@ export function MapView({
   mapCurrentRef.current = map;
 
   /*
-    Ladezustand: solange die Karte kein Strassenbild gezeichnet hat, liegt der
-    Platzhalter ueber der Flaeche (siehe `useMapFirstPaint`).
+    Ladezustand: der Platzhalter liegt ueber der Karte, bis MapLibre sein
+    erstes Bild gezeichnet hat (`load`, siehe `useMapFirstPaint`).
   */
   const karteGezeichnet = useMapFirstPaint(map);
 

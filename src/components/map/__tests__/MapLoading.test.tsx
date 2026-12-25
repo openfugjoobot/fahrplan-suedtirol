@@ -26,6 +26,15 @@ describe("MapLoading", () => {
     expect(status.className).toContain("pointer-events-none");
   });
 
+  it("zeigt das Routenmotiv statt eines Kreisels", () => {
+    render(withI18n(<MapLoading />));
+
+    const motiv = document.querySelector(".route-motif");
+    expect(motiv).not.toBeNull();
+    // Dekorativ: der Zustand steht im Text daneben, nicht in der Animation.
+    expect(motiv).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("uebersetzt in jeder Sprache", () => {
     render(withI18n(<MapLoading />, "it"));
     expect(screen.getByRole("status")).toHaveTextContent("Caricamento mappa");

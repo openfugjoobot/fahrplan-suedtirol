@@ -5,25 +5,30 @@ import type * as ml from "maplibre-gl";
 import { FIRST_PAINT_FALLBACK_MS, useMapFirstPaint } from "../useMapFirstPaint";
 
 /**
- * Der Ladezustand der Karte haengt an `idle`, nicht an `load`: `load` kommt,
- * wenn der Stil steht — die Kacheln fehlen dann noch (gemessen 25.12.).
+ * Der Ladezustand endet mit `load` — Stil steht, erstes Bild gezeichnet.
+ * Alles Weitere (Kacheln, Schriften, Haltestellen) laeuft sichtbar nach.
  */
 
+type Handler = (event: unknown) => void;
+
 function fakeMap({ loaded = false }: { loaded?: boolean } = {}) {
-  const handlers = new Map<string, Set<() => void>>();
+  const handlers = new Map<string, Set<Handler>>();
+  const registrieren = (typ: string, fn: Handler) => {
+    if (!handlers.has(typ)) handlers.set(typ, new Set());
+    handlers.get(typ)!.add(fn);
+  };
   const map = {
     loaded: () => loaded,
-    once: (typ: string, fn: () => void) => {
-      if (!handlers.has(typ)) handlers.set(typ, new Set());
-      handlers.get(typ)!.add(fn);
-    },
-    off: (typ: string, fn: () => void) => {
+    on: registrieren,
+    // `once` verhaelt sich wie `on`; die Tests loesen jeden Typ einmal aus.
+    once: registrieren,
+    off: (typ: string, fn: Handler) => {
       handlers.get(typ)?.delete(fn);
     },
   } as unknown as ml.Map;
 
   const emit = (typ: string) => {
-    for (const fn of handlers.get(typ) ?? []) fn();
+    for (const fn of handlers.get(typ) ?? []) fn({});
     handlers.get(typ)?.clear();
   };
   const count = (typ: string) => handlers.get(typ)?.size ?? 0;
@@ -51,13 +56,18 @@ describe("useMapFirstPaint", () => {
     expect(result.current).toBe(true);
   });
 
-  it("wartet auf `idle` statt auf `load`", () => {
+  it("gibt beim ersten `load` frei", () => {
     const { map, emit } = fakeMap();
     const { result } = renderHook(() => useMapFirstPaint(map));
 
     expect(result.current).toBe(false);
     act(() => emit("load"));
-    expect(result.current).toBe(false);
+    expect(result.current).toBe(true);
+  });
+
+  it("gibt auch bei `idle` frei, wenn `load` verpasst wurde", () => {
+    const { map, emit } = fakeMap();
+    const { result } = renderHook(() => useMapFirstPaint(map));
 
     act(() => emit("idle"));
     expect(result.current).toBe(true);
@@ -67,12 +77,11 @@ describe("useMapFirstPaint", () => {
     const { map, emit } = fakeMap();
     const { result } = renderHook(() => useMapFirstPaint(map));
 
-    expect(result.current).toBe(false);
     act(() => emit("dragstart"));
     expect(result.current).toBe(true);
   });
 
-  it("zeigt die Karte nach der Notnagel-Zeit, wenn `idle` ausbleibt", () => {
+  it("zeigt die Karte nach der Notnagel-Zeit, wenn nichts kommt", () => {
     const { map } = fakeMap();
     const { result } = renderHook(() => useMapFirstPaint(map));
 
@@ -83,16 +92,17 @@ describe("useMapFirstPaint", () => {
     expect(result.current).toBe(true);
   });
 
-  it("meldet sich beim Abbau ab und laesst keinen Timer stehen", () => {
+  it("meldet sich beim Abbau ab und laesst keine Timer stehen", () => {
     const { map, emit, count } = fakeMap();
     const { unmount } = renderHook(() => useMapFirstPaint(map));
 
-    expect(count("idle")).toBe(1);
+    expect(count("load")).toBe(1);
     unmount();
+    expect(count("load")).toBe(0);
     expect(count("idle")).toBe(0);
     expect(count("dragstart")).toBe(0);
-    // Ein spaeter Aufruf auf der entfernten Karte darf nichts mehr setzen.
-    expect(() => emit("idle")).not.toThrow();
     expect(vi.getTimerCount()).toBe(0);
+    // Ein spaeter Aufruf auf der entfernten Karte darf nichts mehr setzen.
+    expect(() => emit("load")).not.toThrow();
   });
 });

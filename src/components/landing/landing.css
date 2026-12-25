@@ -301,7 +301,7 @@ body:has(.fp-landing) {
 }
 
 /*
-  Ladezustand der Kartenvorschau: die Routenlinie aus dem alten Hero als
+  Ladezustand der Kartenvorschau: das Routenmotiv (`RouteMotif`) als
   Platzhalter. Ohne ihn stand die Karte nach 2,5 s noch weiss da.
 */
 .fp-landing__mapLoading {
@@ -315,47 +315,6 @@ body:has(.fp-landing) {
   gap: 14px;
   background: var(--canvas);
   color: var(--ink-muted);
-}
-.fp-mapMotif {
-  position: relative;
-  display: block;
-  width: 120px;
-  height: 8px;
-}
-.fp-mapMotif__line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 2px;
-  background: var(--brand-faded);
-}
-.fp-mapMotif__dot {
-  position: absolute;
-  top: 1px;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
-  border-radius: 999px;
-  background: var(--brand);
-  animation: fp-mapdot 1.4s var(--ease-in-out) infinite;
-}
-.fp-mapMotif__dot:nth-child(3) {
-  animation-delay: 0.18s;
-}
-.fp-mapMotif__dot:nth-child(4) {
-  animation-delay: 0.36s;
-}
-@keyframes fp-mapdot {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 .fp-landing__mapLoadingText {
   font-size: 0.8125rem;

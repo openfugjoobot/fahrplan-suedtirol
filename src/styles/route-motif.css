@@ -1,0 +1,76 @@
+/*
+  Routenlinie als Ladezeichen: die Linie aus dem Hero, drei Punkte pulsieren
+  darauf. Zwei Stellen nutzen sie — die Kartenvorschau der Landing
+  (`MapPreview`) und der Kartenplatzhalter der Auskunft (`MapLoading`). Damit
+  sieht der Uebergang von der ersten Seite in die App gleich aus, statt
+  Kreisel hier und Motiv dort.
+
+  Farben kommen aus `tokens.css` (`--brand`, `--brand-faded`), die
+  Pulsfrequenz aus `--ease-in-out`; beide Themes sind damit abgedeckt.
+*/
+.route-motif {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 8px;
+}
+.route-motif__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--brand-faded);
+}
+.route-motif__dot {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 999px;
+  background: var(--brand);
+  animation: route-motif-pulse 1.4s var(--ease-in-out) infinite;
+}
+.route-motif__dot:nth-child(3) {
+  animation-delay: 0.18s;
+}
+.route-motif__dot:nth-child(4) {
+  animation-delay: 0.36s;
+}
+/*
+  Groessere Fassung fuer die ganze Kartenflaeche der Auskunft: dieselbe
+  Zeichnung, nur gross genug, dass sie nicht wie ein Staubkorn wirkt.
+*/
+.route-motif--gross {
+  width: 168px;
+  height: 10px;
+}
+.route-motif--gross .route-motif__line {
+  height: 3px;
+  margin-top: -1.5px;
+}
+.route-motif--gross .route-motif__dot {
+  top: 1px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+}
+@keyframes route-motif-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Wer Bewegung reduzieren will, sieht drei ruhige Punkte statt eines Pulses. */
+@media (prefers-reduced-motion: reduce) {
+  .route-motif__dot {
+    animation: none;
+    opacity: 1;
+  }
+}

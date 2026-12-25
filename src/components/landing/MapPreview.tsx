@@ -13,6 +13,7 @@ import { paletteFor } from "@/components/map/stopsLayers";
 import { STOPS_ZOOM } from "@/components/map/mapLayer";
 import { hideMapFurniture } from "@/components/map/mapA11y";
 import { useVehicles } from "@/hooks/useVehicles";
+import { RouteMotif } from "@/components/ui/RouteMotif";
 import { clusterVehicles } from "@/components/map/vehicleClusters";
 import { addVehicleImages, ensureLineLabels } from "@/components/map/vehicleIcons";
 import {
@@ -348,12 +349,7 @@ export function MapPreview({
       */}
       {!geladen ? (
         <div className="fp-landing__mapLoading" role="status" aria-live="polite">
-          <span className="fp-mapMotif" aria-hidden="true">
-            <span className="fp-mapMotif__line" />
-            <span className="fp-mapMotif__dot" style={{ left: "0%" }} />
-            <span className="fp-mapMotif__dot" style={{ left: "50%" }} />
-            <span className="fp-mapMotif__dot" style={{ left: "100%" }} />
-          </span>
+          <RouteMotif />
           <span className="fp-landing__mapLoadingText">{t("map.loading")}</span>
         </div>
       ) : null}
