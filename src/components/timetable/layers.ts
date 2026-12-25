@@ -11,6 +11,8 @@ import type { SearchMode } from "@/components/search/searchMode";
 export interface SheetInput {
   /** Nur auf dem Telefon liegt die Liste als Blatt über der Karte. */
   isMobile: boolean;
+  /** Einstellungen liegen als Sheet über allem; die Kartenknöpfe weichen. */
+  settingsOpen: boolean;
   messagesOpen: boolean;
   companionOpen: boolean;
   /** Index der Verbindung, deren Tarife offen sind (`null` = keine). */
@@ -33,12 +35,14 @@ export interface SheetInput {
 
 /**
  * Steht unten ein Blatt? Die Kartenbedienung weicht dann zur Seite.
- * Reihenfolge der Ebenen, von oben nach unten: Meldungen, Fahrtbegleiter,
- * Tarife, Detail, Liste. Meldungen und das offene Zeit-/Filterfeld schlagen
- * alles andere — sie liegen darueber und brauchen die Höhe.
+ * Reihenfolge der Ebenen, von oben nach unten: Einstellungen, Meldungen,
+ * Fahrtbegleiter, Tarife, Detail, Liste. Einstellungen, Meldungen und das
+ * offene Zeit-/Filterfeld schlagen alles andere — sie liegen darueber und
+ * brauchen die Höhe.
  */
 export function bottomSheetVisible(input: SheetInput): boolean {
   if (!input.isMobile) return false;
+  if (input.settingsOpen) return true;
   if (input.messagesOpen) return true;
   if (input.companionOpen) return true;
   if (input.fareIndex !== null && input.fareShown) return true;

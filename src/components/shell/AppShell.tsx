@@ -1,9 +1,8 @@
 "use client";
 
-import { SettingsMenu, type SettingsMenuState, type SettingsSection } from "./SettingsMenu";
+import { SettingsSheet, type SettingsSheetNav, type SettingsSheetState } from "./SettingsSheet";
 import { TopBar } from "./TopBar";
 import { useCallback, useEffect, useState } from "react";
-import { cn } from "@/lib/cn";
 import {
   currentMessagePushState,
   disableMessagePush,
@@ -153,6 +152,8 @@ interface AppShellProps {
   /** Meldungen liegen als Sheet über der Suchansicht. */
   messagesOpen: boolean;
   onMessagesToggle: () => void;
+  /** Einstellungen als Sheet: offen, Unterseite, Toggle und Schliessen. */
+  settings: SettingsSheetNav;
   /** Warnbanner unter der Kopfzeile (oder nichts). */
   alert?: React.ReactNode;
   /** Laeuft ein Begleiter? Steuert den Punkt im Kopfzeilen-Eintrag. */
@@ -172,6 +173,7 @@ interface AppShellProps {
 export function AppShell({
   messagesOpen,
   onMessagesToggle,
+  settings,
   layer,
   onLayerChange,
   searchMode,
@@ -191,11 +193,11 @@ export function AppShell({
   const locale = useLocale();
 
   /*
-    Einstellungsmenue: offen? welcher Bereich? Theme und Kartentyp liegen hier,
-    weil das Menue in der Kopfzeile sitzt und beide Werte braucht.
+    Einstellungen: offen und Unterseite kommen als Ebene aus `TimetableApp`
+    (dort liegt auch der Eintrag fuer die Zurueck-Taste). Theme und Kartentyp
+    bleiben hier, weil das Sheet seine Werte braucht.
   */
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [section, setSection] = useState<SettingsSection>(null);
+  const settingsOpen = settings.open;
   const [theme, setTheme] = useState<ThemeChoice>("system");
   const [textSize, setTextSize] = useState<TextSize>("normal");
   const [vehicles, setVehicles] = useState(false);
@@ -205,15 +207,11 @@ export function AppShell({
   const journeyLog = useJourneyLog();
 
   /*
-    Zurueck-Taste: Einstellungen und Fahrtenbuch sind Ebenen wie die Sheets
-    in `TimetableApp` (siehe `lib/backStack.ts`). Die native Kartenbedienung
-    bleibt aussen vor — sie ist eine Werkzeugleiste, kein Blatt ueber der
-    Seite.
+    Fahrtenbuch ist eine Ebene wie die Sheets in `TimetableApp` (siehe
+    `lib/backStack.ts`); die Einstellungen registrieren sich dort. Die native
+    Kartenbedienung bleibt aussen vor — sie ist eine Werkzeugleiste, kein Blatt
+    ueber der Seite.
   */
-  useBackLayer("einstellungen", settingsOpen, () => {
-    setSettingsOpen(false);
-    setSection(null);
-  });
   useBackLayer("fahrtenbuch", journeyOpen, () => setJourneyOpen(false));
 
   // Gespeicherte Wahl anwenden und dem System folgen, solange "System" gilt.
@@ -287,16 +285,16 @@ export function AppShell({
     writeTextSize(size);
   };
 
-  const settings: SettingsMenuState = {
-    open: settingsOpen,
-    section,
+  const settingsState: SettingsSheetState = {
+    ...settings,
+    /*
+      Der Kopfzeilen-Knopf schliesst das Sheet ganz; geoeffnet weicht das
+      Fahrtenbuch, damit nicht zwei Blaetter uebereinander liegen.
+    */
     toggle: () => {
-      setSettingsOpen((offen) => {
-        if (offen) setSection(null); // naechstes Oeffnen beginnt in der Uebersicht
-        return !offen;
-      });
+      if (!settings.open) setJourneyOpen(false);
+      settings.toggle();
     },
-    setSection,
     layer,
     onLayerChange,
     searchMode,
@@ -315,10 +313,9 @@ export function AppShell({
     locale: locale as Locale,
     journeyCount: journeyLog.totalTrips,
     onOpenJourneyBook: () => {
-      setSettingsOpen(false);
-      setSection(null);
+      settings.close();
       /*
-        Der Menuepunkt verschwindet gleich; den Fokus vor dem Oeffnen auf den
+        Der Eintrag verschwindet gleich; den Fokus vor dem Oeffnen auf den
         Einstellungen-Knopf setzen, damit `useDialog` ihn beim Schliessen
         wiederherstellt.
       */
@@ -406,33 +403,22 @@ export function AppShell({
 
       {/* Registriert den Service Worker (noetig fuer das Installations-Angebot). */}
       <ServiceWorkerRegistrar />
-      <div className="relative">
-        <TopBar
-          messagesOpen={messagesOpen}
-          alertCount={alertCount}
-          onMessagesToggle={onMessagesToggle}
-          settings={settings}
-          companionActive={companionActive}
-          companionOpen={companionOpen}
-          onCompanionToggle={onCompanionToggle}
-        />
-        <SettingsMenu state={settings} />
-      </div>
+      <TopBar
+        messagesOpen={messagesOpen}
+        alertCount={alertCount}
+        onMessagesToggle={onMessagesToggle}
+        settings={settingsState}
+        companionActive={companionActive}
+        companionOpen={companionOpen}
+        onCompanionToggle={onCompanionToggle}
+      />
 
       {/*
-        Alles unter der Kopfzeile in EINEM Rahmen: solange das Menue offen
-        ist, tritt es geblurrt zurueck. Die Kopfzeile bleibt scharf, weil das
-        Menue dort haengt. `pointer-events-none` haelt Tipps
-        auf der verschwommenen Flaeche davon ab, die Karte zu bedienen — sie
-        schliessen nur das Menue.
+        Alles unter der Kopfzeile in EINEM Rahmen. Das Einstellungs-Sheet liegt
+        wie Meldungen und Fahrtenbuch in einer eigenen Ebene darueber; der Rest
+        bleibt bedienbar, solange das Blatt nicht modal ist.
       */}
-      <div
-        data-menu-blur={settingsOpen ? "1" : undefined}
-        className={cn(
-          "flex min-h-0 flex-1 flex-col transition-[filter] duration-[var(--motion-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
-          settingsOpen && "pointer-events-none blur-[3px]",
-        )}
-      >
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Installations-Leiste direkt unter der Kopfzeile, nicht im Menue. */}
         <InstallBar />
 
@@ -478,6 +464,24 @@ export function AppShell({
         */}
           <div className="absolute inset-0 z-0">{map}</div>
         </main>
+      </div>
+
+      {/*
+        Einstellungen im selben Blatt-Aufbau wie Meldungen und Fahrtenbuch:
+        Ebene ueber der Karte, mobil ziehbares Bottom-Sheet (startet ganz), auf
+        dem Desktop die Karte in der linken Spalte. Liegt VOR dem Fahrtenbuch im
+        Baum, damit dieses beim Oeffnen darueber liegt.
+      */}
+      <div className="pointer-events-none fixed inset-0 z-40 md:top-[var(--bar-height)]">
+        <SheetStage offen={settings.open}>
+          {({ state }) =>
+            state && (
+              <div data-sheet-state={state}>
+                <SettingsSheet state={settingsState} />
+              </div>
+            )
+          }
+        </SheetStage>
       </div>
 
       {/*

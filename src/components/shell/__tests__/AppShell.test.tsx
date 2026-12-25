@@ -1,14 +1,65 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import type { Locale } from "@/i18n/config";
 import { AppShell } from "../AppShell";
+import type { SettingsSection, SettingsSheetNav } from "../SettingsSheet";
 import { withI18n } from "@/i18n/testing";
 import { emptyCounts } from "@/domain/journeyLog";
 import { writeJourneyLog } from "@/lib/journeyStorage";
 
 type ShellProps = ComponentProps<typeof AppShell>;
+
+/**
+ * Offen und Unterseite liegen in der App (`TimetableApp`), nicht in der Shell.
+ * Der Test spannt dieselbe Ebene auf: Zahnrad oeffnet/schliesst, X schliesst
+ * ganz, eine Auswahl bleibt stehen.
+ */
+function ShellHarness({
+  props,
+  children,
+}: {
+  props: Partial<ShellProps>;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [section, setSection] = useState<SettingsSection>(null);
+  const settings: SettingsSheetNav = {
+    open,
+    section,
+    setSection,
+    toggle: () =>
+      setOpen((offen) => {
+        if (offen) setSection(null);
+        return !offen;
+      }),
+    close: () => {
+      setOpen(false);
+      setSection(null);
+    },
+  };
+
+  return (
+    <AppShell
+      companionOpen={false}
+      onCompanionToggle={() => {}}
+      messagesOpen={false}
+      onMessagesToggle={() => {}}
+      settings={settings}
+      layer="standard"
+      onLayerChange={() => {}}
+      searchMode="mask"
+      onSearchModeChange={() => {}}
+      nearbyOnStart
+      onNearbyOnStartChange={() => {}}
+      map={<div />}
+      {...props}
+    >
+      {children}
+    </AppShell>
+  );
+}
 
 /**
  * Standard-Props fuer alle Tests: nur was der einzelne Test braucht, wird
@@ -21,22 +72,9 @@ function renderShell(
 ) {
   return render(
     withI18n(
-      <AppShell
-      companionOpen={false}
-      onCompanionToggle={() => {}}
-        messagesOpen={false}
-        onMessagesToggle={() => {}}
-        layer="standard"
-        onLayerChange={() => {}}
-        searchMode="mask"
-        onSearchModeChange={() => {}}
-        nearbyOnStart
-        onNearbyOnStartChange={() => {}}
-        map={<div />}
-        {...props}
-      >
+      <ShellHarness props={props}>
         {children}
-      </AppShell>,
+      </ShellHarness>,
       locale,
     ),
   );
@@ -96,16 +134,16 @@ describe("AppShell", () => {
     renderShell({ nearbyOnStart: true, onNearbyOnStartChange });
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /In der Nähe beim Start/ }));
+    await userEvent.click(screen.getByRole("button", { name: /In der Nähe beim Start/ }));
     /*
       Die Antworten heissen „An"/„Aus" wie beim Push-Schalter,
       nicht mehr „Beim Start anzeigen"/„ausblenden".
     */
-    expect(screen.getByRole("menuitemradio", { name: "An" })).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByRole("button", { name: "An" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
+    await userEvent.click(screen.getByRole("button", { name: "Aus" }));
     expect(onNearbyOnStartChange).toHaveBeenCalledWith(false);
   });
 
@@ -115,60 +153,59 @@ describe("AppShell", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     // Wert steht wie bei den anderen Punkten rechts, die Wahl liegt eine Ebene tiefer.
-    await userEvent.click(screen.getByRole("menuitem", { name: /Fahrzeuge/ }));
-    const anzeigen = screen.getByRole("menuitemradio", { name: "Anzeigen" });
-    expect(anzeigen).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByRole("menuitemradio", { name: "Nicht anzeigen" })).toHaveAttribute(
-      "aria-checked",
+    await userEvent.click(screen.getByRole("button", { name: /Fahrzeuge/ }));
+    const anzeigen = screen.getByRole("button", { name: "Anzeigen" });
+    expect(anzeigen).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Nicht anzeigen" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
 
     await userEvent.click(anzeigen);
     expect(window.localStorage.getItem("fahrplan:vehicles")).toBe("1");
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    // Die Auswahl bleibt stehen: das Sheet schliesst nur das X.
+    expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
+    expect(anzeigen).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("der Einstellungen-Knopf schliesst das Menue beim zweiten Tipp", async () => {
+  test("der Einstellungen-Knopf oeffnet und schliesst das Sheet", async () => {
     /*
-      Der Pointerdown daneben schloss das Menue, der Klick
-      desselben Tipps oeffnete es sofort wieder — der Knopf liess sich nicht
-      zuklappen.
+      Der Knopf ist ein Umschalter: er oeffnet das Sheet und schliesst es beim
+      zweiten Tipp wieder — das X ist nicht der einzige Weg.
     */
     renderShell();
 
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(knopf);
-    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
+    expect(knopf).toHaveAttribute("aria-expanded", "true");
 
     await userEvent.click(knopf);
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-
+    // Das Blatt bleibt fuer die Austrittsanimation kurz im Baum (SheetStage).
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Einstellungen" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(knopf).toHaveAttribute("aria-expanded", "false");
     // Und ein dritter Tipp oeffnet wieder.
     await userEvent.click(knopf);
-    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
   });
 
-  test("offenes Menue blendet den Inhalt unter der Kopfzeile aus", async () => {
+  test("das Sheet oeffnet ueber der Karte, ohne den Inhalt zu blurren", async () => {
     /*
-      Kopfzeile bleibt scharf, alles darunter tritt geblurrt
-      zurueck — und nimmt keine Tipps mehr an, damit ein Tipp daneben nur das
-      Menue schliesst.
+      Vorher trat die ganze Flaeche unter dem Menue geblurrt zurueck. Jetzt ist
+      das Sheet eine eigene Ebene wie Meldungen und Fahrtenbuch; die Karte
+      bleibt im DOM und sichtbar.
     */
     const { container } = renderShell({ map: <div data-testid="map" /> });
-    const inhalt = container.querySelector("[data-testid='map']")?.closest("[data-menu-blur]");
-    expect(inhalt).toBeNull();
+    expect(container.querySelector("[data-menu-blur]")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
 
-    const geblurrt = container.querySelector("[data-menu-blur='1']");
-    expect(geblurrt).not.toBeNull();
-    expect(geblurrt).toHaveClass("blur-[3px]");
-    expect(geblurrt).toHaveClass("pointer-events-none");
-    // Die Kopfzeile mit dem Menue liegt ausserhalb und bleibt scharf.
-    expect(geblurrt?.contains(screen.getByRole("menu"))).toBe(false);
-    expect(geblurrt?.contains(screen.getByTestId("brand"))).toBe(false);
-
-    await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
+    expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
+    expect(screen.getByTestId("map")).toBeInTheDocument();
     expect(container.querySelector("[data-menu-blur]")).toBeNull();
   });
 
@@ -178,12 +215,20 @@ describe("AppShell", () => {
     const knopf = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(knopf);
     // Uebersicht zeigt den Sprachnamen ausgeschrieben, nicht das Kuerzel „DE".
-    expect(screen.getByRole("menuitem", { name: /Sprache\s*Deutsch/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
-    expect(screen.getByRole("menuitem", { name: "Deutsch" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sprache\s*Deutsch/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Sprache/ }));
+    expect(screen.getByRole("link", { name: "Deutsch" })).toBeInTheDocument();
 
     await userEvent.click(knopf);
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Einstellungen" }),
+      ).not.toBeInTheDocument(),
+    );
+
+    // Naechstes Oeffnen beginnt wieder in der Uebersicht, nicht in der Sprache.
+    await userEvent.click(knopf);
+    expect(screen.getByRole("button", { name: /Sprache/ })).toBeInTheDocument();
   });
 
   test("Sprachmenue fuehrt auf die Auskunft der jeweiligen Sprache", async () => {
@@ -194,7 +239,7 @@ describe("AppShell", () => {
     const { container } = renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Sprache/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Sprache/ }));
 
     const links = [...container.querySelectorAll('a[hrefLang]')].map((a) => ({
       lang: a.getAttribute("hrefLang"),
@@ -213,8 +258,8 @@ describe("AppShell", () => {
     renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Schriftgröße/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Groß/ }));
 
     expect(window.localStorage.getItem("fahrplan:text-size")).toBe("large");
     expect(document.documentElement.dataset.textSize).toBe("large");
@@ -226,14 +271,23 @@ describe("AppShell", () => {
     renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Schriftgröße/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Groß/ }));
+    // Auswahl bleibt stehen; das X schliesst erst.
+    expect(screen.getByRole("button", { name: /Groß/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Einstellungen schließen" }));
 
-    // Erneut oeffnen: die Uebersicht zeigt den neuen Wert, das Radio ist gesetzt.
+    // Erneut oeffnen: die Uebersicht zeigt den neuen Wert, die Wahl ist gesetzt.
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    expect(screen.getByRole("menuitem", { name: /Schriftgröße/ })).toHaveTextContent("Groß");
-    await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
-    expect(screen.getByRole("menuitemradio", { name: /Groß/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: /Schriftgröße/ })).toHaveTextContent("Groß");
+    await userEvent.click(screen.getByRole("button", { name: /Schriftgröße/ }));
+    expect(screen.getByRole("button", { name: /Groß/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   test("Schriftgroesse faellt bei gesperrtem Speicher nicht aus", async () => {
@@ -255,8 +309,8 @@ describe("AppShell", () => {
       expect(document.documentElement.dataset.textSize).toBe("normal");
 
       await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-      await userEvent.click(screen.getByRole("menuitem", { name: /Schriftgröße/ }));
-      await userEvent.click(screen.getByRole("menuitemradio", { name: /Groß/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Schriftgröße/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Groß/ }));
       expect(document.documentElement.dataset.textSize).toBe("large");
     } finally {
       vi.restoreAllMocks();
@@ -272,7 +326,7 @@ describe("AppShell", () => {
     renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    const eintrag = screen.getByRole("menuitem", {
+    const eintrag = screen.getByRole("link", {
       name: "Über diese App (öffnet in neuem Tab)",
     });
 
@@ -289,17 +343,17 @@ describe("AppShell", () => {
     renderShell({}, "en");
 
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Vehicles/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Vehicles/ }));
     /*
-      Den Zustand zeigt nur der Haken (`aria-checked`). Ein „On"/„Off" als
-      Kaestchen war doppelt; seit 16.12. steht der Wert wie bei
-      den anderen Punkten als Text rechts.
+      Den Zustand zeigt der gedrueckte Knopf (`aria-pressed`). Ein „On"/„Off"
+      als Kaestchen war doppelt; seit 16.12. steht der Wert wie bei den anderen
+      Punkten als Text rechts.
     */
-    expect(screen.getByRole("menuitemradio", { name: "Hide" })).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Show" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(window.localStorage.getItem("fahrplan:vehicles")).toBe("1");
   });
 
@@ -308,15 +362,15 @@ describe("AppShell", () => {
     renderShell({ onSearchModeChange });
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    const suche = screen.getByRole("menuitem", { name: /Suche/ });
+    const suche = screen.getByRole("button", { name: /Suche/ });
     // Der Eintrag „Suche“ traegt die Lupe.
     expect(suche.querySelector('svg path[d^="m21 21-4.34-4.34"]')).not.toBeNull();
     await userEvent.click(suche);
 
-    const schnellwahl = screen.getByRole("menuitemradio", { name: "Schnellwahl" });
-    expect(schnellwahl).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByRole("menuitemradio", { name: "Suchmaske" })).toHaveAttribute(
-      "aria-checked",
+    const schnellwahl = screen.getByRole("button", { name: "Schnellwahl" });
+    expect(schnellwahl).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Suchmaske" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
 
@@ -330,16 +384,21 @@ describe("AppShell", () => {
 
     const trigger = screen.getByRole("button", { name: "Einstellungen" });
     await userEvent.click(trigger);
-    const eintrag = screen.getByRole("menuitem", { name: /Fahrtenbuch/ });
+    const eintrag = screen.getByRole("button", { name: /Fahrtenbuch/ });
     expect(eintrag).toHaveTextContent("Noch leer");
     expect(eintrag).toHaveAttribute("aria-haspopup", "dialog");
-    // Menuepunkt traegt das Buch-Symbol.
+    // Eintrag traegt das Buch-Symbol.
     expect(eintrag.querySelector('svg path[d^="M4 19.5"]')).not.toBeNull();
 
     const layer = document.querySelector("[data-search-layer]");
     expect(layer).not.toHaveAttribute("hidden");
     await userEvent.click(eintrag);
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    // Das Einstellungs-Sheet weicht dem Fahrtenbuch (Austrittsanimation).
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Einstellungen" }),
+      ).not.toBeInTheDocument(),
+    );
     const dialog = screen.getByRole("dialog", { name: "Fahrtenbuch" });
     expect(dialog).toHaveTextContent("Noch keine Fahrt eingetragen");
     // Suchmaske und alle anderen Sheets im Hintergrund weichen dem Fahrtenbuch.
@@ -360,7 +419,7 @@ describe("AppShell", () => {
     renderShell({ onPlanJourney });
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Fahrtenbuch/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Fahrtenbuch/ }));
     await userEvent.click(screen.getByRole("button", { name: "Jetzt planen" }));
 
     expect(onPlanJourney).toHaveBeenCalledOnce();
@@ -386,7 +445,7 @@ describe("AppShell", () => {
       renderShell();
 
       await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-      const eintrag = screen.getByRole("menuitem", { name: /Fahrtenbuch/ });
+      const eintrag = screen.getByRole("button", { name: /Fahrtenbuch/ });
       expect(eintrag).toHaveTextContent("3 Fahrten");
 
       await userEvent.click(eintrag);

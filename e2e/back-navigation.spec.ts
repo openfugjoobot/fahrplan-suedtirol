@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, oeffneEinstellungen, oeffneMeldungen } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen, oeffneMeldungen, schliesseEinstellungen } from "./helpers/app";
 import { freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -115,9 +115,11 @@ test("Zurueck verlaesst die Schnellwahl, ohne die Vorliebe zu aendern", async ({
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
 
-  await oeffneEinstellungen(page);
-  await page.getByRole("menuitem", { name: "Suche" }).click();
-  await page.getByRole("menuitemradio", { name: "Schnellwahl" }).click();
+  const sheet = await oeffneEinstellungen(page);
+  await sheet.getByRole("button", { name: "Suche" }).click();
+  await sheet.getByRole("button", { name: "Schnellwahl" }).click();
+  // Auswahl laesst das Sheet offen — erst das X zeigt die Schnellwahl.
+  await schliesseEinstellungen(page);
   await expect(page.getByTestId("ring-search")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("fahrplan:search-mode"))).toBe("ring");
 
@@ -137,9 +139,10 @@ test("Zurueck schliesst das Suchfeld der Schnellwahl, nicht die Schnellwahl", as
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
 
-  await oeffneEinstellungen(page);
-  await page.getByRole("menuitem", { name: "Suche" }).click();
-  await page.getByRole("menuitemradio", { name: "Schnellwahl" }).click();
+  const sheet = await oeffneEinstellungen(page);
+  await sheet.getByRole("button", { name: "Suche" }).click();
+  await sheet.getByRole("button", { name: "Schnellwahl" }).click();
+  await schliesseEinstellungen(page);
   const ring = page.getByTestId("ring-search");
   await expect(ring).toBeVisible();
 
@@ -156,19 +159,36 @@ test("Zurueck schliesst das Suchfeld der Schnellwahl, nicht die Schnellwahl", as
   await expect(page.locator("form[data-search-form]")).toBeVisible({ timeout: 5000 });
 });
 
-test("Zurueck schliesst das Einstellungsmenue", async ({ page }) => {
+test("Zurueck schliesst das Einstellungs-Sheet", async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
 
-  await oeffneEinstellungen(page);
-  await expect(page.getByRole("menu")).toBeVisible();
+  const sheet = await oeffneEinstellungen(page);
   expect(await marker(page)).toBe("einstellungen");
 
   await zurueck(page);
 
-  await expect(page.getByRole("menu")).toHaveCount(0, { timeout: 5000 });
+  await expect(sheet).toHaveCount(0, { timeout: 5000 });
   expect(await marker(page)).toBeNull();
   expect(page.url()).toContain(APP_PATH);
+});
+
+test("Zurueck geht Einstellungen: Unterseite → Uebersicht → zu", async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1500);
+
+  const sheet = await oeffneEinstellungen(page);
+  await sheet.getByRole("button", { name: /^Sprache/ }).click();
+  await expect(sheet.getByRole("link", { name: "Deutsch" })).toBeVisible();
+  expect(await marker(page)).toBe("einstellungen-bereich");
+
+  await zurueck(page);
+  await expect(sheet.getByRole("button", { name: /^Sprache/ })).toBeVisible();
+  expect(await marker(page)).toBe("einstellungen");
+
+  await zurueck(page);
+  await expect(sheet).toHaveCount(0, { timeout: 5000 });
+  expect(await marker(page)).toBeNull();
 });
 
 test("Zurueck schliesst das Haltestellen-Popup", async ({ page, isMobile }) => {

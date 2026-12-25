@@ -504,6 +504,7 @@
   "shell.search": "Ricerca",
   "shell.searchMask": "Maschera di ricerca",
   "shell.settings": "Impostazioni",
+  "shell.closeSettings": "Chiudi le impostazioni",
   "shell.skipToContent": "Salta al contenuto",
   "shell.textSize": "Dimensione testo",
   "shell.textSizeLarge": "Grande",

@@ -184,21 +184,37 @@ export async function waehleHalt(page: Page, feld: "Start" | "Ziel", text: strin
  * reagiert aber erst nach der Hydration. Laufen beide Projekte (Desktop und
  * Mobil) gleichzeitig, kompiliert der Dev-Server fuer das eine Projekt,
  * waehrend das andere schon tippt — der erste Tipp faellt dann ins Leere.
- * Gemessen 22.12.: `settings-menu.spec` faellt im Parallelauf reproduzierbar
+ * Gemessen 22.12.: `settings-sheet.spec` faellt im Parallelauf reproduzierbar
  * um, mit `--workers=1` laeuft derselbe Test in 9 s durch.
  *
- * Deshalb: kurz warten, und wenn das Menue nicht aufgeht, genau einmal neu
- * tippen. Der abschliessende `toBeVisible` bleibt Pflicht — ohne Menue
+ * Deshalb: kurz warten, und wenn das Sheet nicht aufgeht, genau einmal neu
+ * tippen. Der abschliessende `toBeVisible` bleibt Pflicht — ohne Sheet
  * scheitert der Test weiterhin.
+ *
+ * Rueckgabe ist das Sheet selbst: seit dem 25.12. ist es ein Dialog wie
+ * Meldungen und Fahrtenbuch, kein Menue mehr. Aufrufer grenzen ihre
+ * Zeilen-Abfragen darauf ein.
  */
-export async function oeffneEinstellungen(page: Page): Promise<void> {
+export async function oeffneEinstellungen(page: Page): Promise<Locator> {
   const trigger = page.getByRole("button", { name: "Einstellungen" });
-  const menu = page.getByRole("menu");
+  const sheet = page.getByRole("dialog", { name: "Einstellungen" });
   await trigger.click();
-  const offen = await menu
+  const offen = await sheet
     .waitFor({ state: "visible", timeout: 2_000 })
     .then(() => true)
     .catch(() => false);
   if (!offen) await trigger.click();
-  await expect(menu).toBeVisible();
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/**
+ * Einstellungen schliessen. Eine Auswahl laesst das Sheet offen (nur das X
+ * schliesst), deshalb brauchen Fluesse, die danach die Suchflaeche pruefen,
+ * diesen Schritt.
+ */
+export async function schliesseEinstellungen(page: Page): Promise<void> {
+  const sheet = page.getByRole("dialog", { name: "Einstellungen" });
+  await sheet.getByRole("button", { name: "Einstellungen schließen" }).click();
+  await expect(sheet).toHaveCount(0, { timeout: 5_000 });
 }

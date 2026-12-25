@@ -9,6 +9,7 @@ import { bottomSheetVisible, cardLayout, type SheetInput } from "../layers";
 
 const sheet = (over: Partial<SheetInput> = {}): SheetInput => ({
   isMobile: true,
+  settingsOpen: false,
   messagesOpen: false,
   companionOpen: false,
   fareIndex: null,
@@ -29,6 +30,7 @@ describe("bottomSheetVisible", () => {
   });
 
   it("zeigt Meldungen und Begleiter ohne weitere Bedingung", () => {
+    expect(bottomSheetVisible(sheet({ settingsOpen: true }))).toBe(true);
     expect(bottomSheetVisible(sheet({ messagesOpen: true }))).toBe(true);
     expect(bottomSheetVisible(sheet({ companionOpen: true }))).toBe(true);
   });

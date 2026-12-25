@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useState } from "react";
 import { AppShell } from "../AppShell";
+import type { SettingsSection, SettingsSheetNav } from "../SettingsSheet";
 import { withI18n } from "@/i18n/testing";
 
 vi.mock("@/lib/messagePush", () => ({
@@ -17,32 +19,52 @@ import {
   enableMessagePush,
 } from "@/lib/messagePush";
 
-function renderShell() {
-  return render(
-    withI18n(
-      <AppShell
+/** Wie in `AppShell.test`: offen/Unterseite liegen in der App, nicht in der Shell. */
+function ShellHarness() {
+  const [open, setOpen] = useState(false);
+  const [section, setSection] = useState<SettingsSection>(null);
+  const settings: SettingsSheetNav = {
+    open,
+    section,
+    setSection,
+    toggle: () =>
+      setOpen((offen) => {
+        if (offen) setSection(null);
+        return !offen;
+      }),
+    close: () => {
+      setOpen(false);
+      setSection(null);
+    },
+  };
+
+  return (
+    <AppShell
       companionOpen={false}
       onCompanionToggle={() => {}}
-        messagesOpen={false}
-        onMessagesToggle={() => {}}
-        layer="standard"
-        onLayerChange={() => {}}
-        searchMode="mask"
-        onSearchModeChange={() => {}}
-        nearbyOnStart
-        onNearbyOnStartChange={() => {}}
-        map={<div />}
-      >
-        Panel
-      </AppShell>,
-      "de",
-    ),
+      messagesOpen={false}
+      onMessagesToggle={() => {}}
+      settings={settings}
+      layer="standard"
+      onLayerChange={() => {}}
+      searchMode="mask"
+      onSearchModeChange={() => {}}
+      nearbyOnStart
+      onNearbyOnStartChange={() => {}}
+      map={<div />}
+    >
+      Panel
+    </AppShell>
   );
+}
+
+function renderShell() {
+  return render(withI18n(<ShellHarness />, "de"));
 }
 
 async function oeffnePushBereich() {
   await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: /Push-Meldungen/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Push-Meldungen/ }));
 }
 
 beforeEach(() => {
@@ -55,17 +77,17 @@ describe("Push-Meldungen in den Einstellungen", () => {
     renderShell();
 
     await userEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
-    expect(screen.getByRole("menuitem", { name: /Push-Meldungen/ })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /Push-Meldungen/ })).toHaveTextContent(
       "Nicht verfügbar",
     );
-    await userEvent.click(screen.getByRole("menuitem", { name: /Push-Meldungen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Push-Meldungen/ }));
     expect(
       screen.getByText("Push-Benachrichtigungen sind auf diesem Gerät nicht verfügbar."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("menuitemradio", { name: "An" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "An" })).not.toBeInTheDocument();
   });
 
-  test("schaltet Push an und wieder aus", async () => {
+  test("schaltet Push an und wieder aus, ohne das Sheet zu schliessen", async () => {
     let zustand: "off" | "on" = "off";
     vi.mocked(currentMessagePushState).mockImplementation(async () => zustand);
     vi.mocked(enableMessagePush).mockImplementation(async () => {
@@ -80,17 +102,25 @@ describe("Push-Meldungen in den Einstellungen", () => {
     await waitFor(() => expect(currentMessagePushState).toHaveBeenCalled());
 
     await oeffnePushBereich();
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "An" }));
+    await userEvent.click(screen.getByRole("button", { name: "An" }));
     await waitFor(() => expect(enableMessagePush).toHaveBeenCalledWith("de"));
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
-
-    await oeffnePushBereich();
-    expect(screen.getByRole("menuitemradio", { name: "An" })).toHaveAttribute(
-      "aria-checked",
-      "true",
+    // Auswahl bleibt stehen — nur das X schliesst.
+    expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "An" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
     );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Aus" }));
     await waitFor(() => expect(disableMessagePush).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Aus" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
   });
 
   test("zeigt die verweigerte Berechtigung als Hinweis", async () => {

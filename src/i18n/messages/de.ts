@@ -18,6 +18,7 @@ export const de = {
  "shell.skipToContent": "Zum Inhalt springen",
  "shell.theme": "Darstellung",
   "shell.settings": "Einstellungen",
+  "shell.closeSettings": "Einstellungen schließen",
   "shell.back": "Zurück",
  "shell.themeSystem": "System",
  "shell.themeLight": "Hell",

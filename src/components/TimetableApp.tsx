@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Stop } from "@/domain/stop";
 import type { Connection } from "@/domain/connection";
 import { AppShell } from "@/components/shell/AppShell";
+import type { SettingsSection } from "@/components/shell/SettingsSheet";
 import { LOCATION_FOCUS_ZOOM, STOP_FOCUS_ZOOM } from "@/components/map/mapLayer";
 import type * as ml from "maplibre-gl";
 import { parseDeepLink } from "@/components/search/deepLink";
@@ -89,6 +90,13 @@ export function TimetableApp() {
     Eintrag in der Kopfzeile öffnet und schliesst es.
   */
   const [messagesOpen, setMessagesOpen] = useState(false);
+  /*
+    Einstellungen liegen ebenfalls als Sheet ueber der Karte. Offen und
+    Unterseite stehen hier, weil beides Ebenen der Zurueck-Taste sind und die
+    Kartenbedienung wissen muss, ob unten ein Blatt liegt.
+  */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>(null);
   // Filterflaeche: Desktop unter der Suchkarte (ersetzt dort die Liste),
   // mobil als eigenes Bottom-Sheet.
 
@@ -247,8 +255,10 @@ export function TimetableApp() {
   const handleTrayOpen = (open: boolean) => {
     setTrayOpen(open);
     if (!open) return;
-    // Meldungen und Blaetter weg — sie laegen unter dem offenen Feld.
+    // Meldungen, Einstellungen und Blaetter weg — sie laegen unter dem offenen Feld.
     setMessagesOpen(false);
+    setSettingsOpen(false);
+    setSettingsSection(null);
     if (isMobile) collapseSheets();
   };
   /** Gespeicherten Modus VOR dem ersten Bild uebernehmen (kein Flackern). */
@@ -736,12 +746,34 @@ export function TimetableApp() {
     openCompanionRef.current();
   }, [companion.firstNotification, companionActive]);
 
+  /** Einstellungen: ganz zu — inklusive der offenen Unterseite. */
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    setSettingsSection(null);
+  };
+
+  /**
+   * Kopfzeilen-Eintrag: Einstellungen oeffnen bzw. schliessen.
+   * Ein Sheet zur Zeit: Meldungen und Begleiter weichen, sonst laege eines
+   * davon mit eigener Ebene ueber den Einstellungen.
+   */
+  const toggleSettings = () => {
+    if (settingsOpen) {
+      closeSettings();
+      return;
+    }
+    setMessagesOpen(false);
+    setCompanionOpen(false);
+    setSettingsOpen(true);
+  };
+
   /** Kopfzeilen-Eintrag: Begleiter oeffnen/schliessen. */
   const toggleCompanion = () => {
     if (companionOpen) {
       setCompanionOpen(false);
       return;
     }
+    closeSettings();
     openCompanion();
   };
 
@@ -933,6 +965,17 @@ export function TimetableApp() {
   */
   useBackLayer("tarife", fareIndex !== null && Boolean(fareConnections[0]), closeFares);
   useBackLayer("meldungen", messagesOpen, () => setMessagesOpen(false));
+  /*
+    Einstellungen in zwei Ebenen wie das Menue vorher: erst die Unterseite,
+    dann das Blatt. Die Reihenfolge entsteht durch das Oeffnen — die
+    Bereichs-Ebene kommt erst dazu, wenn eine Unterseite gewaehlt ist.
+  */
+  useBackLayer("einstellungen", settingsOpen, closeSettings);
+  useBackLayer(
+    "einstellungen-bereich",
+    settingsOpen && settingsSection !== null,
+    () => setSettingsSection(null),
+  );
   useBackLayer("kompass", companionCompass && companionOpen, () => setCompanionCompass(false));
   useBackLayer("begleiter", companionOpen, () => setCompanionOpen(false));
   useBackLayer("uhrzeit-filter", trayOpen, () => handleTrayOpen(false));
@@ -946,7 +989,13 @@ export function TimetableApp() {
     dismissResults();
     expandSearch();
   });
-  useBackLayer("ring", searchMode === "ring" && ringGewechselt, () =>
+  /*
+    Der Ring legt seine Ebene erst an, wenn das Einstellungs-Sheet zu ist:
+    sonst laege die sichtbare Flaeche (Sheet) unter einer Ebene, die beim
+    Umschalten der Suchkarte entstanden ist — Zurueck wuerde hinter dem Sheet
+    die Suchkarte wechseln. Nach dem Schliessen kommt die Ebene wie gewohnt.
+  */
+  useBackLayer("ring", searchMode === "ring" && ringGewechselt && !settingsOpen, () =>
     chooseSearchMode("mask", undefined, { persist: false }),
   );
 
@@ -959,6 +1008,7 @@ export function TimetableApp() {
   */
   const sheetVisible = bottomSheetVisible({
     isMobile,
+    settingsOpen,
     messagesOpen,
     companionOpen,
     fareIndex,
@@ -1150,8 +1200,16 @@ export function TimetableApp() {
         if (!messagesOpen) {
           collapseAll();
           setCompanionOpen(false);
+          closeSettings();
         }
         setMessagesOpen((open) => !open);
+      }}
+      settings={{
+        open: settingsOpen,
+        section: settingsSection,
+        setSection: setSettingsSection,
+        toggle: toggleSettings,
+        close: closeSettings,
       }}
       layer={layer}
       onLayerChange={setLayer}
@@ -1166,6 +1224,7 @@ export function TimetableApp() {
         */
         setCompanionOpen(false);
         setMessagesOpen(false);
+        closeSettings();
         setTrayOpen(false);
         if (searchMode === "ring") setRingCollapsed(false);
         dismissResults();
@@ -1186,10 +1245,10 @@ export function TimetableApp() {
       alert={
         /*
           Warnbanner nur im Hauptbild — nicht ueber den Meldungen (dort steht
-          der Text ohnehin) und nicht, wenn ein Detail offen ist (die Karte
-          gehoert dann der Route).
+          der Text ohnehin), nicht ueber den Einstellungen und nicht, wenn ein
+          Detail offen ist (die Karte gehoert dann der Route).
         */
-        !messagesOpen ? (
+        !messagesOpen && !settingsOpen ? (
           <AlertBanner
             messages={meldungen ?? []}
             onOpen={() => {

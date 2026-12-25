@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { APP_PATH, oeffneEinstellungen, warteAufStabileBox } from "./helpers/app";
+import { APP_PATH, oeffneEinstellungen, schliesseEinstellungen, warteAufStabileBox } from "./helpers/app";
 import { abstandZurMitte, freieHaltestelleKlicken, warteAufKarte } from "./helpers/map";
 
 /**
@@ -12,10 +12,12 @@ const FAVS = [
 ];
 
 async function umschalten(page: Page, ziel: "Schnellwahl" | "Suchmaske") {
-  await oeffneEinstellungen(page);
-  // Wert und Wahl liegen jetzt wie bei den anderen Punkten: Eintrag -> Unterseite.
-  await page.getByRole("menuitem", { name: "Suche" }).click();
-  await page.getByRole("menuitemradio", { name: ziel }).click();
+  const sheet = await oeffneEinstellungen(page);
+  // Wert und Wahl liegen wie bei den anderen Punkten: Eintrag -> Unterseite.
+  await sheet.getByRole("button", { name: "Suche" }).click();
+  await sheet.getByRole("button", { name: ziel }).click();
+  // Die Auswahl laesst das Sheet offen; erst das X gibt den Blick frei.
+  await schliesseEinstellungen(page);
 }
 
 async function zuRing(page: Page) {

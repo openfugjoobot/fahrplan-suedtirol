@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
 import { useLocale, useT } from "@/i18n/provider";
 import { appPath } from "@/i18n/config";
-import type { SettingsMenuState } from "./SettingsMenu";
+import type { SettingsSheetState } from "./SettingsSheet";
 
 /* Kopfzeile der Auskunft: Marke, Meldungen, Begleiter und Einstellungen. */
 /**
@@ -27,8 +27,8 @@ export function TopBar({
   /** Zahl im Badge am Megafon: wichtige Meldungen, dauerhaft sichtbar. */
   alertCount?: number;
   onMessagesToggle: () => void;
-  /** Einstellungsmenue: offen? welcher Bereich? und die Umschalter. */
-  settings: SettingsMenuState;
+  /** Einstellungs-Sheet: offen? welcher Bereich? und die Umschalter. */
+  settings: SettingsSheetState;
   /** Laeuft ein Begleiter? */
   companionActive?: boolean;
   /** Begleiter-Ansicht offen? */
@@ -133,13 +133,12 @@ export function TopBar({
         <button
           type="button"
           /*
-            Marke fuer den Klick-daneben-Handler des Menues: Ohne sie schloss
-            der Pointerdown das Menue und der Klick desselben Tipps oeffnete es
-            sofort wieder — der Knopf liess sich nicht zuklappen.
+            Marke fuer den Fokus nach dem Fahrtenbuch: dort verschwindet das
+            Sheet, und der Fokus geht an diesen Knopf zurueck.
           */
           data-settings-trigger
           aria-expanded={settings.open}
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-label={t("shell.settings")}
           onClick={settings.toggle}
           className={cn(
@@ -155,11 +154,3 @@ export function TopBar({
     </header>
   );
 }
-
-/**
- * Welcher Bereich des Einstellungsmenues offen ist (`null` = Uebersicht).
- * Die Reihenfolge der Uebersicht: erst was die Karte zeigt (Karte, Fahrzeuge),
- * dann wie sie aussieht (Darstellung, Schriftgroesse), dann die Suche, zuletzt
- * die Sprache — der Wechsel laedt die Seite neu und gehoert ans Ende
- * (geordnet 16.12.).
- */

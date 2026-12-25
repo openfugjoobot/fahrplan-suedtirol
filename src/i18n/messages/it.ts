@@ -16,6 +16,7 @@ export const it: Messages = {
  "shell.skipToContent": "Salta al contenuto",
  "shell.theme": "Aspetto",
   "shell.settings": "Impostazioni",
+  "shell.closeSettings": "Chiudi le impostazioni",
   "shell.back": "Indietro",
  "shell.themeSystem": "Sistema",
  "shell.themeLight": "Chiaro",

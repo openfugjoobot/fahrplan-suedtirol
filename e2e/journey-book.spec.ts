@@ -194,7 +194,7 @@ test.describe("Fahrtenbuch", () => {
     await page.waitForTimeout(2000);
 
     await oeffneEinstellungen(page);
-    const item = page.getByRole("menuitem", { name: /Fahrtenbuch/ });
+    const item = page.getByRole("button", { name: /Fahrtenbuch/ });
     await expect(item).toContainText("Noch leer");
     await expect(item).toHaveAttribute("aria-haspopup", "dialog");
     await item.click();
@@ -239,7 +239,7 @@ test.describe("Fahrtenbuch", () => {
 
     // „Jetzt planen“ schliesst den Dialog und bringt die Suche mit Fokus.
     await oeffneEinstellungen(page);
-    await page.getByRole("menuitem", { name: /Fahrtenbuch/ }).click();
+    await page.getByRole("button", { name: /Fahrtenbuch/ }).click();
     await page
       .getByRole("dialog", { name: "Fahrtenbuch" })
       .getByRole("button", { name: "Jetzt planen" })
@@ -264,7 +264,7 @@ test.describe("Fahrtenbuch", () => {
     await page.waitForTimeout(2000);
 
     await oeffneEinstellungen(page);
-    const item = page.getByRole("menuitem", { name: /Fahrtenbuch/ });
+    const item = page.getByRole("button", { name: /Fahrtenbuch/ });
     await expect(item).toContainText("6 Fahrten");
     await item.click();
 
@@ -332,7 +332,7 @@ test.describe("Fahrtenbuch", () => {
 
 async function recognizeJourneyInSettings(page: Page) {
   await oeffneEinstellungen(page);
-  await expect(page.getByRole("menuitem", { name: /Fahrtenbuch/ })).toContainText("1 Fahrt");
+  await expect(page.getByRole("button", { name: /Fahrtenbuch/ })).toContainText("1 Fahrt");
 }
 
 async function waitForGpsFix(page: Page) {
