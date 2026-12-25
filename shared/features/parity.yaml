@@ -101,7 +101,6 @@ screens:
       status: partial
       source: ui/map/MapScreen.kt, MapViewModel.kt
       missing:
-        - Haltestellen-Popup (StopPopupCard.tsx)
         - Sammelpunkte, Fahrzeug-Symbole und „Folgen“ (VehicleOverlay.tsx)
         - Satellitenansicht
     ios:
