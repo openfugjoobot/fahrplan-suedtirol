@@ -9,7 +9,7 @@ import type { Layer } from "./mapLayer";
  * Kein MapLibre-Laufzeitobjekt, nur Typen: die Datei lässt sich ohne Karte
  * importieren (Tests, Server), wie `stopsLayers.ts`.
  * Gezeichnet wird per GeoJSON-Quelle statt als DOM-Marker: bei ~290 Fahrzeugen
- * und einem Takt von 5 s wäre jeder Marker ein eigener Layout-Vorgang, die
+ * und einem Takt von 30 s wäre jeder Marker ein eigener Layout-Vorgang, die
  * Quelle tauscht nur `setData`.
  */
 

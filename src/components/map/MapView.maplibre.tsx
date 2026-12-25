@@ -499,7 +499,7 @@ export function MapView({
     >
       {/*
         Fahrzeuge als eigene Schicht auf demselben Kartenobjekt: eigener
-        Datenzyklus (5 s), eigene Klick-Handler, eigener Popup-Root. Im
+        Datenzyklus (30 s), eigene Klick-Handler, eigener Popup-Root. Im
         Aufbau-Effekt dieser Datei hätte jeder Tick den Kartenaufbau berührt.
       */}
       {vehicleSlot}

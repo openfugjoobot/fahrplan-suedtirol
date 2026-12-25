@@ -1,7 +1,7 @@
 /**
  * „Folgen": hält ein Fahrzeug in der Bildmitte.
- * Die Position kommt alle paar Sekunden. Zentrieren heißt deshalb NICHT
- * `setCenter` bei jedem Tick: bei 5 s Takt springt das Bild, und jede
+ * Die Position kommt alle 30 Sekunden. Zentrieren heißt deshalb NICHT
+ * `setCenter` bei jedem Tick: bei 30 s Takt springt das Bild, und jede
  * Fingerbewegung wird sofort überschrieben. Stattdessen fährt die Karte nach,
  * wenn der Bus aus einem Toleranzkreis um die Mitte läuft — als ganz normale
  * Fahrt (MapLibres Vorgaben, wie der Standort-Knopf), deren Dauer sich aus der

@@ -30,11 +30,11 @@ import type { Layer } from "./mapLayer";
 /**
  * Fahrzeugpositionen als eigene Schicht über der Karte.
  * Warum nicht als Prop durch `MapView.maplibre.tsx`: die Karte wird dort genau
- * einmal gebaut (ein Effekt, ~700 Zeilen). Fahrzeuge ändern sich alle 5 s; ein
+ * einmal gebaut (ein Effekt, ~700 Zeilen). Fahrzeuge ändern sich alle 30 s; ein
  * eigenes Abonnement auf demselben `map`-Objekt hält beides auseinander und
  * lässt den Kartenaufbau unangetastet.
  * Kein DOM je Fahrzeug: `setData` auf einer GeoJSON-Quelle. Bei ~290 Fahrzeugen
- * und 5 s wären eigene Marker hunderte Layout-Vorgänge pro Tick.
+ * und 30 s wären eigene Marker hunderte Layout-Vorgänge pro Tick.
  * Klick: eigene Handler auf den Fahrzeug-Layern, damit weder der Haltestellen-
  * noch der Kartenklick sie schluckt. `map.off(...)` beim Abbau ist Pflicht —
  * die Karte lebt länger als diese Komponente (Kartentyp-Wechsel).

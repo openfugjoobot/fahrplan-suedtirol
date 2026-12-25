@@ -7,7 +7,7 @@ import { cleanLabel, counterId, type StatsDelta, type StatsKind } from "./types"
   Puffer zwischen Anfrage und Redis.
 
   Auf Vercel würde ein Schreibvorgang je Anfrage die Upstash-Kommandoquote
-  auffressen — allein `/api/vehicles` fragt alle 5 s. Deshalb sammelt jede
+  auffressen — allein `/api/vehicles` fragt alle 30 s. Deshalb sammelt jede
   Instanz im Speicher und schreibt gebündelt: nach `STATS_FLUSH_EVENTS`
   Ereignissen oder `STATS_FLUSH_MS` Millisekunden, angestoßen über Nexts
   `after()` (läuft nach der Antwort, verlängert sie nicht).

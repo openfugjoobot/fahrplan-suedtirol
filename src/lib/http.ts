@@ -26,7 +26,7 @@ export function cachedJson<T>(body: T, ttlSec: number): NextResponse<T> {
 }
 
 /**
- * Antwort, die kein Cache halten darf: Fahrzeugpositionen sind nach 5 s
+ * Antwort, die kein Cache halten darf: Fahrzeugpositionen sind nach Sekunden
  * veraltet, und die Route cacht schon selbst (4 s). Ein CDN-Treffer würde
  * ältere Positionen liefern als der Server gerade hat.
  */

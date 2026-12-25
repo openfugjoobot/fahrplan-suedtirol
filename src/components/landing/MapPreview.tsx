@@ -102,7 +102,7 @@ export function MapPreview({
   stilRef.current = dunkel ? "contrast" : "standard";
 
   /*
-    Fahrzeuge: dieselbe Quelle wie in der Auskunft, im selben Takt (5 s).
+    Fahrzeuge: dieselbe Quelle wie in der Auskunft, im selben Takt (30 s).
     Auf der Landing Page gibt es keinen Schalter — die Vorschau zeigt sie
     immer, so wie die Karte in der App mit eingeschaltetem
     Fahrzeug-Layer aussieht. Gezeichnet wird `setData` auf der GeoJSON-Quelle,
@@ -304,7 +304,7 @@ export function MapPreview({
   }, [connection, zeichne]);
 
   /*
-    Neue Fahrzeugpositionen (alle 5 s): sofort in die Quellen schreiben.
+    Neue Fahrzeugpositionen (alle 30 s): sofort in die Quellen schreiben.
     `geladen` ist die Bedingung, weil vor dem Stilaufbau noch keine Quelle
     existiert — der Aufbau selbst zeichnet den ersten Stand.
   */

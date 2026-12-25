@@ -9,7 +9,7 @@ import { VehiclePopupCard } from "./VehiclePopupCard";
 /**
  * Popup eines Fahrzeugs — Hülle wie `librePopup` (Haltestellen), nur mit
  * Nachführen.
- * Der Punkt wandert alle 5 s. Ein Popup, das nur einmal gesetzt wird, löst sich
+ * Der Punkt wandert alle 30 s. Ein Popup, das nur einmal gesetzt wird, löst sich
  * vom Bus, sobald der fährt. Deshalb hält das Handle EINEN React-Root und
  * zeichnet beim Update neu — `unmount`/`mount` bei jedem Tick würde die
  * Scroll-Position und den Fokus im Popup verwerfen und den Root-Speicher
