@@ -47,10 +47,25 @@ const GEO = { latitude: 46.496637, longitude: 11.358386, accuracy: 25 };
   echten Abfahrten, und "Bozen" ist als Eingabe zu mehrdeutig — der erste
   Vorschlag trifft nicht zuverlaessig den Bahnhof (gemessen 05.11.: die
   Aufnahme landete auf der Startansicht, weil der Bahnsteig nicht offen war).
+
+  `start`/`ziel` sind bewusst eine Fahrt mit Umstiegen (Wunsch 25.12.):
+  Bahnhof Mals → Bahnhof Innichen plant EFA mit drei Etappen — Zug ueber Meran
+  nach Franzensfeste, dort umsteigen, Zug durchs Pustertal nach Innichen, also
+  zwei Umstiege in Meran und Franzensfeste. Genau das soll
+  `verbindungen`/`details` zeigen; mit Bozen → Brixen stand dort eine einzige
+  durchgehende Zugfahrt ohne Umstieg.
+
+  Warum nicht eine Etappe mehr (z. B. ab Melag)? Die Linienkette der
+  Trefferzeile ist scrollbar; bei vier Etappen stand das letzte Band im Bild
+  angeschnitten („R 1715…"). Drei Etappen passen in die Zeile.
+
+  Beide Namen sind eindeutig: „Bahnhof Innichen" trifft nicht den Nachbarhalt
+  „Bahnhof Innichen Nord" (den gibt es nicht) und „Bahnhof Mals" nicht die
+  gleichnamigen Strassenhalte.
 */
 const WOERTER = {
   de: {
-    start: { q: "Bahnhof Bozen", name: "Bahnhof Bozen" },
+    start: { q: "Bahnhof Mals", name: "Bahnhof Mals" },
     /* Die Vorschlagsliste zeigt echte Halte aus dem Schnalstal (Vernagt,
        Kurzras, Karthaus …) — „Melag" allein liefert in der App nur einen
        Treffer, das waere ein zu leeres Bild. */
@@ -59,7 +74,7 @@ const WOERTER = {
        Abfahrten und einen vollen Bahnhofsknoten auf der Karte. „Bahnhof Mals"
        war zu klein — im Bild standen zwei Zeilen ueber einer leeren Karte. */
     halt: { q: "Bahnhof Meran", name: "Bahnhof Meran" },
-    ziel: { q: "Bahnhof Brixen", name: "Bahnhof Brixen" },
+    ziel: { q: "Bahnhof Innichen", name: "Bahnhof Innichen" },
     meldungen: "Meldungen",
   },
   /*
@@ -68,10 +83,10 @@ const WOERTER = {
     deshalb blieb abfahrten-it bisher leer.
   */
   it: {
-    start: { q: "Stazione di Bolzano", name: "Stazione di Bolzano" },
+    start: { q: "Stazione di Malles", name: "Stazione di Malles" },
     suche: "Senales",
     halt: { q: "Stazione di Merano", name: "Stazione di Merano" },
-    ziel: { q: "Stazione di Bressanone", name: "Stazione di Bressanone" },
+    ziel: { q: "Stazione di San Candido", name: "Stazione di San Candido" },
     meldungen: "Avvisi",
   },
   /*
@@ -82,10 +97,10 @@ const WOERTER = {
     `waehleVorschlag`).
   */
   en: {
-    start: { q: "Bolzano station", name: "Stazione di Bolzano" },
+    start: { q: "Bahnhof Mals", name: "Bahnhof Mals" },
     suche: "Senales",
     halt: { q: "Meran station", name: "Stazione di Merano" },
-    ziel: { q: "Bressanone station", name: "Stazione di Bressanone" },
+    ziel: { q: "Bahnhof Innichen", name: "Bahnhof Innichen" },
     meldungen: "Alerts",
   },
 };

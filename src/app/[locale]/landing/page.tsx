@@ -30,6 +30,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   */
   const ansichten: readonly StripSlide[] = [
     { name: "suche", alt: "landing.screen6" },
+    { name: "schnellwahl", alt: "landing.screen9" },
     { name: "abfahrten", alt: "landing.screen1" },
     { name: "verbindungen", alt: "landing.screen3" },
     { name: "details", alt: "landing.screen2" },

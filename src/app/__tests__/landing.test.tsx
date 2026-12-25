@@ -113,12 +113,12 @@ describe("Landing Page", () => {
   });
 
   /*
-    Das Karussell zeigt neun echte Aufnahmen. Es läuft nicht von selbst — also
+    Das Karussell zeigt zehn echte Aufnahmen. Es läuft nicht von selbst — also
     gibt es keine Bildwechsel-Schaltfläche und keine Punktreihe.
   */
   test("zeigt die Ansichten als Karussell ohne Autoplay", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
-    expect(container.querySelectorAll(".fp-strip__item")).toHaveLength(9);
+    expect(container.querySelectorAll(".fp-strip__item")).toHaveLength(10);
     expect(screen.queryByRole("button", { name: /Bildwechsel/ })).toBeNull();
     // Die Pfeile schieben genau eine Kachel weiter.
     expect(screen.getByRole("button", { name: "Vorige Ansicht" })).toBeInTheDocument();
@@ -128,9 +128,10 @@ describe("Landing Page", () => {
   test("zeigt echte Aufnahmen aus der App", async () => {
     const { container } = render(withI18n(await seite("de"), "de"));
     const bilder = [...container.querySelectorAll("img")].map((x) => x.getAttribute("src") ?? "");
-    // Die neun Aufnahmen im Karussell plus die Telefon-Aufnahme des Begleiters.
+    // Die zehn Aufnahmen im Karussell plus die Telefon-Aufnahme des Begleiters.
     for (const name of [
       "suche",
+      "schnellwahl",
       "abfahrten",
       "verbindungen",
       "details",
@@ -154,7 +155,7 @@ describe("Landing Page", () => {
     const quellen = [...container.querySelectorAll(".fp-strip img")].map((x) =>
       x.getAttribute("src"),
     );
-    expect(quellen).toHaveLength(9);
+    expect(quellen).toHaveLength(10);
     expect(quellen.every((q) => q?.includes("-dark-de.webp"))).toBe(true);
     delete document.documentElement.dataset.theme;
   });

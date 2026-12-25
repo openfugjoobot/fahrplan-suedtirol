@@ -101,7 +101,7 @@ die Sprache nach Browsersprache und Cookie, Rückfall ist Englisch.
   Auskunft selbst (`RingStage`) auf der vollen Karte; Ziehen oder zwei Tipps
   suchen eine Verbindung über dieselbe API und zeichnen den Verlauf auf der
   Karte — ohne Ergebnisliste. „In der Nähe" steht als eigene Sektion mit
-  `NearbyDepartures`. Die Ansichten laufen als Karussell aus neun echten
+  `NearbyDepartures`. Die Ansichten laufen als Karussell aus zehn echten
   Aufnahmen (kein Autoplay). Eigene CSS-Klassen (`fp-landing*`, `fp-section*`,
   `fp-instrument*`, `fp-carousel*`, `fp-strip*`), weil hier nicht die
   App-Oberfläche steht.
@@ -200,10 +200,14 @@ fertigen WebP-Bilder mit Gehäuse und transparenten Ecken, 15 Ansichten ×
 2 Schemata × 3 Sprachen.
 
 Die Reihenfolge ist in Dreiergruppen sortiert (suchen, Haltestelle,
-Verbindung, unterwegs, danach). Das Karussell der Landing Page zeigt neun
-Aufnahmen mit eigener Beschriftung: Suche, Abfahrten, Verbindungen, Details,
-Fahrtbegleiter, Karte, Meldungen, Tarife und Fahrtenbuch. Die beiden Pfeile
-schieben es um genau eine Kachel; mobil wischt es mit Snap. Kein Autoplay.
+Verbindung, unterwegs, danach). Das Karussell der Landing Page zeigt zehn
+Aufnahmen mit eigener Beschriftung: Suche, Schnellwahl, Abfahrten, Verbindungen,
+Details, Fahrtbegleiter, Karte, Meldungen, Tarife und Fahrtenbuch. Die beiden
+Pfeile schieben es um genau eine Kachel; mobil wischt es mit Snap. Kein Autoplay.
+
+Die Verbindungssuche im Bild ist bewusst eine Fahrt mit Umstiegen (Bahnhof Mals
+→ Bahnhof Innichen, zwei Umstiege): eine durchgehende Zugfahrt zeigte weder
+Etappen noch die Kette der Linienbänder.
 
 Jede Ansicht wird beim Aufnehmen geprüft (`zeigeNurWenn`, Vorschlagsliste,
 Fahrzeug-Layer): ein Klick, der still fehlschlägt, erzeugt kein Bild, sondern

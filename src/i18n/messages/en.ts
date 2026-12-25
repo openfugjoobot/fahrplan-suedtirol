@@ -347,6 +347,7 @@ export const en: Messages = {
   "landing.screen6": "Search with suggestions",
   "landing.screen7": "Fares and prices",
   "landing.screen8": "Journey log",
+ "landing.screen9": "Quick pick with favourites",
   "landing.screensAria": "App views",
   "landing.screensNote": "One glance is enough: the most important features — in your language and colour scheme.",
   "landing.screensTitle": "See what's inside.",
