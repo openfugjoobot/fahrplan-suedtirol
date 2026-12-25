@@ -63,7 +63,6 @@ screens:
       source: ui/connections/ConnectionsScreen.kt
       missing:
         - Treffer als Sheet über der Karte statt eigener Bildschirm
-        - Teilen-Knopf (ShareButton.tsx)
     ios:
       status: planned
 
@@ -75,9 +74,7 @@ screens:
     android:
       status: partial
       source: ui/connections/ConnectionsScreen.kt
-      missing:
-        - Preise als eigenes Sheet (FareSheet) statt Karte im Detail
-        - Teilen-Knopf
+      note: Details und Preise liegen als Sheets über dem Hintergrund, Teilen im Detail
     ios:
       status: planned
 
@@ -107,7 +104,6 @@ screens:
       missing:
         - Haltestellen-Popup (StopPopupCard.tsx)
         - Sammelpunkte, Fahrzeug-Symbole und „Folgen“ (VehicleOverlay.tsx)
-        - Fahrzeuge an/aus
         - Satellitenansicht
     ios:
       status: planned
@@ -120,6 +116,7 @@ screens:
     android:
       status: done
       source: ui/messages/MessagesScreen.kt
+      note: Detail als Sheet wie im Web
       note: HTML nur über die im Vertrag erlaubten Tags, Links kontrolliert geöffnet
     ios:
       status: planned
@@ -238,8 +235,9 @@ screens:
   - id: deep-links
     name: Geteilte Links und Push-Ziele
     web: { status: done }
-    android: { status: planned }
+    android: { status: partial }
     ios: { status: planned }
+    note: https-Links und fahrplan:// öffnen die App; Push-Ziele fehlen noch (kein Client)
 
   - id: pwa.install
     name: Installierbare Web-App
