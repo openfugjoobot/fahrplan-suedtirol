@@ -55,10 +55,20 @@ describe("skalierbare Schrift", () => {
 
   test("keine px-Textgroessen in Komponenten", () => {
     const root = join(__dirname, "../..");
+    /*
+      Eine Ausnahme mit Begruendung: der Marken-Schriftzug („fahrplan·südtirol")
+      steht bewusst in px. Die Landing Page skaliert nicht mit der
+      Schriftgroessen-Einstellung, die Auskunft schon — mit rem war die Marke in
+      der App rund 12 % groesser als auf der Landing (20,7 statt 18,4 px,
+      gemeldet 25.12.). Der Schriftzug ist kein Fliesstext, sondern die Marke,
+      und soll auf beiden Seiten gleich gross stehen.
+    */
+    const erlaubt = ["BrandLink.tsx"];
     const offenders = ["app", "components"]
       .flatMap((ordner) => walk(join(root, ordner)))
       .filter((file) => /\.tsx$/.test(file))
       .filter((file) => !file.includes("__tests__"))
+      .filter((file) => !erlaubt.some((name) => file.endsWith(name)))
       .filter((file) => /text-\[\d+(?:\.\d+)?px\]/.test(readFileSync(file, "utf8")));
     expect(offenders).toEqual([]);
   });

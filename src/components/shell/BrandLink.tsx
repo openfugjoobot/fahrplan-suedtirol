@@ -67,13 +67,16 @@ export function BrandLink({ href, className }: { href: string; className?: strin
         className="hidden size-7 shrink-0 rounded-[var(--radius-badge)] [[data-theme=dark]_&]:block"
       />
       {/*
-        Mit 22/25 px wurde „fahrplan·südtirol" auf dem Telefon auspunktiert
-        (gemeldet 17.12.). 1,15 rem passt ab 360 px (Wunsch 17.12.: „etwas
-        groesser"), darunter eine Stufe kleiner (1,05 rem). Bei grosser Schrift
-        bleibt es unter 360 px bei 0,95 rem — die Knoepfe rechts wachsen mit,
-        sonst kuerzt der Titel erneut. Unter 340 px bleibt nur das Icon.
+        Feste Pixelgroesse statt rem: Die Landing Page skaliert bewusst nicht
+        mit der App-Schriftgroesse (`textSize.ts`), die Auskunft schon. Mit
+        rem stand „fahrplan·südtirol" in der Auskunft deshalb rund 12 % groesser
+        als auf der Landing (20,7 statt 18,4 px bei „normal", gemeldet 25.12.).
+        Die Marke ist ein Schriftzug, kein Fliesstext, und soll auf beiden
+        Seiten gleich gross stehen. 18,4/16,8 px sind genau die Werte, die die
+        Landing bisher hatte (1,15 rem und 1,05 rem bei 16 px Wurzel).
+        Unter 340 px bleibt nur das Icon.
       */}
-      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[1.15rem] font-bold tracking-[-0.02em] text-[var(--ink)] max-[420px]:text-[1.05rem] max-[361px]:[[data-text-size=large]_&]:text-[0.95rem] max-[340px]:hidden">
+      <span className="min-w-0 truncate font-[family-name:var(--font-display)] text-[18.4px] font-bold tracking-[-0.02em] text-[var(--ink)] max-[420px]:text-[16.8px] max-[340px]:hidden">
         {t("app.title").split("·").map((teil, i) =>
           i === 0 ? teil : (
             <span key={i}>
