@@ -86,11 +86,8 @@ export default async function AnalyticsPage({
       </header>
 
       <p className="an-note">
-        Gezählt wird nur, was den Server erreicht. Viele Antworten kommen aus
-        dem Zwischenspeicher und werden dort beantwortet, ohne dass die App
-        nachfragt. Die Zahlen sind deshalb Untergrenzen der echten Nutzung.
+        Gezählt wird nur, was den Server erreicht — die Zahlen sind Untergrenzen.
       </p>
-      <p className="an-note an-pull-hint">Zum Aktualisieren nach unten ziehen.</p>
 
       {!enabled && (
         <p className="an-warn">
@@ -456,25 +453,10 @@ export default async function AnalyticsPage({
 
       <footer className="an-footer">
         <p>
-          Gespeichert werden nur Tageszähler: welche Routen aufgerufen wurden,
-          welche Haltestellen gefragt waren, die Sprache und Ereignisse des
-          Fahrtbegleiters. Keine IP-Adresse, keine Browserkennung, kein Cookie,
-          kein Suchtext, kein Protokoll einzelner Aufrufe. Suchfilter werden
-          nicht erhoben.
-        </p>
-        <p>
-          Wie viele Leute da waren, wird nur grob geschätzt: Aus einem
-          Zufallswert, der jeden Tag neu ist, entsteht ein Code, aus dem sich
-          niemand zurückrechnen lässt. Der Zufallswert wird nach zwei Tagen
-          gelöscht, die Zähler nach 90 Tagen.
-        </p>
-        <p>
-          Nicht gezählt: Aufrufe, die der Zwischenspeicher beantwortet, und
-          Seiten, die keine Daten abrufen. Der Abruf der Fahrzeugpositionen
-          (alle 30 Sekunden) zählt mit, erscheint aber nicht im Raster nach
-          Wochentag und Stunde. Aufrufe der Landing Page (Demo-Linie, Ring,
-          Ticker) stecken in den Gesamtzahlen, bei Haltestellen und
-          Verbindungen stehen sie getrennt.
+          Anonyme Tageszähler (Routen, Haltestellen, Sprache, Begleiter), keine
+          IP, keine Browserkennung, kein Cookie, kein Suchtext. Besucher grob
+          geschätzt, Löschung nach 90 Tagen. Landing-Aufrufe stehen bei
+          Haltestellen getrennt.
         </p>
       </footer>
     </main>
