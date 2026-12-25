@@ -20,6 +20,8 @@ function antwort() {
 
 describe("fetchDepartures (Umkreis)", () => {
   it("fragt den Umkreis ohne depType ab und behält den Fahrzeugverlauf", async () => {
+    // Signatur mit URL: der Test liest den Aufruf unten aus.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const fetchMock = vi.fn(async (_url: string) => antwort());
     vi.stubGlobal("fetch", fetchMock);
 
@@ -38,6 +40,8 @@ describe("fetchDepartures (Umkreis)", () => {
   });
 
   it("fragt eine Haltestelle weiterhin als stop ab", async () => {
+    // Signatur mit URL: der Test liest den Aufruf unten aus.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const fetchMock = vi.fn(async (_url: string) => antwort());
     vi.stubGlobal("fetch", fetchMock);
 

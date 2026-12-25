@@ -25,6 +25,7 @@ import {
 } from "./chainBand";
 import { STAGE_HEIGHT_CSS, ringLayout } from "./ringLayout";
 import { RingNode } from "./RingNode";
+import { attractFrame } from "./attract";
 import {
   aimThread as aimThreadState,
   snapThread as snapThreadState,
@@ -78,11 +79,6 @@ function cancelFrame(id: number): void {
   const c = typeof window !== "undefined" ? window.cancelAnimationFrame : undefined;
   if (typeof c === "function") c.call(window, id);
   else clearTimeout(id);
-}
-
-/** Weiches Auslaufen für die Attract-Geste. */
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
 }
 
 export interface RingStageProps {
@@ -529,21 +525,11 @@ export function RingStage({
 
       const schritt = (now: number) => {
         const t = Math.min(1, (now - beginn) / duration);
-        let punkt = a;
-        let targetId: string | null = null;
-        if (t < 0.45) {
-          const k = easeOutCubic(t / 0.45) * 0.92;
-          punkt = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-        } else if (t < 0.68) {
-          punkt = b;
-          targetId = second.id;
-        } else if (t < 0.9) {
-          const k = (t - 0.68) / 0.22;
-          punkt = { x: b.x + (a.x - b.x) * k, y: b.y + (a.y - b.y) * k };
-        }
+        /* Zeitachse in `attract.ts`: Faden-Ziel und markierter Kreis. */
+        const { punkt, targetId } = attractFrame(t, a, b, second.id);
         setDrag({ fromId: first.id, x: punkt.x, y: punkt.y, targetId });
         if (now - beginn < 120) snapThread(punkt.x, punkt.y);
-        else aimThread(targetId ? b.x : punkt.x, targetId ? b.y : punkt.y);
+        else aimThread(punkt.x, punkt.y);
         if (t < 1) {
           frame = scheduleFrame(schritt);
           attractFrameRef.current = frame;
