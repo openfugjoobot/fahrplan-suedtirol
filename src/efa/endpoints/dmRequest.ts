@@ -37,12 +37,16 @@ export async function fetchDepartures(
     name_dm: byCoord ? `${coordParam.replace(",", ":")}:WGS84` : stop,
     mode: "direct",
     useAllStops: 1,
-    depType: "STOPEVENTS",
     /*
-      Fahrzeugverlauf (Halte davor/danach). Der frueherere Hinweis, das bringe
-      bei Umkreissuchen eine andere Antwortstruktur, stimmt nicht mehr —
-      nachgemessen am 25.10.: die Liste bleibt vollstaendig, und der Verlauf
-      kommt mit (prev 0->26, onward 0->2 ohne/mit dem Parameter).
+      KEIN `depType=STOPEVENTS`.
+
+      Mit diesem Parameter liefert EFA bei der Umkreissuche im JSON-Format nur
+      noch die Haltefolge EINER Fahrt (gemessen 25.12.: am Bahnhof Bozen kamen
+      zwoelf Zeilen der Linie 14 statt des Linienmix' der Nachbarhalte; die
+      XML-Antwort auf dieselbe Anfrage war vollstaendig, deshalb fiel es lange
+      nicht auf). Ohne den Parameter ist die Antwort vollstaendig, bei
+      Haltestellen-Abfragen und Ankuenften gleich, und der Fahrzeugverlauf
+      kommt weiterhin mit (`includeCompleteStopSeq`).
     */
     includeCompleteStopSeq: 1,
     calcOneDirection: 1,
