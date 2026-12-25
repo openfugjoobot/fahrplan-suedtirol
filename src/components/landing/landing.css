@@ -438,11 +438,15 @@
   outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
+/*
+  Kein eigener Rahmen, keine Flaeche: das Gehaeuse steckt im Bild, die Ecken
+  sind durchsichtig. Mit `background`/`border` am Rahmen schien die Flaeche in
+  diesen Ecken durch und malte einen hellen Rand neben das Gehaeuse (im hellen
+  Schema ist `--surface` Weiss, also stand dort ein weisser Keil; gemeldet
+  25.12.).
+*/
 .fp-strip__frame {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  overflow: hidden;
+  background: transparent;
 }
 .fp-strip__frame img {
   display: block;
@@ -1015,13 +1019,11 @@
 .fp-comp__chain {
   max-width: 660px;
 }
+/* Wie im Karussell: Gehaeuse und Ecken kommen aus dem Bild, nicht vom Kasten. */
 .fp-comp__phone {
   justify-self: center;
   width: min(280px, 74vw);
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  overflow: hidden;
+  background: transparent;
 }
 .fp-comp__phone img {
   display: block;
