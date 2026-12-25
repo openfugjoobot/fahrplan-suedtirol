@@ -7,9 +7,15 @@
  * (Client UND Server-Push) dieselbe Schreibweise benutzt.
  */
 
-/** EFA nennt Fernzüge "R 17149 Treno regionale"; gezeigt wird die Nummer. */
+/**
+ * EFA nennt Fernzüge "R 17149 Treno regionale"; gezeigt wird die Nummer.
+ *
+ * Der Punkt in "135.1" oder "355.3" gehört zur Linie (Unterlinie bzw.
+ * Ortsbus-Variante), nicht zum Produktnamen. Ohne ihn im Muster blieb im
+ * Badge nur "135" stehen.
+ */
 export function shortLine(line: string): string {
-  const match = /^([A-Z]{0,3}\s?\d+[A-Z]?)/.exec(line);
+  const match = /^([A-Z]{0,3}\s?\d+(?:\.\d+)*[A-Z]?)/.exec(line);
   return (match?.[1] ?? line).trim() || "—";
 }
 

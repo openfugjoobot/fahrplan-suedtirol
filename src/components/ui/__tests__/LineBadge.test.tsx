@@ -39,6 +39,15 @@ describe("LineBadge walk", () => {
   });
 
   /*
+    Unterlinien wie "135.1" (Citybus Eppan) oder "355.3" gehoeren vollstaendig
+    ins Badge; vorher blieb nur "135" stehen.
+  */
+  it("zeigt die Unterlinie hinter dem Punkt vollstaendig", () => {
+    const { container } = render(<LineBadge line="135.1" product="Citybus" mot="6" icon />);
+    expect(container.querySelector("span.h-6")).toHaveTextContent("135.1");
+  });
+
+  /*
     Vinschgaubahn, Linie 250: `symbol` traegt dort die
     Liniennummer, die Gattung steht in `trainType`. Das Badge zeigte deshalb
     "250 7038" statt "R 7038".
