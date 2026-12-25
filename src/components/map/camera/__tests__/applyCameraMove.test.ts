@@ -23,7 +23,7 @@ function fakeMap(zoom = 13) {
 }
 
 describe("applyCameraMove", () => {
-  test("faehrt mit MapLibres Vorgaben (curve 1.42, speed 1.2)", () => {
+  test("faehrt mit MapLibres Kurve und etwas mehr Tempo (1.42 / 1.8)", () => {
     const map = fakeMap();
     expect(applyCameraMove(map as never, { kind: "fly", center: [11.35, 46.5], zoom: 12 })).toBe(true);
 
@@ -32,12 +32,12 @@ describe("applyCameraMove", () => {
       center: [11.35, 46.5],
       zoom: 12,
       curve: 1.42,
-      speed: 1.2,
+      speed: 1.8,
     });
-    // Die Konstanten sind MapLibres eigene Vorgaben; weichen sie ab, faehrt die
-    // App anders als der Standort-Knopf.
+    // Kurve und Tempo sind festgelegt: Kurve = MapLibres Vorgabe, Tempo
+    // bewusst die Haelfte schneller (Wunsch 25.12.).
     expect(FLIGHT_CURVE).toBe(1.42);
-    expect(FLIGHT_SPEED).toBe(1.2);
+    expect(FLIGHT_SPEED).toBe(1.8);
   });
 
   test("kein maxDuration: das laesst MapLibre springen statt fahren", () => {
