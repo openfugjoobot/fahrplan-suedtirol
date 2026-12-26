@@ -60,6 +60,14 @@
 .maplibregl-map {
   width: 100%;
   height: 100%;
+  /*
+    Grund der Karte, bevor der Stil sein erstes Bild gezeichnet hat: derselbe
+    Ton wie der Kartenhintergrund (`--map-land`, hell wie dunkel). Ohne ihn
+    blitzte die Flaeche in der Farbe der Seite auf (hell: weiss) und sprang
+    dann auf den Kartenton — gemessen 26.12. Der Token kommt aus
+    `tokens.css`, also folgt er dem Theme.
+  */
+  background: var(--map-land);
 }
 
 .maplibregl-canvas-container {

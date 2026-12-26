@@ -463,7 +463,13 @@ export function AppShell({
           wichtig. Optisch ändert sie nichts: beide Ebenen sind absolut
           positioniert.
         */}
-          <div className="absolute inset-0 z-0">{map}</div>
+          {/*
+            `bg-[var(--map-land)]`: die Flaeche zeigt schon den Kartenton,
+            bevor der MapLibre-Chunk da ist (und damit `.maplibregl-map` im
+            DOM). Sonst stand hier die Seitenfarbe — im hellen Modus Weiss
+            gegen den grauen Kartenhintergrund.
+          */}
+          <div className="absolute inset-0 z-0 bg-[var(--map-land)]">{map}</div>
         </main>
       </div>
 
