@@ -669,6 +669,20 @@ export function TimetableApp() {
    * neuer Plan oder den Begleiter schliessen.
    */
   const [companionMapFocus, setCompanionMapFocus] = useState(false);
+  /*
+    Der Merker gilt nur fuer die offene Ansicht. Jede Aenderung von
+    `companionOpen` — Schliessen ueber X, Zurueck-Taste oder Kopfzeile, Oeffnen
+    ueber Meldung/Push — gibt die Kamera dem Standort-Folgen zurueck.
+
+    Ohne das blieb er nach dem Schliessen stehen, wenn zuletzt „Auf der Karte
+    zeigen" gedrueckt war. Wurde der Begleiter danach ueber eine Meldung
+    geoeffnet (nicht ueber `openCompanion`, das den Merker selbst zuruecksetzt),
+    stand der Standort-Knopf auf „an", die Karte zog aber nicht mehr zum
+    Standort (gemeldet 26.12.).
+  */
+  useEffect(() => {
+    setCompanionMapFocus(false);
+  }, [companionOpen]);
   // Neuer Begleiter-Plan: Ortung wieder an, die versteckten Ringe wieder aus.
   const companionPlanIdRef = useRef<string | null>(null);
   useEffect(() => {

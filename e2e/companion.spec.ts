@@ -466,3 +466,114 @@ test.describe("Fahrtbegleiter", () => {
     await expect(page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ })).toBeVisible();
   });
 });
+
+/** Eigener Standort fuer den Folgen-Test: Meran, weit weg vom Start Bozen. */
+const MEIN_ORT = { latitude: 46.671, longitude: 11.159 } as const;
+
+/**
+ * Kartenmitte und Zoom aus dem Debug-Handle — `__cam` meldet beides erst nach
+ * `moveend`, `__map` kennt den Stand jederzeit.
+ */
+function kamera(page: Page): Promise<{ lat: number; lon: number; zoom: number } | null> {
+  return page.evaluate(() => {
+    const map = (window as unknown as {
+      __map?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number };
+    }).__map;
+    if (!map) return null;
+    const center = map.getCenter();
+    return { lat: center.lat, lon: center.lng, zoom: map.getZoom() };
+  });
+}
+
+/**
+ * Standort-Folgen beim Wiederoeffnen.
+ *
+ * Gemeldet 26.12.: „Der Fahrtbegleiter zentriert, wenn gestartet, und
+ * aktiviertem Button meinen Standort nicht mehr." „Auf der Karte zeigen" setzt
+ * das Folgen aus — aber nur fuer die offene Ansicht. Der Merker blieb nach dem
+ * Schliessen ueber die Zurueck-Taste stehen; wurde der Begleiter danach ueber
+ * eine Meldung geoeffnet (hier die Push-Nachricht des Service Workers, nicht
+ * der Kopfzeilen-Eintrag mit `openCompanion`), stand der Standort-Knopf auf
+ * „an", die Kamera blieb aber beim Halt.
+ */
+test.describe("Fahrtbegleiter — Karte folgt nach dem Wiederoeffnen", () => {
+  test.use({ permissions: ["geolocation"], geolocation: MEIN_ORT });
+
+  test("Zurueck schliesst, Meldung oeffnet — die Karte zieht wieder zum Standort", async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      ([storedPlan, storedState]) => {
+        if (window.localStorage.getItem("fahrplan:companion")) return;
+        window.localStorage.setItem(
+          "fahrplan:companion",
+          JSON.stringify({ plan: storedPlan, state: storedState }),
+        );
+      },
+      [plan, state] as const,
+    );
+    await page.route("**/api/trip-run?*", (route) => route.fulfill({ json: run }));
+    await page.route("**/api/departures?*", (route) =>
+      route.fulfill({ json: { stop: "66000468", departures: [] } }),
+    );
+    await page.route("**/api/companion**", (route) => route.fulfill({ json: { ok: true } }));
+
+    await page.goto(APP_PATH);
+    await page.getByRole("button", { name: /Fahrtbegleiter.*aktiv/ }).click();
+    const view = page.getByRole("dialog", { name: "Fahrtbegleiter" });
+    await expect(view).toBeVisible();
+
+    /*
+      Ausgangslage: der Begleiter ist offen, die Karte folgt dem Standort.
+      Grosszuegiges Zeitlimit — der erste GPS-Fix der Begleiter-Ortung kommt
+      nicht im selben Tick wie das Blatt.
+    */
+    const amStandort = async () => {
+      const k = await kamera(page);
+      return Boolean(
+        k &&
+          Math.abs(k.lat - MEIN_ORT.latitude) < 0.01 &&
+          Math.abs(k.lon - MEIN_ORT.longitude) < 0.05,
+      );
+    };
+    await expect.poll(amStandort, { timeout: 20_000 }).toBe(true);
+
+    // „Auf der Karte zeigen" nimmt die Kamera: hin zum Halt, nah heran.
+    await view.getByRole("button", { name: "Auf der Karte zeigen" }).click();
+    await expect
+      .poll(async () => {
+        const k = await kamera(page);
+        return Boolean(k && k.zoom >= 15 && Math.abs(k.lat - 46.4966) < 0.02);
+      })
+      .toBe(true);
+
+    /*
+      Schliessen ueber die Zurueck-Taste (Android-Leiste, Browser-Zurueck) —
+      derselbe Schritt wie `history.back()` im Spec `back-navigation`.
+    */
+    await page.evaluate(() => window.history.back());
+    await expect(view).toHaveCount(0);
+
+    /*
+      Wieder oeffnen ueber die Push-Nachricht: der Service Worker schickt
+      `push-open-companion`, `TimetableApp` setzt `companionOpen` direkt. Der
+      Weg geht an `openCompanion` vorbei — genau der Fall, in dem der Merker
+      „Kamera gehoert dem Halt" frueher stehen blieb.
+    */
+    await page.evaluate(() => {
+      navigator.serviceWorker.dispatchEvent(
+        new MessageEvent("message", { data: { type: "push-open-companion" } }),
+      );
+    });
+    await expect(view).toBeVisible();
+
+    // Der Standort-Knopf ist an („aktivierter Button") — und die Karte folgt.
+    await expect(view.getByTestId("companion-location-toggle")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect.poll(amStandort, { timeout: 20_000 }).toBe(true);
+    // Folgen zoomt nicht: das Heranzoomen von „Auf der Karte zeigen" bleibt.
+    expect(await cameraZoom(page)).toBeGreaterThanOrEqual(15);
+  });
+});
