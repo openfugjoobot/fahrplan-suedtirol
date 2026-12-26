@@ -16,7 +16,11 @@ export interface UseMapFollowOptions {
  * Standort-Schalter an).
  * Jede neue Position zentriert die Karte — ohne Zoom zu aendern. Ein Klick
  * oder Ziehen auf der Karte bricht das Mitgehen nicht ab: danach steht der
- * Standort wieder mittig.
+ * Standort wieder mittig. Dasselbe gilt fuer die Zwei-Finger-Gesten: Drehen,
+ * Neigen und Zoom halten ihren Griffpunkt fest, nicht die Kartenmitte — der
+ * Punkt wandert dabei aus der Mitte, und `dragend` feuert dafuer nicht
+ * (gemeldet 26.12.: „je mehr ich die Karte drehe, desto unzentrierter wird der
+ * Punkt").
  */
 export function useMapFollow(
   map: ml.Map | null,
@@ -51,11 +55,14 @@ export function useMapFollow(
       const coords = parseCoords(pointRef.current);
       if (coords) centerOnPoint(map, coords);
     };
-    map.on("click", recenter);
-    map.on("dragend", recenter);
+    /*
+      Eine Liste statt eines Handlers: Klick, Ziehen und die Gesten, die um
+      einen Griffpunkt statt um die Kartenmitte drehen/zoomen.
+    */
+    const gesten = ["click", "dragend", "rotateend", "pitchend", "zoomend"] as const;
+    for (const geste of gesten) map.on(geste, recenter);
     return () => {
-      map.off("click", recenter);
-      map.off("dragend", recenter);
+      for (const geste of gesten) map.off(geste, recenter);
     };
   }, [map]);
 

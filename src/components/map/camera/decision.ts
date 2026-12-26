@@ -5,6 +5,7 @@ import {
   mercLat,
   mercY,
   projectPixel,
+  rotateOffset,
   zoomForBox,
   WORLD_PX_Z0,
   type CameraPose,
@@ -103,36 +104,61 @@ export function centerForBounds(
   box: Box,
   insets: Insets,
   zoom: number,
+  bearing = 0,
 ): [number, number] {
   const padding = fitPadding(box, insets);
   const left = padding.topLeft[0];
   const right = padding.bottomRight[0];
   const [lng, lat] = centerOf(bounds);
-  const offsetX = (right - left) / 2;
-  const offsetY = padding.centerY - box.height / 2;
-  const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
-  const centerLng = lng + (offsetX * 360) / worldPx;
-  const centerLat = mercLat(mercY(lat) - offsetY / worldPx);
-  return [centerLng, centerLat];
+  // Versatz des Streifenmittelpunkts gegen die Kartenmitte (Bildschirm-px).
+  const dx = (left - right) / 2;
+  const dy = padding.centerY - box.height / 2;
+  return centerWithOffset(lng, lat, dx, dy, zoom, bearing);
 }
 
-/** Kartenmittelpunkt, bei dem ein einzelner Punkt mittig im sichtbaren Streifen liegt. */
+/**
+ * Kartenmittelpunkt, bei dem ein einzelner Punkt mittig im sichtbaren Streifen liegt.
+ */
 export function centerForPoint(
   lon: number,
   lat: number,
   box: Box,
   insets: Insets,
   zoom: number,
+  bearing = 0,
 ): [number, number] {
   const padding = fitPadding(box, insets);
   const targetX = focusX(box, insets.left ?? 0);
   const targetY = padding.centerY;
+  return centerWithOffset(
+    lon,
+    lat,
+    targetX - box.width / 2,
+    targetY - box.height / 2,
+    zoom,
+    bearing,
+  );
+}
+
+/**
+ * Mittelpunkt so, dass `(lon, lat)` um `(dx, dy)` Bildschirmpixel versetzt zur
+ * Kartenmitte steht. Auf einer gedrehten Karte liegt diese Richtung nicht mehr
+ * nach Osten/Sueden, sondern um den Kurs gedreht — sonst wandert der Punkt beim
+ * Drehen aus der Mitte (gemeldet 26.12.).
+ */
+function centerWithOffset(
+  lon: number,
+  lat: number,
+  dx: number,
+  dy: number,
+  zoom: number,
+  bearing: number,
+): [number, number] {
   const worldPx = WORLD_PX_Z0 * Math.pow(2, zoom);
-  const dx = targetX - box.width / 2;
-  const dy = targetY - box.height / 2;
+  const versatz = rotateOffset(dx, dy, bearing);
   return [
-    lon - (dx * 360) / worldPx,
-    mercLat(mercY(lat) - dy / worldPx),
+    lon - (versatz.dx * 360) / worldPx,
+    mercLat(mercY(lat) - versatz.dy / worldPx),
   ];
 }
 
@@ -212,7 +238,14 @@ export function decisionForPoint(
     targetZoom = Math.max(targetZoom, minZoom);
   }
 
-  const center = centerForPoint(point.lon, point.lat, box, insets, targetZoom);
+  const center = centerForPoint(
+    point.lon,
+    point.lat,
+    box,
+    insets,
+    targetZoom,
+    current.bearing ?? 0,
+  );
   const padding = fitPadding(box, insets);
   const targetX = focusX(box, insets.left ?? 0);
   const targetY = padding.centerY;
@@ -298,7 +331,7 @@ export function decisionForPoints(
     targetZoom = current.zoom;
   }
 
-  const center = centerForBounds(bounds, box, insets, targetZoom);
+  const center = centerForBounds(bounds, box, insets, targetZoom, current.bearing ?? 0);
 
   if (Math.abs(targetZoom - current.zoom) < 0.05) {
     /*

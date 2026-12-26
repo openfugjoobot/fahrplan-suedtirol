@@ -94,6 +94,22 @@ Drei Ursachen:
   statt bei z8.7 mit der ganzen Verbindung. Seitdem pollt der Controller,
   bis `isMoving()` false ist, und entscheidet dann mit der Endstellung;
   `cameraController.test.ts` hält beide Fälle fest.
+- **Der Kurs gehört zum Kamerastand** (gemeldet 26.12.: „je mehr ich die Karte
+  drehe, desto unzentrierter wird der Punkt"): `CameraPose.bearing`, und jeder
+  Fokusversatz wird mit dem Kurs gedreht (`rotateOffset`). Vorher rechnete die
+  Kamera, als sei Norden immer oben — bei 55° Kurs lag der Punkt auf dem
+  Desktop bis zu 190 px neben dem Ziel. `cameraDecision.test.ts` prüft die
+  Runde `centerFor*` → `projectPixel` für mehrere Kurse.
+- **Das Folgen zentriert nach jeder Geste** (gleiche Meldung): Klick,
+  `dragend`, `rotateend`, `pitchend`, `zoomend`. Die Zwei-Finger-Gesten halten
+  ihren Griffpunkt fest statt der Kartenmitte, und für sie feuert `dragend`
+  nicht — vorher blieb der Punkt nach jedem Drehen weiter weg von der Mitte.
+- **„Auf der Karte zeigen" gilt nur für die offene Ansicht** (gleiche Meldung,
+  „Auch wenn ich den Button deaktiviere und wieder aktiviere"): Jede Änderung
+  von `companionOpen` sowie der Standort-Knopf des Begleiters holen das Folgen
+  zurück. Der Merker blieb sonst nach dem Schließen über die Zurück-Taste
+  stehen, und beim Wiederöffnen über eine Meldung stand der Knopf auf „an",
+  ohne dass die Kamera zog.
 - `cameraDecision`/`cameraController` prüfen nur noch das Ziel. Dass die
   Bewegung wirklich animiert, hält `e2e/map-camera.spec.ts` fest (Frames
   zählen, größten Einzelframe-Sprung begrenzen) und

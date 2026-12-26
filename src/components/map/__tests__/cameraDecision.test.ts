@@ -10,8 +10,8 @@ import {
   routeFitBox,
   type CameraMove,
 } from "../camera/decision";
-import { boundsOf, type CameraPose } from "../camera/geometry";
-import { fitPadding, type Box, type Insets } from "../fitPadding";
+import { boundsOf, projectPixel, type CameraPose } from "../camera/geometry";
+import { fitPadding, focusX, type Box, type Insets } from "../fitPadding";
 
 const box: Box = { width: 900, height: 700 };
 const insets: Insets = { left: 0, top: 0, bottom: 0 };
@@ -174,6 +174,67 @@ describe("decisionForPoints (Route, Etappe, Fahrspur)", () => {
   test("ohne Punkte keine Bewegung", () => {
     const pose: CameraPose = { center: [11.35, 46.5], zoom: 12 };
     expect(decisionForPoints(pose, [], box, insets)).toEqual({ kind: "none" });
+  });
+});
+
+describe("gedrehte Karte (Kurs)", () => {
+  /*
+    Zwei-Finger-Drehen verschiebt den Versatz zwischen Kartenmitte und
+    sichtbarem Feld um den Kurs: „rechts" liegt dann nicht mehr im Osten. Ohne
+    die Drehung wandert der eigene Punkt beim Drehen aus der Mitte (gemeldet
+    26.12.).
+  */
+  const punkt = { lon: 11.358386, lat: 46.496637 };
+  const schirm: Box = { width: 1440, height: 900 };
+  const spalte: Insets = { left: 444, top: 0, bottom: 0 };
+
+  test("Fokus setzt den Punkt bei jedem Kurs ins sichtbare Feld", () => {
+    for (const bearing of [0, 30, 90, 180, -45]) {
+      const zoom = 15;
+      const center = centerForPoint(punkt.lon, punkt.lat, schirm, spalte, zoom, bearing);
+      const screen = projectPixel(punkt.lon, punkt.lat, { center, zoom, bearing }, schirm);
+      const pad = fitPadding(schirm, spalte);
+      expect(screen.x).toBeCloseTo(focusX(schirm, spalte.left ?? 0), 5);
+      expect(screen.y).toBeCloseTo(pad.centerY, 5);
+    }
+  });
+
+  test("Streckenmitte sitzt auch gedreht im sichtbaren Streifen", () => {
+    const strecke: Array<[number, number]> = [
+      [11.159, 46.671],
+      [11.3584, 46.4966],
+    ];
+    const bounds = boundsOf(strecke)!;
+    const bearing = 60;
+    const zoom = 12;
+    const center = centerForBounds(bounds, schirm, spalte, zoom, bearing);
+    const mitte = [
+      (bounds.east + bounds.west) / 2,
+      (bounds.north + bounds.south) / 2,
+    ] as [number, number];
+    const screen = projectPixel(mitte[0], mitte[1], { center, zoom, bearing }, schirm);
+    const pad = fitPadding(schirm, spalte);
+    const erwartetX = (pad.topLeft[0] + (schirm.width - pad.bottomRight[0])) / 2;
+    expect(screen.x).toBeCloseTo(erwartetX, 0);
+    expect(screen.y).toBeCloseTo(pad.centerY, 0);
+  });
+
+  test("projectPixel dreht den Versatz: bei 90 Grad liegt Osten oben", () => {
+    const pose: CameraPose = { center: [11, 46], zoom: 12, bearing: 90 };
+    const osten = projectPixel(11.05, 46, pose, box);
+    expect(osten.x).toBeCloseTo(box.width / 2, 6);
+    expect(osten.y).toBeLessThan(box.height / 2);
+  });
+
+  test("Punkt mittig auf gedrehter Karte: keine Bewegung", () => {
+    const bearing = 40;
+    const zoom = 14;
+    const pose: CameraPose = {
+      center: centerForPoint(punkt.lon, punkt.lat, box, NO_INSETS, zoom, bearing),
+      zoom,
+      bearing,
+    };
+    expect(decisionForPoint(pose, punkt, box, NO_INSETS, { zoom })).toEqual({ kind: "none" });
   });
 });
 

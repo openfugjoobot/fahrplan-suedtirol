@@ -36,7 +36,8 @@ export function boxOf(map: MlMap): Box {
 
 function poseOf(map: MlMap): CameraPose {
   const center = map.getCenter();
-  return { center: [center.lng, center.lat], zoom: map.getZoom() };
+  const bearing = typeof map.getBearing === "function" ? map.getBearing() : 0;
+  return { center: [center.lng, center.lat], zoom: map.getZoom(), bearing };
 }
 
 /** Alle Punkte einer Verbindung als [lon, lat]. */

@@ -1158,7 +1158,16 @@ export function TimetableApp() {
     <CompanionView
       controller={companion}
       locationOn={locationOn}
-      onLocationToggle={() => setLocationOn((an) => !an)}
+      onLocationToggle={() => {
+        /*
+          Ortung an heisst auch Kartenfolgen an: „Auf der Karte zeigen" hat die
+          Kamera uebernommen, und der Merker blieb stehen — der Knopf war dann
+          an, ohne dass die Karte zog. Wer den Knopf aus- und wieder einschaltet,
+          will den Standort zurueck (gemeldet 26.12.).
+        */
+        if (!locationOn) setCompanionMapFocus(false);
+        setLocationOn((an) => !an);
+      }}
       // Versteckt: nur per Longpress/Doppeltipp auf denselben Knopf erreichbar.
       onGeofenceToggle={() => setGeofenceRings((an) => !an)}
       onSelectLeg={setCompanionLeg}

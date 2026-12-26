@@ -153,14 +153,22 @@ Auskunftsseiten bleiben statisch.
   und `speed 1.8`. Kein `maxDuration`, keine eigene `easing`, kein `essential`
   (sonst ignoriert MapLibre „Bewegung reduzieren“). `camera/decision.ts`
   entscheidet nur „nichts oder Fahrt“.
+- **Kurs gehört zum Kamerastand:** `CameraPose.bearing`; Fokusrechnungen drehen
+  ihren Versatz mit (`rotateOffset` in `camera/geometry.ts`). Auf einer
+  gedrehten Karte liegt „rechts“ nicht im Osten — ohne das wandert der eigene
+  Punkt beim Drehen aus der Mitte.
+- **Folgen zentriert nach jeder Geste:** Klick, `dragend`, `rotateend`,
+  `pitchend`, `zoomend`. Die Zwei-Finger-Gesten halten ihren Griffpunkt fest,
+  nicht die Kartenmitte, und feuern kein `dragend`.
 - **Nachziehen zoomt nicht:** ein Layoutwechsel (Sheet auf/zu) verschiebt die
   Karte höchstens in den sichtbaren Streifen, der Maßstab bleibt.
 - **Einpassen nur bei neuer Strecke:** `useMapRoute` vergleicht
   `routeKey(points)`; ein Poll mit derselben Geometrie bewegt die Kamera nicht
   (sonst hebt jeder 25-s-Takt ein Heranzoomen wieder auf).
 - **„Auf der Karte zeigen“** fährt mit `STOP_FOCUS_ZOOM` (16) heran und setzt
-  das Standort-Folgen aus, bis der Standort-Knopf der Karte, der Kompass oder
-  das Schließen des Begleiters es zurückholt.
+  das Standort-Folgen aus, bis der Standort-Knopf der Karte, der Kompass, der
+  Standort-Knopf des Begleiters (Ortung aus/an) oder das Schließen des
+  Begleiters es zurückholt. Der Merker gilt nur für die offene Ansicht.
 - **`addLayers()` ist idempotent** und läuft beim ersten Start und nach jedem
   Stilwechsel. Quellen und Layer gehören dorthin, nicht in den `load`-Handler:
   `setStyle` räumt sie weg, und `load` feuert danach nie wieder.

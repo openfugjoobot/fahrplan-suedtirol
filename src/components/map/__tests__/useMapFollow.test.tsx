@@ -70,9 +70,28 @@ describe("useMapFollow", () => {
     act(() => map.emit("dragend"));
     expect(camera.request).toHaveBeenCalledTimes(4);
 
+    /*
+      Drehen, Neigen und Zoom mit zwei Fingern halten ihren Griffpunkt fest —
+      danach gehoert der Standort wieder in die Mitte (gemeldet 26.12.).
+    */
+    for (const geste of ["rotateend", "pitchend", "zoomend"] as const) {
+      act(() => map.emit(geste));
+      expect(camera.request).toHaveBeenLastCalledWith({
+        source: "focus",
+        kind: "point",
+        lon: 11.2,
+        lat: 46.2,
+        zoom: null,
+      });
+    }
+    expect(camera.request).toHaveBeenCalledTimes(7);
+
     unmount();
     expect(map.off).toHaveBeenCalledWith("click", expect.any(Function));
     expect(map.off).toHaveBeenCalledWith("dragend", expect.any(Function));
+    expect(map.off).toHaveBeenCalledWith("rotateend", expect.any(Function));
+    expect(map.off).toHaveBeenCalledWith("pitchend", expect.any(Function));
+    expect(map.off).toHaveBeenCalledWith("zoomend", expect.any(Function));
   });
 
   it("ohne Standort bleibt die Karte unberuehrt", () => {

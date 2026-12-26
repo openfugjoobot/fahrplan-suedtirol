@@ -77,7 +77,12 @@ function boxOfMap(map: ml.Map): Box {
 function poseOfMap(map: ml.Map): CameraPose | null {
   const center = map.getCenter?.();
   if (!center) return null;
-  return { center: [center.lng, center.lat], zoom: map.getZoom() };
+  /*
+    Der Kurs gehoert zum Stand: Auf einer gedrehten Karte liegt „rechts" nicht
+    mehr im Osten, und ohne ihn rechnet jeder Fokus am sichtbaren Ziel vorbei.
+  */
+  const bearing = typeof map.getBearing === "function" ? map.getBearing() : 0;
+  return { center: [center.lng, center.lat], zoom: map.getZoom(), bearing };
 }
 
 function cloneInsets(insets: Insets): Insets {

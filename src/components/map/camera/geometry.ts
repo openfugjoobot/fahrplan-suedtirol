@@ -27,10 +27,31 @@ export interface LngLatBox {
   north: number;
 }
 
-/** Kamerastand: Mittelpunkt und Zoomstufe. */
+/**
+ * Kamerastand: Mittelpunkt, Zoomstufe und Kartenkurs.
+ * `bearing` (Grad, 0 = Norden oben) gehoert dazu, weil eine gedrehte Karte
+ * Bildschirm- und Weltrichtung vertauscht: Ein Versatz von 20 px nach rechts
+ * ist bei 90° Kurs ein Versatz nach Sueden.
+ */
 export interface CameraPose {
   center: [number, number];
   zoom: number;
+  bearing?: number;
+}
+
+/**
+ * Bildschirmversatz `(dx, dy)` um `deg` drehen — positiv im Uhrzeigersinn auf
+ * dem Schirm (Bildschirmkoordinaten: x nach rechts, y nach unten).
+ *
+ * Mit `deg = bearing` wird daraus die Richtung in der Karte, mit
+ * `deg = -bearing` die Richtung auf dem Schirm.
+ */
+export function rotateOffset(dx: number, dy: number, deg: number): { dx: number; dy: number } {
+  if (!deg) return { dx, dy };
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return { dx: dx * cos - dy * sin, dy: dx * sin + dy * cos };
 }
 
 export function boundsOf(points: ReadonlyArray<readonly [number, number]>): LngLatBox | null {
@@ -92,10 +113,15 @@ export function projectPixel(
   box: Box,
 ): { x: number; y: number } {
   const world = WORLD_PX_Z0 * Math.pow(2, pose.zoom);
-  return {
-    x: box.width / 2 + ((lng - pose.center[0]) / 360) * world,
-    y: box.height / 2 + (mercY(lat) - mercY(pose.center[1])) * world,
-  };
+  const wx = ((lng - pose.center[0]) / 360) * world;
+  const wy = (mercY(lat) - mercY(pose.center[1])) * world;
+  /*
+    Auf einer gedrehten Karte zeigt die Richtung „rechts auf dem Schirm" nicht
+    nach Osten, sondern um den Kurs gedreht. Ohne diese Drehung sitzt der
+    eigene Punkt nach dem Drehen scheinbar richtig, obwohl er es nicht ist.
+  */
+  const { dx, dy } = rotateOffset(wx, wy, -(pose.bearing ?? 0));
+  return { x: box.width / 2 + dx, y: box.height / 2 + dy };
 }
 
 /**
