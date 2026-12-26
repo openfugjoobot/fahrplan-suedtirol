@@ -81,7 +81,10 @@ describe("fetchDepartures (Umkreis)", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const ergebnis = await fetchDepartures("66002084", 1, { language: "de" });
+    // Datum mitgeben: `mapDepartures` behaelt nur Zeilen des angefragten Tages,
+    // sonst haengt der Test am Kalender (am 26.12. waren die Zeilen von
+    // gestern und die Erwartung schlug fehl).
+    const ergebnis = await fetchDepartures("66002084", 1, { language: "de", date: "20261225" });
 
     const aufruf = String(fetchMock.mock.calls[0][0]);
     expect(aufruf).toContain("limit=2");
