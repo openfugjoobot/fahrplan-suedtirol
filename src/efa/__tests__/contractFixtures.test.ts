@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchConnections } from "@/efa/endpoints/tripRequest";
 import { fetchDepartures } from "@/efa/endpoints/dmRequest";
 import { fetchVehicles } from "@/efa/endpoints/vehicles";
+import { forDisplay } from "@/domain/connection";
 
 /*
   Vertrags-Fixtures: die API-Antwort, wie der native Client sie sieht.
@@ -54,7 +55,13 @@ describe("Vertrags-Fixtures", () => {
       arrival: false,
     });
 
-    await expect(`${JSON.stringify(result, null, 2)}\n`).toMatchFileSnapshot(
+    /*
+      Die Fixture ist die oeffentliche Antwort — nicht der Mapper-Rohling.
+      `forDisplay` entfernt `raw` und `itdFare`, die nur serverseitig fuer die
+      Fahrpreisabfrage gebraucht werden. Ohne diesen Schritt stuende in der
+      Vertragsdatei mehr, als die API je ausliefert.
+    */
+    await expect(`${JSON.stringify(forDisplay(result), null, 2)}\n`).toMatchFileSnapshot(
       fixturePath("connections.ok.json"),
     );
   });

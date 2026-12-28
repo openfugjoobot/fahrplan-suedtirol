@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { DEFAULT_LOCALE, LOCALES, efaLanguage, type Locale } from "@/i18n/config";
 import { z } from "zod";
 import { searchConnections } from "@/server/usecases/connections";
+import { forDisplay } from "@/domain/connection";
 import { parseModes } from "@/domain/transportModes";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
@@ -52,7 +53,7 @@ async function handleGet(request: NextRequest) {
       },
       result,
     );
-    return cachedJson(result, TTL.connections);
+    return cachedJson(forDisplay(result), TTL.connections);
   } catch (error) {
     return upstreamError(error, locale);
   }

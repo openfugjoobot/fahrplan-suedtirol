@@ -132,3 +132,33 @@ export interface ConnectionsResult {
   warnings: string[];
   session: Session | null;
 }
+
+/**
+ * Die Antwortform für die Anzeige: ohne die beiden Felder, die nur der Server
+ * braucht.
+ *
+ * `Leg.raw` ist die EFA-Rohetappe (`points`, `mode`, `stopSeq`) und
+ * `Connection.itdFare` der Tarifblock aus derselben Anfrage. Beide holt die
+ * Fahrpreisabfrage serverseitig wieder aus dem Cache; im Browser liest sie
+ * niemand. Gemessen an einer echten Suche mit neun Verbindungen waren das
+ * 825 KB (`raw`) und 276 KB (`itdFare`) von 1722 KB.
+ *
+ * Damit verlässt kein Wire-Format `efa/` in Richtung Client (AGENTS.md).
+ */
+export function forDisplay(result: ConnectionsResult): ConnectionsResult {
+  return {
+    ...result,
+    connections: result.connections.map((connection) => {
+      const ohneTarif: Connection = { ...connection };
+      delete ohneTarif.itdFare;
+      return {
+        ...ohneTarif,
+        legs: ohneTarif.legs.map((leg) => {
+          const ohneRoh: Leg = { ...leg };
+          delete ohneRoh.raw;
+          return ohneRoh;
+        }),
+      };
+    }),
+  };
+}
