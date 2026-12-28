@@ -11,7 +11,6 @@ import {
   fetchNearbyDepartures,
   LANDING_NEARBY_COORD,
   LANDING_NEARBY_LIMIT,
-  LANDING_NEARBY_RADIUS,
 } from "./liveDepartures";
 
 interface Props {
@@ -20,7 +19,6 @@ interface Props {
   appHref: string;
   /** Mittelpunkt des Beispielraums; Standard ist Bozen. */
   coord?: string;
-  radius?: number;
   /** Takt der Abfrage; im Test klein, im Betrieb 45 s. */
   pollMs?: number;
 }
@@ -67,7 +65,6 @@ export function NearbyTicker({
   locale,
   appHref,
   coord = LANDING_NEARBY_COORD,
-  radius = LANDING_NEARBY_RADIUS,
   pollMs = 45_000,
 }: Props) {
   const t = useT();
@@ -89,7 +86,7 @@ export function NearbyTicker({
 
   const laden = useCallback(async () => {
     try {
-      const ergebnis = await fetchNearbyDepartures(coord, radius, locale, LANDING_NEARBY_LIMIT);
+      const ergebnis = await fetchNearbyDepartures(coord, locale, LANDING_NEARBY_LIMIT);
       setZeilen(ersteHalte(ergebnis.departures).slice(0, LANDING_NEARBY_LIMIT));
       setZustand("echt");
       setStoerung(false);
@@ -104,7 +101,7 @@ export function NearbyTicker({
         setUpdatedAt(Date.now());
       }
     }
-  }, [coord, radius, locale]);
+  }, [coord, locale]);
 
   useEffect(() => {
     void laden();

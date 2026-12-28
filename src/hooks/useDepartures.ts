@@ -13,7 +13,6 @@ import { apiGet } from "@/lib/apiClient";
 export function useDepartures(
   stopId: string | null,
   coord?: string | null,
-  radius = 500,
   limit = 25,
   arrivals = false,
   /** Verkehrsmittel-Filter und Zeit aus der Suchmaske. */
@@ -25,7 +24,7 @@ export function useDepartures(
   const key = coord ?? stopId;
   const modesKey = (filters.modes ?? []).join(",");
   return useQuery({
-    queryKey: ["departures", locale, key, coord ? radius : null, arrivals, modesKey, filters.date, filters.time, limit],
+    queryKey: ["departures", locale, key, arrivals, modesKey, filters.date, filters.time, limit],
     enabled: Boolean(key),
     // Schalter aus: kein 30-s-Intervall mehr, die Liste bleibt stehen.
     refetchInterval: autoReload ? 30_000 : false,
@@ -38,10 +37,7 @@ export function useDepartures(
       // Zeit nur senden, wenn eine gewählt ist — sonst gilt „jetzt“ (EFA-Zone).
       if (filters.date) params.date = filters.date.replace(/-/g, "");
       if (filters.time) params.time = filters.time.replace(":", "");
-      if (coord) {
-        params.coord = coord;
-        params.radius = String(radius);
-      }
+      if (coord) params.coord = coord;
       return apiGet<DeparturesResult>("/api/departures", params, {
         locale,
         errorKey: "error.departures",

@@ -11,11 +11,6 @@ import type { Stop } from "@/domain/stop";
 
 /** Mittelpunkt des Beispielraums „In der Nähe" (Bahnhof Bozen). */
 export const LANDING_NEARBY_COORD = "11.358386,46.496637";
-/*
-  Die Landing Page fragt keinen Standort ab. Der Radius ist der der App beim
-  Start; der Kopf der Tafel sagt, dass Bozen nur der Beispielraum ist.
-*/
-export const LANDING_NEARBY_RADIUS = 500;
 /** So viele Zeilen holt die Tafel; NearbyDepartures gruppiert sie nach Halt. */
 export const LANDING_NEARBY_LIMIT = 12;
 
@@ -110,13 +105,12 @@ export async function fetchDepartures(
  */
 export async function fetchNearbyDepartures(
   coord: string,
-  radius: number,
   locale: Locale,
   limit = LANDING_NEARBY_LIMIT,
 ): Promise<DeparturesResult> {
   const url =
     `/api/departures?coord=${encodeURIComponent(coord)}` +
-    `&radius=${radius}&limit=${limit}&locale=${locale}&source=landing`;
+    `&limit=${limit}&locale=${locale}&source=landing`;
   const signal =
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(ABRUF_TIMEOUT_MS)

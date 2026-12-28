@@ -8,12 +8,24 @@ import type { Wire } from "../wire";
 import type { Departure } from "@/domain/departure";
 import type { EfaLanguage } from "@/i18n/config";
 
+/*
+  Wie viele Zeilen EFA fuer eine Koordinate liefern darf.
+
+  EFA verteilt `limit` ueber die Halte und laesst einen Halt weg, wenn sein
+  Block nicht mehr hineinpasst. Bei `limit=60` lieferte die Position
+  "11.2817104,46.316671" (Vill) nur "Vill, Obervill" (42 Zeilen, davon 3 am
+  selben Tag); erst ab 84 kamen "Vill, Cavalesestrasse" (28) und
+  "Neumarkt, Altersheim" (14) mit. Deshalb fuer Koordinaten immer 200
+  anfragen und erst nach dem Tagesfilter auf den Wunschwert kuerzen. EFA
+  deckelt die Antwort selbst bei rund 120 Zeilen.
+*/
+export const COORD_UPSTREAM_LIMIT = 200;
+
 export async function fetchDepartures(
   stop: string,
   limit = 25,
   options: {
     coord?: string;
-    radius?: number;
     arrivals?: boolean;
     /** Verkehrsmittel-Filter wie in der Suchmaske; leer = alle. */
     modes?: TransportMode[];
@@ -34,8 +46,9 @@ export async function fetchDepartures(
     Haltestellen: mit 2 kamen zwei Zeilen, mit 1 keine). Der Landing-Ring
     fragt mit 1 nur nach dem Haltestellennamen und bekam deshalb nie einen.
     Also immer mindestens zwei anfragen und danach auf den Wunschwert kürzen.
+    Für Koordinaten gilt die hohe Grenze aus `COORD_UPSTREAM_LIMIT`.
   */
-  const upstreamLimit = Math.max(2, requested);
+  const upstreamLimit = byCoord ? COORD_UPSTREAM_LIMIT : Math.max(2, requested);
   const result = await efaGet<unknown>("XML_DM_REQUEST", {
     language: options.language ?? "de",
     type_dm: byCoord ? "coord" : "stop",
@@ -113,12 +126,15 @@ export async function fetchDepartures(
   }
 
   /*
-    Nur im Sonderfall `limit=1` kürzen. Sonst bleibt es beim bisherigen
-    Verhalten: EFA bekommt den Wunschwert und liefert höchstens so viele
-    Zeilen; die Vertrags-Fixture hält das fest.
+    Koordinaten bleiben vollständig: EFA liefert alle Halte im Umkreis, und
+    der Use-Case kürzt nach dem Cache auf den Wunschwert — so teilen sich
+    alle Aufrufer an derselben Koordinate einen Eintrag (siehe
+    `COORD_UPSTREAM_LIMIT`). Bei einer Haltestelle nur den Sonderfall
+    `limit=1` kürzen; sonst liefert EFA höchstens so viele Zeilen wie
+    angefragt, die Vertrags-Fixture hält das fest.
   */
   return {
     stop: events[0]?.stopName ?? null,
-    departures: requested === 1 ? departures.slice(0, 1) : departures,
+    departures: byCoord || requested !== 1 ? departures : departures.slice(0, 1),
   };
 }

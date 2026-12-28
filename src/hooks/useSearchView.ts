@@ -225,7 +225,6 @@ export function useSearchView() {
   const nearby = useDepartures(
     isStopPick ? start?.id ?? null : null,
     isStopPick ? null : start?.coords ?? null,
-    500,
     // Eine gewählte Haltestelle: mehr Abfahrten (bis 50 laut API).
     isStopPick ? 50 : 60,
     // „Ankunft" aktiv: EFA liefert dann `arrivalList` statt `departureList`.
@@ -248,7 +247,7 @@ export function useSearchView() {
     Suchmaske zu füllen. Läuft parallel zur Formular-Abfrage; sichtbar ist
     immer nur eine: hat das Formular etwas, gewinnt es.
   */
-  const startupNearby = useDepartures(null, myLocation, 500, 60, false, {}, autoReload);
+  const startupNearby = useDepartures(null, myLocation, 60, false, {}, autoReload);
   // Kein Start/Ziel gesetzt (ein leeres Formular-Objekt reicht schon als „gesetzt“).
   // X heisst auch hier zu: die Start-Umkreisliste bleibt geschlossen.
   const showStartupNearby =

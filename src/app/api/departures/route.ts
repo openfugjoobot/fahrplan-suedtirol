@@ -17,7 +17,6 @@ const Query = z.object({
   limit: z.coerce.number().int().min(1).max(80).default(25),
   /** "lon,lat" — dann Abfahrten aller Haltestellen im Umkreis. */
   coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
-  radius: z.coerce.number().int().min(100).max(2000).optional(),
   /** Ankünfte statt Abfahrten. */
   arrivals: z.enum(["1", "0"]).optional(),
   /** Verkehrsmittel: "train,bus,cable" — wie der Filter der Suchmaske. */
@@ -39,7 +38,6 @@ async function handleGet(request: NextRequest) {
   try {
     const result = await getDepartures(parsed.data.stop ?? "", parsed.data.limit, {
       coord: parsed.data.coord,
-      radius: parsed.data.radius,
       arrivals: parsed.data.arrivals === "1",
       locale,
       modes,

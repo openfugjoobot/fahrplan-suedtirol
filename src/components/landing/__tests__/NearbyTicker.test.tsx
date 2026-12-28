@@ -96,12 +96,12 @@ describe("NearbyTicker", () => {
     expect(screen.getByText("14:35")).toBeInTheDocument();
     expect(screen.queryByText(/pünktlich/i)).not.toBeInTheDocument();
 
-    // Umkreissuche wie die App: Koordinate und Radius, kein fester Halt.
+    // Umkreissuche wie die App: nur die Koordinate, kein fester Halt.
     const aufruf = String(
       (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] ?? "",
     );
     expect(aufruf).toContain("coord=");
-    expect(aufruf).toContain("radius=500");
+    expect(aufruf).not.toContain("radius=");
   });
 
   test("faellt beim ersten Fehler auf Beispieldaten zurueck", async () => {

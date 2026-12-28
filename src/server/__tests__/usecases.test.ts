@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/efa/endpoints/stopFinder", () => ({ fetchStops: vi.fn(async () => [{ id: "1", name: "Bozen" }]) }));
-vi.mock("@/efa/endpoints/dmRequest", () => ({ fetchDepartures: vi.fn(async () => ({ stop: "Bozen", departures: [] })) }));
+vi.mock(import("@/efa/endpoints/dmRequest"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    // Die echte Grenze bleibt stehen; nur der Netzaufruf ist ersetzt.
+    fetchDepartures: vi.fn(async () => ({ stop: "Bozen", departures: [] })),
+  };
+});
 vi.mock("@/efa/endpoints/addInfo", () => ({ fetchMessages: vi.fn(async () => []) }));
 vi.mock("@/efa/endpoints/vehicles", () => ({
   fetchVehicles: vi.fn(async () => [
@@ -41,6 +48,7 @@ import { findStops } from "../usecases/stops";
 import { getDepartures } from "../usecases/departures";
 import { getMessages } from "../usecases/messages";
 import { fetchStops } from "@/efa/endpoints/stopFinder";
+import { fetchDepartures } from "@/efa/endpoints/dmRequest";
 import { getVehicles } from "../usecases/vehicles";
 import { fetchVehicles } from "@/efa/endpoints/vehicles";
 
@@ -69,5 +77,26 @@ describe("usecases", () => {
   it("delegates departures and messages", async () => {
     expect((await getDepartures("66000468")).stop).toBe("Bozen");
     expect(await getMessages()).toEqual([]);
+  });
+
+  it("teilt den Koordinaten-Cache und kürzt erst danach", async () => {
+    /*
+      EFA bekommt für Koordinaten immer die hohe Grenze; der Wunschwert des
+      Aufrufers darf deshalb nicht im Schlüssel stehen. Sonst lüde die App
+      (60) neben der Landing Page (12) denselben Umkreis noch einmal.
+    */
+    vi.mocked(fetchDepartures).mockResolvedValueOnce({
+      stop: "Vill, Obervill",
+      departures: Array.from({ length: 5 }, (_, index) => ({
+        stopName: index < 2 ? "Vill, Obervill" : "Vill, Cavalesestraße",
+      })) as unknown as Awaited<ReturnType<typeof fetchDepartures>>["departures"],
+    });
+
+    const kurz = await getDepartures("", 3, { coord: "11.2817104,46.316671" });
+    const lang = await getDepartures("", 5, { coord: "11.2817104,46.316671" });
+
+    expect(kurz.departures).toHaveLength(3);
+    expect(lang.departures).toHaveLength(5);
+    expect(fetchDepartures).toHaveBeenCalledTimes(1);
   });
 });
