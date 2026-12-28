@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TrafficMessage } from "@/domain/message";
+import { testHtml } from "@/test/sanitized";
 import type { Locale } from "@/i18n/config";
 import {
   emptyPushStore,
@@ -38,7 +39,7 @@ function message(overrides: Partial<TrafficMessage> = {}): TrafficMessage {
     type: "lineInfo",
     subject: "Streckensperre",
     title: "Streckensperre",
-    html: "<p>Die Linie 120 fällt aus.</p>",
+    html: testHtml("<p>Die Linie 120 fällt aus.</p>"),
     priority: "high",
     provider: "STA",
     lines: ["120"],
@@ -197,7 +198,7 @@ describe("Push-Meldungen", () => {
   it("baut die Nutzlast mit Betreff, Text und Link", () => {
     const payload = JSON.parse(
       buildPushPayload(
-        message({ subject: "Umleitung", html: "<p>Linie <strong>7A</strong> &amp; 7B</p>" }),
+        message({ subject: "Umleitung", html: testHtml("<p>Linie <strong>7A</strong> &amp; 7B</p>") }),
         "de",
       ),
     );

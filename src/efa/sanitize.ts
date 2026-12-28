@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import type { SanitizedHtml } from "@/domain/sanitizedHtml";
 
 /**
  * HTML aus EFA bereinigen — nur harmlose Tags durchlassen.
@@ -7,8 +8,12 @@ import sanitizeHtml from "sanitize-html";
  * Stored-XSS-Vektor, falls der EFA-Server kompromittiert oder manipuliert wird.
  * Erlaubt: Absätze, Listen, Links, Fett/Kursiv, Zeilenumbrüche.
  * Entfernt: Script, Style, iframe, Formulare, Event-Handler, etc.
+ *
+ * Der Rückgabetyp `SanitizedHtml` ist der Grund, warum die Anzeige nicht
+ * versehentlich rohen Wire-Text rendert: es gibt keine andere Stelle, die
+ * diesen Typ erzeugt.
  */
-export function sanitizeEfaHtml(dirty: string): string {
+export function sanitizeEfaHtml(dirty: string): SanitizedHtml {
   return sanitizeHtml(dirty, {
     allowedTags: [
       "p", "br", "b", "i", "strong", "em", "u", "s",
@@ -39,5 +44,6 @@ export function sanitizeEfaHtml(dirty: string): string {
         },
       }),
     },
-  });
+    // Die eine Stelle, an der `SanitizedHtml` entsteht.
+  }) as SanitizedHtml;
 }

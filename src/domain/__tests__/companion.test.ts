@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Connection, TripStop } from "@/domain/connection";
+import { testHtml } from "@/test/sanitized";
 import {
   COMPANION,
   companionGeofence,
@@ -591,8 +592,8 @@ describe("reduceCompanion: Störungen und Korrekturen", () => {
       withNotice,
       obs("09:50", {
         notices: [
-          { title: "Alte Meldung", html: "Inhalt" },
-          { title: "Neue Sperre", html: "Haltestelle fällt aus" },
+          { title: "Alte Meldung", html: testHtml("Inhalt") },
+          { title: "Neue Sperre", html: testHtml("Haltestelle fällt aus") },
         ],
       }),
     );
@@ -733,14 +734,14 @@ describe("planFromConnection", () => {
           departure: halt("66000468", "Bozen, Bahnhof", "10:05"),
           arrival: halt("66000210", "Meran, Bahnhof", "10:40"),
           intermediateStops: [],
-          notices: [{ title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" }],
+          notices: [{ title: "Baustelle", html: testHtml("<p>Umleitung ueber Terlan</p>") }],
         },
       ],
     };
 
     const built = planFromConnection(connection, { id: "p2", createdAt: NOW });
     expect(built?.legs[0].notices).toEqual([
-      { title: "Baustelle", html: "<p>Umleitung ueber Terlan</p>" },
+      { title: "Baustelle", html: testHtml("<p>Umleitung ueber Terlan</p>") },
     ]);
   });
 

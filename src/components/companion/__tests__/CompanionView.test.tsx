@@ -7,6 +7,7 @@ import { emptyCounts } from "@/domain/journeyLog";
 import { withI18n } from "@/i18n/testing";
 import type { CompanionController } from "@/hooks/useCompanion";
 import { CompanionView } from "../CompanionView";
+import { testHtml } from "@/test/sanitized";
 import { writeJourneyLog } from "@/lib/journeyStorage";
 
 const NOW = 1_700_000_000_000;
@@ -893,8 +894,8 @@ describe("CompanionView", () => {
           ? {
               ...leg,
               notices: [
-                { title: "Baustelle", subtitle: "Linie 120", html: langerText },
-                { title: "Kurz", html: "<p>Kurzer Hinweis</p>" },
+                { title: "Baustelle", subtitle: "Linie 120", html: testHtml(langerText) },
+                { title: "Kurz", html: testHtml("<p>Kurzer Hinweis</p>") },
               ],
             }
           : leg,

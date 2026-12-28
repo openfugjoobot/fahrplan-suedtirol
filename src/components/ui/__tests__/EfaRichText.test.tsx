@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { EfaRichText } from "../EfaRichText";
+import { testHtml } from "@/test/sanitized";
 
 /**
  * Der Baustein ist die einzige Stelle mit `dangerouslySetInnerHTML` für
@@ -10,7 +11,7 @@ import { EfaRichText } from "../EfaRichText";
 describe("EfaRichText", () => {
   it("renders the sanitized markup and styles list and links", () => {
     const { container } = render(
-      <EfaRichText html={'<p>Umleitung</p><ul><li>Halt A</li></ul><a href="#">mehr</a>'} />,
+      <EfaRichText html={testHtml('<p>Umleitung</p><ul><li>Halt A</li></ul><a href="#">mehr</a>')} />,
     );
     const block = container.firstElementChild!;
     expect(block).toHaveTextContent("Umleitung");
@@ -21,8 +22,8 @@ describe("EfaRichText", () => {
   });
 
   it("uses the list spacing of the size, not of the caller", () => {
-    const { container: klein } = render(<EfaRichText html="<p>x</p>" />);
-    const { container: gross } = render(<EfaRichText html="<p>x</p>" size="sm" tone="ink" />);
+    const { container: klein } = render(<EfaRichText html={testHtml("<p>x</p>")} />);
+    const { container: gross } = render(<EfaRichText html={testHtml("<p>x</p>")} size="sm" tone="ink" />);
     expect(klein.firstElementChild!.className).toContain("[&_li]:ml-4");
     expect(gross.firstElementChild!.className).toContain("[&_li]:ml-5");
     expect(gross.firstElementChild!.className).toContain("text-[var(--ink)]");
@@ -30,7 +31,7 @@ describe("EfaRichText", () => {
 
   it("really hides the rest while clamped, not only visually", () => {
     const { container, rerender } = render(
-      <EfaRichText html="<p>lang</p>" clamp={3} clamped={false} />,
+      <EfaRichText html={testHtml("<p>lang</p>")} clamp={3} clamped={false} />,
     );
     const zu = container.firstElementChild!;
     expect(zu.className).toContain("line-clamp-3");
@@ -38,7 +39,7 @@ describe("EfaRichText", () => {
     expect(zu).toHaveAttribute("inert");
     expect(zu).toHaveAttribute("aria-hidden", "true");
 
-    rerender(<EfaRichText html="<p>lang</p>" clamp={3} clamped />);
+    rerender(<EfaRichText html={testHtml("<p>lang</p>")} clamp={3} clamped />);
     const offen = container.firstElementChild!;
     expect(offen.className).not.toContain("line-clamp-3");
     expect(offen).not.toHaveAttribute("inert");
@@ -46,7 +47,7 @@ describe("EfaRichText", () => {
   });
 
   it("does not clamp without a limit", () => {
-    const { container } = render(<EfaRichText html="<p>kurz</p>" clamped={false} />);
+    const { container } = render(<EfaRichText html={testHtml("<p>kurz</p>")} clamped={false} />);
     expect(container.firstElementChild).not.toHaveAttribute("inert");
   });
 });

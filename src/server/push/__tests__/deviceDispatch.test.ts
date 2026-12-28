@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrafficMessage } from "@/domain/message";
+import { testHtml } from "@/test/sanitized";
 import { emptyPushStore, type PushStore, type PushStoreData } from "../store";
 import { emptyDeviceStore, type DeviceRecord, type DeviceStore, type DeviceStoreData } from "../devices";
 import { dispatchMessagePushes, type PushSendResult } from "../dispatch";
@@ -36,7 +37,7 @@ function message(id: string, priority: TrafficMessage["priority"] = "high"): Tra
     type: "lineInfo",
     subject: "Streckensperre",
     title: "Streckensperre",
-    html: "<p>Die Linie 120 fällt aus.</p>",
+    html: testHtml("<p>Die Linie 120 fällt aus.</p>"),
     priority,
     provider: "STA",
     lines: ["120"],

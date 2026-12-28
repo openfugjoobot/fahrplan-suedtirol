@@ -1,13 +1,15 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import type { SanitizedHtml } from "@/domain/sanitizedHtml";
 
 /**
  * HTML aus EFA — Meldungstext, Anhang, Hinweis zur Fahrt.
  * Das Markup kommt vom EFA-Server, ist aber **bereits bereinigt**: die Mapper
  * schicken es durch `sanitizeEfaHtml` (`efa/mappers/notices.ts`,
- * `efa/mappers/addInfo.ts`), der Domain-Typ `Notice`/`TrafficMessage` trägt
- * also nur noch erlaubte Tags. Deshalb ist `dangerouslySetInnerHTML` hier
+ * `efa/mappers/addInfo.ts`). Das ist kein Kommentar mehr, sondern der Typ:
+ * `Notice.html` und `TrafficMessage.html` sind `SanitizedHtml`, und den Typ
+ * erzeugt nur `sanitizeEfaHtml`. Deshalb ist `dangerouslySetInnerHTML` hier
  * vertretbar — aber nur über diesen Baustein: die Listen- und Link-Regeln
  * standen vorher dreimal im Code (`MessageList`, `NoticeRow`,
  * `CompanionView`) und liefen auseinander.
@@ -54,7 +56,7 @@ export function EfaRichText({
   className,
 }: {
   /** Bereinigtes EFA-HTML (`sanitizeEfaHtml`), nie roher Wire-Text. */
-  html: string;
+  html: SanitizedHtml;
   size?: EfaRichTextSize;
   tone?: EfaRichTextTone;
   /** Höchstens so viele Zeilen; ohne Angabe steht der ganze Text. */

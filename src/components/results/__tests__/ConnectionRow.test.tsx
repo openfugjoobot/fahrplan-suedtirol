@@ -6,6 +6,7 @@ const render = (ui: React.ReactNode) => rtlRender(withI18n(ui));
 import { describe, expect, test, vi } from "vitest";
 import type { Connection } from "@/domain/connection";
 import { ConnectionRow } from "../ConnectionRow";
+import { testHtml } from "@/test/sanitized";
 
 function connection(overrides: Partial<Connection> = {}): Connection {
   return {
@@ -159,7 +160,7 @@ describe("ConnectionRow", () => {
       legs: [
         {
           ...connection().legs[0],
-          notices: [{ type: "tripInfo", title: "Sperre", html: "<p>Sperre</p>" }],
+          notices: [{ type: "tripInfo", title: "Sperre", html: testHtml("<p>Sperre</p>") }],
         },
       ],
     });
