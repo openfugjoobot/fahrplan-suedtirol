@@ -5,16 +5,17 @@ import { getTripRun } from "@/server/usecases/tripRun";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
 import { withStats } from "@/server/stats/withStats";
+import { lineName, stopId, tripKey as tripKeyParam } from "@/app/api/params";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
   /** Haltestelle, an der wir die Fahrt angetroffen haben. */
-  stop: z.string().min(1),
+  stop: stopId,
   /** EFA `tripCode` (in der Abfahrtsantwort `servingLine.key`). */
-  tripKey: z.string().min(1),
+  tripKey: tripKeyParam,
   /** EFA `stateless` der Linie (`servingLine.stateless`). */
-  line: z.string().min(1),
+  line: lineName,
   /** Fahrplanzeit aus der Maske; ohne Angabe „jetzt“ in Europe/Rome. */
   date: z.string().regex(/^\d{8}$/).optional(),
   time: z.string().regex(/^\d{4}$/).optional(),

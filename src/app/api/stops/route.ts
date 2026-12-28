@@ -7,11 +7,12 @@ import { TTL } from "@/server/cache";
 import { parseCoords } from "@/lib/coords";
 import { withStats } from "@/server/stats/withStats";
 import { statsSource, trackStopSearch } from "@/server/stats/track";
+import { searchText } from "@/app/api/params";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
-  q: z.string().trim().optional(),
+  q: searchText.optional(),
   /** "lon,lat" — naechste Haltestellen zum GPS-Punkt statt Textsuche. */
   coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
 });

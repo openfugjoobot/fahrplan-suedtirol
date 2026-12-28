@@ -7,15 +7,16 @@ import { parseModes } from "@/domain/transportModes";
 import { cachedJson, upstreamError, validationError, localeFromRequest } from "@/lib/http";
 import { TTL } from "@/server/cache";
 import { SearchOptionParams } from "@/app/api/searchOptionParams";
+import { searchPlace } from "@/app/api/params";
 import { withStats } from "@/server/stats/withStats";
 import { statsSource, trackConnectionSearch } from "@/server/stats/track";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
-  from: z.string().min(1),
-  to: z.string().min(1),
-  via: z.string().optional(),
+  from: searchPlace,
+  to: searchPlace,
+  via: searchPlace.optional(),
   date: z.string().regex(/^\d{8}$/, "YYYYMMDD"),
   time: z.string().regex(/^\d{4}$/, "HHMM"),
   arr: z.enum(["0", "1"]).optional(),

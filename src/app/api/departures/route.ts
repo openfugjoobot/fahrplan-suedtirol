@@ -7,12 +7,13 @@ import { badRequest, cachedJson, upstreamError, validationError, localeFromReque
 import { TTL } from "@/server/cache";
 import { withStats } from "@/server/stats/withStats";
 import { statsSource, trackDepartureSearch } from "@/server/stats/track";
+import { stopId } from "@/app/api/params";
 
 const Query = z.object({
   /** Sprache des Aufrufers — fuer EFA und die Fehlertexte. */
   locale: z.enum(LOCALES).default(DEFAULT_LOCALE).catch(DEFAULT_LOCALE),
   /** Haltestellen-ID. Fehlt bei Umkreissuche (dann `coord`). */
-  stop: z.string().min(1).optional(),
+  stop: stopId.optional(),
   limit: z.coerce.number().int().min(1).max(80).default(25),
   /** "lon,lat" — dann Abfahrten aller Haltestellen im Umkreis. */
   coord: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
