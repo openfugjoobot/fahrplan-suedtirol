@@ -160,6 +160,16 @@ export interface RegisterDeviceInput {
  * wird fortgeschrieben statt verdoppelt — nach einer Neuinstallation meldet
  * der Client dieselbe `installationId` mit neuem Token, und ein Credential
  * fuer ein Geraet, das es nicht mehr gibt, waere nur Ballast.
+ *
+ * Bekanntes Risiko, bewusst getragen: die Zuordnung geschieht allein ueber
+ * die `installationId`, ohne Besitznachweis. Wer sie kennt, bekommt ein neues
+ * Credential fuer das fremde Geraet und kann dessen Push-Token umbiegen. Die
+ * `installationId` ist eine zufaellige UUID, die der Client erzeugt und die
+ * der Server **nie** zurueckgibt — sie wirkt damit als Geheimnis, ohne eines
+ * zu sein. Ein Besitznachweis (etwa das alte Credential) waere sauberer,
+ * wuerde aber genau den Fall brechen, fuer den die Regel da ist: nach einer
+ * Neuinstallation ist das alte Credential weg. Solange die Registrierung nur
+ * Push-Zustellung umleitet und kein Konto oeffnet, ist das vertretbar.
  */
 export async function registerDevice(
   store: DeviceStore,
