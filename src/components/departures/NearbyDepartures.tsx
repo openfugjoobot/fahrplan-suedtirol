@@ -370,7 +370,15 @@ function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
 }
 
 
-/** Schlüssel einer Meldung: gleich = derselbe Eintrag. */
+/**
+ * Schluessel einer Meldung: gleich = derselbe Eintrag.
+ *
+ * Absichtlich eine eigene Form neben `noticeKey` aus der Domaene: hier geht es
+ * ums Gruppieren in der Ansicht (dieselbe Meldung haengt an mehreren
+ * Abfahrten), dort um „schon gemeldet". Beide brauchen „gleich", aber nicht
+ * dieselbe Grenze — 60 Zeichen trennen zwei Meldungen derselben Haltestelle
+ * sicherer, und dieser Schluessel wird nie gespeichert.
+ */
 function noticeKey(notice: Notice): string {
   return `${notice.type ?? ""}|${notice.title}|${notice.html.slice(0, 60)}`;
 }

@@ -360,6 +360,24 @@ export function planFromConnection(
   };
 }
 
+/**
+ * Schluessel einer Meldung — die Identitaet, an der „schon gemeldet" haengt.
+ *
+ * Bewusst ein Praefix des Textes und keine EFA-ID: die Fahrt-Hinweise im
+ * Trip-Request tragen keine (`hints.hint` hat nur `infoText`, `code`, `type`,
+ * `url`; `code` ist fahrtspezifisch wie „apb03200SH_InfoCall5_66000210_1",
+ * also keine Meldungsidentitaet). Nur der Meldungs-Feed (`addinfo`) hat eine
+ * `infoID`, und der speist diese Ereignisse nicht.
+ *
+ * Folge, die wir in Kauf nehmen: formuliert EFA eine Meldung um, aendert sich
+ * der Schluessel und die Meldung gilt als neu. Der Text ist die einzige
+ * Identitaet, die es gibt — und 40 Zeichen reichen, um zwei Meldungen
+ * derselben Fahrt auseinanderzuhalten, ohne den ganzen HTML-Block im Plan zu
+ * speichern.
+ *
+ * Der Praefix ist Teil des gespeicherten Plans (`plan.noticeKeys`). Wer ihn
+ * aendert, laesst laufende Begleiter ihre Meldungen einmal erneut schicken.
+ */
 export function noticeKey(notice: Notice): string {
   return `notice:${notice.title}|${notice.html.slice(0, 40)}`;
 }
