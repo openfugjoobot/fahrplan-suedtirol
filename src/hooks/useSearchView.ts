@@ -5,7 +5,7 @@ import { useLocale, useT } from "@/i18n/provider";
 import { requestMessagePushOnStart } from "@/lib/messagePush";
 import { STORAGE_KEYS, getStoredItem } from "@/lib/storageKeys";
 import { storage } from "@/lib/storage";
-import type { Connection } from "@/domain/connection";
+import type { Connection, ConnectionsResult } from "@/domain/connection";
 import type { Stop } from "@/domain/stop";
 import type { Departure } from "@/domain/departure";
 import type { SearchFormValue } from "@/components/search/SearchSheet";
@@ -139,15 +139,16 @@ export function useSearchView() {
   const userActedRef = useRef(false);
   const shiftMinutes = useRef(0);
   /*
-    Laufende Nummer jeder Suche.
+    Laufende Nummer jeder Suche, und die Treffer als eigener Zustand.
 
-    `search.data` kommt aus einer Mutation, und React Query setzt `data` auch
-    dann, wenn eine **aeltere** Suche spaeter zurueckkommt. Bei zwei schnellen
-    Klicks auf „Spaeter" ueberschrieb die langsamere erste Seite damit die
-    zweite. Fuer die angehaengte Seite (`extra`) reicht der Vergleich hier:
-    nur die Antwort der zuletzt gestarteten Suche darf schreiben.
+    Vorher kam die Liste aus `search.data`. React Query setzt `data` auch fuer
+    eine **aeltere** Mutation, die spaeter zurueckkommt — bei zwei Suchen kurz
+    hintereinander ueberschrieb die langsamere erste damit die zweite, und bei
+    „Spaeter" haengte sich die ueberholte Seite an die neue. Jetzt schreibt nur
+    die zuletzt gestartete Suche; alle anderen Antworten fallen weg.
   */
   const searchSeq = useRef(0);
+  const [result, setResult] = useState<ConnectionsResult | null>(null);
 
   const search = useConnectionSearch();
 
@@ -320,7 +321,7 @@ export function useSearchView() {
     nachfiltern — die Auswahl soll halten, was sie verspricht.
   */
   const nurDirekt = form?.options?.maxChanges === 0;
-  const base = (search.data?.connections ?? []).filter(
+  const base = (result?.connections ?? []).filter(
     (connection) => !nurDirekt || connection.interchange === 0,
   );
   const connections = extra.length ? appendUnique(base, extra) : base;
@@ -400,17 +401,25 @@ export function useSearchView() {
       setExtra([]);
       shiftMinutes.current = 0;
       // Neue Suche ueberholt eine noch laufende Seite (siehe `searchSeq`).
-      searchSeq.current += 1;
+      const seq = (searchSeq.current += 1);
       const when = resolveWhen(value.date, value.time);
-      search.mutate({
-        from: from.id,
-        to: to.id,
-        via: value.via?.id ?? null,
-        date: when.date,
-        time: when.time,
-        arrival: value.arrival,
-        options: value.options,
-      });
+      search.mutate(
+        {
+          from: from.id,
+          to: to.id,
+          via: value.via?.id ?? null,
+          date: when.date,
+          time: when.time,
+          arrival: value.arrival,
+          options: value.options,
+        },
+        {
+          onSuccess: (antwort) => {
+            if (seq !== searchSeq.current) return;
+            setResult(antwort);
+          },
+        },
+      );
     },
     [search, applySheetInset, requestPosition, t, myLocation, focusOn, rememberFix, setDetailSnap, setListSnap],
   );
@@ -464,10 +473,11 @@ export function useSearchView() {
           options: current.options,
         },
         {
-          onSuccess: (result) => {
+          onSuccess: (antwort) => {
             // Verspaetete Antwort einer ueberholten Seite verwerfen.
             if (seq !== searchSeq.current) return;
-            setExtra(result.connections);
+            setResult(antwort);
+            setExtra(antwort.connections);
           },
         },
       );
@@ -1051,6 +1061,7 @@ export function useSearchView() {
     detailSnap,
     sheetInset,
     connections,
+    result,
     search,
     retrySearch,
     nearbyDepartures,

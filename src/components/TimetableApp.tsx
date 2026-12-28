@@ -191,6 +191,7 @@ export function TimetableApp() {
     departuresMode,
     showStartupNearby,
     isStopPick,
+    result,
     runSearch,
     goPage,
     changeForm,
@@ -1047,7 +1048,7 @@ export function TimetableApp() {
     trayOpen,
     showResult,
     startupNearby,
-    listFilled: Boolean(search.data || departuresShown || search.isPending),
+    listFilled: Boolean(result || departuresShown || search.isPending),
   });
 
   /*
@@ -1771,7 +1772,7 @@ export function TimetableApp() {
                   }
                 </SheetStage>
 
-              {!messagesOpen && (showResult || startupNearby) && (search.data || departuresShown || search.isPending || listError) && (
+              {!messagesOpen && (showResult || startupNearby) && (result || departuresShown || search.isPending || listError) && (
                 <DragSheet
                   {...{ [MAP_OVERLAY]: "" }}
                   snap={listSnap}
@@ -1836,8 +1837,8 @@ export function TimetableApp() {
                   */}
                   <div className="contents md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:gap-3">
                     <ConnectionList
-                      origin={form?.from?.name ?? search.data?.origin ?? (startupNearby ? t("results.nearby") : null)}
-                      destination={form?.to?.name ?? search.data?.destination ?? null}
+                      origin={form?.from?.name ?? result?.origin ?? (startupNearby ? t("results.nearby") : null)}
+                      destination={form?.to?.name ?? result?.destination ?? null}
                       connections={connections}
                       departures={departuresShown ? nearbyDepartures : null}
                       departuresSingleStop={isStopPick}
