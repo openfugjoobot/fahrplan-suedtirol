@@ -116,7 +116,7 @@ function pickStopAsStart(group: NearbyGroup): void {
   const [lon, lat] = coords.split(",").map(Number);
   if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
   document.dispatchEvent(
-    new CustomEvent("sta:pick-stop", { detail: { id, name: group.stopName, lon, lat } }),
+    new CustomEvent("fahrplan:pick-stop", { detail: { id, name: group.stopName, lon, lat } }),
   );
 }
 

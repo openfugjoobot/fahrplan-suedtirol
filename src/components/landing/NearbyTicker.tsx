@@ -138,8 +138,8 @@ export function NearbyTicker({
         stop: { id: detail.id, name: detail.name, coords: coord },
       });
     };
-    document.addEventListener("sta:pick-stop", pick);
-    return () => document.removeEventListener("sta:pick-stop", pick);
+    document.addEventListener("fahrplan:pick-stop", pick);
+    return () => document.removeEventListener("fahrplan:pick-stop", pick);
   }, [appHref]);
 
   return (

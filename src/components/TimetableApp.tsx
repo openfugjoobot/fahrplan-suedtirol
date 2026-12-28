@@ -453,6 +453,11 @@ export function TimetableApp() {
   /*
     Haltestelle aus der Naehe-Liste uebernehmen: als Start setzen — dadurch
     zeigt die Liste die Abfahrten genau dieser Haltestelle.
+
+    Ereignisname mit `fahrplan:`-Praefix wie alle internen Ereignisse der App.
+    Er hiess `sta:pick-stop` aus der Prototyp-Zeit (`sta-mbk`*) — neben
+    `fahrplan:vehicles-changed` und `fahrplan:journey-changed` war das ein
+    dritter Namensraum fuer dieselbe Sache.
   */
   useEffect(() => {
     const handler = (event: Event) => {
@@ -461,8 +466,8 @@ export function TimetableApp() {
       // Abfahrten einer Haltestelle, keine Verbindungssuche: kein Auto-Lauf.
       setStop("start", { id: detail.id, name: detail.name, lon: detail.lon, lat: detail.lat }, { suchen: false });
     };
-    document.addEventListener("sta:pick-stop", handler);
-    return () => document.removeEventListener("sta:pick-stop", handler);
+    document.addEventListener("fahrplan:pick-stop", handler);
+    return () => document.removeEventListener("fahrplan:pick-stop", handler);
   }, [setStop]);
 
   /**
