@@ -99,13 +99,30 @@ function clockNow(): number | null {
 }
 
 /**
- * Zustand fuer den Server: ohne die aus der Ortung abgeleiteten Abstaende.
- * Der Server braucht sie nicht, und „die Position bleibt im Gerät" soll auch
- * fuer abgeleitete Werte gelten.
+ * Zustand fuer den Server.
+ *
+ * Bewusst aufgezaehlt statt `{ ...state, …: null }`: eine Ausschlussliste ist
+ * fail-open. Kaeme ein neues, aus der Ortung abgeleitetes Feld in
+ * `CompanionState`, ginge es still an den Server, bis jemand daran denkt, es
+ * hier zu ergaenzen. So entscheidet die Liste, was rausgeht — und ein neues
+ * Pflichtfeld bricht den Typcheck, statt unbemerkt zu wandern.
+ *
+ * Die vier ortungsabhaengigen Felder gehen explizit als `null` mit: der
+ * Server speichert den Zustand und soll die Felder kennen, ohne je Werte
+ * gesehen zu haben („die Position bleibt im Geraet" gilt auch fuer die
+ * abgeleiteten Abstaende).
  */
-function forServer(state: CompanionState): CompanionState {
+export function forServer(state: CompanionState): CompanionState {
   return {
-    ...state,
+    planId: state.planId,
+    phase: state.phase,
+    legIndex: state.legIndex,
+    progressIndex: state.progressIndex,
+    lastDelayMin: state.lastDelayMin,
+    lastArrivalMin: state.lastArrivalMin,
+    sent: state.sent,
+    updatedAt: state.updatedAt,
+    revision: state.revision,
     lastFromDistanceM: null,
     lastToDistanceM: null,
     atToSince: null,
