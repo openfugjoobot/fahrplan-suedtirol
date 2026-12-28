@@ -1,0 +1,1114 @@
+openapi: 3.1.0
+info:
+  title: fahrplan·südtirol — API
+  version: "1.0"
+  summary: Auskunft für Südtirols öffentliche Verkehrsmittel.
+  description: |
+    Die API der Web-App, aus der sie selbst liest. Sie ist der Vertrag zu
+    Android und iOS (`shared/features/parity.yaml` verweist hierher).
+
+    **Herkunft dieser Datei.** Sie ist aus dem Code geschrieben, nicht aus einer
+    Absicht: die Query-Parameter aus den Zod-Schemata der Routen
+    (`src/app/api/*/route.ts`), die Antwortformen aus `src/domain/`, die
+    Statuscodes und Fehlercodes aus `src/lib/http.ts`, die Cache-Zeiten aus
+    `src/server/cache/store.ts`. Stimmen Code und Datei nicht überein, gilt der
+    Code — dann ist diese Datei zu korrigieren.
+
+    **Grenzen.** Was EFA liefert, ist hier nicht beschrieben, sondern nur, was
+    wir daraus machen. Wo ein Feld aus EFA durchgereicht wird und sich dort
+    ändern kann (`path`, `itdFare`, `raw`), steht das am Feld. `raw` und
+    `itdFare` gehen **nicht** an Clients — sie bleiben serverseitig für die
+    Fahrpreisabfrage.
+
+servers:
+  - url: https://fahrplan-suedtirol.vercel.app
+    description: Produktion (Vercel, Region fra1)
+  - url: http://127.0.0.1:3000
+    description: Lokal (`npm run dev`)
+
+tags:
+  - name: auskunft
+    description: Suche, Abfahrten, Fahrpreise, Meldungen
+  - name: karte
+    description: Haltestellen und Fahrzeugpositionen
+  - name: geraet
+    description: Push-Abos und Geräteregistrierung
+  - name: begleiter
+    description: Fahrtbegleiter (aktive Fahrt am Push-Abo)
+  - name: betrieb
+    description: Healthcheck und Cron-Läufe
+
+paths:
+  /api/connections:
+    get:
+      tags: [auskunft]
+      summary: Verbindungssuche
+      description: |
+        Die Antwort enthält **kein** `raw` und **kein** `itdFare`. Beide Felder
+        entstehen beim Mappen und bleiben im Server, weil die Fahrpreisabfrage
+        sie braucht.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - $ref: "#/components/parameters/Source"
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 120 }
+          example: "66000468"
+          description: Haltestellen-ID (aus `/api/stops`), Adresse oder Koordinate "lon,lat".
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 120 }
+        - name: via
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{8}$" }
+          example: "20261228"
+          description: EFA-Format YYYYMMDD.
+        - name: time
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}$" }
+          example: "0730"
+          description: EFA-Format HHMM, Europe/Rome.
+        - name: arr
+          in: query
+          schema: { type: string, enum: ["0", "1"], default: "0" }
+          description: "1 = Ankunft bis, 0 = Abfahrt ab."
+        - $ref: "#/components/parameters/SearchOptions"
+      responses:
+        "200":
+          description: Gefundene Verbindungen. Leer ist möglich, wenn es zu dieser Zeit keine gibt.
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              example: public, s-maxage=60, stale-while-revalidate=60
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectionsResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/fares:
+    get:
+      tags: [auskunft]
+      summary: Fahrpreise einer Verbindung
+      description: |
+        Der Aufrufer schickt dieselbe Suche wie bei `/api/connections` plus
+        `index`. Der Server sucht die Verbindung erneut (Cache-Treffer, kein
+        zweiter EFA-Aufruf) und fragt den Ticketing-Dienst der STA. Preise sind
+        eine Zugabe: bleibt die Antwort aus, ist `tickets` leer und die
+        Verbindung trotzdem gültig.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - name: via
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{8}$" }
+        - name: time
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}$" }
+        - name: arrival
+          in: query
+          schema: { type: string, enum: ["0", "1"], default: "0" }
+        - name: index
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 9, default: 0 }
+          description: Position in der Liste aus `/api/connections`.
+        - $ref: "#/components/parameters/SearchOptions"
+      responses:
+        "200":
+          description: Preise (ggf. leer).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FareResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/departures:
+    get:
+      tags: [auskunft]
+      summary: Abfahrten einer Haltestelle oder eines Umkreises
+      description: |
+        Entweder `stop` oder `coord`. Bei `coord` liefert EFA die Halte im
+        Umkreis; die Antwort enthält dann mehrere Haltestellen.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - $ref: "#/components/parameters/Source"
+        - name: stop
+          in: query
+          schema: { type: string, maxLength: 64, pattern: "^[0-9A-Za-z:_.-]+$" }
+        - name: coord
+          in: query
+          schema: { type: string, pattern: "^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$" }
+          example: "11.3548,46.4983"
+        - name: radius
+          in: query
+          schema: { type: integer, minimum: 100, maximum: 2000 }
+          description: Meter, nur mit `coord`.
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 80, default: 25 }
+        - name: arrivals
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+        - name: modes
+          in: query
+          schema: { type: string }
+          description: Kommaliste wie in der Suchmaske, z. B. "train,bus".
+        - name: date
+          in: query
+          schema: { type: string, pattern: "^\\d{8}$" }
+        - name: time
+          in: query
+          schema: { type: string, pattern: "^\\d{4}$" }
+      responses:
+        "200":
+          description: Abfahrten.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeparturesResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/stops:
+    get:
+      tags: [auskunft]
+      summary: Haltestellen suchen
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - $ref: "#/components/parameters/Source"
+        - name: q
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 120 }
+          description: Freitext. Ab drei Zeichen liefert EFA Vorschläge.
+        - name: coord
+          in: query
+          schema: { type: string, pattern: "^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$" }
+          description: Umkreissuche, 500 m.
+      responses:
+        "200":
+          description: Trefferliste.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stops]
+                properties:
+                  stops: { type: array, items: { $ref: "#/components/schemas/Stop" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/stops/{id}/platforms:
+    get:
+      tags: [auskunft]
+      summary: Steige und Gleise einer Haltestelle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64, pattern: "^[0-9A-Za-z:_.-]+$" }
+        - $ref: "#/components/parameters/Locale"
+      responses:
+        "200":
+          description: Steige.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [platforms]
+                properties:
+                  platforms: { type: array, items: { $ref: "#/components/schemas/Platform" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/messages:
+    get:
+      tags: [auskunft]
+      summary: Verkehrsmeldungen
+      description: Nur Prioritäten normal, high und veryHigh. `html` ist bereinigt.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+      responses:
+        "200":
+          description: Meldungen.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/TrafficMessage" } }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/trip-run:
+    get:
+      tags: [auskunft]
+      summary: Verlauf einer Fahrt
+      description: Alle Halte der Fahrt von Anfang bis Ende, nicht nur der Ausschnitt um die Abfahrt.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - name: stop
+          in: query
+          required: true
+          schema: { type: string, maxLength: 64, pattern: "^[0-9A-Za-z:_.-]+$" }
+        - name: tripKey
+          in: query
+          required: true
+          schema: { type: string, maxLength: 256 }
+          description: Aus `Departure.tripKey`.
+        - name: line
+          in: query
+          required: true
+          schema: { type: string, maxLength: 64 }
+          description: Aus `Departure.lineStateless`.
+        - name: date
+          in: query
+          schema: { type: string, pattern: "^\\d{8}$" }
+        - name: time
+          in: query
+          schema: { type: string, pattern: "^\\d{4}$" }
+      responses:
+        "200":
+          description: Fahrtverlauf.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TripRun" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/map-pins:
+    get:
+      tags: [karte]
+      summary: Haltestellen im Kartenausschnitt
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: lon
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180 }
+        - name: radius
+          in: query
+          schema: { type: integer, minimum: 100, maximum: 120000, default: 2000 }
+      responses:
+        "200":
+          description: Haltestellen.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pins]
+                properties:
+                  pins: { type: array, items: { $ref: "#/components/schemas/MapPin" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/vehicles:
+    get:
+      tags: [karte]
+      summary: Fahrzeugpositionen
+      description: |
+        `no-store`: Positionen sind nach Sekunden veraltet, der Server dämpft
+        nur Bursts (4 s). Der 30-Sekunden-Takt gehört dem Client.
+      parameters:
+        - $ref: "#/components/parameters/Locale"
+      responses:
+        "200":
+          description: Fahrzeuge.
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              example: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vehicles]
+                properties:
+                  vehicles: { type: array, items: { $ref: "#/components/schemas/Vehicle" } }
+        "502": { $ref: "#/components/responses/Upstream" }
+
+  /api/health:
+    get:
+      tags: [betrieb]
+      summary: Healthcheck
+      description: |
+        Prüft EFA (höchstens alle 10 s, zwischengespeichert) und den Cache.
+        Nicht gezählt, darf nicht gecacht werden. Wird von Docker und vom
+        Monitor im 30-Sekunden-Takt aufgerufen.
+      responses:
+        "200":
+          description: Alles erreichbar.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: EFA oder Cache gestört.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /api/push:
+    get:
+      tags: [geraet]
+      summary: Öffentlicher VAPID-Schlüssel
+      responses:
+        "200":
+          description: Schlüssel für `PushManager.subscribe` (oder null, wenn nicht konfiguriert).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey: { type: [string, "null"] }
+    post:
+      tags: [geraet]
+      summary: Web-Push-Abo speichern
+      description: |
+        Unauthentisiert, aber nur für öffentliche HTTPS-Endpunkte: der Server
+        ruft diese Adresse beim Versand selbst auf (`web-push`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subscription, locale]
+              properties:
+                subscription:
+                  type: object
+                  required: [endpoint, keys]
+                  properties:
+                    endpoint:
+                      type: string
+                      format: uri
+                      maxLength: 2000
+                      description: Öffentliche HTTPS-Adresse. Private Netze werden abgewiesen.
+                    keys:
+                      type: object
+                      required: [p256dh, auth]
+                      properties:
+                        p256dh: { type: string, maxLength: 200 }
+                        auth: { type: string, maxLength: 100 }
+                locale: { $ref: "#/components/schemas/Locale" }
+      responses:
+        "200":
+          description: Gespeichert.
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/Internal" }
+    delete:
+      tags: [geraet]
+      summary: Web-Push-Abo entfernen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2000 }
+      responses:
+        "200": { description: Entfernt. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /api/devices:
+    post:
+      tags: [geraet]
+      summary: Gerät für native Push-Benachrichtigungen registrieren
+      description: |
+        Gibt `deviceId` und `credential` **genau einmal** zurück. Das Credential
+        wird serverseitig nur als SHA-256 gespeichert; es ist der einzige
+        Zugang zum Gerät und darf nicht im Klartext abgelegt werden.
+        Zwei Grenzen: 5 Registrierungen je `installationId` in 10 Minuten und
+        120 insgesamt je Minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [installationId, platform, pushToken, locale, appVersion]
+              properties:
+                installationId: { type: string, format: uuid }
+                platform: { type: string, enum: [android, ios] }
+                pushToken: { type: string, minLength: 1, maxLength: 4096 }
+                locale: { $ref: "#/components/schemas/Locale" }
+                appVersion: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "201":
+          description: Angelegt oder fortgeschrieben.
+          headers:
+            Cache-Control: { schema: { type: string }, example: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, credential, locale, createdAt]
+                properties:
+                  deviceId: { type: string, format: uuid }
+                  credential:
+                    type: string
+                    description: Nur hier sichtbar. Nicht erneut abrufbar.
+                  locale: { $ref: "#/components/schemas/Locale" }
+                  createdAt: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/devices/{deviceId}:
+    patch:
+      tags: [geraet]
+      summary: Eigenes Gerät ändern
+      security:
+        - deviceCredential: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pushToken: { type: string, minLength: 1, maxLength: 4096 }
+                locale: { $ref: "#/components/schemas/Locale" }
+                appVersion: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "200":
+          description: Geändert.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  updatedAt: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [geraet]
+      summary: Eigenes Gerät abmelden
+      security:
+        - deviceCredential: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Entfernt. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/companion:
+    post:
+      tags: [begleiter]
+      summary: Fahrtbegleiter anmelden
+      description: |
+        Der Schlüssel ist der Push-Endpunkt des Geräts: wer ihn kennt, darf den
+        Plan schreiben. Er ist eine 256-Bit-Zufallsadresse des Push-Dienstes
+        und wird nie an Dritte ausgeliefert.
+
+        Der Server wertet den Plan im Minutentakt aus und verschickt Ereignisse.
+        **Positionen gehen nie mit:** der Client schickt `lastFromDistanceM`,
+        `lastToDistanceM`, `atToSince` und `missedAt` immer als `null`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, locale, plan, state]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2000 }
+                locale: { $ref: "#/components/schemas/Locale" }
+                plan: { $ref: "#/components/schemas/CompanionPlan" }
+                state: { $ref: "#/components/schemas/CompanionState" }
+      responses:
+        "200":
+          description: Angemeldet.
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/Internal" }
+    patch:
+      tags: [begleiter]
+      summary: Phasenwechsel oder Korrektur vom Gerät
+      description: |
+        Ein Zustand mit kleinerer `revision` als der gespeicherte wird
+        verworfen — ein verspäteter Aufruf darf keinen neueren Stand
+        überschreiben (sonst gingen bereits gemeldete Ereignisse erneut raus).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, state]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2000 }
+                state: { $ref: "#/components/schemas/CompanionState" }
+      responses:
+        "200": { description: Übernommen oder verworfen. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      tags: [begleiter]
+      summary: Begleiter beenden
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2000 }
+                planId: { type: string, maxLength: 120 }
+      responses:
+        "200": { description: Beendet. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /api/push/dispatch:
+    post:
+      tags: [betrieb]
+      summary: Meldungen versenden (Cron)
+      description: Wird vom GitHub-Workflow alle 10 Minuten aufgerufen. `?test=1` schickt eine Testnachricht statt des regulären Laufs.
+      security:
+        - cronSecret: []
+      parameters:
+        - name: test
+          in: query
+          schema: { type: string, enum: ["1"] }
+      responses:
+        "200":
+          description: Lauf abgeschlossen.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  seeded: { type: boolean }
+                  sent: { type: integer }
+                  removed: { type: integer }
+                  failed: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+
+  /api/companion/dispatch:
+    post:
+      tags: [betrieb]
+      summary: Begleiter auswerten (Cron)
+      description: |
+        Läuft im Minutentakt vom Host (`scripts/companion-watch.sh`) und alle
+        10 Minuten vom Workflow. Akzeptiert `CRON_SECRET` und
+        `COMPANION_CRON_SECRET`.
+      security:
+        - cronSecret: []
+      responses:
+        "200": { description: Lauf abgeschlossen. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+
+components:
+  securitySchemes:
+    deviceCredential:
+      type: http
+      scheme: bearer
+      description: Das `credential` aus `POST /api/devices`. Wird als SHA-256 verglichen.
+    cronSecret:
+      type: http
+      scheme: bearer
+      description: "`CRON_SECRET` (bzw. `COMPANION_CRON_SECRET`), gesetzt in der Umgebung."
+
+  parameters:
+    Locale:
+      name: locale
+      in: query
+      schema: { $ref: "#/components/schemas/Locale" }
+      description: Sprache der Antwort — auch die Fehlertexte kommen darin.
+    Source:
+      name: source
+      in: query
+      schema: { type: string, enum: [landing] }
+      description: Nur gesetzt, wenn die Landing Page ruft; landet als `landing:`-Präfix in der Statistik.
+    SearchOptions:
+      name: options
+      in: query
+      style: form
+      explode: true
+      description: |
+        Suchoptionen, als einzelne Query-Parameter (nicht als ein Objekt).
+        Sie sind Teil des Cache-Schlüssels: zwei Filter dürfen kein Ergebnis
+        teilen.
+      schema:
+        type: object
+        properties:
+          routeType: { type: string, enum: [leasttime, leastinterchange, leastwalking, direct] }
+          maxChanges: { type: integer, minimum: 0, maximum: 9 }
+          walkingSpeed: { type: string, enum: [normal, slow, fast] }
+          noStairs: { type: boolean }
+          noEscalators: { type: boolean }
+          noElevators: { type: boolean }
+          lowPlatformOnly: { type: boolean }
+          wheelchair: { type: boolean }
+          bikeTakeAlong: { type: boolean }
+          longDistance: { type: boolean }
+          modes: { type: string, description: "Kommaliste: train,bus,cable,…" }
+        additionalProperties: false
+
+  responses:
+    BadRequest:
+      description: Ungültige Parameter.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example: { code: bad_request, message: "from: Too big" }
+    Unauthorized:
+      description: Credential fehlt oder ist falsch.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example: { code: unauthorized, message: unauthorized }
+    NotFound:
+      description: Gerät unbekannt.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    RateLimited:
+      description: Zu viele Aufrufe.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example: { code: rate_limited, message: "Zu viele Registrierungen. Bitte später erneut." }
+    Upstream:
+      description: >
+        EFA antwortet nicht verwertbar. Auch dann, wenn EFA mit HTTP 200 und
+        leerer Liste antwortet, ohne die Orte aufzulösen — das ist ein Fehler
+        und keine leere Auskunft.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          examples:
+            unavailable: { value: { code: efa_unavailable, message: "EFA ist nicht erreichbar" } }
+            rejected: { value: { code: efa_rejected, message: "EFA hat die Anfrage abgelehnt (HTTP 400)" } }
+    Timeout:
+      description: EFA hat innerhalb von 15 s nicht geantwortet. Wird nicht wiederholt.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    Internal:
+      description: Unerwarteter Fehler.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    NotConfigured:
+      description: Secret ist nicht gesetzt.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example: { code: not_configured, message: "CRON_SECRET ist nicht gesetzt" }
+
+  schemas:
+    Locale:
+      type: string
+      enum: [de, it, en]
+      default: en
+
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - bad_request
+            - unauthorized
+            - not_found
+            - rate_limited
+            - efa_timeout
+            - efa_unavailable
+            - efa_rejected
+            - efa_error
+            - internal
+            - not_configured
+        message: { type: string, description: Bereits in der Sprache des Aufrufers. }
+
+    Punctuality:
+      description: |
+        Absichtlich eine Union. „Pünktlich" lässt sich nur behaupten, wenn EFA
+        eine echte Prognose geliefert hat — ein fehlender Wert ist `unknown`
+        und nicht null Minuten.
+      oneOf:
+        - type: object
+          required: [kind, delayMin]
+          properties:
+            kind: { type: string, enum: [known] }
+            delayMin: { type: integer, description: "Negativ = zu früh." }
+        - type: object
+          required: [kind]
+          properties:
+            kind: { type: string, enum: [unknown] }
+
+    Notice:
+      type: object
+      required: [title, html]
+      properties:
+        type: { type: string, description: "stopInfo | lineInfo | tripInfo" }
+        title: { type: string }
+        subtitle: { type: string }
+        html:
+          type: string
+          description: Bereinigtes HTML (nur p, br, Listen, Links, Tabellen). Nie roher EFA-Text.
+
+    StopPoint:
+      type: object
+      required: [name, platform, planned, realtime, punctuality, cancelled]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        platform: { type: [string, "null"] }
+        planned: { type: [string, "null"], description: "HH:MM" }
+        realtime: { type: [string, "null"], description: "HH:MM" }
+        date: { type: [string, "null"], description: "YYYY-MM-DD" }
+        punctuality: { $ref: "#/components/schemas/Punctuality" }
+        coords: { type: string, description: "lon,lat" }
+        tariffZone: { type: string }
+        cancelled: { type: boolean }
+
+    TripStop:
+      type: object
+      required: [name, time, delayMin]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        place: { type: string }
+        time: { type: [string, "null"] }
+        delayMin:
+          type: [integer, "null"]
+          description: "null heißt: keine Prognose, nicht pünktlich."
+        skipped: { type: boolean, description: "Halt wird nicht bedient." }
+        platform: { type: [string, "null"] }
+        coords: { type: string }
+        tariffZone: { type: string }
+
+    Leg:
+      type: object
+      required: [line, product, destination, durationMin, intermediateStops]
+      properties:
+        notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        line: { type: string }
+        product: { type: string }
+        symbol: { type: string }
+        code: { type: string }
+        destination: { type: string }
+        durationMin: { type: integer }
+        departure: { oneOf: [{ $ref: "#/components/schemas/StopPoint" }, { type: "null" }] }
+        arrival: { oneOf: [{ $ref: "#/components/schemas/StopPoint" }, { type: "null" }] }
+        tripKey: { type: string, description: Für `/api/trip-run`. }
+        lineStateless: { type: string }
+        intermediateStops: { type: array, items: { $ref: "#/components/schemas/TripStop" } }
+        path:
+          type: string
+          description: "Fahrspur 'lon,lat lon,lat …'. Aus EFA, unverändert — die Karte braucht sie."
+        mot: { type: string }
+        modeType: { type: string }
+
+    Connection:
+      type: object
+      required: [depart, arrive, duration, interchange, legs]
+      properties:
+        notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        depart: { type: [string, "null"] }
+        arrive: { type: [string, "null"] }
+        duration: { type: string }
+        interchange: { type: integer, description: Fahrtwechsel, Fußwege zählen nicht. }
+        legs: { type: array, items: { $ref: "#/components/schemas/Leg" } }
+
+    ConnectionsResult:
+      type: object
+      required: [origin, destination, connections, warnings]
+      properties:
+        origin: { type: [string, "null"] }
+        destination: { type: [string, "null"] }
+        connections: { type: array, items: { $ref: "#/components/schemas/Connection" } }
+        warnings: { type: array, items: { type: string } }
+        session:
+          oneOf: [{ $ref: "#/components/schemas/Session" }, { type: "null" }]
+
+    Session:
+      type: object
+      required: [sessionId, requestId]
+      properties:
+        sessionId: { type: string }
+        requestId: { type: string }
+
+    Departure:
+      type: object
+      required: [line, product, destination, planned, realtime, punctuality, platform, countdownMin]
+      properties:
+        stopName: { type: string }
+        stopCoords: { type: string }
+        stopId: { type: string }
+        cancelled: { type: boolean }
+        notices: { type: array, items: { $ref: "#/components/schemas/Notice" } }
+        tripKey: { type: string }
+        lineStateless: { type: string }
+        line: { type: string }
+        product: { type: string }
+        mot: { type: string }
+        destination: { type: string }
+        planned: { type: [string, "null"] }
+        realtime: { type: [string, "null"] }
+        prevStops: { type: array, items: { $ref: "#/components/schemas/TripStop" } }
+        nextStops: { type: array, items: { $ref: "#/components/schemas/TripStop" } }
+        distanceMeters: { type: [integer, "null"] }
+        walkMinutes: { type: [integer, "null"] }
+        date: { type: [string, "null"] }
+        punctuality: { $ref: "#/components/schemas/Punctuality" }
+        platform: { type: [string, "null"] }
+        countdownMin: { type: [integer, "null"] }
+
+    DeparturesResult:
+      type: object
+      required: [stop, departures]
+      properties:
+        stop: { type: [string, "null"] }
+        departures: { type: array, items: { $ref: "#/components/schemas/Departure" } }
+
+    TripRun:
+      type: object
+      required: [destination, lineName, stops, path]
+      properties:
+        destination: { type: [string, "null"] }
+        lineName: { type: [string, "null"] }
+        stops: { type: array, items: { $ref: "#/components/schemas/TripStop" } }
+        path: { type: [string, "null"], description: "Ganze Fahrt, nicht nur der Ausschnitt." }
+
+    FarePrice:
+      type: object
+      required: [value, currency]
+      properties:
+        value: { type: number, example: 10.5 }
+        currency: { type: string, example: EUR }
+
+    FareTicket:
+      type: object
+      required: [name, sku, price, kind]
+      properties:
+        name:
+          type: string
+          description: NICHT anzeigen — der Dienst antwortet in wechselnder Sprache. Die Anzeige kommt aus `kind`.
+        sku: { type: string }
+        price: { oneOf: [{ $ref: "#/components/schemas/FarePrice" }, { type: "null" }] }
+        kind: { type: string, enum: [single, valuecard, pass, family, day, other] }
+
+    FareResult:
+      type: object
+      required: [tickets]
+      properties:
+        tickets: { type: array, items: { $ref: "#/components/schemas/FareTicket" } }
+        originZone: { type: [string, "null"] }
+        destinationZone: { type: [string, "null"] }
+
+    Stop:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        fullName: { type: string }
+        place: { type: string }
+        coords: { type: string }
+        modes: { type: string }
+        kind: { type: string }
+        quality: { type: number }
+
+    Platform:
+      type: object
+      required: [name, area, gid, stopId]
+      properties:
+        name: { type: string }
+        area: { type: string, description: EFA-Code; daraus leitet die App die Gattung ab. }
+        gid: { type: string }
+        stopId: { type: string }
+        coords: { type: string }
+
+    MapPin:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        place: { type: string }
+        coords: { type: string }
+        distance: { type: integer }
+        mot: { type: string }
+
+    Vehicle:
+      type: object
+      required: [id, line, direction, operator, vehicleRef, lat, lon, delaySec, atStop]
+      properties:
+        id: { type: string, description: Eindeutig je Fahrt, nicht je Fahrzeug. }
+        line: { type: string }
+        direction: { type: string }
+        operator: { type: string }
+        vehicleRef: { type: string, description: Nur Anzeige, kein Schlüssel. }
+        lat: { type: number }
+        lon: { type: number }
+        delaySec: { type: [integer, "null"], description: "Null = keine Angabe." }
+        nextStopRef: { type: [string, "null"] }
+        atStop: { type: boolean }
+        recordedAt: { type: string, format: date-time }
+        train: { type: boolean }
+
+    TrafficMessage:
+      type: object
+      required: [id, type, subject, title, html, priority, provider, lines]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        subject: { type: string }
+        title: { type: string }
+        html: { type: string, description: Bereinigt. }
+        priority: { type: string, enum: [veryLow, low, normal, high, veryHigh] }
+        provider: { type: string }
+        lines: { type: array, items: { type: string } }
+        validFrom: { type: string }
+        validTo: { type: string }
+
+    Health:
+      type: object
+      required: [status, efa, cache, time]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        efa: { type: string, enum: [reachable, unreachable] }
+        cache: { type: string, enum: [ok, error] }
+        time: { type: string, format: date-time }
+
+    CompanionPlan:
+      description: Was der Server im Minutentakt auswertet.
+      type: object
+      required: [id, createdAt, origin, destination, legs, leadMinutes, alightStopsBefore, noticeKeys]
+      properties:
+        id: { type: string, maxLength: 120 }
+        createdAt: { type: integer }
+        origin:
+          type: object
+          required: [name]
+          properties:
+            id: { type: string, maxLength: 64 }
+            name: { type: string, maxLength: 200 }
+        destination:
+          type: object
+          required: [name]
+          properties:
+            id: { type: string, maxLength: 64 }
+            name: { type: string, maxLength: 200 }
+        legs:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: "#/components/schemas/CompanionLeg" }
+        leadMinutes: { type: integer, minimum: 0, maximum: 60 }
+        alightStopsBefore: { type: integer, minimum: 0, maximum: 10 }
+        noticeKeys: { type: array, maxItems: 80, items: { type: string, maxLength: 200 } }
+
+    CompanionLeg:
+      type: object
+      required: [index, line, direction, product, from, to]
+      properties:
+        index: { type: integer, minimum: 0, maximum: 20 }
+        line: { type: string, maxLength: 120 }
+        direction: { type: string, maxLength: 200 }
+        product: { type: string, maxLength: 120 }
+        mot: { type: string, maxLength: 20 }
+        modeType: { type: string, maxLength: 20 }
+        code: { type: string, maxLength: 20 }
+        symbol: { type: string, maxLength: 40 }
+        walk: { type: boolean }
+        path: { type: string, maxLength: 200000 }
+        tripKey: { type: string, maxLength: 120 }
+        lineStateless: { type: string, maxLength: 120 }
+        date: { type: string, maxLength: 20 }
+        from: { $ref: "#/components/schemas/CompanionStopRef" }
+        to: { $ref: "#/components/schemas/CompanionStopRef" }
+        stops: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/CompanionStopRef" } }
+
+    CompanionStopRef:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, maxLength: 64 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        platform: { type: [string, "null"], maxLength: 20 }
+        planned: { type: [string, "null"], maxLength: 20 }
+        coords: { type: string, maxLength: 40 }
+
+    CompanionState:
+      description: |
+        Die vier ortungsabhängigen Felder gehen immer als `null` an den Server.
+        Die Position selbst ist nicht Teil dieses Schemas und verlässt das
+        Gerät nie.
+      type: object
+      required:
+        - planId
+        - phase
+        - legIndex
+        - progressIndex
+        - lastFromDistanceM
+        - lastToDistanceM
+        - lastDelayMin
+        - lastArrivalMin
+        - sent
+        - updatedAt
+        - revision
+      properties:
+        planId: { type: string, maxLength: 120 }
+        phase: { type: string, enum: [before-boarding, riding, waiting-transfer, done, cancelled] }
+        legIndex: { type: integer, minimum: 0, maximum: 20 }
+        progressIndex: { type: integer, minimum: 0, maximum: 500 }
+        lastFromDistanceM: { type: [number, "null"], description: Immer null vom Client. }
+        lastToDistanceM: { type: [number, "null"], description: Immer null vom Client. }
+        atToSince: { type: [number, "null"], description: Immer null vom Client. }
+        missedAt: { type: [number, "null"], description: Immer null vom Client. }
+        lastDelayMin: { type: [number, "null"] }
+        lastArrivalMin: { type: [number, "null"] }
+        sent:
+          type: object
+          additionalProperties: { type: number }
+          description: "Ereignisschlüssel → Zeitpunkt. Höchstens 300 Einträge."
+        updatedAt: { type: integer }
+        revision: { type: integer, minimum: 0 }
