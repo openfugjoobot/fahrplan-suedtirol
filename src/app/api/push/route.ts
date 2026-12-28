@@ -21,8 +21,8 @@ const subscribeSchema = z.object({
       .url()
       .refine(isSafePushEndpoint, "Push-Endpunkt muss eine oeffentliche https-Adresse sein"),
     keys: z.object({
-      p256dh: z.string().min(1),
-      auth: z.string().min(1),
+      p256dh: z.string().min(1).max(200),
+      auth: z.string().min(1).max(100),
     }),
   }),
   locale: z.enum(LOCALES),

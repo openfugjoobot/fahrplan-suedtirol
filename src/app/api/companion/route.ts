@@ -58,7 +58,7 @@ const Plan = z.object({
 });
 
 const State = z.object({
-  planId: z.string().min(1),
+  planId: z.string().min(1).max(120),
   phase: z.enum(["before-boarding", "riding", "waiting-transfer", "done", "cancelled"]),
   legIndex: z.number().int().min(0).max(20),
   progressIndex: z.number().int().min(0).max(500),
@@ -66,26 +66,33 @@ const State = z.object({
   lastToDistanceM: z.number().nullable(),
   lastDelayMin: z.number().nullable(),
   lastArrivalMin: z.number().nullable(),
-  sent: z.record(z.string(), z.number()),
+  /*
+    Erledigte Ereignisse. Ohne Grenze koennte ein Aufrufer hier zehntausend
+    Eintraege unterbringen und den Begleiter-Datensatz damit fuellen — der
+    Endpunkt ist ohne Anmeldung schreibbar.
+  */
+  sent: z
+    .record(z.string().max(200), z.number())
+    .refine((eintraege) => Object.keys(eintraege).length <= 300, "zu viele Ereignisse"),
   updatedAt: z.number(),
   revision: z.number().int().min(0),
 });
 
 const Register = z.object({
-  endpoint: z.string().url(),
+  endpoint: z.string().url().max(2000),
   locale: z.enum(LOCALES),
   plan: Plan,
   state: State,
 });
 
 const Patch = z.object({
-  endpoint: z.string().url(),
+  endpoint: z.string().url().max(2000),
   state: State,
 });
 
 const Remove = z.object({
-  endpoint: z.string().url(),
-  planId: z.string().min(1).optional(),
+  endpoint: z.string().url().max(2000),
+  planId: z.string().min(1).max(120).optional(),
 });
 
 function internalError(error: unknown, locale: Locale): NextResponse {

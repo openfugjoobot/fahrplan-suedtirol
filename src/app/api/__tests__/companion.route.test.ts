@@ -179,6 +179,23 @@ describe("/api/companion", () => {
     expect(response.status).toBe(400);
   });
 
+  it("weist einen Zustand mit zu vielen Ereignissen ab", async () => {
+    const p = plan();
+    const state = initialCompanionState(p, NOW);
+    const sent = Object.fromEntries(
+      Array.from({ length: 301 }, (_, i) => [`leg:${i}`, NOW]),
+    );
+
+    const response = await PATCH(
+      request("/api/companion", {
+        method: "PATCH",
+        body: JSON.stringify({ endpoint: ENDPOINT, state: { ...state, sent } }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+  });
+
   it("entfernt den Begleiter", async () => {    const p = plan();
     journeys.set(companionKey(ENDPOINT), { plan: p, state: initialCompanionState(p, NOW) });
     const response = await DELETE(
