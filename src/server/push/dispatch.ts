@@ -143,6 +143,18 @@ export async function dispatchMessagePushes(deps: DispatchDeps): Promise<Dispatc
   }
 
   for (const [key, subscription] of Object.entries(data.subscriptions)) {
+    /*
+      Streng nacheinander, bewusst.
+
+      Jeder `send` ist ein Netz-Rundlauf (100–500 ms). Bei N Abos und M
+      Meldungen waechst die Laufzeit linear: 1000 Abos waeren rund fuenf
+      Minuten. Das ist heute vertretbar — die Lease (COMPANION_LEASE_MS)
+      verhindert, dass zwei Laeufe gleichzeitig schreiben, und der Workflow
+      startet alle zehn Minuten. Wird die Zahl der Abos groesser, ist hier die
+      Stelle: begrenzte Parallelitaet (etwa acht gleichzeitig) plus eine
+      Deadline pro Lauf, nicht unbegrenztes Promise.all — Push-Dienste drosseln
+      sonst mit 429.
+    */
     prune(subscription.notified);
     const messages = byLocale.get(subscription.locale) ?? [];
     let gone = false;
