@@ -35,12 +35,25 @@ describe("Tagesbesucher", () => {
     expect(first).toMatch(/^[0-9a-f]{32}$/);
   });
 
-  it("nimmt die erste Adresse aus x-forwarded-for", () => {
+  /*
+    `x-forwarded-for` wächst nach hinten: der Client behauptet den ersten
+    Eintrag, der Proxy hängt die echte Adresse an. Der letzte Eintrag ist
+    deshalb der belastbare, der erste der, den ein Angreifer frei wählt.
+  */
+  it("nimmt die Adresse des Proxys, nicht die Behauptung des Clients", () => {
     expect(clientAddress(request({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" }))).toBe(
-      "1.2.3.4",
+      "10.0.0.1",
     );
     expect(clientAddress(request({ "x-real-ip": "9.9.9.9" }))).toBe("9.9.9.9");
     expect(clientAddress(request())).toBeNull();
+  });
+
+  it("bevorzugt x-real-ip vor der Weiterleitungsliste", () => {
+    const beide = request({
+      "x-real-ip": "9.9.9.9",
+      "x-forwarded-for": "6.6.6.6, 10.0.0.1",
+    });
+    expect(clientAddress(beide)).toBe("9.9.9.9");
   });
 
   it("zählt nur menschengetaktete Routen und respektiert DNT/GPC", () => {

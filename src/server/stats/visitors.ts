@@ -41,13 +41,36 @@ export function visitorOptOut(request: NextRequest): boolean {
   );
 }
 
+/**
+ * Adresse des Aufrufers — so, wie der nächste Proxy sie gesehen hat.
+ *
+ * `x-forwarded-for` ist eine Liste, an die angehängt wird. Nginx hängt mit
+ * `$proxy_add_x_forwarded_for` **hinten** an; der erste Eintrag ist damit der,
+ * den der Client selbst behauptet. Für die Besucherzählung war das ein Hebel:
+ * wer bei jeder Anfrage eine andere Adresse behauptet, zählt als viele
+ * Besucher.
+ *
+ * Deshalb zuerst `x-real-ip` — das setzt der Proxy auf die tatsächliche
+ * Verbindungsadresse und überschreibt, was der Client mitschickt. Erst wenn
+ * das fehlt, der **letzte** Eintrag von `x-forwarded-for`: der stammt vom
+ * nächsten Proxy, nicht vom Client.
+ *
+ * Grenze: hinter zwei Proxies (CDN *und* Nginx) ist der letzte Eintrag die
+ * Adresse des CDN, nicht die des Menschen — dann zählen alle Besucher
+ * zusammen. Für Vercel und den Docker-Betrieb mit einem Proxy stimmt es, und
+ * die Zahlen sind ohnehin als Untergrenze dokumentiert (ADR 0011).
+ */
 export function clientAddress(request: NextRequest): string | null {
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.headers.get("x-real-ip")?.trim() || null;
+  if (!forwarded) return null;
+  const eintraege = forwarded
+    .split(",")
+    .map((teil) => teil.trim())
+    .filter(Boolean);
+  return eintraege.at(-1) ?? null;
 }
 
 export function visitorDigest(

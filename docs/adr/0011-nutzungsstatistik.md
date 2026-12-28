@@ -83,3 +83,19 @@ unterminieren.
   einen Handler.
 - Der Store ist kein Ersatz für Monitoring: Fehlerraten je Statuscode sind
   grob (nur 4xx/5xx), Latenzen werden nicht erfasst.
+
+## Nachtrag — welche Adresse zählt (Audit 2026-12)
+
+`clientAddress` nahm den **ersten** Eintrag aus `x-forwarded-for`. Diese Liste
+wächst nach hinten: Nginx hängt mit `$proxy_add_x_forwarded_for` die Adresse
+an, die es gesehen hat — der erste Eintrag ist der, den der Client selbst
+behauptet. Wer bei jeder Anfrage eine andere Adresse mitschickte, zählte damit
+als viele Besucher. Für den Datenschutz harmlos (der Digest bleibt pseudonym
+und das Salz tagesgebunden), für die Zahl nicht.
+
+Jetzt gilt `x-real-ip` zuerst (setzt der Proxy auf die echte
+Verbindungsadresse), sonst der **letzte** Eintrag der Weiterleitungsliste.
+Grenze: hinter zwei Proxies ist der letzte Eintrag die Adresse des CDN und
+alle Menschen fallen zusammen. Das ist eine Untergrenze wie die übrigen
+Zahlen hier.
+
