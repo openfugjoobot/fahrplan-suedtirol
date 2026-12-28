@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { validationError } from "@/lib/http";
+import { bearerToken } from "@/lib/bearer";
 import {
   createDeviceStore,
   credentialMatches,
@@ -37,10 +38,7 @@ function localeOf(value: unknown): Locale {
 }
 
 function bearer(request: NextRequest): string | null {
-  const header = request.headers.get("authorization");
-  if (!header?.toLowerCase().startsWith("bearer ")) return null;
-  const token = header.slice(7).trim();
-  return token.length > 0 ? token : null;
+  return bearerToken(request.headers.get("authorization"));
 }
 
 async function handlePatch(

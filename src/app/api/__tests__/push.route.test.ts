@@ -160,6 +160,19 @@ describe("POST /api/push/dispatch", () => {
     expect(await response.json()).toEqual({ seeded: false, sent: 2, removed: 1, failed: 0 });
   });
 
+  it("nimmt das Schema auch klein geschrieben", async () => {
+    // RFC 6750: das Schema ist case-insensitiv. Vorher scheiterte `bearer`
+    // hier, waehrend die Geraete-Route es annahm.
+    vi.stubEnv("CRON_SECRET", "geheim");
+    const response = await dispatch(
+      request("/api/push/dispatch", {
+        method: "POST",
+        headers: { authorization: "bearer geheim" },
+      }),
+    );
+    expect(response.status).toBe(200);
+  });
+
   it("verschickt mit ?test=1 eine Testnachricht", async () => {
     vi.stubEnv("CRON_SECRET", "geheim");
     const response = await dispatch(

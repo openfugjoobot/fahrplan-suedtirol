@@ -1,17 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { noStoreJson } from "@/lib/http";
+import { secretMatches } from "@/lib/bearer";
 import { runCompanionDispatch } from "@/server/companion/dispatchUseCase";
 import { withStats } from "@/server/stats/withStats";
 
 export const dynamic = "force-dynamic";
-
-function matchesSecret(header: string | null, secret: string): boolean {
-  if (!header?.startsWith("Bearer ")) return false;
-  const given = Buffer.from(header.slice("Bearer ".length));
-  const expected = Buffer.from(secret);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
 
 /**
  * Wird vom Minutentakt (Host-Cron) und vom 10-Minuten-Workflow aufgerufen:
@@ -36,7 +29,7 @@ async function handlePost(request: NextRequest) {
     );
   }
   const authorization = request.headers.get("authorization");
-  if (!secrets.some((secret) => matchesSecret(authorization, secret))) {
+  if (!secrets.some((secret) => secretMatches(authorization, secret))) {
     return NextResponse.json({ code: "unauthorized", message: "unauthorized" }, { status: 401 });
   }
   try {
