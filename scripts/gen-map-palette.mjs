@@ -17,6 +17,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOKENS = path.join(ROOT, "src/styles/tokens.css");
 const OUT = path.join(ROOT, "src/components/map/styles/palette.generated.ts");
+const OUT_THEME = path.join(ROOT, "src/styles/theme.generated.ts");
 
 /** Tokens, die der Kartenstil braucht — Namen ohne `--map-` Prefix. */
 const REQUIRED = [
@@ -138,23 +139,59 @@ export type MapPalette = typeof LIGHT;
 `;
 
 const check = process.argv.includes("--check");
-const previous = (() => {
+
+if (!light.brand) {
+  console.error("Token --brand fehlt in :root (tokens.css)");
+  process.exit(1);
+}
+
+/*
+  `theme_color` und `background_color` im Manifest sowie `themeColor` im
+  Layout koennen keine CSS-Variablen lesen — das Manifest ist JSON, das andere
+  geht in einen Meta-Tag. Vorher stand `#0D7AAC` an drei Stellen von Hand, und
+  niemand haette gemerkt, wenn eine davon zurueckblieb. Derselbe Generator
+  schreibt deshalb auch diesen einen Wert.
+*/
+const themeRendered = `/**
+ * GENERIERT — nicht bearbeiten.
+ *
+ * Quelle: src/styles/tokens.css (Token --brand)
+ * Erzeugt von: scripts/gen-map-palette.mjs
+ *
+ * Manifest und themeColor im Layout koennen keine CSS-Variablen lesen.
+ * Damit tokens.css die einzige Farbquelle bleibt, steht der Wert hier.
+ */
+export const THEME_COLOR = ${JSON.stringify(light.brand)};
+`;
+
+const outputs = [
+  { file: OUT, rendered, name: "palette.generated.ts" },
+  { file: OUT_THEME, rendered: themeRendered, name: "theme.generated.ts" },
+];
+
+const previousOf = (file) => {
   try {
-    return readFileSync(OUT, "utf8");
+    return readFileSync(file, "utf8");
   } catch {
     return null;
   }
-})();
+};
 
-if (previous === rendered) {
-  console.log("palette.generated.ts ist aktuell.");
+const stale = outputs.filter(({ file, rendered }) => previousOf(file) !== rendered);
+
+if (stale.length === 0) {
+  console.log("palette.generated.ts und theme.generated.ts sind aktuell.");
   process.exit(0);
 }
 
 if (check) {
-  console.error("palette.generated.ts ist veraltet — bitte `node scripts/gen-map-palette.mjs` ausfuehren.");
+  console.error(
+    `${stale.map((o) => o.name).join(", ")} veraltet — bitte \`node scripts/gen-map-palette.mjs\` ausfuehren.`,
+  );
   process.exit(1);
 }
 
-writeFileSync(OUT, rendered, "utf8");
-console.log(`geschrieben: ${path.relative(ROOT, OUT)}`);
+for (const { file, rendered } of stale) {
+  writeFileSync(file, rendered, "utf8");
+  console.log(`geschrieben: ${path.relative(ROOT, file)}`);
+}

@@ -8,6 +8,7 @@ import { TEXT_SIZE_BOOT_SCRIPT } from "@/components/shell/textSize";
 import { SEARCH_MODE_BOOT_SCRIPT } from "@/components/search/searchMode";
 import { I18nProvider } from "@/i18n/provider";
 import { fontArchivo, fontBricolage } from "@/styles/fonts";
+import { THEME_COLOR } from "@/styles/theme.generated";
 import { Providers } from "./providers";
 import "../globals.css";
 import "@/components/landing/landing.css";
@@ -100,7 +101,7 @@ export const viewport: Viewport = {
     Markenfarbe. So bleibt die Leiste in hell und dunkel dieselbe, und sie
     passt zum Manifest der installierten App.
   */
-  themeColor: "#0D7AAC",
+  themeColor: THEME_COLOR,
 };
 
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appPath, isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
+import { THEME_COLOR } from "@/styles/theme.generated";
 
 /**
  * Web-App-Manifest je Sprache.
@@ -61,8 +62,8 @@ export async function GET(
       */
       scope: "/",
       display: "standalone",
-      background_color: "#0D7AAC",
-      theme_color: "#0D7AAC",
+      background_color: THEME_COLOR,
+      theme_color: THEME_COLOR,
       /*
         `any` (randlos, deckend) getrennt von `maskable` (verkleinert): aus
         dem `any`-Icon baut Android den Splashscreen, und nur dort darf die
