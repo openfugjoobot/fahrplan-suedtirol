@@ -46,4 +46,27 @@ describe("TtlCache", () => {
     expect(await sut.wrap("k", 10, async () => "recovered")).toBe("recovered");
     sut.close();
   });
+
+  it("entfernt abgelaufene Zeilen beim Schreiben", () => {
+    const clock = { now: 1_000 };
+    const sut = cache(() => clock.now);
+    sut.set("alt", "wert", 1);
+    clock.now += 2_000;
+    // Der Zaehler raeumt nach PRUNE_EVERY Schreibvorgaengen auf.
+    for (let i = 0; i < 100; i += 1) sut.set(`neu-${i}`, "wert", 60);
+    expect(sut.count()).toBe(100);
+    sut.close();
+  });
+
+  it("pruneExpired laesst gueltige Eintraege stehen", () => {
+    const clock = { now: 1_000 };
+    const sut = cache(() => clock.now);
+    sut.set("kurz", "wert", 1);
+    sut.set("lang", "wert", 60);
+    clock.now += 2_000;
+    expect(sut.pruneExpired()).toBe(1);
+    expect(sut.count()).toBe(1);
+    expect(sut.get<string>("lang")).toBe("wert");
+    sut.close();
+  });
 });
