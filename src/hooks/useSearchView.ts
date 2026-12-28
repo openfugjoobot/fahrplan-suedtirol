@@ -138,6 +138,16 @@ export function useSearchView() {
    */
   const userActedRef = useRef(false);
   const shiftMinutes = useRef(0);
+  /*
+    Laufende Nummer jeder Suche.
+
+    `search.data` kommt aus einer Mutation, und React Query setzt `data` auch
+    dann, wenn eine **aeltere** Suche spaeter zurueckkommt. Bei zwei schnellen
+    Klicks auf „Spaeter" ueberschrieb die langsamere erste Seite damit die
+    zweite. Fuer die angehaengte Seite (`extra`) reicht der Vergleich hier:
+    nur die Antwort der zuletzt gestarteten Suche darf schreiben.
+  */
+  const searchSeq = useRef(0);
 
   const search = useConnectionSearch();
 
@@ -389,6 +399,8 @@ export function useSearchView() {
       // (onTriggered setzt dieselbe Stufe — beide Wege sollen gleich aussehen.)
       setExtra([]);
       shiftMinutes.current = 0;
+      // Neue Suche ueberholt eine noch laufende Seite (siehe `searchSeq`).
+      searchSeq.current += 1;
       const when = resolveWhen(value.date, value.time);
       search.mutate({
         from: from.id,
@@ -440,6 +452,7 @@ export function useSearchView() {
       setExtra([]);
       setSelected(null);
       setActive(null);
+      const seq = (searchSeq.current += 1);
       search.mutate(
         {
           from: current.from.id,
@@ -452,6 +465,8 @@ export function useSearchView() {
         },
         {
           onSuccess: (result) => {
+            // Verspaetete Antwort einer ueberholten Seite verwerfen.
+            if (seq !== searchSeq.current) return;
             setExtra(result.connections);
           },
         },
