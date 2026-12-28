@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { isSafePushEndpoint } from "@/lib/pushEndpoint";
 import {
   PUSH_RETENTION_MS,
   createPushStore,
@@ -32,6 +33,14 @@ export async function savePushSubscription(
   input: PushSubscriptionInput,
   deps: { store?: PushStore; now?: () => number } = {},
 ): Promise<void> {
+  /*
+    Zweite Pruefung neben dem Zod-Schema der Route: Diese Funktion ist der
+    einzige Weg in den Store, und der Dispatch ruft spaeter genau diese Adresse
+    auf. Wer hier vorbeikommt, soll nicht auf die Route angewiesen sein.
+  */
+  if (!isSafePushEndpoint(input.endpoint)) {
+    throw new Error("Push-Endpunkt ist keine oeffentliche https-Adresse");
+  }
   const store = deps.store ?? createPushStore();
   const now = (deps.now ?? Date.now)();
   const data = await store.read();

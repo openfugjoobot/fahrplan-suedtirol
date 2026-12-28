@@ -10,12 +10,16 @@ import {
 } from "@/server/push/subscriptions";
 import { withStats } from "@/server/stats/withStats";
 import { trackPush } from "@/server/stats/track";
+import { isSafePushEndpoint } from "@/lib/pushEndpoint";
 
 export const dynamic = "force-dynamic";
 
 const subscribeSchema = z.object({
   subscription: z.object({
-    endpoint: z.string().url(),
+    endpoint: z
+      .string()
+      .url()
+      .refine(isSafePushEndpoint, "Push-Endpunkt muss eine oeffentliche https-Adresse sein"),
     keys: z.object({
       p256dh: z.string().min(1),
       auth: z.string().min(1),
@@ -25,7 +29,10 @@ const subscribeSchema = z.object({
 });
 
 const unsubscribeSchema = z.object({
-  endpoint: z.string().url(),
+  endpoint: z
+    .string()
+    .url()
+    .refine(isSafePushEndpoint, "Push-Endpunkt muss eine oeffentliche https-Adresse sein"),
 });
 
 function internalError(error: unknown, locale: Locale): NextResponse {

@@ -68,6 +68,47 @@ describe("/api/push", () => {
     expect(savePushSubscription).not.toHaveBeenCalled();
   });
 
+  /*
+    Der Endpunkt wird beim Cron-Lauf vom Server aufgerufen (`web-push`).
+    Ohne Pruefung war das eine offene Tuere ins eigene Netz: ein Abo auf
+    `http://169.254.169.254/...` oder `http://10.0.0.5:6379/` wurde
+    gespeichert und abgefeuert.
+  */
+  it("lehnt Endpunkte im eigenen Netz ab", async () => {
+    const verboten = [
+      "http://169.254.169.254/latest/meta-data/",
+      "http://10.0.0.5:6379/",
+      "https://127.0.0.1/push",
+      "https://localhost/push",
+      "http://push.example/a",
+    ];
+
+    for (const endpoint of verboten) {
+      const response = await POST(
+        request("/api/push", {
+          method: "POST",
+          body: JSON.stringify({
+            subscription: { endpoint, keys: { p256dh: "p", auth: "a" } },
+            locale: "de",
+          }),
+        }),
+      );
+      expect(response.status, endpoint).toBe(400);
+    }
+    expect(savePushSubscription).not.toHaveBeenCalled();
+  });
+
+  it("lehnt auch beim Abmelden einen Endpunkt im eigenen Netz ab", async () => {
+    const response = await deletePush(
+      request("/api/push", {
+        method: "DELETE",
+        body: JSON.stringify({ endpoint: "https://10.0.0.5/push" }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(removePushSubscription).not.toHaveBeenCalled();
+  });
+
   it("entfernt eine Subscription", async () => {
     const response = await deletePush(
       request("/api/push", {
