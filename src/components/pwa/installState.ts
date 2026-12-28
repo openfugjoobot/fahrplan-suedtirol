@@ -4,7 +4,13 @@
  * Mounten. Der Knopf auf der Landing Page prüfte es gar nicht — wer die App
  * schon installiert hatte, sah dort bei jedem Besuch wieder „App installieren"
  * Beide Aufrufer teilen sich jetzt diese Regeln.
+ *
+ * Die beiden Schlüssel stehen seit dem Audit in `STORAGE_KEYS`: sie waren die
+ * einzigen echten `localStorage`-Einträge, die am zentralen Vertrag vorbei
+ * liefen — ohne Eintrag in der Liste und ohne Migration der alten
+ * `sta-mbk:*`-Werte.
  */
+import { STORAGE_KEYS, getStoredItem, setStoredItem, storageAvailable } from "@/lib/storageKeys";
 
 /** Läuft die App als installierte App (eigenes Fenster, eigenes Icon)? */
 export function isStandalone(): boolean {
@@ -24,46 +30,34 @@ export function isStandalone(): boolean {
  * gespeicherte Merkmal, das `appinstalled` setzt — es gilt im Browser wie in
  * der App.
  */
-const INSTALLED_KEY = "fahrplan:installed";
+const INSTALLED_KEY = STORAGE_KEYS.installed;
 
 export function merkeInstalliert(): void {
-  try {
-    window.localStorage.setItem(INSTALLED_KEY, "1");
-  } catch {
-    /* Ohne Speicher bleibt nur der display-mode. */
-  }
+  setStoredItem(INSTALLED_KEY, "1");
 }
 
 export function istInstalliert(): boolean {
   if (isStandalone()) return true;
-  try {
-    return window.localStorage.getItem(INSTALLED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return getStoredItem(INSTALLED_KEY) === "1";
 }
 
 /** Nach dem Wegtippen eine Woche Ruhe. */
-const DISMISS_KEY = "fahrplan:install-bar";
+const DISMISS_KEY = STORAGE_KEYS.installBar;
 const DISMISS_DAYS = 7;
 
 export function dismissedRecently(): boolean {
-  try {
-    const wert = window.localStorage.getItem(DISMISS_KEY);
-    if (!wert) return false;
-    const zeit = Number(wert);
-    if (!Number.isFinite(zeit)) return true;
-    return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
-  } catch {
-    // Kein Speicher (privater Modus): lieber nicht zeigen als bei jedem Aufruf.
-    return true;
-  }
+  const wert = getStoredItem(DISMISS_KEY);
+  /*
+    Kein Speicher (privater Modus): lieber nicht zeigen als bei jedem Aufruf —
+    das Wegtippen liesse sich nicht merken.
+  */
+  if (wert === null) return !storageAvailable();
+  const zeit = Number(wert);
+  // Unlesbarer Wert: ebenfalls nicht zeigen.
+  if (!Number.isFinite(zeit)) return true;
+  return Date.now() - zeit < DISMISS_DAYS * 24 * 60 * 60 * 1000;
 }
 
 export function dismissInstallHint(): void {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-  } catch {
-    /* egal */
-  }
+  setStoredItem(DISMISS_KEY, String(Date.now()));
 }

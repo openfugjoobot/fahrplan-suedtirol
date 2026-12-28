@@ -23,6 +23,8 @@ export const STORAGE_KEYS = {
   nearbyOnStart: `${STORAGE_PREFIX}nearby-on-start`,
   companion: `${STORAGE_PREFIX}companion`,
   journey: `${STORAGE_PREFIX}journey`,
+  installed: `${STORAGE_PREFIX}installed`,
+  installBar: `${STORAGE_PREFIX}install-bar`,
 } as const;
 
 function legacyKeyFor(key: string): string | null {
@@ -72,5 +74,22 @@ export function removeStoredItem(key: string): void {
     if (legacy) window.localStorage.removeItem(legacy);
   } catch {
     /* egal */
+  }
+}
+
+/**
+ * Ist `localStorage` benutzbar? Im privaten Modus wirft schon das Schreiben.
+ * `getStoredItem` verschluckt solche Fehler und liefert dann `null` — wer
+ * „kein Wert" von „kein Speicher" unterscheiden muss, fragt hier nach.
+ */
+export function storageAvailable(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const probe = `${STORAGE_PREFIX}probe`;
+    window.localStorage.setItem(probe, "1");
+    window.localStorage.removeItem(probe);
+    return true;
+  } catch {
+    return false;
   }
 }
