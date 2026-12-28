@@ -73,6 +73,7 @@ function scheduleFrame(cb: (now: number) => void): number {
   const r = typeof window !== "undefined" ? window.requestAnimationFrame : undefined;
   return typeof r === "function"
     ? r.call(window, cb)
+     
     : (setTimeout(() => cb(performance.now()), 16) as unknown as number);
 }
 function cancelFrame(id: number): void {
@@ -465,6 +466,7 @@ export function RingStage({
   function startThread(ax: number, ay: number, tx: number, ty: number) {
     const running = threadRef.current;
     if (running) cancelFrame(running.raf);
+    // eslint-disable-next-line react-hooks/purity -- Zeitmessung im Zeiger-Ereignis, kein Renderpfad
     threadRef.current = startThreadState(ax, ay, tx, ty, performance.now());
     threadRef.current.raf = scheduleFrame(tick);
   }
@@ -517,6 +519,7 @@ export function RingStage({
       const a = current.nodePoint(0);
       const b = current.nodePoint(1);
       attractStartedRef.current = true;
+       
       const beginn = performance.now();
       const duration = 1900;
       setDrag({ fromId: first.id, x: a.x, y: a.y, targetId: null });
@@ -603,6 +606,7 @@ export function RingStage({
   };
 
   const tap = (id: string) => {
+    // eslint-disable-next-line react-hooks/purity -- Zeitmessung im Zeiger-Ereignis, kein Renderpfad
     const now = performance.now();
     const last = lastTapRef.current;
     lastTapRef.current = { id, at: now };
@@ -656,6 +660,7 @@ export function RingStage({
       return;
     }
     movedRef.current = false;
+    // eslint-disable-next-line react-hooks/purity -- Zeitmessung im Zeiger-Ereignis, kein Renderpfad
     seedUntilRef.current = performance.now() + 120;
     tapHandledRef.current = false;
     fromRef.current = id;
@@ -729,6 +734,7 @@ export function RingStage({
       beim Losziehen hinter der Kugel her und ist erst nach ein paar
       Zentimetern zu sehen.
     */
+    // eslint-disable-next-line react-hooks/purity -- Zeitmessung im Zeiger-Ereignis, kein Renderpfad
     if (performance.now() < seedUntilRef.current) snapThread(tx, ty);
     else aimThread(tx, ty);
   };
@@ -899,6 +905,7 @@ export function RingStage({
 
     // Start in der Ruhelage; die ersten Frames schwingen bereits aus.
     paintChain(bandPath(band, width, height));
+     
     let last = performance.now();
     let raf = 0;
     const frame = (now: number) => {

@@ -29,14 +29,27 @@ function Freshness({
   live: boolean;
 }) {
   const t = useT();
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => tick((n) => n + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  /*
+    Alter der Tafel als Zustand, nicht als Rechnung im Render.
 
-  if (!updatedAt) return <span>{t("departures.loadingShort")}</span>;
-  const age = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
+    Vorher: `tick` hochzaehlen, um ein Re-Render zu erzwingen, und darin
+    `Date.now() - updatedAt` rechnen. Das ist ein unreiner Render — mit dem
+    React Compiler wuerde die Anzeige einfach stehenbleiben. Jetzt rechnet der
+    Takt das Alter und legt es ab; der Render liest nur noch.
+  */
+  const [age, setAge] = useState<number | null>(null);
+  useEffect(() => {
+    if (!updatedAt) {
+      setAge(null);
+      return;
+    }
+    const berechne = () => setAge(Math.max(0, Math.round((Date.now() - updatedAt) / 1000)));
+    berechne();
+    const timer = window.setInterval(berechne, 1000);
+    return () => window.clearInterval(timer);
+  }, [updatedAt]);
+
+  if (age === null) return <span>{t("departures.loadingShort")}</span>;
   const label = age < 5
     ? t("departures.updatedJustNow")
     : t("departures.updatedAgo", { seconds: age });
