@@ -1,4 +1,5 @@
 import { efaGet } from "../client";
+import { EfaUnavailable } from "../errors";
 import type { EfaLanguage } from "@/i18n/config";
 import { mapConnections } from "../mappers/trip";
 import { asWire, firstWire, str, type Wire } from "../wire";
@@ -159,9 +160,29 @@ export async function fetchConnections(input: SearchInput): Promise<ConnectionsR
   const connections = mapConnections(result.data);
   if (input.arrival) connections.reverse();
 
+  const originName =
+    str(firstWire(asWire(origin.points).point)?.name ?? origin.name) || null;
+  const destinationName =
+    str(firstWire(asWire(destination.points).point)?.name ?? destination.name) || null;
+
+  /*
+    EFA antwortet auch dann mit HTTP 200 und leerer Liste, wenn es die Anfrage
+    gar nicht verarbeitet hat — die Orte bleiben dann `null`. Ohne diese
+    Unterscheidung sah der Nutzer „keine Verbindungen", wo in Wahrheit der
+    Server gestolpert war (gemessen 28.12.: dieselbe Suche lieferte einmal
+    `origin: null, connections: []` und eine Minute spaeter fuenf Treffer).
+
+    Eine echte „keine Fahrten zu dieser Zeit"-Antwort loest die Orte trotzdem
+    auf (gegengeprueft um 03:30: `origin` gesetzt, sechs Nachtfahrten). Deshalb
+    ist „kein Ort" ein Fehler und keine leere Liste.
+  */
+  if (connections.length === 0 && (originName === null || destinationName === null)) {
+    throw new EfaUnavailable("EFA hat die Orte nicht aufgeloest");
+  }
+
   return {
-    origin: str(firstWire(asWire(origin.points).point)?.name ?? origin.name) || null,
-    destination: str(firstWire(asWire(destination.points).point)?.name ?? destination.name) || null,
+    origin: originName,
+    destination: destinationName,
     connections,
     warnings: result.warnings.map((w) => w.message),
     session,
