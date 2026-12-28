@@ -191,19 +191,29 @@ export async function waehleHalt(page: Page, feld: "Start" | "Ziel", text: strin
  * tippen. Der abschliessende `toBeVisible` bleibt Pflicht — ohne Sheet
  * scheitert der Test weiterhin.
  *
+ * Der Ausloeser wird ueber sein Merkmal angesprochen, nicht ueber seinen
+ * Namen: sobald das Sheet offen ist, gibt es zwei Knoepfe mit „Einstellungen"
+ * im Namen (der Ausloeser und das X „Einstellungen schliessen"). Der
+ * Rollen-Locator traf dann beide und scheiterte an der Eindeutigkeit — im
+ * Lauf vom 28.12. genau so passiert. Und der zweite Tipp prueft vorher
+ * `aria-expanded`, damit er ein inzwischen offenes Sheet nicht wieder
+ * zumacht.
+ *
  * Rueckgabe ist das Sheet selbst: seit dem 25.12. ist es ein Dialog wie
  * Meldungen und Fahrtenbuch, kein Menue mehr. Aufrufer grenzen ihre
  * Zeilen-Abfragen darauf ein.
  */
 export async function oeffneEinstellungen(page: Page): Promise<Locator> {
-  const trigger = page.getByRole("button", { name: "Einstellungen" });
+  const trigger = page.locator('[data-settings-trigger="true"]');
   const sheet = page.getByRole("dialog", { name: "Einstellungen" });
   await trigger.click();
   const offen = await sheet
     .waitFor({ state: "visible", timeout: 2_000 })
     .then(() => true)
     .catch(() => false);
-  if (!offen) await trigger.click();
+  if (!offen && (await trigger.getAttribute("aria-expanded")) !== "true") {
+    await trigger.click();
+  }
   await expect(sheet).toBeVisible();
   return sheet;
 }
