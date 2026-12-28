@@ -225,6 +225,25 @@ describe("dispatchCompanions", () => {
     expect(store.data.journeys[companionKey(ENDPOINT)]).toBeUndefined();
   });
 
+  it("entfernt eine Fahrt von einem frueheren Tag, ohne EFA zu fragen", async () => {
+    const { deps, store, key } = setup();
+    const fetchTripRun = vi.fn(deps.fetchTripRun);
+    const fetchDepartures = vi.fn(deps.fetchDepartures);
+    // 19.12., 06:00 Ortszeit — der Plan ist vom 18.12., die Karenz von 24 h
+    // ist noch nicht erreicht. Ohne Datumspruefung wartete er auf 10:05.
+    const result = await dispatchCompanions({
+      ...deps,
+      fetchTripRun,
+      fetchDepartures,
+      now: () => Date.parse("2026-12-19T05:00:00Z"),
+    });
+
+    expect(result).toMatchObject({ removed: 1, evaluated: 0, sent: 0 });
+    expect(store.data.journeys[key]).toBeUndefined();
+    expect(fetchTripRun).not.toHaveBeenCalled();
+    expect(fetchDepartures).not.toHaveBeenCalled();
+  });
+
   it("räumt beendete Fahrten nach der Karenz ab", async () => {
     const p = plan();
     const done: CompanionState = { ...initialCompanionState(p, NOW), phase: "done" };

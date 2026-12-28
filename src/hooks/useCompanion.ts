@@ -7,6 +7,7 @@ import type { TripStop } from "@/domain/connection";
 import {
   clockMinutes,
   companionJourneyStarted,
+  companionLegOver,
   initialCompanionState,
   planFromConnection,
   planFromDeparture,
@@ -638,6 +639,23 @@ export function useCompanion(
     },
     [apply],
   );
+
+  /*
+    Plandatum: Bleibt der Tab über Mitternacht offen, endet ein Begleiter,
+    dessen Fahrtag vorbei ist, beim nächsten Takt von selbst — statt am
+    Folgetag zur selben Uhrzeit „einzusteigen". `stop()` räumt lokal und
+    serverseitig auf; beim App-Start verhindert schon `readCompanion` das
+    Wiederanmelden.
+  */
+  useEffect(() => {
+    if (!value) return;
+    const leg = value.plan.legs[value.state.legIndex];
+    if (!leg) return;
+    const now = localNow();
+    const clockMin = clockMinutes(now.time);
+    if (clockMin == null) return;
+    if (companionLegOver(leg, now.date, clockMin)) stop();
+  }, [value, stop]);
 
   return {
     plan,

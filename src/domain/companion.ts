@@ -242,6 +242,41 @@ export function clockDelta(a: number, b: number): number {
   return delta;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Kalendertage zwischen zwei `YYYY-MM-DD` (später minus früher). */
+function dayDistance(from: string, to: string): number | null {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return Math.round((end - start) / DAY_MS);
+}
+
+/**
+ * Etappe liegt hinter uns: ihr Plandatum ist vorbei.
+ * Ohne diese Prüfung würde die reine Uhrzeit-Auswertung einen Plan von
+ * vorgestern am Folgetag als „heute" weiterlaufen lassen — genau so kam ein
+ * Begleiter vom 22.12. sechs Tage später wieder in den Server-Store.
+ * Eine Fahrt über Mitternacht (Ankunft nach 00:00) läuft bis zu ihrer
+ * geplanten Ankunft weiter; „gestern" allein beendet sie nicht.
+ * Pläne ohne Datum (älterer Stand) bleiben unangetastet.
+ */
+export function companionLegOver(
+  leg: CompanionLeg,
+  localDate: string,
+  clockMin: number | null,
+): boolean {
+  if (!leg.date) return false;
+  const days = dayDistance(leg.date, localDate);
+  if (days == null || days <= 0) return false;
+  if (days >= 2) return true;
+  const departure = clockMinutes(leg.from.planned);
+  const arrival = clockMinutes(leg.to.planned);
+  const overnight = departure != null && arrival != null && arrival < departure;
+  if (!overnight) return true;
+  return clockMin != null && clockMin >= arrival;
+}
+
 function stopRefOf(point: StopPoint | null, fallback?: CompanionStopRef): CompanionStopRef | null {
   if (!point) return fallback ?? null;
   return {

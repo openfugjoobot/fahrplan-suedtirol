@@ -5,6 +5,7 @@ import type { Notice } from "@/domain/notice";
 import {
   clockDelta,
   clockMinutes,
+  companionLegOver,
   reduceCompanion,
   type CompanionPlan,
   type CompanionState,
@@ -155,13 +156,25 @@ export async function dispatchCompanions(deps: CompanionDeps): Promise<Companion
         result.removed += 1;
         continue;
       }
+      const leg = journey.plan.legs[journey.state.legIndex];
+      /*
+        Plandatum: Eine Fahrt von einem früheren Tag ist vorbei, auch wenn die
+        Uhrzeit gerade vor ihrer Abfahrt steht. Solche Einträge werden
+        entfernt statt ausgewertet — sonst holt der Minutentakt für einen
+        Begleiter von vorgestern weiter EFA-Daten.
+      */
+      if (leg && companionLegOver(leg, clock.date, clockMin)) {
+        deleted.add(key);
+        delete data.journeys[key];
+        result.removed += 1;
+        continue;
+      }
       if (now - journey.lastEvaluatedAt < MIN_EVALUATE_MS) continue;
       if (isFinished(journey.state)) {
         journey.lastEvaluatedAt = now;
         continue;
       }
 
-      const leg = journey.plan.legs[journey.state.legIndex];
       if (!leg) {
         journey.lastEvaluatedAt = now;
         continue;

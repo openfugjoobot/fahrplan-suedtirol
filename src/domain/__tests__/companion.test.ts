@@ -3,6 +3,7 @@ import type { Connection, TripStop } from "@/domain/connection";
 import {
   COMPANION,
   companionGeofence,
+  companionLegOver,
   companionStopRadii,
   companionStopRadius,
   initialCompanionState,
@@ -975,6 +976,44 @@ describe("reduceCompanion: Fortschritt vor dem Einstieg", () => {
     };
     const result = reduceCompanion(start, p, obs("10:39", { manual: "boarded", stops: [] }));
     expect(result.state.progressIndex).toBe(0);
+  });
+});
+
+describe("companionLegOver", () => {
+  // Die Etappe im Fixture faehrt am 18.12. von 10:05 bis 10:40.
+  it("laesst die Etappe an ihrem eigenen Tag laufen", () => {
+    expect(companionLegOver(leg(0), "2026-12-18", 10 * 60)).toBe(false);
+  });
+
+  it("erkennt eine Etappe von gestern", () => {
+    expect(companionLegOver(leg(0), "2026-12-19", 6 * 60)).toBe(true);
+  });
+
+  it("ist mehrere Tage spaeter ebenfalls vorbei", () => {
+    expect(companionLegOver(leg(0), "2026-12-28", 6 * 60)).toBe(true);
+  });
+
+  it("beendet eine Etappe am Folgetag auch vor ihrer Abfahrtszeit", () => {
+    // Der gemeldete Fall: Plan vom 22.12., morgens um 06:38 wieder angemeldet.
+    // Ohne Datum wartete er auf 11:39 — sechs Tage zu spaet.
+    expect(companionLegOver(leg(0), "2026-12-19", 0)).toBe(true);
+  });
+
+  it("laesst eine Mitternachtsfahrt bis zur Ankunft weiterlaufen", () => {
+    const night = leg(0, {
+      from: { id: "66000468", name: "Bozen, Bahnhof", planned: "23:50", coords: "11.35,46.49" },
+      to: { id: "66000210", name: "Meran, Bahnhof", planned: "00:20", coords: "11.16,46.67" },
+    });
+    expect(companionLegOver(night, "2026-12-19", 5)).toBe(false);
+    expect(companionLegOver(night, "2026-12-19", 25)).toBe(true);
+  });
+
+  it("laesst Plaene ohne Datum unangetastet", () => {
+    expect(companionLegOver(leg(0, { date: undefined }), "2026-12-28", 6 * 60)).toBe(false);
+  });
+
+  it("behauptet nichts bei kaputtem Datum", () => {
+    expect(companionLegOver(leg(0, { date: "18.12.2026" }), "2026-12-28", 6 * 60)).toBe(false);
   });
 });
 

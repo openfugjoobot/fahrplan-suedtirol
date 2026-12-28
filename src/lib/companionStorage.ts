@@ -1,5 +1,11 @@
-import type { CompanionPlan, CompanionState } from "@/domain/companion";
+import {
+  clockMinutes,
+  companionLegOver,
+  type CompanionPlan,
+  type CompanionState,
+} from "@/domain/companion";
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from "./storageKeys";
+import { localNow } from "./zone";
 
 export interface StoredCompanion {
   plan: CompanionPlan;
@@ -32,7 +38,18 @@ export function readCompanion(): StoredCompanion | null {
   const text = getStoredItem(STORAGE_KEYS.companion);
   if (!text) return null;
   try {
-    return normalise(JSON.parse(text));
+    const value = normalise(JSON.parse(text));
+    if (!value) return null;
+    /*
+      Ein Plan von einem früheren Tag wird verworfen statt wieder angemeldet.
+      Sonst schickt der Mount-Effekt ihn beim nächsten App-Start erneut an den
+      Server, und der wertet ihn wegen der reinen Uhrzeit als „heute" aus.
+    */
+    const leg = value.plan.legs[value.state.legIndex];
+    const now = localNow();
+    const clockMin = clockMinutes(now.time);
+    if (leg && clockMin != null && companionLegOver(leg, now.date, clockMin)) return null;
+    return value;
   } catch {
     return null;
   }

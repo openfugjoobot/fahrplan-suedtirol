@@ -121,6 +121,10 @@ Gedächtnis über EFA-Verhalten kodieren.
 - Aufräumen: 15 Minuten nach dem Ziel, spätestens nach 24 Stunden. Neue
   Ereignisarten gehören in den Reducer, `src/lib/companionText.ts` und **alle
   drei** Sprachkataloge.
+- **Plandatum zählt:** `companionLegOver` beendet eine Etappe, deren Tag vorbei
+  ist (Mitternachtsfahrten laufen bis zur geplanten Ankunft). Server und
+  `readCompanion` verwerfen solche Pläne, statt sie erneut anzumelden — sonst
+  läuft ein Plan von vorgestern am Folgetag zur selben Uhrzeit weiter.
 - Minutentakt: Host-Cron `scripts/companion-watch.sh` mit
   `COMPANION_CRON_SECRET`; der Dispatch-Endpunkt akzeptiert auch
   `CRON_SECRET`. Kein Secret ins Repo.
