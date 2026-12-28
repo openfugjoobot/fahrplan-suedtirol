@@ -77,7 +77,14 @@ export async function efaGet<T>(
       return { ok: true, data: body as T, warnings: collectWarnings(body) };
     } catch (error) {
       const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
-      if (attempt === 1) {
+      /*
+        Ein Timeout wird NICHT wiederholt. Die zweite Anfrage laeuft in
+        dasselbe Loch und verdoppelt nur die Wartezeit — aus 15 s werden im
+        Ausfall 30 s pro Anfrage, und der Nutzer sieht in dieser Zeit nichts.
+        Wiederholt werden nur Transportfehler, die beim zweiten Versuch
+        vorbeigehen koennen (DNS, abgebrochene Verbindung).
+      */
+      if (attempt === 1 || isTimeout) {
         return {
           ok: false,
           error: isTimeout ? new EfaTimeout(timeoutMs) : new EfaUnavailable(error),

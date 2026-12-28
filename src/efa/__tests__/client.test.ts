@@ -21,12 +21,39 @@ describe("efaGet", () => {
   });
 
   it("maps a timeout to EfaTimeout", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => {
+    const fetchMock = vi.fn(async () => {
       throw new DOMException("timed out", "TimeoutError");
-    }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
     const res = await efaGet("XML_TRIP_REQUEST2", {});
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.name).toBe("EfaTimeout");
+  });
+
+  it("wiederholt einen Timeout nicht", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new DOMException("timed out", "TimeoutError");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await efaGet("XML_TRIP_REQUEST2", {});
+
+    /*
+      Ein zweiter Versuch nach einem Timeout verdoppelt nur die Wartezeit
+      (15 s -> 30 s im Ausfall). Nur Transportfehler werden wiederholt.
+    */
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("wiederholt einen Transportfehler genau einmal", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await efaGet("XML_TRIP_REQUEST2", {});
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("surfaces itdMessageList warnings hidden inside a 200", async () => {
