@@ -141,4 +141,25 @@ describe("/api/devices", () => {
     expect(statuses.slice(0, 5).every((status) => status === 201)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
   });
+
+  /*
+    Die Grenze je `installationId` sieht kein Fluten mit immer neuen IDs —
+    jede ID bringt ihr eigenes Budget mit. Der globale Zaehler deckelt es,
+    ohne IP und ohne User-Agent zu speichern.
+  */
+  it("bremst viele Registrierungen mit wechselnden IDs", async () => {
+    let letzte = 0;
+    let abgewiesen = 0;
+    for (let i = 0; i < 125; i += 1) {
+      const id = `6f1d3c1e-0a5e-4c39-9f5e-${String(i).padStart(12, "0")}`;
+      letzte = (await post({ ...register, installationId: id })).status;
+      if (letzte === 429) {
+        abgewiesen += 1;
+        break;
+      }
+    }
+
+    expect(letzte).toBe(429);
+    expect(abgewiesen).toBe(1);
+  });
 });

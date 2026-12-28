@@ -24,6 +24,30 @@ const Body = z.object({
   appVersion: z.string().min(1).max(64),
 });
 
+/*
+  Zwei Grenzen, weil eine allein nicht reicht.
+
+  Die Grenze je `installationId` bremst eine Schleife desselben Clients. Sie
+  sieht aber kein Fluten mit immer neuen IDs: jede ID bringt ihr eigenes
+  Budget mit, und jede Registrierung schreibt einen Datensatz.
+
+  Deshalb zusaetzlich ein globaler Zaehler je Minute. Er hat keinen Bezug zu
+  einer Person — kein IP, kein User-Agent, nur eine Zahl in Redis (ADR 0011).
+  Die 120 sind grosszuegig fuer echte Installationswellen und deckeln ein
+  Fluten bei zwei Registrierungen je Sekunde.
+*/
+const PER_INSTALL_LIMIT = 5;
+const PER_INSTALL_WINDOW_MS = 10 * 60 * 1000;
+const GLOBAL_LIMIT = 120;
+const GLOBAL_WINDOW_MS = 60 * 1000;
+
+function zuViele(): NextResponse {
+  return NextResponse.json(
+    { code: "rate_limited", message: "Zu viele Registrierungen. Bitte später erneut." },
+    { status: 429, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 async function handlePost(request: NextRequest) {
   const raw: unknown = await request.json().catch(() => null);
   const parsed = Body.safeParse(raw);
@@ -34,19 +58,17 @@ async function handlePost(request: NextRequest) {
     return validationError(parsed.error, locale);
   }
 
+  if (!(await consume("device-register", GLOBAL_LIMIT, GLOBAL_WINDOW_MS))) return zuViele();
   // Ein Aufrufer, der im Kreis registriert, ist entweder kaputt oder boshaft.
-  const allowed = await consume(
-    `device-register:${parsed.data.installationId}`,
-    5,
-    10 * 60 * 1000,
-  );
-  if (!allowed) {
-    return NextResponse.json(
-      { code: "rate_limited", message: "Zu viele Registrierungen. Bitte später erneut." },
-      { status: 429, headers: { "Cache-Control": "no-store" } },
-    );
+  if (
+    !(await consume(
+      `device-register:${parsed.data.installationId}`,
+      PER_INSTALL_LIMIT,
+      PER_INSTALL_WINDOW_MS,
+    ))
+  ) {
+    return zuViele();
   }
-
   const { device, credential } = await registerDevice(createDeviceStore(), parsed.data);
   trackDevice("register");
   // Das Credential darf in keinem Cache landen, auch nicht kurz.
