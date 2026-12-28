@@ -53,6 +53,17 @@ export async function updateJourneyState(
   const data = await store.read();
   const journey = data.journeys[key];
   if (!journey || journey.plan.id !== state.planId) return;
+  /*
+    Ein verspaeteter PATCH darf einen neueren Stand nicht ueberschreiben.
+
+    Der Zustand kommt als Ganzes vom Geraet, inklusive `sent` — der Liste der
+    bereits gemeldeten Ereignisse. Ueberschriebe ein alter Stand den neuen,
+    stuende `sent` auf dem alten Wert und dieselben Meldungen gingen erneut
+    raus. `revision` zaehlt bei jeder Auswertung hoch (Reducer), ist also der
+    Vergleichsmassstab: kleiner heisst aelter, gleicher Stand ist der
+    Normalfall.
+  */
+  if (state.revision < journey.state.revision) return;
   const now = Date.now();
   journey.state = state;
   journey.updatedAt = now;

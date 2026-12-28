@@ -14,27 +14,32 @@ import { trackCompanion } from "@/server/stats/track";
 export const dynamic = "force-dynamic";
 
 const StopRef = z.object({
-  id: z.string().optional(),
-  name: z.string().min(1),
-  platform: z.string().nullable().optional(),
-  planned: z.string().nullable().optional(),
-  coords: z.string().optional(),
+  id: z.string().max(64).optional(),
+  name: z.string().min(1).max(200),
+  platform: z.string().max(20).nullable().optional(),
+  planned: z.string().max(20).nullable().optional(),
+  coords: z.string().max(40).optional(),
 });
 
+/*
+  Textfelder sind begrenzt, weil alles hier im Begleiter-Store landet und der
+  Endpunkt ohne Anmeldung schreibbar ist. `path` behaelt seine grosszuegige
+  Grenze: das ist die Fahrspur einer Etappe, gemessen bis 31 KB.
+*/
 const Leg = z.object({
   index: z.number().int().min(0).max(20),
-  line: z.string().min(1),
-  direction: z.string(),
-  product: z.string(),
-  mot: z.string().optional(),
-  modeType: z.string().optional(),
-  code: z.string().optional(),
-  symbol: z.string().optional(),
+  line: z.string().min(1).max(120),
+  direction: z.string().max(200),
+  product: z.string().max(120),
+  mot: z.string().max(20).optional(),
+  modeType: z.string().max(20).optional(),
+  code: z.string().max(20).optional(),
+  symbol: z.string().max(40).optional(),
   walk: z.boolean().optional(),
   path: z.string().max(200_000).optional(),
-  tripKey: z.string().optional(),
-  lineStateless: z.string().optional(),
-  date: z.string().optional(),
+  tripKey: z.string().max(120).optional(),
+  lineStateless: z.string().max(120).optional(),
+  date: z.string().max(20).optional(),
   from: StopRef,
   to: StopRef,
   /** Alle Halte der Etappe (optional; aeltere Plaene haben sie nicht). */
@@ -44,12 +49,12 @@ const Leg = z.object({
 const Plan = z.object({
   id: z.string().min(1).max(120),
   createdAt: z.number(),
-  origin: z.object({ id: z.string().optional(), name: z.string().min(1) }),
-  destination: z.object({ id: z.string().optional(), name: z.string().min(1) }),
+  origin: z.object({ id: z.string().max(64).optional(), name: z.string().min(1).max(200) }),
+  destination: z.object({ id: z.string().max(64).optional(), name: z.string().min(1).max(200) }),
   legs: z.array(Leg).min(1).max(8),
   leadMinutes: z.number().min(0).max(60),
   alightStopsBefore: z.number().int().min(0).max(10),
-  noticeKeys: z.array(z.string()).max(80),
+  noticeKeys: z.array(z.string().max(200)).max(80),
 });
 
 const State = z.object({

@@ -131,8 +131,55 @@ describe("/api/companion", () => {
     expect(saved.state.phase).toBe("riding");
   });
 
-  it("entfernt den Begleiter", async () => {
+  /*
+    Der Zustand kommt als Ganzes vom Geraet, inklusive `sent`. Ein verspaeteter
+    PATCH (Wiederholung, zweiter Tab) darf den neueren Stand nicht
+    zurueckdrehen — sonst gingen bereits gemeldete Ereignisse erneut raus.
+  */
+  it("ignoriert einen Zustand mit aelterer Revision", async () => {
     const p = plan();
+    const aktuell = { ...initialCompanionState(p, NOW), phase: "riding" as const, revision: 5 };
+    journeys.set(companionKey(ENDPOINT), { plan: p, state: aktuell });
+
+    const alt = {
+      ...initialCompanionState(p, NOW),
+      phase: "before-boarding" as const,
+      revision: 4,
+    };
+    const response = await PATCH(
+      request("/api/companion", {
+        method: "PATCH",
+        body: JSON.stringify({ endpoint: ENDPOINT, state: alt }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const saved = journeys.get(companionKey(ENDPOINT)) as {
+      state: { phase: string; revision: number };
+    };
+    expect(saved.state.phase).toBe("riding");
+    expect(saved.state.revision).toBe(5);
+  });
+
+  it("weist ueberlange Textfelder ab", async () => {
+    const p = plan();
+    const state = initialCompanionState(p, NOW);
+    const zuLang = {
+      ...p,
+      legs: [{ ...p.legs[0], line: "L".repeat(500) }],
+    };
+
+    const response = await POST(
+      request("/api/companion", {
+        method: "POST",
+        body: JSON.stringify({ endpoint: ENDPOINT, locale: "de", plan: zuLang, state }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it("entfernt den Begleiter", async () => {    const p = plan();
     journeys.set(companionKey(ENDPOINT), { plan: p, state: initialCompanionState(p, NOW) });
     const response = await DELETE(
       request("/api/companion", {
