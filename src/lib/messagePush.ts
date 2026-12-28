@@ -43,7 +43,12 @@ function setError(error: unknown): MessagePushState {
         ? error
         : "unbekannt";
   lastError = detail.slice(0, 160);
-  console.error("message push:", detail);
+  /*
+    Kein `console.error` im Produktivbetrieb: das lief im Browser des Nutzers
+    und war das einzige Client-Log der App. Der Fehlerzustand steht ohnehin in
+    `lastError` und wird in der Oberflaeche angezeigt.
+  */
+  if (process.env.NODE_ENV !== "production") console.error("message push:", detail);
   return "error";
 }
 
