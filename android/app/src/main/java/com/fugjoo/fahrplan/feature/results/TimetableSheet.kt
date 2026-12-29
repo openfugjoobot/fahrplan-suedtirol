@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -20,6 +21,9 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -29,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
+import com.fugjoo.fahrplan.domain.model.Connection
+import com.fugjoo.fahrplan.feature.detail.ConnectionDetail
 import com.fugjoo.fahrplan.feature.timetable.SheetSnap
 import com.fugjoo.fahrplan.feature.timetable.TimetableUiState
 
@@ -55,6 +61,8 @@ fun TimetableSheet(
   onSnap: (SheetSnap) -> Unit,
   modifier: Modifier = Modifier,
   sheetState: SheetState = rememberTimetableSheetState(state.sheetSnap, onSnap),
+  detail: Connection? = null,
+  onCloseDetail: () -> Unit = {},
 ) {
   BoxWithConstraints(modifier = modifier.testTag("timetable_region")) {
     val peekHeight = maxHeight * PeekFraction
@@ -75,7 +83,20 @@ fun TimetableSheet(
       scaffoldState = scaffoldState,
       sheetPeekHeight = peekHeight,
       sheetDragHandle = { BottomSheetDefaults.DragHandle() },
-      sheetContent = { TimetableSheetContent(state = state, onSelect = onSelect) },
+      sheetContent = {
+        if (detail != null) {
+          // Kompakt: das Detail ersetzt die Liste im selben Blatt. Der
+          // Zurueck-Pfeil im Detail ist der einzige Weg zurueck auf die Liste;
+          // der System-Zurueck nimmt dieselbe Route.
+          ConnectionDetail(
+            connection = detail,
+            onBack = onCloseDetail,
+            modifier = Modifier.navigationBarsPadding(),
+          )
+        } else {
+          TimetableSheetContent(state = state, onSelect = onSelect)
+        }
+      },
       containerColor = MaterialTheme.colorScheme.background,
       sheetContainerColor = MaterialTheme.colorScheme.surface,
     ) { padding ->
@@ -96,19 +117,32 @@ fun TimetableSheet(
 fun rememberTimetableSheetState(
   initial: SheetSnap = SheetSnap.PEEK,
   onSnap: (SheetSnap) -> Unit = {},
-): SheetState =
-  rememberStandardBottomSheetState(
-    initialValue = initial.toSheetValue(),
-    skipHiddenState = true,
-    confirmValueChange = { value ->
+): SheetState {
+  val state =
+    rememberStandardBottomSheetState(
+      initialValue = initial.toSheetValue(),
+      skipHiddenState = true,
+      // `skipHiddenState` verbietet das Verstecken; die Rueckmeldung selbst
+      // darf hier **nicht** nach aussen gehen. Material fragt
+      // `confirmValueChange` auch beim Aufbau der Semantik ab („darf ich?“,
+      // nicht „ich habe gewechselt“). Wer dort den Zustand zurueckschreibt,
+      // baut eine Schleife: Semantik -> Abfrage -> Zustand -> Semantik.
+      confirmValueChange = { value -> value != SheetValue.Hidden },
+    )
+
+  // Gemeldet wird erst der **angenommene** Wert, einmal je Wechsel.
+  val latestOnSnap by rememberUpdatedState(onSnap)
+  LaunchedEffect(state) {
+    snapshotFlow { state.currentValue }.collect { value ->
       when (value) {
-        SheetValue.Expanded -> onSnap(SheetSnap.FULL)
-        SheetValue.PartiallyExpanded -> onSnap(SheetSnap.PEEK)
-        SheetValue.Hidden -> return@rememberStandardBottomSheetState false
+        SheetValue.Expanded -> latestOnSnap(SheetSnap.FULL)
+        SheetValue.PartiallyExpanded -> latestOnSnap(SheetSnap.PEEK)
+        SheetValue.Hidden -> Unit
       }
-      true
-    },
-  )
+    }
+  }
+  return state
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun SheetSnap.toSheetValue(): SheetValue =
@@ -119,7 +153,10 @@ private fun SheetSnap.toSheetValue(): SheetValue =
 
 @Composable
 private fun TimetableSheetContent(state: TimetableUiState, onSelect: (Int) -> Unit) {
-  Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().testTag("timetable_sheet")) {
+  Column(
+    modifier =
+      Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding().testTag("timetable_sheet")
+  ) {
     Text(
       text = stringResource(R.string.results_connections),
       style = MaterialTheme.typography.titleSmall,

@@ -1,5 +1,7 @@
 package com.fugjoo.fahrplan.domain.model
 
+import java.util.Locale
+
 /**
  * Sprache einer Anfrage an die eigene API.
  *
@@ -27,4 +29,22 @@ enum class AppLocale(val apiValue: String) {
       return entries.firstOrNull { it.apiValue == language } ?: DEFAULT
     }
   }
+}
+
+/**
+ * Die Sprache **zum Zeitpunkt der Anfrage**, nicht zum Zeitpunkt des
+ * ViewModel-Baus.
+ *
+ * Ein Sprachwechsel erzeugt die Activity neu, aber ein laufendes ViewModel
+ * (etwa waehrend einer Suche) darf seine Sprache nicht einfrieren. Deshalb
+ * liest der Provider bei jeder Anfrage neu; die Produktion nimmt
+ * [SystemAppLocaleProvider], Tests einen festen Wert.
+ */
+fun interface AppLocaleProvider {
+  fun current(): AppLocale
+}
+
+/** Die Geraetesprache, bei jedem Aufruf frisch gelesen. */
+object SystemAppLocaleProvider : AppLocaleProvider {
+  override fun current(): AppLocale = AppLocale.fromTag(Locale.getDefault().toLanguageTag())
 }

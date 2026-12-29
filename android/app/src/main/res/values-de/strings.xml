@@ -76,6 +76,14 @@
         <item quantity="other">Fußweg %1$d Minuten</item>
     </plurals>
 
+    <string name="detail_title">Verbindungsdetails</string>
+    <string name="detail_stops">Zwischenhalte</string>
+    <string name="detail_platform">Steig %1$s</string>
+    <string name="detail_towards">Richtung %1$s</string>
+    <string name="detail_cancelled">Fällt aus</string>
+    <string name="detail_skipped">Hält nicht</string>
+    <string name="detail_notices">Meldungen</string>
+
     <string name="map_walk">Fußweg</string>
     <string name="map_unknown_line">Linie unbekannt</string>
     <string name="map_placeholder">Karte</string>

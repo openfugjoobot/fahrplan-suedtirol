@@ -1,12 +1,15 @@
 package com.fugjoo.fahrplan.feature.timetable
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fugjoo.fahrplan.domain.TimetableException
 import com.fugjoo.fahrplan.domain.TimetableRepository
 import com.fugjoo.fahrplan.domain.model.AppLocale
+import com.fugjoo.fahrplan.domain.model.AppLocaleProvider
 import com.fugjoo.fahrplan.domain.model.SearchRequest
 import com.fugjoo.fahrplan.domain.model.Stop
+import com.fugjoo.fahrplan.domain.model.SystemAppLocaleProvider
 import com.fugjoo.fahrplan.domain.time.FahrplanClock
 import com.fugjoo.fahrplan.domain.time.SystemFahrplanClock
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,11 +29,12 @@ import kotlinx.coroutines.launch
 /**
  * Der Suchzustand des Prototyps.
  *
- * Er kennt nur das Repository, die Uhr und die Sprache — keine Compose- oder
- * Navigationsabhaengigkeit. Die Hilt-Annotation ist reine Verdrahtung: der
+ * Er kennt nur das Repository, die Uhr und den Sprach-Provider — keine Compose-
+ * oder Navigationsabhaengigkeit. Die Hilt-Annotation ist reine Verdrahtung: der
  * Konstruktor bleibt oeffentlich, damit Tests ihn direkt mit einer festen Uhr
- * bauen koennen. Damit sind Debounce, Abbruch und Veraltung ohne Geraet
- * pruefbar, und die UI bleibt eine reine Darstellung von [TimetableUiState].
+ * und einer festen Sprache bauen koennen. Damit sind Debounce, Abbruch und
+ * Veraltung ohne Geraet pruefbar, und die UI bleibt eine reine Darstellung von
+ * [TimetableUiState].
  *
  * Die vier Regeln, die hier gelten und nicht in der UI liegen duerfen:
  *
@@ -44,15 +48,36 @@ import kotlinx.coroutines.launch
  *   erneut laeuft; jede andere Eingabe raeumt sie sofort weg.
  * - Eine Suche braucht Start und Ziel. Sie laeuft einmal je Anfrage, Ergebnisse
  *   veralteter Suchen werden verworfen, und Erfolg heisst: Ergebnis plus Peek.
+ *
+ * Eingaben (Formular, Entwurf, Auswahl, Blattstufe) liegen zusaetzlich im
+ * [TimetableStateStore]; die Netz-Antwort nicht.
  */
+// Der parameterlose SavedStateHandle ist der Testpfad (Tests bauen das
+// ViewModel direkt); im Graphen liefert Hilt den echten Handle.
+@Suppress("VisibleForTests")
 @HiltViewModel
 class TimetableViewModel
 @Inject
 constructor(
   private val repository: TimetableRepository,
   private val clock: FahrplanClock = SystemFahrplanClock,
-  private val locale: AppLocale = AppLocale.DEFAULT,
+  private val localeProvider: AppLocaleProvider = SystemAppLocaleProvider,
+  private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+
+  /**
+   * Test-Konstruktor: eine feste Sprache statt eines Providers. Der
+   * Produktionspfad liest die Sprache ueber [AppLocaleProvider] bei jeder
+   * Anfrage neu.
+   */
+  constructor(
+    repository: TimetableRepository,
+    clock: FahrplanClock,
+    locale: AppLocale,
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+  ) : this(repository, clock, AppLocaleProvider { locale }, savedStateHandle)
+
+  private val store = TimetableStateStore(savedStateHandle)
 
   private val initialForm: SearchFormState =
     clock.now().withZoneSameInstant(FahrplanClock.ZONE).let { now ->
@@ -63,9 +88,21 @@ constructor(
       )
     }
 
-  private val _uiState = MutableStateFlow(TimetableUiState(form = initialForm))
+  private val _uiState =
+    MutableStateFlow(store.restore(TimetableUiState(form = initialForm)))
 
   val uiState: StateFlow<TimetableUiState> = _uiState.asStateFlow()
+
+  init {
+    // Ein wiederhergestellter Entwurf beweist, dass das Feld offen war. Die
+    // Vorschlaege dazu sind fluechtig: sie werden genau einmal neu geholt,
+    // statt einen leeren Treffer als „nichts gefunden“ auszugeben.
+    val restored = _uiState.value
+    val field = restored.activeField
+    if (field != null && restored.draftQuery.trim().length >= MIN_QUERY_LENGTH) {
+      updateQuery(field, restored.draftQuery)
+    }
+  }
 
   /** Die laufende Vorschlagsanfrage; wird bei jeder Eingabe ersetzt. */
   private var suggestionJob: Job? = null
@@ -94,7 +131,7 @@ constructor(
     suggestionToken += 1
     suggestionField = null
     suggestionQuery = null
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         activeField = field,
         draftQuery = "",
@@ -116,7 +153,7 @@ constructor(
     suggestionToken += 1
     suggestionField = null
     suggestionQuery = null
-    _uiState.update {
+    updateState {
       it.copy(activeField = null, draftQuery = "", suggestions = emptyList(), stopLoading = false)
     }
   }
@@ -134,7 +171,7 @@ constructor(
     suggestionToken += 1
     val token = suggestionToken
 
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         form =
           when (field) {
@@ -164,7 +201,7 @@ constructor(
 
         val stops =
           try {
-            repository.findStops(query, locale)
+            repository.findStops(query, localeProvider.current())
           } catch (error: CancellationException) {
             throw error
           } catch (error: TimetableException) {
@@ -178,7 +215,7 @@ constructor(
         if (token != suggestionToken) return@launch
         // Doppelt gesichert: Zaehler und Zustand. Eine Antwort fuer ein anderes
         // Feld oder einen anderen Text schreibt nie.
-        _uiState.update { state ->
+        updateState { state ->
           if (state.activeField == field && state.draftQuery.trim() == query) {
             state.copy(suggestions = stops, stopLoading = false, error = null)
           } else {
@@ -195,7 +232,7 @@ constructor(
     suggestionField = null
     suggestionQuery = null
 
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         form =
           when (field) {
@@ -212,7 +249,7 @@ constructor(
   }
 
   fun updateDateTime(date: LocalDate, time: LocalTime, arrival: Boolean) {
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(form = state.form.copy(date = date, time = time, arrival = arrival))
     }
   }
@@ -233,7 +270,7 @@ constructor(
         date = form.date,
         time = form.time,
         arrival = form.arrival,
-        locale = locale,
+        locale = localeProvider.current(),
       )
     val key = requestKey(request)
     if (searchJob?.isActive == true && runningSearchKey == key) return
@@ -250,7 +287,7 @@ constructor(
     suggestionField = null
     suggestionQuery = null
 
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         activeField = null,
         draftQuery = "",
@@ -278,12 +315,13 @@ constructor(
           }
 
         if (token != searchToken) return@launch
-        _uiState.update { state ->
+        updateState { state ->
           state.copy(
             connectionLoading = false,
             result = result,
             selectedConnection = null,
             sheetSnap = SheetSnap.PEEK,
+            searchGeneration = state.searchGeneration + 1,
             error = null,
           )
         }
@@ -292,23 +330,29 @@ constructor(
 
   /** Ein Tipp auf eine Zeile. Ein Index ausserhalb des Ergebnisses ist veraltet. */
   fun selectConnection(index: Int) {
-    _uiState.update { state ->
+    updateState { state ->
       val connections = state.result?.connections.orEmpty()
       state.copy(selectedConnection = index.takeIf { it in connections.indices })
     }
   }
 
   fun closeDetail() {
-    _uiState.update { it.copy(selectedConnection = null) }
+    updateState { it.copy(selectedConnection = null) }
   }
 
   fun setSheetSnap(snap: SheetSnap) {
-    _uiState.update { it.copy(sheetSnap = snap) }
+    updateState { it.copy(sheetSnap = snap) }
+  }
+
+  /** Jede Zustandsaenderung schreibt die Eingaben in den gespeicherten Zustand. */
+  private fun updateState(transform: (TimetableUiState) -> TimetableUiState) {
+    _uiState.update(transform)
+    store.save(_uiState.value)
   }
 
   private fun publishStopError(token: Int, error: TimetableException) {
     if (token != suggestionToken) return
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         suggestions = emptyList(),
         stopLoading = false,
@@ -319,7 +363,7 @@ constructor(
 
   private fun publishSearchError(token: Int, error: TimetableException) {
     if (token != searchToken) return
-    _uiState.update { state ->
+    updateState { state ->
       state.copy(
         connectionLoading = false,
         result = null,

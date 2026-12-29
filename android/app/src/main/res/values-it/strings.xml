@@ -82,6 +82,14 @@
         <item quantity="many">A piedi %1$d minuti</item>
     </plurals>
 
+    <string name="detail_title">Dettagli del collegamento</string>
+    <string name="detail_stops">Fermate intermedie</string>
+    <string name="detail_platform">Binario %1$s</string>
+    <string name="detail_towards">Direzione %1$s</string>
+    <string name="detail_cancelled">Soppresso</string>
+    <string name="detail_skipped">Non effettua fermata</string>
+    <string name="detail_notices">Avvisi</string>
+
     <string name="map_walk">A piedi</string>
     <string name="map_unknown_line">Linea sconosciuta</string>
     <string name="map_placeholder">Mappa</string>

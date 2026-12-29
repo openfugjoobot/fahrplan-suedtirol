@@ -1,8 +1,10 @@
 package com.fugjoo.fahrplan.feature.timetable
 
+import androidx.lifecycle.SavedStateHandle
 import com.fugjoo.fahrplan.domain.TimetableException
 import com.fugjoo.fahrplan.domain.TimetableRepository
 import com.fugjoo.fahrplan.domain.model.AppLocale
+import com.fugjoo.fahrplan.domain.model.AppLocaleProvider
 import com.fugjoo.fahrplan.domain.model.Connection
 import com.fugjoo.fahrplan.domain.model.ConnectionsResult
 import com.fugjoo.fahrplan.domain.model.SearchRequest
@@ -655,13 +657,90 @@ class TimetableViewModelTest {
     assertEquals(SheetSnap.PEEK, viewModel.uiState.value.sheetSnap)
   }
 
+  // --- Sprache je Anfrage ---------------------------------------------------
+
+  @Test
+  fun stopSuggestionsUseTheLanguageAtRequestTime() = runTest(mainDispatcherRule.dispatcher) {
+    val repository = FakeTimetableRepository()
+    var language = AppLocale.GERMAN
+    val viewModel =
+      TimetableViewModel(
+        repository = repository,
+        clock = FixedClock("2026-12-29T08:00:00Z"),
+        localeProvider = AppLocaleProvider { language },
+      )
+
+    viewModel.updateQuery(StopField.START, "Boz")
+    advanceUntilIdle()
+
+    language = AppLocale.ITALIAN
+    viewModel.updateQuery(StopField.START, "Boz")
+    advanceUntilIdle()
+
+    assertEquals(listOf(AppLocale.GERMAN, AppLocale.ITALIAN), repository.stopLocales)
+  }
+
+  @Test
+  fun searchesUseTheLanguageAtRequestTime() = runTest(mainDispatcherRule.dispatcher) {
+    val repository = FakeTimetableRepository()
+    var language = AppLocale.GERMAN
+    val viewModel =
+      TimetableViewModel(
+        repository = repository,
+        clock = FixedClock("2026-12-29T08:00:00Z"),
+        localeProvider = AppLocaleProvider { language },
+      )
+    selectBothStops(viewModel)
+
+    viewModel.search()
+    advanceUntilIdle()
+
+    language = AppLocale.ITALIAN
+    viewModel.updateDateTime(LocalDate.of(2026, 12, 30), LocalTime.of(9, 5), arrival = false)
+    viewModel.search()
+    advanceUntilIdle()
+
+    assertEquals(
+      listOf(AppLocale.GERMAN, AppLocale.ITALIAN),
+      repository.searchRequests.map { it.locale },
+    )
+  }
+
+  // --- Prozessneustart --------------------------------------------------------
+
+  @Test
+  fun processRecreationRestoresInputsAndSheetLevel() {
+    val handle = SavedStateHandle()
+    val first = viewModel(FakeTimetableRepository(), savedStateHandle = handle)
+    first.selectStop(StopField.START, start)
+    first.selectStop(StopField.DESTINATION, destination)
+    first.updateDateTime(LocalDate.of(2026, 12, 30), LocalTime.of(7, 5), arrival = true)
+    first.setSheetSnap(SheetSnap.FULL)
+
+    val second = viewModel(FakeTimetableRepository(), savedStateHandle = handle)
+
+    assertEquals(start, second.uiState.value.form.from)
+    assertEquals(destination, second.uiState.value.form.to)
+    assertEquals(LocalDate.of(2026, 12, 30), second.uiState.value.form.date)
+    assertEquals(LocalTime.of(7, 5), second.uiState.value.form.time)
+    assertTrue(second.uiState.value.form.arrival)
+    assertEquals(SheetSnap.FULL, second.uiState.value.sheetSnap)
+  }
+
   // --- Helfer ---------------------------------------------------------------
 
   private fun viewModel(
     repository: FakeTimetableRepository,
     clock: FahrplanClock = FixedClock("2026-12-29T08:00:00Z"),
     locale: AppLocale = AppLocale.DEFAULT,
-  ) = TimetableViewModel(repository = repository, clock = clock, locale = locale)
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+  ) =
+    TimetableViewModel(
+      repository = repository,
+      clock = clock,
+      locale = locale,
+      savedStateHandle = savedStateHandle,
+    )
 
   private fun selectBothStops(viewModel: TimetableViewModel) {
     viewModel.selectStop(StopField.START, start)

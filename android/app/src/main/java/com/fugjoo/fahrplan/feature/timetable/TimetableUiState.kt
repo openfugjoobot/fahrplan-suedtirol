@@ -47,6 +47,15 @@ data class TimetableUiState(
   val selectedConnection: Int? = null,
   val sheetSnap: SheetSnap = SheetSnap.PEEK,
   val error: TimetableError? = null,
+  /**
+   * Zaehlt erfolgreiche Suchen. Die Navigation haengt daran das Schliessen der
+   * Suchseite und das Verwerfen eines offenen Details: eine **neue** Antwort
+   * meint neue Verbindungen, auch wenn der Index zufaellig gueltig bleibt.
+   *
+   * Der Zaehler ist fluechtig wie die Antwort selbst — er wird nicht
+   * gespeichert.
+   */
+  val searchGeneration: Int = 0,
 )
 
 /**

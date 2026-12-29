@@ -1,13 +1,13 @@
 package com.fugjoo.fahrplan.di
 
-import com.fugjoo.fahrplan.domain.model.AppLocale
+import com.fugjoo.fahrplan.domain.model.AppLocaleProvider
+import com.fugjoo.fahrplan.domain.model.SystemAppLocaleProvider
 import com.fugjoo.fahrplan.domain.time.FahrplanClock
 import com.fugjoo.fahrplan.domain.time.SystemFahrplanClock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import java.util.Locale
 
 /**
  * Die zwei Bindungen, die [com.fugjoo.fahrplan.feature.timetable.TimetableViewModel]
@@ -16,11 +16,11 @@ import java.util.Locale
  * Die Uhr ist bewusst die Systemuhr in `Europe/Rome`; Tests bauen das ViewModel
  * weiter direkt mit einer festen Uhr, statt den Graphen zu starten.
  *
- * Die Sprache kommt aus dem Geraet und faellt wie im Web auf Englisch zurueck.
- * Sie wird ohne `@Singleton` gelesen: ein Sprachwechsel erzeugt die Activity
- * neu, und die naechste Anfrage soll die neue Sprache tragen. Ein bereits
- * laufendes ViewModel behaelt seine Sprache — fuer den Prototyp genuegt das,
- * weil es keinen Sprachwechsel in der App selbst gibt.
+ * Die Sprache ist ein [AppLocaleProvider], kein fester Wert: `current()` liest
+ * die Geraetesprache bei **jeder** Anfrage. Ein Sprachwechsel erzeugt zwar die
+ * Activity neu, aber ein ViewModel kann eine laufende Suche ueberleben — die
+ * naechste Anfrage traegt trotzdem die neue Sprache. Der Provider ist
+ * zustandslos und braucht deshalb kein `@Singleton`.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -28,6 +28,5 @@ object AppModule {
 
   @Provides fun fahrplanClock(): FahrplanClock = SystemFahrplanClock
 
-  @Provides
-  fun appLocale(): AppLocale = AppLocale.fromTag(Locale.getDefault().toLanguageTag())
+  @Provides fun appLocaleProvider(): AppLocaleProvider = SystemAppLocaleProvider
 }
