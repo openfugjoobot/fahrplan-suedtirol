@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -157,7 +158,7 @@ fun SanitizedHtmlText(
   onOpenLink: ((String) -> Unit)? = null,
 ) {
   val uriHandler = LocalUriHandler.current
-  val platformOpen = remember(uriHandler) { { url: String -> uriHandler.openUri(url) } }
+  val platformOpen = remember(uriHandler) { { url: String -> openExternalUri(uriHandler, url) } }
   val open = onOpenLink ?: platformOpen
   val linkStyles =
     TextLinkStyles(
@@ -170,6 +171,15 @@ fun SanitizedHtmlText(
   val annotated = remember(html, open, linkStyles) { sanitizeEfaHtml(html, linkStyles, open) }
 
   Text(text = annotated, modifier = modifier, style = style)
+}
+
+/**
+ * Ein fehlender Browser oder Mail-Client darf keine Meldung zum Absturz
+ * bringen. Der Link bleibt sichtbar, das Ziel ist auf diesem Geraet nur nicht
+ * erreichbar.
+ */
+internal fun openExternalUri(handler: UriHandler, url: String) {
+  runCatching { handler.openUri(url) }
 }
 
 private data class LinkStart(val index: Int, val href: String)

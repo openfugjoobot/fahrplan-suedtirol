@@ -1,5 +1,6 @@
 package com.fugjoo.fahrplan.ui.components
 
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.LinkAnnotation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,6 +124,22 @@ class SanitizedHtmlTextTest {
 
     assertEquals("Rest", annotated.text)
     assertNull(annotated.singleLinkOrNull())
+  }
+
+  @Test
+  fun missingExternalAppDoesNotCrash() {
+    var called: String? = null
+    val handler =
+      object : UriHandler {
+        override fun openUri(uri: String) {
+          called = uri
+          throw IllegalStateException("kein Browser oder Mail-Client")
+        }
+      }
+
+    openExternalUri(handler, "mailto:info@example.com")
+
+    assertEquals("mailto:info@example.com", called)
   }
 
   private fun androidx.compose.ui.text.AnnotatedString.linkAnnotations() =
