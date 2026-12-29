@@ -109,6 +109,17 @@ export function useMapInstance(
     // Debug-Handle wie `window.__cam`: im WebGL lässt sich sonst nicht prüfen,
     // ob eine Quelle Daten hat oder ein Layer existiert.
     (window as unknown as { __map?: ml.Map }).__map = map;
+
+    /*
+      Fehler der Karte nicht verschlucken. Laedt eine Quelle nicht — Kacheln,
+      Glyphen, Sprite —, bleiben Flaechen und Beschriftung leer, und MapLibre
+      meldet das ausschliesslich als Event. Ohne diese Zeile sieht das aus wie
+      ein Stilfehler, und die Konsole bleibt still (genau dieser Fall beim
+      Umstieg auf die eigenen Kacheln).
+    */
+    map.on("error", (ereignis) => {
+      console.error("[karte]", ereignis.error.message);
+    });
     // Zentrieren auch fuer die Fahrzeugschicht erreichbar machen.
     Object.defineProperty(map, "centerOn", {
       value: (target: CenterOn) => centerOnRef.current?.(target),
