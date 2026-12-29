@@ -53,7 +53,18 @@ export function proxy(request: NextRequest) {
     const antwort = NextResponse.next();
     // Sprache merken: der naechste Besuch von "/" landet direkt richtig.
     if (request.cookies.get(LOCALE_COOKIE)?.value !== ausPfad) {
-      antwort.cookies.set(LOCALE_COOKIE, ausPfad, {
+      /*
+        Cookie in der Objektform setzen.
+
+        Die alte Form `set(name, value, optionen)` wirft seit Next 16 in jeder
+        Anfrage `TypeError: headers.hasOwnProperty is not a function` — die
+        Antwort fiel dann mit 500 aus, und zwar auf *jeder* Route (gemessen
+        29.12.: 154 von 210 E2E-Tests rot, alle Seiten 500). Die Objektform ist
+        die dokumentierte und laeuft durch.
+      */
+      antwort.cookies.set({
+        name: LOCALE_COOKIE,
+        value: ausPfad,
         path: "/",
         maxAge: 60 * 60 * 24 * 365,
         sameSite: "lax",
