@@ -56,6 +56,10 @@ jobs:
           java-version: 21
 
       - uses: android-actions/setup-android@v3
+        with:
+          # `tools` ist kein installierbares SDK-Paket mehr; der Action-Default
+          # enthaelt es aber noch und laesst den Job vor dem Build scheitern.
+          packages: platform-tools
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - uses: gradle/actions/setup-gradle@v4
