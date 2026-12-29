@@ -224,6 +224,30 @@ class SearchScreenTest {
   }
 
   @Test
+  fun suggestionsWithTheSameStopIdRemainDistinctRows() {
+    // EFA verwendet dieselbe ID fuer mehrere benannte Halte (real bei "Bozen").
+    // Der Listenschluessel darf deshalb nicht nur die ID sein.
+    val messe = Stop(id = "66002210", name = "Messe", fullName = "Bozen, Messe")
+    val bahnhofSued =
+      Stop(
+        id = "66002210",
+        name = "Bahnhof Bozen Sued",
+        fullName = "Bozen, Bahnhof Bozen Sued - Messe",
+      )
+
+    setSearch(
+      state(
+        activeField = StopField.START,
+        draft = "Bozen",
+        suggestions = listOf(messe, bahnhofSued),
+      ),
+    )
+
+    rule.onNodeWithText(messe.displayName).assertIsDisplayed()
+    rule.onNodeWithText(bahnhofSued.displayName).assertIsDisplayed()
+  }
+
+  @Test
   fun loadingShowsTheSearchingHintWithoutAList() {
     setSearch(state(activeField = StopField.START, draft = "Boz", stopLoading = true))
 

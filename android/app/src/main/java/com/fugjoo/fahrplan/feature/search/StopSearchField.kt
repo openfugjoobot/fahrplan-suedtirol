@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -131,7 +131,15 @@ fun StopSearchField(
               .testTag(field.suggestionsTag())
               .semantics { contentDescription = suggestionsLabel },
         ) {
-          items(suggestions, key = { it.id }) { stop ->
+          // EFA kann dieselbe ID fuer mehrere benannte Halte liefern ("Messe",
+          // "Bahnhof Bozen Sued - Messe"). Die ID allein ist deshalb kein
+          // eindeutiger Listenschluessel; der Index macht auch exakte Dubletten
+          // crashfrei. Die Zeilen sind zustandslos, ein Index ist hier stabil
+          // genug.
+          itemsIndexed(
+            suggestions,
+            key = { index, stop -> "${stop.id}:${stop.displayName}:$index" },
+          ) { _, stop ->
             SuggestionRow(stop = stop, onClick = { onStopSelected(stop) })
           }
         }
