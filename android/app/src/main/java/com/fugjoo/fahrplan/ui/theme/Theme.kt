@@ -102,7 +102,10 @@ val LightFahrplanColors =
     primaryContainer = GeneratedColors.BrandSoft,
     onPrimaryContainer = GeneratedColors.BrandStrong,
     inversePrimary = GeneratedColors.BrandLight,
-    secondary = GeneratedColors.BrandLight,
+    // Traegt Text: --brand-strong erreicht auf --on-line 7,7:1 (hell) bzw.
+    // 11,2:1 (dunkel). --brand-light ist ein Illustrations-Ton und waere hier
+    // mit 2,3:1 unlesbar.
+    secondary = GeneratedColors.BrandStrong,
     onSecondary = GeneratedColors.OnLine,
     secondaryContainer = GeneratedColors.BrandFaded,
     onSecondaryContainer = GeneratedColors.Ink,
@@ -126,6 +129,25 @@ val LightFahrplanColors =
     outline = GeneratedColors.BorderStrong,
     outlineVariant = GeneratedColors.Line,
     scrim = GeneratedColors.Scrim,
+    /*
+      "Fixed"-Rollen bleiben in BEIDEN Themes gleich (Material: ein heller Ton,
+      der sich nicht mitschaltet). Ihre Quelle ist deshalb der Marken-Ton
+      selbst, nicht der Theme-Satz — sonst waeren sie nicht fix. Fuer Tertiaer
+      gibt es im Web nur EIN hellen Warnton (--delay-soft), deshalb tragen
+      Fixed und FixedDim dort denselben Wert.
+    */
+    primaryFixed = GeneratedColors.BrandSoft,
+    primaryFixedDim = GeneratedColors.BrandFaded,
+    onPrimaryFixed = GeneratedColors.Ink,
+    onPrimaryFixedVariant = GeneratedColors.BrandStrong,
+    secondaryFixed = GeneratedColors.BrandSoft,
+    secondaryFixedDim = GeneratedColors.BrandFaded,
+    onSecondaryFixed = GeneratedColors.Ink,
+    onSecondaryFixedVariant = GeneratedColors.BrandStrong,
+    tertiaryFixed = GeneratedColors.DelaySoft,
+    tertiaryFixedDim = GeneratedColors.DelaySoft,
+    onTertiaryFixed = GeneratedColors.Delay,
+    onTertiaryFixedVariant = GeneratedColors.Delay,
     surfaceDim = GeneratedColors.Canvas,
     surfaceBright = GeneratedColors.Surface,
     surfaceContainerLowest = GeneratedColors.Surface,
@@ -142,7 +164,8 @@ val DarkFahrplanColors =
     primaryContainer = GeneratedColors.Dark.BrandSoft,
     onPrimaryContainer = GeneratedColors.Dark.BrandStrong,
     inversePrimary = GeneratedColors.Dark.BrandLight,
-    secondary = GeneratedColors.Dark.BrandLight,
+    // Wie im hellen Satz: --brand-strong als Textflaeche, nicht --brand-light.
+    secondary = GeneratedColors.Dark.BrandStrong,
     onSecondary = GeneratedColors.Dark.OnLine,
     secondaryContainer = GeneratedColors.Dark.BrandFaded,
     onSecondaryContainer = GeneratedColors.Dark.Ink,
@@ -166,6 +189,23 @@ val DarkFahrplanColors =
     outline = GeneratedColors.Dark.BorderStrong,
     outlineVariant = GeneratedColors.Dark.Line,
     scrim = GeneratedColors.Dark.Scrim,
+    /*
+      Fixed-Rollen sind per Definition theme-unabhaengig: derselbe helle Ton wie
+      im hellen Satz, damit sie unter beiden Themes gleich aussehen. Die
+      On-Farben bleiben dunkel, weil die Flaeche hell bleibt.
+    */
+    primaryFixed = GeneratedColors.BrandSoft,
+    primaryFixedDim = GeneratedColors.BrandFaded,
+    onPrimaryFixed = GeneratedColors.Ink,
+    onPrimaryFixedVariant = GeneratedColors.BrandStrong,
+    secondaryFixed = GeneratedColors.BrandSoft,
+    secondaryFixedDim = GeneratedColors.BrandFaded,
+    onSecondaryFixed = GeneratedColors.Ink,
+    onSecondaryFixedVariant = GeneratedColors.BrandStrong,
+    tertiaryFixed = GeneratedColors.DelaySoft,
+    tertiaryFixedDim = GeneratedColors.DelaySoft,
+    onTertiaryFixed = GeneratedColors.Delay,
+    onTertiaryFixedVariant = GeneratedColors.Delay,
     surfaceDim = GeneratedColors.Dark.Canvas,
     surfaceBright = GeneratedColors.Dark.Surface,
     surfaceContainerLowest = GeneratedColors.Dark.Surface,

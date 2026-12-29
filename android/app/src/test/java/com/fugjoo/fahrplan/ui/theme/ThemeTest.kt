@@ -111,8 +111,104 @@ class ThemeTest {
     assertEquals(BricolageFamily, typography.displayLarge.fontFamily)
   }
 
+  /** `secondary` traegt Text und darf deshalb nicht der Illustrations-Ton sein. */
+  @Test
+  fun secondaryIsTheReadableBrandTone() {
+    assertEquals(GeneratedColors.BrandStrong, LightFahrplanColors.secondary)
+    assertEquals(GeneratedColors.Dark.BrandStrong, DarkFahrplanColors.secondary)
+    assertNotEquals(GeneratedColors.BrandLight, LightFahrplanColors.secondary)
+    assertNotEquals(GeneratedColors.Dark.BrandLight, DarkFahrplanColors.secondary)
+  }
+
+  /** Jede Rolle mit Text darauf muss AA erreichen, in beiden Themes. */
+  @Test
+  fun textPairsReachAaContrast() {
+    assertPairsReachAa("hell", LightFahrplanColors, textPairs(LightFahrplanColors))
+    assertPairsReachAa("dunkel", DarkFahrplanColors, textPairs(DarkFahrplanColors))
+  }
+
+  /**
+   * Die "Fixed"-Rollen haben Material-Baseline-Lavendel, wenn man sie nicht
+   * setzt. Sie muessen aus der Marke kommen — und in beiden Themes derselbe
+   * Ton sein, sonst sind sie nicht fix.
+   */
+  @Test
+  fun fixedRolesComeFromGeneratedBrand() {
+    listOf(LightFahrplanColors, DarkFahrplanColors).forEach { colors ->
+      assertEquals(GeneratedColors.BrandSoft, colors.primaryFixed)
+      assertEquals(GeneratedColors.BrandFaded, colors.primaryFixedDim)
+      assertEquals(GeneratedColors.Ink, colors.onPrimaryFixed)
+      assertEquals(GeneratedColors.BrandStrong, colors.onPrimaryFixedVariant)
+      assertEquals(GeneratedColors.BrandSoft, colors.secondaryFixed)
+      assertEquals(GeneratedColors.BrandFaded, colors.secondaryFixedDim)
+      assertEquals(GeneratedColors.Ink, colors.onSecondaryFixed)
+      assertEquals(GeneratedColors.BrandStrong, colors.onSecondaryFixedVariant)
+      assertEquals(GeneratedColors.DelaySoft, colors.tertiaryFixed)
+      assertEquals(GeneratedColors.DelaySoft, colors.tertiaryFixedDim)
+      assertEquals(GeneratedColors.Delay, colors.onTertiaryFixed)
+      assertEquals(GeneratedColors.Delay, colors.onTertiaryFixedVariant)
+    }
+    // Fix heisst: hell und dunkel tragen denselben Wert.
+    assertEquals(LightFahrplanColors.primaryFixed, DarkFahrplanColors.primaryFixed)
+    assertEquals(LightFahrplanColors.tertiaryFixed, DarkFahrplanColors.tertiaryFixed)
+    // Und nicht die Baseline (M3-Lavendel #EADDFF bzw. #6750A4).
+    assertNotEquals(Color(0xFFEADDFF), LightFahrplanColors.primaryFixed)
+    assertNotEquals(Color(0xFF6750A4), LightFahrplanColors.primaryFixedDim)
+  }
+
+  private fun assertPairsReachAa(
+    label: String,
+    colors: ColorScheme,
+    pairs: List<Pair<String, Pair<Color, Color>>>,
+  ) {
+    for ((name, pair) in pairs) {
+      val (foreground, background) = pair
+      val ratio = contrast(foreground, background)
+      assertTrue(
+        "$label: $name erreicht nur ${"%.2f".format(ratio)}:1 (AA verlangt 4,5:1)",
+        ratio >= 4.5f,
+      )
+    }
+  }
+
   private companion object {
     const val DARK = "[data-theme=\"dark\"]"
+
+    /** Kontrast nach WCAG 2.2: (heller + 0,05) / (dunkler + 0,05). */
+    fun contrast(foreground: Color, background: Color): Float {
+      val lighter = maxOf(foreground.luminance(), background.luminance())
+      val darker = minOf(foreground.luminance(), background.luminance())
+      return (lighter + 0.05f) / (darker + 0.05f)
+    }
+
+    /** Text auf Flaeche — die Paare, die die UI wirklich setzt. */
+    fun textPairs(c: ColorScheme): List<Pair<String, Pair<Color, Color>>> =
+      listOf(
+        "primary/onPrimary" to (c.primary to c.onPrimary),
+        "secondary/onSecondary" to (c.secondary to c.onSecondary),
+        "primaryContainer/onPrimaryContainer" to (c.primaryContainer to c.onPrimaryContainer),
+        "secondaryContainer/onSecondaryContainer" to
+          (c.secondaryContainer to c.onSecondaryContainer),
+        "tertiary/onTertiary" to (c.tertiary to c.onTertiary),
+        "tertiaryContainer/onTertiaryContainer" to (c.tertiaryContainer to c.onTertiaryContainer),
+        "error/onError" to (c.error to c.onError),
+        "errorContainer/onErrorContainer" to (c.errorContainer to c.onErrorContainer),
+        "background/onBackground" to (c.background to c.onBackground),
+        "surface/onSurface" to (c.surface to c.onSurface),
+        "surfaceVariant/onSurfaceVariant" to (c.surfaceVariant to c.onSurfaceVariant),
+        "inverseSurface/inverseOnSurface" to (c.inverseSurface to c.inverseOnSurface),
+        "primaryFixed/onPrimaryFixed" to (c.primaryFixed to c.onPrimaryFixed),
+        "primaryFixedDim/onPrimaryFixed" to (c.primaryFixedDim to c.onPrimaryFixed),
+        "primaryFixed/onPrimaryFixedVariant" to (c.primaryFixed to c.onPrimaryFixedVariant),
+        "secondaryFixed/onSecondaryFixed" to (c.secondaryFixed to c.onSecondaryFixed),
+        "secondaryFixedDim/onSecondaryFixed" to (c.secondaryFixedDim to c.onSecondaryFixed),
+        "secondaryFixed/onSecondaryFixedVariant" to
+          (c.secondaryFixed to c.onSecondaryFixedVariant),
+        "tertiaryFixed/onTertiaryFixed" to (c.tertiaryFixed to c.onTertiaryFixed),
+        "tertiaryFixedDim/onTertiaryFixed" to (c.tertiaryFixedDim to c.onTertiaryFixed),
+        "tertiaryFixed/onTertiaryFixedVariant" to
+          (c.tertiaryFixed to c.onTertiaryFixedVariant),
+      )
 
     /** Die Tokens-Datei des Web-Projekts, aus dem Modulverzeichnis `android/app`. */
     val tokensCss: String by lazy {

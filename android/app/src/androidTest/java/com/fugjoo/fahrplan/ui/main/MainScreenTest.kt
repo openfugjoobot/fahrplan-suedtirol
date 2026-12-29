@@ -19,7 +19,8 @@ class MainScreenTest {
 
   @Test
   fun firstItem_exists() {
-    FAKE_DATA.forEach { composeTestRule.onNodeWithText("Hello $it!").assertExists() }
+    // `Greeting` rendert "Hello <name> !" (Leerzeichen vor dem Ausrufezeichen).
+    FAKE_DATA.forEach { composeTestRule.onNodeWithText("Hello $it !").assertExists() }
   }
 }
 
