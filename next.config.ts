@@ -29,6 +29,16 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
 
+  /*
+    Dev-Server: Playwright oeffnet die App unter `127.0.0.1:3200`, waehrend
+    Next seine Dev-Ressourcen (`/_next/hmr`, Chunks) als eigenen Ursprung
+    ansieht. Seit Next 16 sind fremde Ursprünge dafuer gesperrt — der Browser
+    verweigert die Skripte, die Seite hydratisiert nie, und jeder Test laeuft
+    in den Timeout (gemessen 29.12.: 114 von 210). Gilt nur fuer den
+    Dev-Server; im Build und in der Produktion ist die Liste ohne Wirkung.
+  */
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
+
   async headers() {
     return [
       {
