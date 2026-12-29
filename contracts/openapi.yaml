@@ -5,7 +5,9 @@ info:
   summary: Auskunft für Südtirols öffentliche Verkehrsmittel.
   description: |
     Die API der Web-App, aus der sie selbst liest. Sie ist der Vertrag zu
-    Android und iOS (`shared/features/parity.yaml` verweist hierher).
+    Android und iOS — die maschinenlesbare Seite davon (die Paritätsdatei
+    `shared/features/parity.yaml` ist vorerst entfernt, siehe
+    `shared/README.md`).
 
     **Herkunft dieser Datei.** Sie ist aus dem Code geschrieben, nicht aus einer
     Absicht: die Query-Parameter aus den Zod-Schemata der Routen

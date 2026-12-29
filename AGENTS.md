@@ -225,8 +225,9 @@ nicht über das DOM prüfen (WebGL): `e2e/helpers/map.ts` projiziert `__stops` m
   `lib/catalog.json`; `npm run design:check` prüft Dateien, Exporte und
   Screenshots. Nach Token-/Moduländerung PDF im selben Commit neu bauen.
 - Wegwerfskripte nach `/tmp/opencode`, nicht ins Repo.
-- `shared/` ist der Vertrag zu Android/iOS: Tokens, Texte, Fixtures und
-  `features/parity.yaml`. Änderungen dort und im Web-Katalog zusammen.
+- `shared/` ist der Vertrag zu Android/iOS: Tokens, Texte und Fixtures.
+  Änderungen dort und im Web-Katalog zusammen. (`features/parity.yaml` ist
+  vorerst entfernt — siehe `shared/README.md`.)
 
 ## Wenn du unsicher bist
 

@@ -53,8 +53,8 @@ Commit neu gebaut. `docs/design/README.md` beschreibt den Aufbau.
 
 ## Gemeinsame Quellen (`shared/`)
 
-`shared/design/tokens.json`, `shared/content/*.json` und
-`shared/features/parity.yaml` sind der Vertrag zu Android und iOS. Solange es
+`shared/design/tokens.json` und `shared/content/*.json` sind der Vertrag zu
+Android und iOS; dazu die Fixtures unter `shared/fixtures/`. Solange es
 keinen Generator gibt, müssen `tokens.css` und `src/i18n/messages/*.ts`
 deckungsgleich bleiben; die Tests `tokensParity` und `contentParity` erzwingen
 das. Änderungen an Texten oder Tokens passieren auf beiden Seiten.
