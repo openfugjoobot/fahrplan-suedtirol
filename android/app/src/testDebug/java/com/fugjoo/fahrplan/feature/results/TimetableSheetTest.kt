@@ -316,7 +316,125 @@ class TimetableSheetTest {
     rule.onAllNodesWithText("11:36", useUnmergedTree = true).onFirst().assertIsDisplayed()
   }
 
+  // --- Peek im kurzen Fenster ----------------------------------------------
+
+  @Test
+  fun peekHeightIsAThirdOnTallWindowsAndAtLeastOneRowOnShortOnes() {
+    assertEquals(245f, sheetPeekHeight(700.dp).value, 0.01f)
+    assertEquals(180.dp, sheetPeekHeight(240.dp))
+    assertEquals(100.dp, sheetPeekHeight(100.dp))
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun shortPeekShowsTheFirstConnectionRow() {
+    setPeek(state(connections = 4))
+
+    // Nicht nur „die letzte ist versteckt“: die erste Zeile muss im Bild sein.
+    rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
+    rule.onAllNodesWithTag("connection_row").onLast().assertIsNotDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h500dp-420dpi")
+  fun peekAtMediumHeightShowsTheFirstConnectionRow() {
+    setPeek(state(connections = 4))
+
+    rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
+    rule.onAllNodesWithTag("connection_row").onLast().assertIsNotDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun emptyAtShortPeekIsVisible() {
+    setPeek(state(connections = 0))
+
+    rule.onNodeWithTag("results_empty").assertIsDisplayed()
+    rule.onNodeWithText("No connection found").assertIsDisplayed()
+  }
+
+  @Test
+  fun emptyAtPhonePeekIsVisible() {
+    setPeek(state(connections = 0))
+
+    rule.onNodeWithTag("results_empty").assertIsDisplayed()
+    rule.onNodeWithText("No connection found").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun loadingAtShortPeekIsVisible() {
+    setPeek(state(connections = 0, result = false, loading = true))
+
+    rule.onNodeWithTag("results_loading").assertIsDisplayed()
+    rule.onNodeWithText("Searching connections").assertIsDisplayed()
+  }
+
+  @Test
+  fun loadingAtPhonePeekIsVisible() {
+    setPeek(state(connections = 0, result = false, loading = true))
+
+    rule.onNodeWithTag("results_loading").assertIsDisplayed()
+    rule.onNodeWithText("Searching connections").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun errorAtShortPeekIsVisible() {
+    setPeek(
+      state(
+        connections = 0,
+        result = false,
+        error = TimetableError(TimetableErrorKind.UNEXPECTED),
+      )
+    )
+
+    rule.onNodeWithTag("results_error").assertIsDisplayed()
+    rule.onNodeWithText("Unexpected error.").assertIsDisplayed()
+  }
+
+  @Test
+  fun errorAtPhonePeekIsVisible() {
+    setPeek(
+      state(
+        connections = 0,
+        result = false,
+        error = TimetableError(TimetableErrorKind.UNEXPECTED),
+      )
+    )
+
+    rule.onNodeWithTag("results_error").assertIsDisplayed()
+    rule.onNodeWithText("Unexpected error.").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun shortPeekLeavesTheClippedMapHintOut() {
+    setPeek(state(connections = 4))
+
+    // Der Streifen unter dem Blatt ist zu schmal fuer den zentrierten Hinweis;
+    // er wuerde sonst halb unter der Blattkante haengen.
+    rule.onAllNodesWithText("Map view follows in a later step.").assertCountEquals(0)
+    rule.onNodeWithTag("map_placeholder").assertExists()
+  }
+
+  @Test
+  fun peekOnAPhoneKeepsTheMapHint() {
+    setPeek(state(connections = 4))
+
+    rule.onAllNodesWithText("Map view follows in a later step.").assertCountEquals(1)
+  }
+
   // --- Helfer ---------------------------------------------------------------
+
+  private fun setPeek(uiState: TimetableUiState) {
+    rule.setContent {
+      FahrplanTheme(darkTheme = false) {
+        TimetableScreen(state = uiState, onOpenSearch = {}, onSelect = {}, onSnap = {})
+      }
+    }
+    rule.waitForIdle()
+  }
 
   private fun setFull(uiState: TimetableUiState, onSelect: (Int) -> Unit = {}) {
     rule.setContent {

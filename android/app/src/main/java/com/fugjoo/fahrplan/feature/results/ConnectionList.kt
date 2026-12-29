@@ -47,7 +47,11 @@ fun ConnectionList(
 ) {
   val connections = result?.connections.orEmpty()
 
-  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+  // Zustaende (leer, laedt, Fehler, Aufforderung) stehen **oben** unter der
+  // Ueberschrift, nicht mittig in der ganzen Blattflaeche: Peek zeigt nur den
+  // oberen Streifen, eine zentrierte Meldung laege darunter ausserhalb des
+  // Bildes. Die Liste selbst scrollt unabhaengig davon.
+  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     when {
       error != null ->
         ResultMessage(

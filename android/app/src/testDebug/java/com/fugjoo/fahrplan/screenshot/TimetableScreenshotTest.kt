@@ -468,14 +468,37 @@ class TimetableScreenshotTest : ScreenshotTest() {
   }
 
   /**
-   * Der Leerzustand auf Peek: das Blatt bleibt nach einer Suche auf Peek, dort
-   * steht nur die Ueberschrift — die Meldung liegt unter der Kante. Das Bild
-   * haelt den Ist-Zustand fest; die Beurteilung steht im Task-Bericht.
+   * Der Leerzustand auf Peek: seit der Peek-Untergrenze steht die Meldung
+   * direkt unter der Ueberschrift und ist ohne Aufziehen lesbar.
    */
   @Test
   @Config(qualifiers = "de-w400dp-h500dp-xhdpi")
   fun emptyOnPeek() {
     startTimetable(ScreenshotStates.empty.copy(sheetSnap = SheetSnap.PEEK))
     capture("results_empty_peek_400x500")
+  }
+
+  /** Leerzustand im kurzen Fenster (400 dp hoch): eine Zeile Platz reicht. */
+  @Test
+  @Config(qualifiers = "de-w400dp-h400dp-xhdpi")
+  fun emptyOnShortPeek() {
+    startTimetable(ScreenshotStates.empty.copy(sheetSnap = SheetSnap.PEEK))
+    capture("results_empty_peek_400x400")
+  }
+
+  /** Laden auf Peek: Spinner und Satz stehen oben im sichtbaren Streifen. */
+  @Test
+  @Config(qualifiers = "de-w400dp-h500dp-xhdpi")
+  fun loadingOnPeek() {
+    startTimetable(ScreenshotStates.loading.copy(sheetSnap = SheetSnap.PEEK))
+    capture("results_loading_peek_400x500")
+  }
+
+  /** Fehler auf Peek: die Meldung ist ohne Aufziehen sichtbar. */
+  @Test
+  @Config(qualifiers = "de-w400dp-h500dp-xhdpi")
+  fun errorOnPeek() {
+    startTimetable(ScreenshotStates.error.copy(sheetSnap = SheetSnap.PEEK))
+    capture("results_error_peek_400x500")
   }
 }

@@ -2,7 +2,6 @@ package com.fugjoo.fahrplan.feature.results
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
 import com.fugjoo.fahrplan.domain.model.Connection
@@ -42,12 +42,27 @@ import com.fugjoo.fahrplan.feature.timetable.TimetableUiState
 private const val PeekFraction = 0.35f
 
 /**
+ * Untergrenze fuer Peek: eine Zeile braucht Griff, Ueberschrift und Inhalt.
+ *
+ * Im kurzen Fenster (400–500 dp hoch) waeren 35 % nur Griff und Ueberschrift.
+ * 180 dp tragen bei 1,0-facher Schrift eine Verbindungszeile; darueber bleibt
+ * die 35-%-Regel unveraendert.
+ */
+private val MinPeekHeight = 180.dp
+
+/** Peek-Hoehe: 35 % der Flaeche, aber nie weniger als eine Zeile (bis zur Flaeche). */
+internal fun sheetPeekHeight(maxHeight: Dp): Dp =
+  maxOf(maxHeight * PeekFraction, minOf(MinPeekHeight, maxHeight))
+
+/**
  * Das persistente Ergebnisblatt.
  *
  * Es gibt keinen versteckten Zustand und keinen Scrim: das Blatt ist immer da,
- * Peek zeigt die oberen 35 % der Flaeche, Full reicht bis unter Kopfzeile und
- * Routenkarte (der Gastgeber legt es unter beide). Bewegung und Einrasten
- * kommen von Material, nicht von einer zweiten Physik wie im Web.
+ * Peek zeigt die oberen 35 % der Flaeche — mindestens aber eine Zeile
+ * ([MinPeekHeight]), damit im kurzen Fenster nicht nur der Griff steht. Full
+ * reicht bis unter Kopfzeile und Routenkarte (der Gastgeber legt es unter
+ * beide). Bewegung und Einrasten kommen von Material, nicht von einer zweiten
+ * Physik wie im Web.
  *
  * [state.sheetSnap] ist die einzige Wahrheit der Stufe: eine Geste meldet sich
  * ueber [onSnap], ein Wechsel von aussen (zurueck aus dem Detail) zieht das
@@ -65,7 +80,7 @@ fun TimetableSheet(
   onCloseDetail: () -> Unit = {},
 ) {
   BoxWithConstraints(modifier = modifier.testTag("timetable_region")) {
-    val peekHeight = maxHeight * PeekFraction
+    val peekHeight = sheetPeekHeight(maxHeight)
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
 
     LaunchedEffect(state.sheetSnap) {
@@ -180,30 +195,39 @@ private fun TimetableSheetContent(state: TimetableUiState, onSelect: (Int) -> Un
  * Die Kartenflaeche des Prototyps: eine neutrale Flaeche mit einem Hinweis,
  * kein nachgebauter Live-Bestand. Die Karte kommt in einem eigenen Paket; bis
  * dahin waeren erfundene Fahrzeuge oder Halte ein Versprechen ohne Deckung.
+ *
+ * Der Hinweis erscheint nur, wenn der sichtbare Streifen hoch genug ist: im
+ * kurzen Fenster bleibt unter dem Blatt nur ein schmaler Streifen, in dem der
+ * zentrierte Text sonst halb abgeschnitten unter der Blattkante haengt.
  */
 @Composable
 private fun MapPlaceholder(modifier: Modifier = Modifier) {
-  Box(
+  BoxWithConstraints(
     modifier =
       modifier.testTag("map_placeholder").background(MaterialTheme.colorScheme.surfaceVariant),
     contentAlignment = Alignment.Center,
   ) {
-    Column(
-      modifier = Modifier.padding(24.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-      Text(
-        text = stringResource(R.string.map_placeholder),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        text = stringResource(R.string.map_placeholder_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-      )
+    if (maxHeight >= MinMapHintHeight) {
+      Column(
+        modifier = Modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.map_placeholder),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          text = stringResource(R.string.map_placeholder_note),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+      }
     }
   }
 }
+
+/** Unter dieser Hoehe bliebe vom Kartenhinweis nur ein abgeschnittener Rest. */
+private val MinMapHintHeight = 96.dp
