@@ -38,4 +38,55 @@
     <string name="error_rejected">The timetable server rejected the request.</string>
     <string name="error_bad_request">Invalid request</string>
     <string name="error_unexpected">Unexpected error.</string>
+
+    <!-- Verbindungsliste im persistenten Blatt -->
+    <string name="results_connections">Connections</string>
+    <string name="results_searching">Searching connections</string>
+    <string name="results_empty">No connection found</string>
+    <string name="results_empty_hint">Try a later departure, another mode of transport or a different destination.</string>
+    <string name="results_prompt">Choose start and destination to see connections.</string>
+    <string name="results_direct">direct</string>
+    <string name="results_other_day">On %1$s</string>
+    <string name="results_notices">Alerts for this connection</string>
+    <plurals name="results_interchange">
+        <item quantity="one">1 change</item>
+        <item quantity="other">%1$d changes</item>
+    </plurals>
+    <plurals name="results_delay">
+        <item quantity="one">1 minute delay</item>
+        <item quantity="other">%1$d minutes delay</item>
+    </plurals>
+
+    <!-- Puenktlichkeit: „puenktlich“ nur bei gemessener Prognose -->
+    <string name="punctuality_punctual">on time</string>
+    <string name="punctuality_no_realtime">no real-time data</string>
+    <plurals name="punctuality_early">
+        <item quantity="one">1 minute early</item>
+        <item quantity="other">%1$d minutes early</item>
+    </plurals>
+
+    <!-- Dauer: sichtbar kompakt, vorgelesen ausgeschrieben -->
+    <string name="duration_hours_minutes">%1$s %2$s</string>
+    <plurals name="duration_minutes">
+        <item quantity="one">1 minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">1 hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+
+    <!-- Zeiten und Etappen -->
+    <string name="detail_departing">Departure</string>
+    <string name="detail_arriving">Arrival</string>
+    <plurals name="detail_walk">
+        <item quantity="one">Walk 1 minute</item>
+        <item quantity="other">Walk %1$d minutes</item>
+    </plurals>
+
+    <!-- Karte (im Prototyp nur ein neutraler Platzhalter) -->
+    <string name="map_walk">Walk</string>
+    <string name="map_unknown_line">Unknown line</string>
+    <string name="map_placeholder">Map</string>
+    <string name="map_placeholder_note">Map view follows in a later step.</string>
 </resources>

@@ -30,4 +30,56 @@
     <string name="error_rejected">Il server dell\'orario ha rifiutato la richiesta.</string>
     <string name="error_bad_request">Richiesta non valida</string>
     <string name="error_unexpected">Errore imprevisto.</string>
+
+    <string name="results_connections">Collegamenti</string>
+    <string name="results_searching">Ricerca collegamenti</string>
+    <string name="results_empty">Nessun collegamento trovato</string>
+    <string name="results_empty_hint">Prova una partenza più tarda, un altro mezzo o un\'altra destinazione.</string>
+    <string name="results_prompt">Scegli partenza e destinazione per vedere i collegamenti.</string>
+    <string name="results_direct">diretto</string>
+    <string name="results_other_day">Il %1$s</string>
+    <string name="results_notices">Avvisi sul collegamento</string>
+    <plurals name="results_interchange">
+        <item quantity="one">1 cambio</item>
+        <item quantity="other">%1$d cambi</item>
+        <item quantity="many">%1$d cambi</item>
+    </plurals>
+    <plurals name="results_delay">
+        <item quantity="one">Ritardo 1 minuto</item>
+        <item quantity="other">Ritardo %1$d minuti</item>
+        <item quantity="many">Ritardo %1$d minuti</item>
+    </plurals>
+
+    <string name="punctuality_punctual">in orario</string>
+    <string name="punctuality_no_realtime">nessun dato in tempo reale</string>
+    <plurals name="punctuality_early">
+        <item quantity="one">1 minuto di anticipo</item>
+        <item quantity="other">%1$d minuti di anticipo</item>
+        <item quantity="many">%1$d minuti di anticipo</item>
+    </plurals>
+
+    <string name="duration_hours_minutes">%1$s e %2$s</string>
+    <plurals name="duration_minutes">
+        <item quantity="one">1 minuto</item>
+        <item quantity="other">%1$d minuti</item>
+        <item quantity="many">%1$d minuti</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">1 ora</item>
+        <item quantity="other">%1$d ore</item>
+        <item quantity="many">%1$d ore</item>
+    </plurals>
+
+    <string name="detail_departing">Partenza</string>
+    <string name="detail_arriving">Arrivo</string>
+    <plurals name="detail_walk">
+        <item quantity="one">A piedi 1 minuto</item>
+        <item quantity="other">A piedi %1$d minuti</item>
+        <item quantity="many">A piedi %1$d minuti</item>
+    </plurals>
+
+    <string name="map_walk">A piedi</string>
+    <string name="map_unknown_line">Linea sconosciuta</string>
+    <string name="map_placeholder">Mappa</string>
+    <string name="map_placeholder_note">La mappa seguirà in un passaggio successivo.</string>
 </resources>

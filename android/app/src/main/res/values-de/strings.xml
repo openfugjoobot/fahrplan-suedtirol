@@ -30,4 +30,50 @@
     <string name="error_rejected">Der Fahrplan-Server hat die Anfrage abgelehnt.</string>
     <string name="error_bad_request">Ungültige Anfrage</string>
     <string name="error_unexpected">Unerwarteter Fehler.</string>
+
+    <string name="results_connections">Verbindungen</string>
+    <string name="results_searching">Verbindungen werden gesucht</string>
+    <string name="results_empty">Keine Verbindung gefunden</string>
+    <string name="results_empty_hint">Versuche eine spätere Abfahrt, ein weiteres Verkehrsmittel oder ein anderes Ziel.</string>
+    <string name="results_prompt">Start und Ziel wählen, um Verbindungen zu sehen.</string>
+    <string name="results_direct">direkt</string>
+    <string name="results_other_day">Am %1$s</string>
+    <string name="results_notices">Meldungen zur Verbindung</string>
+    <plurals name="results_interchange">
+        <item quantity="one">1× umsteigen</item>
+        <item quantity="other">%1$d× umsteigen</item>
+    </plurals>
+    <plurals name="results_delay">
+        <item quantity="one">1 Minute Verspätung</item>
+        <item quantity="other">%1$d Minuten Verspätung</item>
+    </plurals>
+
+    <string name="punctuality_punctual">pünktlich</string>
+    <string name="punctuality_no_realtime">keine Echtzeit</string>
+    <plurals name="punctuality_early">
+        <item quantity="one">1 Minute zu früh</item>
+        <item quantity="other">%1$d Minuten zu früh</item>
+    </plurals>
+
+    <string name="duration_hours_minutes">%1$s %2$s</string>
+    <plurals name="duration_minutes">
+        <item quantity="one">1 Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">1 Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+
+    <string name="detail_departing">Abfahrt</string>
+    <string name="detail_arriving">Ankunft</string>
+    <plurals name="detail_walk">
+        <item quantity="one">Fußweg 1 Minute</item>
+        <item quantity="other">Fußweg %1$d Minuten</item>
+    </plurals>
+
+    <string name="map_walk">Fußweg</string>
+    <string name="map_unknown_line">Linie unbekannt</string>
+    <string name="map_placeholder">Karte</string>
+    <string name="map_placeholder_note">Die Kartenansicht folgt in einem späteren Schritt.</string>
 </resources>
