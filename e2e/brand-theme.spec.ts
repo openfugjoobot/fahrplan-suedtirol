@@ -15,7 +15,17 @@ import { APP_PATH } from "./helpers/app";
 
 /** Darf die Hydration verhindern — der erste Frame bleibt dadurch stehen. */
 async function ohneHydration(page: Page, theme: "dark" | "light") {
-  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+  /*
+    Nur Skripte blocken, nicht den ganzen Pfad.
+
+    Seit Next 16 liegt das Stylesheet unter `/_next/static/chunks/…css`. Der
+    frueher pauschale Filter auf diesen Pfad riss deshalb auch die Gestaltung
+    heraus: ohne CSS standen beide Zeichen da (`display: inline`), und der Test
+    meldete einen Fehler, den die App nicht hatte.
+  */
+  await page.route("**/_next/static/**", (route) =>
+    route.request().resourceType() === "script" ? route.abort() : route.continue(),
+  );
   await page.addInitScript((wahl) => {
     window.localStorage.setItem("fahrplan-theme", wahl);
   }, theme);
