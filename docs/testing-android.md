@@ -113,10 +113,13 @@ Dazu Varianten und weitere Zustände:
 - Lange Ortsnamen aus der Fixture (`results_peek_long_names_*`): die zwei
   längsten Haltestellennamen der Verbindung als Start und Ziel.
 
-Peek ist mindestens 180 dp hoch (35 % der Fläche, aber nie weniger), damit auch
-im kurzen Fenster Griff, Überschrift und eine Zeile sichtbar sind. Leer-, Lade-
-und Fehlermeldung stehen oben im Blatt, nicht mittig in der ganzen Fläche —
-sonst lägen sie unter der Peek-Kante.
+Peek ist 35 % der Fläche, mindestens aber eine Zeile: 180 dp Grundmaß plus
+Schriftzuwachs (0,5 × 120 dp bei 1,5-facher Schrift) plus untere
+Navigationsleiste, gedeckelt auf die verfügbare Höhe. So bleiben Griff,
+Überschrift und die erste Zeile auch im kurzen Fenster über der Systemleiste.
+Leer-, Lade- und Fehlermeldung stehen oben im Blatt, nicht mittig in der ganzen
+Fläche — sonst lägen sie unter der Peek-Kante; sie sind als Live-Region
+anhörbar (Laden/Leer höflich, Fehler bestimmt).
 
 Alle Zustände stammen aus den gebündelten Fixtures; kein Bild braucht Netz.
 Ortsnamen bleiben auch in `it`/`en` deutsch — EFA liefert keine englischen
