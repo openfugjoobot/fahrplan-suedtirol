@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -25,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,14 +48,27 @@ private const val PeekFraction = 0.35f
  * Untergrenze fuer Peek: eine Zeile braucht Griff, Ueberschrift und Inhalt.
  *
  * Im kurzen Fenster (400–500 dp hoch) waeren 35 % nur Griff und Ueberschrift.
- * 180 dp tragen bei 1,0-facher Schrift eine Verbindungszeile; darueber bleibt
- * die 35-%-Regel unveraendert.
+ * 180 dp tragen bei 1,0-facher Schrift eine Verbindungszeile. Bei groesserer
+ * Schrift waechst der Textanteil mit (rund 120 dp je zusaetzlicher Skalierung),
+ * und die untere Systemleiste kommt als eigener Platz dazu — beides wird vor
+ * dem Deckeln auf die Flaeche addiert.
  */
 private val MinPeekHeight = 180.dp
+private val FontScaleGrowth = 120.dp
 
-/** Peek-Hoehe: 35 % der Flaeche, aber nie weniger als eine Zeile (bis zur Flaeche). */
-internal fun sheetPeekHeight(maxHeight: Dp): Dp =
-  maxOf(maxHeight * PeekFraction, minOf(MinPeekHeight, maxHeight))
+/**
+ * Peek-Hoehe: 35 % der Flaeche, aber nie weniger als eine Zeile.
+ *
+ * [fontScale] kommt aus `LocalDensity` der Komposition, [bottomInset] aus der
+ * unteren Systemleiste. Beides gehoert in die Untergrenze, damit Griff,
+ * Ueberschrift und erste Zeile auch bei 1,5-facher Schrift **ueber** der
+ * Navigationsleiste liegen.
+ */
+internal fun sheetPeekHeight(maxHeight: Dp, fontScale: Float, bottomInset: Dp): Dp {
+  val growth = FontScaleGrowth * (fontScale.coerceAtLeast(1f) - 1f)
+  val minimum = MinPeekHeight + growth + bottomInset
+  return maxOf(maxHeight * PeekFraction, minOf(minimum, maxHeight))
+}
 
 /**
  * Das persistente Ergebnisblatt.
@@ -78,9 +94,10 @@ fun TimetableSheet(
   sheetState: SheetState = rememberTimetableSheetState(state.sheetSnap, onSnap),
   detail: Connection? = null,
   onCloseDetail: () -> Unit = {},
+  bottomInset: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
 ) {
   BoxWithConstraints(modifier = modifier.testTag("timetable_region")) {
-    val peekHeight = sheetPeekHeight(maxHeight)
+    val peekHeight = sheetPeekHeight(maxHeight, LocalDensity.current.fontScale, bottomInset)
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
 
     LaunchedEffect(state.sheetSnap) {
@@ -97,7 +114,9 @@ fun TimetableSheet(
     BottomSheetScaffold(
       scaffoldState = scaffoldState,
       sheetPeekHeight = peekHeight,
-      sheetDragHandle = { BottomSheetDefaults.DragHandle() },
+      sheetDragHandle = {
+        BottomSheetDefaults.DragHandle(modifier = Modifier.testTag("sheet_handle"))
+      },
       sheetContent = {
         if (detail != null) {
           // Kompakt: das Detail ersetzt die Liste im selben Blatt. Der
@@ -106,10 +125,10 @@ fun TimetableSheet(
           ConnectionDetail(
             connection = detail,
             onBack = onCloseDetail,
-            modifier = Modifier.navigationBarsPadding(),
+            modifier = Modifier.padding(bottom = bottomInset),
           )
         } else {
-          TimetableSheetContent(state = state, onSelect = onSelect)
+          TimetableSheetContent(state = state, onSelect = onSelect, bottomInset = bottomInset)
         }
       },
       containerColor = MaterialTheme.colorScheme.background,
@@ -167,10 +186,17 @@ private fun SheetSnap.toSheetValue(): SheetValue =
   }
 
 @Composable
-private fun TimetableSheetContent(state: TimetableUiState, onSelect: (Int) -> Unit) {
+private fun TimetableSheetContent(
+  state: TimetableUiState,
+  onSelect: (Int) -> Unit,
+  bottomInset: Dp,
+) {
   Column(
     modifier =
-      Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding().testTag("timetable_sheet")
+      Modifier.fillMaxWidth()
+        .fillMaxHeight()
+        .padding(bottom = bottomInset)
+        .testTag("timetable_sheet")
   ) {
     Text(
       text = stringResource(R.string.results_connections),
@@ -207,7 +233,7 @@ private fun MapPlaceholder(modifier: Modifier = Modifier) {
       modifier.testTag("map_placeholder").background(MaterialTheme.colorScheme.surfaceVariant),
     contentAlignment = Alignment.Center,
   ) {
-    if (maxHeight >= MinMapHintHeight) {
+    if (maxHeight >= MinMapHintHeight * LocalDensity.current.fontScale) {
       Column(
         modifier = Modifier.padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

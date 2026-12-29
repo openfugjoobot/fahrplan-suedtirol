@@ -291,7 +291,7 @@ class TimetableViewModelTest {
   }
 
   @Test
-  fun focusingAFieldKeepsItsSelectedStopAndOpensAnEmptyDraft() {
+  fun focusingAFieldKeepsItsSelectedStopVisible() {
     val viewModel = viewModel(FakeTimetableRepository())
     viewModel.selectStop(StopField.START, start)
 
@@ -300,7 +300,9 @@ class TimetableViewModelTest {
     val state = viewModel.uiState.value
     assertEquals(start, state.form.from)
     assertEquals(StopField.START, state.activeField)
-    assertEquals("", state.draftQuery)
+    // Der Entwurf traegt den gespeicherten Namen, nicht einen leeren String:
+    // das Feld zeigt nach dem Antippen denselben Wert, mit dem es sucht.
+    assertEquals(start.displayName, state.draftQuery)
     assertTrue(state.suggestions.isEmpty())
     assertFalse(state.stopLoading)
   }
@@ -327,6 +329,25 @@ class TimetableViewModelTest {
 
     assertNull(viewModel.uiState.value.form.from)
     assertEquals("Boz", viewModel.uiState.value.draftQuery)
+  }
+
+  @Test
+  fun unchangedTextKeepsTheSelectionAndTypingThenClearingDropsIt() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+    viewModel.focusField(StopField.START)
+
+    // Ein onChange mit exakt dem gespeicherten Namen ist keine Aenderung.
+    viewModel.updateQuery(StopField.START, start.displayName)
+    assertEquals(start, viewModel.uiState.value.form.from)
+
+    viewModel.updateQuery(StopField.START, "Boz")
+    assertNull(viewModel.uiState.value.form.from)
+
+    // Leeren darf die alte Haltestelle nicht wiederbeleben.
+    viewModel.updateQuery(StopField.START, "")
+    assertNull(viewModel.uiState.value.form.from)
+    assertEquals("", viewModel.uiState.value.draftQuery)
   }
 
   @Test

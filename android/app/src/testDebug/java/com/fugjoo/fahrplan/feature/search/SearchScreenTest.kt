@@ -3,6 +3,7 @@ package com.fugjoo.fahrplan.feature.search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,11 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,23 +33,32 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fugjoo.fahrplan.domain.TimetableRepository
+import com.fugjoo.fahrplan.domain.model.AppLocale
 import com.fugjoo.fahrplan.domain.model.ConnectionsResult
+import com.fugjoo.fahrplan.domain.model.SearchRequest
 import com.fugjoo.fahrplan.domain.model.Stop
+import com.fugjoo.fahrplan.domain.time.FahrplanClock
 import com.fugjoo.fahrplan.feature.timetable.SearchFormState
 import com.fugjoo.fahrplan.feature.timetable.StopField
 import com.fugjoo.fahrplan.feature.timetable.TimetableError
 import com.fugjoo.fahrplan.feature.timetable.TimetableErrorKind
 import com.fugjoo.fahrplan.feature.timetable.TimetableUiState
+import com.fugjoo.fahrplan.feature.timetable.TimetableViewModel
 import com.fugjoo.fahrplan.ui.components.FahrplanTopBar
 import com.fugjoo.fahrplan.ui.components.RouteSummaryCard
 import com.fugjoo.fahrplan.ui.components.text
 import com.fugjoo.fahrplan.ui.theme.FahrplanTheme
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -279,6 +294,28 @@ class SearchScreenTest {
   }
 
   @Test
+  fun dateButtonAnnouncesValueAndActionOnce() {
+    setSearch(state(from = bozen, to = meran))
+
+    assertSingleAnnouncement(
+      tag = "search_date",
+      action = "Change date:",
+      value = "Dec 29, 2026",
+    )
+  }
+
+  @Test
+  fun timeButtonAnnouncesValueAndActionOnce() {
+    setSearch(state(from = bozen, to = meran))
+
+    assertSingleAnnouncement(
+      tag = "search_time",
+      action = "Change time:",
+      value = "9:05 AM",
+    )
+  }
+
+  @Test
   fun departureAndArrivalSwitchKeepsDateAndTime() {
     val changes = mutableListOf<Triple<LocalDate, LocalTime, Boolean>>()
     setSearch(state(from = bozen, to = meran), onDateTimeChange = { d, t, a -> changes += Triple(d, t, a) })
@@ -353,7 +390,102 @@ class SearchScreenTest {
     assertEquals(1, backs)
   }
 
+  // --- Gefuellte Felder und der Fokus ---------------------------------------
+
+  @Test
+  fun clickingAFilledFieldKeepsTheStopAndSubmitUsesIt() {
+    var submitted = 0
+    setSearchWithViewModel(onSubmit = { submitted += 1 })
+
+    rule.onNodeWithTag("field_start").performClick()
+    rule.waitForIdle()
+
+    // Der Fokus zeigt den gespeicherten Namen, nicht ein leeres Feld.
+    rule.onNodeWithTag("field_start").assertTextContains(bozen.displayName)
+    rule.onNodeWithTag("field_destination").assertTextContains(meran.displayName)
+    rule.onNodeWithTag("search_submit").performScrollTo().assertIsEnabled().performClick()
+
+    assertEquals(1, submitted)
+  }
+
+  @Test
+  fun leavingAndReopeningAFilledFieldKeepsItsStop() {
+    setSearchWithViewModel()
+
+    rule.onNodeWithTag("field_start").performClick()
+    rule.waitForIdle()
+    // Fokus auf das andere Feld schliesst das erste, ohne zu tippen.
+    rule.onNodeWithTag("field_destination").performClick()
+    rule.waitForIdle()
+    rule.onNodeWithTag("field_start").assertTextContains(bozen.displayName)
+
+    rule.onNodeWithTag("field_start").performClick()
+    rule.waitForIdle()
+    rule.onNodeWithTag("field_start").assertTextContains(bozen.displayName)
+  }
+
+  @Test
+  fun typingThenClearingNeverSubmitsTheOldStop() {
+    setSearchWithViewModel()
+
+    rule.onNodeWithTag("field_start").performClick()
+    rule.waitForIdle()
+    rule.onNodeWithTag("field_start").performTextClearance()
+    rule.waitForIdle()
+
+    rule
+      .onNodeWithTag("field_start")
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    rule.onNodeWithTag("search_submit").assertIsNotEnabled()
+    rule.onAllNodesWithTag("suggestions_start").assertCountEquals(0)
+  }
+
   // --- Helfer --------------------------------------------------------------
+
+  /**
+   * Ein Knoten, eine Ansage: der Vorlesetext nennt Zweck und Wert genau einmal,
+   * der sichtbare Text wird nicht zusaetzlich vorgelesen, Rolle und Aktion
+   * bleiben erhalten.
+   */
+  private fun assertSingleAnnouncement(tag: String, action: String, value: String) {
+    val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
+    val descriptions = node.config[SemanticsProperties.ContentDescription]
+    assertEquals(1, descriptions.size)
+    // Schmales geschuetztes Leerzeichen vor AM/PM je nach Format normalisieren.
+    val description = descriptions.single().replace('\u202F', ' ').replace('\u00A0', ' ')
+    assertTrue("Zweck fehlt: $description", description.startsWith(action))
+    assertEquals("Wert genau einmal: $description", 1, Regex(Regex.escape(value)).findAll(description).count())
+    assertEquals(Role.Button, node.config[SemanticsProperties.Role])
+    assertTrue("Klickaktion fehlt", node.config.contains(SemanticsActions.OnClick))
+    assertFalse(
+      "Sichtbarer Text darf nicht doppelt vorgelesen werden",
+      node.config.contains(SemanticsProperties.Text),
+    )
+  }
+
+  /** Suche mit echtem ViewModel: Fokus, Tippen und Submit laufen wie in der App. */
+  private fun setSearchWithViewModel(onSubmit: () -> Unit = {}) {
+    val viewModel =
+      TimetableViewModel(repository = EmptyTable, clock = FixedNow, locale = AppLocale.GERMAN)
+    viewModel.selectStop(StopField.START, bozen)
+    viewModel.selectStop(StopField.DESTINATION, meran)
+    rule.setContent {
+      val state by viewModel.uiState.collectAsState()
+      FahrplanTheme(darkTheme = false) {
+        SearchScreen(
+          state = state,
+          onQueryChange = viewModel::updateQuery,
+          onFieldFocused = viewModel::focusField,
+          onFieldBlurred = viewModel::blurField,
+          onStopSelected = viewModel::selectStop,
+          onDateTimeChange = { d, t, a -> viewModel.updateDateTime(d, t, a) },
+          onSubmit = onSubmit,
+          onBack = {},
+        )
+      }
+    }
+    rule.waitForIdle()
+  }
 
   private fun state(
     from: Stop? = null,
@@ -506,4 +638,17 @@ class TimetableErrorTextTest {
       }
     }
   }
+}
+
+/** Ein Repository ohne Netz; die Tests brauchen nur den Suchzustand. */
+private object EmptyTable : TimetableRepository {
+  override suspend fun findStops(query: String, locale: AppLocale): List<Stop> = emptyList()
+
+  override suspend fun searchConnections(request: SearchRequest): ConnectionsResult =
+    ConnectionsResult()
+}
+
+/** Feste Uhr fuer reproduzierbare Formulardaten. */
+private object FixedNow : FahrplanClock {
+  override fun now(): ZonedDateTime = ZonedDateTime.parse("2026-12-29T09:00:00+01:00")
 }

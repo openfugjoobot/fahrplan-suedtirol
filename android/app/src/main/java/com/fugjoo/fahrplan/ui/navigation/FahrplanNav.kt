@@ -151,6 +151,15 @@ internal fun FahrplanNav(
           // Komposition, die ihn gebaut hat (Groessenwechsel, Faltung).
           val expandedWidth = isExpandedWidth()
           val detailIndex = (backStack.lastOrNull() as? ConnectionDetailRoute)?.index
+          // Wird das Fenster bei offenem Detail schmal (Rotation, Faltung),
+          // gehoert das Detail ins volle Blatt. `openDetail` setzt FULL nur
+          // beim Oeffnen auf kompakter Breite; ein Groessenwechsel kommt hier
+          // an. Ohne offenes Detail bleibt die Stufe unangetastet.
+          LaunchedEffect(expandedWidth, detailIndex) {
+            if (!expandedWidth && detailIndex != null) {
+              viewModel.setSheetSnap(SheetSnap.FULL)
+            }
+          }
           val detail =
             if (expandedWidth) null else detailIndex?.let { ui.result?.connections?.getOrNull(it) }
 

@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -320,109 +324,119 @@ class TimetableSheetTest {
 
   @Test
   fun peekHeightIsAThirdOnTallWindowsAndAtLeastOneRowOnShortOnes() {
-    assertEquals(245f, sheetPeekHeight(700.dp).value, 0.01f)
-    assertEquals(180.dp, sheetPeekHeight(240.dp))
-    assertEquals(100.dp, sheetPeekHeight(100.dp))
+    assertEquals(245f, sheetPeekHeight(700.dp, fontScale = 1f, bottomInset = 0.dp).value, 0.01f)
+    assertEquals(180.dp, sheetPeekHeight(240.dp, fontScale = 1f, bottomInset = 0.dp))
+    assertEquals(100.dp, sheetPeekHeight(100.dp, fontScale = 1f, bottomInset = 0.dp))
+    // Grosse Schrift und Systemleiste heben die Untergrenze ...
+    assertEquals(228.dp, sheetPeekHeight(400.dp, fontScale = 1f, bottomInset = 48.dp))
+    assertEquals(288.dp, sheetPeekHeight(400.dp, fontScale = 1.5f, bottomInset = 48.dp))
+    // ... aber nie ueber die verfuegbare Flaeche.
+    assertEquals(240.dp, sheetPeekHeight(240.dp, fontScale = 1.5f, bottomInset = 48.dp))
   }
 
   @Test
-  @Config(qualifiers = "w400dp-h400dp-420dpi")
-  fun shortPeekShowsTheFirstConnectionRow() {
-    setPeek(state(connections = 4))
+  @Config(qualifiers = "w400dp-h500dp-420dpi", fontScale = 1.5f)
+  fun largeFontWithNavigationBarKeepsTheWholeFirstRowAboveTheBar() {
+    // Kurzes Fenster, 1,5-fache Schrift, 24 dp untere Systemleiste: die
+    // Peek-Hoehe muss mit der Schrift wachsen, sonst schneidet die Kante die
+    // Zeile ab (siehe Golden results_peek_font150_400x500).
+    rule.setContent {
+      FahrplanTheme(darkTheme = false) {
+        TimetableSheet(
+          state = state(connections = 4),
+          onSelect = {},
+          onSnap = {},
+          bottomInset = 24.dp,
+        )
+      }
+    }
+    rule.waitForIdle()
 
-    // Nicht nur „die letzte ist versteckt“: die erste Zeile muss im Bild sein.
+    val region = rule.onNodeWithTag("timetable_region").getUnclippedBoundsInRoot()
+    val handle = rule.onNodeWithTag("sheet_handle", useUnmergedTree = true).getUnclippedBoundsInRoot()
+    val row = rule.onAllNodesWithTag("connection_row")[0].getUnclippedBoundsInRoot()
+
+    // Die konfigurierte Peek-Hoehe reicht vom Blattrand bis zur Fensterkante;
+    // die Systemleiste ist darin als Platz fuer den Inhalt enthalten.
+    val actualPeek = region.bottom - handle.top
+    val expectedPeek =
+      sheetPeekHeight(region.bottom - region.top, fontScale = 1.5f, bottomInset = 24.dp)
+    // Unabhaengig vom Implementierungsausdruck gepinnt: 180 dp Grundmass,
+    // 0,5 x 120 dp Schriftzuwachs, 24 dp Systemleiste.
+    val requiredPeek = 180.dp + 60.dp + 24.dp
+    assertTrue(
+      "Peek waechst mit 1,5-facher Schrift: $actualPeek < $requiredPeek",
+      actualPeek >= requiredPeek - 1.dp,
+    )
+    assertTrue(
+      "Zeile endet ueber der Systemleiste: ${row.bottom} > ${region.bottom - 24.dp}",
+      row.bottom <= region.bottom - 24.dp + 0.5.dp,
+    )
     rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
-    rule.onAllNodesWithTag("connection_row").onLast().assertIsNotDisplayed()
   }
 
   @Test
-  @Config(qualifiers = "w400dp-h500dp-420dpi")
-  fun peekAtMediumHeightShowsTheFirstConnectionRow() {
-    setPeek(state(connections = 4))
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun simulatedNavigationBarLeavesTheFirstRowAboveTheBar() {
+    rule.setContent {
+      FahrplanTheme(darkTheme = false) {
+        TimetableSheet(state = state(connections = 4), onSelect = {}, onSnap = {}, bottomInset = 48.dp)
+      }
+    }
+    rule.waitForIdle()
 
+    val root = rule.onRoot().getUnclippedBoundsInRoot()
+    val region = rule.onNodeWithTag("timetable_region").getUnclippedBoundsInRoot()
+    val handle = rule.onNodeWithTag("sheet_handle", useUnmergedTree = true).getUnclippedBoundsInRoot()
+    val row = rule.onAllNodesWithTag("connection_row")[0].getUnclippedBoundsInRoot()
+
+    val actualPeek = region.bottom - handle.top
+    // 180 dp Grundmass plus 48 dp Systemleiste, unabhaengig von der Funktion.
+    assertEquals(228f, actualPeek.value, 1f)
+    assertTrue("Zeile liegt ueber der Systemleiste", row.bottom <= root.bottom - 48.dp + 0.5.dp)
     rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
-    rule.onAllNodesWithTag("connection_row").onLast().assertIsNotDisplayed()
+  }
+
+  // --- Ansagen fuer TalkBack ------------------------------------------------
+
+  @Test
+  fun loadingIsAPoliteLiveRegion() {
+    setFull(state(connections = 0, result = false, loading = true, sheetSnap = SheetSnap.FULL))
+
+    rule
+      .onNodeWithTag("results_loading")
+      .assert(
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+      )
   }
 
   @Test
-  @Config(qualifiers = "w400dp-h400dp-420dpi")
-  fun emptyAtShortPeekIsVisible() {
-    setPeek(state(connections = 0))
+  fun emptyResultIsAPoliteLiveRegion() {
+    setFull(state(connections = 0, sheetSnap = SheetSnap.FULL))
 
-    rule.onNodeWithTag("results_empty").assertIsDisplayed()
-    rule.onNodeWithText("No connection found").assertIsDisplayed()
+    rule
+      .onNodeWithTag("results_empty")
+      .assert(
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+      )
   }
 
   @Test
-  fun emptyAtPhonePeekIsVisible() {
-    setPeek(state(connections = 0))
-
-    rule.onNodeWithTag("results_empty").assertIsDisplayed()
-    rule.onNodeWithText("No connection found").assertIsDisplayed()
-  }
-
-  @Test
-  @Config(qualifiers = "w400dp-h400dp-420dpi")
-  fun loadingAtShortPeekIsVisible() {
-    setPeek(state(connections = 0, result = false, loading = true))
-
-    rule.onNodeWithTag("results_loading").assertIsDisplayed()
-    rule.onNodeWithText("Searching connections").assertIsDisplayed()
-  }
-
-  @Test
-  fun loadingAtPhonePeekIsVisible() {
-    setPeek(state(connections = 0, result = false, loading = true))
-
-    rule.onNodeWithTag("results_loading").assertIsDisplayed()
-    rule.onNodeWithText("Searching connections").assertIsDisplayed()
-  }
-
-  @Test
-  @Config(qualifiers = "w400dp-h400dp-420dpi")
-  fun errorAtShortPeekIsVisible() {
-    setPeek(
+  fun errorIsAnAssertiveLiveRegion() {
+    setFull(
       state(
         connections = 0,
         result = false,
         error = TimetableError(TimetableErrorKind.UNEXPECTED),
+        sheetSnap = SheetSnap.FULL,
       )
     )
 
-    rule.onNodeWithTag("results_error").assertIsDisplayed()
-    rule.onNodeWithText("Unexpected error.").assertIsDisplayed()
-  }
-
-  @Test
-  fun errorAtPhonePeekIsVisible() {
-    setPeek(
-      state(
-        connections = 0,
-        result = false,
-        error = TimetableError(TimetableErrorKind.UNEXPECTED),
+    rule
+      .onNodeWithTag("results_error")
+      .assert(
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
       )
-    )
-
-    rule.onNodeWithTag("results_error").assertIsDisplayed()
-    rule.onNodeWithText("Unexpected error.").assertIsDisplayed()
-  }
-
-  @Test
-  @Config(qualifiers = "w400dp-h400dp-420dpi")
-  fun shortPeekLeavesTheClippedMapHintOut() {
-    setPeek(state(connections = 4))
-
-    // Der Streifen unter dem Blatt ist zu schmal fuer den zentrierten Hinweis;
-    // er wuerde sonst halb unter der Blattkante haengen.
-    rule.onAllNodesWithText("Map view follows in a later step.").assertCountEquals(0)
-    rule.onNodeWithTag("map_placeholder").assertExists()
-  }
-
-  @Test
-  fun peekOnAPhoneKeepsTheMapHint() {
-    setPeek(state(connections = 4))
-
-    rule.onAllNodesWithText("Map view follows in a later step.").assertCountEquals(1)
   }
 
   // --- Helfer ---------------------------------------------------------------

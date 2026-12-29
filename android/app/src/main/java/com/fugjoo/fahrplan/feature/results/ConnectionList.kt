@@ -16,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
@@ -58,6 +61,7 @@ fun ConnectionList(
           tag = "results_error",
           title = error.text(),
           body = null,
+          liveRegion = LiveRegionMode.Assertive,
         )
 
       loading && connections.isEmpty() ->
@@ -70,6 +74,7 @@ fun ConnectionList(
             tag = "results_loading",
             title = stringResource(R.string.results_searching),
             body = null,
+            liveRegion = LiveRegionMode.Polite,
           )
         }
 
@@ -85,6 +90,7 @@ fun ConnectionList(
           tag = "results_empty",
           title = stringResource(R.string.results_empty),
           body = stringResource(R.string.results_empty_hint),
+          liveRegion = LiveRegionMode.Polite,
         )
 
       else ->
@@ -109,10 +115,23 @@ fun ConnectionList(
   }
 }
 
+/**
+ * Eine Meldung der Ergebnisflaeche. [liveRegion] macht sie fuer TalkBack
+ * anhoerbar, ohne dass der Fokus dorthin wandern muss: Laden und Leer hoeflich,
+ * ein Fehler bestimmt (er unterbricht die laufende Ansage).
+ */
 @Composable
-private fun ResultMessage(tag: String, title: String, body: String?) {
+private fun ResultMessage(
+  tag: String,
+  title: String,
+  body: String?,
+  liveRegion: LiveRegionMode? = null,
+) {
+  val announcement =
+    if (liveRegion == null) Modifier
+    else Modifier.semantics { this.liveRegion = liveRegion }
   Column(
-    modifier = Modifier.padding(24.dp).testTag(tag),
+    modifier = Modifier.padding(24.dp).then(announcement).testTag(tag),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {

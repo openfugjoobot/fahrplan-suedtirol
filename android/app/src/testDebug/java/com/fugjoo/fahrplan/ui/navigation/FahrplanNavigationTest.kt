@@ -4,6 +4,10 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -38,6 +43,7 @@ import com.fugjoo.fahrplan.ui.theme.FahrplanTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -230,6 +236,40 @@ class FahrplanNavigationTest {
     rule.onAllNodesWithTag("connection_detail").assertCountEquals(0)
   }
 
+  // --- Groessenwechsel mit offenem Detail ----------------------------------
+
+  @Test
+  fun compactResizeWithOpenDetailMovesItIntoTheFullSheet() {
+    val window = TestWindowInfo(widthDp = 900f, heightDp = 700f, density = rule.density.density)
+    startWith(window)
+    search()
+    viewModel.selectConnection(0)
+    backStack.add(ConnectionDetailRoute(0))
+    settle()
+    assertEquals(SheetSnap.PEEK, viewModel.uiState.value.sheetSnap)
+
+    window.resizeWidth(400f)
+    settle()
+
+    assertEquals(SheetSnap.FULL, viewModel.uiState.value.sheetSnap)
+    rule.onNodeWithTag("connection_detail").assertIsDisplayed()
+    // Der Detailinhalt, nicht nur die Kopfzeile, liegt im sichtbaren Blatt.
+    rule.onAllNodesWithTag("detail_leg")[0].assertIsDisplayed()
+  }
+
+  @Test
+  fun compactResizeWithoutDetailKeepsTheSheetAtPeek() {
+    val window = TestWindowInfo(widthDp = 900f, heightDp = 700f, density = rule.density.density)
+    startWith(window)
+    search()
+    assertEquals(SheetSnap.PEEK, viewModel.uiState.value.sheetSnap)
+
+    window.resizeWidth(400f)
+    settle()
+
+    assertEquals(SheetSnap.PEEK, viewModel.uiState.value.sheetSnap)
+  }
+
   // --- Insets --------------------------------------------------------------
 
   @Test
@@ -352,6 +392,29 @@ class FahrplanNavigationTest {
       savedStateHandle = handle,
     )
 
+  /** Start mit einer steuerbaren Fensterbreite (Rotation/Faltung im Test). */
+  private fun startWith(window: WindowInfo) {
+    viewModel =
+      TimetableViewModel(
+        repository = repository,
+        clock = FixedClock,
+        locale = AppLocale.GERMAN,
+      )
+    rule.setContent {
+      CompositionLocalProvider(LocalWindowInfo provides window) {
+        FahrplanTheme(darkTheme = false) {
+          backStack = rememberNavBackStack(TimetableRoute, SearchRoute)
+          FahrplanNav(
+            viewModel = viewModel,
+            backStack = backStack,
+            insets = WindowInsets(top = 48.dp, bottom = 24.dp),
+          )
+        }
+      }
+    }
+    settle()
+  }
+
   private fun start(useRestorationTester: Boolean = false) {
     viewModel =
       TimetableViewModel(
@@ -465,5 +528,21 @@ private class FakeRepository(var connections: Int = 3) : TimetableRepository {
           )
         ),
     )
+  }
+}
+
+/** Fensterbreite, die der Test aendern kann — Rotation ohne Activity-Neubau. */
+private class TestWindowInfo(widthDp: Float, heightDp: Float, private val density: Float) :
+  WindowInfo {
+  private val size =
+    mutableStateOf(
+      IntSize((widthDp * density).roundToInt(), (heightDp * density).roundToInt())
+    )
+
+  override val isWindowFocused: Boolean get() = true
+  override val containerSize: IntSize get() = size.value
+
+  fun resizeWidth(widthDp: Float) {
+    size.value = IntSize((widthDp * density).roundToInt(), size.value.height)
   }
 }

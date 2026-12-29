@@ -29,10 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
@@ -86,10 +89,18 @@ fun DateTimeControls(
         OutlinedButton(
           onClick = { showDatePicker = true },
           modifier =
-            Modifier.fillMaxWidth()
-              .heightIn(min = 48.dp)
-              .testTag("search_date")
-              .semantics { contentDescription = changeDateLabel },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics {
+              // Ein Knoten, eine Ansage: Wert und Zweck stehen zusammen im
+              // Vorlesetext, der sichtbare Text wird nicht zusaetzlich
+              // vorgelesen. Die Aktion bleibt fuer TalkBack bedienbar.
+              this.contentDescription = changeDateLabel
+              this.role = Role.Button
+              this.testTag = "search_date"
+              onClick {
+                showDatePicker = true
+                true
+              }
+            },
         ) {
           Text(text = dateText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -103,10 +114,15 @@ fun DateTimeControls(
         OutlinedButton(
           onClick = { showTimePicker = true },
           modifier =
-            Modifier.fillMaxWidth()
-              .heightIn(min = 48.dp)
-              .testTag("search_time")
-              .semantics { contentDescription = changeTimeLabel },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics {
+              this.contentDescription = changeTimeLabel
+              this.role = Role.Button
+              this.testTag = "search_time"
+              onClick {
+                showTimePicker = true
+                true
+              }
+            },
         ) {
           Text(text = timeText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

@@ -92,6 +92,14 @@ fun SearchScreen(
       return it
     }
     if (state.stopLoading) return searchingText
+    val selectedName =
+      when (field) {
+        StopField.START -> state.form.from?.displayName
+        StopField.DESTINATION -> state.form.to?.displayName
+      }
+    // Der Fokus auf eine gefuellte Haltestelle ist kein Tippen: der Entwurf
+    // traegt ihren Namen, das ist kein "nichts gefunden".
+    if (selectedName != null && state.draftQuery == selectedName) return null
     val trimmed = state.draftQuery.trim()
     return when {
       trimmed.isEmpty() -> null

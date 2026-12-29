@@ -142,9 +142,11 @@ constructor(
 
   /**
    * Ein Feld bekommt den Fokus. Das ist **kein** Tippen: die gewaehlte
-   * Haltestelle bleibt stehen, der Entwurf beginnt leer, damit der naechste
-   * Tastendruck nicht an den alten Namen anhaengt. Erst [updateQuery] loescht
-   * die Auswahl — erst dann beschreibt der Text etwas anderes.
+   * Haltestelle bleibt sichtbar (der Entwurf startet mit ihrem Namen), und
+   * erst [updateQuery] loescht die Auswahl — aber nur, wenn der Text wirklich
+   * ein anderer wird. So zeigt das Feld nach dem Antippen denselben Wert, mit
+   * dem eine Suche laufen wuerde; ein leeres Feld bei gefuellter Auswahl gibt
+   * es nicht mehr.
    */
   fun focusField(field: StopField) {
     if (_uiState.value.activeField == field) return
@@ -155,7 +157,7 @@ constructor(
     updateState { state ->
       state.copy(
         activeField = field,
-        draftQuery = "",
+        draftQuery = selectedStop(state, field)?.displayName.orEmpty(),
         suggestions = emptyList(),
         stopLoading = false,
       )
@@ -163,13 +165,16 @@ constructor(
   }
 
   /**
-   * Ein Feld verliert den Fokus, ohne dass getippt wurde: der leere Entwurf
-   * schliesst, die Auswahl erscheint wieder. Getippter Text bleibt offen,
-   * damit ein Fokuswechsel die Eingabe nicht stillschweigend wegwirft.
+   * Ein Feld verliert den Fokus, ohne dass getippt wurde: der Entwurf ist leer
+   * oder traegt weiterhin den gespeicherten Namen, also schliesst das Feld und
+   * die Auswahl erscheint unveraendert. Getippter Text bleibt offen, damit ein
+   * Fokuswechsel die Eingabe nicht stillschweigend wegwirft.
    */
   fun blurField(field: StopField) {
     val state = _uiState.value
-    if (state.activeField != field || state.draftQuery.isNotBlank()) return
+    if (state.activeField != field) return
+    val selectedName = selectedStop(state, field)?.displayName
+    if (state.draftQuery.isNotBlank() && state.draftQuery != selectedName) return
     suggestionJob?.cancel()
     suggestionToken += 1
     suggestionField = null
@@ -182,8 +187,28 @@ constructor(
   /**
    * Tippen in ein Feld: die Auswahl dieses Feldes faellt weg, denn der Text
    * beschreibt jetzt etwas anderes. Die Vorschlaege folgen der neuen Anfrage.
+   * Ein Text, der exakt dem gespeicherten Namen entspricht, ist keine
+   * Aenderung — dann bleibt die Auswahl stehen.
    */
   fun updateQuery(field: StopField, value: String) {
+    val selectedName = selectedStop(_uiState.value, field)?.displayName
+    if (selectedName != null && value == selectedName) {
+      suggestionJob?.cancel()
+      suggestionToken += 1
+      suggestionField = null
+      suggestionQuery = null
+      updateState { state ->
+        state.copy(
+          activeField = field,
+          draftQuery = value,
+          suggestions = emptyList(),
+          stopLoading = false,
+          error = null,
+        )
+      }
+      return
+    }
+
     val query = value.trim()
     val refetchingSameQuery =
       field == suggestionField && query == suggestionQuery && query.length >= MIN_QUERY_LENGTH
@@ -404,6 +429,13 @@ constructor(
   fun setSheetSnap(snap: SheetSnap) {
     updateState { it.copy(sheetSnap = snap) }
   }
+
+  /** Die gespeicherte Haltestelle eines Feldes, falls es eine gibt. */
+  private fun selectedStop(state: TimetableUiState, field: StopField): Stop? =
+    when (field) {
+      StopField.START -> state.form.from
+      StopField.DESTINATION -> state.form.to
+    }
 
   /** Jede Zustandsaenderung schreibt die Eingaben in den gespeicherten Zustand. */
   private fun updateState(transform: (TimetableUiState) -> TimetableUiState) {
