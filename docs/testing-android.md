@@ -43,8 +43,11 @@ cd android
 ```
 
 `testDebugUnitTest` prüft die Goldens **immer** (Standard ist Verify);
-`verifyScreenshots` ist der benannte Gate dafür. `testReleaseUnitTest` läuft
-ohne Screenshots, weil `ui-test-manifest` nur in Debug verfügbar ist.
+`verifyScreenshots` ist nur der benannte Alias dafür. `testReleaseUnitTest`
+läuft ohne Screenshots, weil die Screenshot-Tests im Quellsatz `testDebug`
+liegen und ihn nicht mitkompilieren; dort laufen Domain- und Netztests.
+`recordScreenshots` bricht ohne `-Pscreenshot.record` ab, statt still zu
+prüfen.
 
 ## Testarten
 
@@ -56,9 +59,10 @@ ohne Screenshots, weil `ui-test-manifest` nur in Debug verfügbar ist.
 | Screenshot-Matrix | `app/src/testDebug/.../screenshot` | Darstellung in Größen, Themes, Schriftgrößen und Sprachen |
 | Lint/Assemble | Gradle | Android-Lint und baubares Debug-APK |
 
-Screenshots **ersetzen keine** Verhaltenstests: Sie zeigen, dass nichts
-überläuft oder verschwindet; Klickziele, Fokus und Zurück bleiben Sache der
-Compose-Tests.
+Screenshots **ersetzen keine** Verhaltenstests: Sie zeigen die Darstellung in
+einer festen Größe (Umbruch, Kürzung, Abstände). Ob ein Zustand sichtbar sein
+**muss**, prüfen die Compose-Tests — genau dafür gibt es die Peek-Tests für
+erste Zeile, Leer-, Lade- und Fehlermeldung.
 
 ## Screenshot-Matrix: warum Roborazzi
 
@@ -109,13 +113,18 @@ Dazu Varianten und weitere Zustände:
 - Lange Ortsnamen aus der Fixture (`results_peek_long_names_*`): die zwei
   längsten Haltestellennamen der Verbindung als Start und Ziel.
 
+Peek ist mindestens 180 dp hoch (35 % der Fläche, aber nie weniger), damit auch
+im kurzen Fenster Griff, Überschrift und eine Zeile sichtbar sind. Leer-, Lade-
+und Fehlermeldung stehen oben im Blatt, nicht mittig in der ganzen Fläche —
+sonst lägen sie unter der Peek-Kante.
+
 Alle Zustände stammen aus den gebündelten Fixtures; kein Bild braucht Netz.
 Ortsnamen bleiben auch in `it`/`en` deutsch — EFA liefert keine englischen
 Namen, und eine Übersetzungstabelle gibt es bewusst nicht (ADR 0006).
 
 ### Goldens
 
-- Ablage: `android/app/src/testDebug/screenshots/<name>.png` (76 Bilder,
+- Ablage: `android/app/src/testDebug/screenshots/<name>.png` (79 Bilder,
   bewusst eingecheckt).
 - Erster Lauf ohne Goldens **scheitert** mit
   „The original file … was not found“ und legt das Ist-Bild unter
@@ -166,7 +175,11 @@ Fixture als weitere Vorschläge, damit Kürzung und Liste sichtbar werden.
 ## CI
 
 `.github/workflows/android.yml` läuft bei Änderungen an `android/**`,
-`scripts/**`, `contracts/**`, `src/styles/tokens.css`, `package.json` und der
+`scripts/**`, `contracts/**`, `src/**`, `docs/design/**` (die Wächter lesen
+Web-Komponenten, Theme-Tokens und Komponentenkarte), `package.json` und der
 Workflow-Datei: JDK 21, Android SDK 36, die drei Repo-Wächter, beide
-Unit-Test-Varianten, Screenshot-Verify sowie `assembleDebug` und `lintDebug`.
-Kein Deploy-Job. Die Web-Gates (`ci.yml`) bleiben unverändert.
+Testvarianten (Debug inklusive Screenshot-Verify), `assembleDebug` und
+`lintDebug`. Der Job hat `permissions: contents: read` und ein
+`timeout-minutes`; ein separater Verify-Schritt entfällt, weil
+`testDebugUnitTest` bereits prüft. Kein Deploy-Job. Die Web-Gates (`ci.yml`)
+bleiben unverändert.

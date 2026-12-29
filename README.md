@@ -220,7 +220,7 @@ Secret.
 (cd android && ./gradlew assembleDebug)
 ```
 
-76 Screenshot-Goldens unter `android/app/src/testDebug/screenshots/`
+79 Screenshot-Goldens unter `android/app/src/testDebug/screenshots/`
 (Roborazzi: Matrix 400/610/900 × 400/500/1000 dp plus Dunkelmodus,
 1,5-fache Schrift und de/it/en). Details, Redroid-Abnahme und CI:
 `docs/testing-android.md`.
@@ -231,7 +231,7 @@ Secret.
 - 33 E2E-Specs (Desktop + Mobile, Playwright), inkl. axe-Audit
 - TypeScript strict, ESLint ohne Errors
 - CI: `typecheck → lint → test → build → design:check`
-- Android: Unit-Tests für Debug und Release, 76 Screenshot-Goldens, Lint und
+- Android: Unit-Tests für Debug und Release, 79 Screenshot-Goldens, Lint und
   `assembleDebug` in `.github/workflows/android.yml`
 - `npm run design:sheet` baut das Design-System-Handbuch
   (`docs/design/design-sheet.pdf`)
