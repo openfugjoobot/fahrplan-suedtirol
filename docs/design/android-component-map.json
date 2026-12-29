@@ -303,27 +303,27 @@
     {
       "file": "src/components/ui/RouteMotif.tsx",
       "module": "RouteMotif",
-      "group": "Grundlagen",
-      "usage": "Ladezeichen der Kartenvorschau auf der Landing Page.",
+      "group": "PWA/Plattform",
+      "usage": "Ausschließlich im Ladezustand der Landing-Kartenvorschau (src/components/landing/MapPreview.tsx).",
       "task": "Zeigt eine Routenlinie mit drei pulsierenden Punkten als ruhiges Ladezeichen.",
-      "category": "branded",
-      "compose": "Canvas- oder Compose-Zeichnung mit derselben Bewegung; im Prototyp nicht nötig.",
-      "custom": "Die Markenform der Linie; die Animation ist ersetzbar.",
-      "webDecision": "keep",
-      "phase": "map",
+      "category": "not-applicable",
+      "compose": "Kein Gegenstück: Die native Karte baut sich ohne Web-Ladezeichen auf.",
+      "custom": "Kein nativer Anteil; die Markenform bleibt Web-Marketing.",
+      "webDecision": "not-applicable",
+      "phase": "not-applicable",
       "states": [
-        "lädt",
+        "lädt (Landing-Vorschau)",
         "Bewegung reduziert (statische Linie)"
       ],
       "behavior": [
         "Rein dekorativ: den Zustand sagt der Text daneben.",
         "Die Bewegung respektiert „Bewegung reduzieren“ über CSS."
       ],
-      "responsive": "Füllt die Breite der Vorschaufläche, feste Höhe aus dem umgebenden Panel.",
+      "responsive": "Füllt die Breite der Landing-Vorschaufläche; keine native Regel nötig.",
       "accessibility": [
         "aria-hidden am gesamten Motiv; kein eigener Name."
       ],
-      "tests": "Indirekt über e2e/landing-live.spec.ts und e2e/a11y-landing.spec.ts."
+      "tests": "Indirekt über e2e/landing-live.spec.ts und e2e/a11y-landing.spec.ts; kein eigener Unit-Test."
     },
     {
       "file": "src/components/ui/ShareActionButton.tsx",
@@ -1696,7 +1696,7 @@
       "accessibility": [
         "Rein dekorative Kartensymbole; die Bedeutung steht im Popup und in der Liste."
       ],
-      "tests": "Indirekt über e2e/map-stops.spec.ts; iconPaths und LUCIDE_IDS sind testbar, haben aber keinen eigenen Test."
+      "tests": "src/components/map/__tests__/vehicleIcons.test.ts; e2e/map-stops.spec.ts für das Mitladen der Symbole."
     },
     {
       "file": "src/components/landing/CompanionShowcase.tsx",
