@@ -1,6 +1,7 @@
 package com.fugjoo.fahrplan.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,8 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
@@ -27,6 +28,11 @@ import com.fugjoo.fahrplan.ui.theme.LocalFahrplanSemanticColors
  *
  * [planned] erscheint nur neben einer Abweichung; ohne sie stuende dieselbe
  * Uhrzeit zweimal untereinander.
+ *
+ * Fuer Screenreader ist der Baustein **eine** Aussage („11:35, Verspaetung
+ * 1 Minute“): die sichtbare Zeile ist Darstellung und wird nicht zusaetzlich
+ * gelesen. In der Verbindungszeile wird der Text ohnehin von deren einem Satz
+ * ersetzt.
  */
 @Composable
 fun PunctualityLabel(
@@ -39,27 +45,34 @@ fun PunctualityLabel(
   val colors = LocalFahrplanSemanticColors.current
 
   when (punctuality) {
-    Punctuality.Unknown ->
-      Text(
-        text = stringResource(R.string.punctuality_no_realtime),
-        modifier = modifier,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+    Punctuality.Unknown -> {
+      val text = stringResource(R.string.punctuality_no_realtime)
+      Box(modifier = modifier.clearAndSetSemantics { contentDescription = text }) {
+        Text(
+          text = text,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
 
     is Punctuality.Known ->
       if (punctuality.delayMin == 0) {
-        Text(
-          text = stringResource(R.string.punctuality_punctual),
-          modifier = modifier,
-          style = MaterialTheme.typography.bodySmall,
-          fontWeight = FontWeight.SemiBold,
-          color = colors.ok,
-        )
+        val text = stringResource(R.string.punctuality_punctual)
+        Box(modifier = modifier.clearAndSetSemantics { contentDescription = text }) {
+          Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.ok,
+          )
+        }
       } else {
-        val spoken = spokenDelta(punctuality.delayMin)
+        val join = stringResource(R.string.results_spoken_join)
+        val spoken =
+          listOfNotNull(planned, spokenDelta(punctuality.delayMin)).joinToString(join)
         Row(
-          modifier = modifier,
+          modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
           horizontalArrangement = Arrangement.spacedBy(4.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -75,8 +88,6 @@ fun PunctualityLabel(
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = colors.delay,
-            // Sichtbar steht „+7“, vorgelesen „Verspaetung 7 Minuten“.
-            modifier = Modifier.semantics { contentDescription = spoken },
           )
         }
       }
@@ -87,8 +98,9 @@ fun PunctualityLabel(
 internal fun signedDelta(delayMin: Int): String =
   if (delayMin > 0) "+$delayMin" else delayMin.toString()
 
+/** „Verspaetung 7 Minuten“ bzw. „3 Minuten zu frueh“ — auch fuer den Zeilensatz. */
 @Composable
-private fun spokenDelta(delayMin: Int): String =
+internal fun spokenDelta(delayMin: Int): String =
   if (delayMin > 0) {
     pluralStringResource(R.plurals.results_delay, delayMin, delayMin)
   } else {

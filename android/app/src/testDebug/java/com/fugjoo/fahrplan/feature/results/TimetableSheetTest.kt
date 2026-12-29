@@ -313,7 +313,7 @@ class TimetableSheetTest {
 
     rule.onNodeWithTag("route_summary").assertIsDisplayed()
     rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
-    rule.onAllNodesWithText("11:36").onFirst().assertIsDisplayed()
+    rule.onAllNodesWithText("11:36", useUnmergedTree = true).onFirst().assertIsDisplayed()
   }
 
   // --- Helfer ---------------------------------------------------------------

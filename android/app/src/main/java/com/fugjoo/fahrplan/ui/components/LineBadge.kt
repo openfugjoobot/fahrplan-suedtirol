@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fugjoo.fahrplan.R
@@ -78,9 +78,12 @@ fun LineBadge(
   val spoken = spokenFor(kind, line, durationMin)
 
   Surface(
+    // Ein Badge mit eigenem Vorlesetext sagt genau diesen: der sichtbare Wert
+    // („9′“, „–“) ist dann reine Darstellung und wird nicht zusaetzlich gelesen.
+    // Linien-Badges ohne Beschreibung lesen ihren sichtbaren Text.
     modifier =
       modifier.testTag("leg_badge").then(
-        if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier
+        if (spoken != null) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier
       ),
     shape = RoundedCornerShape(6.dp),
     color = tint,
@@ -135,6 +138,17 @@ private fun spokenFor(kind: LineKind, line: String, durationMin: Int?): String? 
     line.isBlank() -> stringResource(R.string.map_unknown_line)
     else -> null
   }
+
+/**
+ * Wie eine Etappe in einem Satz heisst: Fusswege mit Dauer, sonst die
+ * Linienbezeichnung. Eine Stelle fuer Badge und vorgelesene Verbindungszeile.
+ */
+@Composable
+internal fun legSpokenLabel(leg: Leg): String {
+  val kind = lineKind(code = leg.code, modeType = leg.modeType, mot = leg.mot)
+  return spokenFor(kind, leg.line, leg.durationMin)
+    ?: labelFor(kind, leg.line, leg.product, leg.symbol, leg.durationMin)
+}
 
 /** Gattung aus EFA-Codes: Ersatzbus vor `mode.type`, dann `motType`. */
 internal fun lineKind(code: String?, modeType: String?, mot: String?): LineKind {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,8 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +38,8 @@ import com.fugjoo.fahrplan.domain.rule.countInterchanges
 import com.fugjoo.fahrplan.domain.rule.timeDisplay
 import com.fugjoo.fahrplan.ui.components.LineBadge
 import com.fugjoo.fahrplan.ui.components.PunctualityLabel
+import com.fugjoo.fahrplan.ui.components.legSpokenLabel
+import com.fugjoo.fahrplan.ui.components.spokenDelta
 import com.fugjoo.fahrplan.ui.theme.LocalFahrplanSemanticColors
 import java.time.LocalDate
 import java.util.Locale
@@ -44,9 +51,14 @@ import java.util.Locale
  * oeffnet spaeter die Details. Der frueher schmale Pfeil als zweites Ziel war
  * im Web die haeufigste Fehlbedienung und fehlt hier von Anfang an.
  *
- * Die Informationshierarchie folgt dem Web: erwartete Zeit gross, Planzeit
- * und Abweichung klein, in der Mitte Dauer und Umstiege, darunter die
- * Etappenkette. „Puenktlich“ steht hoechstens einmal pro Zeile.
+ * Sichtbar traegt die Zeile die Informationshierarchie des Webs: erwartete Zeit
+ * gross, Planzeit und Abweichung klein, in der Mitte Dauer und Umstiege,
+ * darunter die Etappenkette. Fuer Screenreader ist sie dagegen **ein** Knoten
+ * mit **einem** Satz: die sichtbaren Texte sind reine Darstellung und werden
+ * weder einzeln vorgelesen noch in den Satz gemischt. Das ist die native Form
+ * des Web-Musters `aria-hidden` plus eine `sr-only`-Zeile — ohne die
+ * Doppelansage, die entsteht, wenn Beschreibung und sichtbarer Text am selben
+ * zusammengefassten Knoten haengen.
  */
 @Composable
 fun ConnectionRow(
@@ -76,16 +88,46 @@ fun ConnectionRow(
     )
   val interchange = countInterchanges(connection.legs)
   val otherDate = otherDateLabel(departure?.date, requestedDate)
+  val spoken =
+    spokenConnection(
+      connection = connection,
+      departure = departure,
+      arrival = arrival,
+      departureTime = departureTime,
+      arrivalTime = arrivalTime,
+      otherDate = otherDate,
+      interchange = interchange,
+    )
 
+  // Der Zeilenknoten traegt genau eine Beschreibung, die Auswahl und die eine
+  // Klickaktion. `selectable` bringt Tippen und Rueckmeldung mit und steht VOR
+  // dem Leeren, damit die Klickaktion erhalten bleibt; `clearAndSetSemantics`
+  // blendet danach die sichtbaren Texte aus dem Baum der Hilfsmittel aus.
+  // Beschreibung, Rolle, Auswahl und Aktion stehen in dieser einen Konfiguration
+  // ausdruecklich, damit die Zeile nicht von der Reihenfolge der Modifier
+  // abhaengt.
+  val isSelected = selected
+  val click = onClick
   Surface(
-    selected = selected,
-    onClick = onClick,
-    modifier = modifier.fillMaxWidth().testTag("connection_row"),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .testTag("connection_row")
+        .selectable(selected = isSelected, onClick = click)
+        .clearAndSetSemantics {
+          contentDescription = spoken
+          role = Role.Button
+          this.selected = isSelected
+          onClick {
+            click()
+            true
+          }
+        },
     shape = MaterialTheme.shapes.medium,
     color =
-      if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+      if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
     contentColor =
-      if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+      if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
       else MaterialTheme.colorScheme.onSurface,
   ) {
     Column(
@@ -98,7 +140,6 @@ fun ConnectionRow(
           punctuality = departure?.punctuality ?: Punctuality.Unknown,
           cancelled = departure?.cancelled == true,
           otherDate = otherDate,
-          departing = true,
           showPunctuality = departureTime.hint != TimeHint.NONE,
         )
         MiddleBlock(
@@ -111,7 +152,6 @@ fun ConnectionRow(
           punctuality = arrival?.punctuality ?: Punctuality.Unknown,
           cancelled = arrival?.cancelled == true,
           otherDate = null,
-          departing = false,
           // Eine Verspaetung bei der Ankunft ist immer eine Nachricht,
           // „puenktlich“ nur, wenn die Abfahrt es nicht schon sagt.
           showPunctuality =
@@ -133,26 +173,110 @@ fun ConnectionRow(
   }
 }
 
+/**
+ * Der eine vorgelesene Satz der Zeile.
+ *
+ * Reihenfolge wie im Web: Abfahrt, Etappenkette, Dauer, Umstiege, Ankunft,
+ * Meldungen. Jeder Baustein kommt aus dem Katalog; verbunden wird mit dem
+ * Trenner aus `results_spoken_join`, damit auch die Satzform uebersetzt ist.
+ */
+@Composable
+private fun spokenConnection(
+  connection: Connection,
+  departure: StopPoint?,
+  arrival: StopPoint?,
+  departureTime: TimeDisplay,
+  arrivalTime: TimeDisplay,
+  otherDate: String?,
+  interchange: Int,
+): String {
+  val join = stringResource(R.string.results_spoken_join)
+  val parts = mutableListOf<String>()
+
+  parts +=
+    timePhrase(
+      label = stringResource(R.string.detail_departing),
+      display = departureTime,
+      punctuality = departure?.punctuality ?: Punctuality.Unknown,
+      cancelled = departure?.cancelled == true,
+      includePunctuality = true,
+      join = join,
+    )
+  if (otherDate != null && departureTime.hint == TimeHint.NONE) {
+    parts += stringResource(R.string.results_other_day, otherDate)
+  }
+  connection.legs.forEach { leg -> parts += legSpokenLabel(leg) }
+  parts += durationSpoken(connection.duration)
+  parts += interchangeSpoken(interchange)
+  // Die Ankunft wiederholt die Puenktlichkeit nur, wenn sie etwas Neues sagt.
+  val arrivalAddsPunctuality =
+    arrivalTime.hint != departureTime.hint ||
+      (arrivalTime.hint == TimeHint.DELAY && arrivalTime.delayMin != departureTime.delayMin)
+  parts +=
+    timePhrase(
+      label = stringResource(R.string.detail_arriving),
+      display = arrivalTime,
+      punctuality = arrival?.punctuality ?: Punctuality.Unknown,
+      cancelled = arrival?.cancelled == true,
+      includePunctuality = arrivalAddsPunctuality,
+      join = join,
+    )
+  if (connection.legs.any { it.notices.isNotEmpty() }) {
+    parts += stringResource(R.string.results_notices)
+  }
+  return parts.filter { it.isNotBlank() }.joinToString(join)
+}
+
+/** „Abfahrt 11:36, planmaessig 11:35, Verspaetung 1 Minute“ als ein Baustein. */
+@Composable
+private fun timePhrase(
+  label: String,
+  display: TimeDisplay,
+  punctuality: Punctuality,
+  cancelled: Boolean,
+  includePunctuality: Boolean,
+  join: String,
+): String {
+  val time = stringResource(R.string.results_spoken_time, label, display.main)
+  if (cancelled) {
+    return listOf(time, stringResource(R.string.results_spoken_cancelled)).joinToString(join)
+  }
+  if (!includePunctuality) return time
+  val planned = display.planned?.let { stringResource(R.string.results_spoken_planned, it) }
+  val hint =
+    when (display.hint) {
+      TimeHint.PUNCTUAL -> stringResource(R.string.punctuality_punctual)
+      TimeHint.DELAY -> (punctuality as? Punctuality.Known)?.let { spokenDelta(it.delayMin) }
+      TimeHint.NONE -> null
+    }
+  return listOfNotNull(time, planned, hint).joinToString(join)
+}
+
+@Composable
+private fun interchangeSpoken(interchange: Int): String =
+  if (interchange == 0) stringResource(R.string.results_direct)
+  else pluralStringResource(R.plurals.results_interchange, interchange, interchange)
+
+/**
+ * Die sichtbare Uhrzeit samt Hinweis. Ohne Semantik: vorgelesen wird die Zeile
+ * als Ganzes (siehe [spokenConnection]).
+ */
 @Composable
 private fun TimeBlock(
   display: TimeDisplay,
   punctuality: Punctuality,
   cancelled: Boolean,
   otherDate: String?,
-  departing: Boolean,
   showPunctuality: Boolean,
   modifier: Modifier = Modifier,
   alignEnd: Boolean = false,
 ) {
-  val spoken = spokenTime(display.main, departing)
   Column(modifier = modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
     Text(
       text = display.main,
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.Bold,
       maxLines = 1,
-      // TalkBack hoert „Abfahrt 11:36“, nicht die nackte Zahl.
-      modifier = Modifier.semantics { contentDescription = spoken },
     )
     // Feste Mindesthoehe: ohne Hinweis schrumpft die Zeile sonst und die
     // Kette sitzt in jeder Zeile woanders.
@@ -180,14 +304,9 @@ private fun TimeBlock(
 
 @Composable
 private fun MiddleBlock(duration: String, interchange: Int, modifier: Modifier = Modifier) {
-  val durationText = durationVisible(duration)
-  val interchangeText =
-    if (interchange == 0) stringResource(R.string.results_direct)
-    else pluralStringResource(R.plurals.results_interchange, interchange, interchange)
-  val spokenDuration = durationSpoken(duration)
   Text(
-    text = "$durationText · $interchangeText",
-    modifier = modifier.semantics { contentDescription = "$spokenDuration, $interchangeText" },
+    text = "${durationVisible(duration)} · ${interchangeSpoken(interchange)}",
+    modifier = modifier,
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     textAlign = TextAlign.Start,
@@ -197,13 +316,11 @@ private fun MiddleBlock(duration: String, interchange: Int, modifier: Modifier =
 /** Meldungen an der Verbindung: links vom Band, damit die Kette nicht darueber scrollt. */
 @Composable
 private fun NoticeMark() {
-  val label = stringResource(R.string.results_notices)
   Text(
     text = "!",
     style = MaterialTheme.typography.bodyMedium,
     fontWeight = FontWeight.Bold,
     color = LocalFahrplanSemanticColors.current.delay,
-    modifier = Modifier.semantics { contentDescription = label },
   )
 }
 
@@ -225,11 +342,9 @@ private fun LegChain(legs: List<Leg>, modifier: Modifier = Modifier) {
 
 // --- Anzeige der Dauer ------------------------------------------------------
 
-private val ClockTime = Regex("^\\d{1,2}:\\d{2}$")
+private val ClockDuration = Regex("^(\\d{1,3}):(\\d{2})$")
 
 private data class Duration(val hours: Int, val minutes: Int)
-
-private val ClockDuration = Regex("^(\\d{1,3}):(\\d{2})$")
 
 private fun duration(value: String): Duration? {
   val match = ClockDuration.find(value.trim()) ?: return null
@@ -256,13 +371,6 @@ private fun durationSpoken(value: String): String {
   if (parts.hours == 0) return minutes
   val hours = pluralStringResource(R.plurals.duration_hours, parts.hours, parts.hours)
   return if (parts.minutes == 0) hours else stringResource(R.string.duration_hours_minutes, hours, minutes)
-}
-
-@Composable
-private fun spokenTime(main: String, departing: Boolean): String {
-  if (!ClockTime.matches(main)) return main
-  val prefix = stringResource(if (departing) R.string.detail_departing else R.string.detail_arriving)
-  return "$prefix $main"
 }
 
 /**

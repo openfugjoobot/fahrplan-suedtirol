@@ -39,6 +39,10 @@
     <string name="results_direct">diretto</string>
     <string name="results_other_day">Il %1$s</string>
     <string name="results_notices">Avvisi sul collegamento</string>
+    <string name="results_spoken_join">", "</string>
+    <string name="results_spoken_time">%1$s %2$s</string>
+    <string name="results_spoken_planned">previsto %1$s</string>
+    <string name="results_spoken_cancelled">soppresso</string>
     <plurals name="results_interchange">
         <item quantity="one">1 cambio</item>
         <item quantity="other">%1$d cambi</item>

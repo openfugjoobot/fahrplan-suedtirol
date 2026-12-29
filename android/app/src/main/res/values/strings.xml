@@ -48,13 +48,17 @@
     <string name="results_direct">direct</string>
     <string name="results_other_day">On %1$s</string>
     <string name="results_notices">Alerts for this connection</string>
+    <string name="results_spoken_join">", "</string>
+    <string name="results_spoken_time">%1$s %2$s</string>
+    <string name="results_spoken_planned">planned %1$s</string>
+    <string name="results_spoken_cancelled">cancelled</string>
     <plurals name="results_interchange">
         <item quantity="one">1 change</item>
         <item quantity="other">%1$d changes</item>
     </plurals>
     <plurals name="results_delay">
-        <item quantity="one">1 minute delay</item>
-        <item quantity="other">%1$d minutes delay</item>
+        <item quantity="one">Delay 1 minute</item>
+        <item quantity="other">Delay %1$d minutes</item>
     </plurals>
 
     <!-- Puenktlichkeit: „puenktlich“ nur bei gemessener Prognose -->
