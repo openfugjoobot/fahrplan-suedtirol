@@ -12,6 +12,33 @@ npm run design:sheet             # schreibt docs/design/design-sheet.pdf
 npm run design:sheet -- --shots  # zusätzlich Seiten-PNGs nach /tmp/opencode/design-sheet
 ```
 
+## Android-Komponentenmatrix
+
+`android-component-map.json` ordnet **jede** produktive Datei unter
+`src/components/**/*.tsx` (ohne `__tests__`) ihrem nativen Gegenstück zu:
+Aufgabe und Verwendungsort, Zustände, Verhalten, Compose-Gegenstück,
+individueller Anteil, Kategorie, Web-Entscheidung, spätere Phase,
+responsive Regel und Textgrenzen, Accessibility und Testnachweis. Landing- und
+PWA-Komponenten stehen ausdrücklich als `not-applicable` darin — sie fehlen
+nicht, sie haben nur kein natives Gegenstück.
+
+`android-component-map.md` ist ausschließlich aus dem JSON generiert. Nicht
+von Hand bearbeiten.
+
+```bash
+npm run render:android-map   # JSON -> Markdown
+npm run check:android-map    # Abdeckung, Enums, Markdown-Abgleich
+node --test scripts/__tests__/check-android-component-map.test.mjs
+```
+
+Der Wächter meldet `missing:<datei>` (Produktionsdatei ohne Zeile),
+`stale:<datei>` (Zeile ohne Datei), `duplicate:<datei>`, ungültige Enums,
+unvollständige oder leere Felder und `markdown-drift`, wenn JSON und Markdown
+auseinanderlaufen. Eine neue produktive TSX braucht deshalb im selben Commit
+eine Matrixzeile. `lib/catalog.json` bleibt die Quelle des Design-Sheets; die
+Matrix ist die vollständige Bestandsaufnahme und nutzt den Katalog nur als
+Querverweis.
+
 ## Aufbau
 
 | Teil | Seiten | Inhalt |

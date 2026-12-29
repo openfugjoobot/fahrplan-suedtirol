@@ -16,6 +16,8 @@
     "preview:map": "vite --config src/components/map/styles/vite.preview.config.ts",
     "design:sheet": "node tools/design-sheet/render.mjs",
     "design:check": "node tools/design-sheet/check.mjs",
+    "render:android-map": "node scripts/render-android-component-map.mjs",
+    "check:android-map": "node scripts/check-android-component-map.mjs",
     "pretypecheck": "npm run --silent gen:map-palette -- --check || (npm run --silent gen:map-palette && echo \"palette regeneriert\" )"
   },
   "dependencies": {
