@@ -33,7 +33,7 @@ function altpfadZiel(pathname: string): string | null {
  * liegt unter `/<locale>/fahrplan`. Wer einen Link auf die Auskunft hat, landet
  * also direkt dort, ohne durch den Auftakt zu muessen.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   /*

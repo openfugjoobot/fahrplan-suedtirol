@@ -10,13 +10,18 @@ describe("Dashboard /analytics", () => {
     expect(list.some((rule) => JSON.stringify(rule).includes("/analytics"))).toBe(true);
   });
 
-  it("wird nicht von der Sprach-Middleware umgeleitet", () => {
+  it("wird nicht von der Sprach-Weiterleitung umgeleitet", () => {
     /*
       Ohne die Ausnahme im Matcher macht `/analytics` einen 307 auf
       `/de/analytics` — die Seite wäre nicht erreichbar.
+
+      Seit Next 16 heißt die Datei `proxy.ts` (vorher `middleware.ts`), und der
+      Export heißt `proxy`. Beides wird hier mitgeprüft: eine Datei mit dem
+      alten Exportnamen startet nicht, und der Matcher wäre dann wirkungslos.
     */
-    const source = readFileSync(join(__dirname, "../../middleware.ts"), "utf8");
+    const source = readFileSync(join(__dirname, "../../proxy.ts"), "utf8");
     expect(source).toMatch(/api\|analytics/);
+    expect(source).toContain("export function proxy(");
   });
 
   it("trägt noindex-Header", () => {
