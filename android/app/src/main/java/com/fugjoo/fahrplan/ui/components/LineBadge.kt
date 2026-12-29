@@ -160,7 +160,9 @@ internal fun lineKind(code: String?, modeType: String?, mot: String?): LineKind 
 private fun fromModeType(raw: String?): LineKind? {
   val code = raw?.trim()?.toIntOrNull() ?: return null
   return when (code) {
-    99, 100 -> LineKind.WALK
+    // Die Web-Regel (`motKind.ts`) behandelt den ganzen Bereich 90..99 als
+    // Fussweg; 100 ist der Weg zur Haltestelle.
+    in 90..100 -> LineKind.WALK
     0, 1, 2, 6 -> LineKind.TRAIN
     8, 11, 12 -> LineKind.CABLEWAY
     3, 5, 7 -> LineKind.BUS

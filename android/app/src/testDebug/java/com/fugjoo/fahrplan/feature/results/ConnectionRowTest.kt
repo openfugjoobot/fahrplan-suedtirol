@@ -354,7 +354,10 @@ class ConnectionRowTest {
     assertEquals(LineKind.BUS, lineKind(code = null, modeType = null, mot = "5,6,7"))
     // 17 ist der Ersatzbus, auch wenn mode.type einen normalen Bus nennt.
     assertEquals(LineKind.REPLACEMENT, lineKind(code = "17", modeType = "3", mot = null))
+    assertEquals(LineKind.WALK, lineKind(code = null, modeType = "90", mot = null))
+    assertEquals(LineKind.WALK, lineKind(code = null, modeType = "98", mot = null))
     assertEquals(LineKind.WALK, lineKind(code = null, modeType = "99", mot = null))
+    assertEquals(LineKind.WALK, lineKind(code = null, modeType = "100", mot = null))
     assertEquals(LineKind.CABLEWAY, lineKind(code = null, modeType = "12", mot = null))
   }
 
