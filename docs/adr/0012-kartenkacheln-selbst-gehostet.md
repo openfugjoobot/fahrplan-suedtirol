@@ -19,14 +19,21 @@ Gemessen am Protomaps-Basemap vom 22.12.2026 (planetiler, Schema v4.15.2):
 | Ausschnitt | Zoom | Größe |
 |---|---|---|
 | Alpen (9.0–12.6 / 45.3–48.3) | 0–14 | 597 MB |
-| Südtirol (10.4–12.5 / 46.4–47.1) | 0–13 | 38 MB |
-| Südtirol | 0–14 | **63 MB** |
-| Südtirol + Trentino/Innsbruck (9.9–12.7 / 45.7–47.6) | 0–14 | 229 MB |
+| Südtirol zu eng (10.4–12.5 / **46.4**–47.1) | 0–14 | 63 MB |
+| **Südtirol (10.3–12.5 / 46.2–47.1)** | 0–14 | **76 MB** |
+| Südtirol + Trentino/Innsbruck (10.2–12.6 / 46.05–47.3) | 0–14 | 119 MB |
+
+Die zweite Zeile ist der Fehler, der am 29.12. live ging: `46.4` als Südgrenze
+schneidet das Unterland ab. Neumarkt (46.31), Salurn (46.24) und alles südlich
+von Bozen hatten keinen Untergrund — die Karte war dort leer, während Bozen
+selbst ging. Aufgefallen ist es dem Nutzer, nicht dem Build: Prüfsumme und
+Größe waren ja richtig.
 
 ## Entscheidung
 
 1. **Ein Archiv, eigener Ausschnitt.** `scripts/build-tiles.sh` schneidet
-   Südtirol inkl. Brenner (10.4,46.4 – 12.5,47.1) bis Zoom 14. Das ist die
+   Südtirol vollständig — Salurn 46.24 bis Brenner 47.00, Reschen 10.50 bis
+   Sillian 12.35, also bbox 10.3,46.2 – 12.5,47.1 — bis Zoom 14. Das ist die
    Zoomstufe, bis zu der die Vorlage zeichnet; der Routenflug endet bei 13,
    der Haltestellen-Fokus liegt bei 16 und wird von MapLibre aus z14
    hochskaliert.
@@ -35,13 +42,16 @@ Gemessen am Protomaps-Basemap vom 22.12.2026 (planetiler, Schema v4.15.2):
    Damit fällt `api.protomaps.com` aus der CSP, und der Key entfällt
    vollständig (Code, `.env.example`, Vorschau: `apiKey()`, `withKey()`,
    `VITE_PROTOMAPS_API_KEY`).
-3. **Nicht im Repo, sondern im Release.** 63 MB als Git-Objekt wachsen bei
+3. **Nicht im Repo, sondern im Release.** 76 MB als Git-Objekt wachsen bei
    jedem neuen OSM-Stand um die volle Größe in der History (Kacheln sind gzip,
    Delta-Kompression bringt fast nichts). Das Archiv hängt deshalb als
    Release-Asset am Tag `tiles-<OSM-Stand>`; `scripts/fetch-tiles.mjs` holt es
    beim Build (`predev`, `prebuild`, `prebuild:ci`, `pretest:e2e`,
-   `prepreview:map`) und prüft **Größe und SHA256**. Ein abgebrochener Download
-   bricht den Build ab, statt eine leere Karte auszuliefern.
+   `prepreview:map`) und prüft **Größe, SHA256, Ausschnitt und Zoomstufe**. Ein
+   abgebrochener Download bricht den Build ab, statt eine leere Karte
+   auszuliefern. Die Ausschnittsprüfung liest den PMTiles-Kopf und vergleicht
+   ihn mit den Grenzpunkten aus `build-tiles.sh` — sie hätte den Fehler vom
+   29.12. beim ersten Build gefangen.
 4. **Vercel trägt das.** Nachgemessen am eigenen Deployment:
    `Range: bytes=0-99` → `206` mit `accept-ranges: bytes` und
    `content-range`. `.pmtiles` ist `application/octet-stream` und steht nicht
@@ -68,8 +78,11 @@ Gemessen am Protomaps-Basemap vom 22.12.2026 (planetiler, Schema v4.15.2):
   ein z15-Nachschnitt für Bozen/Meran/Brixen der Weg (`pmtiles merge`); der
   verlangt disjunkte Gebiete und ist nicht erprobt.
 - **Der Ausschnitt ist eine Grenze.** Züge nach Trient, Verona oder Innsbruck
-  verlassen ihn; dort bleibt der Untergrund leer. Die breitere Variante kostet
-  das Dreifache (229 MB) und wurde bewusst verworfen.
+  verlassen ihn; dort bleibt der Untergrund leer. Die Variante mit Trentino und
+  Innsbruck kostet 119 statt 76 MB und wurde verworfen — der Rand ist bewusst
+  Südtirol plus ~0,06°. Wer sie später braucht: bbox in
+  `scripts/build-tiles.sh`, Grenzpunkte und Erwartung in
+  `scripts/fetch-tiles.mjs` mitziehen.
 - **Kein Zweitanbieter als Rückfall.** Fällt das Release-Asset weg, bricht der
   Build — sichtbar, aber ohne Karte. Ein stiller Rückfall auf
   `api.protomaps.com` wäre die schlechtere Wahl: er würde den Ausfall

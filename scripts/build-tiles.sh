@@ -2,13 +2,15 @@
 # Schneidet die Kartenkacheln der App aus dem Protomaps-Basemap.
 #
 # Ergebnis ist EIN Archiv mit genau dem Ausschnitt, den die Auskunft braucht:
-# Suedtirol (inkl. Brenner) bis Zoom 14. Nicht die Alpen, nicht ganz Italien —
-# die breitere Variante (9.9,45.7 - 12.7,47.6) kostet 126 MB statt 38 MB bei
-# z13 und 229 statt 63 MB bei z14, fuer Flaechen, die die Karte nie zeigt.
+# ganz Suedtirol (Salurn bis Brenner, Reschen bis Sillian) bis Zoom 14. Nicht
+# die Alpen, nicht ganz Italien — die breitere Variante mit Trentino und
+# Innsbruck (10.2,46.05 - 12.6,47.3) kostet 119 MB statt 76 MB, fuer Flaechen,
+# die die Karte nur am Rand zeigt.
 #
 # Die Datei gehoert NICHT ins Repo. Nach dem Schnitt:
-#   1. `gh release create tiles-<OSM-Stand> public/tiles/alps.pmtiles`
-#   2. Pruefsumme + Groesse in scripts/fetch-tiles.mjs eintragen
+#   1. `gh release upload tiles-<OSM-Stand> <datei> --clobber`
+#   2. Pruefsumme, Groesse und URL in scripts/fetch-tiles.mjs eintragen
+#      (das Skript prueft beim Build auch Ausschnitt und Zoomstufe)
 #
 # Usage: scripts/build-tiles.sh [quelle.pmtiles]
 #   Standard-Quelle: ~/projects/fahrplan-map-data/alps.pmtiles
@@ -20,7 +22,14 @@ cd "$(dirname "$0")/.."
 
 QUELLE="${1:-$HOME/projects/fahrplan-map-data/alps.pmtiles}"
 ZIEL="public/tiles/alps.pmtiles"
-BBOX="10.4,46.4,12.5,47.1"
+# Ausschnitt: ganz Suedtirol mit etwas Rand. Die Grenzpunkte sind der Test:
+#   Salurn   11.21 / 46.24   (Sueden, Unterland)
+#   Reschen  10.50 / 46.83   (Westen)
+#   Sillian  12.35 / 46.75   (Osten)
+#   Brenner  11.50 / 47.00   (Norden)
+# Der erste Schnitt endete bei 46.4 und schnitt das Unterland ab — Neumarkt
+# und alles suedlich von Bozen hatten keinen Untergrund (29.12.).
+BBOX="10.3,46.2,12.5,47.1"
 MAXZOOM=14
 
 if [[ ! -f "$QUELLE" ]]; then
