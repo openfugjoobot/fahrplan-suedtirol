@@ -19,6 +19,11 @@ import org.junit.runner.RunWith
  * Beweist, dass das native Theme aus derselben Quelle kommt wie das Web:
  * `src/styles/tokens.css`. Der Test liest die Tokens-Datei mit, damit eine
  * Markenaenderung im Web ohne neue Generierung hier auffaellt.
+ *
+ * Liegt in `testDebug`: `createComposeRule()` startet die Test-Activity aus
+ * `ui-test-manifest`, die es nur in der Debug-Variante gibt. In `test` wuerde
+ * der Test bei `testReleaseUnitTest` an einer fehlenden Activity scheitern —
+ * die Theme-Pruefung ist eine Debug-Pruefung, so wie der Screenshot-Stack.
  */
 @RunWith(AndroidJUnit4::class)
 class ThemeTest {

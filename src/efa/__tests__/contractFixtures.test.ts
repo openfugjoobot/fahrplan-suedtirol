@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchConnections } from "@/efa/endpoints/tripRequest";
 import { fetchDepartures } from "@/efa/endpoints/dmRequest";
 import { fetchVehicles } from "@/efa/endpoints/vehicles";
+import { fetchStops } from "@/efa/endpoints/stopFinder";
 import { forDisplay } from "@/domain/connection";
 
 /*
@@ -63,6 +64,22 @@ describe("Vertrags-Fixtures", () => {
     */
     await expect(`${JSON.stringify(forDisplay(result), null, 2)}\n`).toMatchFileSnapshot(
       fixturePath("connections.ok.json"),
+    );
+  });
+
+  /*
+    Die Haltestellensuche liefert die oeffentliche Antwortform `{ stops }` —
+    genau so, wie `/api/stops` sie ausgibt (siehe `src/app/api/stops/route.ts`).
+    Der native Client liest `kind` und `fullName` mit; beide stehen nicht in
+    jeder Antwort, deshalb ist die Fixture hier die Referenz.
+  */
+  it("Haltestellen", async () => {
+    stubEfa(await efaFixture("stopfinder.ok.json"));
+
+    const stops = await fetchStops("Bahnhof", "de");
+
+    await expect(`${JSON.stringify({ stops }, null, 2)}\n`).toMatchFileSnapshot(
+      fixturePath("stops.ok.json"),
     );
   });
 

@@ -17,6 +17,9 @@ android {
     versionName = "1.0"
     // Ohne Runner laesst sich kein androidTest bauen oder starten.
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // Adresse der eigenen API (contracts/openapi.yaml). Kein Hostname im Code;
+    // Release liest sie hier, Debug nimmt die gebuendelten Vertragsdateien.
+    buildConfigField("String", "API_BASE_URL", "\"https://fahrplan-suedtirol.vercel.app/\"")
   }
 
   buildTypes {
@@ -32,7 +35,8 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    // API_BASE_URL kommt aus BuildConfig, nicht aus einer Konstanten im Code.
+    buildConfig = true
     shaders = false
   }
 
@@ -101,6 +105,7 @@ dependencies {
   // Local tests: jUnit, Coroutines, Robolectric, Compose UI Test
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.okhttp.mockwebserver)
   testImplementation(libs.robolectric)
   testImplementation(libs.androidx.test.core)
   testImplementation(libs.androidx.test.ext.junit)
