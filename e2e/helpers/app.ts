@@ -9,6 +9,7 @@
  * Deutsch, weil die Specs deutsche Labels und Rollennamen pruefen.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
+import type { ConnectionsResult } from "../../src/domain/connection";
 
 export const APP_PATH = "/de/fahrplan";
 
@@ -228,3 +229,64 @@ export async function schliesseEinstellungen(page: Page): Promise<void> {
   await sheet.getByRole("button", { name: "Einstellungen schließen" }).click();
   await expect(sheet).toHaveCount(0, { timeout: 5_000 });
 }
+
+/**
+ * Antwort auf `/api/connections` fuer den Retry-Test.
+ *
+ * Bewusst handgeschrieben und klein: der Test prueft nur, dass nach „Erneut
+ * versuchen“ eine Zeile erscheint. Die Form entspricht `ConnectionsResult`
+ * (`domain/connection.ts`), die Werte stammen aus einer echten Suche
+ * Bozen → Meran. Kein Weg ueber EFA, kein Server-Import im Spec.
+ */
+export const VERBINDUNGEN: ConnectionsResult = {
+  origin: "Bozen, Bahnhof Bozen",
+  destination: "Meran, Bahnhof Meran",
+  warnings: [],
+  session: null,
+  connections: [
+    {
+      depart: "11:36",
+      arrive: "12:15",
+      duration: "00:39",
+      interchange: 0,
+      legs: [
+        {
+          line: "16135",
+          product: "Regionalzug",
+          symbol: "REG",
+          code: "0",
+          destination: "Meran",
+          durationMin: 39,
+          departure: {
+            id: "66000468",
+            name: "Bozen, Bahnhof Bozen",
+            platform: "1A",
+            planned: "11:35",
+            realtime: "11:36",
+            date: "2026-10-18",
+            punctuality: { kind: "known", delayMin: 1 },
+            coords: "680904.00,348147.00",
+            cancelled: false,
+            tariffZone: "apb:4001",
+          },
+          arrival: {
+            id: "66000210",
+            name: "Meran, Bahnhof Meran",
+            platform: "1",
+            planned: "12:15",
+            realtime: "12:15",
+            date: "2026-10-18",
+            punctuality: { kind: "known", delayMin: 0 },
+            coords: "664357.00,328902.00",
+            cancelled: false,
+            tariffZone: "apb:4513",
+          },
+          tripKey: "5",
+          lineStateless: "apb:03200:S:H:26a",
+          intermediateStops: [],
+          modeType: "6",
+        },
+      ],
+    },
+  ],
+};

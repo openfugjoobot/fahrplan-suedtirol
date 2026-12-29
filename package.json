@@ -19,13 +19,9 @@
     "pretest:e2e": "npm run --silent fetch:tiles",
     "prepreview:map": "npm run --silent fetch:tiles",
     "gen:map-palette": "node scripts/gen-map-palette.mjs",
-    "gen:android-theme": "node scripts/generate-android-theme.mjs",
     "preview:map": "vite --config src/components/map/styles/vite.preview.config.ts",
     "design:sheet": "node tools/design-sheet/render.mjs",
     "design:check": "node tools/design-sheet/check.mjs",
-    "render:android-map": "node scripts/render-android-component-map.mjs",
-    "check:android-map": "node scripts/check-android-component-map.mjs",
-    "sync:contract-fixtures": "node scripts/sync-contract-fixtures.mjs",
     "pretypecheck": "npm run --silent gen:map-palette -- --check || (npm run --silent gen:map-palette && echo \"palette regeneriert\" )"
   },
   "dependencies": {

@@ -394,7 +394,7 @@ export function ResultsRowPage({ n, total }: { n: number; total: number }) {
       </Lead>
       <ModuleMeta entry={entry("connection-row")} />
 
-      <Specimen label="Real data" hint="390 px · contracts/fixtures/connections.ok.json" flush>
+      <Specimen label="Real data" hint="390 px · EFA fixture trip.ok.json" flush>
         <Preview width={390}>
           <div>
             {REAL_CONNECTIONS.slice(0, 2).map((connection, index) => (
@@ -648,7 +648,7 @@ export function DeparturesPage({ n, total }: { n: number; total: number }) {
       </Lead>
       <ModuleMeta entry={entry("nearby-departures")} />
 
-      <Specimen label="Real departures" hint="390 px · 25 rows from contracts/fixtures" flush>
+      <Specimen label="Real departures" hint="390 px · 25 rows from EFA fixture dm.ok.json" flush>
         <Preview width={390}>
           <NearbyDepartures departures={REAL_DEPARTURES.slice(0, 4)} singleStop updatedAt={Date.now()} />
         </Preview>

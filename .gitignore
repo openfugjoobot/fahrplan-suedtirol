@@ -56,10 +56,3 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-
-# Android/Gradle: lokale Artefakte des nativen Projekts
-/android/.kotlin/
-/android/local.properties
-/android/.gradle/
-/android/app/build/
-/android/build/

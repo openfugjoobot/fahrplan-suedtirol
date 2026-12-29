@@ -18,6 +18,7 @@ auf „historisch“ gesetzt.
 | [0010](0010-bedienmuster-und-zurueck.md) | Ebenen, Blätter und Zurück-Taste | angenommen |
 | [0011](0011-nutzungsstatistik.md) | Nutzungsstatistik: anonym, aggregiert, ohne Rohdaten | angenommen |
 | [0012](0012-kartenkacheln-selbst-gehostet.md) | Kartenkacheln selbst gehostet (PMTiles) | angenommen |
+| [0013](0013-web-referenz-und-eigenes-app-repo.md) | Web-Referenz hier, App in eigenem Repo | angenommen |
 
 ## Regeln für neue ADRs
 

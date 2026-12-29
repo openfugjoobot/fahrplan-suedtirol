@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { test, expect } from "@playwright/test";
-import { APP_PATH, mockStopSuggestions } from "./helpers/app";
+import { APP_PATH, VERBINDUNGEN, mockStopSuggestions } from "./helpers/app";
 
 /**
  * Der Fehlerfall der Verbindungssuche.
@@ -12,12 +10,9 @@ import { APP_PATH, mockStopSuggestions } from "./helpers/app";
  * Details. `ConnectionList` hatte diesen Zweig schon — er war nur nie
  * angeschlossen, weil niemand `error` übergab.
  *
- * Die Fixture ist die echte API-Antwort (`contracts/fixtures/connections.ok.json`),
- * damit der Retry ohne EFA prüfbar ist.
+ * Die Retry-Antwort liegt als Fixture neben den Haltestellen-Vorschlägen in
+ * `e2e/helpers/app.ts`, damit der Retry ohne EFA prüfbar ist.
  */
-const VERBINDUNGEN = JSON.parse(
-  readFileSync(resolve(process.cwd(), "contracts/fixtures/connections.ok.json"), "utf8"),
-) as { connections: unknown[] };
 
 test.describe("Suche fehlgeschlagen", () => {
   test("Fehler steht im Ergebnisblatt, die Maske bleibt frei — Retry lädt", async ({ page }) => {

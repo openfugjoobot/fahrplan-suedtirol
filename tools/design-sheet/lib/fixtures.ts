@@ -1,22 +1,37 @@
 /*
   Echte Daten für das Sheet.
 
-  Die Fixtures sind die API-Antwort der App, nicht nachgebaute Anzeigedaten.
-  Zwei Beispiele laufen zusätzlich durch den echten Mapper: Wenn ein Mapper
-  bricht, bricht der Sheet-Build — das ist gewollt.
+  Alles kommt aus den echten EFA-Antworten und läuft durch den echten Mapper:
+  Wenn ein Mapper bricht, bricht der Sheet-Build — das ist gewollt.
 */
-import connectionsRaw from "../../../contracts/fixtures/connections.ok.json";
-import departuresRaw from "../../../contracts/fixtures/departures.ok.json";
+import tripOk from "../../../src/efa/__fixtures__/trip.ok.json";
+import dmOk from "../../../src/efa/__fixtures__/dm.ok.json";
 import tripVinschgau from "../../../src/efa/__fixtures__/trip.vinschgau.json";
 import dmCancelled from "../../../src/efa/__fixtures__/dm.cancelled.json";
 import { mapConnections } from "../../../src/efa/mappers/trip";
 import { mapDepartures } from "../../../src/efa/mappers/dm";
-import type { Connection } from "../../../src/domain/connection";
-import type { Departure } from "../../../src/domain/departure";
+import { forDisplay } from "../../../src/domain/connection";
 
-export const REAL_CONNECTIONS = (connectionsRaw as { connections: Connection[] }).connections;
+/*
+  Die Anzeigeform der Suchantwort: `forDisplay` entfernt `raw` und `itdFare`,
+  genau wie die API es tut. Ohne diesen Schritt stünde im Sheet mehr, als der
+  Browser je sieht. Orte und Session setzt der Route Handler aus der
+  EFA-Antwort; für die Darstellung braucht das Sheet nur die Liste.
+*/
+export const REAL_CONNECTIONS = forDisplay({
+  origin: null,
+  destination: null,
+  connections: mapConnections(tripOk),
+  warnings: [],
+  session: null,
+}).connections;
 
-export const REAL_DEPARTURES = (departuresRaw as { departures: Departure[] }).departures;
+/*
+  Abfahrtsmonitor Bozen am 18.10.2026. Der Tagesfilter ist wichtig: EFA hängt
+  an dieselbe Antwort den Folgetag, sonst sähe „05:35“ von morgen wie eine
+  Abfahrt in wenigen Minuten aus.
+*/
+export const REAL_DEPARTURES = mapDepartures(dmOk, "20261018").slice(0, 25);
 
 /** Vinschgaubahn, gemappt aus der echten EFA-Antwort. */
 export const VINSCHGAU = mapConnections(tripVinschgau);

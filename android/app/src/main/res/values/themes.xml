@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-
-    <!--
-      Nur das Fenster VOR Compose. Flaechenfarben stehen nicht hier, sondern in
-      GeneratedColors.kt: tokens.css bleibt die einzige Farbquelle (AGENTS.md).
-    -->
-    <style name="Theme.Fahrplan" parent="android:Theme.Material.Light.NoActionBar" />
-</resources>

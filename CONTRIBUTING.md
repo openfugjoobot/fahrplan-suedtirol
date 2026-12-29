@@ -23,9 +23,11 @@ curl -sS "https://efa.sta.bz.it/app/XML_DM_REQUEST?...&outputFormat=JSON" \
 ```
 
 Die Fixture wird eingecheckt und im Mapper-Test referenziert.
-`contracts/fixtures/` enthält die gemappte API-Antwort, wie ein Client sie
-sieht; sie wird mit `npx vitest run -u src/efa/__tests__/contractFixtures.test.ts`
-erzeugt und von der E2E-Suite als Mock benutzt.
+
+Die Anzeigeform, die E2E-Tests und das Design-Sheet brauchen, entsteht aus der
+Rohantwort über die echten Mapper: `mapConnections`/`forDisplay` im Sheet,
+eine kleine typisierte Konstante in `e2e/helpers/app.ts`. Kein zweiter Satz
+JSON, der ohne Quelle veraltet.
 
 ## Testpflichten
 
@@ -36,8 +38,6 @@ erzeugt und von der E2E-Suite als Mock benutzt.
 | Komponentenverhalten | Testing Library |
 | Nutzerfluss | Playwright-Spec in `e2e/` |
 | neuer Token oder Text | `tokens.test.ts` bzw. `catalog.test.ts` bleibt grün |
-| Android-Screen oder -Zustand | Compose-Test; bei sichtbarer Änderung Golden neu abgenommen |
-| Android-Domain-Regel | Unit-Test in `android/app/src/test` |
 
 ## Design-Sheet
 
@@ -53,38 +53,6 @@ Modul-Liste: `tools/design-sheet/lib/catalog.json`. Ein Modul, das dort als
 `live` steht, muss als Datei existieren und den genannten Export haben – sonst
 bricht der Build. Nach einer Token- oder Moduländerung wird das PDF im selben
 Commit neu gebaut. `docs/design/README.md` beschreibt den Aufbau.
-
-## Android-Prototyp
-
-Der native Prototyp liegt in `android/` und wird getrennt geprüft. Debug liest
-gebündelte Fixtures, Release die API; kein Test spricht mit EFA.
-
-```bash
-npm run check:android-map
-npm run gen:android-theme -- --check
-npm run sync:contract-fixtures -- --check
-(cd android && ./gradlew testDebugUnitTest testReleaseUnitTest)
-(cd android && ./gradlew verifyScreenshots)
-(cd android && ./gradlew assembleDebug lintDebug)
-```
-
-Screenshot-Goldens liegen eingecheckt unter
-`android/app/src/testDebug/screenshots/`. Nach einer UI-Änderung: `verify`
-laufen lassen, Ist-Bilder ansehen, bewusst `recordScreenshots
--Pscreenshot.record`, PNG-Diff prüfen, erneut `verify`. Ein geändertes Golden
-gehört in denselben Commit. Details: `docs/testing-android.md`.
-
-## Vertrag zum nativen Client (`contracts/`)
-
-`contracts/openapi.yaml` beschreibt die API (aus den Zod-Schemata erzeugt,
-Wächter: `src/app/api/__tests__/openapi.test.ts`). `contracts/fixtures/` hält
-je eine echte Antwort für Verbindungen, Abfahrten und Fahrzeuge — die E2E-Suite
-spielt sie als Mock ein, das Design-Sheet zeigt sie als Beispieldaten.
-
-Der frühere Ordner `shared/` mit Tokens, Texten und Paritätsdatei ist entfallen:
-er war die Vorlage für den alten nativen Client, der neu aufgesetzt wird.
-Tokens und Texte stehen wieder an genau einer Stelle — `src/styles/tokens.css`
-und `src/i18n/messages/*.ts`.
 
 ## Commit-Stil
 
