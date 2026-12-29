@@ -2,15 +2,18 @@
 # Schneidet die Kartenkacheln der App aus dem Protomaps-Basemap.
 #
 # Ergebnis ist EIN Archiv mit genau dem Ausschnitt, den die Auskunft braucht:
-# ganz Suedtirol (Salurn bis Brenner, Reschen bis Sillian) bis Zoom 14. Nicht
-# die Alpen, nicht ganz Italien — die breitere Variante mit Trentino und
-# Innsbruck (10.2,46.05 - 12.6,47.3) kostet 119 MB statt 76 MB, fuer Flaechen,
-# die die Karte nur am Rand zeigt.
+# die Bahnachse Trento - Bozen - Brenner - Innsbruck, inklusive ganz Suedtirol
+# (Meran, Vinschgau, Pustertal) bis Zoom 14. Nicht die Alpen, nicht ganz
+# Oberitalien: die 136 MB kommen fast ganz aus den beiden dichten
+# Stadtgebieten an den Enden.
 #
 # Die Datei gehoert NICHT ins Repo. Nach dem Schnitt:
-#   1. `gh release upload tiles-<OSM-Stand> <datei> --clobber`
-#   2. Pruefsumme, Groesse und URL in scripts/fetch-tiles.mjs eintragen
-#      (das Skript prueft beim Build auch Ausschnitt und Zoomstufe)
+#   1. `gh release create tiles-<Datum> <datei> --title … --notes …` — Release
+#      und Asset in EINEM Aufruf. Wird erst das Release und danach das Asset
+#      hochgeladen, cached GitHubs CDN die 404 auf dem Pfad und der Download
+#      bleibt stundenlang kaputt (29.12. zweimal passiert).
+#   2. Pruefsumme, Groesse, URL und Erwartung in scripts/fetch-tiles.mjs
+#      eintragen (das Skript prueft beim Build Ausschnitt, Zoomstufe und Orte)
 #
 # Usage: scripts/build-tiles.sh [quelle.pmtiles]
 #   Standard-Quelle: ~/projects/fahrplan-map-data/alps.pmtiles
@@ -22,14 +25,17 @@ cd "$(dirname "$0")/.."
 
 QUELLE="${1:-$HOME/projects/fahrplan-map-data/alps.pmtiles}"
 ZIEL="public/tiles/alps.pmtiles"
-# Ausschnitt: ganz Suedtirol mit etwas Rand. Die Grenzpunkte sind der Test:
-#   Salurn   11.21 / 46.24   (Sueden, Unterland)
+# Ausschnitt: die Bahnachse Trento - Bozen - Brenner - Innsbruck. Die
+# Grenzpunkte sind der Test:
+#   Trento   11.12 / 46.07   (Sueden, ausserhalb der Provinz)
+#   Salurn   11.21 / 46.24   (Suedtiroler Unterland)
 #   Reschen  10.50 / 46.83   (Westen)
 #   Sillian  12.35 / 46.75   (Osten)
 #   Brenner  11.50 / 47.00   (Norden)
+#   Innsbruck 11.39 / 47.27  (Norden, ausserhalb der Provinz)
 # Der erste Schnitt endete bei 46.4 und schnitt das Unterland ab — Neumarkt
 # und alles suedlich von Bozen hatten keinen Untergrund (29.12.).
-BBOX="10.3,46.2,12.5,47.1"
+BBOX="10.3,45.95,12.5,47.4"
 MAXZOOM=14
 
 if [[ ! -f "$QUELLE" ]]; then

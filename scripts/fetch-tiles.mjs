@@ -34,12 +34,12 @@ import { fileURLToPath } from "node:url";
 */
 const TILES_URL =
   process.env.TILES_URL ??
-  "https://github.com/openfugjoobot/fahrplan-suedtirol/releases/download/tiles-2026-12-29/alps-2026-12-29.pmtiles";
+  "https://github.com/openfugjoobot/fahrplan-suedtirol/releases/download/tiles-2026-12-29-v2/alps-2026-12-29-trento-innsbruck.pmtiles";
 
 /* Pruefsumme und Groesse des Assets: ein abgebrochener Download faellt damit auf. */
 const TILES_SHA256 =
-  "ead702fc4f872f816961889d6d1a8a47acef9916399642385a5bc7b8ed431fac";
-const TILES_BYTES = 79_305_686;
+  "f42bdec2d7a3dd31848ff2aebab98847ae968383e86789bbbc2c8a7c1b58a453";
+const TILES_BYTES = 142_377_430;
 
 /*
   Kopfdaten des Archivs. Die Pruefsumme allein reicht nicht: ein Schnitt mit
@@ -50,15 +50,16 @@ const TILES_BYTES = 79_305_686;
 */
 const ERWARTET = {
   minLon: 10.3,
-  minLat: 46.2,
+  minLat: 45.95,
   maxLon: 12.5,
-  maxLat: 47.1,
+  maxLat: 47.4,
   maxZoom: 14,
 };
 
 /*
   Orte, die im Ausschnitt liegen muessen: Suedtirol von Salurn bis zum Brenner,
-  vom Reschen bis Sillian. Wer den Schnitt enger zieht, faellt hier auf.
+  vom Reschen bis Sillian — und seit dem zweiten Schnitt die beiden Enden der
+  Bahnachse, Trento und Innsbruck. Wer den Schnitt enger zieht, faellt hier auf.
 */
 const ORTE = [
   ["Salurn", 11.21, 46.24],
@@ -68,6 +69,8 @@ const ORTE = [
   ["Brenner", 11.5, 47.0],
   ["Reschen", 10.5, 46.83],
   ["Sillian", 12.35, 46.75],
+  ["Trento", 11.12, 46.07],
+  ["Innsbruck", 11.39, 47.27],
 ];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

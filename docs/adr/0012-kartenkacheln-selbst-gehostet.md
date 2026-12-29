@@ -20,8 +20,9 @@ Gemessen am Protomaps-Basemap vom 22.12.2026 (planetiler, Schema v4.15.2):
 |---|---|---|
 | Alpen (9.0–12.6 / 45.3–48.3) | 0–14 | 597 MB |
 | Südtirol zu eng (10.4–12.5 / **46.4**–47.1) | 0–14 | 63 MB |
-| **Südtirol (10.3–12.5 / 46.2–47.1)** | 0–14 | **76 MB** |
-| Südtirol + Trentino/Innsbruck (10.2–12.6 / 46.05–47.3) | 0–14 | 119 MB |
+| Südtirol (10.3–12.5 / 46.2–47.1) | 0–14 | 76 MB |
+| **Trento–Bozen–Brenner–Innsbruck (10.3–12.5 / 45.95–47.4)** | 0–14 | **136 MB** |
+| Korridor ohne Meran/Vinschgau/Pustertal (10.85–11.65 / 45.95–47.4) | 0–14 | 63 MB |
 
 Die zweite Zeile ist der Fehler, der am 29.12. live ging: `46.4` als Südgrenze
 schneidet das Unterland ab. Neumarkt (46.31), Salurn (46.24) und alles südlich
@@ -31,12 +32,17 @@ Größe waren ja richtig.
 
 ## Entscheidung
 
-1. **Ein Archiv, eigener Ausschnitt.** `scripts/build-tiles.sh` schneidet
-   Südtirol vollständig — Salurn 46.24 bis Brenner 47.00, Reschen 10.50 bis
-   Sillian 12.35, also bbox 10.3,46.2 – 12.5,47.1 — bis Zoom 14. Das ist die
-   Zoomstufe, bis zu der die Vorlage zeichnet; der Routenflug endet bei 13,
-   der Haltestellen-Fokus liegt bei 16 und wird von MapLibre aus z14
-   hochskaliert.
+1. **Ein Archiv, eigener Ausschnitt.** `scripts/build-tiles.sh` schneidet die
+   Bahnachse Trento – Bozen – Brenner – Innsbruck: bbox 10.3,45.95 – 12.5,47.4,
+   also ganz Südtirol (Salurn bis Brenner, Reschen bis Sillian) plus die beiden
+   Städte an den Enden. Bis Zoom 14 — die Stufe, bis zu der die Vorlage
+   zeichnet; der Routenflug endet bei 13, der Haltestellen-Fokus liegt bei 16
+   und wird von MapLibre aus z14 hochskaliert.
+
+   Der Zuschnitt folgt der Auskunft, nicht der Provinzgrenze: Züge nach Trento
+   und Innsbruck stehen in den Ergebnissen, dort darf der Untergrund nicht
+   aufhören. Der Korridor allein wäre mit 63 MB billiger, zeigt aber Meran,
+   Vinschgau und Pustertal nicht mehr.
 2. **Ausgeliefert wird same-origin.** Die Datei liegt unter
    `public/tiles/alps.pmtiles`; der Stil zeigt auf `pmtiles://<origin>/tiles/…`.
    Damit fällt `api.protomaps.com` aus der CSP, und der Key entfällt
@@ -67,7 +73,10 @@ Größe waren ja richtig.
 ## Folgen
 
 - **Kachelstand ist ein Release.** Ein Refresh heißt: neu schneiden, neues
-  Release, Prüfsumme und Größe in `scripts/fetch-tiles.mjs` eintragen. Das
+  Release (Release und Asset in **einem** `gh release create` — sonst cached
+  GitHubs CDN die 404 des noch leeren Pfads und der Download bleibt kaputt,
+  am 29.12. zweimal passiert), Prüfsumme, Größe, URL und Erwartung in
+  `scripts/fetch-tiles.mjs` eintragen. Das
   Archiv selbst altert still — es gibt keinen Hinweis in der App, wenn der
   Stand Monate alt ist. Rhythmus: bei Bedarf, mindestens einmal im Quartal.
 - **Der Build braucht Netz.** Ohne Release-Asset kein Build; offline nur mit
@@ -77,12 +86,12 @@ Größe waren ja richtig.
   gröber, Beschriftungen bleiben scharf. Braucht es später mehr Detail, wäre
   ein z15-Nachschnitt für Bozen/Meran/Brixen der Weg (`pmtiles merge`); der
   verlangt disjunkte Gebiete und ist nicht erprobt.
-- **Der Ausschnitt ist eine Grenze.** Züge nach Trient, Verona oder Innsbruck
-  verlassen ihn; dort bleibt der Untergrund leer. Die Variante mit Trentino und
-  Innsbruck kostet 119 statt 76 MB und wurde verworfen — der Rand ist bewusst
-  Südtirol plus ~0,06°. Wer sie später braucht: bbox in
-  `scripts/build-tiles.sh`, Grenzpunkte und Erwartung in
-  `scripts/fetch-tiles.mjs` mitziehen.
+- **Der Ausschnitt ist eine Grenze.** Trento und Innsbruck sind jetzt drin,
+  Verona, Zürich und München nicht — dort bleibt der Untergrund leer. Das ist
+  gewollt: der Zuschnitt folgt den Zielen, die in der Auskunft auftauchen.
+  Wer ihn ändert, zieht drei Stellen mit: bbox in `scripts/build-tiles.sh`,
+  Erwartung und Ortsliste in `scripts/fetch-tiles.mjs` (dort bricht der Build,
+  wenn etwas fehlt) und die Tabelle oben.
 - **Kein Zweitanbieter als Rückfall.** Fällt das Release-Asset weg, bricht der
   Build — sichtbar, aber ohne Karte. Ein stiller Rückfall auf
   `api.protomaps.com` wäre die schlechtere Wahl: er würde den Ausfall
