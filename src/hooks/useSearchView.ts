@@ -430,7 +430,19 @@ export function useSearchView() {
    * Verschiebung steckt nur in den Variablen der Anfrage.
    */
   const retrySearch = useCallback(() => {
-    if (search.variables) search.mutate(search.variables);
+    if (!search.variables) return;
+    /*
+      Derselbe Weg wie `runSearch`: die Antwort muss in `result` landen, sonst
+      bleibt die Liste nach „Erneut versuchen" leer. Die laufende Nummer
+      verhindert, dass eine ueberholte Antwort dazwischenfunkt.
+    */
+    const seq = (searchSeq.current += 1);
+    search.mutate(search.variables, {
+      onSuccess: (antwort) => {
+        if (seq !== searchSeq.current) return;
+        setResult(antwort);
+      },
+    });
   }, [search]);
 
   /**

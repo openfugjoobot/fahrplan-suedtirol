@@ -14,14 +14,19 @@ import { withI18n } from "@/i18n/testing";
 
 type Antwort = { onSuccess?: (result: { connections: unknown[]; origin?: string; destination?: string }) => void };
 const pending: Antwort[] = [];
+/* Merkt sich die Variablen der letzten Anfrage — `retrySearch` braucht sie. */
+let letzteVariablen: unknown;
 
 vi.mock("@/hooks/useConnections", () => ({
   useConnectionSearch: () => ({
-    mutate: (_vars: unknown, options?: Antwort) => {
+    mutate: (vars: unknown, options?: Antwort) => {
+      letzteVariablen = vars;
       pending.push(options ?? {});
     },
     data: undefined,
-    variables: undefined,
+    get variables() {
+      return letzteVariablen;
+    },
     isPending: false,
     isIdle: true,
     error: null,
@@ -82,6 +87,28 @@ describe("useSearchView: Reihenfolge der Antworten", () => {
     await act(async () => pending[0]?.onSuccess?.({ connections: [verbindung("alt")] }));
 
     expect(result.current.connections).toHaveLength(0);
+  });
+
+  test("Erneut versuchen schreibt die Antwort in den Zustand", async () => {
+    /*
+      Der Fehler, den dieser Test haelt: seit die Treffer in `result` liegen
+      (statt in `search.data`), muss auch `retrySearch` die Antwort dorthin
+      schreiben. Ohne den `onSuccess` blieb die Liste nach „Erneut versuchen"
+      leer — im E2E-Lauf vom 29.12. zweimal rot.
+    */
+    pending.length = 0;
+    const { result } = renderHook(() => useSearchView(), { wrapper: wrap });
+
+    await act(async () => result.current.changeForm(value));
+    await act(async () => result.current.runSearch(value, false));
+    // Die erste Anfrage scheitert: kein `onSuccess`, also kein Ergebnis.
+    expect(result.current.connections).toHaveLength(0);
+
+    await act(async () => result.current.retrySearch());
+    expect(pending).toHaveLength(2);
+
+    await act(async () => pending[1]?.onSuccess?.({ connections: [verbindung("retry")] }));
+    expect(result.current.connections).toHaveLength(1);
   });
 
   test("die langsamere erste Suche ueberschreibt die zweite nicht", async () => {
