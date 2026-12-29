@@ -18,37 +18,47 @@ Gemessen am Protomaps-Basemap vom 22.12.2026 (planetiler, Schema v4.15.2):
 
 | Ausschnitt | Zoom | Größe |
 |---|---|---|
-| Alpen (9.0–12.6 / 45.3–48.3) | 0–14 | 597 MB |
 | Südtirol zu eng (10.4–12.5 / **46.4**–47.1) | 0–14 | 63 MB |
 | Südtirol (10.3–12.5 / 46.2–47.1) | 0–14 | 76 MB |
-| **Trento–Bozen–Brenner–Innsbruck (10.3–12.5 / 45.95–47.4)** | 0–14 | **136 MB** |
-| Korridor ohne Meran/Vinschgau/Pustertal (10.85–11.65 / 45.95–47.4) | 0–14 | 63 MB |
+| Trento–Bozen–Brenner–Innsbruck (10.3–12.5 / 45.95–47.4) | 0–14 | 136 MB |
+| bis Verona (10.3–12.5 / 45.3–47.4) | 0–14 | 227 MB |
+| Alpen gröber (9.0–12.6 / 45.3–48.3) | 0–**13** | 296 MB |
+| **Alpen (9.0–12.6 / 45.3–48.3), ungeschnitten** | 0–14 | **570 MB** |
 
-Die zweite Zeile ist der Fehler, der am 29.12. live ging: `46.4` als Südgrenze
+Die erste Zeile ist der Fehler, der am 29.12. live ging: `46.4` als Südgrenze
 schneidet das Unterland ab. Neumarkt (46.31), Salurn (46.24) und alles südlich
 von Bozen hatten keinen Untergrund — die Karte war dort leer, während Bozen
 selbst ging. Aufgefallen ist es dem Nutzer, nicht dem Build: Prüfsumme und
 Größe waren ja richtig.
 
+Danach kam Trento/Innsbruck dazu (136 MB) — und die nächste Kante war wieder
+dort, wo Züge hinfahren: Verona und München. Deshalb steht am Ende der
+ungeschnittene Alpenausschnitt. Er ist der einzige, bei dem die Frage „liegt
+das Ziel noch drin?" nicht mehr auftaucht.
+
 ## Entscheidung
 
-1. **Ein Archiv, eigener Ausschnitt.** `scripts/build-tiles.sh` schneidet die
-   Bahnachse Trento – Bozen – Brenner – Innsbruck: bbox 10.3,45.95 – 12.5,47.4,
-   also ganz Südtirol (Salurn bis Brenner, Reschen bis Sillian) plus die beiden
-   Städte an den Enden. Bis Zoom 14 — die Stufe, bis zu der die Vorlage
-   zeichnet; der Routenflug endet bei 13, der Haltestellen-Fokus liegt bei 16
-   und wird von MapLibre aus z14 hochskaliert.
+1. **Ein Archiv, ungeschnitten.** `scripts/build-tiles.sh` übernimmt das
+   vollständige Protomaps-Alpenarchiv (bbox 9.0,45.3 – 12.6,48.3, Zoom 0–14,
+   570 MB). Zoom 14 ist die Stufe, bis zu der die Vorlage zeichnet; der
+   Routenflug endet bei 13, der Haltestellen-Fokus liegt bei 16 und wird von
+   MapLibre aus z14 hochskaliert.
 
-   Der Zuschnitt folgt der Auskunft, nicht der Provinzgrenze: Züge nach Trento
-   und Innsbruck stehen in den Ergebnissen, dort darf der Untergrund nicht
-   aufhören. Der Korridor allein wäre mit 63 MB billiger, zeigt aber Meran,
-   Vinschgau und Pustertal nicht mehr.
+   Drei Zuschnitte sind vorhergesagt worden: Südtirol (Neumarkt fehlte),
+   plus Trento/Innsbruck, und jeder endete an einer Kante, an der Züge
+   fahren — Verona, München. Der Ausschnitt folgt damit der Auskunft, nicht
+   der Provinzgrenze.
+
+   Größe ist kein Laufzeit-Argument: das Archiv ist ein Build-Artefakt, der
+   Browser holt per Range-Request nur die sichtbaren Kacheln. Ein Nutzer in
+   Bozen lädt dieselben paar Hundert KB wie bei einem 136-MB-Archiv; die
+   570 MB kosten GitHub-Upload, Build-Download und Platz im Deployment.
 2. **Ausgeliefert wird same-origin.** Die Datei liegt unter
    `public/tiles/alps.pmtiles`; der Stil zeigt auf `pmtiles://<origin>/tiles/…`.
    Damit fällt `api.protomaps.com` aus der CSP, und der Key entfällt
    vollständig (Code, `.env.example`, Vorschau: `apiKey()`, `withKey()`,
    `VITE_PROTOMAPS_API_KEY`).
-3. **Nicht im Repo, sondern im Release.** 76 MB als Git-Objekt wachsen bei
+3. **Nicht im Repo, sondern im Release.** 570 MB als Git-Objekt wachsen bei
    jedem neuen OSM-Stand um die volle Größe in der History (Kacheln sind gzip,
    Delta-Kompression bringt fast nichts). Das Archiv hängt deshalb als
    Release-Asset am Tag `tiles-<OSM-Stand>`; `scripts/fetch-tiles.mjs` holt es
@@ -72,12 +82,12 @@ Größe waren ja richtig.
 
 ## Folgen
 
-- **Kachelstand ist ein Release.** Ein Refresh heißt: neu schneiden, neues
-  Release (Release und Asset in **einem** `gh release create` — sonst cached
-  GitHubs CDN die 404 des noch leeren Pfads und der Download bleibt kaputt,
-  am 29.12. zweimal passiert), Prüfsumme, Größe, URL und Erwartung in
-  `scripts/fetch-tiles.mjs` eintragen. Das
-  Archiv selbst altert still — es gibt keinen Hinweis in der App, wenn der
+- **Kachelstand ist ein Release.** Ein Refresh heißt: neues Alpenarchiv holen,
+  `scripts/build-tiles.sh` laufen lassen, Release (Release und Asset in
+  **einem** `gh release create` — sonst cached GitHubs CDN die 404 des noch
+  leeren Pfads und der Download bleibt kaputt, am 29.12. zweimal passiert),
+  Prüfsumme, Größe, URL und Erwartung in `scripts/fetch-tiles.mjs` eintragen.
+  Das Archiv selbst altert still — es gibt keinen Hinweis in der App, wenn der
   Stand Monate alt ist. Rhythmus: bei Bedarf, mindestens einmal im Quartal.
 - **Der Build braucht Netz.** Ohne Release-Asset kein Build; offline nur mit
   bereits vorhandener `public/tiles/alps.pmtiles` (`fetch:tiles` überspringt
@@ -86,12 +96,15 @@ Größe waren ja richtig.
   gröber, Beschriftungen bleiben scharf. Braucht es später mehr Detail, wäre
   ein z15-Nachschnitt für Bozen/Meran/Brixen der Weg (`pmtiles merge`); der
   verlangt disjunkte Gebiete und ist nicht erprobt.
-- **Der Ausschnitt ist eine Grenze.** Trento und Innsbruck sind jetzt drin,
-  Verona, Zürich und München nicht — dort bleibt der Untergrund leer. Das ist
-  gewollt: der Zuschnitt folgt den Zielen, die in der Auskunft auftauchen.
-  Wer ihn ändert, zieht drei Stellen mit: bbox in `scripts/build-tiles.sh`,
-  Erwartung und Ortsliste in `scripts/fetch-tiles.mjs` (dort bricht der Build,
-  wenn etwas fehlt) und die Tabelle oben.
+- **Der Ausschnitt ist weiterhin eine Grenze, nur weiter draußen.** Mailand,
+  München, Verona und Brescia sind drin; Bologna, Venedig und Zürich (8.54 liegt
+  westlich von 9.0) nicht. Wer ihn ändert, zieht drei Stellen mit: die
+  Erwartung in `scripts/build-tiles.sh`, `ERWARTET` und `ORTE` in
+  `scripts/fetch-tiles.mjs` (dort bricht der Build, wenn etwas fehlt) und die
+  Tabelle oben.
+- **570 MB pro Arbeitskopie.** `public/tiles/alps.pmtiles` liegt gitignored im
+  Baum; auf dem Host ist die Platte knapp (29.12.: 45 GB, 93 % voll). Wer den
+  Baum mehrfach klont oder Worktrees anlegt, rechnet mit 570 MB je Kopie.
 - **Kein Zweitanbieter als Rückfall.** Fällt das Release-Asset weg, bricht der
   Build — sichtbar, aber ohne Karte. Ein stiller Rückfall auf
   `api.protomaps.com` wäre die schlechtere Wahl: er würde den Ausfall

@@ -1,41 +1,36 @@
 #!/usr/bin/env bash
-# Schneidet die Kartenkacheln der App aus dem Protomaps-Basemap.
+# Uebernimmt das Kartenarchiv in die App.
 #
-# Ergebnis ist EIN Archiv mit genau dem Ausschnitt, den die Auskunft braucht:
-# die Bahnachse Trento - Bozen - Brenner - Innsbruck, inklusive ganz Suedtirol
-# (Meran, Vinschgau, Pustertal) bis Zoom 14. Nicht die Alpen, nicht ganz
-# Oberitalien: die 136 MB kommen fast ganz aus den beiden dichten
-# Stadtgebieten an den Enden.
+# Es wird nicht mehr geschnitten. Das vollstaendige Protomaps-Alpenarchiv
+# (bbox 9.0,45.3 - 12.6,48.3, Zoom 0-14, ~570 MB) deckt Suedtirol, Trento,
+# Verona, Mailand, Brescia, Muenchen und Innsbruck ab. Jeder Zuschnitt hat
+# eine Kante, und jede bisherige Kante lag dort, wo Zuege hinfahren: erst
+# suedlich von Bozen (Neumarkt/Salurn), dann Trento/Innsbruck, dann
+# Verona/Muenchen. Ein Schnitt spart nur Platz in einem Build-Artefakt —
+# Bandbreite spart er nicht, weil der Browser per Range nur die sichtbaren
+# Kacheln holt.
 #
-# Die Datei gehoert NICHT ins Repo. Nach dem Schnitt:
-#   1. `gh release create tiles-<Datum> <datei> --title … --notes …` — Release
-#      und Asset in EINEM Aufruf. Wird erst das Release und danach das Asset
-#      hochgeladen, cached GitHubs CDN die 404 auf dem Pfad und der Download
-#      bleibt stundenlang kaputt (29.12. zweimal passiert).
+# Die Datei gehoert NICHT ins Repo (~570 MB, jeder OSM-Stand wuerde die
+# History um die volle Groesse wachsen lassen). Nach dem Kopieren:
+#   1. `gh release create tiles-<Datum>-alpen <datei> --title … --notes …` —
+#      Release und Asset in EINEM Aufruf. Wird erst das Release und danach das
+#      Asset hochgeladen, cached GitHubs CDN die 404 auf dem Pfad und der
+#      Download bleibt stundenlang kaputt (29.12. zweimal passiert).
 #   2. Pruefsumme, Groesse, URL und Erwartung in scripts/fetch-tiles.mjs
-#      eintragen (das Skript prueft beim Build Ausschnitt, Zoomstufe und Orte)
+#      eintragen (das Skript prueft beim Build Ausschnitt, Zoomstufe und Orte).
 #
 # Usage: scripts/build-tiles.sh [quelle.pmtiles]
 #   Standard-Quelle: ~/projects/fahrplan-map-data/alps.pmtiles
-#   (planetiler-Basemap, Protomaps-Schema v4; die Zoomstufe im Archiv muss
-#   >= der hier geforderten sein)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 QUELLE="${1:-$HOME/projects/fahrplan-map-data/alps.pmtiles}"
 ZIEL="public/tiles/alps.pmtiles"
-# Ausschnitt: die Bahnachse Trento - Bozen - Brenner - Innsbruck. Die
-# Grenzpunkte sind der Test:
-#   Trento   11.12 / 46.07   (Sueden, ausserhalb der Provinz)
-#   Salurn   11.21 / 46.24   (Suedtiroler Unterland)
-#   Reschen  10.50 / 46.83   (Westen)
-#   Sillian  12.35 / 46.75   (Osten)
-#   Brenner  11.50 / 47.00   (Norden)
-#   Innsbruck 11.39 / 47.27  (Norden, ausserhalb der Provinz)
-# Der erste Schnitt endete bei 46.4 und schnitt das Unterland ab — Neumarkt
-# und alles suedlich von Bozen hatten keinen Untergrund (29.12.).
-BBOX="10.3,45.95,12.5,47.4"
+
+# Erwarteter Ausschnitt. Aendert er sich, bricht der Build in fetch-tiles.mjs
+# — dort stehen dieselben Zahlen plus die Orte, die drin sein muessen.
+BBOX="9.0,45.3,12.6,48.3"
 MAXZOOM=14
 
 if [[ ! -f "$QUELLE" ]]; then
@@ -50,17 +45,28 @@ command -v pmtiles >/dev/null || {
 }
 
 echo "== Quelle"
-pmtiles show "$QUELLE" | sed -n '1,6p'
+pmtiles show "$QUELLE" | sed -n '1,7p'
 
-echo "== Schnitt: bbox=$BBOX maxzoom=$MAXZOOM"
+echo "== Kontrolle: Ausschnitt und Zoomstufe"
+pmtiles show "$QUELLE" | grep -q "bounds: (long: 9.000000, lat: 45.300000) (long: 12.600000, lat: 48.300000)" || {
+  echo "Ausschnitt ist nicht der erwartete ($BBOX)." >&2
+  echo "Dann muessen ERWARTET und ORTE in scripts/fetch-tiles.mjs mitwandern." >&2
+  exit 1
+}
+pmtiles show "$QUELLE" | grep -q "max zoom: $MAXZOOM" || {
+  echo "Zoomstufe ist nicht $MAXZOOM — passt nicht zu PROTOMAPS_MAX_ZOOM." >&2
+  exit 1
+}
+
+echo "== Kopieren"
 mkdir -p "$(dirname "$ZIEL")"
-pmtiles extract "$QUELLE" "$ZIEL" --bbox="$BBOX" --maxzoom="$MAXZOOM" --overfetch=0.05
+cp "$QUELLE" "$ZIEL"
+chmod 644 "$ZIEL"
 
-echo "== Kontrolle"
-pmtiles show "$ZIEL" | sed -n '1,8p'
+echo "== Ergebnis"
 ls -l "$ZIEL"
 sha256sum "$ZIEL"
 
 echo
-echo "Weiter: Asset als Release hochladen, dann Pruefsumme und Groesse in"
-echo "scripts/fetch-tiles.mjs eintragen (sonst bricht jeder Build ab)."
+echo "Weiter: Asset als Release hochladen (Release und Asset in EINEM Aufruf),"
+echo "dann Pruefsumme, Groesse und URL in scripts/fetch-tiles.mjs eintragen."

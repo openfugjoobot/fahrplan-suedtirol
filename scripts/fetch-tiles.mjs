@@ -34,12 +34,12 @@ import { fileURLToPath } from "node:url";
 */
 const TILES_URL =
   process.env.TILES_URL ??
-  "https://github.com/openfugjoobot/fahrplan-suedtirol/releases/download/tiles-2026-12-29-v2/alps-2026-12-29-trento-innsbruck.pmtiles";
+  "https://github.com/openfugjoobot/fahrplan-suedtirol/releases/download/tiles-2026-12-22-alpen/alps.pmtiles";
 
 /* Pruefsumme und Groesse des Assets: ein abgebrochener Download faellt damit auf. */
 const TILES_SHA256 =
-  "f42bdec2d7a3dd31848ff2aebab98847ae968383e86789bbbc2c8a7c1b58a453";
-const TILES_BYTES = 142_377_430;
+  "0656094c8ccb5f11a5a5925de1b9013eb2a653485292ffb359bdd55f320e8ea5";
+const TILES_BYTES = 597_898_246;
 
 /*
   Kopfdaten des Archivs. Die Pruefsumme allein reicht nicht: ein Schnitt mit
@@ -49,17 +49,19 @@ const TILES_BYTES = 142_377_430;
   noch Tests merkten etwas.
 */
 const ERWARTET = {
-  minLon: 10.3,
-  minLat: 45.95,
-  maxLon: 12.5,
-  maxLat: 47.4,
+  minLon: 9.0,
+  minLat: 45.3,
+  maxLon: 12.6,
+  maxLat: 48.3,
   maxZoom: 14,
 };
 
 /*
-  Orte, die im Ausschnitt liegen muessen: Suedtirol von Salurn bis zum Brenner,
-  vom Reschen bis Sillian — und seit dem zweiten Schnitt die beiden Enden der
-  Bahnachse, Trento und Innsbruck. Wer den Schnitt enger zieht, faellt hier auf.
+  Orte, die im Ausschnitt liegen muessen. Jede Kante des bisherigen Schnitts
+  hat hier einen Vertreter: Salurn (Sueden), Neumarkt (Unterland), Reschen
+  (Westen), Sillian (Osten), Brenner (Norden) — dazu die Ziele, die in der
+  Auskunft auftauchen: Trento, Innsbruck, Verona, Brescia, Mailand, Muenchen.
+  Wer den Ausschnitt enger zieht, faellt hier beim ersten Build auf.
 */
 const ORTE = [
   ["Salurn", 11.21, 46.24],
@@ -71,6 +73,10 @@ const ORTE = [
   ["Sillian", 12.35, 46.75],
   ["Trento", 11.12, 46.07],
   ["Innsbruck", 11.39, 47.27],
+  ["Verona", 10.99, 45.44],
+  ["Brescia", 10.22, 45.54],
+  ["Mailand", 9.19, 45.46],
+  ["Muenchen", 11.58, 48.14],
 ];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
