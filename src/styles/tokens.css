@@ -1,6 +1,5 @@
 /* Design tokens — einzige Quelle für Farben und Maße.
-   Beschreibung und Kontraste: docs/design/design-sheet.pdf (generiert).
-   Gemeinsamer Vertrag mit Android/iOS: shared/design/tokens.json. */
+   Beschreibung und Kontraste: docs/design/design-sheet.pdf (generiert). */
 :root {
   /*
     Sagt dem Browser, in welchem Schema er SEINE eignen Flaechen zeichnen soll:

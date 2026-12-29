@@ -12,11 +12,11 @@ import { APP_PATH, mockStopSuggestions } from "./helpers/app";
  * Details. `ConnectionList` hatte diesen Zweig schon — er war nur nie
  * angeschlossen, weil niemand `error` übergab.
  *
- * Die Fixture ist die echte API-Antwort (`shared/fixtures/connections.ok.json`),
+ * Die Fixture ist die echte API-Antwort (`contracts/fixtures/connections.ok.json`),
  * damit der Retry ohne EFA prüfbar ist.
  */
 const VERBINDUNGEN = JSON.parse(
-  readFileSync(resolve(process.cwd(), "shared/fixtures/connections.ok.json"), "utf8"),
+  readFileSync(resolve(process.cwd(), "contracts/fixtures/connections.ok.json"), "utf8"),
 ) as { connections: unknown[] };
 
 test.describe("Suche fehlgeschlagen", () => {

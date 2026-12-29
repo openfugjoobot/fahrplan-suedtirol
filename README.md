@@ -34,7 +34,7 @@ src/app/api/    dünne Route Handler (Zod → Use-Case → JSON)
 src/hooks/      Zustand und Datenabruf (React Query)
 src/lib/        Helfer ohne UI (Datum, Label, Text, Geo)
 src/components/ UI nach Domäne, Primitives in ui/
-shared/         Vertrag zu Android/iOS: Tokens, Texte, Fixtures
+contracts/      API-Vertrag: openapi.yaml und Beispielantworten
 tools/          Design-Sheet (eigenes Vite-Projekt)
 ```
 
@@ -220,4 +220,4 @@ nie wieder feuert. Details: ADR 0008 und 0009.
 - `docs/design/` — Design-System-Handbuch, 29 Seiten, generiert
 - `CONTRIBUTING.md` — Fixtures, Tests, Commits, PR-Checkliste
 - `AGENTS.md` — Regelkarte für Agenten und Reviewer
-- `shared/README.md` — Vertrag zu Android/iOS
+- `contracts/openapi.yaml` — API-Vertrag zum nativen Client

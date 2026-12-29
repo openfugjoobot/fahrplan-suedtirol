@@ -5,8 +5,8 @@
   Zwei Beispiele laufen zusätzlich durch den echten Mapper: Wenn ein Mapper
   bricht, bricht der Sheet-Build — das ist gewollt.
 */
-import connectionsRaw from "../../../shared/fixtures/connections.ok.json";
-import departuresRaw from "../../../shared/fixtures/departures.ok.json";
+import connectionsRaw from "../../../contracts/fixtures/connections.ok.json";
+import departuresRaw from "../../../contracts/fixtures/departures.ok.json";
 import tripVinschgau from "../../../src/efa/__fixtures__/trip.vinschgau.json";
 import dmCancelled from "../../../src/efa/__fixtures__/dm.cancelled.json";
 import { mapConnections } from "../../../src/efa/mappers/trip";

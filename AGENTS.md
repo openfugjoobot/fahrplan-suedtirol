@@ -209,7 +209,7 @@ nimmt file-based metadata vor dem Layout-Export, und die Wurzeldatei
 | neue API-Route | Integrationstest + Zod-Schema |
 | Komponentenverhalten | Testing Library |
 | Nutzerfluss | Playwright-Spec in `e2e/` |
-| Token/Text | Paritätstest (`shared/`) |
+| Token/Text | `tokens.test.ts` bzw. `catalog.test.ts` |
 
 Tests laufen gegen Fixtures, nie gegen das echte EFA. Kartenklicks lassen sich
 nicht über das DOM prüfen (WebGL): `e2e/helpers/map.ts` projiziert `__stops` mit
@@ -225,9 +225,11 @@ nicht über das DOM prüfen (WebGL): `e2e/helpers/map.ts` projiziert `__stops` m
   `lib/catalog.json`; `npm run design:check` prüft Dateien, Exporte und
   Screenshots. Nach Token-/Moduländerung PDF im selben Commit neu bauen.
 - Wegwerfskripte nach `/tmp/opencode`, nicht ins Repo.
-- `shared/` ist der Vertrag zu Android/iOS: Tokens, Texte und Fixtures.
-  Änderungen dort und im Web-Katalog zusammen. (`features/parity.yaml` ist
-  vorerst entfernt — siehe `shared/README.md`.)
+- `contracts/` ist der Vertrag zum nativen Client: `openapi.yaml`
+  (aus den Zod-Schemata, Wächter `openapi.test.ts`) und `fixtures/` mit je
+  einer echten Antwort. Die Fixtures spielt die E2E-Suite als Mock ein.
+  Der frühere Ordner `shared/` (Tokens, Texte, Paritätsdatei) ist entfallen —
+  Tokens und Texte stehen wieder an je einer Stelle.
 
 ## Wenn du unsicher bist
 

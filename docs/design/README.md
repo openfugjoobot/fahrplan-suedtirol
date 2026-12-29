@@ -31,7 +31,7 @@ Ein Modul steht nur dann im Index, wenn es auf einer Seite vorkommt.
   Farben, Radien, Schatten, Dauern und Kontraste sind berechnet, nicht getippt.
 - **Module:** echte Komponenten aus `src/components` (`lib/catalog.json`).
   `render.mjs` prüft vor dem PDF, ob Datei und Export existieren.
-- **Daten:** `shared/fixtures/connections.ok.json` und `departures.ok.json`;
+- **Daten:** `contracts/fixtures/connections.ok.json` und `departures.ok.json`;
   `trip.vinschgau.json` und `dm.cancelled.json` laufen durch die echten Mapper.
   Randfälle (zwei Umstiege, Fußweg, Ausfall, langer Name) stehen als
   „example data“ in `lib/examples.ts`.

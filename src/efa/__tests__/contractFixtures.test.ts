@@ -11,7 +11,7 @@ import { forDisplay } from "@/domain/connection";
 
   Die Plattformen duerfen nicht dieselben Annahmen doppelt treffen. Deshalb
   wird hier einmal aus den EFA-Fixtures die oeffentliche Antwort erzeugt und
-  als Datei unter `shared/fixtures/` festgehalten; Android prueft seinen
+  als Datei unter `contracts/fixtures/` festgehalten; Android prueft seinen
   Mapper gegen genau diese Dateien (`scripts/sync-contract-fixtures.mjs`).
 
   Fortschreiben: `npx vitest run -u src/efa/__tests__/contractFixtures.test.ts`
@@ -36,7 +36,7 @@ function stubEfa(body: unknown) {
 }
 
 function fixturePath(name: string): string {
-  return resolve(here, "../../../shared/fixtures", name);
+  return resolve(here, "../../../contracts/fixtures", name);
 }
 
 afterEach(() => {
