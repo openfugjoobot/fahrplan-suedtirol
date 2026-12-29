@@ -1,8 +1,9 @@
 name: Android
 
-# Der native Prototyp in `android/`. Laeuft nur, wenn sich Android, die
-# Generatoren, der Vertrag oder diese Datei aendern. Kein Deploy: das APK ist
-# ein Prototyp, die Auslieferung bleibt Handarbeit.
+# Der native Prototyp in `android/`. Laeuft, wenn sich Android, die Generatoren,
+# der Vertrag, Web-Komponenten/Design (die Waechter lesen `src/` und
+# `docs/design/`) oder diese Datei aendern. Kein Deploy: das APK ist ein
+# Prototyp, die Auslieferung bleibt Handarbeit.
 on:
   push:
     branches: [main]
@@ -10,7 +11,8 @@ on:
       - "android/**"
       - "scripts/**"
       - "contracts/**"
-      - "src/styles/tokens.css"
+      - "src/**"
+      - "docs/design/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/android.yml"
@@ -19,11 +21,15 @@ on:
       - "android/**"
       - "scripts/**"
       - "contracts/**"
-      - "src/styles/tokens.css"
+      - "src/**"
+      - "docs/design/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/android.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: android-${{ github.ref }}
@@ -32,6 +38,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -63,13 +70,11 @@ jobs:
       - name: Vertrags-Fixtures
         run: npm run sync:contract-fixtures -- --check
 
-      - name: Unit-Tests Debug und Release
+      # testDebugUnitTest ist der Verify-Gate: ohne -Pscreenshot.record prueft
+      # jeder Screenshot-Test gegen das eingecheckte Golden.
+      - name: Unit-Tests Debug (inkl. Screenshot-Verify) und Release
         working-directory: android
         run: ./gradlew testDebugUnitTest testReleaseUnitTest --console=plain
-
-      - name: Screenshot-Goldens pruefen
-        working-directory: android
-        run: ./gradlew verifyScreenshots --console=plain
 
       - name: APK bauen und linten
         working-directory: android

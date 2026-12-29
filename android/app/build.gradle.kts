@@ -159,6 +159,18 @@ val resetScreenshotResults =
     delete(layout.buildDirectory.dir("test-results/testDebugUnitTest"))
   }
 
+// Fail fast: ohne -Pscreenshot.record wuerde der Lauf nur pruefen. Die Pruefung
+// steht in der Konfiguration (nicht in einer Task-Action), damit der
+// Configuration Cache keine Skript-Referenz speichern muss.
+if (
+  gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "recordScreenshots" } &&
+    !screenshotRecordMode
+) {
+  throw GradleException(
+    "recordScreenshots braucht -Pscreenshot.record; ohne das Flag wuerde nur geprueft."
+  )
+}
+
 tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
   mustRunAfter(resetScreenshotResults)
 }
