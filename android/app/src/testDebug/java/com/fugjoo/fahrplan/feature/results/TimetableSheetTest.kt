@@ -397,6 +397,44 @@ class TimetableSheetTest {
     rule.onAllNodesWithTag("connection_row")[0].assertIsDisplayed()
   }
 
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun emptyAtShortPeekStaysInsideTheVisibleSheet() {
+    setPeek(state(connections = 0))
+
+    val sheet = rule.onNodeWithTag("timetable_sheet").getUnclippedBoundsInRoot()
+    val message = rule.onNodeWithTag("results_empty").getUnclippedBoundsInRoot()
+    assertTrue("Leerzustand beginnt im Blatt: ${message.top} < ${sheet.top}", message.top >= sheet.top)
+    assertTrue("Leerzustand endet nicht unter dem Blatt", message.bottom <= sheet.bottom + 0.5.dp)
+    rule.onNodeWithTag("results_empty").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun errorAtShortPeekStaysInsideTheVisibleSheet() {
+    setPeek(
+      state(
+        connections = 0,
+        result = false,
+        error = TimetableError(TimetableErrorKind.UNEXPECTED),
+      )
+    )
+
+    val sheet = rule.onNodeWithTag("timetable_sheet").getUnclippedBoundsInRoot()
+    val message = rule.onNodeWithTag("results_error").getUnclippedBoundsInRoot()
+    assertTrue("Fehler beginnt im Blatt", message.top >= sheet.top)
+    assertTrue("Fehler endet nicht unter dem Blatt", message.bottom <= sheet.bottom + 0.5.dp)
+    rule.onNodeWithTag("results_error").assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w400dp-h400dp-420dpi")
+  fun mapHintIsHiddenWhenOnlyAThinStripRemains() {
+    setPeek(state(connections = 2))
+
+    rule.onAllNodesWithText("Map view follows in a later step.").assertCountEquals(0)
+  }
+
   // --- Ansagen fuer TalkBack ------------------------------------------------
 
   @Test
