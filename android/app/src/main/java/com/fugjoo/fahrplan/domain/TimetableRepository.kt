@@ -13,8 +13,23 @@ import com.fugjoo.fahrplan.domain.model.Stop
  */
 interface TimetableRepository {
   /**
-   * Vorschlaege fuer Start und Ziel. Die API liefert erst ab drei Zeichen etwas;
-   * kuerzere Anfragen beantwortet sie mit einem leeren Ergebnis.
+   * Vorschlaege fuer Start und Ziel.
+   *
+   * Bei zu kurzen Anfragen verhalten sich die beiden Umsetzungen bewusst
+   * unterschiedlich — diese Schnittstelle verspricht dort keine Gleichheit:
+   *
+   * - Netz (`DefaultTimetableRepository`): `/api/stops` beantwortet weniger als
+   *   drei getrimmte Zeichen mit HTTP 400 `bad_request`
+   *   (`src/app/api/stops/route.ts`). Der Client macht daraus eine
+   *   [TimetableException] mit `code == "bad_request"`; einen leeren Treffer
+   *   gibt es auf diesem Weg nicht.
+   * - Debug-Fixture (`FixtureTimetableRepository`): liefert ohne Netz und ohne
+   *   Fehler eine leere Liste, damit die Demo-Suche nicht in einen Fehlerdialog
+   *   laeuft.
+   *
+   * Die UI haelt die Untergrenze deshalb selbst ein, bevor sie fragt. Die
+   * Fehleruebersetzung prueft `TimetableRepositoryTest` an einem Fehlerkoerper,
+   * die leere Liste der Fixture `FixtureTimetableRepositoryTest`.
    */
   suspend fun findStops(query: String, locale: AppLocale): List<Stop>
 

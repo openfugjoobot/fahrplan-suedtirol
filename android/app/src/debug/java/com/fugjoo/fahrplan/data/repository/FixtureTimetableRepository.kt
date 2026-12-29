@@ -45,7 +45,9 @@ constructor(
   }
 
   override suspend fun findStops(query: String, locale: AppLocale): List<Stop> {
-    // Dieselbe Untergrenze wie die API; darunter antwortet sie mit 400.
+    // Debug antwortet mit einer leeren Liste, nicht mit 400: hier gibt es kein
+    // Netz und in der Demo keinen Fehlerdialog. Die API tut das Gegenteil
+    // (siehe `TimetableRepository.findStops`); die UI haelt die Untergrenze ein.
     val needle = query.trim().lowercase()
     if (needle.length < MIN_QUERY_LENGTH) return emptyList()
     return bundledStops.filter { stop ->
@@ -61,7 +63,10 @@ constructor(
     context.resources.openRawResource(id).bufferedReader().use { it.readText() }
 
   companion object {
-    /** Kuerzer als drei Zeichen beantwortet die API nicht. */
+    /**
+     * Untergrenze der Haltestellensuche. Darunter antwortet die API mit HTTP 400
+     * `bad_request`, diese Fixture mit einer leeren Liste.
+     */
     const val MIN_QUERY_LENGTH = 3
   }
 }
