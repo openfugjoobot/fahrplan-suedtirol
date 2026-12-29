@@ -1,3 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Basis-Sprache ist Englisch; values-de und values-it sind vollstaendig. Es gibt
+  keine Ortsnamen-Tabelle: Haltestellennamen kommen als API-Werte und werden nie
+  uebersetzt.
+-->
 <resources>
-    <string name="app_name">fahrplan·südtirol</string>
+    <string name="app_name">South Tyrol Timetable</string>
+    <string name="app_title">timetable·south tyrol</string>
+
+    <!-- Geoeffnete Suche -->
+    <string name="search_title">Journey search</string>
+    <string name="search_from">From</string>
+    <string name="search_to">To</string>
+    <string name="search_from_placeholder">Where are you?</string>
+    <string name="search_to_placeholder">Where to?</string>
+    <string name="search_date">Date</string>
+    <string name="search_departure_time">Departure time</string>
+    <string name="search_arrival_time">Arrival time</string>
+    <string name="search_departure">Departure</string>
+    <string name="search_arrival">Arrival</string>
+    <string name="search_change_date">Change date: %1$s</string>
+    <string name="search_change_time">Change time: %1$s</string>
+    <string name="search_submit">Show connections</string>
+    <string name="search_searching">Searching…</string>
+    <string name="search_suggestions">Suggestions</string>
+    <string name="search_no_stop_found">No stop found</string>
+    <string name="search_min_chars">At least %1$d characters</string>
+
+    <!-- Aktionen -->
+    <string name="action_back">Back</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Fehler: dieselben fuenf Faelle wie src/i18n/messages -->
+    <string name="error_timeout">The timetable server is not responding.</string>
+    <string name="error_unavailable">The timetable server cannot be reached.</string>
+    <string name="error_rejected">The timetable server rejected the request.</string>
+    <string name="error_bad_request">Invalid request</string>
+    <string name="error_unexpected">Unexpected error.</string>
 </resources>

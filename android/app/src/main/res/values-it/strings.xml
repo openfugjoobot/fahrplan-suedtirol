@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orari Alto Adige</string>
+    <string name="app_title">orari·alto adige</string>
+
+    <string name="search_title">Ricerca collegamenti</string>
+    <string name="search_from">Partenza</string>
+    <string name="search_to">Destinazione</string>
+    <string name="search_from_placeholder">Da dove parti?</string>
+    <string name="search_to_placeholder">Dove vai?</string>
+    <string name="search_date">Data</string>
+    <string name="search_departure_time">Ora di partenza</string>
+    <string name="search_arrival_time">Ora di arrivo</string>
+    <string name="search_departure">Partenza</string>
+    <string name="search_arrival">Arrivo</string>
+    <string name="search_change_date">Cambia data: %1$s</string>
+    <string name="search_change_time">Cambia ora: %1$s</string>
+    <string name="search_submit">Mostra collegamenti</string>
+    <string name="search_searching">Ricerca…</string>
+    <string name="search_suggestions">Suggerimenti</string>
+    <string name="search_no_stop_found">Nessuna fermata trovata</string>
+    <string name="search_min_chars">Almeno %1$d caratteri</string>
+
+    <string name="action_back">Indietro</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Annulla</string>
+
+    <string name="error_timeout">Il server dell\'orario non risponde.</string>
+    <string name="error_unavailable">Il server dell\'orario non è raggiungibile.</string>
+    <string name="error_rejected">Il server dell\'orario ha rifiutato la richiesta.</string>
+    <string name="error_bad_request">Richiesta non valida</string>
+    <string name="error_unexpected">Errore imprevisto.</string>
+</resources>

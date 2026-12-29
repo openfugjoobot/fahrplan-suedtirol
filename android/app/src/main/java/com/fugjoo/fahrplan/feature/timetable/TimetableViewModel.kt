@@ -9,9 +9,11 @@ import com.fugjoo.fahrplan.domain.model.SearchRequest
 import com.fugjoo.fahrplan.domain.model.Stop
 import com.fugjoo.fahrplan.domain.time.FahrplanClock
 import com.fugjoo.fahrplan.domain.time.SystemFahrplanClock
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,10 +26,11 @@ import kotlinx.coroutines.launch
 /**
  * Der Suchzustand des Prototyps.
  *
- * Er kennt nur das Repository und die Uhr — keine Compose-, Android- oder
- * Navigationsabhaengigkeit. Damit sind Debounce, Abbruch und Veraltung ohne
- * Geraet pruefbar, und die UI bleibt eine reine Darstellung von
- * [TimetableUiState].
+ * Er kennt nur das Repository, die Uhr und die Sprache — keine Compose- oder
+ * Navigationsabhaengigkeit. Die Hilt-Annotation ist reine Verdrahtung: der
+ * Konstruktor bleibt oeffentlich, damit Tests ihn direkt mit einer festen Uhr
+ * bauen koennen. Damit sind Debounce, Abbruch und Veraltung ohne Geraet
+ * pruefbar, und die UI bleibt eine reine Darstellung von [TimetableUiState].
  *
  * Die vier Regeln, die hier gelten und nicht in der UI liegen duerfen:
  *
@@ -42,7 +45,10 @@ import kotlinx.coroutines.launch
  * - Eine Suche braucht Start und Ziel. Sie laeuft einmal je Anfrage, Ergebnisse
  *   veralteter Suchen werden verworfen, und Erfolg heisst: Ergebnis plus Peek.
  */
-class TimetableViewModel(
+@HiltViewModel
+class TimetableViewModel
+@Inject
+constructor(
   private val repository: TimetableRepository,
   private val clock: FahrplanClock = SystemFahrplanClock,
   private val locale: AppLocale = AppLocale.DEFAULT,
@@ -77,6 +83,45 @@ class TimetableViewModel(
   private var runningSearchKey: String? = null
 
   /**
+   * Ein Feld bekommt den Fokus. Das ist **kein** Tippen: die gewaehlte
+   * Haltestelle bleibt stehen, der Entwurf beginnt leer, damit der naechste
+   * Tastendruck nicht an den alten Namen anhaengt. Erst [updateQuery] loescht
+   * die Auswahl — erst dann beschreibt der Text etwas anderes.
+   */
+  fun focusField(field: StopField) {
+    if (_uiState.value.activeField == field) return
+    suggestionJob?.cancel()
+    suggestionToken += 1
+    suggestionField = null
+    suggestionQuery = null
+    _uiState.update { state ->
+      state.copy(
+        activeField = field,
+        draftQuery = "",
+        suggestions = emptyList(),
+        stopLoading = false,
+      )
+    }
+  }
+
+  /**
+   * Ein Feld verliert den Fokus, ohne dass getippt wurde: der leere Entwurf
+   * schliesst, die Auswahl erscheint wieder. Getippter Text bleibt offen,
+   * damit ein Fokuswechsel die Eingabe nicht stillschweigend wegwirft.
+   */
+  fun blurField(field: StopField) {
+    val state = _uiState.value
+    if (state.activeField != field || state.draftQuery.isNotBlank()) return
+    suggestionJob?.cancel()
+    suggestionToken += 1
+    suggestionField = null
+    suggestionQuery = null
+    _uiState.update {
+      it.copy(activeField = null, draftQuery = "", suggestions = emptyList(), stopLoading = false)
+    }
+  }
+
+  /**
    * Tippen in ein Feld: die Auswahl dieses Feldes faellt weg, denn der Text
    * beschreibt jetzt etwas anderes. Die Vorschlaege folgen der neuen Anfrage.
    */
@@ -100,7 +145,7 @@ class TimetableViewModel(
         draftQuery = value,
         suggestions = if (refetchingSameQuery) state.suggestions else emptyList(),
         stopLoading = query.length >= MIN_QUERY_LENGTH,
-        errorMessage = null,
+        error = null,
       )
     }
 
@@ -135,7 +180,7 @@ class TimetableViewModel(
         // Feld oder einen anderen Text schreibt nie.
         _uiState.update { state ->
           if (state.activeField == field && state.draftQuery.trim() == query) {
-            state.copy(suggestions = stops, stopLoading = false, errorMessage = null)
+            state.copy(suggestions = stops, stopLoading = false, error = null)
           } else {
             state
           }
@@ -161,7 +206,7 @@ class TimetableViewModel(
         draftQuery = "",
         suggestions = emptyList(),
         stopLoading = false,
-        errorMessage = null,
+        error = null,
       )
     }
   }
@@ -212,7 +257,7 @@ class TimetableViewModel(
         suggestions = emptyList(),
         stopLoading = false,
         connectionLoading = true,
-        errorMessage = null,
+        error = null,
         selectedConnection = null,
       )
     }
@@ -239,7 +284,7 @@ class TimetableViewModel(
             result = result,
             selectedConnection = null,
             sheetSnap = SheetSnap.PEEK,
-            errorMessage = null,
+            error = null,
           )
         }
       }
@@ -267,7 +312,7 @@ class TimetableViewModel(
       state.copy(
         suggestions = emptyList(),
         stopLoading = false,
-        errorMessage = SearchErrorText.of(error, locale),
+        error = TimetableError.of(error),
       )
     }
   }
@@ -279,7 +324,7 @@ class TimetableViewModel(
         connectionLoading = false,
         result = null,
         selectedConnection = null,
-        errorMessage = SearchErrorText.of(error, locale),
+        error = TimetableError.of(error),
       )
     }
   }

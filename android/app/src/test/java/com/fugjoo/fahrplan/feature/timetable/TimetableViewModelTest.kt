@@ -240,7 +240,7 @@ class TimetableViewModelTest {
   }
 
   @Test
-  fun stopLookupErrorsUseTheLocalizedFallback() = runTest(mainDispatcherRule.dispatcher) {
+  fun stopLookupErrorsKeepNoUnreadableServerText() = runTest(mainDispatcherRule.dispatcher) {
     val repository = FakeTimetableRepository()
     repository.stopError = TimetableException(TimetableException.NETWORK, "Failed to connect to /10.0.2.2:443")
     val viewModel = viewModel(repository, locale = AppLocale.GERMAN)
@@ -248,7 +248,7 @@ class TimetableViewModelTest {
     viewModel.updateQuery(StopField.START, "Bozen")
     tick(300)
 
-    assertEquals("Der Fahrplan-Server ist nicht erreichbar.", viewModel.uiState.value.errorMessage)
+    assertEquals(TimetableError(TimetableErrorKind.UNAVAILABLE), viewModel.uiState.value.error)
     assertTrue(viewModel.uiState.value.suggestions.isEmpty())
     assertFalse(viewModel.uiState.value.stopLoading)
   }
@@ -289,6 +289,72 @@ class TimetableViewModelTest {
   }
 
   @Test
+  fun focusingAFieldKeepsItsSelectedStopAndOpensAnEmptyDraft() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+
+    viewModel.focusField(StopField.START)
+
+    val state = viewModel.uiState.value
+    assertEquals(start, state.form.from)
+    assertEquals(StopField.START, state.activeField)
+    assertEquals("", state.draftQuery)
+    assertTrue(state.suggestions.isEmpty())
+    assertFalse(state.stopLoading)
+  }
+
+  @Test
+  fun focusingAFieldDoesNotTouchTheOtherFields() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+    viewModel.selectStop(StopField.DESTINATION, destination)
+
+    viewModel.focusField(StopField.DESTINATION)
+
+    assertEquals(start, viewModel.uiState.value.form.from)
+    assertEquals(destination, viewModel.uiState.value.form.to)
+  }
+
+  @Test
+  fun typingAfterFocusingClearsTheSelection() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+
+    viewModel.focusField(StopField.START)
+    viewModel.updateQuery(StopField.START, "Boz")
+
+    assertNull(viewModel.uiState.value.form.from)
+    assertEquals("Boz", viewModel.uiState.value.draftQuery)
+  }
+
+  @Test
+  fun leavingTheFieldWithoutTypingKeepsTheSelection() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+
+    viewModel.focusField(StopField.START)
+    viewModel.blurField(StopField.START)
+
+    val state = viewModel.uiState.value
+    assertEquals(start, state.form.from)
+    assertNull(state.activeField)
+    assertEquals("", state.draftQuery)
+  }
+
+  @Test
+  fun typingBeforeLeavingKeepsTheDraftOpen() {
+    val viewModel = viewModel(FakeTimetableRepository())
+    viewModel.selectStop(StopField.START, start)
+
+    viewModel.focusField(StopField.START)
+    viewModel.updateQuery(StopField.START, "Boz")
+    viewModel.blurField(StopField.START)
+
+    assertEquals(StopField.START, viewModel.uiState.value.activeField)
+    assertEquals("Boz", viewModel.uiState.value.draftQuery)
+  }
+
+  @Test
   fun updateDateTimeChangesTheForm() {
     val viewModel = viewModel(FakeTimetableRepository())
 
@@ -313,7 +379,7 @@ class TimetableViewModelTest {
 
     assertTrue(repository.searchRequests.isEmpty())
     assertFalse(viewModel.uiState.value.connectionLoading)
-    assertNull(viewModel.uiState.value.errorMessage)
+    assertNull(viewModel.uiState.value.error)
   }
 
   @Test
@@ -369,7 +435,7 @@ class TimetableViewModelTest {
     assertEquals(listOf("A"), state.result?.connections?.map { it.duration })
     assertEquals(SheetSnap.PEEK, state.sheetSnap)
     assertFalse(state.connectionLoading)
-    assertNull(state.errorMessage)
+    assertNull(state.error)
     assertNull(state.selectedConnection)
   }
 
@@ -423,7 +489,7 @@ class TimetableViewModelTest {
   // --- Suche: Fehler --------------------------------------------------------
 
   @Test
-  fun searchFailureUsesTheServerMessage() = runTest(mainDispatcherRule.dispatcher) {
+  fun searchFailureKeepsTheLocalizedServerMessage() = runTest(mainDispatcherRule.dispatcher) {
     val repository = FakeTimetableRepository()
     repository.searchError = TimetableException("efa_timeout", "Der Fahrplan-Server antwortet nicht.")
     val viewModel = viewModel(repository, locale = AppLocale.GERMAN)
@@ -433,13 +499,16 @@ class TimetableViewModelTest {
     advanceUntilIdle()
 
     val state = viewModel.uiState.value
-    assertEquals("Der Fahrplan-Server antwortet nicht.", state.errorMessage)
+    assertEquals(
+      TimetableError(TimetableErrorKind.TIMEOUT, "Der Fahrplan-Server antwortet nicht."),
+      state.error,
+    )
     assertNull(state.result)
     assertFalse(state.connectionLoading)
   }
 
   @Test
-  fun searchFailureFallsBackToTheLocalizedText() = runTest(mainDispatcherRule.dispatcher) {
+  fun searchFailureFallsBackWithoutTheTransportMessage() = runTest(mainDispatcherRule.dispatcher) {
     val repository = FakeTimetableRepository()
     repository.searchError = TimetableException(TimetableException.NETWORK, "Failed to connect to /10.0.2.2:443")
     val viewModel = viewModel(repository, locale = AppLocale.GERMAN)
@@ -448,11 +517,11 @@ class TimetableViewModelTest {
     viewModel.search()
     advanceUntilIdle()
 
-    assertEquals("Der Fahrplan-Server ist nicht erreichbar.", viewModel.uiState.value.errorMessage)
+    assertEquals(TimetableError(TimetableErrorKind.UNAVAILABLE), viewModel.uiState.value.error)
   }
 
   @Test
-  fun searchFailureWithoutMessageUsesEnglishFallbackByDefault() = runTest(mainDispatcherRule.dispatcher) {
+  fun searchFailureWithoutMessageKeepsTheKindForTheUi() = runTest(mainDispatcherRule.dispatcher) {
     val repository = FakeTimetableRepository()
     repository.searchError = TimetableException("efa_unavailable")
     val viewModel = viewModel(repository)
@@ -461,11 +530,26 @@ class TimetableViewModelTest {
     viewModel.search()
     advanceUntilIdle()
 
-    assertEquals("The timetable server cannot be reached.", viewModel.uiState.value.errorMessage)
+    assertEquals(TimetableError(TimetableErrorKind.UNAVAILABLE), viewModel.uiState.value.error)
   }
 
   @Test
-  fun unreadableServerMessagesUseTheLocalizedFallback() = runTest(mainDispatcherRule.dispatcher) {
+  fun badRequestNeverShowsTheEnglishDeveloperMessage() = runTest(mainDispatcherRule.dispatcher) {
+    val repository = FakeTimetableRepository()
+    repository.searchError = TimetableException("bad_request", "query: String must contain at least 3 character(s)")
+    val viewModel = viewModel(repository, locale = AppLocale.ITALIAN)
+    selectBothStops(viewModel)
+
+    viewModel.search()
+    advanceUntilIdle()
+
+    // Der Code ist bekannt, aber die Meldung ist Entwicklertext: die UI
+    // formuliert selbst.
+    assertEquals(TimetableError(TimetableErrorKind.BAD_REQUEST), viewModel.uiState.value.error)
+  }
+
+  @Test
+  fun unreadableServerMessagesAreDropped() = runTest(mainDispatcherRule.dispatcher) {
     val repository = FakeTimetableRepository()
     repository.searchError = TimetableException("efa_rejected", "x".repeat(500))
     val viewModel = viewModel(repository, locale = AppLocale.ITALIAN)
@@ -474,7 +558,7 @@ class TimetableViewModelTest {
     viewModel.search()
     advanceUntilIdle()
 
-    assertEquals("Il server dell'orario ha rifiutato la richiesta.", viewModel.uiState.value.errorMessage)
+    assertEquals(TimetableError(TimetableErrorKind.REJECTED), viewModel.uiState.value.error)
   }
 
   @Test
@@ -485,7 +569,7 @@ class TimetableViewModelTest {
     selectBothStops(viewModel)
     viewModel.search()
     advanceUntilIdle()
-    assertEquals("Der Fahrplan-Server antwortet nicht.", viewModel.uiState.value.errorMessage)
+    assertEquals(TimetableErrorKind.TIMEOUT, viewModel.uiState.value.error?.kind)
 
     repository.searchError = null
     repository.searchDelayMs = { 100L }
@@ -494,7 +578,7 @@ class TimetableViewModelTest {
 
     val during = viewModel.uiState.value
     assertTrue(during.connectionLoading)
-    assertNull(during.errorMessage)
+    assertNull(during.error)
     assertNull(during.result)
     assertNull(during.selectedConnection)
 

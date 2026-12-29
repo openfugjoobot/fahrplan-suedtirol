@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fahrplan Südtirol</string>
+    <string name="app_title">fahrplan·südtirol</string>
+
+    <string name="search_title">Verbindungssuche</string>
+    <string name="search_from">Start</string>
+    <string name="search_to">Ziel</string>
+    <string name="search_from_placeholder">Wo bist du?</string>
+    <string name="search_to_placeholder">Wohin?</string>
+    <string name="search_date">Datum</string>
+    <string name="search_departure_time">Abfahrtszeit</string>
+    <string name="search_arrival_time">Ankunftszeit</string>
+    <string name="search_departure">Abfahrt</string>
+    <string name="search_arrival">Ankunft</string>
+    <string name="search_change_date">Datum ändern: %1$s</string>
+    <string name="search_change_time">Zeit ändern: %1$s</string>
+    <string name="search_submit">Verbindungen suchen</string>
+    <string name="search_searching">Suche…</string>
+    <string name="search_suggestions">Vorschläge</string>
+    <string name="search_no_stop_found">Keine Haltestelle gefunden</string>
+    <string name="search_min_chars">Mindestens %1$d Zeichen</string>
+
+    <string name="action_back">Zurück</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Abbrechen</string>
+
+    <string name="error_timeout">Der Fahrplan-Server antwortet nicht.</string>
+    <string name="error_unavailable">Der Fahrplan-Server ist nicht erreichbar.</string>
+    <string name="error_rejected">Der Fahrplan-Server hat die Anfrage abgelehnt.</string>
+    <string name="error_bad_request">Ungültige Anfrage</string>
+    <string name="error_unexpected">Unerwarteter Fehler.</string>
+</resources>

@@ -52,4 +52,12 @@ data class Stop(
   val kind: StopKind = StopKind.STOP,
   /** EFA-Qualitaet; hoeher ist besser und sortiert die Vorschlagsliste. */
   val quality: Double? = null,
-)
+) {
+  /**
+   * Der Name, den die Oberflaeche zeigt. [fullName] ist die geteilte Form
+   * ("Bozen, Busbahnhof"), weil es vier Busbahnhoefe gibt; fehlt er, bleibt
+   * [name]. Keine Uebersetzung, keine Abkuerzung — der Wert kommt aus EFA.
+   */
+  val displayName: String
+    get() = fullName?.takeIf { it.isNotBlank() } ?: name
+}
