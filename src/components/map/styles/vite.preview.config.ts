@@ -1,37 +1,23 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import path from "node:path";
 import { existsSync } from "node:fs";
 
 /*
-  Der Key wird EINMAL beim Laden dieser Datei gelesen, nicht im Config-
-  Callback: im Dev-Server war `loadEnv` im Callback noch nicht ausgewertet,
-  `define` sah "" — die Karte blieb komplett leer, waehrend `vite build`
-  funktionierte. Beim Setzen der Umgebungsvariable fuer den Prozess bleibt
-  beides gleich, weil Vite `.env` erst nach dem Laden dieser Datei liest
-  und `process.env` Vorrang hat.
-*/
-/*
   Pfad NICHT aus `__dirname` oder `import.meta.url`: diese Datei wird als
   CommonJS geladen (Vite warnt dafuer), und `__dirname` zeigte dabei auf
   `…/styles/preview` — ein Verzeichnis ZU TIEF. `../../..` landete auf
-  `src`, `loadEnv` fand keine `.env.local`, der Key blieb "" und die Karte
-  war komplett leer (MapLibre meldet trotzdem "style loaded").
-  Deshalb: vom Projektverzeichnis (cwd) aufwaerts suchen bis package.json.
+  `src`. Deshalb: vom Projektverzeichnis (cwd) aufwaerts suchen bis
+  package.json.
 */
 function repoRoot(start: string): string {
   let dir = start;
   for (let i = 0; i < 8; i++) {
-    if (existsSync(path.join(dir, "package.json")) && existsSync(path.join(dir, ".env.local"))) {
-      return dir;
-    }
+    if (existsSync(path.join(dir, "package.json"))) return dir;
     dir = path.dirname(dir);
   }
-  throw new Error("Projektverzeichnis mit .env.local nicht gefunden");
+  throw new Error("Projektverzeichnis (package.json) nicht gefunden");
 }
 const ROOT = repoRoot(process.cwd());
-const env = loadEnv("development", ROOT, "NEXT_PUBLIC_");
-const MAP_KEY = env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? "";
-if (MAP_KEY) process.env.VITE_PROTOMAPS_API_KEY = MAP_KEY;
 
 /**
  * Vite-Dev-Server fuer die Kartenstil-Vorschau.
@@ -46,23 +32,6 @@ if (MAP_KEY) process.env.VITE_PROTOMAPS_API_KEY = MAP_KEY;
  */
 export default defineConfig({
   root: path.resolve(ROOT, "src/components/map/styles/preview"),
-  /*
-    Der Key steht in .env.local als NEXT_PUBLIC_PROTOMAPS_API_KEY. Vite
-    exponiert per Default nur VITE_*, deshalb wird der Wert hier explizit
-    unter dem Vite-Namen definiert. `build.ts` liest zuerst process.env
-    (Next.js), dann import.meta.env (Vorschau) — derselbe Key, ein Name.
-  */
-  define: {
-    "import.meta.env.VITE_PROTOMAPS_API_KEY": JSON.stringify(
-      /*
-        `NEXT_PUBLIC_PROTOMAPS_API_KEY` steht in .env.local; Vite exponiert per
-        Default nur `VITE_*`. Ohne diesen Eintrag bleibt der Key "" und die
-        Karte ist komplett leer — MapLibre meldet trotzdem "style loaded",
-        weil die 403 pro Kachel nur als Fehler auftaucht.
-      */
-      MAP_KEY,
-    ),
-  },
   /*
     Der `@/`-Alias steht in der tsconfig (Next.js). Vite liest die nicht — ohne
     resolve.alias scheitert jeder Import wie `@/components/ui/mot` mit

@@ -27,6 +27,10 @@
 # Rohaufnahmen der Landing-Screenshots (Quelle, nicht live)
 /public/landing/raw/
 
+# Eigene Kartenkacheln: kommt beim Build aus dem Release-Asset
+# (scripts/fetch-tiles.mjs), nicht aus dem Repo.
+/public/tiles/
+
 # Lokale Agenten-Notizen
 .afk/
 .superpowers/

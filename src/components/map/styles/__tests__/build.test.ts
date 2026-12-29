@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { vectorStyle } from "../build";
+import { satelliteStyle, vectorStyle } from "../build";
+import { PROTOMAPS_MAX_ZOOM, SOURCE_ID } from "../theme";
 
 /**
  * Regressionstests fuer die Ortsnamen.
@@ -104,5 +105,53 @@ describe("vectorStyle — Ortsnamen", () => {
     */
     expect(address, "address_label fehlt im Stil").toBeDefined();
     expect(address?.layout?.["text-field"]).toBe("");
+  });
+});
+
+/**
+ * Die Kachelquelle kommt seit ADR 0012 aus dem eigenen PMTiles-Archiv
+ * (`public/tiles/alps.pmtiles`), nicht mehr von api.protomaps.com. Diese
+ * Tests halten die drei Eigenschaften fest, an denen die Karte sonst still
+ * leer bleibt: Schema, `maxzoom` und fehlender Key.
+ */
+describe("vectorStyle — Kachelquelle", () => {
+  const style = vectorStyle({ name: "standard", lang: "de" });
+  const quelle = style.sources[SOURCE_ID] as
+    | { type?: string; url?: string; tiles?: unknown; maxzoom?: number; attribution?: string }
+    | undefined;
+
+  it("zeigt auf das eigene Archiv statt auf api.protomaps.com", () => {
+    expect(quelle?.type).toBe("vector");
+    /*
+      Der `pmtiles://`-Handler bekommt die URL unverändert von MapLibre und
+      löst sie nicht gegen den Seitenursprung auf — ohne Ursprung (Tests,
+      Server) bleibt der Pfad allein. Beides ist zulässig, ein Fremdhost nicht.
+    */
+    expect(quelle?.url).toMatch(/^pmtiles:\/\/.*\/tiles\/alps\.pmtiles$/);
+    // Kein `tiles`-Array: die z/x/y-Adresse rechnet der Protocol-Handler aus.
+    expect(quelle?.tiles).toBeUndefined();
+    expect(JSON.stringify(style.sources)).not.toContain("api.protomaps.com");
+    expect(JSON.stringify(style.sources)).not.toContain("key=");
+  });
+
+  it("setzt maxzoom auf die Tiefe des Schnitts, nicht auf die alte Anbieter-Stufe", () => {
+    /*
+      `scripts/build-tiles.sh` schneidet bis z14. Steht hier 15, fragt MapLibre
+      Kacheln ab, die es im Archiv nicht gibt — ab dieser Stufe bliebe die
+      Karte ohne Untergrund.
+    */
+    expect(quelle?.maxzoom).toBe(14);
+    expect(quelle?.maxzoom).toBe(PROTOMAPS_MAX_ZOOM);
+  });
+
+  it("behält die OSM-Attribution (ODbL ist Pflicht)", () => {
+    expect(quelle?.attribution).toContain("OpenStreetMap");
+  });
+
+  it("Satellit nutzt dieselbe Vektorquelle — nur die Luftbilder sind fremd", () => {
+    const sat = satelliteStyle("de");
+    const vektor = sat.sources[SOURCE_ID] as { url?: string } | undefined;
+    expect(vektor?.url).toBe(quelle?.url);
+    expect(Object.keys(sat.sources)).toContain("imagery");
   });
 });

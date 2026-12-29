@@ -9,11 +9,11 @@ import {
   GLYPHS_URL,
   OVERRIDES,
   PROTOMAPS_MAX_ZOOM,
-  PROTOMAPS_TILES_URL,
   SATELLITE_ATTRIBUTION,
   SATELLITE_IMAGERY_URL,
   SOURCE_ID,
   SPRITE_URL,
+  tilesUrl,
   type StyleId,
 } from "./theme";
 
@@ -54,47 +54,16 @@ function themeFor(id: Exclude<StyleId, "satellite">): Theme {
 }
 
 /**
- * Kachelquelle mit eingebautem API-Key.
- * Der Key MUSS in der URL stehen — ohne ihn antwortet api.protomaps.com mit
- * ``ERR_FAILED`` und die Karte bleibt leer, was im Browser nur als
- * fehlgeschlagener Request auffaellt (kein Hinweis auf den fehlenden Key).
- * Zwei Wege, beide noetig:
- *   - Next.js: `process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY` wird beim Build
- *               statisch ersetzt.
- *   - Vite-Vorschau: dort gibt es kein `process`. Der Zugriff lief hier in
- *               "process is not defined" und die Vorschau blieb bei "lade …"
- *               stehen — deshalb `typeof process` pruefen und sonst
- *               `import.meta.env` lesen.
- * Ein Karten-Key ist kein Geheimnis wie ein Server-Token: er liegt ohnehin in
- * jeder Kachel-URL, die der Browser anfordert.
- */
-function apiKey(): string {
-  const fromProcess =
-    typeof process !== "undefined" && process.env
-      ? (process.env.NEXT_PUBLIC_PROTOMAPS_API_KEY ?? process.env.NEXT_PUBLIC_PROTOMAPS_KEY)
-      : undefined;
-  const fromVite =
-    fromProcess ??
-    (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      ?.VITE_PROTOMAPS_API_KEY;
-  return fromVite ?? "";
-}
-
-function tilesUrl(): string {
-  const key = apiKey();
-  if (!key) return PROTOMAPS_TILES_URL;
-  return `${PROTOMAPS_TILES_URL}${PROTOMAPS_TILES_URL.includes("?") ? "&" : "?"}key=${key}`;
-}
-
-/**
- * Font-Endpunkt mit Key — api.protomaps.com/fonts antwortet ohne Key mit 403,
- * und ein fehlender Font bricht nur diesen Layer, nicht den Style (die Karte
- * sieht dann aus wie „fertig“, ohne Ortsnamen).
+ * Die Vektorquelle — ein Archiv, das der Browser per HTTP-Range liest.
+ *
+ * Kein `tiles`-Array mehr: `pmtiles://` bekommt das Archiv als Ganzes und
+ * rechnet die Kachel selbst aus (`z/x/y` landet erst im Handler). Der Key
+ * entfällt damit ebenfalls — `api.protomaps.com` wird nicht mehr gefragt.
  */
 function vectorSource() {
   return {
     type: "vector" as const,
-    tiles: [tilesUrl()],
+    url: tilesUrl(),
     maxzoom: PROTOMAPS_MAX_ZOOM,
     attribution: PROTOMAPS_ATTRIBUTION,
   };

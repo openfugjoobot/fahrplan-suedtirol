@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor, type MapLang } from "../styles";
+import { registerMapProtocol } from "../styles/pmtiles";
 import { hideMapFurniture } from "../mapA11y";
 import type { CenterOn } from "./useMapFocus";
 import type { Layer } from "../mapLayer";
@@ -88,6 +89,12 @@ export function useMapInstance(
     if (typeof ml.setWorkerUrl === "function") {
       ml.setWorkerUrl("/maplibre-gl-worker.mjs");
     }
+
+    /*
+      `pmtiles://` anmelden, bevor der Stil gebaut wird: ohne den Handler
+      scheitert die Kachelquelle, und MapLibre meldet trotzdem „style loaded“.
+    */
+    registerMapProtocol();
 
     const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;
     const map = new MapCtor({

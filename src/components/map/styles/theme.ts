@@ -14,8 +14,42 @@ export type StyleId = "standard" | "satellite" | "contrast";
  * earth, water, landuse, natural, roads, boundaries, places, pois, buildings.
  */
 export const SOURCE_ID = "protomaps";
-export const PROTOMAPS_TILES_URL = "https://api.protomaps.com/tiles/v4/{z}/{x}/{y}.mvt";
-export const PROTOMAPS_MAX_ZOOM = 15;
+
+/**
+ * Eigene Vektorkacheln statt `api.protomaps.com`.
+ *
+ * Die Datei liegt same-origin unter `public/tiles/alps.pmtiles`. Sie kommt
+ * nicht aus dem Repo, sondern beim Build aus dem Release-Asset
+ * (`scripts/fetch-tiles.mjs`); geschnitten wird sie mit `scripts/build-tiles.sh`.
+ * Der Stil braucht deshalb keinen API-Key mehr: keine Fremddomain in der CSP,
+ * keine Key-Pflege in `.env.local`, kein Fremdzugriff pro Kartenaufruf.
+ *
+ * Copyright der Daten bleibt: © OpenStreetMap-Mitwirkende (ODbL), siehe
+ * `PROTOMAPS_ATTRIBUTION` in `build.ts`.
+ */
+export const TILES_PATH = "/tiles/alps.pmtiles";
+
+/**
+ * Tiefster Zoom im Archiv. Muss exakt dem `maxzoom` des Schnitts entsprechen
+ * (siehe `scripts/build-tiles.sh`): ist der Wert größer, fragt MapLibre
+ * Kacheln ab, die es nicht gibt, und die Karte bleibt ab dieser Stufe leer.
+ * Darüber hinaus skaliert MapLibre die Vektorkacheln selbst hoch (Overzoom) —
+ * die App zoomt bis 17, der Routenflug endet bei 13.
+ */
+export const PROTOMAPS_MAX_ZOOM = 14;
+
+/**
+ * URL der Kachelquelle für den Stil.
+ *
+ * Absolut, nicht relativ: der `pmtiles://`-Handler bekommt die URL unverändert
+ * von MapLibre und löst sie nicht gegen den Seitenursprung auf. Ohne
+ * `window` (Tests, Server) bleibt der Pfad allein — dort wird die URL nur
+ * geprüft, nicht abgerufen.
+ */
+export function tilesUrl(): string {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  return `pmtiles://${origin}${TILES_PATH}`;
+}
 
 /** Glyphen für Ortsnamen. Noto Sans, wie im Design-System. */
 /*

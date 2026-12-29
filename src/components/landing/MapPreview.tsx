@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as ml from "maplibre-gl";
 
 import { styleFor } from "@/components/map/styles";
+import { registerMapProtocol } from "@/components/map/styles/pmtiles";
 import { addLayers, settleAppLayers } from "@/components/map/hooks/useMapLayers";
 import { applyConnection, applyStops } from "@/components/map/hooks/sources";
 import { applyDim } from "@/components/map/hooks/useMapRoute";
@@ -178,6 +179,8 @@ export function MapPreview({
     if (typeof ml.setWorkerUrl === "function") {
       ml.setWorkerUrl("/maplibre-gl-worker.mjs");
     }
+    /* Und dasselbe Protokoll: die Kacheln liegen in einem PMTiles-Archiv. */
+    registerMapProtocol();
 
     const stil: Layer = dunkel ? "contrast" : "standard";
     const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;

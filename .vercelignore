@@ -1,2 +1,5 @@
 .next
 data
+# Kartenkacheln (63 MB) kommen beim Build aus dem Release-Asset
+# (`scripts/fetch-tiles.mjs`) und gehören nicht in den Upload.
+public/tiles

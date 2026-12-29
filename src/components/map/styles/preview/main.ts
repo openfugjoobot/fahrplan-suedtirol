@@ -2,6 +2,7 @@ import * as ml from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styleFor } from "../index";
+import { registerMapProtocol } from "../pmtiles";
 import { LIGHT } from "../palette.generated";
 import type { MapLang } from "../build";
 import type { Layer } from "@/components/map/mapLayer";
@@ -16,12 +17,11 @@ import {
 
 /**
  * Vorschau der vier Kartenstile.
- * Der Key kommt aus der Vite-Umgebung (VITE_PROTOMAPS_API_KEY, gesetzt aus
- * .env.local beim Start). Kein URL-Parameter mehr, kein Cache-Buster: Vite
- * liefert Module bei jeder Aenderung frisch aus.
+ * Die Kacheln kommen aus demselben PMTiles-Archiv wie in der App
+ * (`public/tiles/alps.pmtiles`, `prepreview:map` holt sie vorher). Kein
+ * API-Key, kein URL-Parameter, kein Cache-Buster: Vite liefert Module bei
+ * jeder Aenderung frisch aus.
  */
-
-const API_KEY = import.meta.env.VITE_PROTOMAPS_API_KEY ?? "";
 
 const status = document.getElementById("status") as HTMLDivElement;
 const say = (msg: string, err = false) => {
@@ -29,34 +29,15 @@ const say = (msg: string, err = false) => {
   status.className = err ? "err" : "";
 };
 
-/**
- * Key in die Kachel-URL jeder Vektorquelle einsetzen — nur als Sicherheitsnetz.
- * `build.ts` haengt den Key seit heute selbst an (aus NEXT_PUBLIC_… bzw. der
- * Vite-Umgebung). Doppelt darf er nicht werden: `?key=A&key=B` quittiert
- * api.protomaps.com mit 403 und die Karte bleibt leer. Deshalb wird nur
- * ergaenzt, wenn noch keiner dransteht.
- */
-function withKey(style: ReturnType<typeof styleFor>) {
-  const out = structuredClone(style);
-  for (const src of Object.values(out.sources ?? {})) {
-    const s = src as { tiles?: string[] };
-    if (s && Array.isArray(s.tiles)) {
-      s.tiles = s.tiles.map((u) =>
-        u.includes("api.protomaps.com") && API_KEY && !u.includes("key=")
-          ? `${u}${u.includes("?") ? "&" : "?"}key=${API_KEY}`
-          : u,
-      );
-    }
-  }
-  return out;
-}
-
 const MapCtor = (ml as unknown as { Map: typeof ml.Map }).Map;
 if ("setWorkerUrl" in ml && typeof ml.setWorkerUrl === "function") {
   ml.setWorkerUrl(
     new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
   );
 }
+
+/* Vor dem ersten Stil: die Kachelquelle ist eine `pmtiles://`-URL. */
+registerMapProtocol();
 
 let current: Layer = "standard";
 /*
@@ -78,7 +59,7 @@ const lang: MapLang = (() => {
 const map = new MapCtor({
   container: "map",
   hash: false,
-  style: withKey(styleFor(current, lang)),
+  style: styleFor(current, lang),
   center: [11.3548, 46.4983],
   zoom: 14,
   attributionControl: { compact: true },
@@ -125,7 +106,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>("#bar button")) {
       b.setAttribute("aria-pressed", String(b === btn));
     }
     say(`lade ${id} …`);
-    map.setStyle(withKey(styleFor(id, lang)));
+    map.setStyle(styleFor(id, lang));
     /*
       setStyle raeumt alle Quellen und Layer weg — die Pins muessen danach
       neu aufgebaut werden, sonst sind sie nach dem Stilwechsel verschwunden.

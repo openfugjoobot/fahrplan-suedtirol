@@ -21,8 +21,9 @@ npm run test:e2e             # Playwright, Desktop + Mobile (inkl. axe)
 npm run build                # next build
 ```
 
-Der Dev-Server startet ohne EFA-Zugang; die Auskunft braucht ihn. Für die
-Karte ist `NEXT_PUBLIC_PROTOMAPS_API_KEY` nötig, sonst bleibt der Stil leer.
+Der Dev-Server startet ohne EFA-Zugang; die Auskunft braucht ihn. Die Karte
+braucht keinen Key: `npm run dev` holt vorher die Kacheln (`fetch:tiles`,
+einmalig ~60 MB aus dem Release-Asset) nach `public/tiles/`.
 
 ## Architektur
 
@@ -188,7 +189,7 @@ Der Build nutzt `npm run build:ci` (`CACHE_DB_PATH=/tmp/...`), sonst kollidiert
 er mit dem laufenden Container. `scripts/deploy.sh` prunt nach dem Build.
 
 **Umgebung:** vollständig in `.env.example`. Die wichtigsten Variablen:
-`EFA_BASE_URL`, `CACHE_DB_PATH`, `SIRI_BASE_URL`, `NEXT_PUBLIC_PROTOMAPS_API_KEY`,
+`EFA_BASE_URL`, `CACHE_DB_PATH`, `SIRI_BASE_URL`,
 `VAPID_*`, `FCM_SERVICE_ACCOUNT`, `UPSTASH_REDIS_REST_*` (bzw. `KV_REST_API_*`),
 `PUSH_STORE_PATH`, `PUSH_DEVICE_STORE_PATH`, `COMPANION_STORE_PATH`,
 `STATS_ENABLED`, `STATS_RETENTION_DAYS`, `STATS_FLUSH_MS`, `STATS_FLUSH_EVENTS`,

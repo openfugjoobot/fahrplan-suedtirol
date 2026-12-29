@@ -9,17 +9,15 @@ const isDev = process.env.NODE_ENV !== "production";
 /*
   Hosts, die MapLibre tatsaechlich abruft. Alle laufen ueber fetch/XHR und
   fallen damit unter `connect-src`, nicht unter `img-src`:
-  - api.protomaps.com       Vektor-Kacheln
-  - fonts.openmaptiles.org  Glyphen fuer die Kartenbeschriftung
-  - protomaps.github.io     Sprite (POI-/Gipfel-Icons)
+  - protomaps.github.io     Glyphen und Sprite der Basemap-Vorlage
   - server.arcgisonline.com Satellit-Luftbilder
   - s3.amazonaws.com        Hoehendaten (Terrarium) fuer den Topo-Stil
+  Die Vektorkacheln selbst stehen NICHT hier: sie liegen als PMTiles-Archiv
+  unter `/tiles/` im eigenen Ursprung (`pmtiles://` ueber fetch).
   Ohne diese Eintraege blockiert der Browser Sprites und Glyphen; die Karte
   bleibt dann still ohne Icons/Beschriftung (gemessen 28.11.).
 */
 const MAP_ASSET_HOSTS = [
-  "https://api.protomaps.com",
-  "https://fonts.openmaptiles.org",
   "https://protomaps.github.io",
   "https://server.arcgisonline.com",
   "https://s3.amazonaws.com",
@@ -75,6 +73,20 @@ const nextConfig: NextConfig = {
               "frame-ancestors 'none'",
             ].join("; "),
           },
+        ],
+      },
+      {
+        /*
+          Die Kacheln sind unveraenderlich: der Dateiname bleibt gleich, aber
+          sein Inhalt ist pro Deployment fest. Ohne diesen Eintrag liefert
+          Vercel `max-age=0, must-revalidate` — und weil der PMTiles-Client
+          jede Kachel als Range-Request holt (ein paar Bytes Verzeichnis,
+          dann das Paket), waere das pro Kachel eine Rueckfrage statt eines
+          Treffers im CDN.
+        */
+        source: "/tiles/:pfad*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
       {
