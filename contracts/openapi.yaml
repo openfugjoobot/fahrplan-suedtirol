@@ -792,6 +792,12 @@ components:
         html:
           type: string
           description: Bereinigtes HTML (nur p, br, Listen, Links, Tabellen). Nie roher EFA-Text.
+        url:
+          type: string
+          description: >
+            Externer Link der Meldung (Seite des Betreibers oder Fahrplan), falls
+            EFA einen mitliefert. Nicht jede Meldung hat einen — fehlt das Feld,
+            gibt es nichts zu öffnen.
 
     StopPoint:
       type: object
@@ -953,7 +959,12 @@ components:
         place: { type: string }
         coords: { type: string }
         modes: { type: string }
-        kind: { type: string }
+        kind:
+          type: string
+          enum: [stop, address, street, poi, location]
+          description: >
+            Art des Treffers aus `src/domain/stop.ts`; `location` ist der eigene
+            GPS-Standort. Fehlt das Feld, ist der Treffer eine Haltestelle.
         quality: { type: number }
 
     Platform:
