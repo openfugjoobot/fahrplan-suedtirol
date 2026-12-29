@@ -727,6 +727,118 @@ class TimetableViewModelTest {
     assertEquals(SheetSnap.FULL, second.uiState.value.sheetSnap)
   }
 
+  @Test
+  fun processDeathKeepsTheOpenDetailThroughOneReload() = runTest(mainDispatcherRule.dispatcher) {
+    val handle = SavedStateHandle()
+    val repository = FakeTimetableRepository()
+    repository.searchResults = {
+      ConnectionsResult(connections = listOf(connection("A"), connection("B"), connection("C")))
+    }
+    val first = viewModel(repository, savedStateHandle = handle)
+    selectBothStops(first)
+    first.search()
+    advanceUntilIdle()
+    first.selectConnection(1)
+    first.setSheetSnap(SheetSnap.FULL)
+    val requestsBefore = repository.searchRequests.size
+
+    // Prozessneustart: neue Instanz, derselbe gespeicherte Zustand.
+    val second = viewModel(repository, savedStateHandle = handle)
+
+    // Waehrend des Nachladens bleibt die Auswahl stehen, sonst zeigte die
+    // wiederhergestellte Detail-Route ins Leere.
+    assertEquals(1, second.uiState.value.selectedConnection)
+    assertTrue(second.uiState.value.reloadPending)
+
+    advanceUntilIdle()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    assertEquals(1, second.uiState.value.selectedConnection)
+    assertEquals(SheetSnap.FULL, second.uiState.value.sheetSnap)
+    assertFalse(second.uiState.value.reloadPending)
+    assertNull(second.uiState.value.error)
+
+    // Kein zweiter Abruf durch weitere Recomposition oder Zeit.
+    advanceUntilIdle()
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+  }
+
+  @Test
+  fun aReloadWithFewerResultsDropsTheRestoredSelection() = runTest(mainDispatcherRule.dispatcher) {
+    val handle = SavedStateHandle()
+    val repository = FakeTimetableRepository()
+    repository.searchResults = {
+      ConnectionsResult(connections = listOf(connection("A"), connection("B"), connection("C")))
+    }
+    val first = viewModel(repository, savedStateHandle = handle)
+    selectBothStops(first)
+    first.search()
+    advanceUntilIdle()
+    first.selectConnection(2)
+    first.setSheetSnap(SheetSnap.FULL)
+    val requestsBefore = repository.searchRequests.size
+
+    repository.searchResults = { ConnectionsResult(connections = listOf(connection("A"))) }
+    val second = viewModel(repository, savedStateHandle = handle)
+    advanceUntilIdle()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    assertNull("Index 2 gibt es nicht mehr", second.uiState.value.selectedConnection)
+    assertEquals(SheetSnap.PEEK, second.uiState.value.sheetSnap)
+    assertEquals(1, second.uiState.value.result?.connections?.size)
+    assertFalse(second.uiState.value.reloadPending)
+  }
+
+  @Test
+  fun aFailedReloadClearsTheSelectionAndPublishesTheError() = runTest(mainDispatcherRule.dispatcher) {
+    val handle = SavedStateHandle()
+    val repository = FakeTimetableRepository()
+    repository.searchResults = {
+      ConnectionsResult(connections = listOf(connection("A"), connection("B")))
+    }
+    val first = viewModel(repository, savedStateHandle = handle)
+    selectBothStops(first)
+    first.search()
+    advanceUntilIdle()
+    first.selectConnection(1)
+    first.setSheetSnap(SheetSnap.FULL)
+    val requestsBefore = repository.searchRequests.size
+
+    repository.searchError = TimetableException("efa_timeout")
+    val second = viewModel(repository, savedStateHandle = handle)
+    advanceUntilIdle()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    assertEquals(TimetableErrorKind.TIMEOUT, second.uiState.value.error?.kind)
+    assertNull(second.uiState.value.result)
+    assertNull(second.uiState.value.selectedConnection)
+    assertEquals(SheetSnap.PEEK, second.uiState.value.sheetSnap)
+    assertFalse(second.uiState.value.reloadPending)
+  }
+
+  @Test
+  fun aRestoredDraftIsFetchedExactlyOnce() = runTest(mainDispatcherRule.dispatcher) {
+    val handle = SavedStateHandle()
+    val repository = FakeTimetableRepository()
+    val first = viewModel(repository, savedStateHandle = handle)
+    first.updateQuery(StopField.START, "Boz")
+    advanceUntilIdle()
+    assertEquals(1, repository.stopQueries.size)
+
+    // Neue Instanz: der Entwurf wird wiederhergestellt und genau einmal
+    // nachgeschlagen. Mit dem alten Init-Oder waere der Abruf verworfen worden.
+    val second = viewModel(repository, savedStateHandle = handle)
+    advanceUntilIdle()
+
+    assertEquals(listOf("Boz", "Boz"), repository.stopQueries)
+    assertEquals(1, second.uiState.value.suggestions.size)
+    assertFalse(second.uiState.value.stopLoading)
+    assertFalse(second.uiState.value.reloadPending)
+
+    advanceUntilIdle()
+    assertEquals(2, repository.stopQueries.size)
+  }
+
   // --- Helfer ---------------------------------------------------------------
 
   private fun viewModel(

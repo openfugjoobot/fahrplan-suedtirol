@@ -15,14 +15,17 @@ import org.junit.Test
 /**
  * Der gespeicherte Zustand des Prototyps.
  *
- * Gespeichert werden nur Eingaben: Formular, Entwurf, Auswahl und Blattstufe —
- * als JSON in einem `SavedStateHandle`. Die Netz-Antwort bleibt draussen: sie
- * ist gross, nach einem Prozessneustart veraltet und waere ein zweiter
- * Wahrheitsstand neben der naechsten Suche.
+ * Gespeichert werden nur Eingaben: Formular, Entwurf, Auswahl, Blattstufe und
+ * die Tatsache, dass eine Suche abgeschickt wurde — als JSON in einem
+ * `SavedStateHandle`. Die Netz-Antwort bleibt draussen: sie ist gross, nach
+ * einem Prozessneustart veraltet und waere ein zweiter Wahrheitsstand neben
+ * der naechsten Suche.
  *
- * Der ungueltige Auswahlindex ist der interessante Fall: ein gespeicherter
- * Index bezieht sich auf das Ergebnis, das es nach dem Neustart nicht mehr
- * gibt. Er darf nie auf eine andere Verbindung zeigen.
+ * Die Auswahl wird **roh** wiederhergestellt, weil es nach dem Neustart noch
+ * kein Ergebnis gibt; das ViewModel prueft den Index erst gegen die
+ * nachgeladene Antwort. Der Store merkt sich ausserdem, ob eine Suche
+ * nachgeladen werden muss — ein nie abgeschicktes Formular und eine
+ * gescheiterte Suche laden nicht von selbst.
  */
 class TimetableStateStoreTest {
 
@@ -63,12 +66,13 @@ class TimetableStateStoreTest {
     val handle = SavedStateHandle()
     val store = TimetableStateStore(handle)
 
-    store.save(state(connections = 3, selected = 2))
+    store.save(state(connections = 3, selected = 2, generation = 1))
 
     val json = handle.get<String>(TimetableStateStore.KEY).orEmpty()
     assertFalse("Die Antwort gehoert nicht in den Zustand: $json", json.contains("connections"))
     assertFalse(json.contains("duration"))
     assertFalse(json.contains("legs"))
+    assertFalse(json.contains("suggestions"))
   }
 
   @Test
@@ -81,6 +85,7 @@ class TimetableStateStoreTest {
     val json = handle.get<String>(TimetableStateStore.KEY).orEmpty()
     assertFalse(json.contains("suggestions"))
     assertFalse(json.contains("stopLoading"))
+    assertFalse(json.contains("reloadPending"))
   }
 
   // --- Wiederherstellen ----------------------------------------------------
@@ -103,7 +108,7 @@ class TimetableStateStoreTest {
         )
       )
 
-    val restored = TimetableStateStore(handle).restore(state(from = null, to = null))
+    val restored = TimetableStateStore(handle).restore(state(from = null, to = null)).state
 
     assertEquals(bozen, restored.form.from)
     assertEquals(meran, restored.form.to)
@@ -118,30 +123,82 @@ class TimetableStateStoreTest {
   @Test
   fun resultsAndSuggestionsStayEmptyAfterRestore() {
     val handle = SavedStateHandle()
-    TimetableStateStore(handle).save(state(connections = 3, selected = 1))
+    TimetableStateStore(handle).save(state(connections = 3, selected = 1, generation = 1))
 
-    val restored = TimetableStateStore(handle).restore(state(from = null, to = null))
+    val restored = TimetableStateStore(handle).restore(state(from = null, to = null)).state
 
     assertNull(restored.result)
     assertTrue(restored.suggestions.isEmpty())
     assertFalse(restored.connectionLoading)
     assertFalse(restored.stopLoading)
     assertNull(restored.error)
+    assertFalse(restored.reloadPending)
   }
 
   @Test
-  fun aSelectionSurvivesOnlyWhenTheResultStillHasThatIndex() {
+  fun theSelectionIsRestoredWithoutAnAnswer() {
     val handle = SavedStateHandle()
-    TimetableStateStore(handle).save(state(connections = 3, selected = 2))
+    TimetableStateStore(handle).save(state(connections = 3, selected = 2, generation = 1))
 
-    val sameResult = TimetableStateStore(handle).restore(state(connections = 3))
-    assertEquals(2, sameResult.selectedConnection)
+    // Nach einem Prozessneustart gibt es keine Antwort — die Auswahl trotzdem.
+    val restored = TimetableStateStore(handle).restore(state(from = null, to = null)).state
 
-    val fewerConnections = TimetableStateStore(handle).restore(state(connections = 2))
-    assertNull("Index 2 gibt es nicht mehr", fewerConnections.selectedConnection)
+    assertEquals(2, restored.selectedConnection)
+    assertNull(restored.result)
+  }
 
-    val noResultYet = TimetableStateStore(handle).restore(state(from = null, to = null))
-    assertNull("Ohne Antwort gibt es keine Auswahl", noResultYet.selectedConnection)
+  // --- Nachladen -----------------------------------------------------------
+
+  @Test
+  fun aFinishedSearchRequestsAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle).save(state(connections = 3, generation = 1))
+
+    assertTrue(TimetableStateStore(handle).restore(state(from = null, to = null)).reloadSearch)
+  }
+
+  @Test
+  fun aRunningSearchRequestsAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle).save(state(loading = true))
+
+    assertTrue(TimetableStateStore(handle).restore(state(from = null, to = null)).reloadSearch)
+  }
+
+  @Test
+  fun anOpenDetailRequestsAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle).save(state(connections = 3, selected = 1, generation = 1))
+
+    val restored = TimetableStateStore(handle).restore(state(from = null, to = null))
+
+    assertEquals(1, restored.state.selectedConnection)
+    assertTrue(restored.reloadSearch)
+  }
+
+  @Test
+  fun aFormThatWasNeverSubmittedDoesNotRequestAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle).save(state())
+
+    assertFalse(TimetableStateStore(handle).restore(state()).reloadSearch)
+  }
+
+  @Test
+  fun aFailedSearchDoesNotRequestAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle)
+      .save(state(error = TimetableError(TimetableErrorKind.TIMEOUT)))
+
+    assertFalse(TimetableStateStore(handle).restore(state()).reloadSearch)
+  }
+
+  @Test
+  fun aFormWithoutBothStopsDoesNotRequestAReload() {
+    val handle = SavedStateHandle()
+    TimetableStateStore(handle).save(state(to = null, connections = 3, generation = 1))
+
+    assertFalse(TimetableStateStore(handle).restore(state()).reloadSearch)
   }
 
   @Test
@@ -152,7 +209,8 @@ class TimetableStateStoreTest {
     val before = state(from = bozen, to = meran)
     val restored = TimetableStateStore(handle).restore(before)
 
-    assertEquals(before, restored)
+    assertEquals(before, restored.state)
+    assertFalse(restored.reloadSearch)
   }
 
   @Test
@@ -161,7 +219,7 @@ class TimetableStateStoreTest {
     handle[TimetableStateStore.KEY] =
       """{"date":"2026-12-29","time":"11:30","arrival":false,"sheetSnap":"HALF"}"""
 
-    val restored = TimetableStateStore(handle).restore(state())
+    val restored = TimetableStateStore(handle).restore(state()).state
 
     assertEquals(SheetSnap.PEEK, restored.sheetSnap)
   }
@@ -179,11 +237,15 @@ class TimetableStateStoreTest {
     sheetSnap: SheetSnap = SheetSnap.PEEK,
     activeField: StopField? = null,
     draftQuery: String = "",
+    generation: Int = 0,
+    loading: Boolean = false,
+    error: TimetableError? = null,
   ) =
     TimetableUiState(
       form = SearchFormState(from = from, to = to, date = date, time = time, arrival = arrival),
       activeField = activeField,
       draftQuery = draftQuery,
+      connectionLoading = loading,
       result =
         if (connections > 0) {
           ConnectionsResult(connections = (0 until connections).map(::connection))
@@ -192,6 +254,8 @@ class TimetableStateStoreTest {
         },
       selectedConnection = selected,
       sheetSnap = sheetSnap,
+      searchGeneration = generation,
+      error = error,
     )
 
   private fun connection(index: Int) =

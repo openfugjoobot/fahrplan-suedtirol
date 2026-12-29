@@ -56,6 +56,14 @@ data class TimetableUiState(
    * gespeichert.
    */
   val searchGeneration: Int = 0,
+  /**
+   * Nach einem Prozessneustart laeuft die letzte Suche erneut. Solange sie
+   * laeuft, haelt die Navigation eine wiederhergestellte Detail-Route, statt
+   * sie wegen der noch fehlenden Antwort wegzuraeumen.
+   *
+   * Fluechtig: der Zustand gehoert zu genau diesem Nachladen.
+   */
+  val reloadPending: Boolean = false,
 )
 
 /**

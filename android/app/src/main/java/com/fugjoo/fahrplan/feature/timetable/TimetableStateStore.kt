@@ -12,18 +12,29 @@ import kotlinx.serialization.json.Json
 /**
  * Der Zustand des Prototyps als JSON im `SavedStateHandle`.
  *
- * Gespeichert werden **nur Eingaben**: Formular, Entwurf, Auswahl und
- * Blattstufe. Die Netz-Antwort bleibt draussen — sie ist gross, nach einem
- * Prozessneustart veraltet und waere ein zweiter Wahrheitsstand neben der
- * naechsten Suche. Vorschlaege, Lade- und Fehlerzustaende sind ebenfalls
- * fluechtig; sie gehoeren zu einer Anfrage, die es nicht mehr gibt.
+ * Gespeichert werden **nur Eingaben**: Formular, Entwurf, Auswahl, Blattstufe
+ * und die Tatsache, dass eine Suche abgeschickt wurde. Die Netz-Antwort bleibt
+ * draussen — sie ist gross, nach einem Prozessneustart veraltet und waere ein
+ * zweiter Wahrheitsstand neben der naechsten Suche.
  *
- * Der Auswahlindex wird beim Wiederherstellen gegen das **vorhandene**
- * Ergebnis geprueft. Ein Index ohne Ergebnis (nach einem Prozessneustart) oder
- * hinter dem Ende einer kuerzeren Antwort wird verworfen, statt auf eine
- * andere Verbindung zu zeigen.
+ * Die **Auswahl wird roh wiederhergestellt**, nicht gegen ein Ergebnis
+ * geprueft: nach einem Prozessneustart gibt es noch keines. Erst wenn die
+ * nachgeladene Antwort da ist, entscheidet das ViewModel, ob der Index noch
+ * existiert. So bleibt die offene Detail-Route waehrend des Nachladens stehen,
+ * statt auf eine Liste zurueckzufallen.
  */
 class TimetableStateStore(private val handle: SavedStateHandle) {
+
+  /**
+   * Was die Wiederherstellung ergeben hat und was noch fehlt.
+   *
+   * [reloadSearch] ist genau dann `true`, wenn vor dem Neustart eine Suche
+   * abgeschickt wurde (Ergebnis vorhanden, Suche unterwegs oder ein Detail
+   * offen) und das Formular noch beide Haltestellen hat. Ein Formular, das
+   * nie abgeschickt wurde, und eine gescheiterte Suche laden nicht von selbst
+   * nach; sie wuerden eine Anfrage wiederholen, die niemand gestellt hat.
+   */
+  data class Restored(val state: TimetableUiState, val reloadSearch: Boolean)
 
   /** Schreibt den Zustand; Fehler beim Serialisieren duerfen die UI nie treffen. */
   fun save(state: TimetableUiState) {
@@ -38,6 +49,11 @@ class TimetableStateStore(private val handle: SavedStateHandle) {
         draftQuery = state.draftQuery,
         selectedConnection = state.selectedConnection,
         sheetSnap = state.sheetSnap.name,
+        searchRequested =
+          state.searchGeneration > 0 ||
+            state.connectionLoading ||
+            state.result != null ||
+            state.selectedConnection != null,
       )
     handle[KEY] = json.encodeToString(Snapshot.serializer(), snapshot)
   }
@@ -46,39 +62,41 @@ class TimetableStateStore(private val handle: SavedStateHandle) {
    * Legt den gespeicherten Zustand ueber [state]. Ohne (lesbaren) Eintrag
    * bleibt [state] unveraendert; kaputtes JSON wird verworfen, nicht repariert.
    */
-  fun restore(state: TimetableUiState): TimetableUiState {
-    val raw = handle.get<String>(KEY) ?: return state
-    val snapshot =
-      runCatching { json.decodeFromString(Snapshot.serializer(), raw) }.getOrNull() ?: return state
+  fun restore(state: TimetableUiState): Restored {
+    val snapshot = read() ?: return Restored(state, reloadSearch = false)
 
     val date = snapshot.date.toLocalDateOrNull() ?: state.form.date
     val time = snapshot.time.toLocalTimeOrNull() ?: state.form.time
     val activeField = StopField.entries.firstOrNull { it.name == snapshot.activeField }
     val sheetSnap = SheetSnap.entries.firstOrNull { it.name == snapshot.sheetSnap } ?: SheetSnap.PEEK
 
-    return state.copy(
-      form =
-        SearchFormState(
-          // Kein Rueckfall auf den Basis-Zustand: ein bewusst geleertes Feld
-          // bleibt leer, statt den alten Halt wiederzubeleben.
-          from = snapshot.from?.toStop(),
-          to = snapshot.to?.toStop(),
-          date = date,
-          time = time,
-          arrival = snapshot.arrival,
-        ),
-      activeField = activeField,
-      draftQuery = snapshot.draftQuery,
-      selectedConnection = validSelection(snapshot.selectedConnection, state),
-      sheetSnap = sheetSnap,
-    )
+    val restored =
+      state.copy(
+        form =
+          SearchFormState(
+            // Kein Rueckfall auf den Basis-Zustand: ein bewusst geleertes Feld
+            // bleibt leer, statt den alten Halt wiederzubeleben.
+            from = snapshot.from?.toStop(),
+            to = snapshot.to?.toStop(),
+            date = date,
+            time = time,
+            arrival = snapshot.arrival,
+          ),
+        activeField = activeField,
+        draftQuery = snapshot.draftQuery,
+        // Roh: die Antwort fehlt nach dem Neustart (siehe Klassen-KDoc).
+        selectedConnection = snapshot.selectedConnection,
+        sheetSnap = sheetSnap,
+      )
+
+    val reload =
+      snapshot.searchRequested && restored.form.from != null && restored.form.to != null
+    return Restored(restored, reloadSearch = reload)
   }
 
-  /** Nur ein Index, den das vorhandene Ergebnis wirklich hat. */
-  private fun validSelection(index: Int?, state: TimetableUiState): Int? {
-    if (index == null) return null
-    val connections = state.result?.connections ?: return null
-    return index.takeIf { it in connections.indices }
+  private fun read(): Snapshot? {
+    val raw = handle.get<String>(KEY) ?: return null
+    return runCatching { json.decodeFromString(Snapshot.serializer(), raw) }.getOrNull()
   }
 
   /**
@@ -97,6 +115,8 @@ class TimetableStateStore(private val handle: SavedStateHandle) {
     val draftQuery: String = "",
     val selectedConnection: Int? = null,
     val sheetSnap: String = SheetSnap.PEEK.name,
+    /** Vor dem Speichern wurde eine Suche abgeschickt (Ergebnis oder unterwegs). */
+    val searchRequested: Boolean = false,
   )
 
   @Serializable

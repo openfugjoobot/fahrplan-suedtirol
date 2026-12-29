@@ -50,7 +50,10 @@ import kotlinx.coroutines.launch
  *   veralteter Suchen werden verworfen, und Erfolg heisst: Ergebnis plus Peek.
  *
  * Eingaben (Formular, Entwurf, Auswahl, Blattstufe) liegen zusaetzlich im
- * [TimetableStateStore]; die Netz-Antwort nicht.
+ * [TimetableStateStore]; die Netz-Antwort nicht. Wurde vor einem
+ * Prozessneustart eine Suche abgeschickt, laeuft sie dort **genau einmal** neu
+ * (mit der aktuellen Sprache), und eine offene Detail-Auswahl bleibt bis zur
+ * Antwort stehen; erst die neue Antwort entscheidet ueber ihren Index.
  */
 // Der parameterlose SavedStateHandle ist der Testpfad (Tests bauen das
 // ViewModel direkt); im Graphen liefert Hilt den echten Handle.
@@ -88,21 +91,11 @@ constructor(
       )
     }
 
-  private val _uiState =
-    MutableStateFlow(store.restore(TimetableUiState(form = initialForm)))
+  private val restored = store.restore(TimetableUiState(form = initialForm))
+
+  private val _uiState = MutableStateFlow(restored.state)
 
   val uiState: StateFlow<TimetableUiState> = _uiState.asStateFlow()
-
-  init {
-    // Ein wiederhergestellter Entwurf beweist, dass das Feld offen war. Die
-    // Vorschlaege dazu sind fluechtig: sie werden genau einmal neu geholt,
-    // statt einen leeren Treffer als „nichts gefunden“ auszugeben.
-    val restored = _uiState.value
-    val field = restored.activeField
-    if (field != null && restored.draftQuery.trim().length >= MIN_QUERY_LENGTH) {
-      updateQuery(field, restored.draftQuery)
-    }
-  }
 
   /** Die laufende Vorschlagsanfrage; wird bei jeder Eingabe ersetzt. */
   private var suggestionJob: Job? = null
@@ -118,6 +111,34 @@ constructor(
   private var searchJob: Job? = null
   private var searchToken = 0
   private var runningSearchKey: String? = null
+
+  /*
+    Der `init`-Block steht bewusst NACH allen veraenderlichen Feldern oben.
+    Kotlin fuehrt Feld-Initialisierer und `init`-Bloecke in Textreihenfolge aus;
+    ein `init` davor wuerde die von `updateQuery` gesetzten Token und Felder
+    gleich wieder auf null setzen, und die wiederhergestellte Vorschlagssuche
+    waere beim Eintreffen verworfen.
+  */
+  init {
+    val state = _uiState.value
+    val field = state.activeField
+    val draft = state.draftQuery
+
+    // Prozessneustart: die letzte Suche genau einmal nachladen, mit der
+    // aktuellen Sprache. Die Auswahl bleibt bis zur Antwort stehen, damit die
+    // wiederhergestellte Detail-Route nicht ins Leere zeigt.
+    if (restored.reloadSearch) {
+      reloadRestoredSearch(selection = state.selectedConnection)
+    }
+
+    // Ein wiederhergestellter Entwurf beweist, dass das Feld offen war. Die
+    // Vorschlaege dazu sind fluechtig: sie werden genau einmal neu geholt,
+    // statt einen leeren Treffer als „nichts gefunden“ auszugeben. Ein
+    // Nachladen der Suche raeumt die Eingabe ohnehin weg.
+    if (!restored.reloadSearch && field != null && draft.trim().length >= MIN_QUERY_LENGTH) {
+      updateQuery(field, draft)
+    }
+  }
 
   /**
    * Ein Feld bekommt den Fokus. Das ist **kein** Tippen: die gewaehlte
@@ -255,11 +276,31 @@ constructor(
   }
 
   /**
-   * Die Suche. Ohne Start und Ziel passiert nichts; dieselbe Anfrage laeuft
-   * nicht zweimal gleichzeitig, und nur die juengste Anfrage darf ihr Ergebnis
-   * schreiben.
+   * Die Suche des Nutzers. Ohne Start und Ziel passiert nichts; dieselbe
+   * Anfrage laeuft nicht zweimal gleichzeitig, und nur die juengste Anfrage
+   * darf ihr Ergebnis schreiben.
+   *
+   * Eine **neue** Suche meint neue Verbindungen: Auswahl weg, Blatt auf Peek,
+   * `searchGeneration` hoch. Genau daran erkennt die Navigation, dass eine
+   * offene Detail-Route zur alten Antwort gehoert.
    */
   fun search() {
+    searchInternal(restoring = false, requestedSelection = null)
+  }
+
+  /**
+   * Die letzte Suche nach einem Prozessneustart, genau einmal je ViewModel.
+   *
+   * Anders als [search] zaehlt sie nicht als neue Antwort: die offene
+   * Detail-Route und die gespeicherte Auswahl bleiben stehen. Ist der Index in
+   * der neuen Antwort nicht mehr enthalten, faellt die Auswahl weg und die
+   * Blattstufe zurueck auf Peek; die Navigation raeumt die Route dann auf.
+   */
+  private fun reloadRestoredSearch(selection: Int?) {
+    searchInternal(restoring = true, requestedSelection = selection)
+  }
+
+  private fun searchInternal(restoring: Boolean, requestedSelection: Int?) {
     val form = _uiState.value.form
     val from = form.from ?: return
     val to = form.to ?: return
@@ -294,8 +335,11 @@ constructor(
         suggestions = emptyList(),
         stopLoading = false,
         connectionLoading = true,
+        // Beim Nachladen bleibt die gespeicherte Auswahl stehen; sonst ist sie
+        // mit der neuen Anfrage veraltet.
+        selectedConnection = if (restoring) state.selectedConnection else null,
+        reloadPending = restoring,
         error = null,
-        selectedConnection = null,
       )
     }
 
@@ -315,13 +359,30 @@ constructor(
           }
 
         if (token != searchToken) return@launch
+        val connections = result.connections
+
         updateState { state ->
+          // Die gespeicherte Auswahl zaehlt nur, solange sie noch gewollt ist:
+          // hat der Nutzer das Detail waehrend des Nachladens geschlossen,
+          // bleibt es zu. Ein Index hinter dem Ende der neuen Antwort wird
+          // verworfen, statt auf eine andere Verbindung zu zeigen.
+          val selectionStillWanted = !restoring || state.selectedConnection == requestedSelection
+          val keptSelection =
+            if (restoring && selectionStillWanted) {
+              requestedSelection?.takeIf { it in connections.indices }
+            } else {
+              null
+            }
+          val keepSheetSnap =
+            restoring && (requestedSelection == null || keptSelection != null)
+
           state.copy(
             connectionLoading = false,
             result = result,
-            selectedConnection = null,
-            sheetSnap = SheetSnap.PEEK,
-            searchGeneration = state.searchGeneration + 1,
+            selectedConnection = keptSelection,
+            sheetSnap = if (keepSheetSnap) state.sheetSnap else SheetSnap.PEEK,
+            reloadPending = false,
+            searchGeneration = if (restoring) state.searchGeneration else state.searchGeneration + 1,
             error = null,
           )
         }
@@ -368,6 +429,10 @@ constructor(
         connectionLoading = false,
         result = null,
         selectedConnection = null,
+        // Auch ein gescheitertes Nachladen darf kein leeres Blatt auf Full
+        // stehen lassen: die Meldung gehoert zur Liste.
+        sheetSnap = SheetSnap.PEEK,
+        reloadPending = false,
         error = TimetableError.of(error),
       )
     }

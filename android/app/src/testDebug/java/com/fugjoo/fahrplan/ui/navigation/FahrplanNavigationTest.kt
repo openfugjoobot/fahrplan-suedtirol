@@ -2,6 +2,7 @@ package com.fugjoo.fahrplan.ui.navigation
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fugjoo.fahrplan.domain.TimetableException
 import com.fugjoo.fahrplan.domain.TimetableRepository
 import com.fugjoo.fahrplan.domain.model.AppLocale
 import com.fugjoo.fahrplan.domain.model.Connection
@@ -29,6 +31,7 @@ import com.fugjoo.fahrplan.domain.model.Stop
 import com.fugjoo.fahrplan.domain.model.StopPoint
 import com.fugjoo.fahrplan.domain.time.FahrplanClock
 import com.fugjoo.fahrplan.feature.timetable.SheetSnap
+import com.fugjoo.fahrplan.feature.timetable.TimetableErrorKind
 import com.fugjoo.fahrplan.feature.timetable.StopField
 import com.fugjoo.fahrplan.feature.timetable.TimetableViewModel
 import com.fugjoo.fahrplan.ui.theme.FahrplanTheme
@@ -256,9 +259,98 @@ class FahrplanNavigationTest {
     rule.onNodeWithTag("connection_detail").assertIsDisplayed()
   }
 
+  // --- Prozessneustart (neue ViewModel-Instanz) -----------------------------
+
+  @Test
+  fun processDeathKeepsTheOpenDetailAndTheSelection() {
+    startForProcessDeath()
+    search()
+    openFirstDetail()
+    rule.onNodeWithTag("connection_detail").assertIsDisplayed()
+    val requestsBefore = repository.searchRequests.size
+
+    surviveProcessDeath()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    rule.onNodeWithTag("connection_detail").assertIsDisplayed()
+    // Kompakt ersetzt das Detail die Liste; der Inhalt beweist die Auswahl.
+    rule.onNodeWithText("R 16130").assertIsDisplayed()
+    assertEquals(0, viewModel.uiState.value.selectedConnection)
+    assertFalse(viewModel.uiState.value.reloadPending)
+
+    // Weitere Recomposition/Zeit loest keinen zweiten Abruf aus.
+    settle()
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+  }
+
+  @Test
+  fun processDeathWithFewerResultsPopsTheDetailRoute() {
+    startForProcessDeath()
+    search()
+    viewModel.setSheetSnap(SheetSnap.FULL)
+    settle()
+    rule.onAllNodesWithTag("connection_row")[2].performClick()
+    settle()
+    rule.onNodeWithTag("connection_detail").assertIsDisplayed()
+    repository.connections = 1
+    val requestsBefore = repository.searchRequests.size
+
+    surviveProcessDeath()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    rule.onAllNodesWithTag("connection_detail").assertCountEquals(0)
+    rule.onNodeWithTag("connection_list").assertIsDisplayed()
+    assertNull(viewModel.uiState.value.selectedConnection)
+    assertNull(viewModel.uiState.value.error)
+  }
+
+  @Test
+  fun aFailedReloadShowsTheErrorAndTheList() {
+    startForProcessDeath()
+    search()
+    openFirstDetail()
+    repository.error = TimetableException("efa_timeout")
+    val requestsBefore = repository.searchRequests.size
+
+    surviveProcessDeath()
+
+    assertEquals(requestsBefore + 1, repository.searchRequests.size)
+    rule.onNodeWithTag("results_error").assertIsDisplayed()
+    rule.onAllNodesWithTag("connection_detail").assertCountEquals(0)
+    assertNull(viewModel.uiState.value.selectedConnection)
+    assertEquals(TimetableErrorKind.TIMEOUT, viewModel.uiState.value.error?.kind)
+  }
+
   // --- Helfer --------------------------------------------------------------
 
   private lateinit var restoration: StateRestorationTester
+  private lateinit var savedState: SavedStateHandle
+
+  /** Prozessneustart-Vorbereitung: eigener Handle, wiederherstellbarer Inhalt. */
+  private fun startForProcessDeath() {
+    savedState = SavedStateHandle()
+    viewModel = viewModelWith(savedState)
+    restoration = StateRestorationTester(rule)
+    restoration.setContent {
+      FahrplanTheme(darkTheme = false) { FahrplanNav(viewModel = viewModel) }
+    }
+    settle()
+  }
+
+  /** Neue ViewModel-Instanz auf demselben gespeicherten Zustand (Prozess tot). */
+  private fun surviveProcessDeath() {
+    viewModel = viewModelWith(savedState)
+    restoration.emulateSavedInstanceStateRestore()
+    settle()
+  }
+
+  private fun viewModelWith(handle: SavedStateHandle) =
+    TimetableViewModel(
+      repository = repository,
+      clock = FixedClock,
+      locale = AppLocale.GERMAN,
+      savedStateHandle = handle,
+    )
 
   private fun start(useRestorationTester: Boolean = false) {
     viewModel =
@@ -320,14 +412,20 @@ private object FixedClock : FahrplanClock {
 
 /** Liefert Verbindungen ohne Netz; die Vorschlagssuche bleibt leer. */
 private class FakeRepository(var connections: Int = 3) : TimetableRepository {
+  val searchRequests = mutableListOf<SearchRequest>()
+  var error: TimetableException? = null
+
   override suspend fun findStops(query: String, locale: AppLocale): List<Stop> = emptyList()
 
-  override suspend fun searchConnections(request: SearchRequest): ConnectionsResult =
-    ConnectionsResult(
+  override suspend fun searchConnections(request: SearchRequest): ConnectionsResult {
+    searchRequests += request
+    error?.let { throw it }
+    return ConnectionsResult(
       origin = request.from.displayName,
       destination = request.to.displayName,
       connections = (0 until connections).map(::connection),
     )
+  }
 
   private fun connection(index: Int): Connection {
     val clock = "%02d:%02d".format(11 + index, 36)

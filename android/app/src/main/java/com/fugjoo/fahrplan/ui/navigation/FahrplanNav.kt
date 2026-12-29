@@ -123,9 +123,13 @@ internal fun FahrplanNav(
     seenGeneration = generation
   }
 
-  // Ein gespeicherter Detail-Index ohne passende Antwort (Prozessneustart)
-  // zeigt ins Leere und wird verworfen, statt eine fremde Verbindung zu zeigen.
-  LaunchedEffect(backStack.toList(), state.result) {
+  // Ein Detail-Index ohne passende Antwort zeigt ins Leere und wird
+  // verworfen, statt eine fremde Verbindung zu zeigen. Waehrend eines
+  // Nachladens nach Prozessneustart fehlt die Antwort noch — dann bleibt die
+  // wiederhergestellte Route stehen, bis die Antwort da ist oder das Nachladen
+  // scheitert.
+  LaunchedEffect(backStack.toList(), state.result, state.reloadPending) {
+    if (state.reloadPending) return@LaunchedEffect
     val top = backStack.lastOrNull()
     if (top is ConnectionDetailRoute && state.result?.connections?.getOrNull(top.index) == null) {
       viewModel.closeDetail()
