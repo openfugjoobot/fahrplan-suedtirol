@@ -35,6 +35,7 @@ src/hooks/      Zustand und Datenabruf (React Query)
 src/lib/        Helfer ohne UI (Datum, Label, Text, Geo)
 src/components/ UI nach Domäne, Primitives in ui/
 contracts/      API-Vertrag: openapi.yaml und Beispielantworten
+android/        nativer Prototyp (Kotlin, Compose, Hilt, Navigation 3)
 tools/          Design-Sheet (eigenes Vite-Projekt)
 ```
 
@@ -205,12 +206,33 @@ sind nativ; die App baut keine eigenen Kartenknöpfe. Jede Kamerabewegung geht
 liegen in `addLayers()`, weil `setStyle` sie sonst entfernt und `load` danach
 nie wieder feuert. Details: ADR 0008 und 0009.
 
+## Android-Prototyp
+
+`android/` ist der native Prototyp (Kotlin, Compose, Hilt, Navigation 3): ein
+Vertical Slice aus Suche → Ergebnisliste im persistenten Blatt → Detail,
+adaptiv ab 600 dp (Liste und Detail nebeneinander). **Debug liest gebündelte
+Fixtures, Release die API** (`contracts/openapi.yaml`); im Modul liegt kein
+Secret.
+
+```bash
+(cd android && ./gradlew testDebugUnitTest testReleaseUnitTest)
+(cd android && ./gradlew verifyScreenshots)
+(cd android && ./gradlew assembleDebug)
+```
+
+76 Screenshot-Goldens unter `android/app/src/testDebug/screenshots/`
+(Roborazzi: Matrix 400/610/900 × 400/500/1000 dp plus Dunkelmodus,
+1,5-fache Schrift und de/it/en). Details, Redroid-Abnahme und CI:
+`docs/testing-android.md`.
+
 ## Qualität
 
-- 1.182 Unit-/Komponententests in 175 Dateien (Vitest + Testing Library)
-- 31 E2E-Specs (Desktop + Mobile, Playwright), inkl. axe-Audit
+- 1.315 Unit-/Komponententests in 198 Dateien (Vitest + Testing Library)
+- 33 E2E-Specs (Desktop + Mobile, Playwright), inkl. axe-Audit
 - TypeScript strict, ESLint ohne Errors
 - CI: `typecheck → lint → test → build → design:check`
+- Android: Unit-Tests für Debug und Release, 76 Screenshot-Goldens, Lint und
+  `assembleDebug` in `.github/workflows/android.yml`
 - `npm run design:sheet` baut das Design-System-Handbuch
   (`docs/design/design-sheet.pdf`)
 
@@ -218,6 +240,7 @@ nie wieder feuert. Details: ADR 0008 und 0009.
 
 - `docs/adr/` — Architekturentscheidungen (Index in `docs/adr/README.md`)
 - `docs/design/` — Design-System-Handbuch, 29 Seiten, generiert
+- `docs/testing-android.md` — Android-Tests, Screenshot-Goldens, Redroid-Abnahme
 - `CONTRIBUTING.md` — Fixtures, Tests, Commits, PR-Checkliste
 - `AGENTS.md` — Regelkarte für Agenten und Reviewer
 - `contracts/openapi.yaml` — API-Vertrag zum nativen Client

@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.PathSensitivity
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -111,6 +113,10 @@ dependencies {
   testImplementation(libs.androidx.test.ext.junit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
 
+  // Screenshot-Goldens als JVM-Test (Robolectric rendert, Roborazzi vergleicht).
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.test.core)
@@ -122,4 +128,50 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+}
+
+/*
+ * Screenshot-Goldens.
+ *
+ * Die Bilder liegen unter `app/src/testDebug/screenshots/` und sind
+ * eingecheckt. Ohne `-Pscreenshot.record` prueft `testDebugUnitTest` gegen sie
+ * (fehlendes Bild = Fehler); mit `-Pscreenshot.record` schreibt es sie neu.
+ * Die Goldens sind Eingabe des Testtasks, damit ein geaendertes Bild den Lauf
+ * nicht als UP-TO-DATE durchrutschen laesst.
+ */
+val screenshotRecordMode = providers.gradleProperty("screenshot.record").isPresent
+
+tasks.withType<Test>().configureEach {
+  systemProperty("fahrplan.screenshot.record", screenshotRecordMode.toString())
+}
+
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+  inputs
+    .dir(layout.projectDirectory.dir("src/testDebug/screenshots"))
+    .withPropertyName("screenshotGoldens")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+val resetScreenshotResults =
+  tasks.register<Delete>("resetScreenshotResults") {
+    group = "verification"
+    description = "Loescht das letzte Testergebnis, damit ein Record-Lauf neu schreibt."
+    delete(layout.buildDirectory.dir("test-results/testDebugUnitTest"))
+  }
+
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+  mustRunAfter(resetScreenshotResults)
+}
+
+tasks.register("verifyScreenshots") {
+  group = "verification"
+  description = "Prueft die Screenshot-Goldens (Roborazzi), ohne sie zu schreiben."
+  dependsOn("testDebugUnitTest")
+}
+
+tasks.register("recordScreenshots") {
+  group = "verification"
+  description = "Schreibt die Screenshot-Goldens neu (mit -Pscreenshot.record)."
+  dependsOn(resetScreenshotResults)
+  dependsOn("testDebugUnitTest")
 }

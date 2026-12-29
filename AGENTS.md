@@ -15,10 +15,14 @@ npm run test:e2e       # Playwright, Desktop + Mobile, inkl. axe
 npm run build          # next build
 npm run design:check   # Design-Sheet: Katalog + Vite-Build, ohne PDF
 npm run design:sheet   # PDF nach docs/design/design-sheet.pdf
+
+(cd android && ./gradlew testDebugUnitTest testReleaseUnitTest)  # Android
+(cd android && ./gradlew verifyScreenshots)  # Screenshot-Goldens
 ```
 
 Vor jedem Commit: `typecheck`, `lint`, `test` grün. Ein roter Test ist ein
-Blocker, kein Kommentar im Commit.
+Blocker, kein Kommentar im Commit. Bei Änderungen in `android/` zusätzlich die
+beiden Gradle-Zeilen (Details: `docs/testing-android.md`).
 
 **`noUncheckedIndexedAccess` gilt für den Anwendungscode.**
 `tsconfig.strict.json` prüft `src/**` mit der strengeren Regel: `liste[i]` ist
@@ -34,12 +38,16 @@ src/app/api/    dünne Route Handler (Zod → Use-Case → JSON)
 src/hooks/      Zustand und Datenabruf (React Query)
 src/lib/        Helfer ohne UI
 src/components/ UI nach Domäne
+android/        nativer Prototyp: Compose, Fixtures, Screenshot-Goldens
 ```
 
 Abhängigkeiten zeigen in eine Richtung: `domain` kennt niemanden, `efa` mappt
 hinein, `components` konsumiert nur Domain-Typen. **Wire-Formate verlassen
 `efa/` nie.** Braucht die UI ein Feld, gehört es in `domain/` und wird im Mapper
 gesetzt — nicht als `any` durchgereicht.
+
+`android/` ist ein eigener Baum und teilt mit dem Web nur `contracts/`
+(OpenAPI und Fixtures). Kein Kotlin importiert Web-Code und umgekehrt.
 
 Neue EFA-Felder erst als Fixture festhalten, dann mappen. Nichts aus dem
 Gedächtnis über EFA-Verhalten kodieren.
@@ -210,10 +218,47 @@ nimmt file-based metadata vor dem Layout-Export, und die Wurzeldatei
 | Komponentenverhalten | Testing Library |
 | Nutzerfluss | Playwright-Spec in `e2e/` |
 | Token/Text | `tokens.test.ts` bzw. `catalog.test.ts` |
+| Android-Domain-Regel | Unit-Test in `android/app/src/test` |
+| Android-Screen oder -Zustand | Compose-Test; sichtbare Änderung: Screenshot-Golden |
 
 Tests laufen gegen Fixtures, nie gegen das echte EFA. Kartenklicks lassen sich
 nicht über das DOM prüfen (WebGL): `e2e/helpers/map.ts` projiziert `__stops` mit
 `map.project()` und prüft den Treffer über `__hit`.
+
+## Android (`android/`)
+
+- **Debug = Fixtures, Release = API.** `FixtureTimetableRepository` liest
+  `app/src/debug/res/raw/*.json` (bytegleich zu `contracts/fixtures/`,
+  `npm run sync:contract-fixtures`), `DefaultTimetableRepository` spricht über
+  Retrofit mit `BuildConfig.API_BASE_URL`. Kein Secret im Modul, kein Test im
+  Netz.
+- **Schichtung wie im Web:** `domain/` (reine Typen, kein Android), `data/`
+  (DTO, Mapper, Repository), `feature/` (ViewModel und Screens), `ui/`
+  (Theme, Navigation, Komponenten). DTOs verlassen `data/api/` nie.
+- **Texte** in `res/values` (Englisch), `values-de`, `values-it`; **Farben**
+  nur aus `ui/theme/GeneratedColors.kt`, erzeugt aus `src/styles/tokens.css`
+  (`npm run gen:android-theme`). Keine Farb-Literale im Kotlin-Code.
+- **UI-Tests liegen in `testDebug`**, weil `ui-test-manifest` nur in Debug
+  verfügbar ist; `testReleaseUnitTest` deckt Domain und Netz-Repository ab
+  (`android.onlyEnableUnitTestForTheTestedBuildType=false`).
+- **Screenshots: Roborazzi, nicht das Preview-Plugin.** Das offizielle
+  Screenshot-Plugin findet unter AGP 9.0.1 keine Previews; kein AGP-Upgrade nur
+  dafür. Goldens liegen in `app/src/testDebug/screenshots/` und sind
+  eingecheckt. `testDebugUnitTest` prüft sie (fehlendes Bild = Fehler),
+  `recordScreenshots -Pscreenshot.record` schreibt sie neu. Nach dem Schreiben
+  die Bilder ansehen, dann erneut `verifyScreenshots`.
+- **Matrix:** zentrale Screens 400/610/900 dp × 400/500/1000 dp; dazu
+  Dunkelmodus, `fontScale = 1.5`, `de/it/en`, lange Ortsnamen sowie
+  Leer-/Lade-/Fehlerzustand. Zustände kommen aus Fixtures, nie aus dem Netz.
+- **Redroid-Abnahme** (kein AVD, kein anderes Image):
+  `sudo -n docker compose -f /opt/docker/stacks/redroid/docker-compose.yml up -d`,
+  dann `adb connect 127.0.0.1:5555` **in derselben Shell**, `adb install -r
+  android/app/build/outputs/apk/debug/app-debug.apk`, Start über
+  `am start -n com.fugjoo.fahrplan/.MainActivity`. Aufnahmen nach
+  `/tmp/opencode`. Redroid ist kein Gesten- oder Performancetest.
+- **CI:** `.github/workflows/android.yml` (JDK 21, SDK 36, drei Wächter, beide
+  Testvarianten, Screenshot-Verify, `assembleDebug`, `lintDebug`). Kein
+  Deploy-Job; Auslieferung bleibt Handarbeit.
 
 ## Arbeitsweise
 
