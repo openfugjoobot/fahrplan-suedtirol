@@ -103,8 +103,11 @@ das Ziel noch drin?" nicht mehr auftaucht.
   `scripts/fetch-tiles.mjs` (dort bricht der Build, wenn etwas fehlt) und die
   Tabelle oben.
 - **570 MB pro Arbeitskopie.** `public/tiles/alps.pmtiles` liegt gitignored im
-  Baum; auf dem Host ist die Platte knapp (29.12.: 45 GB, 93 % voll). Wer den
+  Baum; auf dem Host ist die Platte knapp (29.12.: 45 GB, 97 % voll). Wer den
   Baum mehrfach klont oder Worktrees anlegt, rechnet mit 570 MB je Kopie.
+  Platz sparen ohne Verlust: die Datei löschen — `npm run fetch:tiles` holt sie
+  beim nächsten `dev`, `build` oder `test:e2e` in wenigen Sekunden zurück
+  (Prüfsumme und Ausschnitt werden dabei geprüft).
 - **Kein Zweitanbieter als Rückfall.** Fällt das Release-Asset weg, bricht der
   Build — sichtbar, aber ohne Karte. Ein stiller Rückfall auf
   `api.protomaps.com` wäre die schlechtere Wahl: er würde den Ausfall
