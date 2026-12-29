@@ -39,11 +39,14 @@ export default defineConfig({
       auf dem Port weg. Mit `reuseExistingServer: true` uebernahm Playwright
       sonst einen Zombie aus einem abgebrochenen Lauf, und jeder Test lief in
       den Timeout (gemessen 17.12.).
+
+      Das Skript baut jetzt zuerst und startet dann `next start`; der Timeout
+      deckt den Build mit ab (gemessen ~90 s, mit Reserve).
     */
     command: "node scripts/e2e-server.mjs",
     url: "http://127.0.0.1:3200/de",
     reuseExistingServer: process.env.E2E_REUSE === "1",
-    timeout: 120_000,
+    timeout: 300_000,
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
