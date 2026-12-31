@@ -17,8 +17,18 @@ export const stopId = z
   .max(64)
   .regex(/^[0-9A-Za-z:_.-]+$/, "ungueltige Haltestellen-ID");
 
-/** Ortsname oder Adresse in der Suche ("Meran, Bahnhof"). */
-export const searchPlace = z.string().min(1).max(120);
+/**
+ * Ort in Start/Ziel/Umstieg ("Meran, Bahnhof") — oder die Kennung, die die
+ * Haltestellensuche dafür liefert.
+ *
+ * Adressen und Straßen reisen als EFAs `stateless`-String, nicht als kurze
+ * Haltestellen-ID, und der ist lang: „Reichsstraße 59“ in Branzoll kommt auf
+ * 127 Zeichen, EFAs längste Straßennamen („Bolzano, Piazza Wilhelm Alexander
+ * Loew-Cadonna - …“) auf über 300. Mit der früheren Grenze von 120 scheiterte
+ * jede Adresse hier mit `400 from: Too big` — die Suche war damit unbenutzbar.
+ * Getippte Namen sind kurz; die Grenze schützt nur den Schlüsselraum.
+ */
+export const searchPlace = z.string().min(1).max(400);
 
 /** EFA-Fahrtkennung (`mode.diva.tripCode`), z. B. "de:22021:1-2-3". */
 export const tripKey = z.string().min(1).max(256);
